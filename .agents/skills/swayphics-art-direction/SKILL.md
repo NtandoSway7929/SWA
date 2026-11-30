@@ -24,7 +24,7 @@ Use it for both new work and meaningful redesigns. Apply it together with the re
 The 15 banned design tropes and the positive design standards in this skill apply to every project. They are not a preselected visual theme.
 
 The **project's own verified brand and requirements** determine its identity:
-- Never apply Swayphics colours, typography, logo, tone of voice or visual motifs to a client by default.
+- Never apply Swayphics colours, typography (Raleway / Plus Jakarta Sans), logo, tone of voice or visual motifs to a client by default. Never impose Swayphics typography on a client project that has its own approved brand typography; always inspect and respect the client's actual brand guidelines and assets.
 - Never make different clients look like variations of one Swayphics template.
 - For client work, use the client's supplied or independently verified identity, audience, industry context and approved brief.
 - For Swayphics-owned work, use the Swayphics brand preset below.
@@ -36,8 +36,8 @@ The **project's own verified brand and requirements** determine its identity:
 
 Use these inputs only when the project is Swayphics itself, not when designing for a client:
 - **Brand:** Swayphics.
-- **Colours:** #002096, #0031C5, #0152F4, #2C91FC, #77C1FC and #FFFFFF. Charcoal and neutral surfaces may be used where appropriate.
-- **Typography:** Raleway for headings; Montserrat for body copy, UI and buttons.
+- **Colours:** Canonical six-colour Swayphics brand palette: `#002096`, `#0031C5`, `#0152F4`, `#2C91FC`, `#77C1FC` and `#FFFFFF`. Do not introduce unapproved colours and describe them as official brand colours; distinguish these six approved core brand colours from separately documented supporting UI tokens in the website stylesheets (such as neutral ink and soft surface tokens).
+- **Typography:** Raleway for headings; Plus Jakarta Sans for body copy, UI elements, buttons, captions and supporting text. Source of truth: the live Swayphics website stylesheets (`index.html` and `service-pages.css`).
 - **Aesthetic:** premium, polished, structured, high-contrast, deliberate whitespace and authentic relevant imagery.
 - **Technology:** Vanilla HTML, CSS and JavaScript unless an explicitly approved project specifies otherwise.
 - **Logo:** use the existing official Canva brand-kit logo asset only. Do not redraw, edit, recolour, alter transparency or substitute it.
