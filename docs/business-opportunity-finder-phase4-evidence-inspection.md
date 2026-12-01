@@ -488,3 +488,44 @@ The existing identity matcher, source classifications, admin-only access, public
 
 **Current status:** the BOF feature set and open-source provider bridge are on `poc/bof-phase4-open-source-reconciled-main`. Reconciliation preserved the current dashboard, CRM and client-website privacy-policy changes; unrelated agent-skill edits were excluded. Bridge CI and isolated database/RLS QA both pass on this branch. The provider review flag remains off, no provider secrets have been configured, no assessment has been inspected, and no Phase 4 schema/function has been deployed or merged. No pull request has been opened from this candidate branch.
 
+## Provider privacy and retention audit (1 December 2026)
+
+This is a read-only review of the isolated deployment POC at `poc/bof-open-source-inspection-providers`. The configuration files reviewed are:
+
+- `scripts/bof-open-source-provider-poc/private-gateway/searxng/settings.yml`
+- `scripts/bof-open-source-provider-poc/private-gateway/compose.yml`
+- `scripts/bof-open-source-provider-poc/private-gateway/gateway/Caddyfile`
+- The SearXNG configuration bundled at the pinned upstream revision `a7163d091`.
+- The Crawl4AI Docker configuration at the pinned upstream release `v0.9.6`.
+
+These deployment files are not present in the reconciled candidate branch. No live SearXNG or Crawl4AI service was contacted during this audit.
+
+### Search query disclosure: activation blocker
+
+The inspection worker builds search terms from the submitted business name and location, followed by a purpose phrase such as `official website`, `Google Maps business profile`, or `official business social profile`. The adapter sends those terms to SearXNG as a GET `q` parameter. It does not send respondent email addresses, phone numbers or assessment answers in those search requests.
+
+The reviewed SearXNG settings use `use_default_settings: true` and do not define `use_default_settings.engines.keep_only` or an equivalent engine removal policy. Under SearXNG's documented configuration behaviour, this inherits the upstream default engine set. SearXNG's Search API documentation states that the `q` value is passed to external search services.
+
+An important implementation distinction: the adapter's `includeDomains` and `excludeDomains` options filter result URLs after SearXNG has returned results. They do not restrict the upstream search engines that receive the query. They must not be described as an engine privacy control.
+
+**Required before activation:** choose and approve the minimum necessary external search engine set; express it as an explicit SearXNG `keep_only` allowlist in the deployment settings; confirm the effective enabled list from SearXNG's `/config` endpoint in synthetic staging; and disclose the named providers, relevant terms/privacy notices, processing locations and query handling in the Swayphics Privacy Policy. Until this is complete, do not enable the inspection provider. The exact effective engine list has not been verified against a running instance.
+
+### Crawl and operational retention
+
+The reviewed private-gateway Compose file pins Crawl4AI `v0.9.6`, runs it as `appuser`, drops Linux capabilities, sets `no-new-privileges`, mounts a read-only root filesystem, and puts temporary, cache and crawler-output directories on bounded tmpfs mounts. It also applies memory/CPU/process limits. The Caddy configuration does not contain an access-log directive. The Compose file applies Docker's `json-file` log driver with `max-size: 10m` and `max-file: 3`; this is size-based rotation, not a defined time-based deletion schedule.
+
+The pinned Crawl4AI `v0.9.6` Docker configuration sets a one-hour Redis task-data TTL by default and INFO-level application logging. The POC does not mount a persistent volume for crawler outputs or caches. These settings reduce persistent application storage, but they do not by themselves prove that URLs, request metadata, error details or snippets never appear in application/container logs, backups or host-level telemetry.
+
+**Required before activation:** run a synthetic canary through staging and inspect SearXNG, Crawl4AI, Caddy, Docker and host logs for query strings, submitted URLs and extracted page content; confirm all data stores and artifacts have an explicit TTL/deletion path; document who can access retained logs; and verify deletion after the stated period. Do not infer a privacy guarantee from tmpfs or bounded log-file size alone.
+
+### Remaining deployment gate
+
+The external search-engine allowlist and its disclosures, log/retention verification, and the actual host's IPv4/IPv6 Docker egress and SSRF enforcement remain open. The separate-bridge network layout is not a substitute for host-level egress controls. The provider flag remains off, and this review did not deploy services, configure secrets, contact a provider, inspect a live business, or change production.
+
+Reference material reviewed:
+
+- SearXNG settings and default-engine inheritance: https://docs.searxng.org/admin/settings/settings.html
+- SearXNG Search API and query forwarding: https://docs.searxng.org/dev/search_api.html
+- SearXNG pinned default settings: https://github.com/searxng/searxng/blob/a7163d091/searx/settings.yml
+- Crawl4AI v0.9.6 Docker configuration: https://github.com/unclecode/crawl4ai/blob/v0.9.6/deploy/docker/config.yml
+- Crawl4AI v0.9.6 release notes: https://github.com/unclecode/crawl4ai/blob/v0.9.6/CHANGELOG.md
