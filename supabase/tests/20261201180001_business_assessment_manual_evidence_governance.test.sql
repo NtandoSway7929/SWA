@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(26);
+select extensions.plan(32);
 
 select extensions.has_table(
     'public',
@@ -192,13 +192,13 @@ values (
 );
 
 insert into public.business_assessment_manual_evidence (
-    id, assessment_id, source_type, source_status, source_url, source_title,
+    id, assessment_id, source_type, platform, source_status, source_url, source_title,
     consent_version, captured_by, observed_at, created_at
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
-    'website', 'observed', 'https://governance.example.com/', 'Governance test',
+    'website', 'website', 'observed', 'https://governance.example.com/', 'Governance test',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '10 years',
@@ -218,13 +218,13 @@ select extensions.ok(
 );
 
 insert into public.business_assessment_manual_evidence (
-    id, assessment_id, source_type, source_status, source_url, source_title,
+    id, assessment_id, source_type, platform, source_status, source_url, source_title,
     consent_version, captured_by, supersedes_evidence_id, correction_reason
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
-    'website', 'observed', 'https://governance.example.com/', 'Corrected governance test',
+    'website', 'website', 'observed', 'https://governance.example.com/', 'Corrected governance test',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
@@ -242,15 +242,133 @@ select extensions.ok(
     'a correction can reference an earlier row from the same assessment'
 );
 
+
+-- The database independently enforces source category, platform and URL alignment.
 select extensions.throws_ok(
-    $$
+    $
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'website', 'observed', 'https://www.facebook.com/swayphics/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database rejects a social profile URL submitted as a business website'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'social_profile', 'instagram', 'observed', 'https://www.facebook.com/swayphics/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database rejects a social URL that does not match the selected platform'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'google_business_profile', 'google_maps', 'observed', 'https://example.com/business/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database rejects a non-Google destination submitted as a Google Business Profile'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'google_maps', 'not_supplied', null,
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database requires a platform consistent with the source group even when no URL was supplied'
+);
+
+insert into public.business_assessment_manual_evidence (
+    id, assessment_id, source_type, platform, source_status, source_url,
+    consent_version, captured_by
+)
+values (
+    'cccccccc-cccc-4ccc-8ccc-ccccccccccc3',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+    'social_profile', 'facebook', 'observed', 'https://www.facebook.com/swayphics/',
+    'bof-public-presence-manual-v2',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+
+select extensions.ok(
+    exists (
+        select 1 from public.business_assessment_manual_evidence
+         where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3'
+           and source_type = 'social_profile'
+           and platform = 'facebook'
+    ),
+    'a public Facebook profile is accepted when the platform and source group match'
+);
+
+insert into public.business_assessment_manual_evidence (
+    id, assessment_id, source_type, platform, source_status, source_url,
+    consent_version, captured_by
+)
+values (
+    'cccccccc-cccc-4ccc-8ccc-ccccccccccc4',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+    'google_business_profile', 'google_maps', 'observed', 'https://maps.google.com/maps/',
+    'bof-public-presence-manual-v2',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+
+select extensions.ok(
+    exists (
+        select 1 from public.business_assessment_manual_evidence
+         where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4'
+           and source_type = 'google_business_profile'
+           and platform = 'google_maps'
+    ),
+    'a Google Maps URL is accepted for the Google Business Profile source group'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by, supersedes_evidence_id, correction_reason
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'https://governance.example.com/',
+            'website', 'website', 'observed', 'https://governance.example.com/',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
@@ -265,12 +383,12 @@ select extensions.throws_ok(
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'https://localhost./admin',
+            'website', 'website', 'observed', 'https://localhost./admin',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
@@ -283,12 +401,12 @@ select extensions.throws_ok(
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'https://store.home.arpa./admin',
+            'website', 'website', 'observed', 'https://store.home.arpa./admin',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
@@ -301,12 +419,12 @@ select extensions.throws_ok(
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'http://172.20.10.4/admin',
+            'website', 'website', 'observed', 'http://172.20.10.4/admin',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
@@ -319,12 +437,12 @@ select extensions.throws_ok(
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'http://[::1]/admin',
+            'website', 'website', 'observed', 'http://[::1]/admin',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
@@ -337,12 +455,12 @@ select extensions.throws_ok(
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-            'website', 'observed', 'https://www.example.co.za./admin',
+            'website', 'website', 'observed', 'https://www.example.co.za./admin',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
@@ -377,12 +495,12 @@ select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 select extensions.throws_ok(
     $$
         insert into public.business_assessment_manual_evidence (
-            assessment_id, source_type, source_status, source_url,
+            assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
         )
         values (
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
-            'website', 'observed', 'https://after-withdrawal.example.com/',
+            'website', 'website', 'observed', 'https://after-withdrawal.example.com/',
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
