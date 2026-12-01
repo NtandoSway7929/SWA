@@ -84,6 +84,16 @@ Until the owner/privacy gate is signed off:
 - do not treat prior automated-provider consent as permission for manual review;
 - do not merge, close or retarget PR #302 without a separate explicit decision.
 
+## 7. Signed-in staging browser verification
+
+**Status as checked on 1 December 2026: Blocked / not run.**
+
+The candidate branch has synthetic provider/contract checks and disposable Supabase migration/RLS tests, but those do not prove that the authenticated admin experience works in a real browser. The repository workflows inspected do not publish a BOF preview for this candidate branch, and the repository configuration does not identify a separate staging Supabase environment or staging administrator. The connected-browser integration was unavailable in the current session. This does not rule out an external staging environment, but none could be verified.
+
+Do not use the production Swayphics site, production Supabase project, or real assessment records to fill this gap. Before release, provide an isolated preview serving the exact candidate commit, a separate non-production Supabase environment, dedicated admin and non-admin test identities, synthetic assessment records, and an accessible browser session. Do not put passwords, tokens or service-role keys in chat or repository files. Obtain approval before creating any Supabase branch or project that could incur charges.
+
+The required test sequence and pass criteria are recorded in [Phase 4 staging browser verification](business-opportunity-finder-phase4-staging-browser-verification.md). The walkthrough must cover authentication and role boundaries, current/old/missing consent, source handling, evidence capture, server-owned timestamps, correction lineage, withdrawal, post-withdrawal RLS, provider isolation and responsive behaviour.
+
 ## Sign-off record
 
 - Business owner approval: Pending
