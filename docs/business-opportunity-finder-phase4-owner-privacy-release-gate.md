@@ -41,7 +41,9 @@ A qualified reviewer should confirm that the public notice is understandable, op
 - optional manual public-presence review;
 - a separate request for Swayphics to contact the respondent.
 
-The reviewer should also confirm how consent withdrawal is received, logged and actioned, and how a respondent can query or challenge a manual observation.
+The candidate public notice now identifies info@swayphics.co.za as the withdrawal route and explains that a verified withdrawal blocks further manual review for that assessment, but does not itself erase historical evidence. The admin panel records the request channel, verification method, optional internal case reference, administrator and database timestamp. A new assessment and fresh consent are required before a later review can be considered.
+
+The reviewer must still approve the identity/authority verification steps, response timing, who handles the request, and the lawful basis and retention of historical evidence after withdrawal. They must also confirm how a respondent can query or challenge a manual observation.
 
 ### 4. Approve the manual reviewer operating procedure
 
@@ -58,7 +60,9 @@ A normal browser request may load assets and third-party resources. This destina
 
 ### 5. Confirm data-subject request and evidence-correction handling
 
-Define who handles access, correction, objection, consent withdrawal and deletion requests, how identity/authority is checked, how disputed evidence is marked, and when an append-only record may be superseded or removed under an approved retention/privacy process. Browser clients cannot update/delete evidence rows; this must not be mistaken for an exemption from applicable data-subject rights or retention duties.
+The candidate admin interface now supports a verified consent-withdrawal record. The database blocks new manual evidence inserts after withdrawal. The interface also supports an append-only correction row linked to the earlier evidence entry, with a reason and same-assessment validation. These are technical controls, not a complete data-subject request-management programme.
+
+The owner/privacy reviewer must still define who handles access, correction, objection and deletion requests, how identity/authority is checked, how a disputed observation is reviewed, how a request is acknowledged and resolved, and when historical evidence should be deleted sooner than its routine expiry. A correction row is an audit record; it does not by itself fulfil a data subject's request to correct or erase personal information. Browser clients cannot update/delete evidence rows; this must not be mistaken for an exemption from applicable rights or retention duties.
 
 ### 6. Confirm the security and operational controls
 
