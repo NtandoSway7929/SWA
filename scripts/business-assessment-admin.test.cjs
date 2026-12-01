@@ -58,47 +58,41 @@ assert.match(css, /\.bfa-workspace/,
 
 
 
-// Phase 4 admin evidence-panel contract.
-const inspectionStart = script.indexOf("async function renderInspectionSection(parent, item)");
-const inspectionEnd = script.indexOf("async function replaceInspectionSection(parent, oldSection, item)");
-assert.ok(inspectionStart >= 0 && inspectionEnd > inspectionStart,
-    "The admin viewer must keep its inspection panel in a dedicated render function");
-const inspectionPanel = script.slice(inspectionStart, inspectionEnd);
-const consentGuard = inspectionPanel.indexOf(
-    'if (presence.inspection_consent !== true ||'
-);
-const historyLookup = inspectionPanel.indexOf(
-    '"/rest/v1/business_assessment_inspections?select='
-);
-const inspectControl = inspectionPanel.indexOf(
-    'element("button", "bfa-inspection-primary"'
-);
-assert.ok(consentGuard >= 0 && consentGuard < historyLookup && consentGuard < inspectControl,
-    "The viewer must stop before history reads or inspection controls when consent is absent or outdated");
-assert.match(inspectionPanel, /presence\.inspection_consent_version !== "bof-public-presence-open-source-v1"/,
-    "The viewer must require the currently supported inspection consent version");
-assert.match(inspectionPanel, /No valid public-presence inspection permission is recorded/,
-    "The no-consent state must explicitly explain why no inspection is available");
-assert.match(inspectionPanel, /No independent website, Google Business Profile or social-profile check has been run/,
-    "The no-consent state must not imply that any source has been inspected");
-assert.match(inspectionPanel, /provider_review_reference/,
-    "The admin viewer must fetch the governing provider review reference with the inspection run");
-assert.match(inspectionPanel, /Provider review reference:/,
-    "The admin viewer must visibly display the provider review reference for audit");
-assert.match(inspectionPanel, /\["queued", "running"\]\.includes\(run\.status\)/,
-    "A queued or running inspection must not expose a second inspection action");
-assert.match(inspectionPanel, /provider_review_not_approved|message\.textContent = error\.message/,
-    "A provider-review-gate refusal must be surfaced as an error rather than reported as accepted");
-assert.match(inspectionPanel, /The inspection request failed\./,
-    "The admin viewer must provide a clear fallback when an inspection request cannot start");
-
-assert.match(script, /if \(!\["https:", "http:"\]\.includes\(url\.protocol\)\) return/,
-    "Stored source links must reject non-web protocols before rendering");
-assert.match(script, /link\.rel = "noopener noreferrer nofollow"/,
-    "External evidence links must not inherit opener access or search-ranking endorsement");
-assert.match(script, /identity_match_basis/,
-    "The evidence viewer must display the basis for its source identity assessment");
-assert.match(script, /Identity match:/,
-    "The evidence viewer must make source identity status visible separately from fetch status");
+// Provider-free manual evidence review contract.
+const manualStart = script.indexOf("async function renderManualEvidenceSection(parent, item)");
+const manualEnd = script.indexOf("async function showAssessment(id)", manualStart);
+assert.ok(manualStart >= 0 && manualEnd > manualStart,
+    "The admin viewer must render its provider-free manual evidence panel");
+const manualPanel = script.slice(manualStart, manualEnd);
+const manualConsentGuard = manualPanel.indexOf('presence.inspection_consent_version !== manualConsentVersion');
+const manualHistoryLookup = manualPanel.indexOf('business_assessment_manual_evidence?select=');
+const manualForm = manualPanel.indexOf('element("form", "bfa-manual-evidence-form")');
+assert.ok(manualConsentGuard >= 0 && manualConsentGuard < manualHistoryLookup &&
+    manualConsentGuard < manualForm,
+    "The manual evidence panel must stop before reading or writing records when current consent is absent");
+assert.match(manualPanel, /bof-public-presence-manual-v1/,
+    "The manual review panel must enforce the new consent version");
+assert.match(manualPanel, /not_supplied/,
+    "The manual review panel must support an explicit not-supplied status");
+assert.match(manualPanel, /No search or external page lookup was performed/,
+    "The not-supplied status must never imply an automatic search");
+assert.match(manualPanel, /manualEvidenceUrl/,
+    "Manual evidence URLs must pass safe public HTTP/HTTPS validation");
+assert.match(manualPanel, /window\.open\(safeUrl, "_blank", "noopener,noreferrer"\)/,
+    "A public page must open directly in the administrator's browser without opener or referrer access");
+assert.match(manualPanel, /\/auth\/v1\/user/,
+    "The manual evidence insert must identify the authenticated administrator");
+assert.match(manualPanel, /captured_by: user\.id/,
+    "Each manual evidence record must be attributed to its author");
+assert.match(manualPanel, /\/rest\/v1\/business_assessment_manual_evidence/,
+    "Manual evidence must be written only to the dedicated evidence ledger");
+assert.match(manualPanel, /identity_match_basis: matchBasis/,
+    "The manual identity decision must retain its human-authored basis");
+assert.doesNotMatch(manualPanel, /fetch\(|functions\/v1|SearXNG|Crawl4AI|TinyFish|provider\.search|provider\.fetch/i,
+    "Opening or saving manual review must not call an external search, crawl, scrape or AI provider");
+assert.doesNotMatch(script, /functions\/v1\/inspect-business-assessment/,
+    "The admin viewer must no longer call the disabled automated inspection function");
+assert.match(script, /noopener noreferrer nofollow/,
+    "Stored public URLs must open without opener access or referrer disclosure");
 
 console.log("Business Opportunity Finder admin access, navigation and inspection-panel tests passed.");
