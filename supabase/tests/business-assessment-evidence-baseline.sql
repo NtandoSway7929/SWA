@@ -1,7 +1,8 @@
 -- Minimal disposable baseline for the Business Opportunity Finder evidence migration.
 -- This is a test-only stand-in for the production assessment table and admin predicate.
 create table public.business_assessments (
-    id uuid primary key default gen_random_uuid()
+    id uuid primary key default gen_random_uuid(),
+    business_profile jsonb not null default '{}'::jsonb
 );
 
 create or replace function public.is_swayphics_admin()
