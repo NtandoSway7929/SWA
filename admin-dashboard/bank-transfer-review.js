@@ -98,7 +98,13 @@
   }
   async function openProofPreview(signedUrl) {
     var parsed = new window.URL(signedUrl);
-    if (parsed.origin !== SUPABASE_URL || parsed.pathname.indexOf("/storage/v1/object/sign/") !== 0) {
+    if (
+      parsed.origin !== SUPABASE_URL ||
+      parsed.username ||
+      parsed.password ||
+      !parsed.pathname.startsWith("/storage/v1/object/sign/swayphics-payment-proofs/") ||
+      parsed.hash
+    ) {
       throw new Error("The secure proof link is not valid.");
     }
     var response = await fetch(parsed.href, { cache: "no-store" });
