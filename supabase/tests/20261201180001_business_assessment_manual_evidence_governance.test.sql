@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(34);
 
 select extensions.has_table(
     'public',
@@ -358,6 +358,43 @@ select extensions.ok(
            and platform = 'google_maps'
     ),
     'a Google Maps URL is accepted for the Google Business Profile source group'
+);
+
+-- Hostnames that merely contain the word maps or google are not Google destinations.
+select extensions.throws_ok(
+    $$
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'google_business_profile', 'google_maps', 'observed', 'https://maps.attacker.com/listing/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $$,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database rejects an arbitrary maps subdomain as a Google Business Profile'
+);
+
+select extensions.throws_ok(
+    $$
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'google_business_profile', 'google_maps', 'observed', 'https://maps.google.com.attacker.example/maps/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $$,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
+    'the database rejects a lookalike Google hostname on an unrelated domain'
 );
 
 select extensions.throws_ok(
