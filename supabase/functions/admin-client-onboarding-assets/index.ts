@@ -17,6 +17,16 @@ function json(body: unknown, status = 200) {
   });
 }
 
+function safeDownloadName(value: unknown) {
+  const name = String(value || "file")
+    .replace(/[\\/]+/g, "_")
+    .replace(/[\\r\\n\\0]/g, "")
+    .replace(/[^a-zA-Z0-9._ -]+/g, "_")
+    .trim()
+    .slice(0, 120);
+  return name && name !== "." && name !== ".." ? name : "file";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.headers.get("origin") && req.headers.get("origin") !== "https://swayphics.co.za") return json({ ok: false, error: "Origin not allowed." }, 403);
@@ -56,7 +66,7 @@ Deno.serve(async (req) => {
     const files = await Promise.all((assets || []).map(async (asset: any) => {
       const [preview, download] = await Promise.all([
         admin.storage.from(BUCKET).createSignedUrl(asset.file_path, 600),
-        admin.storage.from(BUCKET).createSignedUrl(asset.file_path, 600, { download: asset.original_name })
+        admin.storage.from(BUCKET).createSignedUrl(asset.file_path, 600, { download: safeDownloadName(asset.original_name) })
       ]);
       return {
         id: asset.id,
