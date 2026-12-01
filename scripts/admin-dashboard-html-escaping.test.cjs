@@ -1,0 +1,133 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const htmlPath = path.join(root, "admin-dashboard", "index.html");
+const html = fs.readFileSync(htmlPath, "utf8");
+
+function sliceBetween(source, startMarker, endMarker) {
+    const start = source.indexOf(startMarker);
+    assert.notEqual(start, -1, "Expected source marker: " + startMarker);
+    const end = source.indexOf(endMarker, start);
+    assert.notEqual(end, -1, "Expected end marker: " + endMarker);
+    return source.slice(start, end);
+}
+
+const escapeHtmlSource = sliceBetween(
+    html,
+    "        function escapeDialogHtml(value) {",
+    "        function escapeDialogAttribute(value)"
+);
+const escapeAttributeSource = sliceBetween(
+    html,
+    "        function escapeDialogAttribute(value)",
+    "        window.swayAlert ="
+);
+const mediaUrlSource = sliceBetween(
+    html,
+    "    function safeAdminMediaUrl(value) {",
+    "    async function loadAdminPortfolio()"
+);
+
+const sandbox = {
+    URL,
+    window: {
+        location: {
+            href: "https://swayphics.co.za/admin-dashboard/"
+        }
+    }
+};
+vm.runInNewContext(
+    escapeHtmlSource + "\n" + escapeAttributeSource + "\n" +
+    mediaUrlSource + "\nthis.helpers = { escapeDialogHtml, escapeDialogAttribute, safeAdminMediaUrl };",
+    sandbox
+);
+
+const escapeHtml = sandbox.helpers.escapeDialogHtml;
+const safeMediaUrl = sandbox.helpers.safeAdminMediaUrl;
+const payload = '<img src=x onerror="alert(1)"> & "quoted"';
+assert.equal(
+    escapeHtml(payload),
+    "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &quot;quoted&quot;",
+    "HTML text escaping must neutralise markup and attribute delimiters"
+);
+assert.equal(
+    sandbox.helpers.escapeDialogAttribute(payload),
+    "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &quot;quoted&quot;",
+    "Attribute escaping must neutralise quotes and markup"
+);
+
+assert.equal(safeMediaUrl("javascript:alert(1)"), "",
+    "JavaScript URLs must not be accepted as media sources");
+assert.equal(safeMediaUrl("data:text/html,<script>alert(1)</script>"), "",
+    "Data URLs must not be accepted as media sources");
+assert.equal(safeMediaUrl("https://user:secret@example.com/image.png"), "",
+    "Credential-bearing media URLs must be rejected");
+assert.equal(
+    safeMediaUrl("https://cdn.example/image.png?first=1&second=2"),
+    "https://cdn.example/image.png?first=1&amp;second=2",
+    "HTTP(S) media URLs must be returned with HTML-safe attribute encoding"
+);
+assert.equal(
+    safeMediaUrl("/storage/v1/object/public/project.png"),
+    "https://swayphics.co.za/storage/v1/object/public/project.png",
+    "Same-origin relative media URLs should remain usable"
+);
+
+const portfolio = sliceBetween(
+    html,
+    "    async function loadAdminPortfolio()",
+    "    async function loadAdminTestimonials()"
+);
+const testimonials = sliceBetween(
+    html,
+    "    async function loadAdminTestimonials()",
+    "\n\n\nloadAdminPortfolio();"
+);
+const interpolation = "$" + "{";
+
+function countOccurrences(source, needle) {
+    return source.split(needle).length - 1;
+}
+
+assert.equal(
+    countOccurrences(portfolio, 'data-project-id="' + interpolation + 'escapeDialogAttribute(project.id)}"'),
+    4,
+    "Every portfolio DOM identifier must be attribute-escaped"
+);
+assert.ok(portfolio.includes("safeAdminMediaUrl(project.image_url)"),
+    "Portfolio media must pass through the URL validator");
+assert.ok(portfolio.includes(interpolation + 'escapeDialogHtml(project.category || "Uncategorized")}'),
+    "Portfolio category text must be escaped");
+assert.ok(portfolio.includes(interpolation + 'escapeDialogHtml(project.title || "Untitled project")}'),
+    "Portfolio title text must be escaped");
+assert.ok(portfolio.includes('alt="' + interpolation + 'escapeDialogAttribute(project.title || "Portfolio project")}"'),
+    "Portfolio image alt text must be attribute-escaped");
+assert.ok(portfolio.includes('' + interpolation + 'escapeDialogHtml(error.message || "Unable to load portfolio projects.")}'),
+    "Portfolio request errors must be escaped before rendering");
+
+assert.equal(
+    countOccurrences(testimonials, 'data-testimonial-id="' + interpolation + 'escapeDialogAttribute(testimonial.id)}"'),
+    4,
+    "Every testimonial DOM identifier must be attribute-escaped"
+);
+assert.ok(testimonials.includes("safeAdminMediaUrl(testimonial.image_url)"),
+    "Testimonial media must pass through the URL validator");
+assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.business || "Client testimonial")}'),
+    "Testimonial business text must be escaped");
+assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.role)}'),
+    "Testimonial role text must be escaped");
+assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.name || "Unnamed client")}'),
+    "Testimonial name text must be escaped");
+assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.quote || "")}'),
+    "Testimonial quote text must be escaped");
+assert.ok(testimonials.includes('alt="' + interpolation + 'escapeDialogAttribute(testimonial.name || "Client")}"'),
+    "Testimonial image alt text must be attribute-escaped");
+assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(error.message || "Unable to load testimonials.")}'),
+    "Testimonial request errors must be escaped before rendering");
+
+console.log("Admin dashboard stored-XSS rendering tests passed.");
