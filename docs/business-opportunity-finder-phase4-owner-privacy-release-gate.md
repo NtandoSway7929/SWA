@@ -56,6 +56,8 @@ Before the first real review:
 - record the review date and administrator identity;
 - stop when the page is unavailable, identity is ambiguous, or the source requires authentication.
 
+The complete candidate procedure, including permitted activity, source/platform/domain mapping, evidence classifications, correction handling, withdrawal handling and close-out checklist, is recorded in [Phase 4 manual reviewer operating procedure](business-opportunity-finder-phase4-manual-reviewer-operating-procedure.md). Business owner, privacy/legal and reviewer-training approval remain pending.
+
 A normal browser request may load assets and third-party resources. This destination-side processing is not eliminated by avoiding a search/crawl provider.
 
 ### 5. Confirm data-subject request and evidence-correction handling
@@ -102,7 +104,7 @@ The assessment admin page now resolves its backend by origin. Only `https://sway
 
 The candidate's code-level security review is documented in [Phase 4 security and operational code review](business-opportunity-finder-phase4-security-review.md). The review verified the admin/RLS predicates, browser privilege boundaries, correction and withdrawal controls, database-owned evidence timestamps, 90-day evidence-only purge, provider fail-closed gate, URL canonicalisation and non-production backend isolation. The URL root-dot bypass and preview-to-production backend risk were corrected on the candidate branch and contract-tested.
 
-The candidate's database-level URL boundary is now validated in disposable Supabase QA (26 governance assertions; see run 46719388706) and the browser/shared validators pass bridge CI (run 46719388729). This review is not a penetration test or production audit. The existing localStorage session-storage pattern, provider backup/log lifecycle, staging bootstrap and signed-in browser experience remain unverified. Production migrations and Edge Function deployment remain prohibited until all release gates are signed off.
+The candidate's database-level URL boundary now also enforces alignment between the source group, platform value and destination URL; the browser form's source-selection rule can no longer be bypassed by a direct PostgREST write. The expanded governance suite is being re-run on the latest candidate commit to validate these new constraints. Earlier baseline QA passed (run 46719388706), and the browser/shared validators previously passed bridge CI (run 46719388729). This review is not a penetration test or production audit. The existing localStorage session-storage pattern, provider backup/log lifecycle, staging bootstrap and signed-in browser experience remain unverified. Production migrations and Edge Function deployment remain prohibited until all release gates are signed off.
 
 ## 9. Provider backup and log retention verification
 
