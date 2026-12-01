@@ -96,7 +96,23 @@
       status(error.message || "Unable to load bank transfer submissions.", true);
     }
   }
-  async function openProofPreview(signedUrl) {
+  async function proofBlobMatchesMime(blob, declaredMime) {
+    var mime = String(declaredMime || "").toLowerCase().split(";")[0].trim();
+    var bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    var has = function (signature) {
+      return bytes.length >= signature.length &&
+        signature.every(function (value, index) { return bytes[index] === value; });
+    };
+    if (mime === "application/pdf") return new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+    if (mime === "image/jpeg") return has([0xff, 0xd8, 0xff]);
+    if (mime === "image/png") return has([137, 80, 78, 71, 13, 10, 26, 10]);
+    if (mime === "image/webp") {
+      return has([0x52, 0x49, 0x46, 0x46]) &&
+        new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP";
+    }
+    return false;
+  }
+  async function openProofPreview(signedUrl, declaredMime) {
     var parsed = new window.URL(signedUrl);
     if (
       parsed.origin !== SUPABASE_URL ||
@@ -110,9 +126,17 @@
     var response = await fetch(parsed.href, { cache: "no-store" });
     if (!response.ok) throw new Error("The bank transfer proof could not be loaded (" + response.status + ").");
     var blob = await response.blob();
+    var expectedMime = String(declaredMime || "").toLowerCase().split(";")[0].trim();
+    var responseMime = String(blob.type || "").toLowerCase().split(";")[0].trim();
+    if (
+      responseMime !== expectedMime ||
+      !await proofBlobMatchesMime(blob, expectedMime)
+    ) {
+      throw new Error("The proof file does not match its declared PDF or image format.");
+    }
     var objectUrl = window.URL.createObjectURL(blob);
-    var isImage = /^image\/(jpeg|png|webp)$/i.test(blob.type);
-    var isPdf = blob.type.toLowerCase() === "application/pdf";
+    var isImage = /^image\/(jpeg|png|webp)$/i.test(expectedMime);
+    var isPdf = expectedMime === "application/pdf";
     var content = isImage
       ? '<img src="' + objectUrl + '" alt="Bank transfer proof" style="display:block;max-width:100%;max-height:calc(100vh - 150px);object-fit:contain;margin:auto">'
       : isPdf
@@ -151,7 +175,7 @@
       if (proof) {
         status("Loading proof securely…", false);
         var result = await request("proof",{submission_id:id});
-        await openProofPreview(result.signed_url);
+        await openProofPreview(result.signed_url, result.mime_type);
         status("Proof opened securely inside the dashboard.",false);
       } else if (approve) {
         var invoice = item.invoice || {};
