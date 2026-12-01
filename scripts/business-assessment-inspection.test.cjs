@@ -50,7 +50,7 @@ assert.ok(approvalGateIndex >= 0 && approvalGateIndex < inspectionRunInsertIndex
 const handlerSource = functionSource.slice(functionSource.indexOf("Deno.serve("));
 const handlerProviderGate = handlerSource.indexOf("if (!OPEN_SOURCE_PROVIDER_APPROVED)");
 const handlerProviderCreate = handlerSource.indexOf("inspectionProvider = createInspectionProvider()");
-const handlerRunInsert = handlerSource.search(/\\.from\\("business_assessment_inspections"\\)\\s*\\.insert\\(/);
+const handlerRunInsert = handlerSource.search(/\.from\("business_assessment_inspections"\)\s*\.insert\(/);
 assert.ok(handlerProviderGate >= 0 && handlerProviderGate < handlerProviderCreate &&
     handlerProviderCreate < handlerRunInsert,
     "The hard-disabled provider gate must run before provider construction and queue insertion");
