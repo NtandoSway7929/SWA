@@ -526,6 +526,7 @@ Reference material reviewed:
 
 - SearXNG settings and default-engine inheritance: https://docs.searxng.org/admin/settings/settings.html
 - SearXNG Search API and query forwarding: https://docs.searxng.org/dev/search_api.html
+- DuckDuckGo Privacy Policy: https://duckduckgo.com/privacy
 - SearXNG pinned default settings: https://github.com/searxng/searxng/blob/a7163d091/searx/settings.yml
 - Crawl4AI v0.9.6 Docker configuration: https://github.com/unclecode/crawl4ai/blob/v0.9.6/deploy/docker/config.yml
 - Crawl4AI v0.9.6 release notes: https://github.com/unclecode/crawl4ai/blob/v0.9.6/CHANGELOG.md
