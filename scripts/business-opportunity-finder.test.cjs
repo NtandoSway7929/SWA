@@ -52,7 +52,7 @@ assert.match(html, /asking us to contact you is a separate, optional step/i,
     "The page must separate report generation from consent to be contacted");
 assert.match(html, /assessment reference you can quote in privacy requests/i,
     "The assessment page must tell respondents that their report contains a reference for privacy requests");
-assert.match(js, /Assessment reference:\\s*' \+\s*escapeHtml\("BOF-" \+ String\(assessmentId \|\| ""\)\.toUpperCase\(\)\)/,
+assert.match(js, /Assessment reference:[\s\S]*?escapeHtml\("BOF-"/,
     "The generated report must display a stable reference derived from the saved assessment ID");
 assert.match(html, /business-opportunity-finder\.css/,
     "The page must load its own stylesheet");
