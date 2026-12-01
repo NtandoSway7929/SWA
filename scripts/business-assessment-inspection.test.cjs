@@ -33,7 +33,7 @@ assert.match(functionSource, /BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
     "The provider review reference must be required for activation and recorded on each run");
 assert.match(functionSource, /const RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED = false/,
     "External processing of real assessment data must remain hard-disabled in this build");
-assert.match(functionSource, /RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED &&\\s*\\n\\s*OPEN_SOURCE_PROVIDER_ENABLED/,
+assert.match(functionSource, /RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED &&\s*\n\s*OPEN_SOURCE_PROVIDER_ENABLED/,
     "Environment variables and review references must not override the respondent-data egress block");
 
 assert.match(functionSource, /provider_review_reference: OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
