@@ -19607,8 +19607,9 @@ function getSafePortfolioURL(value) {
             );
 
         if (
-            url.protocol !== "https:" &&
-            url.protocol !== "http:"
+            (url.protocol !== "https:" && url.protocol !== "http:") ||
+            url.username ||
+            url.password
         ) {
             return "";
         }
