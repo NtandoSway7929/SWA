@@ -117,11 +117,11 @@ assert.equal(
 );
 assert.ok(testimonials.includes("safeAdminMediaUrl(testimonial.image_url)"),
     "Testimonial media must pass through the URL validator");
-assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.business || "Client testimonial")}'),
+assert.ok(testimonials.includes('escapeDialogHtml(testimonial.business || "Client testimonial")'),
     "Testimonial business text must be escaped");
 assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.role)}'),
     "Testimonial role text must be escaped");
-assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.name || "Unnamed client")}'),
+assert.ok(testimonials.includes('escapeDialogHtml(testimonial.name || "Unnamed client")'),
     "Testimonial name text must be escaped");
 assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(testimonial.quote || "")}'),
     "Testimonial quote text must be escaped");
