@@ -75,12 +75,11 @@ async function assertNotRouted() {
         "Search requests without CF-Connecting-IP must not reach SearXNG");
 
     const wrongSearchMethod = await request("/search", {
-        method: "POST",
-        headers: { "CF-Connecting-IP": forwardedIp },
-        body: "{}"
+        method: "GET",
+        headers: { "CF-Connecting-IP": forwardedIp }
     });
     assert(wrongSearchMethod.status === 404,
-        "POST /search must not be proxied");
+        "GET /search must not be proxied");
 
     const wrongCrawlerMethod = await request("/crawl", {
         method: "GET",
@@ -102,6 +101,7 @@ async function runSearch() {
     const params = new URLSearchParams({
         q: "Crawl4AI open source web crawler",
         format: "json",
+        engines: "duckduckgo",
         language: "en",
         safesearch: "1",
         pageno: "1"
@@ -111,14 +111,17 @@ async function runSearch() {
 
     for (let attempt = 1; attempt <= 24; attempt += 1) {
         try {
-            const response = await request("/search?" + params.toString(), {
+            const response = await request("/search", {
+                method: "POST",
                 headers: {
                     Accept: "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded",
                     "CF-Connecting-IP": forwardedIp,
                     "CF-Access-Client-Id": "poc-probe-client-id",
                     "CF-Access-Client-Secret": "poc-probe-client-secret",
                     "Cf-Access-Jwt-Assertion": "poc-probe-jwt"
                 },
+                body: params.toString(),
                 timeoutMs: 12_000
             });
             lastStatus = response.status;
