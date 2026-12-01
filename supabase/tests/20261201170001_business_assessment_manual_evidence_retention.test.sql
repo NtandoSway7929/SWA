@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(11);
+select extensions.plan(12);
 
 select extensions.has_column(
     'public',
@@ -121,17 +121,28 @@ insert into public.business_assessment_manual_evidence (
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'website', 'observed', 'https://current.example.com/',
+    'bof-public-presence-manual-v2',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    now() - interval '91 days'
+);
+
+-- Use the table owner to seed rows representing the passage of time. The normal
+-- insert trigger remains enabled for the browser-spoof regression above.
+alter table public.business_assessment_manual_evidence
+    disable trigger business_assessment_manual_evidence_stamp_created_at;
+
+insert into public.business_assessment_manual_evidence (
+    id, assessment_id, source_type, source_status, source_url,
+    consent_version, captured_by, created_at
+)
+values (
+    'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     'website', 'observed', 'https://expired.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '91 days'
-), (
-    'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
-    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://current.example.com/',
-    'bof-public-presence-manual-v2',
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    now() - interval '10 days'
 ), (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc3',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -148,6 +159,20 @@ update public.business_assessment_manual_evidence
        retention_hold_set_by = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
  where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
 
+alter table public.business_assessment_manual_evidence
+    enable trigger business_assessment_manual_evidence_stamp_created_at;
+
+select extensions.ok(
+    exists (
+        select 1
+          from public.business_assessment_manual_evidence
+         where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'
+           and created_at >= now() - interval '1 minute'
+           and expires_at > now() + interval '89 days'
+    ),
+    'the database replaces a browser-supplied created_at value and derives expiry from capture time'
+);
+
 select extensions.is(
     public.purge_expired_business_assessment_manual_evidence(1000),
     1::bigint,
@@ -155,19 +180,17 @@ select extensions.is(
 );
 
 select extensions.ok(
-    exists (
-        select 1 from public.business_assessment_manual_evidence
-         where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2'
-    ),
-    'evidence inside its 90-day period is retained'
-);
-
-select extensions.ok(
-    exists (
-        select 1 from public.business_assessment_manual_evidence
-         where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3'
-    ),
-    'expired evidence with an active documented hold is retained'
+    (select count(*) = 2
+       and exists (
+            select 1 from public.business_assessment_manual_evidence
+             where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'
+       )
+       and exists (
+            select 1 from public.business_assessment_manual_evidence
+             where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3'
+       )
+       from public.business_assessment_manual_evidence),
+    'evidence inside 90 days and evidence under an active documented hold are retained'
 );
 
 select * from extensions.finish();
