@@ -41,7 +41,7 @@ A qualified reviewer should confirm that the public notice is understandable, op
 - optional manual public-presence review;
 - a separate request for Swayphics to contact the respondent.
 
-The candidate public notice now identifies info@swayphics.co.za as the withdrawal route and explains that a verified withdrawal blocks further manual review for that assessment, but does not itself erase historical evidence. The admin panel records the request channel, verification method, optional internal case reference, administrator and database timestamp. A new assessment and fresh consent are required before a later review can be considered.
+The candidate public notice now identifies info@swayphics.co.za as the withdrawal route and explains that a verified withdrawal blocks further manual review for that assessment, but does not itself erase historical evidence. The generated report displays a `BOF-` reference derived from the saved assessment ID so the respondent can identify the correct assessment in a privacy request. This reference is a locator, not an authentication credential or access token. The admin panel records the request channel, verification method, optional internal case reference, administrator and database timestamp. A new assessment and fresh consent are required before a later review can be considered.
 
 The reviewer must still approve the identity/authority verification steps, response timing, who handles the request, and the lawful basis and retention of historical evidence after withdrawal. They must also confirm how a respondent can query or challenge a manual observation.
 
