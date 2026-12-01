@@ -27,7 +27,13 @@ const OPEN_SOURCE_PROVIDER_ENABLED =
     Deno.env.get("BOF_OPEN_SOURCE_PROVIDER_ENABLED") === "true";
 const OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE =
     Deno.env.get("BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE")?.trim() ?? "";
+// Hard fail-closed: no real assessment identity, respondent data or submitted
+// URL may be transmitted to an external search/fetch provider in this build.
+// A future implementation needs a separately reviewed data path that does not
+// send respondent assessment data to third-party providers.
+const RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED = false;
 const OPEN_SOURCE_PROVIDER_APPROVED =
+    RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED &&
     OPEN_SOURCE_PROVIDER_ENABLED &&
     OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE.length >= 1 &&
     OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE.length <= 128;
@@ -623,8 +629,8 @@ Deno.serve(async (request) => {
 
     if (!OPEN_SOURCE_PROVIDER_APPROVED) {
         return jsonResponse({
-            code: "provider_review_not_approved",
-            error: "Public-presence inspection is disabled until Swayphics has approved the open-source service configuration, reviewed the external search engines and data-handling settings, and recorded the provider review reference."
+            code: "respondent_data_provider_processing_disabled",
+            error: "Provider-driven inspection is disabled in this build. Assessment details, respondent contact data and submitted URLs are not sent to external search or page-fetch providers."
         }, 503, origin);
     }
 
