@@ -11,6 +11,7 @@ import {
     sanitiseExcerpt
 } from "../_shared/business-assessment-evidence.mjs";
 import { createOpenSourceInspectionProvider } from "../_shared/business-assessment-open-source-provider.mjs";
+import { buildInspectionSearchQueries } from "../_shared/business-assessment-inspection-queries.mjs";
 
 declare const EdgeRuntime: {
     waitUntil(promise: Promise<unknown>): void;
@@ -152,6 +153,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     const presence = profile.public_presence || {};
     const businessName = String(profile.business_name || assessment.business_name || "").trim();
     const location = String(profile.location || "").trim();
+    const searchQueries = buildInspectionSearchQueries({ businessName, location });
     const candidates: Candidate[] = [];
     const seen = new Set<string>();
     const noResults: SourceType[] = [];
@@ -176,7 +178,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     } else {
         try {
             const search = await provider.search(
-                businessName + " " + location + " official website",
+                searchQueries.website",
                 { excludeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com,google.com" }
             );
             const match = search.results.find((item: any) => {
@@ -208,7 +210,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     } else {
         try {
             const search = await provider.search(
-                businessName + " " + location + " Google Maps business profile",
+                searchQueries.googleBusinessProfile",
                 { includeDomains: "google.com,google.co.za,maps.app.goo.gl,g.page" }
             );
             const match = search.results.find((item: any) => {
@@ -254,7 +256,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     if (missingSocialPlatforms.length && candidates.length < MAX_FETCH_URLS) {
         try {
             const search = await provider.search(
-                businessName + " " + location + " official business social profile",
+                searchQueries.socialProfile",
                 { includeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com" }
             );
             const discoveredPlatforms = new Set<string>();
