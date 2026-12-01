@@ -36,7 +36,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-v1",
+                inspection_consent_version: "bof-public-presence-open-source-v1",
                 website_url: "https://example.co.za",
                 google_business_profile_url: "https://maps.app.goo.gl/example",
                 social_profile_urls: [
@@ -53,7 +53,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-v1",
+                inspection_consent_version: "bof-public-presence-open-source-v1",
                 google_business_profile_url: "https://maps.google.co.za/maps/place/Azande"
             }
         }
@@ -88,7 +88,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-v1",
+                inspection_consent_version: "bof-public-presence-open-source-v1",
                 website_url: "http://127.0.0.1/private"
             }
         }
@@ -97,7 +97,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-v1",
+                inspection_consent_version: "bof-public-presence-open-source-v1",
                 social_profile_urls: [
                     { platform: "instagram", url: "https://facebook.com/not-instagram" }
                 ]
