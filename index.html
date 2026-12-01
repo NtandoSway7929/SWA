@@ -19464,10 +19464,9 @@ async function loadTestimonials() {
 
 
                     const imageURL =
-                        String(
-                            testimonial.image_url ||
-                            ""
-                        ).trim();
+                        getSafePortfolioURL(
+                            testimonial.image_url
+                        );
 
 
                     const identity =
@@ -20927,7 +20926,7 @@ if (formStatus) {
 
     formStatus.innerHTML = `
         <span class="form-status-content">
-            ${errorMessage}
+            ${escapeTestimonialsHTML(errorMessage)}
         </span>
     `;
 
