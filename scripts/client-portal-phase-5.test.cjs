@@ -34,7 +34,7 @@ assert.ok(portalHelperStart >= 0 && portalHelperEnd > portalHelperStart, "Portal
 const previewHelperStart = portal.indexOf("async function portalPreviewBlobMatchesMime(blob,mimeType){");
 const previewHelperEnd = portal.indexOf("\nasync function openPortalDocumentPreview", previewHelperStart);
 assert.ok(previewHelperStart >= 0 && previewHelperEnd > previewHelperStart, "Client portal preview byte validator must exist.");
-const previewContext = {};
+const previewContext = { TextDecoder };
 vm.runInNewContext(
   portal.slice(previewHelperStart, previewHelperEnd) +
     "\nthis.portalPreviewBlobMatchesMime=portalPreviewBlobMatchesMime;",
