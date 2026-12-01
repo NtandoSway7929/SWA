@@ -1,4 +1,7 @@
-use_default_settings: true
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
 
 general:
   debug: false
@@ -13,6 +16,7 @@ search:
 server:
   # The deployment supplies SEARXNG_SECRET and SEARXNG_BASE_URL.
   secret_key: "overridden-by-SEARXNG_SECRET"
+  method: POST
   limiter: true
   public_instance: false
   image_proxy: false
