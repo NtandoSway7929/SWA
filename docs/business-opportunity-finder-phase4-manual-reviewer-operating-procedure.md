@@ -14,7 +14,7 @@ Before opening any destination:
 2. Confirm that the assessment is the record being reviewed. Use the BOF assessment reference only to locate the record; it is not proof of identity and is not an access credential.
 3. Use only a public URL supplied in the assessment or a public URL the reviewer already knows independently. Do not search for a missing URL. Select `not_supplied` when no link is available.
 4. Use the dedicated Swayphics review browser profile. Sign in only to the Swayphics admin workspace in that profile. Ensure that destination platforms and business websites are signed out.
-5. Stop if consent is absent/outdated, a withdrawal is recorded, the identity of the business is unclear, or the supplied destination appears unsafe, private or restricted.
+5. Stop if consent is absent/outdated, a withdrawal is recorded, the identity of the business is unclear, or the supplied destination appears unsafe, private or restricted. In the admin viewer, historical evidence may remain visible for authorised audit/request handling when consent is no longer current, but source links are hidden and no new capture is available. A verified withdrawal is shown from its separate ledger even if the consent snapshot later changes.
 
 The reviewer must understand that opening a public link sends an ordinary browser request to the destination and any resources it loads. The destination may receive the reviewer's IP address and browser/device request metadata. Cookies or session identifiers may also be sent if the profile contains them. The application does not route the URL through a search, crawl, scrape or AI provider, but it cannot isolate the reviewer's browser or suppress destination-side processing.
 
