@@ -17,6 +17,59 @@ alter table public.business_assessment_manual_evidence
         )
     );
 
+-- Keep the evidence source group, platform label and destination domain aligned.
+-- This is enforced here, not only in the browser, so direct PostgREST writes
+-- cannot label a social/Maps destination as a business website or another platform.
+alter table public.business_assessment_manual_evidence
+    add constraint business_assessment_manual_evidence_source_platform_url_check
+    check (
+        platform is not null
+        and (
+            (
+                source_type = 'website'
+                and platform = 'website'
+                and (
+                    source_url is null
+                    or (
+                        source_url !~* '^https?://([^/?#]+\.)?(instagram|facebook|tiktok|linkedin)\.com([:/?#]|$)'
+                        and source_url !~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.[a-z.]+)(:[0-9]+)?([/?#]|$)'
+                        and source_url !~* '^https?://([^/?#]+\.)*google\.[a-z.]+(:[0-9]+)?/maps([/?#]|$)'
+                    )
+                )
+            )
+            or (
+                source_type = 'google_business_profile'
+                and platform = 'google_maps'
+                and (
+                    source_url is null
+                    or source_url ~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.[a-z.]+)(:[0-9]+)?([/?#]|$)'
+                    or source_url ~* '^https?://([^/?#]+\.)*google\.[a-z.]+(:[0-9]+)?/maps([/?#]|$)'
+                )
+            )
+            or (
+                source_type = 'social_profile'
+                and (
+                    (platform = 'instagram' and (
+                        source_url is null
+                        or source_url ~* '^https?://([^/?#]+\.)?instagram\.com([:/?#]|$)'
+                    ))
+                    or (platform = 'facebook' and (
+                        source_url is null
+                        or source_url ~* '^https?://([^/?#]+\.)?facebook\.com([:/?#]|$)'
+                    ))
+                    or (platform = 'tiktok' and (
+                        source_url is null
+                        or source_url ~* '^https?://([^/?#]+\.)?tiktok\.com([:/?#]|$)'
+                    ))
+                    or (platform = 'linkedin' and (
+                        source_url is null
+                        or source_url ~* '^https?://([^/?#]+\.)?linkedin\.com([:/?#]|$)'
+                    ))
+                )
+            )
+        )
+    );
+
 alter table public.business_assessment_manual_evidence
     add column supersedes_evidence_id uuid
         references public.business_assessment_manual_evidence(id)
