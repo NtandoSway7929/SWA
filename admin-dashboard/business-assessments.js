@@ -526,7 +526,10 @@
         if (typeof value !== "string" || !value.trim()) return null;
         try {
             const url = new URL(value.trim());
-            const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+            // DNS root dots are equivalent to the same hostname without one.
+            // Canonicalise before blocking local/internal destinations.
+            const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+            url.hostname = hostname;
             if (!["https:", "http:"].includes(url.protocol) ||
                 url.username || url.password ||
                 !hostname.includes(".") ||
