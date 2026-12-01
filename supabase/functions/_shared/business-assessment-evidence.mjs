@@ -1,5 +1,5 @@
 export const INSPECTION_VERSION = "bof-evidence-2026-11-v1";
-export const CONSENT_VERSION = "bof-public-presence-v1";
+export const CONSENT_VERSION = "bof-public-presence-open-source-v1";
 
 const DISALLOWED_HOSTS = new Set([
     "localhost",
@@ -204,16 +204,22 @@ export function matchBusinessIdentity({
     return { status: "ambiguous", basis };
 }
 
-export function mapTinyFishFetchError(error) {
+export function mapInspectionFetchError(error) {
     const code = String(error || "").toLowerCase();
-    if (code === "bot_blocked" || code === "login_required") return "blocked";
-    if (code === "timeout") return "timeout";
+    if (code === "bot_blocked" || code === "login_required" ||
+        code === "provider_auth_failed" || code === "http_status_401" ||
+        code === "http_status_403") return "blocked";
+    if (code === "timeout" || code.endsWith("_timeout")) return "timeout";
     if (code === "page_not_found" || code === "target_unreachable" ||
-        code === "invalid_redirect_url" || code === "invalid_url" || code === "proxy_error") {
-        return "unreachable";
-    }
+        code === "invalid_redirect_url" || code === "invalid_url" ||
+        code === "proxy_error" || code === "cross_origin_redirect" ||
+        code === "fetch_result_missing" || code === "http_status_404" ||
+        code === "http_status_410") return "unreachable";
     return "fetch_error";
 }
+
+// Compatibility alias for any existing local tests or historical callers.
+export const mapTinyFishFetchError = mapInspectionFetchError;
 
 export function sanitiseExcerpt(value, maxLength = 500) {
     return String(value || "")
