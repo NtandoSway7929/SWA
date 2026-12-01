@@ -48,6 +48,7 @@ assert.match(functionSource, /provider\.search\(/,
     "The worker must discover candidate public pages through SearXNG");
 assert.match(functionSource, /provider\.fetch\(/,
     "The worker must fetch only the bounded selected public URLs through Crawl4AI");
+assert.doesNotMatch(functionSource, /TinyFish|tinyfish|TINYFISH/i,
     "The live BOF inspection worker must not call TinyFish or read TinyFish secrets");
 assert.match(functionSource, /auth\.getUser/,
     "The inspection function must verify the caller's Supabase identity");
