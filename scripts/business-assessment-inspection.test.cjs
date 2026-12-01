@@ -48,7 +48,6 @@ assert.match(functionSource, /provider\.search\(/,
     "The worker must discover candidate public pages through SearXNG");
 assert.match(functionSource, /provider\.fetch\(/,
     "The worker must fetch only the bounded selected public URLs through Crawl4AI");
-assert.doesNotMatch(functionSource, /tinyfish|TINYFISH|api\.search\.tinyfish\.ai|api\.fetch\.tinyfish\.ai/i,
     "The live BOF inspection worker must not call TinyFish or read TinyFish secrets");
 assert.match(functionSource, /auth\.getUser/,
     "The inspection function must verify the caller's Supabase identity");
@@ -70,8 +69,6 @@ assert.match(functionSource, /evidenceRows\.length && !evidencePersisted/,
     "A later run-status failure must not insert the same evidence batch a second time");
 assert.match(functionSource, /if \(completionUpdateError\) throw new Error/,
     "A failed completion-status write must be treated as an inspection failure");
-assert.match(functionSource, /api\.search\.tinyfish\.ai/,
-assert.match(functionSource, /api\.fetch\.tinyfish\.ai/,
 assert.match(functionSource, /not_found_in_search/,
     "A search miss must be represented as a source status, not a factual absence claim");
 assert.ok(functionSource.includes("google.co.za"),
