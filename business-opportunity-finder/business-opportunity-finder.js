@@ -783,6 +783,8 @@
                 '<p>' + escapeHtml(report.disclaimer || "This summary is based on the information selected by the respondent. It is not a verified audit or a promise of business results.") + '</p>' +
                 '<div class="bof-report-tags"><span class="bof-report-tag">' + escapeHtml(industry) + '</span>' + locationMarkup +
                     '<span class="bof-report-tag">Priority: ' + escapeHtml(priority) + '</span></div>' +
+                '<div class="bof-report-tags"><span class="bof-report-tag">Assessment reference: ' +
+                    escapeHtml("BOF-" + String(assessmentId || "").toUpperCase()) + '</span></div>' +
             '</header>' +
             '<div class="bof-report-grid">' +
                 '<section class="bof-report-card">' +
