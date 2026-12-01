@@ -29,7 +29,7 @@ The owner must document the purpose for retaining each relevant class of data an
 - audit-safe handling of corrections, consent withdrawal and deletion requests;
 - confirmation that backups and logs are covered by a documented lifecycle where technically possible.
 
-Do not choose a generic number simply to complete this checklist. South Africa’s POPIA section 14 uses a purpose-and-necessity standard and provides limited grounds for longer retention. The owner/legal reviewer should select the actual period based on the operational purpose, legal obligations and documented exceptions.
+Do not choose a generic number simply to complete this checklist. South Africa’s POPIA section 14 generally limits retention to what is necessary for the collection/processing purpose, subject to specified exceptions. Section 14(3) also addresses records used to make decisions about a data subject: where no law or code prescribes a period, consider what period gives the data subject a reasonable opportunity to request access. The owner/legal reviewer should select and document the applicable period or event-based rule for each data class, taking account of the actual BOF purpose, legal obligations and exceptions.
 
 ### 2. Confirm the responsible party’s legal identity and contact details
 
