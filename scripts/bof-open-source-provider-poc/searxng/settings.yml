@@ -16,4 +16,8 @@ server:
   limiter: true
   public_instance: false
   image_proxy: false
+  method: POST
   secret_key: "overridden-by-SEARXNG_SECRET"
+
+valkey:
+  url: valkey://valkey:6379/0
