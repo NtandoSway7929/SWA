@@ -121,21 +121,21 @@ insert into public.business_assessment_manual_evidence (
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://expired.example.test/',
+    'website', 'observed', 'https://expired.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '91 days'
 ), (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://current.example.test/',
+    'website', 'observed', 'https://current.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '10 days'
 ), (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc3',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://held.example.test/',
+    'website', 'observed', 'https://held.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '120 days'
