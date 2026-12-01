@@ -35,6 +35,36 @@ alter table public.business_assessment_manual_evidence
 create index business_assessment_manual_evidence_expires_at_idx
     on public.business_assessment_manual_evidence (expires_at);
 
+-- Treat created_at as a database-owned timestamp. INSERT payloads cannot backdate it,
+-- and later privileged updates cannot shift the 90-day expiry.
+create or replace function public.stamp_business_assessment_manual_evidence_created_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+    if tg_op = 'INSERT' then
+        new.created_at := pg_catalog.statement_timestamp();
+    else
+        new.created_at := old.created_at;
+    end if;
+    return new;
+end;
+$function$;
+
+revoke all on function public.stamp_business_assessment_manual_evidence_created_at()
+    from public, anon, authenticated;
+
+drop trigger if exists business_assessment_manual_evidence_stamp_created_at
+    on public.business_assessment_manual_evidence;
+create trigger business_assessment_manual_evidence_stamp_created_at
+    before insert or update on public.business_assessment_manual_evidence
+    for each row
+    execute function public.stamp_business_assessment_manual_evidence_created_at();
+
+comment on function public.stamp_business_assessment_manual_evidence_created_at() is
+    'Stamps evidence creation time on insert and prevents later updates from shifting the 90-day expiry.';
+
 comment on column public.business_assessment_manual_evidence.expires_at is
     'Generated 90-day expiry from database created_at. This policy applies only to manual evidence rows.';
 comment on column public.business_assessment_manual_evidence.retention_hold_until is
