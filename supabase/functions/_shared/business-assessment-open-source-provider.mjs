@@ -1,6 +1,8 @@
 import { normalisePublicUrl } from "./business-assessment-evidence.mjs";
 
 export const OPEN_SOURCE_PROVIDER_VERSION = "bof-open-source-provider-poc-v1";
+// Restrict outbound query recipients to the provisional DuckDuckGo-only profile.
+export const SEARCH_ENGINE_ALLOWLIST = Object.freeze(["duckduckgo"]);
 export const OPEN_SOURCE_MAX_FETCH_URLS = 8;
 
 const DEFAULT_SEARCH_TIMEOUT_MS = 15_000;
@@ -442,18 +444,23 @@ export function createOpenSourceInspectionProvider({
             if (!value || value.length > 500) throw new Error("invalid_search_query");
 
             const url = new URL("/search", searchOrigin);
-            url.searchParams.set("q", value);
-            url.searchParams.set("format", "json");
-            url.searchParams.set("language", "en");
-            url.searchParams.set("safesearch", "1");
-            url.searchParams.set("pageno", "1");
+            const body = new URLSearchParams({
+                q: value,
+                format: "json",
+                engines: SEARCH_ENGINE_ALLOWLIST.join(","),
+                language: "en",
+                safesearch: "1",
+                pageno: "1"
+            });
 
             const { data, requestId } = await requestJson(fetchImpl, url.toString(), {
-                method: "GET",
+                method: "POST",
                 headers: {
                     Accept: "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded",
                     ...cloudflareAccessHeaders
-                }
+                },
+                body: body.toString()
             }, searchTimeoutMs, "search");
 
             return {
