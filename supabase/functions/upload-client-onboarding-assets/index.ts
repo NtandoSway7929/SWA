@@ -197,7 +197,7 @@ Deno.serve(async (req) => {
         client_id: auth.clientId,
         onboarding_id: onboarding.data?.id ?? null,
         file_path: path,
-        original_name: file.name.slice(0, 255),
+        original_name: String(file.name || "file").replace(/[\r\n\0]/g, "").slice(0, 255),
         mime_type: type,
         size_bytes: file.size
       }).select("id,original_name,mime_type,size_bytes,created_at").single();
