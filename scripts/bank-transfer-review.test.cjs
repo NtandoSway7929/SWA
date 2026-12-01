@@ -45,6 +45,23 @@ test("proof uploads are size limited, type checked and stored in a private bucke
   assert.match(migration, /revoke all on table public\.bank_transfer_submissions from public, anon, authenticated/);
 });
 
+test("proof file signatures must match the declared PDF or raster MIME type", () => {
+  const helper = edge.match(/export function bankTransferProofMatchesMime\([\s\S]*?\n}/);
+  assert.ok(helper, "server must expose the file-signature validator");
+  const executable = helper[0]
+    .replace("export function", "function")
+    .replace("type: string", "type")
+    .replace("bytes: Uint8Array", "bytes");
+  const matches = new Function(executable + "\nreturn bankTransferProofMatchesMime;")();
+  const ascii = value => new TextEncoder().encode(value);
+  assert.equal(matches("application/pdf", ascii("%PDF-1.7")), true);
+  assert.equal(matches("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff])), true);
+  assert.equal(matches("image/png", new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])), true);
+  assert.equal(matches("image/webp", ascii("RIFFxxxxWEBP")), true);
+  assert.equal(matches("application/pdf", ascii("<html>")), false);
+  assert.equal(matches("image/png", ascii("<svg onload=alert(1)>")), false);
+});
+
 test("only active administrators can access review actions and proof links", () => {
   assert.match(edge, /authorizeAdmin/);
   assert.match(edge, /userClient\.rpc\(\s*"is_swayphics_admin",?\s*\)/);
@@ -56,6 +73,11 @@ test("only active administrators can access review actions and proof links", () 
   assert.match(adminUi, /Confirm deposit &amp; record/);
   assert.match(adminUi, /openProofPreview/);
   assert.match(adminUi, /URL\.createObjectURL/);
+  assert.match(adminUi, /parsed\.origin !== SUPABASE_URL/);
+  assert.match(adminUi, /parsed\.username/);
+  assert.match(adminUi, /parsed\.password/);
+  assert.match(adminUi, /parsed\.pathname\.startsWith\("\/storage\/v1\/object\/sign\/swayphics-payment-proofs\/"\)/);
+  assert.match(adminUi, /parsed\.hash/);
   assert.doesNotMatch(adminUi, /window\.open\(/);
   assert.doesNotMatch(adminUi, /location\.replace\(/);
   assert.match(adminUi, /Only approve after confirming the deposit has cleared/);
