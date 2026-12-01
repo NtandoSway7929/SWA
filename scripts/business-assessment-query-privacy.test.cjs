@@ -10,6 +10,10 @@ const path = require("node:path");
         path.join(root, "supabase/functions/inspect-business-assessment/index.ts"),
         "utf8"
     );
+    const searxngSettings = fs.readFileSync(
+        path.join(root, "scripts/bof-open-source-provider-poc/searxng/settings.yml"),
+        "utf8"
+    );
     const { buildInspectionSearchQueries } = await import(
         "../supabase/functions/_shared/business-assessment-inspection-queries.mjs"
     );
@@ -34,6 +38,13 @@ const path = require("node:path");
         googleBusinessProfile: "Synthetic Example Studio Example City Google Maps business profile",
         socialProfile: "Synthetic Example Studio Example City official business social profile"
     });
+
+    assert.match(searxngSettings, /use_default_settings:\s*\n\s+engines:\s*\n\s+keep_only:\s*\n\s+- duckduckgo/,
+        "SearXNG must load only the provisional DuckDuckGo engine");
+    assert.match(searxngSettings, /method:\s*POST/,
+        "SearXNG must be configured for POST search requests");
+    assert.match(searxngSettings, /url:\s*valkey:\/\/valkey:6379\/0/,
+        "The SearXNG request limiter must use the private Valkey service");
 
     assert.deepEqual(SEARCH_ENGINE_ALLOWLIST, ["duckduckgo"],
         "Only the provisional approved external engine may receive BOF search terms");
