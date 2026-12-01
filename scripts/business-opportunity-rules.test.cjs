@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 
 (async () => {
     const rules = await import("../supabase/functions/submit-business-assessment/rules.mjs");
+    const { CONSENT_VERSION } = await import("../supabase/functions/_shared/business-assessment-evidence.mjs");
     const base = {
         assessment_version: rules.ASSESSMENT_VERSION,
         submission_key: "6e4d8ba9-16e8-4a7c-96cb-1374a63cfe12",
@@ -36,7 +37,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-open-source-v1",
+                inspection_consent_version: CONSENT_VERSION,
                 website_url: "https://example.co.za",
                 google_business_profile_url: "https://maps.app.goo.gl/example",
                 social_profile_urls: [
@@ -53,7 +54,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-open-source-v1",
+                inspection_consent_version: CONSENT_VERSION,
                 google_business_profile_url: "https://maps.google.co.za/maps/place/Azande"
             }
         }
@@ -88,7 +89,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-open-source-v1",
+                inspection_consent_version: CONSENT_VERSION,
                 website_url: "http://127.0.0.1/private"
             }
         }
@@ -97,7 +98,7 @@ const assert = require("node:assert/strict");
         business_profile: {
             public_presence: {
                 inspection_consent: true,
-                inspection_consent_version: "bof-public-presence-open-source-v1",
+                inspection_consent_version: CONSENT_VERSION,
                 social_profile_urls: [
                     { platform: "instagram", url: "https://facebook.com/not-instagram" }
                 ]
