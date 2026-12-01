@@ -6,7 +6,7 @@
 
 ## Scope
 
-This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data, and selected public website renderers in the root `index.html`.
+This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data, selected public website renderers in the root `index.html`, and the client-portal rendering and signed-storage-URL boundary.
 
 It is not a complete taint analysis of every script or HTML sink in the admin workspace. No production data, production settings, production secrets or authenticated production browser session were accessed.
 
@@ -21,11 +21,12 @@ The candidate fix:
 - Uses the existing HTML escaping helpers for untrusted text nodes and attribute values in admin portfolio and testimonial cards, including IDs, image alt text and request-error messages.
 - Validates admin and public portfolio/testimonial media URLs through the URL parser and permits only HTTP(S) schemes. URLs containing username/password credentials are rejected. Accepted admin values are HTML-escaped before insertion into `src` attributes.
 - Escapes the public enquiry form's backend error message before inserting it into the status element. This closes a direct HTML injection sink in the public page's error path.
+- Tightens `validatedPortalSignedUrl` in the client portal to require the exact Supabase storage signing path prefix, reject URL userinfo and fragments, and preserve the signature query string. This prevents a foreign URL, a lookalike path prefix or credential-bearing URL from being accepted as a shared file link.
 - Also escapes database-derived candidate type/ID values in bank-reconciliation `<option>` values and the imported row count. This is defensive output-context hardening; the identifier columns are expected to be database-generated IDs, and this review does not claim that those values were independently exploitable.
 - Keeps the existing video/image rendering behaviour for valid HTTP(S) media and renders no preview when a URL fails validation.
 - Adds `scripts/admin-dashboard-html-escaping.test.cjs` and wires it into the open-source bridge workflow.
 
-The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, admin portfolio and testimonial identifier escaping, bank-reconciliation candidate option values/row count, public-site enquiry error escaping, public testimonial media validation and same-origin relative media URLs.
+The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, admin portfolio and testimonial identifier escaping, bank-reconciliation candidate option values/row count, public-site enquiry error escaping, public testimonial media validation, and client-portal signed URL origin/path/userinfo/fragment checks. Signed query parameters and same-origin relative public media URLs remain supported.
 
 ## Other sampled render paths
 
@@ -58,14 +59,15 @@ A move to `sessionStorage` alone was not made: it would break existing cross-mod
 3. **Third-party dependency integrity is not established.** The dashboard includes Supabase JS through a floating `@2` CDN URL. This review did not pin the dependency, add Subresource Integrity, or establish a self-hosted dependency policy.
 4. **Media origin trust is not established.** The URL check blocks non-HTTP(S) schemes and userinfo, but it is not a hostname allowlist, content moderation control, privacy boundary or guarantee that an HTTP(S) resource is trustworthy. External media hosts can receive normal browser request metadata.
 5. **The DOM audit is not exhaustive.** Many other `innerHTML`, `insertAdjacentHTML`, URL, event and rich-text paths remain to be traced from data source to sink.
-6. **No signed-in staging browser test was performed.** Syntax and targeted source-level regression checks do not prove the rendered behaviour under real administrator/non-administrator sessions.
+6. **Client-portal PDF preview remains a browser-validation item.** The portal renders shared PDFs in an iframe using a signed Supabase Storage URL. The URL origin and exact storage path are checked, but the actual object content type and browser-native PDF behaviour have not been verified in a signed-in staging session. Do not treat the PDF iframe as a completed browser security review.
+7. **No signed-in staging browser test was performed.** Syntax and targeted source-level regression checks do not prove the rendered behaviour under real administrator/non-administrator sessions.
 
 The longer-term architecture should move provider tokens behind a server-managed session/BFF, use short-lived `HttpOnly; Secure; SameSite` cookies with appropriate CSRF controls, introduce a nonce/hash-based CSP, pin or self-host third-party dependencies with integrity controls where appropriate, and complete a full dashboard XSS dataflow review.
 
 ## Candidate validation
 
-- The modified dashboard and public website inline scripts, plus the bank-reconciliation module, passed syntax parsing in the current review session.
-- The committed XSS regression test was executed against malicious HTML and URL test cases through an isolated compatibility harness in the current review session, including the admin dashboard, bank-reconciliation module and public website.
+- The modified dashboard, public website and client-portal inline scripts, plus the bank-reconciliation module, passed syntax parsing in the current review session.
+- The committed regression test was executed against malicious HTML and URL test cases through an isolated compatibility harness in the current review session, including the admin dashboard, bank-reconciliation module, public website and client-portal signed URL boundary.
 - The test is wired into `business-opportunity-finder-open-source-bridge.yml` for Node 22 CI.
 - The GitHub combined-commit-status endpoint returned no check statuses for the candidate head when checked. A completed GitHub Actions run for this exact follow-on commit is therefore **not confirmed** in this review.
 
