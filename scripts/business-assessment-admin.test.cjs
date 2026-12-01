@@ -34,6 +34,42 @@ assert.doesNotMatch(script, /submission_key/,
     "The private idempotency key must not be retrieved or exposed by the admin viewer");
 assert.doesNotMatch(script, /SUPABASE_SERVICE_ROLE_KEY|service_role/i,
     "The admin browser must not use a service-role credential");
+
+// The candidate preview must never inherit the production Supabase project implicitly.
+const configStart = script.indexOf("    function resolveSupabaseConfig(origin, injectedConfig) {");
+const configEnd = script.indexOf("\n    const runtimeSupabaseConfig", configStart);
+assert.ok(configStart >= 0 && configEnd > configStart,
+    "The admin viewer must expose an isolated runtime Supabase configuration resolver");
+const configSource = script.slice(configStart, configEnd);
+const resolveSupabaseConfig = new Function(configSource + "\nreturn resolveSupabaseConfig;")();
+assert.equal(
+    resolveSupabaseConfig("https://swayphics.co.za", null).url,
+    "https://sqifhribgsqfaxgtobsa.supabase.co",
+    "The canonical production origin must retain its existing project"
+);
+assert.equal(
+    resolveSupabaseConfig("https://preview.example.net", null),
+    null,
+    "A preview without explicit backend configuration must fail closed"
+);
+assert.equal(
+    resolveSupabaseConfig("https://preview.example.net", {
+        url: "https://sqifhribgsqfaxgtobsa.supabase.co",
+        publishableKey: "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB"
+    }),
+    null,
+    "A preview must reject the production project even when explicitly configured"
+);
+assert.deepEqual(
+    resolveSupabaseConfig("https://preview.example.net", {
+        url: "https://staging-project.supabase.co",
+        publishableKey: "sb_publishable_stage_test_key"
+    }),
+    { url: "https://staging-project.supabase.co", publishableKey: "sb_publishable_stage_test_key" },
+    "A preview may use an explicitly configured, separate Supabase project"
+);
+assert.match(script, /No assessment data was requested/,
+    "A preview without isolated backend configuration must stop before making requests");
 assert.match(page, /Assessment answers and reports are read-only/i,
     "The viewer must disclose that assessment answers and reports remain read-only");
 assert.match(nav, /getElementById\("sway-nav-menu-crm"\)/,
