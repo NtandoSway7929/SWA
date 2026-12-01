@@ -84,7 +84,7 @@ Until the owner/privacy gate is signed off:
 
 - Business owner approval: Pending
 - Privacy/legal review: Pending
-- Retention schedule approved: Pending
+- Retention schedule: 90-day manual-evidence policy implemented on the candidate branch; owner/privacy confirmation pending
 - Reviewer browser-profile procedure approved: Pending
 - Staging browser and database verification: Pending
 - Production release approval: Pending
