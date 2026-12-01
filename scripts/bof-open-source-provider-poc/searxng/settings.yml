@@ -1,0 +1,19 @@
+# Provisional Business Opportunity Finder search profile.
+# This is a review candidate, not approval to activate live inspection.
+# Only the DuckDuckGo general web-search engine is retained.
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+
+search:
+  safe_search: 2
+  formats:
+    - html
+    - json
+
+server:
+  limiter: true
+  public_instance: false
+  image_proxy: false
+  secret_key: "overridden-by-SEARXNG_SECRET"
