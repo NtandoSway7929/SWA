@@ -81,10 +81,10 @@ assert.match(inspectionPanel, /No valid public-presence inspection permission is
     "The no-consent state must explicitly explain why no inspection is available");
 assert.match(inspectionPanel, /No independent website, Google Business Profile or social-profile check has been run/,
     "The no-consent state must not imply that any source has been inspected");
-assert.match(inspectionPanel, /provider_agreement_reference/,
-    "The admin viewer must fetch the governing provider agreement reference with the inspection run");
-assert.match(inspectionPanel, /Provider agreement reference:/,
-    "The admin viewer must visibly display the provider agreement reference for audit");
+assert.match(inspectionPanel, /provider_review_reference/,
+    "The admin viewer must fetch the governing provider review reference with the inspection run");
+assert.match(inspectionPanel, /Provider review reference:/,
+    "The admin viewer must visibly display the provider review reference for audit");
 assert.match(inspectionPanel, /\["queued", "running"\]\.includes\(run\.status\)/,
     "A queued or running inspection must not expose a second inspection action");
 assert.match(inspectionPanel, /provider_restricted_agreement_not_configured|message\.textContent = error\.message/,
