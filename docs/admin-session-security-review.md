@@ -6,7 +6,7 @@
 
 ## Scope
 
-This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data, selected public website renderers in the root `index.html`, and the client-portal rendering and signed-storage-URL boundary.
+This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data, selected public website renderers in the root `index.html`, the client-portal rendering and signed-storage-URL boundary, and the uploaded-file/preview controls. See [Admin and client uploaded-file security review](admin-uploaded-file-security-review.md) for the separate file-handling findings and limits.
 
 It is not a complete taint analysis of every script or HTML sink in the admin workspace. No production data, production settings, production secrets or authenticated production browser session were accessed.
 
