@@ -25,26 +25,31 @@ new Function(adminScript);
 
 assert.match(config, /\[functions\.inspect-business-assessment\]\s*\nverify_jwt = true/,
     "The inspection function must use Supabase gateway JWT verification");
-assert.match(functionSource, /TINYFISH_API_KEY/,
-    "The server-side inspection worker must read the TinyFish API key from an environment secret");
-assert.match(functionSource, /Deno\.env\.get\("TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED"\) === "true"/,
-    "Live provider use must require explicit approval of a signed restricted-processing agreement");
-assert.match(functionSource, /Deno\.env\.get\("TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE"\)/,
-    "Live provider use must include a non-empty written-agreement reference");
-assert.match(functionSource, /TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE\.length >= 1/,
-    "The agreement approval gate must fail closed when the agreement reference is missing");
-assert.match(functionSource, /TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE\.length <= 128/,
-    "The agreement reference must fit the bounded audit field");
-assert.match(functionSource, /code: "provider_restricted_agreement_not_configured"/,
-    "Missing restricted-processing agreement approval must fail closed with an explicit status");
-assert.match(functionSource, /provider_agreement_reference: TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE/,
-    "Each inspection run must retain the written-agreement reference used for processing");
-const approvalGateIndex = functionSource.indexOf("if (!TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED)");
+assert.match(functionSource, /BOF_OPEN_SOURCE_PROVIDER_ENABLED/,
+    "Open-source provider activation must be controlled by a server-side feature flag");
+assert.match(functionSource, /Deno\.env\.get\("BOF_OPEN_SOURCE_PROVIDER_ENABLED"\) === "true"/,
+    "Open-source provider activation must default off");
+assert.match(functionSource, /BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
+    "The provider review reference must be required for activation and recorded on each run");
+assert.match(functionSource, /provider_review_reference: OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
+    "Each inspection run must retain the approved provider review reference");
+assert.match(functionSource, /BOF_SEARCH_BASE_URL/);
+assert.match(functionSource, /BOF_CRAWL_BASE_URL/);
+assert.match(functionSource, /BOF_CRAWL_API_TOKEN/);
+assert.match(functionSource, /BOF_CLOUDFLARE_ACCESS_CLIENT_ID/);
+assert.match(functionSource, /BOF_CLOUDFLARE_ACCESS_CLIENT_SECRET/);
+const approvalGateIndex = functionSource.indexOf("if (!OPEN_SOURCE_PROVIDER_APPROVED)");
 const inspectionRunInsertIndex = functionSource.search(/\.from\("business_assessment_inspections"\)\s*\.insert\(/);
 assert.ok(approvalGateIndex >= 0 && approvalGateIndex < inspectionRunInsertIndex,
-    "The signed-agreement gate must run before an inspection record is created or provider work is scheduled");
-assert.match(functionSource, /X-API-Key/,
-    "TinyFish REST calls must authenticate using the API key header");
+    "The provider review gate must run before an inspection record is created or provider work is scheduled");
+assert.match(functionSource, /createOpenSourceInspectionProvider/,
+    "The inspection worker must use the separately tested SearXNG/Crawl4AI adapter");
+assert.match(functionSource, /provider\.search\(/,
+    "The worker must discover candidate public pages through SearXNG");
+assert.match(functionSource, /provider\.fetch\(/,
+    "The worker must fetch only the bounded selected public URLs through Crawl4AI");
+assert.doesNotMatch(functionSource, /tinyfish|TINYFISH|api\.search\.tinyfish\.ai|api\.fetch\.tinyfish\.ai/i,
+    "The live BOF inspection worker must not call TinyFish or read TinyFish secrets");
 assert.match(functionSource, /auth\.getUser/,
     "The inspection function must verify the caller's Supabase identity");
 assert.match(functionSource, /rpc\("is_swayphics_admin"\)/,
@@ -71,8 +76,6 @@ assert.match(functionSource, /api\.fetch\.tinyfish\.ai/,
     "The worker must use the TinyFish Fetch REST endpoint");
 assert.match(functionSource, /not_found_in_search/,
     "A search miss must be represented as a source status, not a factual absence claim");
-assert.ok(functionSource.includes('typeof providerError?.error === "string"'),
-    "TinyFish per-URL error strings must be read from the documented error field");
 assert.ok(functionSource.includes("google.co.za"),
     "South African Google Maps URLs must be included in profile discovery");
 assert.match(functionSource, /needs_admin_review/,
@@ -102,8 +105,8 @@ assert.match(functionSource, /sourceType: candidate\.source_type/,
     "The source type and final URL must be used for identity validation");
 assert.match(provider, /export function sanitiseExcerpt/,
     "Stored evidence excerpts must be sanitised and bounded");
-assert.match(provider, /export function mapTinyFishFetchError/,
-    "Provider errors must map to explicit source statuses");
+assert.match(provider, /export function mapInspectionFetchError/,
+    "Open-source crawler errors must map to explicit source statuses");
 
 assert.match(migration, /alter table public\.business_assessment_inspections enable row level security/i);
 assert.match(migration, /alter table public\.business_assessment_evidence enable row level security/i);
@@ -113,8 +116,10 @@ assert.match(migration, /is_swayphics_admin\(\)/i,
     "Only authenticated Swayphics admins may read inspection evidence");
 assert.match(migration, /unique \(assessment_id, idempotency_key\)/i,
     "An inspection request must be idempotent at the database level");
-assert.match(migration, /provider_agreement_reference text not null/i,
-    "Every stored inspection run must identify the governing written provider agreement");
+assert.match(migration, /provider_review_reference text not null/i,
+    "Every stored inspection run must identify the approved open-source provider review");
+assert.match(migration, /provider text not null default .open_source./i,
+    "New inspection runs must record the open-source provider");
 
 assert.match(submissionRules, /normalizePublicPresence/,
     "Assessment submission must normalise the optional public-presence permission");
@@ -127,22 +132,38 @@ assert.match(publicForm, /bof-inspection-consent/,
     "The public assessment must present a separate inspection permission control");
 assert.match(publicForm, /separate from any request for Swayphics to contact me/i,
     "The public notice must explicitly separate inspection consent from contact permission");
-assert.match(publicForm, /signed written agreement/i,
-    "The public consent notice must state that inspections only occur under a signed restricted-processing agreement");
-assert.match(publicForm, /prohibits using this data to train, fine-tune or evaluate AI or machine-learning models/i,
-    "The public consent notice must prohibit AI/ML training and evaluation");
-assert.match(publicForm, /aggregated or de-identified data derived from this assessment/i,
-    "The public consent notice must disclose restrictions on independent secondary use of derived data");
-assert.match(privacyPolicy, /Business Opportunity Finder public-presence inspection is not yet enabled/i,
-    "The Privacy Policy must not describe TinyFish inspections as an active service before rollout");
-assert.match(privacyPolicy, /Swayphics will not use TinyFish for Business Opportunity Finder inspections under those broader permissions/i,
-    "The Privacy Policy must reject the standard TinyFish data-use permissions for this workflow");
-assert.match(privacyPolicy, /independent use of aggregated or de-identified data derived from it/i,
-    "The Privacy Policy must disclose the restriction on independent secondary use");
+assert.match(publicForm, /SearXNG/,
+    "The consent notice must identify the discovery service");
+assert.match(publicForm, /Crawl4AI/,
+    "The consent notice must identify the page-retrieval service");
+assert.match(publicForm, /public search engines configured in that service/i,
+    "The consent notice must explain that external search engines may receive search terms");
+assert.match(publicForm, /assessment answers, email address, telephone number and contact-request details are not sent/i,
+    "The consent notice must disclose the narrow data flow");
+assert.match(publicForm, /currently disabled/i,
+    "The consent notice must not imply that live inspection is active");
+assert.match(publicForm, /separate from any request for Swayphics to contact me/i,
+    "The public notice must keep inspection consent separate from contact permission");
+assert.match(privacyPolicy, /Business Opportunity Finder public-presence inspection is currently disabled/i,
+    "The Privacy Policy must state that live open-source inspection is not yet enabled");
+assert.match(privacyPolicy, /SearXNG discovery service/i);
+assert.match(privacyPolicy, /Crawl4AI page-retrieval service/i);
+assert.match(privacyPolicy, /specific enabled search engines will be identified in this Policy before live inspection is activated/i,
+    "The Privacy Policy must require disclosure of the actual enabled search engine list");
+assert.doesNotMatch(privacyPolicy, /TinyFish/i,
+    "The current provider disclosure must not describe TinyFish as the BOF inspection provider");
+assert.equal((provider.match(/bof-public-presence-open-source-v1/) || []).length, 1,
+    "The shared source consent version must be explicitly versioned");
+assert.match(publicScript, /bof-public-presence-open-source-v1/,
+    "The browser consent version must match the server-side version");
 assert.match(publicScript, /buildPublicPresencePayload/,
     "The public page must only submit the optional public-presence payload through the assessment flow");
 assert.match(publicScript, /inspection_consent: false/,
     "Without explicit consent, no inspection permission is sent");
+assert.match(adminScript, /provider_review_reference/,
+    "The admin evidence viewer must read the open-source provider review reference");
+assert.match(adminScript, /Provider review reference:/,
+    "The admin evidence viewer must display the provider review reference");
 assert.doesNotMatch(publicScript, /TINYFISH_API_KEY|SERVICE_ROLE_KEY/,
     "The public browser must not contain provider or service-role credentials");
 
