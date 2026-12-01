@@ -813,8 +813,7 @@
 
         const evidenceRows = await readEvidenceHistory();
         const supersededIds = renderEvidenceHistory(evidenceRows, false);
-        if (evidenceRows.length) {
-        } else {
+        if (!evidenceRows.length) {
             section.appendChild(element("p", "bfa-inspection-notice",
                 "No administrator-entered public evidence has been recorded for this assessment."));
         }
