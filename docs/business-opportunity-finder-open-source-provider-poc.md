@@ -736,3 +736,29 @@ These are deployment and governance gates, not reasons to keep expanding the iso
 
 **Close-out decision:** stop adding features to the proof of concept. Keep the branch and evidence as a completed, isolated engineering evaluation. Resume only for a specific staging-host or governance gate, and obtain separate authorisation before any deployment, firewall change, production integration or merge.
 
+## Synthetic-only provider workflow correction — 1 December 2026
+
+The current POC test policy is stricter than the historical benchmark coverage described above. Provider-facing tests must use only generic synthetic search terms and the reserved `https://example.com/` destination. The older South African business search and public-page benchmark scripts are retained for historical reference but now fail immediately with an explicit disabled error. They must not be re-enabled or run against external providers under the current test policy.
+
+### Current configuration safeguards
+
+- The adapter sends searches using SearXNG's POST Search API with `application/x-www-form-urlencoded` content. Search terms are not placed in the request URL.
+- The adapter explicitly selects `engines=duckduckgo`.
+- Both the loopback SearXNG profile and private-gateway SearXNG profile retain only the `duckduckgo` engine using `use_default_settings.engines.keep_only`.
+- The private-gateway search route accepts POST only. GET `/search` is rejected.
+- The worker's query builder accepts only the public business name and business location. Assessment answers, respondent email/phone and contact-request data are not accepted as inputs to the query builder.
+- The provider POC workflow no longer executes the public-business benchmarks. Its live Docker smoke job is skipped on push and requires a manual workflow dispatch with `enable_synthetic_provider_smoke=true`. The input defaults to false. When explicitly enabled, the intended smoke test uses the generic query `Crawl4AI open source web crawler` and the reserved `https://example.com/` page only.
+- CI regression tests now assert the allowlist, POST method, private-gateway method restriction, query-data boundary, workflow guard and disabled benchmark scripts.
+
+### Historical workflow incident and correction
+
+The 1 December 2026 push workflow run [#46653454322](https://github.com/NtandoSway7929/SWA/actions/runs/46653454322), created before the manual-only workflow guard was committed, executed the older benchmark steps. Those steps sent hard-coded public business names and localities for five national brands and five Pretoria businesses to SearXNG, and fetched five hard-coded public business website URLs through Crawl4AI. This was public business information, but it was not synthetic. The run did not contain assessment submissions, respondent email addresses, respondent telephone numbers or assessment answers. The live gateway step subsequently failed because its negative-route test still expected POST `/search` to be rejected after the Caddy route had changed to POST. The ephemeral CI containers and networks were stopped and removed by the workflow cleanup step.
+
+This was outside the intended synthetic-only test boundary. It is recorded here rather than represented as a fully compliant run. The automatic live-job trigger and real-business benchmark execution have since been removed; the benchmark scripts now fail closed. Do not rerun or restore those benchmarks. Earlier benchmark measurements remain historical results only and are not evidence for a future configuration's discovery quality.
+
+### Current validation status
+
+- The mocked provider contract tests passed after the POST/allowlist changes on the latest POC push attempt.
+- The same run initially failed because the new workflow regression test rejected harmless path-filter references to the disabled benchmark files, rather than only rejecting executable benchmark commands. That assertion was narrowed to check for benchmark execution commands. A new CI run is in progress.
+- A push-triggered run must not execute the live Docker provider job. The manual synthetic-only smoke job must remain opt-in and must not include public-business benchmark steps.
+- The earlier live gateway POST failure is a test mismatch, not evidence that POST routing should be reverted. GET must be rejected; POST must be accepted only through the private Caddy gateway with the expected forwarded-client-IP boundary.
