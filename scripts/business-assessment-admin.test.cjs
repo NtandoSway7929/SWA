@@ -100,12 +100,22 @@ const manualEnd = script.indexOf("async function showAssessment(id)", manualStar
 assert.ok(manualStart >= 0 && manualEnd > manualStart,
     "The admin viewer must render its provider-free manual evidence panel");
 const manualPanel = script.slice(manualStart, manualEnd);
-const manualConsentGuard = manualPanel.indexOf('presence.inspection_consent_version !== manualConsentVersion');
-const manualHistoryLookup = manualPanel.indexOf('business_assessment_manual_evidence?select=');
+const manualConsentGuard = manualPanel.indexOf('if (!hasCurrentManualConsent)');
+const manualWithdrawalLookup = manualPanel.indexOf('business_assessment_manual_evidence_withdrawals?select=');
+const manualHistoryLookup = manualPanel.indexOf('const readEvidenceHistory = async () =>');
 const manualForm = manualPanel.indexOf('element("form", "bfa-manual-evidence-form")');
-assert.ok(manualConsentGuard >= 0 && manualConsentGuard < manualHistoryLookup &&
+const noConsentBranch = manualPanel.indexOf('if (!hasCurrentManualConsent)');
+assert.ok(manualWithdrawalLookup >= 0 && manualWithdrawalLookup < manualConsentGuard &&
     manualConsentGuard < manualForm,
-    "The manual evidence panel must stop before reading or writing records when current consent is absent");
+    "The withdrawal ledger must remain visible even if the current consent snapshot is absent");
+assert.ok(manualHistoryLookup >= 0 && noConsentBranch > manualHistoryLookup &&
+    manualConsentGuard < manualForm,
+    "Prior evidence must remain available in a read-only view when consent is no longer current");
+const noConsentSection = manualPanel.slice(manualConsentGuard, manualForm);
+assert.match(noConsentSection, /renderEvidenceHistory\(historicalRows, true\)/,
+    "Historical evidence links must be hidden when the assessment lacks current manual consent");
+assert.match(noConsentSection, /no new evidence can be added/i,
+    "The no-consent view must explicitly disable further manual evidence capture");
 assert.match(manualPanel, /bof-public-presence-manual-v2/,
     "The manual review panel must enforce the new consent version");
 assert.match(manualPanel, /not_supplied/,
