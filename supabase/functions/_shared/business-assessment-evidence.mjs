@@ -1,4 +1,4 @@
-export const INSPECTION_VERSION = "bof-evidence-2026-11-v1";
+export const INSPECTION_VERSION = "bof-open-source-evidence-2026-12-v1";
 export const CONSENT_VERSION = "bof-public-presence-open-source-v1";
 
 const DISALLOWED_HOSTS = new Set([
@@ -218,8 +218,6 @@ export function mapInspectionFetchError(error) {
     return "fetch_error";
 }
 
-// Compatibility alias for any existing local tests or historical callers.
-export const mapTinyFishFetchError = mapInspectionFetchError;
 
 export function sanitiseExcerpt(value, maxLength = 500) {
     return String(value || "")
