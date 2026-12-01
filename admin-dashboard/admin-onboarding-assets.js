@@ -51,6 +51,30 @@
     if (!response.ok || !result.ok) throw new Error(result.error || "Unable to retrieve uploaded assets.");
     return result.files || [];
   }
+  const RASTER_PREVIEW_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+  function isPreviewableMime(value) {
+    const mime = String(value || "").toLowerCase().split(";")[0].trim();
+    return mime === "application/pdf" || RASTER_PREVIEW_MIMES.has(mime);
+  }
+  async function previewBlobMatchesMime(blob, mime) {
+    const bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    const has = signature => bytes.length >= signature.length &&
+      signature.every((value, index) => bytes[index] === value);
+    if (mime === "application/pdf") {
+      return new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+    }
+    if (mime === "image/jpeg") return has([0xff, 0xd8, 0xff]);
+    if (mime === "image/png") return has([137, 80, 78, 71, 13, 10, 26, 10]);
+    if (mime === "image/gif") {
+      const signature = new TextDecoder().decode(bytes.slice(0, 6));
+      return signature === "GIF87a" || signature === "GIF89a";
+    }
+    if (mime === "image/webp") {
+      return has([0x52, 0x49, 0x46, 0x46]) &&
+        new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP";
+    }
+    return false;
+  }
   async function handleStoredFileAction(event) {
     const button = event.target.closest("[data-file-action]");
     if (!button) return;
@@ -60,7 +84,13 @@
     const mime = String(button.getAttribute("data-file-mime") || "").toLowerCase();
     let parsed;
     try { parsed = new window.URL(url); } catch (_) { throw new Error("The secure file link is invalid."); }
-    if (parsed.origin !== new window.URL(URL).origin || parsed.pathname.indexOf("/storage/v1/object/sign/") === -1) {
+    if (
+      parsed.origin !== new window.URL(URL).origin ||
+      parsed.username ||
+      parsed.password ||
+      !parsed.pathname.startsWith("/storage/v1/object/sign/swayphics-client-files/") ||
+      parsed.hash
+    ) {
       throw new Error("The secure file link is not from the approved private storage service.");
     }
     button.disabled = true;
@@ -70,6 +100,14 @@
       const response = await fetch(parsed.href, { cache: "no-store" });
       if (!response.ok) throw new Error("The file could not be loaded (" + response.status + ").");
       const blob = await response.blob();
+      const blobMime = String(blob.type || "").toLowerCase().split(";")[0].trim();
+      const isPdf = mime === "application/pdf" && blobMime === mime &&
+        await previewBlobMatchesMime(blob, mime);
+      const isImage = RASTER_PREVIEW_MIMES.has(mime) && blobMime === mime &&
+        await previewBlobMatchesMime(blob, mime);
+      if (button.dataset.fileAction === "preview" && !isPdf && !isImage) {
+        throw new Error("This file could not be safely previewed. Download it to inspect the file type.");
+      }
       const objectUrl = window.URL.createObjectURL(blob);
       if (button.dataset.fileAction === "download") {
         const link = document.createElement("a");
@@ -81,8 +119,6 @@
         window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
         return;
       }
-      const isPdf = mime === "application/pdf" || blob.type === "application/pdf";
-      const isImage = /^image\/(jpeg|png|webp|gif)$/i.test(mime || blob.type);
       const overlay = document.createElement("div");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
@@ -126,9 +162,11 @@
       const client=group.client||{};
       return '<article class="soa-client"><h3>'+esc(client.business_name||"Client")+'</h3><div class="soa-client-meta">'+esc(client.contact_name||"")+(client.email?" · "+esc(client.email):"")+" · "+group.files.length+" file"+(group.files.length===1?"":"s")+'</div>'+
         group.files.map(file => {
-          const image=String(file.mime_type||"").startsWith("image/") && file.preview_url;
+          const mime=String(file.mime_type||"").toLowerCase();
+          const image=RASTER_PREVIEW_MIMES.has(mime) && file.preview_url;
+          const canPreview=Boolean(file.preview_url) && isPreviewableMime(mime);
           const thumb=image?'<img class="soa-thumb" src="'+esc(file.preview_url)+'" alt="" loading="lazy">':'<div class="soa-thumb" aria-hidden="true" style="display:grid;place-items:center;font-size:10px;font-weight:800;color:#3155a6">'+(file.mime_type==="application/pdf"?"PDF":"FILE")+'</div>';
-          return '<div class="soa-file">'+thumb+'<div><div class="soa-file-name">'+esc(file.original_name)+'</div><div class="soa-file-meta">'+esc(size(file.size_bytes))+' · '+esc(date(file.created_at))+'</div></div><div class="soa-file-actions">'+(file.preview_url?'<button type="button" data-file-action="preview" data-file-url="'+esc(file.preview_url)+'" data-file-name="'+esc(file.original_name)+'" data-file-mime="'+esc(file.mime_type)+'">Preview</button>':'')+(file.download_url?'<button type="button" data-file-action="download" data-file-url="'+esc(file.download_url)+'" data-file-name="'+esc(file.original_name)+'" data-file-mime="'+esc(file.mime_type)+'">Download</button>':'')+'</div></div>';
+          return '<div class="soa-file">'+thumb+'<div><div class="soa-file-name">'+esc(file.original_name)+'</div><div class="soa-file-meta">'+esc(size(file.size_bytes))+' · '+esc(date(file.created_at))+'</div></div><div class="soa-file-actions">'+(canPreview?'<button type="button" data-file-action="preview" data-file-url="'+esc(file.preview_url)+'" data-file-name="'+esc(file.original_name)+'" data-file-mime="'+esc(file.mime_type)+'">Preview</button>':'')+(file.download_url?'<button type="button" data-file-action="download" data-file-url="'+esc(file.download_url)+'" data-file-name="'+esc(file.original_name)+'" data-file-mime="'+esc(file.mime_type)+'">Download</button>':'')+'</div></div>';
         }).join("")+'</article>';
     }).join("");
   }
@@ -172,7 +210,7 @@
         '<div class="soa-client360-file"><span><strong>' + esc(file.original_name) +
         '</strong><small>' + esc(size(file.size_bytes)) + ' · ' + esc(date(file.created_at)) +
         '</small></span><span class="soa-file-actions">' +
-        (file.preview_url ? '<button type="button" data-file-action="preview" data-file-url="' + esc(file.preview_url) + '" data-file-name="' + esc(file.original_name) + '" data-file-mime="' + esc(file.mime_type) + '">Preview</button>' : '') +
+        (file.preview_url && isPreviewableMime(file.mime_type) ? '<button type="button" data-file-action="preview" data-file-url="' + esc(file.preview_url) + '" data-file-name="' + esc(file.original_name) + '" data-file-mime="' + esc(file.mime_type) + '">Preview</button>' : '') +
         (file.download_url ? '<button type="button" data-file-action="download" data-file-url="' + esc(file.download_url) + '" data-file-name="' + esc(file.original_name) + '" data-file-mime="' + esc(file.mime_type) + '">Download</button>' : '') +
         '</span></div>'
       ).join("");
