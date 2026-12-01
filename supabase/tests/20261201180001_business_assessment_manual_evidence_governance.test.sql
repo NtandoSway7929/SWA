@@ -245,7 +245,7 @@ select extensions.ok(
 
 -- The database independently enforces source category, platform and URL alignment.
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
@@ -256,14 +256,14 @@ select extensions.throws_ok(
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+    $$,
     '23514',
     'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
     'the database rejects a social profile URL submitted as a business website'
 );
 
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
@@ -274,14 +274,14 @@ select extensions.throws_ok(
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+    $$,
     '23514',
     'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
     'the database rejects a social URL that does not match the selected platform'
 );
 
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
@@ -292,14 +292,14 @@ select extensions.throws_ok(
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+    $$,
     '23514',
     'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
     'the database rejects a non-Google destination submitted as a Google Business Profile'
 );
 
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by
@@ -310,7 +310,7 @@ select extensions.throws_ok(
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+    $$,
     '23514',
     'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_source_platform_url_check"',
     'the database requires a platform consistent with the source group even when no URL was supplied'
@@ -361,7 +361,7 @@ select extensions.ok(
 );
 
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, platform, source_status, source_url,
             consent_version, captured_by, supersedes_evidence_id, correction_reason
