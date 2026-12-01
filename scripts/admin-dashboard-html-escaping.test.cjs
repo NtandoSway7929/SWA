@@ -12,15 +12,21 @@ const publicHtmlPath = path.join(root, "index.html");
 const publicHtml = fs.readFileSync(publicHtmlPath, "utf8");
 const reconciliationPath = path.join(root, "admin-dashboard", "bank-reconciliation-import.js");
 const reconciliation = fs.readFileSync(reconciliationPath, "utf8");
-const publicHelperSource = sliceBetween(
+const publicTextHelperSource = sliceBetween(
     publicHtml,
     "function escapeTestimonialsHTML(value) {",
-    "/* =========================================================\n   SWAYPHICS - CSS PORTFOLIO CAROUSEL DATA LOADER"
+    "async function loadTestimonials()"
+);
+const publicUrlSource = sliceBetween(
+    publicHtml,
+    "function getSafePortfolioURL(value) {",
+    "/* =========================================================\n   PORTFOLIO MEDIA HELPERS"
 );
 const publicHelpers = new Function(
     "window",
     "URL",
-    publicHelperSource + "\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
+    publicTextHelperSource + "\n" + publicUrlSource +
+        "\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
 )({ location: { origin: "https://swayphics.co.za" } }, URL);
 
 
