@@ -81,7 +81,7 @@ select extensions.ok(
     exists (
         select 1 from pg_trigger
          where tgrelid = 'public.business_assessment_manual_evidence_withdrawals'::regclass
-           and tgname = 'business_assessment_manual_evidence_withdrawal_stamp_recorded_at'
+           and tgname = 'bof_manual_evidence_withdrawal_stamp'
            and not tgisinternal
     ),
     'withdrawal event time is stamped by the database'
@@ -94,7 +94,7 @@ select extensions.ok(
            and tablename = 'business_assessment_manual_evidence'
            and cmd = 'INSERT'
            and coalesce(with_check, '') ilike '%business_assessment_manual_evidence_withdrawals%'
-           and coalesce(with_check, '') ilike '%not exists%'
+           and coalesce(with_check, '') ~* 'not[[:space:]]*\\([[:space:]]*exists'
     ),
     'the evidence insert policy blocks any assessment with a recorded withdrawal'
 );
