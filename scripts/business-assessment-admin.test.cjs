@@ -94,6 +94,20 @@ assert.match(manualPanel, /identity_match_basis: matchBasis/,
     "The manual identity decision must retain its human-authored basis");
 assert.doesNotMatch(manualPanel, /fetch\(|functions\/v1|SearXNG|Crawl4AI|TinyFish|provider\.search|provider\.fetch/i,
     "Opening or saving manual review must not call an external search, crawl, scrape or AI provider");
+assert.match(manualPanel, /business_assessment_manual_evidence_withdrawals/,
+    "The manual review panel must check for and record consent withdrawal");
+assert.match(manualPanel, /identity_verified: true/,
+    "A withdrawal record must state that the requester identity or authority was verified");
+assert.match(manualPanel, /verificationCheckbox\.checked/,
+    "The admin must explicitly confirm identity verification before recording withdrawal");
+assert.match(manualPanel, /hideSourceLinks: true/,
+    "A withdrawn assessment must not offer links that would trigger further destination requests");
+assert.match(manualPanel, /supersedes_evidence_id/,
+    "A new evidence record must be able to reference the record it corrects");
+assert.match(manualPanel, /correction_reason/,
+    "Corrections must include a reason linked to the earlier evidence record");
+assert.doesNotMatch(manualPanel, /observed_at: new Date\(\)\.toISOString\(\)/,
+    "The browser must not author the evidence review timestamp");
 assert.doesNotMatch(script, /functions\/v1\/inspect-business-assessment/,
     "The admin viewer must no longer call the disabled automated inspection function");
 assert.match(script, /noopener noreferrer nofollow/,
