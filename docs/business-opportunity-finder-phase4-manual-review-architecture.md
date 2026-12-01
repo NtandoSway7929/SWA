@@ -97,6 +97,9 @@ It cannot automatically discover a missing website or profile, confirm changes w
 - Manual evidence writes are blocked unless the administrator is authenticated, is a Swayphics admin, and the assessment has the current manual consent version.
 - Non-admin users, anonymous users, and users with only the previous consent version cannot read or append records.
 - The table is append-only for browser users and keeps each evidence row attributable to a single admin.
+- A verified withdrawal is recorded append-only, visible only to Swayphics administrators, and blocks subsequent evidence inserts in the database.
+- An evidence correction must reference a row from the same assessment and include a reason; the original row remains in the history until normal expiry.
+- The review timestamp and retention expiry are stamped by the database, not supplied by the browser.
 - `not_supplied` is stored without a URL and cannot be represented as a failed or nonexistent business presence.
 - Existing automated inspection worker remains compile-time disabled.
 - CI covers the RLS, consent, audit and UI contracts using synthetic assessment fixtures only.
