@@ -31,6 +31,11 @@ assert.match(functionSource, /Deno\.env\.get\("BOF_OPEN_SOURCE_PROVIDER_ENABLED"
     "Open-source provider activation must default off");
 assert.match(functionSource, /BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
     "The provider review reference must be required for activation and recorded on each run");
+assert.match(functionSource, /const RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED = false/,
+    "External processing of real assessment data must remain hard-disabled in this build");
+assert.match(functionSource, /RESPONDENT_DATA_PROVIDER_PROCESSING_APPROVED &&\\s*\\n\\s*OPEN_SOURCE_PROVIDER_ENABLED/,
+    "Environment variables and review references must not override the respondent-data egress block");
+
 assert.match(functionSource, /provider_review_reference: OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE/,
     "Each inspection run must retain the approved provider review reference");
 assert.match(functionSource, /BOF_SEARCH_BASE_URL/);
@@ -42,6 +47,13 @@ const approvalGateIndex = functionSource.indexOf("if (!OPEN_SOURCE_PROVIDER_APPR
 const inspectionRunInsertIndex = functionSource.search(/\.from\("business_assessment_inspections"\)\s*\.insert\(/);
 assert.ok(approvalGateIndex >= 0 && approvalGateIndex < inspectionRunInsertIndex,
     "The provider review gate must run before an inspection record is created or provider work is scheduled");
+const handlerSource = functionSource.slice(functionSource.indexOf("Deno.serve("));
+const handlerProviderGate = handlerSource.indexOf("if (!OPEN_SOURCE_PROVIDER_APPROVED)");
+const handlerProviderCreate = handlerSource.indexOf("inspectionProvider = createInspectionProvider()");
+const handlerRunInsert = handlerSource.search(/\\.from\\("business_assessment_inspections"\\)\\s*\\.insert\\(/);
+assert.ok(handlerProviderGate >= 0 && handlerProviderGate < handlerProviderCreate &&
+    handlerProviderCreate < handlerRunInsert,
+    "The hard-disabled provider gate must run before provider construction and queue insertion");
 assert.match(functionSource, /createOpenSourceInspectionProvider/,
     "The inspection worker must use the separately tested SearXNG/Crawl4AI adapter");
 assert.match(functionSource, /provider\.search\(/,
