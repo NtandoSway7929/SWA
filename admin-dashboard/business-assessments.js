@@ -592,6 +592,10 @@
                 hostname.endsWith(".internal") ||
                 hostname.endsWith(".test") ||
                 hostname.endsWith(".home.arpa") ||
+                hostname.endsWith(".lan") ||
+                hostname.endsWith(".corp") ||
+                hostname.endsWith(".home") ||
+                hostname.endsWith(".intranet") ||
                 (url.port && !["80", "443"].includes(url.port))) {
                 return null;
             }
