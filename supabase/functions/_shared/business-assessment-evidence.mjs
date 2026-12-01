@@ -43,6 +43,10 @@ export function normalisePublicUrl(value) {
         hostname.endsWith(".internal") ||
         hostname.endsWith(".test") ||
         hostname.endsWith(".home.arpa") ||
+        hostname.endsWith(".lan") ||
+        hostname.endsWith(".corp") ||
+        hostname.endsWith(".home") ||
+        hostname.endsWith(".intranet") ||
         /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
         url.port && !["80", "443"].includes(url.port)) {
         throw new Error("Only public HTTP or HTTPS business URLs can be submitted.");
