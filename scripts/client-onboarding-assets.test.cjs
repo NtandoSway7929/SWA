@@ -22,13 +22,13 @@ assert.match(adminUi, /data-file-action="preview"/);
 assert.match(adminUi, /URL.createObjectURL/);
 assert.doesNotMatch(adminUi, /target="_blank"/);
 assert.doesNotMatch(adminUi, /window\.location\.href/);
-const signatureHelper = upload.match(/export function onboardingAssetMatchesMime[\\s\\S]*?\\n}/);
+const signatureHelper = upload.match(/export function onboardingAssetMatchesMime[\s\S]*?\n}/);
 assert.ok(signatureHelper, "server must expose the uploaded-file signature validator");
 const executableSignatureHelper = signatureHelper[0]
   .replace("export function", "function")
   .replace("type: string", "type")
   .replace("bytes: Uint8Array", "bytes");
-const matchesMime = new Function(executableSignatureHelper + "\\nreturn onboardingAssetMatchesMime;")();
+const matchesMime = new Function(executableSignatureHelper + "\nreturn onboardingAssetMatchesMime;")();
 
 const ascii = value => new TextEncoder().encode(value);
 assert.equal(matchesMime("application/pdf", ascii("%PDF-1.7 test")), true);
@@ -43,31 +43,31 @@ assert.equal(matchesMime("application/msword", new Uint8Array([0xd0, 0xcf, 0x11,
 assert.equal(matchesMime("application/pdf", ascii("<html><svg>")), false);
 assert.equal(matchesMime("image/png", ascii("<svg onload=alert(1)>")), false);
 assert.equal(matchesMime("image/svg+xml", ascii("<svg></svg>")), false);
-assert.doesNotMatch(upload, /"image\\/svg\\+xml"/);
+assert.equal(upload.includes('"image/svg+xml"'), false);
 assert.match(upload, /MAX_MULTIPART_OVERHEAD_BYTES/);
-assert.match(upload, /await reader\\.read\\(\\)/);
-assert.match(upload, /total > MAX_BATCH_BYTES \\+ MAX_MULTIPART_OVERHEAD_BYTES/);
-assert.match(upload, /await bounded\\.formData\\(\\)/);
-assert.doesNotMatch(upload, /const form = await req\\.formData\\(\\)/);
-assert.match(upload, /onboardingAssetMatchesMime\\(type, signature\\)/);
+assert.match(upload, /await reader\.read\(\)/);
+assert.match(upload, /total > MAX_BATCH_BYTES \+ MAX_MULTIPART_OVERHEAD_BYTES/);
+assert.match(upload, /await bounded\.formData\(\)/);
+assert.doesNotMatch(upload, /const form = await req\.formData\(\)/);
+assert.match(upload, /onboardingAssetMatchesMime\(type, signature\)/);
 assert.match(upload, /contentType: type/);
-assert.doesNotMatch(portal, /image\\/svg\\+xml/);
+assert.equal(portal.includes("image/svg+xml"), false);
 
 const previewHelpersStart = adminUi.indexOf("const RASTER_PREVIEW_MIMES");
 const previewHelpersEnd = adminUi.indexOf("  async function handleStoredFileAction", previewHelpersStart);
 assert.ok(previewHelpersStart >= 0 && previewHelpersEnd > previewHelpersStart);
 const previewHelpers = new Function(
   adminUi.slice(previewHelpersStart, previewHelpersEnd) +
-  "\\nreturn { RASTER_PREVIEW_MIMES, isPreviewableMime, previewBlobMatchesMime };"
+  "\nreturn { RASTER_PREVIEW_MIMES, isPreviewableMime, previewBlobMatchesMime };"
 )();
 assert.equal(previewHelpers.isPreviewableMime("image/svg+xml"), false);
 assert.equal(previewHelpers.isPreviewableMime("image/png"), true);
 assert.equal(previewHelpers.isPreviewableMime("application/pdf"), true);
-assert.match(adminUi, /storage\\/v1\\/object\\/sign\\/swayphics-client-files\\//);
-assert.match(adminUi, /parsed\\.username/);
-assert.match(adminUi, /parsed\\.password/);
-assert.match(adminUi, /parsed\\.hash/);
-assert.match(adminUi, /blobMime === mime/);
+assert.ok(adminUi.includes('/storage/v1/object/sign/swayphics-client-files/'));
+assert.ok(adminUi.includes("parsed.username"));
+assert.ok(adminUi.includes("parsed.password"));
+assert.ok(adminUi.includes("parsed.hash"));
+assert.ok(adminUi.includes("blobMime === mime"));
 
 
 assert.match(adminUi, /sway-client360-modal/);
