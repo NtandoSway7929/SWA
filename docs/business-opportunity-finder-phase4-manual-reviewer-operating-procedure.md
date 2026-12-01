@@ -43,7 +43,7 @@ Choose the source group that matches the type of public presence being reviewed:
 
 The form checks these relationships before submission, and the database independently enforces them for direct API writes. A platform value is required even when no URL was supplied. Do not place a Facebook URL in the website group, label an Instagram URL as Facebook, or record an ordinary business site as a Google Business Profile.
 
-Use only a canonical public URL. Do not add query parameters, tracking links, session tokens or URL fragments. If a short link redirects to an unexpected destination or a destination that does not match the selected source group, stop rather than trying to work around the control.
+Use only a canonical public URL. Do not add query parameters, tracking links, session tokens or URL fragments. The browser and database validators reject IPv4/IPv6 literals and common alternate decimal, hexadecimal and octal IP forms, as well as local/internal hosts; Google Maps/Profile links must match recognised Google destinations. These are boundary filters, not a guarantee against DNS rebinding or unsafe content at a public hostname. If a short link redirects to an unexpected destination or a destination that does not match the selected source group, stop rather than trying to work around the control.
 
 ## 4. Record observable facts, not conclusions
 
