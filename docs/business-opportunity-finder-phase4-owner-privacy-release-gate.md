@@ -104,6 +104,12 @@ The candidate's code-level security review is documented in [Phase 4 security an
 
 This review is not a penetration test or production audit. The existing localStorage session-storage pattern, provider backup/log lifecycle, staging bootstrap and signed-in browser experience remain unverified. Production migrations and Edge Function deployment remain prohibited until all release gates are signed off.
 
+## 9. Provider backup and log retention verification
+
+The candidate's database purge covers only active manual-evidence rows. Supabase-managed database backups, optional PITR recovery points, platform logs, external log drains and administrator-created exports have separate lifecycles. Supabase's published retention periods are plan-dependent and are recorded in [Phase 4 provider backup and log retention verification](business-opportunity-finder-phase4-provider-retention-verification.md). The Swayphics project's actual plan and settings were not accessed; they remain unknown. The 90-day active-table purge must not be described as complete erasure from all recovery copies or logs.
+
+Before release, an authorised project owner must verify the exact project plan, daily backup window, PITR setting/window, API/database log retention, external log drains, log content, backup/export access and restore procedure. Do not enable additional retention, PITR, log drains or paid features without an owner decision and cost/privacy review.
+
 ## Sign-off record
 
 - Business owner approval: Pending
