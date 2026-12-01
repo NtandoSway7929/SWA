@@ -96,12 +96,12 @@ async function reviewImport(importId,offset){
    if(line.match_status==="matched")decision='<span class="notice success">Matched to '+esc(line.matched_source_type||"record")+'</span>';
    else if(line.match_status==="ignored")decision='<span class="notice">Ignored · '+esc(line.ignore_reason||"No reason recorded")+'</span>';
    else if(candidates.length){
-    decision='<div class="review-actions"><select data-match-choice="'+esc(line.id)+'"><option value="">Choose a record…</option>'+candidates.map(x=>'<option value="'+x.type+':'+x.id+'">'+esc(x.label)+'</option>').join("")+'</select><button class="btn primary" type="button" data-match-line="'+esc(line.id)+'">Match</button></div>';
+    decision='<div class="review-actions"><select data-match-choice="'+esc(line.id)+'"><option value="">Choose a record…</option>'+candidates.map(x=>'<option value="'+esc(x.type)+':'+esc(x.id)+'">'+esc(x.label)+'</option>').join("")+'</select><button class="btn primary" type="button" data-match-line="'+esc(line.id)+'">Match</button></div>';
    }else decision='<span class="muted">No exact-amount candidate within seven days.</span>';
    const ignore=line.match_status==="unmatched"?'<div class="review-actions"><input type="text" maxlength="1000" placeholder="Reason for ignoring" data-ignore-reason="'+esc(line.id)+'"><button class="btn" type="button" data-ignore-line="'+esc(line.id)+'">Ignore</button></div>':"";
    return '<article class="review-row"><div class="review-row-main"><div><strong>Row '+esc(line.row_number)+' · '+esc(line.transaction_date)+' · '+direction+'</strong><p>'+esc(line.description)+'</p><small>'+esc(line.bank_reference||"No bank reference")+' · '+amount+'</small></div><span class="review-state">'+esc(line.match_status)+'</span></div><div class="review-decision">'+decision+ignore+'</div></article>';
   }).join("")||'<p class="muted">No transaction lines were found in this statement.</p>';
-  $("reviewPagination").innerHTML='<button class="btn" type="button" data-review-prev '+(activeReviewOffset===0?'disabled':'')+'>Previous</button><span class="muted">Rows '+(activeReviewOffset+1)+'–'+(activeReviewOffset+page.length)+' of '+record.row_count+'</span><button class="btn" type="button" data-review-next '+(!hasMore?'disabled':'')+'>Next</button>';
+  $("reviewPagination").innerHTML='<button class="btn" type="button" data-review-prev '+(activeReviewOffset===0?'disabled':'')+'>Previous</button><span class="muted">Rows '+(activeReviewOffset+1)+'–'+(activeReviewOffset+page.length)+' of '+esc(record.row_count)+'</span><button class="btn" type="button" data-review-next '+(!hasMore?'disabled':'')+'>Next</button>';
   panel.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){body.innerHTML='<p class="notice error">'+esc(error.message)+'</p>';}
 }
