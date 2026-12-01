@@ -23,6 +23,12 @@ const assert = require("node:assert/strict");
     assert.throws(() => provider.normalisePublicUrl("http://localhost./admin"), /public HTTP or HTTPS/);
     assert.throws(() => provider.normalisePublicUrl("http://metadata.google.internal./"), /public HTTP or HTTPS/);
     assert.throws(() => provider.normalisePublicUrl("http://printer.home.arpa./"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://printer.lan/"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://router.home/"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://intranet.corp/"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://[::1]/"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://[::ffff:7f00:1]/"), /public HTTP or HTTPS/);
+
     assert.equal(
         provider.normalisePublicUrl("https://example.co.za./path"),
         "https://example.co.za/path",
