@@ -199,7 +199,7 @@ assert.doesNotMatch(publicScript, /TINYFISH_API_KEY|SERVICE_ROLE_KEY/,
     "The public browser must not contain provider or service-role credentials");
 
 assert.ok(adminAssessmentsPage.includes("business-assessments.css?v=20261201-manual-evidence-1"));
-assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-manual-evidence-1"));
+assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-governance-1"));
 assert.doesNotMatch(adminScript, /SERVICE_ROLE_KEY|service_role/i,
     "The browser must not use the service-role credential");
 assert.match(adminCss, /\.bfa-inspection-status/,
