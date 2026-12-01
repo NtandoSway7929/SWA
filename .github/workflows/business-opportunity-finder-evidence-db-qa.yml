@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/business-opportunity-finder-phase1-spec
+      - poc/bof-phase4-open-source-provider-bridge
     paths:
       - "supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
