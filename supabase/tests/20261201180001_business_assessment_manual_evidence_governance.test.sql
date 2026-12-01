@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(21);
+select extensions.plan(26);
 
 select extensions.has_table(
     'public',
@@ -260,6 +260,96 @@ select extensions.throws_ok(
     'P0001',
     'A correction must reference evidence from the same assessment.',
     'a correction cannot link evidence from a different assessment'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'observed', 'https://localhost./admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects localhost URLs with a terminal DNS root dot'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'observed', 'https://store.home.arpa./admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects private home.arpa destinations'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'observed', 'http://172.20.10.4/admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects private IPv4 destinations'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'observed', 'http://[::1]/admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects IPv6 loopback destinations'
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'observed', 'https://www.example.co.za./admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database requires public hostnames to use canonical form without a terminal DNS root dot'
 );
 
 insert into public.business_assessment_manual_evidence_withdrawals (
