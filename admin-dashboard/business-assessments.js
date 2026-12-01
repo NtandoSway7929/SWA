@@ -23,7 +23,7 @@
         try {
             const url = new URL(urlValue);
             const validProjectOrigin = url.protocol === "https:" &&
-                /^[a-z0-9-]+\\.supabase\\.co$/i.test(url.hostname) &&
+                /^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname) &&
                 !url.username && !url.password && !url.port &&
                 (url.pathname === "" || url.pathname === "/") &&
                 !url.search && !url.hash &&
