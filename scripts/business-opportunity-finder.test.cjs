@@ -52,6 +52,8 @@ assert.match(html, /asking us to contact you is a separate, optional step/i,
     "The page must separate report generation from consent to be contacted");
 assert.match(html, /assessment reference you can quote in privacy requests/i,
     "The assessment page must tell respondents that their report contains a reference for privacy requests");
+assert.match(html, /assessment reference displayed on my report/i,
+    "The withdrawal notice must refer to the same report reference displayed to the respondent");
 assert.match(js, /Assessment reference:[\s\S]*?escapeHtml\("BOF-"/,
     "The generated report must display a stable reference derived from the saved assessment ID");
 assert.match(html, /business-opportunity-finder\.css/,
