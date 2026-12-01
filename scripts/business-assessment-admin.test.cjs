@@ -75,7 +75,7 @@ const inspectControl = inspectionPanel.indexOf(
 );
 assert.ok(consentGuard >= 0 && consentGuard < historyLookup && consentGuard < inspectControl,
     "The viewer must stop before history reads or inspection controls when consent is absent or outdated");
-assert.match(inspectionPanel, /presence\.inspection_consent_version !== "bof-public-presence-v1"/,
+assert.match(inspectionPanel, /presence\.inspection_consent_version !== "bof-public-presence-open-source-v1"/,
     "The viewer must require the currently supported inspection consent version");
 assert.match(inspectionPanel, /No valid public-presence inspection permission is recorded/,
     "The no-consent state must explicitly explain why no inspection is available");
@@ -87,8 +87,8 @@ assert.match(inspectionPanel, /Provider review reference:/,
     "The admin viewer must visibly display the provider review reference for audit");
 assert.match(inspectionPanel, /\["queued", "running"\]\.includes\(run\.status\)/,
     "A queued or running inspection must not expose a second inspection action");
-assert.match(inspectionPanel, /provider_restricted_agreement_not_configured|message\.textContent = error\.message/,
-    "An agreement-gate refusal must be surfaced as an error rather than reported as accepted");
+assert.match(inspectionPanel, /provider_review_not_approved|message\.textContent = error\.message/,
+    "A provider-review-gate refusal must be surfaced as an error rather than reported as accepted");
 assert.match(inspectionPanel, /The inspection request failed\./,
     "The admin viewer must provide a clear fallback when an inspection request cannot start");
 
