@@ -113,4 +113,19 @@ assert.doesNotMatch(script, /functions\/v1\/inspect-business-assessment/,
 assert.match(script, /noopener noreferrer nofollow/,
     "Stored public URLs must open without opener access or referrer disclosure");
 
+// Exercise the production URL validator rather than only checking its source text.
+const manualUrlStart = script.indexOf("    function manualEvidenceUrl(value) {");
+const manualUrlEnd = script.indexOf("\n    function manualSourcePlatform", manualUrlStart);
+assert.ok(manualUrlStart >= 0 && manualUrlEnd > manualUrlStart,
+    "The manual evidence URL validator must be available for policy tests");
+const manualUrlSource = script.slice(manualUrlStart, manualUrlEnd);
+const validateManualEvidenceUrl = new Function(manualUrlSource + "\nreturn manualEvidenceUrl;")();
+assert.equal(validateManualEvidenceUrl("https://example.co.za./path"), "https://example.co.za/path");
+assert.equal(validateManualEvidenceUrl("https://localhost./admin"), null,
+    "A DNS root dot must not bypass localhost rejection");
+assert.equal(validateManualEvidenceUrl("https://metadata.google.internal./"), null,
+    "A DNS root dot must not bypass metadata host rejection");
+assert.equal(validateManualEvidenceUrl("https://printer.home.arpa./"), null,
+    "Private home.arpa destinations must be rejected");
+
 console.log("Business Opportunity Finder admin access, navigation and inspection-panel tests passed.");
