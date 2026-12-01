@@ -67,7 +67,6 @@ jobs:
           cp supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql \
             "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
-            "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start disposable Supabase
         working-directory: /tmp/bof-evidence-supabase-project
