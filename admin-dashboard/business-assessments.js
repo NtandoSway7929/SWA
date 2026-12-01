@@ -1,8 +1,50 @@
 (() => {
     "use strict";
 
-    const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
+    const PRODUCTION_SUPABASE_CONFIG = Object.freeze({
+        url: "https://sqifhribgsqfaxgtobsa.supabase.co",
+        publishableKey: "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB"
+    });
+
+    function resolveSupabaseConfig(origin, injectedConfig) {
+        const productionOrigins = new Set([
+            "https://swayphics.co.za",
+            "https://www.swayphics.co.za"
+        ]);
+
+        if (productionOrigins.has(origin)) return PRODUCTION_SUPABASE_CONFIG;
+        if (!injectedConfig || typeof injectedConfig !== "object") return null;
+
+        const urlValue = typeof injectedConfig.url === "string" ? injectedConfig.url.trim() : "";
+        const publishableKey = typeof injectedConfig.publishableKey === "string"
+            ? injectedConfig.publishableKey.trim()
+            : "";
+
+        try {
+            const url = new URL(urlValue);
+            const validProjectOrigin = url.protocol === "https:" &&
+                /^[a-z0-9-]+\\.supabase\\.co$/i.test(url.hostname) &&
+                !url.username && !url.password && !url.port &&
+                (url.pathname === "" || url.pathname === "/") &&
+                !url.search && !url.hash &&
+                url.origin !== PRODUCTION_SUPABASE_CONFIG.url;
+            const validPublishableKey = /^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey);
+
+            if (!validProjectOrigin || !validPublishableKey) return null;
+            return Object.freeze({ url: url.origin, publishableKey });
+        } catch (error) {
+            return null;
+        }
+    }
+
+    const runtimeSupabaseConfig = resolveSupabaseConfig(
+        window.location.origin,
+        window.SWAYPHICS_SUPABASE_CONFIG
+    );
+    const SUPABASE_URL = runtimeSupabaseConfig ? runtimeSupabaseConfig.url : "";
+    const SUPABASE_PUBLISHABLE_KEY = runtimeSupabaseConfig
+        ? runtimeSupabaseConfig.publishableKey
+        : "";
     const ACCESS_KEY = "swayphics_admin_access_token";
     const REFRESH_KEY = "swayphics_admin_refresh_token";
 
@@ -17,6 +59,15 @@
     const refreshButton = document.getElementById("bfa-refresh");
 
     if (!status || !app || !list) return;
+
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+        app.hidden = true;
+        setStatus(
+            "This preview has no isolated Supabase backend configuration. No assessment data was requested.",
+            "error"
+        );
+        return;
+    }
 
     let accessToken = localStorage.getItem(ACCESS_KEY) || "";
     let refreshToken = localStorage.getItem(REFRESH_KEY) || "";
