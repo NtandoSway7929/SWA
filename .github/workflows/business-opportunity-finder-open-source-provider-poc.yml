@@ -17,6 +17,12 @@ on:
       - "docs/bof-open-source-provider-host-egress-hardening.md"
       - ".github/workflows/business-opportunity-finder-open-source-provider-poc.yml"
   workflow_dispatch:
+    inputs:
+      enable_synthetic_provider_smoke:
+        description: "Run the external-provider smoke test using only a generic test query and https://example.com/"
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -137,7 +143,8 @@ jobs:
           sudo bash scripts/bof-open-source-provider-poc/private-gateway/chromium-sandbox-runtime-test.sh
 
   live-docker-smoke:
-    name: Live SearXNG and Crawl4AI Docker smoke test
+    if: github.event_name == 'workflow_dispatch' && inputs.enable_synthetic_provider_smoke == true
+    name: Synthetic-only SearXNG and Crawl4AI Docker smoke test
     needs: [adapter-contract, chromium-sandbox-runtime]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -254,16 +261,6 @@ jobs:
           echo "This result is not evidence that Chromium sandboxing works."
           echo "The private gateway Compose default remains sandbox=true and must be verified on a compatible Linux Docker host before deployment."
 
-      - name: Benchmark South African official-domain discovery
-        env:
-          SEARXNG_BASE_URL: http://127.0.0.1:8080
-        run: node scripts/business-assessment-open-source-provider.search-benchmark.cjs
-
-      - name: Benchmark public website retrieval and business identity
-        env:
-          SEARXNG_BASE_URL: http://127.0.0.1:8080
-          CRAWL4AI_BASE_URL: http://127.0.0.1:11235
-        run: node scripts/business-assessment-open-source-provider.fetch-benchmark.cjs
  
       - name: Stop loopback provider containers before private gateway runtime test
         run: docker compose --file scripts/bof-open-source-provider-poc/docker-compose.yml down --volumes --remove-orphans
