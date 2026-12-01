@@ -57,6 +57,10 @@ The new `business_assessment_manual_evidence` table is separate from provider in
 
 The table is append-only for authenticated administrators. RLS requires the current manual consent, the authenticated administrator as `captured_by`, and the assessment's current manual consent record. There is no browser update/delete permission. Corrections are additional evidence rows; the audit history is preserved.
 
+### Evidence retention
+
+Manual evidence rows have a 90-calendar-day retention period from the database-generated `created_at` timestamp. PostgreSQL generates `expires_at`; a `pg_cron` job runs daily at 02:15 UTC and purges up to 1,000 expired, unheld rows per run. This deletion scope is limited to the manual evidence ledger and does not cascade to the assessment, enquiry or CRM record. A privileged database operator may place a documented, time-limited hold for a specific legal obligation, dispute or other lawful need. The hold must have an end timestamp and a specific reason; after it expires, the next scheduled purge can delete the evidence if its 90-day period has elapsed. Browser administrators cannot set holds, update evidence or delete rows. The policy and purge routine do not establish immediate deletion from provider-managed backups or logs.
+
 Do not paste complete page content, social posts, customer reviews, personal data about third parties, private messages or unnecessary personal contact details into the notes. Record only observations needed to assess the business's public presence.
 
 ## What this workflow can and cannot establish
