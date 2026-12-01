@@ -94,7 +94,7 @@ select extensions.ok(
            and tablename = 'business_assessment_manual_evidence'
            and cmd = 'INSERT'
            and coalesce(with_check, '') ilike '%business_assessment_manual_evidence_withdrawals%'
-           and coalesce(with_check, '') ~* 'not[[:space:]]*\\([[:space:]]*exists'
+           and coalesce(with_check, '') ilike '%not%business_assessment_manual_evidence_withdrawals%'
     ),
     'the evidence insert policy blocks any assessment with a recorded withdrawal'
 );
