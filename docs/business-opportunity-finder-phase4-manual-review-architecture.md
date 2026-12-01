@@ -80,3 +80,13 @@ It cannot automatically discover a missing website or profile, confirm changes w
 ## Change control
 
 This is a candidate implementation only. It must not be merged or deployed without explicit approval. No production data is migrated, no existing consent is backfilled, and no real assessment is manually inspected as part of this engineering work.
+
+## Validation result — 1 December 2026
+
+The candidate implementation passed [manual provider/BOF bridge CI run #46659627867](https://github.com/NtandoSway7929/SWA/actions/runs/46659627867) on commit `5657628f5331dd609070d5ba3b664553e40a9703`. Both jobs passed:
+- Synthetic provider and BOF inspection contract, including assessment submission rules, manual-consent version, provider hard-disable, manual admin evidence panel, existing CRM regression tests and outbound search data-minimisation tests.
+- Deno type-check of the still-disabled inspection Edge Function.
+
+The new manual-evidence SQL migration was applied in disposable Supabase and its RLS/database tests passed in [evidence database QA run #46659338029](https://github.com/NtandoSway7929/SWA/actions/runs/46659338029). The disposable Supabase instance was stopped by the workflow. The run did not touch production Supabase.
+
+These checks validate source contracts and the isolated database migration. They do not constitute a production deployment, legal approval, user-facing consent publication or a live business review. The candidate remains unmerged and undeployed; owner approval is still required before a PR, merge or production migration.
