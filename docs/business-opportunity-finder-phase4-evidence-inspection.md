@@ -529,3 +529,17 @@ Reference material reviewed:
 - SearXNG pinned default settings: https://github.com/searxng/searxng/blob/a7163d091/searx/settings.yml
 - Crawl4AI v0.9.6 Docker configuration: https://github.com/unclecode/crawl4ai/blob/v0.9.6/deploy/docker/config.yml
 - Crawl4AI v0.9.6 release notes: https://github.com/unclecode/crawl4ai/blob/v0.9.6/CHANGELOG.md
+
+### Provisional search-engine decision for review
+
+The proposed minimum external engine set is **DuckDuckGo only**. This is a recommendation for owner review, not an approval to activate inspection.
+
+The pinned SearXNG source revision `a7163d091` has a general `duckduckgo` engine enabled by default, while its general `google`, `bing` and `brave` engines are disabled by default. The provider adapter now explicitly sends `engines=duckduckgo` on each search call, and the isolated SearXNG profile uses `use_default_settings.engines.keep_only: [duckduckgo]`. Both controls are required: the adapter limits the intended API request, while the SearXNG profile prevents other default engines from being available to the service.
+
+DuckDuckGo's published Privacy Policy says it does not save or share identifiable search history. It also says it retains anonymous search queries, disconnected from unique identifiers, to improve search indexes, and uses request/device information temporarily for delivery and security. This is the provider's own statement, not an independent audit or contractual guarantee. The outbound query remains the public business name and locality plus a search-purpose phrase. The provider will receive that query and network request metadata, including the Swayphics service's egress address.
+
+The adapter now uses SearXNG's documented POST search API with `application/x-www-form-urlencoded` data. The query is no longer placed in the gateway URL, and the private-gateway Caddy route accepts POST for `/search`. This reduces exposure in URL-based access logs and browser histories; it does **not** hide the query from SearXNG, DuckDuckGo, application instrumentation or request-body logging.
+
+The matching configuration changes are held on the separate, non-production provider POC branch `poc/bof-open-source-inspection-providers`, because that branch contains the private-gateway Compose and Caddy deployment scaffold. The reconciled BOF candidate contains the request-side allowlist and regression tests. Neither branch has been deployed.
+
+Before activation, owner approval is still required for DuckDuckGo as the external search recipient. Then the public Privacy Policy must name DuckDuckGo and link its current policy, and staging must verify the effective engine list, query forwarding, logging/retention, failure behaviour and host egress controls. The existing feature flag and provider review gate remain off until all of those items are complete.
