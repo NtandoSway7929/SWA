@@ -144,9 +144,9 @@ assert.match(publicForm, /manually review the public website or profile links/i,
     "The public notice must explain that an authorised administrator performs the review");
 assert.match(publicForm, /will not submit my business name, location or supplied URLs to an external search engine/i,
     "The public notice must explicitly prohibit sending assessment identifiers and URLs to external search providers");
-assert.match(publicForm, /will not automatically search for pages when I do not provide a link/i,
+assert.match(publicForm, /will not automatically search for missing links/i,
     "The public notice must say that missing links are not automatically searched");
-assert.match(publicForm, /destination website receives a normal browser request/i,
+assert.match(publicForm, /Opening a link sends a normal browser request to the destination/i,
     "The public notice must explain the direct destination website request");
 assert.match(publicForm, /assessment answers, email address, telephone number and contact-request details are not sent/i,
     "The public notice must disclose the data boundary");
