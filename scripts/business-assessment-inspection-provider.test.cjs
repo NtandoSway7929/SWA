@@ -20,6 +20,14 @@ const assert = require("node:assert/strict");
     );
     assert.throws(() => provider.normalisePublicUrl("javascript:alert(1)"), /public HTTP or HTTPS/);
     assert.throws(() => provider.normalisePublicUrl("http://127.0.0.1/admin"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://localhost./admin"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://metadata.google.internal./"), /public HTTP or HTTPS/);
+    assert.throws(() => provider.normalisePublicUrl("http://printer.home.arpa./"), /public HTTP or HTTPS/);
+    assert.equal(
+        provider.normalisePublicUrl("https://example.co.za./path"),
+        "https://example.co.za/path",
+        "Public hostnames ending in a DNS root dot should be returned in canonical form"
+    );
     assert.throws(() => provider.normalisePublicUrl("https://user:pass@example.com"), /public HTTP or HTTPS/);
     assert.equal(provider.detectPlatform("https://www.instagram.com/example/"), "instagram");
     assert.equal(provider.detectPlatform("https://www.google.com/maps/place/example"), null);
