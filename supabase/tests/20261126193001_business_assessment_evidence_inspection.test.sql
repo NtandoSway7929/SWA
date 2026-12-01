@@ -21,7 +21,7 @@ select extensions.ok(
         select 1 from information_schema.columns
         where table_schema='public'
           and table_name='business_assessment_inspections'
-          and column_name='provider_agreement_reference'
+          and column_name='provider_review_reference'
           and is_nullable='NO'
     ),
     'each inspection run records a mandatory written provider-agreement reference'
@@ -31,7 +31,7 @@ select extensions.ok(
     exists (
         select 1 from pg_constraint
         where conrelid='public.business_assessment_inspections'::regclass
-          and conname='business_assessment_inspections_agreement_reference_nonblank'
+          and conname='business_assessment_inspections_review_reference_nonblank'
           and pg_get_constraintdef(oid) ilike '%btrim%'
     ),
     'the written provider-agreement reference cannot be blank'
@@ -192,7 +192,7 @@ values ('10000000-0000-4000-8000-000000000001');
 set local role service_role;
 insert into public.business_assessment_inspections (
     id, assessment_id, inspection_version, status, requested_sources,
-    idempotency_key, requested_by, consent_version, provider, provider_agreement_reference
+    idempotency_key, requested_by, consent_version, provider, provider_review_reference
 ) values (
     '10000000-0000-4000-8000-000000000002',
     '10000000-0000-4000-8000-000000000001',
@@ -202,8 +202,8 @@ insert into public.business_assessment_inspections (
     '10000000-0000-4000-8000-000000000003',
     null,
     'bof-public-presence-v1',
-    'tinyfish',
-    'SWAYPHICS-TINYFISH-AGREEMENT-TEST-001'
+    'open_source',
+    'BOF-OPEN-SOURCE-REVIEW-TEST-001'
 );
 insert into public.business_assessment_evidence (
     id, inspection_id, source_type, source_status, source_url,
