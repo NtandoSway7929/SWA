@@ -88,7 +88,7 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-evidence-baseline.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
 
       - name: Run inspection evidence and RLS tests
