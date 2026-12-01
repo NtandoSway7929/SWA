@@ -506,7 +506,8 @@ const { spawnSync } = require("node:child_process");
     assert.match(localSearxSettings, /keep_only:\s*\n\s+- duckduckgo/);
     assert.match(localSearxSettings, /method:\s*POST/);
     assert.match(providerWorkflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.enable_synthetic_provider_smoke == true/);
-    assert.doesNotMatch(providerWorkflow, /business-assessment-open-source-provider\.(?:search|fetch)-benchmark\.cjs/);
+    assert.doesNotMatch(providerWorkflow, /run:\s*node scripts\/business-assessment-open-source-provider\.(?:search|fetch)-benchmark\.cjs/,
+        "Real-business benchmark scripts must not execute from the provider workflow");
     assert.match(legacySearchBenchmark, /throw new Error\("Disabled:/);
     assert.match(legacyFetchBenchmark, /throw new Error\("Disabled:/);
     assert.match(privateSearxSettings, /keep_only:\s*\n\s+- duckduckgo/,
