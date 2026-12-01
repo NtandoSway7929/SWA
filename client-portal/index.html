@@ -904,8 +904,14 @@ if(!response.ok)throw new Error("The shared file could not be loaded for preview
 const blob=await response.blob(),responseMime=String(blob.type||"").toLowerCase().split(";")[0].trim();
 if(responseMime!==mime||!await portalPreviewBlobMatchesMime(blob,mime))throw new Error("The shared file does not match its declared preview type. Download it instead.");
 const objectUrl=window.URL.createObjectURL(blob);
-document.getElementById("portal-document-preview-modal")?.remove();
+const previousPreview=document.getElementById("portal-document-preview-modal");
+if(previousPreview){
+const previousUrl=previousPreview.dataset.previewObjectUrl||"";
+previousPreview.remove();
+if(previousUrl)window.URL.revokeObjectURL(previousUrl);
+}
 const modal=document.createElement("div");
+modal.dataset.previewObjectUrl=objectUrl;
 const preview=category==="image"
 ?'<img class="portal-document-preview-image" src="'+esc(objectUrl)+'" alt="'+esc(item.file_name||"Shared image")+'">'
 :'<iframe class="portal-document-preview-pdf" title="'+esc(item.file_name||"Shared PDF")+'" src="'+esc(objectUrl)+'" referrerpolicy="no-referrer"></iframe>';
