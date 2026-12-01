@@ -20,8 +20,8 @@ select extensions.is(
            and table_name = 'business_assessment_manual_evidence'
            and column_name = 'expires_at'
     ),
-    'ALWAYS',
-    'the 90-day expiry is generated from the database timestamp and cannot be supplied by the browser'
+    'NEVER',
+    'expiry is stamped by the database trigger rather than supplied by the browser'
 );
 
 select extensions.has_column(
@@ -116,7 +116,7 @@ values (
 
 insert into public.business_assessment_manual_evidence (
     id, assessment_id, source_type, source_status, source_url,
-    consent_version, captured_by, created_at
+    consent_version, captured_by, created_at, expires_at
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
@@ -124,12 +124,14 @@ values (
     'website', 'observed', 'https://current.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    now() - interval '91 days'
+    now() - interval '91 days',
+    now() - interval '10 days'
 );
 
 -- A later privileged update must not be able to shift the capture timestamp either.
 update public.business_assessment_manual_evidence
-   set created_at = now() - interval '120 days'
+   set created_at = now() - interval '120 days',
+       expires_at = now() - interval '1 day'
  where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
 
 -- Use the table owner to seed rows representing the passage of time. The normal
@@ -173,7 +175,7 @@ select extensions.ok(
           from public.business_assessment_manual_evidence
          where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'
            and created_at >= now() - interval '1 minute'
-           and expires_at > now() + interval '89 days'
+           and expires_at = created_at + interval '90 days'
     ),
     'the database replaces a supplied created_at value, preserves it on update and derives expiry from capture time'
 );
