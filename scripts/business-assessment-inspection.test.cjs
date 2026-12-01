@@ -187,22 +187,12 @@ assert.doesNotMatch(publicScript, /TINYFISH_API_KEY|SERVICE_ROLE_KEY/,
 
 assert.ok(adminAssessmentsPage.includes("business-assessments.css?v=20261201-manual-evidence-1"));
 assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-manual-evidence-1"));
-assert.match(adminScript, /functions\/v1\/inspect-business-assessment/,
-    "The private admin viewer must trigger the inspection Edge Function");
-assert.match(adminScript, /window\.confirm/,
-    "The admin must confirm the public source groups before inspection");
-assert.match(adminScript, /business_assessment_inspections\?select=/,
-    "The admin viewer must read the versioned inspection run history");
-assert.match(adminScript, /business_assessment_evidence\?select=/,
-    "The admin viewer must read source-specific evidence");
-assert.match(adminScript, /renderInspectionSection/,
-    "The admin viewer must render the evidence panel");
 assert.doesNotMatch(adminScript, /SERVICE_ROLE_KEY|service_role/i,
     "The browser must not use the service-role credential");
 assert.match(adminCss, /\.bfa-inspection-status/,
     "Inspection statuses must have a readable text-first presentation");
 
-console.log("Business Opportunity Finder evidence inspection access, consent and privacy contract tests passed.");
+console.log("Business Opportunity Finder manual evidence access, consent and privacy contract tests passed.");
 
 // Runtime privacy regression: without explicit, current-version inspection consent,
 // submitted URLs must be discarded rather than retained for later inspection.
