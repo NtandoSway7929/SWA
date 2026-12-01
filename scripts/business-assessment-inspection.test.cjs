@@ -160,9 +160,9 @@ assert.doesNotMatch(privacyPolicy, /SearXNG discovery service|Crawl4AI page-retr
     "The current manual-review disclosure must not describe the superseded provider flow");
 assert.doesNotMatch(privacyPolicy, /TinyFish/i,
     "The current provider disclosure must not describe TinyFish as the BOF inspection provider");
-assert.equal((provider.match(/bof-public-presence-manual-v1/) || []).length, 1,
+assert.equal((provider.match(/bof-public-presence-manual-v2/) || []).length, 1,
     "The shared source consent version must be explicitly versioned");
-assert.match(publicScript, /bof-public-presence-manual-v1/,
+assert.match(publicScript, /bof-public-presence-manual-v2/,
     "The browser consent version must match the server-side manual-review version");
 assert.match(publicScript, /buildPublicPresencePayload/,
     "The public page must only submit the optional public-presence payload through the assessment flow");
@@ -176,6 +176,10 @@ assert.match(adminScript, /Open page in a new tab/,
     "The administrator must explicitly open public pages directly in their own browser");
 assert.match(adminScript, /noopener,noreferrer/,
     "Direct source links must suppress opener access and referrer disclosure");
+assert.match(adminScript, /dedicated profile signed out of the destination platform/i,
+    "The administrator must be instructed to use a dedicated signed-out browser profile");
+assert.match(publicForm, /cookies or session identifiers/i,
+    "The public consent notice must explain normal browser cookie/session disclosure");
 assert.match(adminScript, /business_assessment_manual_evidence/,
     "The manual review form must save its evidence to the dedicated ledger");
 assert.doesNotMatch(adminScript, /functions\/v1\/inspect-business-assessment/,
