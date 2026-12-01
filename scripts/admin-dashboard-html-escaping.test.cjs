@@ -8,6 +8,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const htmlPath = path.join(root, "admin-dashboard", "index.html");
 const html = fs.readFileSync(htmlPath, "utf8");
+const reconciliationPath = path.join(root, "admin-dashboard", "bank-reconciliation-import.js");
+const reconciliation = fs.readFileSync(reconciliationPath, "utf8");
 
 function sliceBetween(source, startMarker, endMarker) {
     const start = source.indexOf(startMarker);
@@ -129,5 +131,10 @@ assert.ok(testimonials.includes('alt="' + interpolation + 'escapeDialogAttribute
     "Testimonial image alt text must be attribute-escaped");
 assert.ok(testimonials.includes(interpolation + 'escapeDialogHtml(error.message || "Unable to load testimonials.")}'),
     "Testimonial request errors must be escaped before rendering");
+
+assert.ok(reconciliation.includes("esc(x.type)+':'+esc(x.id)"),
+    "Bank reconciliation candidate type and ID must be escaped in option values");
+assert.ok(reconciliation.includes("of '+esc(record.row_count)+'</span>"),
+    "Bank reconciliation row count must be escaped before rendering");
 
 console.log("Admin dashboard stored-XSS rendering tests passed.");
