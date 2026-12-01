@@ -653,7 +653,7 @@
         );
         const profile = item.business_profile || {};
         const presence = profile.public_presence || {};
-        const manualConsentVersion = "bof-public-presence-manual-v1";
+        const manualConsentVersion = "bof-public-presence-manual-v2";
         if (presence.inspection_consent !== true ||
             presence.inspection_consent_version !== manualConsentVersion) {
             section.appendChild(element("p", "bfa-inspection-notice",
@@ -683,7 +683,7 @@
             sourceLinks.appendChild(element("p", "", "No website or profile URL was supplied. This workflow does not search for missing links."));
         }
         sourceLinks.appendChild(element("p", "bfa-inspection-meta",
-            "Opening a link sends a normal browser request directly to that destination. The URL is not sent to a separate search or page-processing service."));
+            "Opening a link uses this browser profile. Before opening, use a dedicated profile signed out of the destination platform. The destination and resources it loads may receive the administrator's IP address and normal browser/device request metadata. Any cookies or session identifiers already stored for those domains may also be sent. The URL is not routed through a separate search, crawl, scrape or AI service."));
         section.appendChild(sourceLinks);
 
         const latest = await api(
@@ -701,7 +701,7 @@
         const formHeading = element("h4", "", "Add a manual evidence record");
         form.appendChild(formHeading);
         form.appendChild(element("p", "bfa-inspection-meta",
-            "Use only a public page you can review directly. Do not paste page contents, private messages, customer details or information about unrelated individuals."));
+            "Use only a public page you can review directly. Open it from a dedicated browser profile signed out of the destination platform; this link opens in the current profile and does not isolate its cookies or sign-in state. Do not sign in, complete a CAPTCHA, bypass a paywall, or paste page contents, private messages, customer details or information about unrelated individuals."));
 
         const sourceType = appendManualSelect(form, "Source group", [
             ["website", "Business website"],
