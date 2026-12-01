@@ -20,7 +20,7 @@ create table public.business_assessment_manual_evidence (
         check (identity_match_status in ('confirmed', 'ambiguous', 'rejected', 'not_checked')),
     identity_match_basis jsonb not null default '[]'::jsonb,
     consent_version text not null
-        check (consent_version = 'bof-public-presence-manual-v1'),
+        check (consent_version = 'bof-public-presence-manual-v2'),
     captured_by uuid not null references auth.users(id) on delete restrict,
     observed_at timestamptz not null default now(),
     created_at timestamptz not null default now(),
@@ -72,13 +72,13 @@ create policy "Swayphics admins can append manual business assessment evidence"
     with check (
         public.is_swayphics_admin()
         and captured_by = auth.uid()
-        and consent_version = 'bof-public-presence-manual-v1'
+        and consent_version = 'bof-public-presence-manual-v2'
         and exists (
             select 1
             from public.business_assessments as assessment
             where assessment.id = assessment_id
               and assessment.business_profile #>> '{public_presence,inspection_consent}' = 'true'
-              and assessment.business_profile #>> '{public_presence,inspection_consent_version}' = 'bof-public-presence-manual-v1'
+              and assessment.business_profile #>> '{public_presence,inspection_consent_version}' = 'bof-public-presence-manual-v2'
         )
     );
 
