@@ -459,7 +459,10 @@ const { spawnSync } = require("node:child_process");
 
     assert.match(privateCaddyfile, /path \/search/);
     assert.match(privateCaddyfile, /path \/crawl/);
-    assert.match(privateCaddyfile, /method GET/);
+    assert.doesNotMatch(privateCaddyfile, /method GET/,
+        "Search must not place queries in the gateway URL");
+    assert.match(privateCaddyfile, /@search\s*\{[\s\S]*?path \/search[\s\S]*?method POST/,
+        "The Caddy search route must accept POST form requests");
     assert.match(privateCaddyfile, /method POST/);
     assert.match(privateCaddyfile, /header CF-Connecting-IP \*/);
     assert.match(privateCaddyfile, /X-Forwarded-For \{http\.request\.header\.CF-Connecting-IP\}/);
@@ -476,6 +479,12 @@ const { spawnSync } = require("node:child_process");
         "Unknown paths and methods must not be proxied to either provider");
 
     assert.match(privateSearxSettings, /limiter: true/);
+    assert.match(privateSearxSettings, /keep_only:\s*\n\s+- duckduckgo/,
+        "The private SearXNG service must retain only the DuckDuckGo engine");
+    assert.match(privateSearxSettings, /method:\s*POST/,
+        "SearXNG must accept the POST search API");
+    assert.match(privateSearxSettings, /url:\s*valkey:\/\/valkey:6379\/0/,
+        "Search rate limiting must use the private Valkey service");
     assert.match(privateSearxSettings, /- json/);
     assert.match(privateLimiter, /trusted_proxies/);
     assert.match(privateLimiter, /10\.77\.10\.254\/32/);
