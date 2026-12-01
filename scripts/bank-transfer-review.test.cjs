@@ -16,7 +16,7 @@ assert.ok(proofBlobHelper, "bank transfer viewer must verify proof MIME signatur
 const proofBlobMatchesMime = new Function(
   "TextDecoder",
   "Uint8Array",
-  proofBlobHelper[0] + "\\nreturn proofBlobMatchesMime;"
+  proofBlobHelper[0] + "\nreturn proofBlobMatchesMime;"
 )(TextDecoder, Uint8Array);
 
 test("client portal offers EFT only for invoices with a remaining balance", () => {
