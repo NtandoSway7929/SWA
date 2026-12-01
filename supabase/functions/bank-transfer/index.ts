@@ -674,7 +674,7 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
           );
         }
         const { data, error } = await admin.from("bank_transfer_submissions")
-          .select("proof_storage_path,proof_file_name")
+          .select("proof_storage_path,proof_file_name,proof_mime_type")
           .eq("id", id).maybeSingle();
         if (error || !data) {
           return json({ ok: false, error: "Proof file not found." }, 404);
@@ -693,6 +693,7 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
           ok: true,
           signed_url: signed.signedUrl,
           file_name: data.proof_file_name,
+          mime_type: data.proof_mime_type,
           expires_in: 300,
         });
       }
