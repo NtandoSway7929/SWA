@@ -758,10 +758,14 @@ This was outside the intended synthetic-only test boundary. It is recorded here 
 
 ### Current validation status
 
-- The mocked provider contract tests passed after the POST/allowlist changes on the latest POC push attempt.
-- The same run initially failed because the new workflow regression test rejected harmless path-filter references to the disabled benchmark files, rather than only rejecting executable benchmark commands. That assertion was narrowed to check for benchmark execution commands. A new CI run is in progress.
-- A push-triggered run must not execute the live Docker provider job. The manual synthetic-only smoke job must remain opt-in and must not include public-business benchmark steps.
-- The earlier live gateway POST failure is a test mismatch, not evidence that POST routing should be reverted. GET must be rejected; POST must be accepted only through the private Caddy gateway with the expected forwarded-client-IP boundary.
+The latest POC workflow, [GitHub Actions run #46655481138](https://github.com/NtandoSway7929/SWA/actions/runs/46655481138), passed on commit `fd5b416532ef9b7476804437b887bf2f6250f0e3`.
+
+- The mocked provider contract passed, including the DuckDuckGo-only POST request, private Caddy POST route and rejection of GET `/search`.
+- Host-egress policy, dual-stack namespace/DNS-rebinding tests, AppArmor checks and private-gateway Compose validation passed.
+- The Chromium sandbox host capability diagnostic passed on the disposable GitHub-hosted runner.
+- The synthetic-only Docker smoke job was **skipped** on this push, as required by the manual opt-in guard. No live provider query or page fetch ran in this workflow.
+- The workflow's manual smoke input defaults to false. The live job can run only after a manual dispatch with `enable_synthetic_provider_smoke=true`, and it contains only the generic software query and reserved `https://example.com/` fetch.
+- The earlier live gateway POST failure was caused by a stale negative-route assertion. The corrected test now requires GET to be rejected and POST to be accepted only through the private Caddy gateway with the expected forwarded-client-IP boundary.
 
 ## Upstream license review — 1 December 2026
 
