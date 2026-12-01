@@ -141,7 +141,7 @@ alter table public.business_assessment_manual_evidence
 
 insert into public.business_assessment_manual_evidence (
     id, assessment_id, source_type, source_status, source_url,
-    consent_version, captured_by, created_at
+    consent_version, captured_by, created_at, expires_at
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
@@ -149,14 +149,16 @@ values (
     'website', 'observed', 'https://expired.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    now() - interval '91 days'
+    now() - interval '91 days',
+    now() - interval '1 day'
 ), (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc3',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     'website', 'observed', 'https://held.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    now() - interval '120 days'
+    now() - interval '120 days',
+    now() - interval '30 days'
 );
 
 update public.business_assessment_manual_evidence
