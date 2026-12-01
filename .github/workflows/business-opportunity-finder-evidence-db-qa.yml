@@ -82,7 +82,8 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-evidence-baseline.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
 
       - name: Run inspection evidence and RLS tests
         working-directory: /tmp/bof-evidence-supabase-project
