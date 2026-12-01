@@ -285,7 +285,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 select extensions.throws_ok(
-    $
+    $$
         insert into public.business_assessment_manual_evidence (
             assessment_id, source_type, source_status, source_url,
             consent_version, captured_by
@@ -296,7 +296,7 @@ select extensions.throws_ok(
             'bof-public-presence-manual-v2',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+    $$,
     '42501',
     'new row violates row-level security policy for table "business_assessment_manual_evidence"',
     'a verified withdrawal blocks subsequent manual evidence inserts at the database policy'
