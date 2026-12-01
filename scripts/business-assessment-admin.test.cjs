@@ -169,6 +169,12 @@ assert.equal(validateManualEvidenceUrl("https://intranet.corp/admin"), null,
     "Private .corp destinations must be rejected");
 assert.equal(validateManualEvidenceUrl("https://router.home/admin"), null,
     "Private .home destinations must be rejected");
+assert.equal(validateManualEvidenceUrl("http://2130706433/admin"), null,
+    "Decimal-integer loopback addresses must be normalised and rejected");
+assert.equal(validateManualEvidenceUrl("http://0x7f000001/admin"), null,
+    "Hexadecimal loopback addresses must be normalised and rejected");
+assert.equal(validateManualEvidenceUrl("http://0177.0.0.1/admin"), null,
+    "Octal-style loopback addresses must be normalised and rejected");
 
 // Exercise the actual Google Business Profile URL classifier.
 const sourceHelperStart = script.indexOf("    function manualSourcePlatform(value)");
