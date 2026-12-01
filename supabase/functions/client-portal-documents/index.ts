@@ -954,11 +954,10 @@ function isInvoiceAvailableToClient(status: unknown) {
   return ["sent", "partially paid", "paid", "overdue"].includes(String(status || "").toLowerCase());
 }
 
-function documentCategory(mimeType: unknown, fileName: unknown) {
-  const mime = String(mimeType || "").toLowerCase();
-  const name = String(fileName || "").toLowerCase();
-  if (mime.startsWith("image/")) return "image";
-  if (mime === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+function documentCategory(mimeType: unknown, _fileName: unknown) {
+  const mime = String(mimeType || "").toLowerCase().split(";")[0].trim();
+  if (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime)) return "image";
+  if (mime === "application/pdf") return "pdf";
   return "other";
 }
 
