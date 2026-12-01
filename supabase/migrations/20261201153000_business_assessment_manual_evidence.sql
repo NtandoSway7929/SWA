@@ -33,8 +33,8 @@ create table public.business_assessment_manual_evidence (
             source_url is null or (
                 source_url ~* '^https?://[^/?#]+'
                 and source_url !~* '^https?://[^/@]+@'
-                and source_url !~* '^https?://(localhost|[^/]+\\.localhost|[^/]+\\.local|[^/]+\\.internal|[^/]+\\.test)([:/]|$)'
-                and source_url !~* '^https?://(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)'
+                and source_url !~* '^https?://(localhost|[^/]+\.localhost|[^/]+\.local|[^/]+\.internal|[^/]+\.test)([:/]|$)'
+                and source_url !~* '^https?://(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)'
                 and source_url !~ '[?#]'
             )
         ),
