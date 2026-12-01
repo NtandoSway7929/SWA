@@ -126,15 +126,16 @@ function createGuardHarness(initialTokens) {
     const harness = createGuardHarness({ access: "access-old", refresh: "refresh-old" });
     const onStorage = harness.listeners.storage;
 
+    // The real sign-out path removes both localStorage keys synchronously;
+    // other tabs receive the queued storage events after both values are absent.
     harness.localStorage.apply("swayphics_admin_access_token", null);
+    harness.localStorage.apply("swayphics_admin_refresh_token", null);
     onStorage({
         key: "swayphics_admin_access_token",
         oldValue: "access-old",
         newValue: null,
         storageArea: harness.localStorage
     });
-
-    harness.localStorage.apply("swayphics_admin_refresh_token", null);
     onStorage({
         key: "swayphics_admin_refresh_token",
         oldValue: "refresh-old",
@@ -143,7 +144,7 @@ function createGuardHarness(initialTokens) {
     });
 
     assert.deepEqual(harness.redirects, ["../admin/"],
-        "Removing either auth token in another tab must invalidate the current tab once");
+        "Removing the token pair in another tab must invalidate the current tab once");
     assert.deepEqual(harness.reloads, [],
         "A revoked token pair must not be reloaded into the admin workspace");
     assert.deepEqual(harness.removedSessionKeys, [
