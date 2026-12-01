@@ -502,13 +502,13 @@ These deployment files are not present in the reconciled candidate branch. No li
 
 ### Search query disclosure: activation blocker
 
-The inspection worker builds search terms from the submitted business name and location, followed by a purpose phrase such as `official website`, `Google Maps business profile`, or `official business social profile`. The adapter sends those terms to SearXNG as a GET `q` parameter. It does not send respondent email addresses, phone numbers or assessment answers in those search requests.
+The inspection worker builds search terms from the submitted business name and location, followed by a purpose phrase such as `official website`, `Google Maps business profile`, or `official business social profile`. The adapter sends those terms to SearXNG using the POST Search API in an `application/x-www-form-urlencoded` request body. It does not send respondent email addresses, phone numbers or assessment answers in those search requests.
 
-The reviewed SearXNG settings use `use_default_settings: true` and do not define `use_default_settings.engines.keep_only` or an equivalent engine removal policy. Under SearXNG's documented configuration behaviour, this inherits the upstream default engine set. SearXNG's Search API documentation states that the `q` value is passed to external search services.
+The initial SearXNG POC profile inherited the full upstream default engine set without an explicit allowlist. That gap has since been addressed in both isolated POC configuration files with `use_default_settings.engines.keep_only: [duckduckgo]`. The adapter also fixes the request-side `engines` parameter to `duckduckgo`. The configuration is source-reviewed but has not yet been verified against a running staging instance. SearXNG's Search API documentation states that the `q` value is passed to the selected external search service.
 
 An important implementation distinction: the adapter's `includeDomains` and `excludeDomains` options filter result URLs after SearXNG has returned results. They do not restrict the upstream search engines that receive the query. They must not be described as an engine privacy control.
 
-**Required before activation:** choose and approve the minimum necessary external search engine set; express it as an explicit SearXNG `keep_only` allowlist in the deployment settings; confirm the effective enabled list from SearXNG's `/config` endpoint in synthetic staging; and disclose the named providers, relevant terms/privacy notices, processing locations and query handling in the Swayphics Privacy Policy. Until this is complete, do not enable the inspection provider. The exact effective engine list has not been verified against a running instance.
+**Required before activation:** obtain owner approval for the provisional DuckDuckGo-only recipient set; confirm the effective enabled list from SearXNG's `/config` endpoint in synthetic staging; and disclose DuckDuckGo, its current Privacy Policy, processing details and query handling in the Swayphics Privacy Policy. Until this is complete, do not enable the inspection provider. The effective engine list has not been verified against a running instance.
 
 ### Crawl and operational retention
 
@@ -520,7 +520,7 @@ The pinned Crawl4AI `v0.9.6` Docker configuration sets a one-hour Redis task-dat
 
 ### Remaining deployment gate
 
-The external search-engine allowlist and its disclosures, log/retention verification, and the actual host's IPv4/IPv6 Docker egress and SSRF enforcement remain open. The separate-bridge network layout is not a substitute for host-level egress controls. The provider flag remains off, and this review did not deploy services, configure secrets, contact a provider, inspect a live business, or change production.
+The owner approval and public disclosure of the provisional DuckDuckGo allowlist, effective staging verification, log/retention review, and the actual host's IPv4/IPv6 Docker egress and SSRF enforcement remain open. The separate-bridge network layout is not a substitute for host-level egress controls. The provider flag remains off, and this review did not deploy services, configure secrets, contact a provider, inspect a live business, or change production.
 
 Reference material reviewed:
 
