@@ -71,9 +71,7 @@ assert.match(functionSource, /evidenceRows\.length && !evidencePersisted/,
 assert.match(functionSource, /if \(completionUpdateError\) throw new Error/,
     "A failed completion-status write must be treated as an inspection failure");
 assert.match(functionSource, /api\.search\.tinyfish\.ai/,
-    "The worker must use the TinyFish Search REST endpoint");
 assert.match(functionSource, /api\.fetch\.tinyfish\.ai/,
-    "The worker must use the TinyFish Fetch REST endpoint");
 assert.match(functionSource, /not_found_in_search/,
     "A search miss must be represented as a source status, not a factual absence claim");
 assert.ok(functionSource.includes("google.co.za"),
