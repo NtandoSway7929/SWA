@@ -70,7 +70,7 @@ const manualForm = manualPanel.indexOf('element("form", "bfa-manual-evidence-for
 assert.ok(manualConsentGuard >= 0 && manualConsentGuard < manualHistoryLookup &&
     manualConsentGuard < manualForm,
     "The manual evidence panel must stop before reading or writing records when current consent is absent");
-assert.match(manualPanel, /bof-public-presence-manual-v1/,
+assert.match(manualPanel, /bof-public-presence-manual-v2/,
     "The manual review panel must enforce the new consent version");
 assert.match(manualPanel, /not_supplied/,
     "The manual review panel must support an explicit not-supplied status");
@@ -80,6 +80,10 @@ assert.match(manualPanel, /manualEvidenceUrl/,
     "Manual evidence URLs must pass safe public HTTP/HTTPS validation");
 assert.match(manualPanel, /window\.open\(safeUrl, "_blank", "noopener,noreferrer"\)/,
     "A public page must open directly in the administrator's browser without opener or referrer access");
+assert.match(manualPanel, /dedicated profile signed out of the destination platform/i,
+    "The manual review panel must tell reviewers to use a dedicated signed-out browser profile");
+assert.match(manualPanel, /cookies or session identifiers/i,
+    "The manual review panel must disclose that normal browser cookies/session state may be sent");
 assert.match(manualPanel, /\/auth\/v1\/user/,
     "The manual evidence insert must identify the authenticated administrator");
 assert.match(manualPanel, /captured_by: user\.id/,
