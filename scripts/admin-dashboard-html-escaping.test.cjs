@@ -8,8 +8,21 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const htmlPath = path.join(root, "admin-dashboard", "index.html");
 const html = fs.readFileSync(htmlPath, "utf8");
+const publicHtmlPath = path.join(root, "index.html");
+const publicHtml = fs.readFileSync(publicHtmlPath, "utf8");
 const reconciliationPath = path.join(root, "admin-dashboard", "bank-reconciliation-import.js");
 const reconciliation = fs.readFileSync(reconciliationPath, "utf8");
+const publicHelperSource = sliceBetween(
+    publicHtml,
+    "function escapeTestimonialsHTML(value) {",
+    "/* =========================================================\\n   SWAYPHICS - CSS PORTFOLIO CAROUSEL DATA LOADER"
+);
+const publicHelpers = new Function(
+    "window",
+    "URL",
+    publicHelperSource + "\\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
+)({ location: { origin: "https://swayphics.co.za" } }, URL);
+
 
 function sliceBetween(source, startMarker, endMarker) {
     const start = source.indexOf(startMarker);
@@ -137,4 +150,31 @@ assert.ok(reconciliation.includes("esc(x.type)+':'+esc(x.id)"),
 assert.ok(reconciliation.includes("of '+esc(record.row_count)+'</span>"),
     "Bank reconciliation row count must be escaped before rendering");
 
-console.log("Admin dashboard stored-XSS rendering tests passed.");
+const publicEnquiryHandler = sliceBetween(
+    publicHtml,
+    "const errorMessage =",
+    "formStatus.hidden = false;"
+);
+assert.ok(publicEnquiryHandler.includes(interpolation + "escapeTestimonialsHTML(errorMessage)}"),
+    "Public enquiry error messages must be escaped before HTML rendering");
+assert.ok(publicHtml.includes("getSafePortfolioURL(\\n                            testimonial.image_url"),
+    "Public testimonial image URLs must pass through the HTTP(S) validator");
+
+assert.equal(
+    publicHelpers.escapeTestimonialsHTML(payload),
+    "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &quot;quoted&quot;",
+    "Public text escaping must neutralise HTML markup"
+);
+assert.equal(publicHelpers.getSafePortfolioURL("javascript:alert(1)"), "",
+    "Public media validator must reject JavaScript URLs");
+assert.equal(publicHelpers.getSafePortfolioURL("data:text/html,hi"), "",
+    "Public media validator must reject data URLs");
+assert.equal(publicHelpers.getSafePortfolioURL("https://user:pass@cdn.example/a.png"), "",
+    "Public media validator must reject credential-bearing URLs");
+assert.equal(
+    publicHelpers.getSafePortfolioURL("/storage/a.png"),
+    "https://swayphics.co.za/storage/a.png",
+    "Public media validator must retain same-origin relative URLs"
+);
+
+console.log("Admin and public-site stored-XSS rendering tests passed.");
