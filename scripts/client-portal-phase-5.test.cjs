@@ -70,9 +70,13 @@ test("only issued invoices can be downloaded by a client", () => {
 test("file categories distinguish PDF, image and ordinary documents", () => {
   assert.equal(edgeContext.documentCategory("application/pdf", "invoice.pdf"), "pdf");
   assert.equal(edgeContext.documentCategory("image/webp", "approved-design.webp"), "image");
+  assert.equal(edgeContext.documentCategory("image/svg+xml", "vector.svg"), "other");
+  assert.equal(edgeContext.documentCategory(null, "preview.pdf"), "other");
   assert.equal(edgeContext.documentCategory("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "brief.docx"), "other");
-  assert.equal(portalContext.portalDocumentCategory(null, "preview.pdf"), "pdf");
+  assert.equal(portalContext.portalDocumentCategory(null, "preview.pdf"), "other");
+  assert.equal(portalContext.portalDocumentCategory("image/svg+xml", "vector.svg"), "other");
   assert.equal(portalContext.portalDocumentCategory("image/png", "asset.png"), "image");
+  assert.equal(portalContext.portalDocumentCategory("image/gif", "asset.gif"), "image");
 });
 
 test("document filters display all, project-linked, PDF and image files without mutating source data", () => {
