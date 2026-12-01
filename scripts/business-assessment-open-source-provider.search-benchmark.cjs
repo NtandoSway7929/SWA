@@ -1,5 +1,10 @@
 "use strict";
 
+// Historical dataset retained for reference only. It contains real public-business
+// names and/or URLs and must not be used under the current synthetic-only test policy.
+throw new Error("Disabled: this historical benchmark contains real public businesses. Use synthetic fixtures and https://example.com/ only.");
+
+
 function hostMatchesDomain(hostname, domain) {
     return hostname === domain || hostname.endsWith("." + domain);
 }
