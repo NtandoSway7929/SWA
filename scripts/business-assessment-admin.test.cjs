@@ -36,7 +36,7 @@ assert.doesNotMatch(script, /SUPABASE_SERVICE_ROLE_KEY|service_role/i,
     "The admin browser must not use a service-role credential");
 
 // The candidate preview must never inherit the production Supabase project implicitly.
-const configStart = script.indexOf("    function resolveSupabaseConfig(origin, injectedConfig) {");
+const configStart = script.indexOf("    const PRODUCTION_SUPABASE_CONFIG =");
 const configEnd = script.indexOf("\n    const runtimeSupabaseConfig", configStart);
 assert.ok(configStart >= 0 && configEnd > configStart,
     "The admin viewer must expose an isolated runtime Supabase configuration resolver");
