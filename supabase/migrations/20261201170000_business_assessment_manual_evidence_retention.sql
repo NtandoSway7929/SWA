@@ -9,7 +9,7 @@ grant all privileges on all tables in schema cron to postgres;
 
 alter table public.business_assessment_manual_evidence
     add column expires_at timestamptz
-        generated always as (created_at + interval '90 days') stored,
+        generated always as (to_timestamp(extract(epoch from created_at) + 7776000)) stored,
     add column retention_hold_until timestamptz,
     add column retention_hold_reason text,
     add column retention_hold_set_by uuid
@@ -66,7 +66,7 @@ comment on function public.stamp_business_assessment_manual_evidence_created_at(
     'Stamps evidence creation time on insert and prevents later updates from shifting the 90-day expiry.';
 
 comment on column public.business_assessment_manual_evidence.expires_at is
-    'Generated 90-day expiry from database created_at. This policy applies only to manual evidence rows.';
+    'Generated expiry 7,776,000 seconds (90 days) after database created_at. This policy applies only to manual evidence rows.';
 comment on column public.business_assessment_manual_evidence.retention_hold_until is
     'Temporary, documented exception to routine expiry. Rows are purge-eligible after this timestamp if already expired.';
 comment on column public.business_assessment_manual_evidence.retention_hold_reason is
