@@ -28,7 +28,7 @@ A temporary exception is available for a documented legal obligation, dispute or
 
 The 90-day period is an engineering/operational policy decision, not a period prescribed by POPIA and not legal approval. A qualified South African privacy/legal reviewer must still assess whether it affords a reasonable access opportunity where section 14(3) applies, and whether any actual processing purpose or exception justifies a different rule. The active-database purge does not prove immediate erasure from provider-managed backups or logs; their lifecycle must be confirmed separately.
 
-The new isolated database test checks generated expiry, privileged purge access, the scheduled job, deletion after expiry, and preservation of both recent evidence and evidence under a current hold.
+The isolated database tests check database-stamped review/expiry timestamps, privileged purge access, the scheduled job, deletion after expiry, preservation of recent and held evidence, verified withdrawal controls, and same-assessment correction lineage.
 
 ### 2. Confirm the responsible party’s legal identity and contact details
 
