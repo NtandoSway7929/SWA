@@ -1,5 +1,5 @@
 export const INSPECTION_VERSION = "bof-open-source-evidence-2026-12-v1";
-export const CONSENT_VERSION = "bof-public-presence-manual-v1";
+export const CONSENT_VERSION = "bof-public-presence-manual-v2";
 
 const DISALLOWED_HOSTS = new Set([
     "localhost",
