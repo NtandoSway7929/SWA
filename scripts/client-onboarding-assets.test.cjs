@@ -21,10 +21,10 @@ const safeDownloadName = new Function(
   safeDownloadHelper[0].replace("value: unknown", "value") +
   "\nreturn safeDownloadName;"
 )();
-const cleanedDownloadName = safeDownloadName("../bank\\r\\nproof\".pdf");
+const cleanedDownloadName = safeDownloadName("../bank\r\nproof\".pdf");
 assert.equal(cleanedDownloadName.includes("/"), false);
-assert.equal(cleanedDownloadName.includes("\\r"), false);
-assert.equal(cleanedDownloadName.includes("\\n"), false);
+assert.equal(cleanedDownloadName.includes("\r"), false);
+assert.equal(cleanedDownloadName.includes("\n"), false);
 assert.equal(cleanedDownloadName.startsWith("."), false);
 assert.match(cleanedDownloadName, /^[a-zA-Z0-9._ -]+$/);
 assert.match(admin, /download: safeDownloadName\(asset\.original_name\)/);
