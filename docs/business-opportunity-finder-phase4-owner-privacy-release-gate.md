@@ -94,6 +94,10 @@ Do not use the production Swayphics site, production Supabase project, or real a
 
 The required test sequence and pass criteria are recorded in [Phase 4 staging browser verification](business-opportunity-finder-phase4-staging-browser-verification.md). The walkthrough must cover authentication and role boundaries, current/old/missing consent, source handling, evidence capture, server-owned timestamps, correction lineage, withdrawal, post-withdrawal RLS, provider isolation and responsive behaviour.
 
+### Staging backend isolation hardening
+
+The assessment admin page now resolves its backend by origin. Only `https://swayphics.co.za` and `https://www.swayphics.co.za` may use the existing production Supabase configuration. A non-production origin must provide `window.SWAYPHICS_SUPABASE_CONFIG` with an HTTPS Supabase project URL and publishable key; the production project is explicitly rejected on preview origins. When no valid staging configuration exists, the page stops before making assessment requests. This guard is code-tested, but the actual staging bootstrap and separate project remain unconfigured and must be verified in the signed-in walkthrough.
+
 ## Sign-off record
 
 - Business owner approval: Pending
