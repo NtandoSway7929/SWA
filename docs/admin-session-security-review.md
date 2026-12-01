@@ -20,10 +20,11 @@ The candidate fix:
 
 - Uses the existing HTML escaping helpers for untrusted text nodes and attribute values in portfolio and testimonial cards, including IDs, image alt text and request-error messages.
 - Validates media URLs through the URL parser and permits only HTTP(S) schemes. URLs containing username/password credentials are rejected. Accepted values are HTML-escaped before insertion into `src` attributes.
+- Also escapes database-derived candidate type/ID values in bank-reconciliation `<option>` values and the imported row count. This is defensive output-context hardening; the identifier columns are expected to be database-generated IDs, and this review does not claim that those values were independently exploitable.
 - Keeps the existing video/image rendering behaviour for valid HTTP(S) media and renders no preview when a URL fails validation.
 - Adds `scripts/admin-dashboard-html-escaping.test.cjs` and wires it into the open-source bridge workflow.
 
-The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, portfolio and testimonial identifier escaping, and the fields rendered by both cards.
+The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, portfolio and testimonial identifier escaping, the fields rendered by both cards, and the bank-reconciliation candidate option values/row count.
 
 ## Other sampled render paths
 
