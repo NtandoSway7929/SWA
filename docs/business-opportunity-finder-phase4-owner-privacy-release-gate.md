@@ -98,6 +98,12 @@ The required test sequence and pass criteria are recorded in [Phase 4 staging br
 
 The assessment admin page now resolves its backend by origin. Only `https://swayphics.co.za` and `https://www.swayphics.co.za` may use the existing production Supabase configuration. A non-production origin must provide `window.SWAYPHICS_SUPABASE_CONFIG` with an HTTPS Supabase project URL and publishable key; the production project is explicitly rejected on preview origins. When no valid staging configuration exists, the page stops before making assessment requests. This guard is code-tested, but the actual staging bootstrap and separate project remain unconfigured and must be verified in the signed-in walkthrough.
 
+## 8. Security and operational code review
+
+The candidate's code-level security review is documented in [Phase 4 security and operational code review](business-opportunity-finder-phase4-security-review.md). The review verified the admin/RLS predicates, browser privilege boundaries, correction and withdrawal controls, database-owned evidence timestamps, 90-day evidence-only purge, provider fail-closed gate, URL canonicalisation and non-production backend isolation. The URL root-dot bypass and preview-to-production backend risk were corrected on the candidate branch and contract-tested.
+
+This review is not a penetration test or production audit. The existing localStorage session-storage pattern, provider backup/log lifecycle, staging bootstrap and signed-in browser experience remain unverified. Production migrations and Edge Function deployment remain prohibited until all release gates are signed off.
+
 ## Sign-off record
 
 - Business owner approval: Pending
