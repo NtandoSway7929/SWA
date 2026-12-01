@@ -57,6 +57,20 @@ The new `business_assessment_manual_evidence` table is separate from provider in
 
 The table is append-only for authenticated administrators. RLS requires the current manual consent, the authenticated administrator as `captured_by`, and the assessment's current manual consent record. There is no browser update/delete permission. Corrections are additional evidence rows; the audit history is preserved.
 
+### Consent withdrawal
+
+The public notice tells respondents to email info@swayphics.co.za with their assessment reference to withdraw manual-review permission. Before recording a withdrawal, an administrator must verify the requester’s identity and authority through an appropriate existing contact channel. The admin panel records the channel, verification method, optional internal case reference, authenticated administrator and database timestamp. It must not store identity-document copies, full messages or unnecessary contact details.
+
+The business_assessment_manual_evidence_withdrawals table is append-only and visible only to Swayphics administrators. A unique assessment reference prevents duplicate withdrawal records. The evidence INSERT policy checks this table, so once a verified withdrawal is recorded, new manual evidence rows for that assessment are blocked in the database even if an old assessment record still contains the original consent flag. The admin panel suppresses source links after withdrawal to avoid further destination requests.
+
+A withdrawal record does not automatically delete evidence already captured or the assessment itself. Historical evidence remains available to authorised administrators for request handling and is subject to its 90-day expiry unless a separate verified request or legal requirement changes the handling. This does not mean every deletion request must wait for the routine expiry; access, correction, objection and deletion requests require separate assessment under the Privacy Policy and applicable law. Re-considering a future manual review requires a new assessment and fresh optional consent.
+
+### Evidence correction lineage
+
+The admin panel can create a correction that references an earlier evidence row from the same assessment and requires a 20–500 character reason. The database validates the assessment link and prevents an earlier row from being superseded more than once. The correction is a new append-only row; the original is not edited or erased. The panel marks superseded entries and displays the correction reason. If an older row expires and is purged, its self-reference is set to null while the correction reason remains with the newer row.
+
+The database stamps observed_at, created_at and expires_at; browser-supplied timestamps are ignored. These timestamps record when the entry was saved, not an independent proof of the exact moment the reviewer first opened the public page.
+
 ### Evidence retention
 
 Manual evidence rows have a 90-day fixed-duration retention period (2,160 hours) from the database-generated `created_at` timestamp. A database trigger stamps `created_at` and `expires_at` together; a `pg_cron` job runs daily at 02:15 UTC and purges up to 1,000 expired, unheld rows per run. This deletion scope is limited to the manual evidence ledger and does not cascade to the assessment, enquiry or CRM record. A privileged database operator may place a documented, time-limited hold for a specific legal obligation, dispute or other lawful need. The hold must have an end timestamp and a specific reason; after it expires, the next scheduled purge can delete the evidence if its 90-day period has elapsed. Browser administrators cannot set holds, update evidence or delete rows. The policy and purge routine do not establish immediate deletion from provider-managed backups or logs.
