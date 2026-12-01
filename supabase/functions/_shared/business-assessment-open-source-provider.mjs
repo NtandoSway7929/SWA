@@ -456,19 +456,23 @@ export function createOpenSourceInspectionProvider({
             if (!value || value.length > 500) throw new Error("invalid_search_query");
 
             const url = new URL("/search", searchOrigin);
-            url.searchParams.set("q", value);
-            url.searchParams.set("format", "json");
-            url.searchParams.set("engines", SEARCH_ENGINE_ALLOWLIST.join(","));
-            url.searchParams.set("language", "en");
-            url.searchParams.set("safesearch", "1");
-            url.searchParams.set("pageno", "1");
+            const body = new URLSearchParams({
+                q: value,
+                format: "json",
+                engines: SEARCH_ENGINE_ALLOWLIST.join(","),
+                language: "en",
+                safesearch: "1",
+                pageno: "1"
+            });
 
             const { data, requestId } = await requestJson(fetchImpl, url.toString(), {
-                method: "GET",
+                method: "POST",
                 headers: {
                     Accept: "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded",
                     ...cloudflareAccessHeaders
-                }
+                },
+                body: body.toString()
             }, searchTimeoutMs, "search");
 
             return {
