@@ -22,9 +22,68 @@ assert.match(adminUi, /data-file-action="preview"/);
 assert.match(adminUi, /URL.createObjectURL/);
 assert.doesNotMatch(adminUi, /target="_blank"/);
 assert.doesNotMatch(adminUi, /window\.location\.href/);
-console.log("Client onboarding asset delivery checks passed.");
+const signatureHelper = upload.match(/export function onboardingAssetMatchesMime[\\s\\S]*?\\n}/);
+assert.ok(signatureHelper, "server must expose the uploaded-file signature validator");
+const executableSignatureHelper = signatureHelper[0]
+  .replace("export function", "function")
+  .replace("type: string", "type")
+  .replace("bytes: Uint8Array", "bytes");
+const matchesMime = new Function(executableSignatureHelper + "\\nreturn onboardingAssetMatchesMime;")();
+
+const ascii = value => new TextEncoder().encode(value);
+assert.equal(matchesMime("application/pdf", ascii("%PDF-1.7 test")), true);
+assert.equal(matchesMime("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0x00])), true);
+assert.equal(matchesMime("image/png", new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])), true);
+assert.equal(matchesMime("image/gif", ascii("GIF89a")), true);
+assert.equal(matchesMime("image/webp", ascii("RIFFxxxxWEBP")), true);
+assert.equal(matchesMime("application/zip", new Uint8Array([0x50, 0x4b, 0x03, 0x04])), true);
+assert.equal(matchesMime("application/x-zip-compressed", new Uint8Array([0x50, 0x4b, 0x05, 0x06])), true);
+assert.equal(matchesMime("application/vnd.openxmlformats-officedocument.wordprocessingml.document", new Uint8Array([0x50, 0x4b, 0x03, 0x04])), true);
+assert.equal(matchesMime("application/msword", new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])), true);
+assert.equal(matchesMime("application/pdf", ascii("<html><svg>")), false);
+assert.equal(matchesMime("image/png", ascii("<svg onload=alert(1)>")), false);
+assert.equal(matchesMime("image/svg+xml", ascii("<svg></svg>")), false);
+assert.doesNotMatch(upload, /"image\\/svg\\+xml"/);
+assert.match(upload, /MAX_MULTIPART_OVERHEAD_BYTES/);
+assert.match(upload, /await reader\\.read\\(\\)/);
+assert.match(upload, /total > MAX_BATCH_BYTES \\+ MAX_MULTIPART_OVERHEAD_BYTES/);
+assert.match(upload, /await bounded\\.formData\\(\\)/);
+assert.doesNotMatch(upload, /const form = await req\\.formData\\(\\)/);
+assert.match(upload, /onboardingAssetMatchesMime\\(type, signature\\)/);
+assert.match(upload, /contentType: type/);
+assert.doesNotMatch(portal, /image\\/svg\\+xml/);
+
+const previewHelpersStart = adminUi.indexOf("const RASTER_PREVIEW_MIMES");
+const previewHelpersEnd = adminUi.indexOf("  async function handleStoredFileAction", previewHelpersStart);
+assert.ok(previewHelpersStart >= 0 && previewHelpersEnd > previewHelpersStart);
+const previewHelpers = new Function(
+  adminUi.slice(previewHelpersStart, previewHelpersEnd) +
+  "\\nreturn { RASTER_PREVIEW_MIMES, isPreviewableMime, previewBlobMatchesMime };"
+)();
+assert.equal(previewHelpers.isPreviewableMime("image/svg+xml"), false);
+assert.equal(previewHelpers.isPreviewableMime("image/png"), true);
+assert.equal(previewHelpers.isPreviewableMime("application/pdf"), true);
+assert.match(adminUi, /storage\\/v1\\/object\\/sign\\/swayphics-client-files\\//);
+assert.match(adminUi, /parsed\\.username/);
+assert.match(adminUi, /parsed\\.password/);
+assert.match(adminUi, /parsed\\.hash/);
+assert.match(adminUi, /blobMime === mime/);
+
 
 assert.match(adminUi, /sway-client360-modal/);
 assert.match(adminUi, /sway-client360-assets/);
 assert.match(adminUi, /data-client360/);
 assert.match(adminUi, /data-notification-entity-id/);
+
+(async function verifyStoredPreviewContent() {
+  const { previewBlobMatchesMime } = previewHelpers;
+  assert.equal(await previewBlobMatchesMime(new Blob([ascii("%PDF-1.7")], { type: "application/pdf" }), "application/pdf"), true);
+  assert.equal(await previewBlobMatchesMime(new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" }), "image/jpeg"), true);
+  assert.equal(await previewBlobMatchesMime(new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }), "image/png"), true);
+  assert.equal(await previewBlobMatchesMime(new Blob([ascii("<svg onload=alert(1)>")], { type: "image/svg+xml" }), "image/svg+xml"), false);
+  assert.equal(await previewBlobMatchesMime(new Blob([ascii("<html>")], { type: "application/pdf" }), "application/pdf"), false);
+  console.log("Client onboarding upload and preview security checks passed.");
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
