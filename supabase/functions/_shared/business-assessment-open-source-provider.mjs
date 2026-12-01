@@ -397,6 +397,18 @@ async function requestJson(fetchImpl, url, init, timeoutMs, serviceName) {
     }
 }
 
+/**
+ * @param {{
+ *   fetchImpl?: typeof fetch,
+ *   searchBaseUrl?: string,
+ *   crawlBaseUrl?: string,
+ *   crawlApiToken?: string,
+ *   cloudflareAccessClientId?: string,
+ *   cloudflareAccessClientSecret?: string,
+ *   searchTimeoutMs?: number,
+ *   fetchTimeoutMs?: number
+ * }} options
+ */
 export function createOpenSourceInspectionProvider({
     fetchImpl = fetch,
     searchBaseUrl,
