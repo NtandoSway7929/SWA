@@ -6,7 +6,7 @@
 
 Use an **admin-led, browser-only evidence review** for real assessment records. Do not submit assessment-derived business names, locations, respondent details or respondent-supplied URLs to external search, crawl, scrape, browser-automation or AI providers.
 
-The authorised Swayphics administrator reviews only the public URLs already supplied by the respondent, or a URL the administrator already knows independently. The admin page links directly to that public destination. The administrator opens it in their own browser and enters a short, factual evidence note in the private Swayphics dashboard.
+The authorised Swayphics administrator reviews only the public URLs already supplied by the respondent, or a URL the administrator already knows independently. The admin page links directly to that public destination. The administrator opens it in a dedicated browser profile used for Swayphics review and signed out of the destination platform, then enters a short, factual evidence note in the private Swayphics dashboard.
 
 No search engine is queried by the application. No crawler, scraper, browser automation, AI model or external extraction API receives the URL or assessment data. If a required URL was not supplied and the administrator does not independently know it, record `not_supplied`; do not run an automatic search.
 
@@ -14,17 +14,23 @@ No search engine is queried by the application. No crawler, scraper, browser aut
 
 1. Assessment and any supplied public URLs remain in the existing Swayphics Supabase assessment record.
 2. The authenticated admin dashboard reads those records through the existing Supabase connection.
-3. The admin chooses a supplied/known public URL and opens it directly in a normal browser tab. The browser connects to the destination website itself. The destination site can see the usual request metadata, such as the administrator's IP address and browser headers. The dashboard suppresses the HTTP referrer.
+3. The admin chooses a supplied/known public URL and opens it directly in a new tab from a dedicated browser profile signed out of the destination platform. The browser connects to the destination website and any resources the page loads. Those destinations may see the administrator's IP address and normal browser/device request metadata. Any cookies or session identifiers already stored for those domains may also be sent, so the review profile must not contain active destination-platform sign-ins. The dashboard suppresses the HTTP referrer; this does not isolate cookies or session state.
 4. The administrator records a source status, identity decision, visible signals and a short administrator-authored note. Only that manual record is written to the new append-only Supabase evidence table.
 5. No website HTML, page text, screenshot, browser profile, login state, cookie, assessment answers or respondent contact detail is uploaded to a provider or pasted into the evidence ledger.
 
 **Important distinction:** this is not zero network disclosure. Opening a URL necessarily sends a normal browser request to that URL's destination. The control is that the assessment data and URL are not forwarded to a separate search/crawl/scrape/AI provider. The direct destination's own privacy practices apply to its ordinary web request.
 
+## Reviewer browser-profile protocol
+
+Before opening any assessment link, the administrator must use a dedicated browser profile for Swayphics review. Sign in only to the Swayphics admin workspace in that profile; do not sign in to Instagram, Facebook, Google, TikTok, LinkedIn or the business's own website. This reduces the chance that a destination can associate the visit with a personal or platform account.
+
+The application opens links in a new tab in the current profile. It cannot force a browser profile switch and does not strip cookies from the browser. `noopener,noreferrer` prevents opener access and referrer disclosure; it does not prevent normal destination cookies, session identifiers or third-party page resources from being sent or loaded. If a page requests sign-in, CAPTCHA completion, payment, or access to restricted content, stop and record the source as unavailable or needing further review. Do not authenticate, bypass restrictions or use a personal account.
+
 ## Consent
 
 The public consent must describe this manual process, not the superseded SearXNG/Crawl4AI process. The new consent version is:
 
-`bof-public-presence-manual-v1`
+`bof-public-presence-manual-v2`
 
 The public notice must say that:
 - the review is performed manually by an authorised Swayphics administrator;
