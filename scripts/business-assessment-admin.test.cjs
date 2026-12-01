@@ -163,5 +163,11 @@ assert.equal(validateManualEvidenceUrl("https://metadata.google.internal./"), nu
     "A DNS root dot must not bypass metadata host rejection");
 assert.equal(validateManualEvidenceUrl("https://printer.home.arpa./"), null,
     "Private home.arpa destinations must be rejected");
+assert.equal(validateManualEvidenceUrl("https://store.lan/admin"), null,
+    "Private .lan destinations must be rejected");
+assert.equal(validateManualEvidenceUrl("https://intranet.corp/admin"), null,
+    "Private .corp destinations must be rejected");
+assert.equal(validateManualEvidenceUrl("https://router.home/admin"), null,
+    "Private .home destinations must be rejected");
 
 console.log("Business Opportunity Finder admin access, navigation and inspection-panel tests passed.");
