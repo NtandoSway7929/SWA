@@ -1,6 +1,8 @@
 # Business Opportunity Finder — Phase 4 evidence inspection
 
-**Status:** Core implementation is on PR #302's isolated feature branch. The current disposable Supabase workflow successfully applied the evidence migration and passed all 32 database/RLS assertions, including the mandatory nonblank written-agreement reference. The current BOF site checks pass (preview tests, Edge Function type-check and inspection contract tests). The overall site workflow remains red on the separate payment-receipt email assertion. No production schema or function deployment has occurred.  
+**Status (1 December 2026):** Phase 4's evidence schema, consent capture, admin-only inspection flow and evidence viewer remain isolated and undeployed. The inspection worker has been migrated on a separate POC branch from TinyFish to SearXNG + Crawl4AI, with a default-off server-side activation gate and an internal provider-review reference. Synthetic provider contract tests and an updated database/RLS test suite are being added. No real assessment data has been sent to either provider, no provider activation secrets have been configured, and no Phase 4 migration or function has been deployed to production.
+
+**Provider decision:** TinyFish is not used by the current inspection worker. The earlier TinyFish design sections below are retained as historical context only and are superseded by the "Open-source provider migration" section at the end of this document.  
 **Branch baseline:** `feat/business-opportunity-finder-phase1-spec` after reconciliation with `main` on 26 November 2026.  
 **Scope:** Read-only inspection of public business information. No public report retrieval, public-page scraping from the browser, or automatic lead conversion is introduced by this phase.
 
@@ -48,10 +50,10 @@ Respondent-provided URLs are candidate source references, not proof of ownership
 ## 3. Inspection workflow
 
 1. An administrator opens an assessment and selects **Inspect public presence**.
-2. The authenticated endpoint verifies the user's current Swayphics-admin status. The browser never receives the TinyFish key or service-role credentials.
+2. The authenticated endpoint verifies the user's current Swayphics-admin status. The browser never receives provider credentials or service-role credentials.
 3. The endpoint creates an inspection run with a stable ID, version, requested source groups, consent reference, requester and `queued` status.
 4. The run transitions to `running`. Each source group is independently processed and persisted; a failure on one source must not erase a success from another.
-5. The worker discovers candidates with TinyFish Search where a URL was not supplied, then fetches only a small, bounded set of selected public URLs.
+5. The worker discovers candidates with the configured SearXNG service where a URL was not supplied, then fetches only a small, bounded set of selected public URLs through the configured Crawl4AI service.
 6. Candidate identity is checked against the business name and location. Ambiguous search results remain candidates for administrator confirmation; they are not treated as verified business pages.
 7. The worker stores source metadata and bounded evidence, not a full copy of the public website or social feed.
 8. The inspection run is marked `completed`, `partial` or `failed`. The admin viewer shows all source statuses, observations, links, timestamps and failure explanations.
@@ -67,7 +69,7 @@ Persist each state transition before or immediately after the corresponding exte
 
 A first implementation should use Search + Fetch only. Do not add TinyFish Agent / browser automation to the default workflow; reserve it for a later, explicitly approved fallback for a specific source that cannot be checked with Search + Fetch.
 
-## 4. TinyFish provider integration
+## 4. Historical TinyFish provider design (superseded; do not implement)
 
 The application must call TinyFish's **REST API from a Supabase Edge Function**. The installed TinyFish MCP/assistant connector is not an application runtime integration and must not be embedded in the website.
 
@@ -222,7 +224,7 @@ One row per run:
 | `requested_sources` jsonb | Requested source groups and selected URL references |
 | `requested_by` uuid nullable | Authenticated administrator who initiated the run |
 | `consent_version` text | Version of public-inspection notice/consent |
-| `provider` text | `tinyfish` |
+| `provider` text | `open_source` |
 | `provider_request_id` text nullable | Provider request reference, if returned |
 | `failure_code` text nullable | Stable internal failure classification |
 | `failure_summary` text nullable | Sanitized user/admin-readable summary |
@@ -250,9 +252,9 @@ One row per source/candidate observation:
 | `evidence_excerpt` text nullable | Short, sanitised supporting excerpt with strict length cap |
 | `identity_match_status` text | `confirmed`, `ambiguous`, `rejected`, `not_checked` |
 | `identity_match_basis` jsonb | Explainable matching signals |
-| `provider_error_code` text nullable | TinyFish per-source error |
+| `provider_error_code` text nullable | Provider-specific per-source error |
 | `upstream_status` integer nullable | HTTP status where available |
-| `provider_request_id` text nullable | TinyFish request reference |
+| `provider_request_id` text nullable | Provider request reference |
 | `content_sha256` text nullable | Fingerprint of bounded extracted content, not a substitute for source URL |
 | `observed_at` timestamptz nullable | When the public information was captured |
 | `created_at` timestamptz | Persistence timestamp |
@@ -270,7 +272,7 @@ The exact enum/check constraints and retention period must be agreed during migr
 
 ## 7. Deterministic observations for v1
 
-The first pass should use explicit extraction rules over TinyFish's fetched public content. No generative model is required to decide whether evidence exists.
+The first pass should use explicit extraction rules over Crawl4AI's fetched public content. No generative model is required to decide whether evidence exists.
 
 ### Website
 
@@ -371,12 +373,12 @@ No revenue loss, conversion uplift, customer count, ROI, guarantee or performanc
 - One successful channel does not hide another channel's failure.
 
 ### Provider contract
-- TinyFish Search 401/402/403/429/500/503 errors map to safe internal statuses.
-- TinyFish Fetch HTTP-level failures are handled separately from per-URL `errors[]`.
+- SearXNG HTTP and gateway errors map to safe internal statuses.
+- Crawl4AI response failures are handled separately for each requested URL.
 - Per-URL errors including `bot_blocked`, `page_not_found`, `target_unreachable`, `timeout` and `invalid_redirect_url` map to precise source states.
 - Redirects to private destinations are rejected.
 - No API key appears in browser requests, source, database rows or logs.
-- Missing `TINYFISH_API_KEY` returns `provider_not_configured` and makes no outbound request.
+- Missing open-source provider configuration returns `provider_not_configured` and makes no outbound request.
 
 ### Run lifecycle and data integrity
 - Double-click and replay create no duplicate inspection run.
@@ -400,7 +402,7 @@ No revenue loss, conversion uplift, customer count, ROI, guarantee or performanc
 - No completion message appears before the run is persisted.
 - Source URLs are safe, visible and open in a new tab with appropriate link protections.
 
-## 12. Implementation sequence and release gate
+## 12. Original implementation sequence and TinyFish release gate (superseded)
 
 1. Obtain and review a signed written agreement with TinyFish that overrides conflicting standard terms, limits processing to delivery of the requested inspections, prohibits AI/ML training, fine-tuning, evaluation and unrelated product/service improvement using submitted data, and addresses subprocessors, security, retention/deletion and cross-border processing. If these terms are not agreed in writing, do not use TinyFish for live inspections.
 2. Record the signed agreement reference in Swayphics' controlled records. Only after approval, configure `TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED=true` and `TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE` in the relevant Supabase environment. Configure `TINYFISH_API_KEY` separately; credentials must never be pasted into chat or committed.
@@ -425,3 +427,64 @@ No revenue loss, conversion uplift, customer count, ROI, guarantee or performanc
 - [Supabase Edge Functions limits](https://supabase.com/docs/guides/functions/limits)
 
 The external API contracts and platform limits were checked on 26 November 2026. Verify them again when implementation begins.
+
+---
+
+## Open-source provider migration — 1 December 2026
+
+**Current implementation target:** SearXNG for public-source discovery and Crawl4AI for bounded retrieval of public pages. TinyFish has been removed from the current inspection worker. This is a provider migration on the isolated branch `poc/bof-phase4-open-source-provider-bridge`; it is not a production deployment.
+
+### Runtime configuration and approval gate
+
+The current worker reads provider configuration only from Supabase Edge Function environment secrets:
+
+- `BOF_OPEN_SOURCE_PROVIDER_ENABLED=true`
+- `BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE=<approved internal review reference>`
+- `BOF_SEARCH_BASE_URL`
+- `BOF_CRAWL_BASE_URL`
+- `BOF_CRAWL_API_TOKEN`
+- `BOF_CLOUDFLARE_ACCESS_CLIENT_ID`
+- `BOF_CLOUDFLARE_ACCESS_CLIENT_SECRET`
+
+The feature flag defaults to off. The worker rejects inspection requests before inserting a run unless the flag is exactly `true` and a nonblank review reference of at most 128 characters is present. The provider adapter is also constructed before a run is inserted, so incomplete service URLs, Crawl4AI credentials or the Cloudflare Access credential pair fail closed without creating a queued record.
+
+Non-loopback service URLs must use HTTPS and must have both Cloudflare Access credentials. Loopback HTTP is permitted only for local Docker integration tests. The Crawl4AI bearer token is sent only to the crawler's `/crawl` endpoint; Cloudflare Access headers are passed separately and are not included in request bodies. No credential belongs in the browser, the assessment payload, the inspection/evidence rows or logs.
+
+The inspection table records provider `open_source` and a mandatory `provider_review_reference`. This reference is an internal configuration/data-flow approval record; it is not a TinyFish agreement and does not itself prove that the service is ready for production.
+
+### Data flow and provider disclosure
+
+For a future inspection that has separate respondent consent and an authenticated Swayphics administrator trigger:
+
+1. The server constructs deterministic search queries from the business name and city/area for website, Google Maps profile and social-profile discovery.
+2. SearXNG returns a bounded set of candidate public URLs; URL validation, platform checks and source-specific identity matching remain Swayphics-owned.
+3. Crawl4AI receives only the selected public URLs, up to the adapter's eight-URL limit. It returns bounded page text, metadata and links.
+4. The existing Swayphics evidence normaliser classifies each source as observed, needs administrator review, unverifiable or unavailable. Search ranking or a result snippet alone does not confirm identity.
+5. The worker persists only bounded source metadata, structured observations, a short sanitised excerpt, a content hash, source references and explicit status/error information. It does not persist a complete website or social feed.
+6. The five-question answer report, contact-request details and CRM conversion state remain separate and are not sent to the provider adapter.
+
+**External search-engine disclosure is mandatory.** Hosting SearXNG does not make search queries private. Every enabled external engine may receive the business name and location included in a query. Before activation, the exact enabled engine list, applicable terms/privacy information, likely processing locations and query-retention implications must be reviewed and listed in the public Privacy Policy. Keep the inspection service disabled until that disclosure is complete. Do not enable broad or unnecessary engines by default.
+
+### Current branch changes and tests
+
+The bridge branch copies the provider-neutral SearXNG/Crawl4AI adapter from the completed open-source POC, wires it into the existing admin-only inspection worker, changes the consent version, updates the public consent text and Privacy Policy, and replaces the migration's TinyFish agreement field with a required provider-review reference. The admin evidence viewer displays that reference.
+
+All provider contract tests for this migration must use a mocked `fetchImpl` with synthetic inputs and the reserved `https://example.com/` destination. Tests must not send respondent data, actual submitted URLs or contact details to any provider. No live SearXNG, Crawl4AI or Cloudflare endpoint is used during mocked contract tests.
+
+The existing identity matcher, source classifications, admin-only access, public-presence consent requirement, idempotency, run history and evidence separation must remain intact. A successful website fetch must never be treated as proof that Google Business Profile or social-profile sources were inspected.
+
+### Remaining gates before any live inspection
+
+1. Review the exact SearXNG engine configuration and disclose the enabled external search engines and their relevant processing/retention terms.
+2. Complete the log/cache/output retention, deletion and access review for both services and the deployment host. Do not assume a container or self-hosting arrangement eliminates third-party processing.
+3. Select an existing approved Linux Docker environment if one is available. No paid server or recurring hosting subscription is required to finish this POC. If no suitable host is available, leave live inspection deferred.
+4. Run the read-only host network/firewall/AppArmor preflight. Confirm no Docker, VPN, LAN or host subnet overlap before creating provider networks.
+5. Implement and verify host-level IPv4/IPv6 egress enforcement for the actual Docker firewall backend. The POC namespace tests do not prove that the selected host's Docker-forwarding path blocks DNS rebinding, redirects, Chromium subrequests, private networks or metadata destinations.
+6. Validate the Chromium sandbox profile on the selected host. CI evidence is specific to its tested GitHub-hosted runner and pinned image.
+7. Configure Cloudflare Access before routing a live Tunnel hostname. Test missing, invalid and expired service credentials, trusted client-IP forwarding and SearXNG/Valkey rate limiting. No live Tunnel, Access application, hostname or service token has been created by this work.
+8. Verify the gateway from a separate staging Supabase Edge Function using synthetic data and measure timeout, latency, retries and failure recovery.
+9. Complete licensing, image provenance/SBOM, vulnerability, monitoring, resource/concurrency, rollback and incident-recovery review.
+10. Only after these gates, consider a separate authorisation for staging or production integration. Do not change production Edge Functions, secrets, schema or TinyFish consent restrictions as part of this isolated POC.
+
+**Current status:** provider bridge implementation is underway on `poc/bof-phase4-open-source-provider-bridge`. The provider review flag is not enabled, no provider secrets have been configured, no assessment has been inspected, and no Phase 4 schema/function has been deployed or merged.
+
