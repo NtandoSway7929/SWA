@@ -5,6 +5,9 @@ create table public.business_assessments (
     business_profile jsonb not null default '{}'::jsonb
 );
 
+grant select on table public.business_assessments to authenticated;
+grant all on table public.business_assessments to service_role;
+
 create or replace function public.is_swayphics_admin()
 returns boolean
 language sql
