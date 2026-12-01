@@ -115,13 +115,13 @@ values (
 );
 
 insert into public.business_assessment_manual_evidence (
-    id, assessment_id, source_type, source_status, source_url,
+    id, assessment_id, source_type, platform, source_status, source_url,
     consent_version, captured_by, created_at, expires_at
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://current.example.com/',
+    'website', 'website', 'observed', 'https://current.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '91 days',
@@ -140,13 +140,13 @@ alter table public.business_assessment_manual_evidence
     disable trigger business_assessment_manual_evidence_stamp_created_at;
 
 insert into public.business_assessment_manual_evidence (
-    id, assessment_id, source_type, source_status, source_url,
+    id, assessment_id, source_type, platform, source_status, source_url,
     consent_version, captured_by, created_at, expires_at
 )
 values (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://expired.example.com/',
+    'website', 'website', 'observed', 'https://expired.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '91 days',
@@ -154,7 +154,7 @@ values (
 ), (
     'cccccccc-cccc-4ccc-8ccc-ccccccccccc3',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    'website', 'observed', 'https://held.example.com/',
+    'website', 'website', 'observed', 'https://held.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '120 days',
