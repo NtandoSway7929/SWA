@@ -522,237 +522,369 @@
         return String(value || "unknown").replace(/_/g, " ");
     }
 
-    function renderInspectionEvidence(parent, row) {
+    function manualEvidenceUrl(value) {
+        if (typeof value !== "string" || !value.trim()) return null;
+        try {
+            const url = new URL(value.trim());
+            const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+            if (!["https:", "http:"].includes(url.protocol) ||
+                url.username || url.password ||
+                !hostname.includes(".") ||
+                hostname.includes(":") ||
+                /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(hostname) ||
+                ["localhost", "metadata.google.internal", "metadata.google"].includes(hostname) ||
+                hostname.endsWith(".localhost") ||
+                hostname.endsWith(".local") ||
+                hostname.endsWith(".internal") ||
+                hostname.endsWith(".test") ||
+                hostname.endsWith(".home.arpa") ||
+                (url.port && !["80", "443"].includes(url.port))) {
+                return null;
+            }
+            url.hash = "";
+            const mapsHost = hostname === "maps.app.goo.gl" || hostname === "g.page" ||
+                /(^|\\.)google\\.[a-z.]+$/i.test(hostname) &&
+                (hostname.startsWith("maps.") || /^\\/maps(?:\\/|$)/i.test(url.pathname));
+            if (mapsHost) {
+                const allowed = new Set(["q", "query", "query_place_id", "cid", "ftid", "ll", "center", "zoom", "map_action", "api"]);
+                for (const key of Array.from(url.searchParams.keys())) {
+                    if (!allowed.has(key.toLowerCase())) url.searchParams.delete(key);
+                }
+            } else {
+                url.search = "";
+            }
+            return url.toString();
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function renderManualEvidenceCard(parent, row) {
         const card = element("article", "bfa-inspection-evidence");
         const heading = element("div", "bfa-inspection-evidence-heading");
         heading.appendChild(element("strong", "", inspectionSourceLabel(row)));
         heading.appendChild(element("span", "bfa-inspection-status", inspectionStatusLabel(row.source_status)));
         card.appendChild(heading);
 
-        const match = element("p", "bfa-inspection-meta",
+        card.appendChild(element("p", "bfa-inspection-meta",
             "Identity match: " + inspectionStatusLabel(row.identity_match_status || "not_checked") +
-            " · Captured: " + inspectionTimestamp(row.observed_at || row.created_at));
-        card.appendChild(match);
-
+            " · Recorded: " + inspectionTimestamp(row.observed_at || row.created_at)));
         if (row.source_title) card.appendChild(element("h4", "bfa-inspection-title", row.source_title));
-        const url = row.final_url || row.source_url || row.requested_url;
-        if (url) safeExternalLink(card, url, "Open inspected source");
+        const safeUrl = manualEvidenceUrl(row.source_url);
+        if (safeUrl) safeExternalLink(card, safeUrl, "Open reviewed public page");
 
-        if (row.identity_match_basis && row.identity_match_basis.length) {
+        const observations = row.observations && typeof row.observations === "object"
+            ? row.observations : {};
+        const labels = [
+            ["business_name_visible", "Business name visible"],
+            ["location_visible", "Location visible"],
+            ["services_visible", "Services or products visible"],
+            ["pricing_visible", "Pricing visible"],
+            ["contact_route_visible", "Contact route visible"],
+            ["booking_route_visible", "Booking or ordering route visible"]
+        ];
+        const observed = labels.filter(([key]) => observations[key] === true).map(([, label]) => label);
+        if (observed.length) {
+            const list = element("ul", "bfa-inspection-observations");
+            observed.forEach((label) => list.appendChild(element("li", "", label)));
+            card.appendChild(list);
+        }
+        if (row.evidence_notes) {
+            card.appendChild(element("p", "bfa-inspection-excerpt", row.evidence_notes));
+        }
+        if (Array.isArray(row.identity_match_basis) && row.identity_match_basis.length) {
             const basis = element("ul", "bfa-inspection-basis");
             row.identity_match_basis.forEach((item) => basis.appendChild(element("li", "", String(item))));
             card.appendChild(basis);
         }
-
-        const observations = row.observations && typeof row.observations === "object"
-            ? row.observations : {};
-        const observationItems = [
-            observations.page_title ? "Page title: " + observations.page_title : "",
-            observations.meta_description ? "Description: " + observations.meta_description : "",
-            Array.isArray(observations.contact_links) && observations.contact_links.length
-                ? "Contact links found: " + observations.contact_links.length : "",
-            Array.isArray(observations.booking_links) && observations.booking_links.length
-                ? "Booking links found: " + observations.booking_links.length : "",
-            observations.language ? "Language: " + observations.language : ""
-        ].filter(Boolean);
-        if (observationItems.length) {
-            const summary = element("ul", "bfa-inspection-observations");
-            observationItems.forEach((item) => summary.appendChild(element("li", "", item)));
-            card.appendChild(summary);
-        }
-
-        if (row.evidence_excerpt) {
-            const excerpt = element("p", "bfa-inspection-excerpt", row.evidence_excerpt);
-            card.appendChild(excerpt);
-        }
-        if (row.provider_error_code) {
-            card.appendChild(element("p", "bfa-inspection-meta",
-                "Provider limitation: " + row.provider_error_code +
-                (row.upstream_status ? " (HTTP " + row.upstream_status + ")" : "")));
-        }
+        card.appendChild(element("p", "bfa-inspection-meta",
+            "Recorded by an authorised Swayphics administrator. This is a manual observation, not an automated page scan."));
         parent.appendChild(card);
     }
 
-    async function triggerPublicPresenceInspection(assessmentId, button, message) {
-        await refreshAdminSession(false);
-        const token = localStorage.getItem(ACCESS_KEY) || accessToken || "";
-        if (!token) throw new Error("Your administrator session has expired. Sign in again.");
-        const response = await fetch(SUPABASE_URL + "/functions/v1/inspect-business-assessment", {
-            method: "POST",
-            headers: {
-                "apikey": SUPABASE_PUBLISHABLE_KEY,
-                "Authorization": "Bearer " + token,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                assessment_id: assessmentId,
-                idempotency_key: window.crypto && typeof window.crypto.randomUUID === "function"
-                    ? window.crypto.randomUUID()
-                    : createInspectionUuid()
-            }),
-            cache: "no-store"
+    function appendManualSelect(form, labelText, options, selectedValue, className) {
+        const label = element("label", "bfa-manual-field", labelText);
+        const select = element("select", className || "");
+        select.required = true;
+        options.forEach(([value, labelText]) => {
+            const option = element("option", "", labelText);
+            option.value = value;
+            select.appendChild(option);
         });
-
-        let result = null;
-        try { result = await response.json(); } catch (error) { result = null; }
-        if (!response.ok || !result || result.ok !== true) {
-            throw new Error(result && typeof result.error === "string"
-                ? result.error
-                : "The public-presence inspection could not be started.");
-        }
-        message.textContent = result.existing_active_run
-            ? "An inspection is already running. Refresh this section to see its latest status."
-            : "Inspection request accepted. The source checks are running separately from the original report.";
+        select.value = selectedValue;
+        label.appendChild(select);
+        form.appendChild(label);
+        return select;
     }
 
-    function createInspectionUuid() {
-        const bytes = new Uint8Array(16);
-        window.crypto.getRandomValues(bytes);
-        bytes[6] = (bytes[6] & 0x0f) | 0x40;
-        bytes[8] = (bytes[8] & 0x3f) | 0x80;
-        const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0"));
-        return [
-            hex.slice(0, 4).join(""),
-            hex.slice(4, 6).join(""),
-            hex.slice(6, 8).join(""),
-            hex.slice(8, 10).join(""),
-            hex.slice(10, 16).join("")
-        ].join("-");
+    function appendManualInput(form, labelText, type, value, maxLength) {
+        const label = element("label", "bfa-manual-field", labelText);
+        const input = element("input");
+        input.type = type || "text";
+        input.value = value || "";
+        if (maxLength) input.maxLength = maxLength;
+        label.appendChild(input);
+        form.appendChild(label);
+        return input;
     }
 
-    async function renderInspectionSection(parent, item) {
+    async function renderManualEvidenceSection(parent, item) {
         const section = addSection(
             parent,
-            "Independent public-presence inspection",
-            "A separate read-only check of public information. These results do not overwrite respondent answers or create a lead."
+            "Manual public-presence review",
+            "An authorised Swayphics administrator can review a supplied public link directly in their browser and record a short observation. No search engine, crawler, scraper or AI provider is used."
         );
         const profile = item.business_profile || {};
         const presence = profile.public_presence || {};
+        const manualConsentVersion = "bof-public-presence-manual-v1";
         if (presence.inspection_consent !== true ||
-            presence.inspection_consent_version !== "bof-public-presence-open-source-v1") {
+            presence.inspection_consent_version !== manualConsentVersion) {
             section.appendChild(element("p", "bfa-inspection-notice",
-                "No valid public-presence inspection permission is recorded for this assessment. No independent website, Google Business Profile or social-profile check has been run."));
+                "No current manual-review permission is recorded for this assessment. Earlier consent wording for automated provider inspection is not valid for this manual process. No manual review has been recorded."));
             return;
         }
 
-        const sources = element("div", "bfa-inspection-requested-sources");
-        sources.appendChild(element("span", "bfa-inspection-request-label", "Permission recorded for"));
-        const sourceLabels = [
-            presence.website_url ? "Website link supplied" : "Website search",
-            presence.google_business_profile_url ? "Google Business Profile link supplied" : "Google Business Profile search",
-            Array.isArray(presence.social_profile_urls) && presence.social_profile_urls.length
-                ? "Social profile links supplied" : "Public social profile search"
-        ];
-        sources.appendChild(element("p", "", sourceLabels.join(" · ")));
-        [
-            presence.website_url,
-            presence.google_business_profile_url,
+        const sourceLinks = element("div", "bfa-inspection-requested-sources");
+        sourceLinks.appendChild(element("span", "bfa-inspection-request-label", "Public links supplied"));
+        const supplied = [
+            ["website", presence.website_url],
+            ["google_business_profile", presence.google_business_profile_url],
             ...(Array.isArray(presence.social_profile_urls)
-                ? presence.social_profile_urls.map((entry) => entry && entry.url).filter(Boolean)
+                ? presence.social_profile_urls.map((entry) => ["social_profile", entry && entry.url])
                 : [])
-        ].forEach((url) => safeExternalLink(sources, url));
-        section.appendChild(sources);
-
-        const message = element("p", "bfa-inspection-message");
-        section.appendChild(message);
-        const latest = await api(
-            "/rest/v1/business_assessment_inspections?select=id,status,inspection_version,requested_sources,provider_review_reference,failure_code,failure_summary,queued_at,started_at,completed_at,created_at&assessment_id=eq." +
-            encodeURIComponent(item.id) + "&order=created_at.desc&limit=1"
-        );
-        const run = Array.isArray(latest) && latest.length ? latest[0] : null;
-        let evidence = [];
-        if (run) {
-            const records = await api(
-                "/rest/v1/business_assessment_evidence?select=id,source_type,source_status,platform,requested_url,source_url,final_url,source_title,observations,evidence_excerpt,identity_match_status,identity_match_basis,provider_error_code,upstream_status,observed_at,created_at&inspection_id=eq." +
-                encodeURIComponent(run.id) + "&order=created_at.asc&limit=20"
-            );
-            evidence = Array.isArray(records) ? records : [];
-
-            const runSummary = element("div", "bfa-inspection-run-summary");
-            const runHeading = element("div", "bfa-inspection-evidence-heading");
-            runHeading.appendChild(element("strong", "", "Latest inspection"));
-            runHeading.appendChild(element("span", "bfa-inspection-status", inspectionStatusLabel(run.status)));
-            runSummary.appendChild(runHeading);
-            runSummary.appendChild(element("p", "bfa-inspection-meta",
-                "Inspection version: " + String(run.inspection_version || "Unknown") +
-                " · Started: " + inspectionTimestamp(run.started_at || run.queued_at)));
-            runSummary.appendChild(element("p", "bfa-inspection-meta",
-                "Provider review reference: " + String(run.provider_review_reference || "Not recorded")));
-            if (run.failure_summary) runSummary.appendChild(element("p", "bfa-inspection-notice", run.failure_summary));
-            if (run.failure_code) runSummary.appendChild(element("p", "bfa-inspection-meta", "Run limitation: " + run.failure_code));
-            section.appendChild(runSummary);
-
-            if (evidence.length) {
-                evidence.forEach((record) => renderInspectionEvidence(section, record));
-            } else if (["queued", "running"].includes(run.status)) {
-                section.appendChild(element("p", "bfa-inspection-notice",
-                    "The inspection has been queued. Source-by-source results will appear here when the worker saves them."));
-            } else {
-                section.appendChild(element("p", "bfa-inspection-notice",
-                    "No source evidence was saved for this run. Review its status and limitation before drawing any conclusion."));
-            }
-        } else {
-            section.appendChild(element("p", "bfa-inspection-notice",
-                "No independent public-presence inspection has been run yet."));
-        }
-
-        const controls = element("div", "bfa-inspection-actions");
-        const refresh = element("button", "bfa-inspection-secondary", "Refresh inspection status");
-        refresh.type = "button";
-        refresh.addEventListener("click", async () => {
-            refresh.disabled = true;
-            try {
-                await replaceInspectionSection(parent, section, item);
-            } catch (error) {
-                message.textContent = error.message || "Inspection status could not be refreshed.";
-            } finally {
-                refresh.disabled = false;
-            }
-        });
-        controls.appendChild(refresh);
-
-        if (!run || !["queued", "running"].includes(run.status)) {
-            const inspect = element("button", "bfa-inspection-primary",
-                run ? "Run a fresh inspection" : "Inspect public presence");
-            inspect.type = "button";
-            inspect.addEventListener("click", async () => {
-                const confirmation = [
-                    "Swayphics will check public business information for:",
-                    "• Business website: " + (presence.website_url || "discoverable public website"),
-                    "• Google Business Profile: " + (presence.google_business_profile_url || "public Google listing"),
-                    "• Social profiles: " + (Array.isArray(presence.social_profile_urls) && presence.social_profile_urls.length
-                        ? presence.social_profile_urls.map((entry) => entry.platform).join(", ")
-                        : "public profiles on supported platforms"),
-                    "",
-                    "Only public pages will be checked. Some sources may be unavailable or need manual identity review. This action does not contact the business."
-                ].join("\n");
-                if (!window.confirm(confirmation)) return;
-                inspect.disabled = true;
-                inspect.textContent = "Starting inspection…";
-                message.textContent = "Submitting the inspection request.";
-                try {
-                    await triggerPublicPresenceInspection(item.id, inspect, message);
-                    await replaceInspectionSection(parent, section, item);
-                } catch (error) {
-                    message.textContent = error.message || "The inspection request failed.";
-                } finally {
-                    inspect.disabled = false;
-                    inspect.textContent = "Inspect public presence";
+        ].filter(([, url]) => Boolean(url));
+        if (supplied.length) {
+            supplied.forEach(([sourceType, url]) => {
+                const safeUrl = manualEvidenceUrl(url);
+                if (safeUrl) {
+                    safeExternalLink(sourceLinks, safeUrl,
+                        sourceType === "website" ? "Business website" :
+                            sourceType === "google_business_profile" ? "Google Business Profile" : "Social profile");
                 }
             });
-            controls.appendChild(inspect);
         } else {
-            message.textContent = "An inspection is currently " + run.status + ". Use Refresh inspection status to check for results.";
+            sourceLinks.appendChild(element("p", "", "No website or profile URL was supplied. This workflow does not search for missing links."));
         }
-        section.appendChild(controls);
+        sourceLinks.appendChild(element("p", "bfa-inspection-meta",
+            "Opening a link sends a normal browser request directly to that destination. The URL is not sent to a separate search or page-processing service."));
+        section.appendChild(sourceLinks);
+
+        const latest = await api(
+            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at&assessment_id=eq." +
+            encodeURIComponent(item.id) + "&order=created_at.desc&limit=50"
+        );
+        if (Array.isArray(latest) && latest.length) {
+            latest.forEach((row) => renderManualEvidenceCard(section, row));
+        } else {
+            section.appendChild(element("p", "bfa-inspection-notice",
+                "No administrator-entered public evidence has been recorded for this assessment."));
+        }
+
+        const form = element("form", "bfa-manual-evidence-form");
+        const formHeading = element("h4", "", "Add a manual evidence record");
+        form.appendChild(formHeading);
+        form.appendChild(element("p", "bfa-inspection-meta",
+            "Use only a public page you can review directly. Do not paste page contents, private messages, customer details or information about unrelated individuals."));
+
+        const sourceType = appendManualSelect(form, "Source group", [
+            ["website", "Business website"],
+            ["google_business_profile", "Google Business Profile"],
+            ["social_profile", "Social profile"]
+        ], "website");
+        const platform = appendManualSelect(form, "Platform", [
+            ["instagram", "Instagram"],
+            ["facebook", "Facebook"],
+            ["tiktok", "TikTok"],
+            ["linkedin", "LinkedIn"]
+        ], "instagram", "bfa-manual-platform");
+        const sourceStatus = appendManualSelect(form, "Review status", [
+            ["observed", "Reviewed: public information observed"],
+            ["needs_admin_review", "Needs further identity review"],
+            ["unavailable", "Link unavailable"],
+            ["not_supplied", "No public link supplied"]
+        ], "observed");
+        const urlInput = appendManualInput(form, "Public page URL", "url", presence.website_url || "", 2048);
+        const titleInput = appendManualInput(form, "Page or profile title", "text", "", 250);
+
+        const observationsWrap = element("fieldset", "bfa-manual-observations");
+        observationsWrap.appendChild(element("legend", "", "Visible information"));
+        const observationFields = [
+            ["business_name_visible", "Business name visible"],
+            ["location_visible", "Location visible"],
+            ["services_visible", "Services or products visible"],
+            ["pricing_visible", "Pricing visible"],
+            ["contact_route_visible", "Contact route visible"],
+            ["booking_route_visible", "Booking or ordering route visible"]
+        ];
+        const observationInputs = {};
+        observationFields.forEach(([key, labelText]) => {
+            const label = element("label", "bfa-manual-check");
+            const checkbox = element("input");
+            checkbox.type = "checkbox";
+            observationInputs[key] = checkbox;
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(labelText));
+            observationsWrap.appendChild(label);
+        });
+        form.appendChild(observationsWrap);
+
+        const identityStatus = appendManualSelect(form, "Business identity assessment", [
+            ["confirmed", "Confirmed"],
+            ["ambiguous", "Ambiguous"],
+            ["rejected", "Does not appear to be the same business"],
+            ["not_checked", "Not checked"]
+        ], "not_checked");
+        const basisLabel = element("label", "bfa-manual-field", "Why was this identity status selected?");
+        const basisInput = element("textarea");
+        basisInput.maxLength = 1000;
+        basisInput.rows = 2;
+        basisInput.placeholder = "Record the specific public signals supporting the decision.";
+        basisLabel.appendChild(basisInput);
+        form.appendChild(basisLabel);
+
+        const notesLabel = element("label", "bfa-manual-field", "Short observation");
+        const notesInput = element("textarea");
+        notesInput.maxLength = 1000;
+        notesInput.rows = 4;
+        notesInput.required = true;
+        notesInput.placeholder = "Describe only what you directly observed. Do not paste full page text.";
+        notesLabel.appendChild(notesInput);
+        form.appendChild(notesLabel);
+
+        const openRow = element("div", "bfa-manual-open-row");
+        const openSource = element("button", "bfa-inspection-secondary", "Open page in a new tab");
+        openSource.type = "button";
+        openSource.addEventListener("click", () => {
+            const safeUrl = manualEvidenceUrl(urlInput.value);
+            if (!safeUrl) {
+                formMessage.textContent = "Enter a valid public HTTP or HTTPS page URL first.";
+                return;
+            }
+            window.open(safeUrl, "_blank", "noopener,noreferrer");
+        });
+        openRow.appendChild(openSource);
+        form.appendChild(openRow);
+
+        const submit = element("button", "bfa-inspection-primary", "Save manual evidence");
+        submit.type = "submit";
+        form.appendChild(submit);
+        const formMessage = element("p", "bfa-inspection-message");
+        formMessage.setAttribute("role", "status");
+        form.appendChild(formMessage);
+
+        const defaultUrls = {
+            website: presence.website_url || "",
+            google_business_profile: presence.google_business_profile_url || "",
+            social_profile: Array.isArray(presence.social_profile_urls) && presence.social_profile_urls.length
+                ? presence.social_profile_urls[0].url || "" : ""
+        };
+        const updateFormVisibility = () => {
+            const social = sourceType.value === "social_profile";
+            platform.closest("label").hidden = !social;
+            const notSupplied = sourceStatus.value === "not_supplied";
+            urlInput.disabled = notSupplied;
+            titleInput.disabled = notSupplied;
+            openSource.disabled = notSupplied;
+            if (notSupplied) {
+                urlInput.value = "";
+                titleInput.value = "";
+                notesInput.value = "No public link was supplied. No search or external page lookup was performed.";
+                notesInput.disabled = true;
+                identityStatus.value = "not_checked";
+                identityStatus.disabled = true;
+                basisInput.value = "";
+                basisInput.disabled = true;
+                Object.values(observationInputs).forEach((input) => {
+                    input.checked = false;
+                    input.disabled = true;
+                });
+            } else {
+                notesInput.disabled = false;
+                identityStatus.disabled = false;
+                basisInput.disabled = false;
+                Object.values(observationInputs).forEach((input) => { input.disabled = false; });
+            }
+        };
+        sourceType.addEventListener("change", () => {
+            urlInput.value = defaultUrls[sourceType.value] || "";
+            if (sourceType.value === "website") platform.value = "website";
+            else if (sourceType.value === "google_business_profile") platform.value = "google_maps";
+            updateFormVisibility();
+        });
+        sourceStatus.addEventListener("change", updateFormVisibility);
+        updateFormVisibility();
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            formMessage.textContent = "";
+            const statusValue = sourceStatus.value;
+            const safeUrl = statusValue === "not_supplied" ? null : manualEvidenceUrl(urlInput.value);
+            if (statusValue !== "not_supplied" && !safeUrl) {
+                formMessage.textContent = "Enter a valid public HTTP or HTTPS page URL. Private, local, IP-address and credential-bearing URLs are not accepted.";
+                return;
+            }
+            if (statusValue !== "not_supplied" && !notesInput.value.trim()) {
+                formMessage.textContent = "Enter a short note describing what you directly observed.";
+                return;
+            }
+            if (statusValue !== "observed" && identityStatus.value === "confirmed") {
+                formMessage.textContent = "A confirmed identity requires a reviewed source marked as observed.";
+                return;
+            }
+            if (statusValue === "not_supplied" && identityStatus.value !== "not_checked") {
+                formMessage.textContent = "A source that was not supplied must remain not checked.";
+                return;
+            }
+
+            submit.disabled = true;
+            submit.textContent = "Saving…";
+            try {
+                const user = await api("/auth/v1/user");
+                if (!user || !user.id) throw new Error("Your administrator identity could not be verified. Sign in again.");
+                const matchBasis = basisInput.value.split(/\\r?\\n/)
+                    .map((value) => value.trim()).filter(Boolean).slice(0, 10);
+                const observations = {};
+                Object.entries(observationInputs).forEach(([key, input]) => {
+                    observations[key] = input.checked;
+                });
+                const row = {
+                    assessment_id: item.id,
+                    source_type: sourceType.value,
+                    platform: sourceType.value === "website" ? "website" :
+                        sourceType.value === "google_business_profile" ? "google_maps" : platform.value,
+                    source_status: statusValue,
+                    source_url: safeUrl,
+                    source_title: statusValue === "not_supplied" ? null : (titleInput.value.trim() || null),
+                    observations,
+                    evidence_notes: notesInput.value.trim(),
+                    identity_match_status: identityStatus.value,
+                    identity_match_basis: matchBasis,
+                    consent_version: manualConsentVersion,
+                    captured_by: user.id,
+                    observed_at: new Date().toISOString()
+                };
+                await api("/rest/v1/business_assessment_manual_evidence", {
+                    method: "POST",
+                    headers: { "Prefer": "return=minimal" },
+                    body: JSON.stringify(row)
+                });
+                formMessage.textContent = "Manual evidence saved. The record is append-only and attributed to your administrator account.";
+                await replaceManualEvidenceSection(parent, section, item);
+            } catch (error) {
+                formMessage.textContent = error.message || "The manual evidence record could not be saved.";
+                submit.disabled = false;
+                submit.textContent = "Save manual evidence";
+            }
+        });
+        section.appendChild(form);
     }
 
-    async function replaceInspectionSection(parent, oldSection, item) {
+    async function replaceManualEvidenceSection(parent, oldSection, item) {
         const nextSibling = oldSection.nextSibling;
-        await renderInspectionSection(parent, item);
+        await renderManualEvidenceSection(parent, item);
         const replacement = parent.lastElementChild;
         if (!replacement || replacement === oldSection) {
-            throw new Error("The inspection panel could not be refreshed.");
+            throw new Error("The manual evidence panel could not be refreshed.");
         }
         parent.insertBefore(replacement, nextSibling);
         oldSection.remove();
@@ -860,7 +992,7 @@
             "This assessment is based on respondent answers. No independent website, social-media or Google Business Profile inspection has been performed."));
 
         try {
-            await renderInspectionSection(detailContent, item);
+            await renderManualEvidenceSection(detailContent, item);
         } catch (error) {
             const inspectionError = addSection(detailContent, "Independent public-presence inspection");
             inspectionError.appendChild(element("p", "bfa-inspection-notice",
