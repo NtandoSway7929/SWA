@@ -177,8 +177,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
         try {
             const search = await provider.search(
                 businessName + " " + location + " official website",
-                undefined,
-                "instagram.com,facebook.com,tiktok.com,linkedin.com,google.com"
+                { excludeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com,google.com" }
             );
             const match = search.results.find((item: any) => {
                 const url = safePublicUrl(item.url);
@@ -210,7 +209,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
         try {
             const search = await provider.search(
                 businessName + " " + location + " Google Maps business profile",
-                "google.com,google.co.za,maps.app.goo.gl,g.page"
+                { includeDomains: "google.com,google.co.za,maps.app.goo.gl,g.page" }
             );
             const match = search.results.find((item: any) => {
                 const url = safePublicUrl(item.url);
@@ -256,7 +255,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
         try {
             const search = await provider.search(
                 businessName + " " + location + " official business social profile",
-                "instagram.com,facebook.com,tiktok.com,linkedin.com"
+                { includeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com" }
             );
             const discoveredPlatforms = new Set<string>();
             for (const item of search.results) {
