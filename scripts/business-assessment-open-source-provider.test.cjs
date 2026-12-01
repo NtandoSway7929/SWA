@@ -191,6 +191,13 @@ const { spawnSync } = require("node:child_process");
     assert.equal(search.requestId, "search-1");
     assert.equal(search.results.length, 1);
     const searchCall = calls.find((call) => call.url.includes("/search"));
+    assert.equal(searchCall.init.method, "POST");
+    assert.equal(searchCall.init.headers["Content-Type"], "application/x-www-form-urlencoded");
+    assert.equal(new URL(searchCall.url).search, "",
+        "The search query must not be placed in the request URL");
+    const searchBody = new URLSearchParams(searchCall.init.body);
+    assert.equal(searchBody.get("engines"), "duckduckgo");
+    assert.equal(searchBody.get("q"), '"Business" Pretoria official website');
     assert.equal(searchCall.init.headers["CF-Access-Client-Id"], "test-access-client-id");
     assert.equal(searchCall.init.headers["CF-Access-Client-Secret"], "test-access-client-secret");
     assert.equal(search.results[0].url, "https://business.example.co.za/");
