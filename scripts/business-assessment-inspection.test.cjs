@@ -180,6 +180,15 @@ assert.match(adminScript, /dedicated profile signed out of the destination platf
     "The administrator must be instructed to use a dedicated signed-out browser profile");
 assert.match(publicForm, /cookies or session identifiers/i,
     "The public consent notice must explain normal browser cookie/session disclosure");
+assert.match(publicForm, /withdraw this permission by emailing info@swayphics\.co\.za/i,
+    "The public consent must identify the manual-review withdrawal route");
+assert.match(publicForm, /no further manual review will be performed for that assessment/i,
+    "The public consent must explain that verified withdrawal stops further manual review");
+assert.match(publicForm, /does not automatically delete evidence already recorded/i,
+    "The public consent must distinguish withdrawal from deletion of existing evidence");
+assert.match(privacyPolicy, /further manual reviews and new evidence entries are blocked for that assessment/i,
+    "The Privacy Policy must describe the withdrawal effect");
+
 assert.match(adminScript, /business_assessment_manual_evidence/,
     "The manual review form must save its evidence to the dedicated ledger");
 assert.doesNotMatch(adminScript, /functions\/v1\/inspect-business-assessment/,
