@@ -762,3 +762,23 @@ This was outside the intended synthetic-only test boundary. It is recorded here 
 - The same run initially failed because the new workflow regression test rejected harmless path-filter references to the disabled benchmark files, rather than only rejecting executable benchmark commands. That assertion was narrowed to check for benchmark execution commands. A new CI run is in progress.
 - A push-triggered run must not execute the live Docker provider job. The manual synthetic-only smoke job must remain opt-in and must not include public-business benchmark steps.
 - The earlier live gateway POST failure is a test mismatch, not evidence that POST routing should be reverted. GET must be rejected; POST must be accepted only through the private Caddy gateway with the expected forwarded-client-IP boundary.
+
+## Upstream license review — 1 December 2026
+
+The license files at the exact pinned upstream revisions were checked:
+
+- **SearXNG** at pinned source revision `a7163d091`: GNU Affero General Public License, version 3 (AGPL-3.0). The license preamble explicitly addresses network-server software. Section 13 contains the additional terms for remote network interaction with a modified version.
+- **Crawl4AI** at release tag `v0.9.6`: Apache License, version 2.0.
+
+This is a source-license identification, **not legal approval** for Swayphics to deploy or commercially operate the composed services. Before deployment, obtain a legal review of the planned SearXNG configuration and any modifications, whether the way the Swayphics assessment workflow exposes the service constitutes relevant remote network interaction under AGPL-3.0 section 13, and any corresponding source-code offer or notice obligations. Do not assume that putting SearXNG behind an internal gateway automatically resolves AGPL obligations.
+
+For Crawl4AI, retain the Apache-2.0 license and required notices with any redistribution of the software or image, preserve applicable copyright/patent/trademark/attribution notices, and mark modified files appropriately if source files are changed. The final deployment image and all bundled dependencies must be reviewed separately.
+
+No complete SBOM or image-layer license inventory has been generated in this POC. The pinned top-level project LICENSE files do not establish the licenses of every dependency in the SearXNG, Crawl4AI, Valkey, Caddy or Cloudflared images. Image provenance, SBOM generation, dependency license inventory and vulnerability scanning remain open before commercial deployment.
+
+Reference files:
+
+- SearXNG pinned license: https://github.com/searxng/searxng/blob/a7163d091/LICENSE
+- Crawl4AI v0.9.6 license: https://github.com/unclecode/crawl4ai/blob/v0.9.6/LICENSE
+- GNU AGPL-3.0: https://www.gnu.org/licenses/agpl-3.0.html
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
