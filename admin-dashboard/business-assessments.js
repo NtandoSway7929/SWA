@@ -626,9 +626,9 @@
         try {
             const url = new URL(value);
             const host = url.hostname.toLowerCase();
+            const googleDomain = /(^|\.)google\.(?:com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/i.test(host);
             return host === "maps.app.goo.gl" || host === "g.page" ||
-                /(^|\.)google\.[a-z.]+$/i.test(host) &&
-                (host.startsWith("maps.") || /^\/maps(?:\/|$)/i.test(url.pathname));
+                googleDomain && (host.startsWith("maps.") || /^\/maps(?:\/|$)/i.test(url.pathname));
         } catch (error) {
             return false;
         }
