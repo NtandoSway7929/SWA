@@ -20,7 +20,7 @@ function json(body: unknown, status = 200) {
 function safeDownloadName(value: unknown) {
   const name = String(value || "file")
     .replace(/[\\/]+/g, "_")
-    .replace(/[\\r\\n\\0]/g, "")
+    .replace(/[\r\n\0]/g, "")
     .replace(/[^a-zA-Z0-9._ -]+/g, "_")
     .trim()
     .slice(0, 120);
