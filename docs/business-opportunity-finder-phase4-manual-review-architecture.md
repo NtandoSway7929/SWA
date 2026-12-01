@@ -45,7 +45,7 @@ Old consent records under the previous automated-provider wording are not conver
 
 ## Evidence record and audit controls
 
-The new `business_assessment_manual_evidence` table is separate from provider inspection runs. It records:
+The new `business_assessment_manual_evidence` table is separate from provider inspection runs. A database CHECK constraint requires each source group to use its matching platform value and requires the stored public URL domain to match that group: website links cannot be social/Maps links, Google Business Profile links must be recognised Google Maps/Profile destinations, and social URLs must match Instagram, Facebook, TikTok or LinkedIn. The platform value remains required for `not_supplied` records as well. These checks apply to direct PostgREST writes, not only the admin form. The table records:
 - assessment and source group (website, Google Business Profile or social profile);
 - source status: `observed`, `needs_admin_review`, `unavailable` or `not_supplied`;
 - canonical public URL and optional page title;
@@ -89,6 +89,10 @@ It cannot automatically discover a missing website or profile, confirm changes w
 - Self-hosted Crawl4AI is not an acceptable substitute for this real-assessment workflow: even if the crawler is operated by Swayphics, it still creates automated processing of respondent-supplied URLs. It remains available only for synthetic tests.
 - Third-party browser automation, remote browsers, hosted scraping APIs and AI page summarisation are explicitly out of scope.
 - A future provider-based workflow would require a separately documented purpose, lawful basis/consent, recipient/retention assessment and explicit owner approval. The current compile-time worker block must not be removed by an environment-variable change.
+
+## Reviewer procedure
+
+The reviewer steps, prohibited activity, source/domain classification, evidence minimisation, identity-confidence rules, correction and withdrawal procedures, escalation triggers and per-record close-out checklist are documented in [Phase 4 manual reviewer operating procedure](business-opportunity-finder-phase4-manual-reviewer-operating-procedure.md). It remains pending owner/privacy approval and must not be treated as training or release approval until that gate is signed.
 
 ## Acceptance checks
 
