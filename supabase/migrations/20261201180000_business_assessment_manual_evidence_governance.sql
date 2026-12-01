@@ -1,6 +1,22 @@
 -- Phase 4 manual evidence governance: consent withdrawal, correction lineage,
 -- and server-authored audit timestamps. Candidate branch only until owner approval.
 
+-- Enforce the public URL boundary at the database layer as well as in the admin UI.
+-- Authenticated clients cannot bypass the browser checks by posting directly to PostgREST.
+alter table public.business_assessment_manual_evidence
+    add constraint business_assessment_manual_evidence_public_url_check
+    check (
+        source_url is null or (
+            source_url ~* '^https?://[^/?#]+'
+            and source_url !~* '^https?://[^/@]+@'
+            and source_url !~* '^https?://([^/?#]*\\.)?(localhost|local|lan|internal|test|corp|home|intranet|home\\.arpa)\\.?([:/?#]|$)'
+            and source_url !~* '^https?://([0-9]{1,3}\\.){3}[0-9]{1,3}([:/?#]|$)'
+            and source_url !~* '^https?://\\[[0-9a-f:.]+\\]([:/?#]|$)'
+            and source_url !~* '^https?://[^/?#]*\\.([:/?#]|$)'
+            and source_url !~ '[?#]'
+        )
+    );
+
 alter table public.business_assessment_manual_evidence
     add column supersedes_evidence_id uuid
         references public.business_assessment_manual_evidence(id)
