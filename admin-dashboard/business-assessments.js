@@ -576,7 +576,7 @@
         }
     }
 
-    function renderManualEvidenceCard(parent, row) {
+    function renderManualEvidenceCard(parent, row, options = {}) {
         const card = element("article", "bfa-inspection-evidence");
         const heading = element("div", "bfa-inspection-evidence-heading");
         heading.appendChild(element("strong", "", inspectionSourceLabel(row)));
@@ -585,10 +585,28 @@
 
         card.appendChild(element("p", "bfa-inspection-meta",
             "Identity match: " + inspectionStatusLabel(row.identity_match_status || "not_checked") +
-            " · Recorded: " + inspectionTimestamp(row.observed_at || row.created_at)));
+            " · Reviewed: " + inspectionTimestamp(row.observed_at || row.created_at)));
         if (row.source_title) card.appendChild(element("h4", "bfa-inspection-title", row.source_title));
         const safeUrl = manualEvidenceUrl(row.source_url);
-        if (safeUrl) safeExternalLink(card, safeUrl, "Open reviewed public page");
+        if (safeUrl && options.hideSourceLinks !== true) {
+            safeExternalLink(card, safeUrl, "Open reviewed public page");
+        } else if (safeUrl) {
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Source link hidden while consent withdrawal is recorded."));
+        }
+
+        if (row.supersedes_evidence_id) {
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Correction to an earlier evidence record."));
+        }
+        if (row.correction_reason) {
+            card.appendChild(element("p", "bfa-inspection-excerpt",
+                "Correction reason: " + row.correction_reason));
+        }
+        if (options.supersededIds && options.supersededIds.has(row.id)) {
+            card.appendChild(element("p", "bfa-inspection-notice",
+                "A later evidence record corrects this entry. It remains in the audit history until its scheduled expiry."));
+        }
 
         const observations = row.observations && typeof row.observations === "object"
             ? row.observations : {};
@@ -615,7 +633,11 @@
             card.appendChild(basis);
         }
         card.appendChild(element("p", "bfa-inspection-meta",
-            "Recorded by an authorised Swayphics administrator. This is a manual observation, not an automated page scan."));
+            "Recorded by an authorised Swayphics administrator. The review timestamp is assigned by the database."));
+        if (row.expires_at) {
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Scheduled evidence expiry: " + inspectionTimestamp(row.expires_at)));
+        }
         parent.appendChild(card);
     }
 
@@ -661,6 +683,33 @@
             return;
         }
 
+        const withdrawalRows = await api(
+            "/rest/v1/business_assessment_manual_evidence_withdrawals?select=id,request_channel,request_reference,recorded_by,recorded_at&assessment_id=eq." +
+            encodeURIComponent(item.id) + "&limit=1"
+        );
+        if (Array.isArray(withdrawalRows) && withdrawalRows.length) {
+            const withdrawal = withdrawalRows[0];
+            section.appendChild(element("p", "bfa-inspection-notice",
+                "A verified consent withdrawal was recorded on " + inspectionTimestamp(withdrawal.recorded_at) +
+                " through " + String(withdrawal.request_channel || "the recorded contact route") +
+                ". Manual public-presence review is disabled for this assessment. Do not open supplied links or add evidence."));
+            const historical = await api(
+                "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
+                encodeURIComponent(item.id) + "&order=created_at.desc&limit=50"
+            );
+            const historicalRows = Array.isArray(historical) ? historical : [];
+            const supersededHistoricalIds = new Set(
+                historicalRows.map((row) => row.supersedes_evidence_id).filter(Boolean)
+            );
+            historicalRows.forEach((row) => renderManualEvidenceCard(section, row, {
+                hideSourceLinks: true,
+                supersededIds: supersededHistoricalIds
+            }));
+            section.appendChild(element("p", "bfa-inspection-meta",
+                "Historical evidence remains subject to its scheduled retention and any separately verified access, correction or deletion request. Recording withdrawal does not automatically delete existing evidence or the assessment."));
+            return;
+        }
+
         const sourceLinks = element("div", "bfa-inspection-requested-sources");
         sourceLinks.appendChild(element("span", "bfa-inspection-request-label", "Public links supplied"));
         const supplied = [
@@ -687,15 +736,84 @@
         section.appendChild(sourceLinks);
 
         const latest = await api(
-            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at&assessment_id=eq." +
+            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
             encodeURIComponent(item.id) + "&order=created_at.desc&limit=50"
         );
-        if (Array.isArray(latest) && latest.length) {
-            latest.forEach((row) => renderManualEvidenceCard(section, row));
+        const evidenceRows = Array.isArray(latest) ? latest : [];
+        const supersededIds = new Set(evidenceRows.map((row) => row.supersedes_evidence_id).filter(Boolean));
+        if (evidenceRows.length) {
+            evidenceRows.forEach((row) => renderManualEvidenceCard(section, row, { supersededIds }));
         } else {
             section.appendChild(element("p", "bfa-inspection-notice",
                 "No administrator-entered public evidence has been recorded for this assessment."));
         }
+
+        const withdrawalForm = element("form", "bfa-manual-evidence-form");
+        withdrawalForm.appendChild(element("h4", "", "Record a verified consent withdrawal"));
+        withdrawalForm.appendChild(element("p", "bfa-inspection-meta",
+            "Use this only after verifying that the requester is the respondent or an authorised representative. This permanently disables further manual review for this assessment. It does not delete historical evidence or the assessment. Do not store identity-document copies, full messages or personal details in this record."));
+        const withdrawalChannel = appendManualSelect(withdrawalForm, "Request received through", [
+            ["email", "Email"],
+            ["whatsapp", "WhatsApp"],
+            ["phone", "Phone call"],
+            ["in_person", "In person"],
+            ["other", "Other"]
+        ], "email");
+        const verificationMethod = appendManualSelect(withdrawalForm, "How was identity or authority verified?", [
+            ["reply_to_assessment_email", "Reply from the assessment email address"],
+            ["callback_to_assessment_number", "Callback to the phone number supplied with the assessment"],
+            ["verified_existing_client_channel", "Existing verified client communication channel"],
+            ["other", "Other documented method"]
+        ], "reply_to_assessment_email");
+        const requestReference = appendManualInput(withdrawalForm, "Internal case reference (optional)", "text", "", 120);
+        requestReference.placeholder = "Reference only. Do not paste the original message or contact details.";
+        const verificationLabel = element("label", "bfa-manual-check");
+        const verificationCheckbox = element("input");
+        verificationCheckbox.type = "checkbox";
+        verificationCheckbox.required = true;
+        verificationLabel.appendChild(verificationCheckbox);
+        verificationLabel.appendChild(document.createTextNode("I confirm that I verified the requester's identity and authority."));
+        withdrawalForm.appendChild(verificationLabel);
+        const withdrawalSubmit = element("button", "bfa-inspection-secondary", "Record withdrawal and disable review");
+        withdrawalSubmit.type = "submit";
+        withdrawalForm.appendChild(withdrawalSubmit);
+        const withdrawalMessage = element("p", "bfa-inspection-message");
+        withdrawalMessage.setAttribute("role", "status");
+        withdrawalForm.appendChild(withdrawalMessage);
+        withdrawalForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            withdrawalMessage.textContent = "";
+            if (!verificationCheckbox.checked) {
+                withdrawalMessage.textContent = "Verify the requester's identity and authority before recording a withdrawal.";
+                return;
+            }
+            withdrawalSubmit.disabled = true;
+            withdrawalSubmit.textContent = "Recording…";
+            try {
+                const user = await api("/auth/v1/user");
+                if (!user || !user.id) throw new Error("Your administrator identity could not be verified. Sign in again.");
+                await api("/rest/v1/business_assessment_manual_evidence_withdrawals", {
+                    method: "POST",
+                    headers: { "Prefer": "return=minimal" },
+                    body: JSON.stringify({
+                        assessment_id: item.id,
+                        consent_version: manualConsentVersion,
+                        request_channel: withdrawalChannel.value,
+                        verification_method: verificationMethod.value,
+                        request_reference: requestReference.value.trim() || null,
+                        identity_verified: true,
+                        recorded_by: user.id
+                    })
+                });
+                withdrawalMessage.textContent = "Withdrawal recorded. Further manual review is now blocked for this assessment.";
+                await replaceManualEvidenceSection(parent, section, item);
+            } catch (error) {
+                withdrawalMessage.textContent = error.message || "The withdrawal record could not be saved.";
+                withdrawalSubmit.disabled = false;
+                withdrawalSubmit.textContent = "Record withdrawal and disable review";
+            }
+        });
+        section.appendChild(withdrawalForm);
 
         const form = element("form", "bfa-manual-evidence-form");
         const formHeading = element("h4", "", "Add a manual evidence record");
@@ -724,6 +842,34 @@
         ], "observed");
         const urlInput = appendManualInput(form, "Public page URL", "url", presence.website_url || "", 2048);
         const titleInput = appendManualInput(form, "Page or profile title", "text", "", 250);
+        const correctionCandidates = evidenceRows.filter((row) => !supersededIds.has(row.id));
+        const correctionOptions = [["", "New observation"]];
+        correctionCandidates.forEach((row) => {
+            correctionOptions.push([
+                row.id,
+                "Correct " + inspectionSourceLabel(row) + " · " + inspectionTimestamp(row.created_at)
+            ]);
+        });
+        const correctionTarget = appendManualSelect(
+            form,
+            "Correct an earlier evidence record (optional)",
+            correctionOptions,
+            ""
+        );
+        const correctionReasonLabel = element("label", "bfa-manual-field", "Reason for correction");
+        const correctionReasonInput = element("textarea");
+        correctionReasonInput.maxLength = 500;
+        correctionReasonInput.rows = 2;
+        correctionReasonInput.placeholder = "Explain what was inaccurate and what this entry corrects.";
+        correctionReasonLabel.appendChild(correctionReasonInput);
+        correctionReasonLabel.hidden = true;
+        form.appendChild(correctionReasonLabel);
+        correctionTarget.addEventListener("change", () => {
+            const correcting = Boolean(correctionTarget.value);
+            correctionReasonLabel.hidden = !correcting;
+            correctionReasonInput.required = correcting;
+            if (!correcting) correctionReasonInput.value = "";
+        });
 
         const observationsWrap = element("fieldset", "bfa-manual-observations");
         observationsWrap.appendChild(element("legend", "", "Visible information"));
@@ -880,6 +1026,10 @@
                 formMessage.textContent = "A source that was not supplied must remain not checked.";
                 return;
             }
+            if (correctionTarget.value && correctionReasonInput.value.trim().length < 20) {
+                formMessage.textContent = "Explain the correction in at least 20 characters.";
+                return;
+            }
 
             submit.disabled = true;
             submit.textContent = "Saving…";
@@ -906,7 +1056,8 @@
                     identity_match_basis: matchBasis,
                     consent_version: manualConsentVersion,
                     captured_by: user.id,
-                    observed_at: new Date().toISOString()
+                    supersedes_evidence_id: correctionTarget.value || null,
+                    correction_reason: correctionTarget.value ? correctionReasonInput.value.trim() : null
                 };
                 await api("/rest/v1/business_assessment_manual_evidence", {
                     method: "POST",
