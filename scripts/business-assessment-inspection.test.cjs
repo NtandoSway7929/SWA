@@ -163,7 +163,7 @@ assert.doesNotMatch(publicScript, /TINYFISH_API_KEY|SERVICE_ROLE_KEY/,
     "The public browser must not contain provider or service-role credentials");
 
 assert.ok(adminAssessmentsPage.includes("business-assessments.css?v=20261126-phase4-inspection-1"));
-assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261126-phase4-inspection-1"));
+assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-open-source-inspection-1"));
 assert.match(adminScript, /functions\/v1\/inspect-business-assessment/,
     "The private admin viewer must trigger the inspection Edge Function");
 assert.match(adminScript, /window\.confirm/,
