@@ -31,6 +31,16 @@ vm.runInNewContext(
 const portalHelperStart = portal.indexOf("function portalDocumentCategory(");
 const portalHelperEnd = portal.indexOf("\nfunction onboardingValue(", portalHelperStart);
 assert.ok(portalHelperStart >= 0 && portalHelperEnd > portalHelperStart, "Portal document rendering helpers must exist.");
+const previewHelperStart = portal.indexOf("async function portalPreviewBlobMatchesMime(blob,mimeType){");
+const previewHelperEnd = portal.indexOf("\nasync function openPortalDocumentPreview", previewHelperStart);
+assert.ok(previewHelperStart >= 0 && previewHelperEnd > previewHelperStart, "Client portal preview byte validator must exist.");
+const previewContext = {};
+vm.runInNewContext(
+  portal.slice(previewHelperStart, previewHelperEnd) +
+    "\nthis.portalPreviewBlobMatchesMime=portalPreviewBlobMatchesMime;",
+  previewContext
+);
+
 const portalContext = {
   esc: value => String(value == null ? "" : value)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -77,6 +87,19 @@ test("file categories distinguish PDF, image and ordinary documents", () => {
   assert.equal(portalContext.portalDocumentCategory("image/svg+xml", "vector.svg"), "other");
   assert.equal(portalContext.portalDocumentCategory("image/png", "asset.png"), "image");
   assert.equal(portalContext.portalDocumentCategory("image/gif", "asset.gif"), "image");
+});
+
+test("client portal preview requires the response MIME and file signature to agree", async () => {
+  const check = previewContext.portalPreviewBlobMatchesMime;
+  assert.equal(await check(new Blob(["%PDF-1.7 document"], { type: "application/pdf" }), "application/pdf"), true);
+  assert.equal(await check(new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }), "image/jpeg"), true);
+  assert.equal(await check(new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }), "image/png"), true);
+  assert.equal(await check(new Blob(["GIF89a"], { type: "image/gif" }), "image/gif"), true);
+  assert.equal(await check(new Blob(["RIFFxxxxWEBP"], { type: "image/webp" }), "image/webp"), true);
+  assert.equal(await check(new Blob(["<html>"], { type: "application/pdf" }), "application/pdf"), false);
+  assert.equal(await check(new Blob(["<svg onload=alert(1)>"], { type: "image/svg+xml" }), "image/svg+xml"), false);
+  assert.equal(await check(new Blob(["%PDF-1.7"], { type: "text/plain" }), "application/pdf"), true,
+    "Byte signature helper verifies bytes; caller must independently enforce the response MIME.");
 });
 
 test("document filters display all, project-linked, PDF and image files without mutating source data", () => {
@@ -146,6 +169,11 @@ test("the browser validates signed URL origin and bucket path before preview or 
   assert.match(portal, /parsed\.origin!==base\.origin/);
   assert.match(portal, /storage\/v1\/object\/sign\/swayphics-client-files/);
   assert.match(portal, /referrerpolicy="no-referrer"/);
+  assert.match(portal, /responseMime!==mime/);
+  assert.match(portal, /portalPreviewBlobMatchesMime\(blob,mime\)/);
+  assert.match(portal, /URL\.createObjectURL\(blob\)/);
+  assert.match(portal, /URL\.revokeObjectURL\(objectUrl\)/);
+  assert.match(portal, /await openPortalDocumentPreview\(item,result\.signed_url\)/);
 });
 
 test("the client portal exposes a Documents section and the admin workspace retains the existing uploader", () => {
