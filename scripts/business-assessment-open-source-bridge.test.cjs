@@ -16,7 +16,8 @@ const assert = require("node:assert/strict");
         calls.push({ url, init });
 
         if (url.pathname === "/search") {
-            assert.equal(init.method, "GET");
+            assert.equal(init.method, "POST");
+            assert.equal(init.headers["Content-Type"], "application/x-www-form-urlencoded");
             return new Response(JSON.stringify({
                 results: [
                     {
@@ -89,9 +90,13 @@ const assert = require("node:assert/strict");
     assert.equal(search.results[0].title, "Example Domain");
 
     const searchCall = calls.find((call) => call.url.pathname === "/search");
-    assert.equal(searchCall.url.searchParams.get("format"), "json");
-    assert.equal(searchCall.url.searchParams.get("safesearch"), "1");
-    assert.equal(searchCall.url.searchParams.get("q"),
+    assert.equal(searchCall.url.search, "",
+        "Search terms must not be placed in the request URL");
+    const searchBody = new URLSearchParams(searchCall.init.body);
+    assert.equal(searchBody.get("format"), "json");
+    assert.equal(searchBody.get("safesearch"), "1");
+    assert.equal(searchBody.get("engines"), "duckduckgo");
+    assert.equal(searchBody.get("q"),
         '"Synthetic Example Studio" Example City official website');
     assert.equal(searchCall.init.headers["CF-Access-Client-Id"], "synthetic-access-client-id");
     assert.equal(searchCall.init.headers["CF-Access-Client-Secret"], "synthetic-access-client-secret");
