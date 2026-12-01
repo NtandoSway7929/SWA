@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(20);
+select extensions.plan(21);
 
 select extensions.has_table(
     'public',
@@ -94,9 +94,8 @@ select extensions.ok(
            and tablename = 'business_assessment_manual_evidence'
            and cmd = 'INSERT'
            and coalesce(with_check, '') ilike '%business_assessment_manual_evidence_withdrawals%'
-           and coalesce(with_check, '') ilike '%not%business_assessment_manual_evidence_withdrawals%'
     ),
-    'the evidence insert policy blocks any assessment with a recorded withdrawal'
+    'the evidence insert policy checks the withdrawal control table'
 );
 
 select extensions.has_column(
@@ -277,6 +276,32 @@ values (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     now() - interval '10 years'
 );
+
+-- Exercise the actual INSERT policy as a signed-in Swayphics administrator.
+-- The respondent has a prior consent record, but the append-only withdrawal
+-- must block any subsequent evidence INSERT.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+            'website', 'observed', 'https://after-withdrawal.example.com/',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '42501',
+    'new row violates row-level security policy for table "business_assessment_manual_evidence"',
+    'a verified withdrawal blocks subsequent manual evidence inserts at the database policy'
+);
+
+reset role;
 
 select extensions.ok(
     exists (
