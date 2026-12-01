@@ -4,6 +4,7 @@ const portal = fs.readFileSync("client-portal/index.html", "utf8");
 const upload = fs.readFileSync("supabase/functions/upload-client-onboarding-assets/index.ts", "utf8");
 const admin = fs.readFileSync("supabase/functions/admin-client-onboarding-assets/index.ts", "utf8");
 const adminUi = fs.readFileSync("admin-dashboard/admin-onboarding-assets.js", "utf8");
+const clientDocumentsEdge = fs.readFileSync("supabase/functions/client-portal-documents/index.ts", "utf8");
 
 assert.match(portal, /functions\/v1\/upload-client-onboarding-assets/);
 assert.match(portal, /"apikey":\s*SUPABASE_PUBLISHABLE_KEY/);
@@ -65,6 +66,27 @@ assert.doesNotMatch(upload, /const form = await req\.formData\(\)/);
 assert.match(upload, /onboardingAssetMatchesMime\(type, signature\)/);
 assert.match(upload, /contentType: type/);
 assert.equal(portal.includes("image/svg+xml"), false);
+
+const categorySource = clientDocumentsEdge.match(/function documentCategory\(mimeType: unknown, _fileName: unknown\) {[\s\S]*?\n}/);
+assert.ok(categorySource, "client document Edge Function must define its preview category policy");
+const documentCategory = new Function(
+  categorySource[0].replace("mimeType: unknown", "mimeType").replace("_fileName: unknown", "_fileName") +
+  "\nreturn documentCategory;"
+)();
+assert.equal(documentCategory("application/pdf", "invoice.pdf"), "pdf");
+assert.equal(documentCategory("image/png", "design.png"), "image");
+assert.equal(documentCategory("image/svg+xml", "vector.svg"), "other");
+assert.equal(documentCategory("text/html", "disguised.pdf"), "other");
+assert.equal(documentCategory(null, "disguised.pdf"), "other");
+
+const portalCategorySource = portal.match(/function portalDocumentCategory\(mimeType,fileName\) {[\s\S]*?\n}/);
+assert.ok(portalCategorySource, "client portal must define its own matching preview policy");
+const portalCategory = new Function(portalCategorySource[0] + "\nreturn portalDocumentCategory;")();
+assert.equal(portalCategory("application/pdf", "invoice.pdf"), "pdf");
+assert.equal(portalCategory("image/jpeg", "photo.jpg"), "image");
+assert.equal(portalCategory("image/svg+xml", "vector.svg"), "other");
+assert.equal(portalCategory("text/html", "disguised.pdf"), "other");
+assert.equal(portalCategory(null, "disguised.pdf"), "other");
 
 const previewHelpersStart = adminUi.indexOf("const RASTER_PREVIEW_MIMES");
 const previewHelpersEnd = adminUi.indexOf("  async function handleStoredFileAction", previewHelpersStart);
