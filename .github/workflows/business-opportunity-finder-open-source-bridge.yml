@@ -36,12 +36,16 @@ jobs:
           node --check admin-dashboard/business-assessments-nav.js
           node --check supabase/functions/_shared/business-assessment-evidence.mjs
           node --check supabase/functions/_shared/business-assessment-open-source-provider.mjs
+          node --check supabase/functions/_shared/business-assessment-inspection-queries.mjs
 
       - name: Test synthetic SearXNG and Crawl4AI bridge
         run: node scripts/business-assessment-open-source-bridge.test.cjs
 
       - name: Test evidence identity and source status rules
         run: node scripts/business-assessment-inspection-provider.test.cjs
+
+      - name: Test outbound search data minimisation
+        run: node scripts/business-assessment-query-privacy.test.cjs
 
       - name: Test inspection access, consent, provider gate and privacy
         run: node scripts/business-assessment-inspection.test.cjs
