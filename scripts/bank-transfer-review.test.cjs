@@ -11,6 +11,13 @@ const edge = read("supabase/functions/bank-transfer/index.ts");
 const migration = read("supabase/migrations/20261113084221_bank_transfer_submissions.sql");
 const dbTest = read("supabase/tests/202611120002_bank_transfer_submissions.test.sql");
 const config = read("supabase/config.toml");
+const proofBlobHelper = adminUi.match(/async function proofBlobMatchesMime\(blob, declaredMime\) {[\s\S]*?\n  }/);
+assert.ok(proofBlobHelper, "bank transfer viewer must verify proof MIME signatures");
+const proofBlobMatchesMime = new Function(
+  "TextDecoder",
+  "Uint8Array",
+  proofBlobHelper[0] + "\\nreturn proofBlobMatchesMime;"
+)(TextDecoder, Uint8Array);
 
 test("client portal offers EFT only for invoices with a remaining balance", () => {
   assert.match(portal, /data-bank-transfer-invoice/);
@@ -62,6 +69,17 @@ test("proof file signatures must match the declared PDF or raster MIME type", ()
   assert.equal(matches("image/png", ascii("<svg onload=alert(1)>")), false);
 });
 
+test("bank transfer preview verifies response MIME and PDF/image signatures", async () => {
+  assert.equal(await proofBlobMatchesMime(new Blob(["%PDF-1.7"], { type: "application/pdf" }), "application/pdf"), true);
+  assert.equal(await proofBlobMatchesMime(new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }), "image/jpeg"), true);
+  assert.equal(await proofBlobMatchesMime(new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }), "image/png"), true);
+  assert.equal(await proofBlobMatchesMime(new Blob(["RIFFxxxxWEBP"], { type: "image/webp" }), "image/webp"), true);
+  assert.equal(await proofBlobMatchesMime(new Blob(["<html>"], { type: "application/pdf" }), "application/pdf"), false);
+  assert.equal(await proofBlobMatchesMime(new Blob(["%PDF-1.7"], { type: "text/plain" }), "application/pdf"), false);
+  assert.equal(await proofBlobMatchesMime(new Blob(["<svg>"], { type: "image/png" }), "image/png"), false);
+  assert.equal(await proofBlobMatchesMime(new Blob(["<svg>"], { type: "image/svg+xml" }), "image/svg+xml"), false);
+});
+
 test("only active administrators can access review actions and proof links", () => {
   assert.match(edge, /authorizeAdmin/);
   assert.match(edge, /userClient\.rpc\(\s*"is_swayphics_admin",?\s*\)/);
@@ -73,6 +91,11 @@ test("only active administrators can access review actions and proof links", () 
   assert.match(adminUi, /Confirm deposit &amp; record/);
   assert.match(adminUi, /openProofPreview/);
   assert.match(adminUi, /URL\.createObjectURL/);
+  assert.match(edge, /select\("proof_storage_path,proof_file_name,proof_mime_type"\)/);
+  assert.match(edge, /mime_type: data\.proof_mime_type/);
+  assert.match(adminUi, /proofBlobMatchesMime\(blob, expectedMime\)/);
+  assert.match(adminUi, /responseMime !== expectedMime/);
+  assert.match(adminUi, /await openProofPreview\(result\.signed_url, result\.mime_type\)/);
   assert.match(adminUi, /parsed\.origin !== SUPABASE_URL/);
   assert.match(adminUi, /parsed\.username/);
   assert.match(adminUi, /parsed\.password/);
