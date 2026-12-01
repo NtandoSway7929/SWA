@@ -11,6 +11,7 @@ alter table public.business_assessment_manual_evidence
             and source_url !~* '^https?://[^/@]+@'
             and source_url !~* '^https?://([^/?#]*\.)?(localhost|local|lan|internal|test|corp|home|intranet|home\.arpa)\.?([:/?#]|$)'
             and source_url !~* '^https?://([0-9]{1,3}\.){3}[0-9]{1,3}([:/?#]|$)'
+            and source_url !~* '^https?://(0x[0-9a-f]+|[0-9]+)(\.(0x[0-9a-f]+|[0-9]+))*([:/?#]|$)'
             and source_url !~* '^https?://\[[0-9a-f:.]+\]([:/?#]|$)'
             and source_url !~* '^https?://[^/?#]*\.([:/?#]|$)'
             and source_url !~ '[?#]'
