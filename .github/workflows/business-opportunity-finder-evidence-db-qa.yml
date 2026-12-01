@@ -60,7 +60,7 @@ jobs:
           mkdir -p "$SUPABASE_WORKDIR/supabase/tests"
           cp supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql \
             "$SUPABASE_WORKDIR/supabase/tests/"
-          cp supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql \\
+          cp supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql \
             "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start disposable Supabase
@@ -76,7 +76,7 @@ jobs:
           test -n "$DB_URL"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-evidence-baseline.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql"
 
       - name: Run inspection evidence and RLS tests
