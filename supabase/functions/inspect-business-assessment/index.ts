@@ -5,11 +5,12 @@ import {
     buildPageObservations,
     detectPlatform,
     isGoogleMapsUrl,
-    mapTinyFishFetchError,
+    mapInspectionFetchError,
     matchBusinessIdentity,
     normalisePublicUrl,
     sanitiseExcerpt
 } from "../_shared/business-assessment-evidence.mjs";
+import { createOpenSourceInspectionProvider } from "../_shared/business-assessment-open-source-provider.mjs";
 
 declare const EdgeRuntime: {
     waitUntil(promise: Promise<unknown>): void;
@@ -19,24 +20,22 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ??
     Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-const TINYFISH_API_KEY = Deno.env.get("TINYFISH_API_KEY") ?? "";
-// Default-off contract gate. This approval is valid only while a signed written
-// agreement prohibits AI/ML training, evaluation and unrelated product improvement.
-const TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE =
-    Deno.env.get("TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE")?.trim() ?? "";
-const TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED =
-    Deno.env.get("TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED") === "true" &&
-    TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE.length >= 1 &&
-    TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE.length <= 128;
+// Provider activation is off by default. The review reference must identify the
+// approved search-engine list, retention review and Swayphics-managed service configuration.
+const OPEN_SOURCE_PROVIDER_ENABLED =
+    Deno.env.get("BOF_OPEN_SOURCE_PROVIDER_ENABLED") === "true";
+const OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE =
+    Deno.env.get("BOF_OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE")?.trim() ?? "";
+const OPEN_SOURCE_PROVIDER_APPROVED =
+    OPEN_SOURCE_PROVIDER_ENABLED &&
+    OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE.length >= 1 &&
+    OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE.length <= 128;
 const ALLOWED_ORIGINS = new Set([
     "https://swayphics.co.za",
     "https://www.swayphics.co.za"
 ]);
 const MAX_BODY_BYTES = 8000;
-const MAX_PROVIDER_RESPONSE_BYTES = 2_000_000;
 const MAX_FETCH_URLS = 8;
-const SEARCH_TIMEOUT_MS = 15000;
-const FETCH_TIMEOUT_MS = 45000;
 
 type SourceType = "website" | "google_business_profile" | "social_profile";
 type Candidate = {
@@ -46,6 +45,7 @@ type Candidate = {
     source_url: string;
     source_title: string | null;
     search_snippet: string | null;
+    search_request_id?: string | null;
 };
 
 function corsHeaders(origin = "") {
@@ -112,68 +112,15 @@ async function verifyAdmin(request: Request): Promise<string | null> {
     return !adminError && isAdmin === true ? userData.user.id : null;
 }
 
-async function fetchJson(url: string, init: RequestInit, timeoutMs: number) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const response = await fetch(url, { ...init, signal: controller.signal });
-        const announcedLength = Number(response.headers.get("content-length") || 0);
-        if (announcedLength > MAX_PROVIDER_RESPONSE_BYTES) {
-            throw Object.assign(new Error("TinyFish returned an oversized response."), {
-                providerCode: "response_too_large",
-                status: response.status
-            });
-        }
-        const reader = response.body?.getReader();
-        const chunks: Uint8Array[] = [];
-        let byteLength = 0;
-        if (reader) {
-            while (true) {
-                const part = await reader.read();
-                if (part.done) break;
-                byteLength += part.value.byteLength;
-                if (byteLength > MAX_PROVIDER_RESPONSE_BYTES) {
-                    await reader.cancel();
-                    throw Object.assign(new Error("TinyFish returned an oversized response."), {
-                        providerCode: "response_too_large",
-                        status: response.status
-                    });
-                }
-                chunks.push(part.value);
-            }
-        }
-        const merged = new Uint8Array(byteLength);
-        let offset = 0;
-        chunks.forEach((chunk) => {
-            merged.set(chunk, offset);
-            offset += chunk.byteLength;
-        });
-        const bodyText = new TextDecoder().decode(merged);
-        let data: any = null;
-        try {
-            data = bodyText ? JSON.parse(bodyText) : null;
-        } catch {
-            data = { message: sanitiseExcerpt(bodyText, 240) };
-        }
-        if (!response.ok) {
-            const error = new Error("TinyFish provider returned HTTP " + response.status);
-            Object.assign(error, {
-                status: response.status,
-                providerCode: String(data?.error?.code || data?.code || "provider_http_error").slice(0, 80),
-                requestId: response.headers.get("x-request-id") || response.headers.get("x-tinyfish-request-id")
-            });
-            throw error;
-        }
-        return {
-            data,
-            requestId: response.headers.get("x-request-id") || response.headers.get("x-tinyfish-request-id")
-        };
-    } finally {
-        clearTimeout(timeout);
-    }
+function createInspectionProvider() {
+    return createOpenSourceInspectionProvider({
+        searchBaseUrl: Deno.env.get("BOF_SEARCH_BASE_URL") ?? "",
+        crawlBaseUrl: Deno.env.get("BOF_CRAWL_BASE_URL") ?? "",
+        crawlApiToken: Deno.env.get("BOF_CRAWL_API_TOKEN") ?? "",
+        cloudflareAccessClientId: Deno.env.get("BOF_CLOUDFLARE_ACCESS_CLIENT_ID") ?? "",
+        cloudflareAccessClientSecret: Deno.env.get("BOF_CLOUDFLARE_ACCESS_CLIENT_SECRET") ?? ""
+    });
 }
-
-
 
 function isSocialUrl(value: string) {
     return Boolean(detectPlatform(value));
@@ -196,34 +143,7 @@ function addCandidate(target: Candidate[], seen: Set<string>, item: Candidate) {
     target.push({ ...item, source_url: normalised });
 }
 
-async function tinyfishSearch(query: string, includeDomains?: string, excludeDomains?: string) {
-    const url = new URL("https://api.search.tinyfish.ai/");
-    url.searchParams.set("query", query);
-    url.searchParams.set("location", "ZA");
-    url.searchParams.set("language", "en");
-    if (includeDomains) url.searchParams.set("include_domains", includeDomains);
-    if (excludeDomains) url.searchParams.set("exclude_domains", excludeDomains);
-
-    const { data, requestId } = await fetchJson(url.toString(), {
-        method: "GET",
-        headers: { "X-API-Key": TINYFISH_API_KEY }
-    }, SEARCH_TIMEOUT_MS);
-
-    const results = Array.isArray(data?.results) ? data.results :
-        Array.isArray(data?.data?.results) ? data.data.results : [];
-    return {
-        requestId,
-        results: results.map((item: any) => ({
-            url: typeof item?.url === "string" ? item.url :
-                typeof item?.link === "string" ? item.link : "",
-            title: typeof item?.title === "string" ? item.title :
-                typeof item?.site_name === "string" ? item.site_name : "",
-            snippet: typeof item?.snippet === "string" ? item.snippet : ""
-        })).filter((item: any) => item.url)
-    };
-}
-
-async function discoverCandidates(assessment: any): Promise<{
+async function discoverCandidates(assessment: any, provider: any): Promise<{
     candidates: Candidate[];
     noResults: SourceType[];
     searchErrors: Array<{ source_type: SourceType; code: string; request_id: string | null }>;
@@ -255,7 +175,7 @@ async function discoverCandidates(assessment: any): Promise<{
         });
     } else {
         try {
-            const search = await tinyfishSearch(
+            const search = await provider.search(
                 businessName + " " + location + " official website",
                 undefined,
                 "instagram.com,facebook.com,tiktok.com,linkedin.com,google.com"
@@ -267,7 +187,8 @@ async function discoverCandidates(assessment: any): Promise<{
             if (match) {
                 addCandidate(candidates, seen, {
                     source_type: "website", platform: null, requested_url: null,
-                    source_url: match.url, source_title: match.title, search_snippet: match.snippet
+                    source_url: match.url, source_title: match.title, search_snippet: match.snippet,
+                    search_request_id: search.requestId || null
                 });
             } else noResults.push("website");
         } catch (error) {
@@ -378,6 +299,7 @@ function sourceRow(
         requested_url: candidate?.requested_url || null,
         source_url: candidate?.source_url || null,
         source_title: candidate?.source_title || null,
+        provider_request_id: candidate?.search_request_id || null,
         identity_match_status: "not_checked",
         identity_match_basis: [],
         observations: {},
@@ -391,7 +313,7 @@ async function persistEvidence(service: any, rows: any[]) {
     if (error) throw new Error("Evidence records could not be saved (" + error.code + ").");
 }
 
-async function processInspection(inspectionId: string, assessmentId: string) {
+async function processInspection(inspectionId: string, assessmentId: string, provider: any) {
     const service = createServiceClient();
     let evidenceRows: any[] = [];
     let evidencePersisted = false;
@@ -404,15 +326,8 @@ async function processInspection(inspectionId: string, assessmentId: string) {
             .single();
         if (runError || !run) throw new Error("inspection_run_unavailable");
 
-        if (!TINYFISH_API_KEY) {
-            await service.from("business_assessment_inspections").update({
-                status: "failed",
-                failure_code: "provider_not_configured",
-                failure_summary: "Public-source inspection is not configured. An administrator must configure the TinyFish API key.",
-                completed_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
-            }).eq("id", inspectionId);
-            return;
+        if (!OPEN_SOURCE_PROVIDER_APPROVED) {
+            throw new Error("provider_review_not_approved");
         }
 
         const { data: assessment, error: assessmentError } = await service
@@ -439,7 +354,7 @@ async function processInspection(inspectionId: string, assessmentId: string) {
             .eq("id", inspectionId);
         if (runningUpdateError) throw new Error("inspection_status_update_failed");
 
-        const { candidates, noResults, searchErrors: foundSearchErrors } = await discoverCandidates(assessment);
+        const { candidates, noResults, searchErrors: foundSearchErrors } = await discoverCandidates(assessment, provider);
         searchErrors = foundSearchErrors;
 
         for (const sourceType of noResults) {
@@ -458,68 +373,71 @@ async function processInspection(inspectionId: string, assessmentId: string) {
             let fetchResponse: any = null;
             let fetchBatchErrorCode = "";
             try {
-                fetchResponse = await fetchJson("https://api.fetch.tinyfish.ai", {
-                    method: "POST",
-                    headers: {
-                        "X-API-Key": TINYFISH_API_KEY,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        urls: fetchedCandidates.map((item) => item.source_url),
-                        purpose: "Inspect public business information for an evidence-labelled business assessment.",
-                        format: "markdown",
-                        links: true,
-                        image_links: false,
-                        ttl: 0,
-                        include_etag_and_last_modified: true,
-                        per_url_timeout_ms: 25000
-                    })
-                }, FETCH_TIMEOUT_MS);
+                fetchResponse = await provider.fetch(
+                    fetchedCandidates.map((item: Candidate) => item.source_url)
+                );
             } catch (error) {
-                fetchBatchErrorCode = (error as any)?.name === "AbortError" ? "timeout" :
-                    String((error as any)?.providerCode || "fetch_error");
+                fetchBatchErrorCode = String((error as any)?.providerCode ||
+                    (error as Error)?.message || "fetch_error").slice(0, 80);
             }
 
-            const results = Array.isArray(fetchResponse?.data?.results) ? fetchResponse.data.results : [];
-            const errors = Array.isArray(fetchResponse?.data?.errors) ? fetchResponse.data.errors : [];
+            const results = Array.isArray(fetchResponse?.results) ? fetchResponse.results : [];
             const resultByUrl = new Map<string, any>();
-            const errorByUrl = new Map<string, any>();
             results.forEach((item: any, index: number) => {
-                const original = item?.url || item?.original_url || item?.requested_url || fetchedCandidates[index]?.source_url;
-                try { resultByUrl.set(normalisePublicUrl(original) || String(original), item); } catch { /* ignored */ }
-            });
-            errors.forEach((item: any) => {
-                const original = item?.url || item?.original_url || item?.requested_url || "";
-                try { errorByUrl.set(normalisePublicUrl(original) || String(original), item); } catch { /* ignored */ }
+                const original = item?.url || fetchedCandidates[index]?.source_url;
+                try {
+                    const key = normalisePublicUrl(original) || String(original);
+                    if (!resultByUrl.has(key)) resultByUrl.set(key, item);
+                } catch {
+                    // An invalid provider result cannot become evidence.
+                }
             });
 
             for (const candidate of fetchedCandidates) {
                 if (!fetchResponse) {
                     const code = fetchBatchErrorCode || "fetch_error";
                     evidenceRows.push(sourceRow(
-                        inspectionId, candidate, candidate.source_type,
-                        mapTinyFishFetchError(code),
-                        { provider_error_code: code.slice(0, 80) }
+                        inspectionId,
+                        candidate,
+                        candidate.source_type,
+                        mapInspectionFetchError(code),
+                        {
+                            provider_error_code: code,
+                            provider_request_id: candidate.search_request_id || null
+                        }
                     ));
                     continue;
                 }
+
                 const key = normalisePublicUrl(candidate.source_url) || candidate.source_url;
                 const fetched = resultByUrl.get(key);
                 if (!fetched) {
-                    const providerError = errorByUrl.get(key);
-                    const providerCode = String(
-                        typeof providerError?.error === "string"
-                            ? providerError.error
-                            : providerError?.error?.code || providerError?.code || "empty_content"
-                    );
+                    const code = "fetch_result_missing";
                     evidenceRows.push(sourceRow(
                         inspectionId,
                         candidate,
                         candidate.source_type,
-                        mapTinyFishFetchError(providerCode),
+                        mapInspectionFetchError(code),
                         {
-                            provider_error_code: providerCode.slice(0, 80),
-                            provider_request_id: fetchResponse?.requestId || null
+                            provider_error_code: code,
+                            provider_request_id: fetchResponse.requestId || candidate.search_request_id || null
+                        }
+                    ));
+                    continue;
+                }
+
+                if (fetched.success === false) {
+                    const code = String(fetched.error_code || "fetch_error").slice(0, 80);
+                    evidenceRows.push(sourceRow(
+                        inspectionId,
+                        candidate,
+                        candidate.source_type,
+                        mapInspectionFetchError(code),
+                        {
+                            provider_error_code: code,
+                            upstream_status: Number.isInteger(fetched.status_code)
+                                ? fetched.status_code : null,
+                            provider_request_id: fetchResponse.requestId || candidate.search_request_id || null
                         }
                     ));
                     continue;
@@ -538,24 +456,28 @@ async function processInspection(inspectionId: string, assessmentId: string) {
                         {
                             final_url: null,
                             provider_error_code: "invalid_redirect_url",
-                            provider_request_id: fetchResponse?.requestId || null
+                            provider_request_id: fetchResponse.requestId || null
                         }
                     ));
                     continue;
                 }
                 if (!finalUrl) {
                     evidenceRows.push(sourceRow(
-                        inspectionId, candidate, candidate.source_type, "unreachable",
-                        { provider_error_code: "invalid_redirect_url" }
+                        inspectionId,
+                        candidate,
+                        candidate.source_type,
+                        "unreachable",
+                        {
+                            provider_error_code: "invalid_redirect_url",
+                            provider_request_id: fetchResponse.requestId || null
+                        }
                     ));
                     continue;
                 }
 
-                const text = String(
-                    fetched.text || fetched.markdown || fetched.content || fetched.extracted_text || ""
-                ).slice(0, 40000);
-                const title = String(fetched.title || fetched.page_metadata?.title || candidate.source_title || "");
-                const description = String(fetched.description || fetched.page_metadata?.description || "");
+                const text = String(fetched.text || "").slice(0, 40000);
+                const title = String(fetched.title || candidate.source_title || "");
+                const description = String(fetched.description || "");
                 const identity = matchBusinessIdentity({
                     businessName: profile.business_name || assessment.business_name,
                     location: profile.location,
@@ -568,7 +490,7 @@ async function processInspection(inspectionId: string, assessmentId: string) {
                 const observations = buildPageObservations({
                     title,
                     description,
-                    language: fetched.language || fetched.page_metadata?.language,
+                    language: fetched.language,
                     links: fetched.links,
                     text
                 });
@@ -597,14 +519,14 @@ async function processInspection(inspectionId: string, assessmentId: string) {
                         evidence_excerpt: excerpt,
                         identity_match_status: identity.status,
                         identity_match_basis: identity.basis,
-                        provider_request_id: fetchResponse?.requestId || null,
+                        provider_request_id: fetchResponse.requestId || candidate.search_request_id || null,
+                        upstream_status: Number.isInteger(fetched.status_code) ? fetched.status_code : null,
                         content_sha256: contentHash,
                         observed_at: new Date().toISOString()
                     }
                 ));
             }
         }
-
         await persistEvidence(service, evidenceRows);
         evidencePersisted = true;
         const failures = evidenceRows.filter((row) =>
@@ -695,10 +617,20 @@ Deno.serve(async (request) => {
         }, 409, origin);
     }
 
-    if (!TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_APPROVED) {
+    if (!OPEN_SOURCE_PROVIDER_APPROVED) {
         return jsonResponse({
-            code: "provider_restricted_agreement_not_configured",
-            error: "Live public-source inspection is disabled until Swayphics has a signed written TinyFish agreement prohibiting AI/ML training, evaluation and unrelated product improvement, and its agreement reference is configured."
+            code: "provider_review_not_approved",
+            error: "Public-presence inspection is disabled until Swayphics has approved the open-source service configuration, reviewed the external search engines and data-handling settings, and recorded the provider review reference."
+        }, 503, origin);
+    }
+
+    let inspectionProvider: any;
+    try {
+        inspectionProvider = createInspectionProvider();
+    } catch {
+        return jsonResponse({
+            code: "provider_not_configured",
+            error: "Public-presence inspection services are not configured. No inspection was queued."
         }, 503, origin);
     }
 
@@ -762,8 +694,8 @@ Deno.serve(async (request) => {
             idempotency_key: body.idempotency_key,
             requested_by: adminUserId,
             consent_version: CONSENT_VERSION,
-            provider: "tinyfish",
-            provider_agreement_reference: TINYFISH_RESTRICTED_PROCESSING_AGREEMENT_REFERENCE
+            provider: "open_source",
+            provider_review_reference: OPEN_SOURCE_PROVIDER_REVIEW_REFERENCE
         })
         .select("id, status")
         .single();
@@ -792,7 +724,7 @@ Deno.serve(async (request) => {
         return jsonResponse({ error: "The inspection could not be queued. Please retry." }, 503, origin);
     }
 
-    const task = processInspection(run.id, assessment.id);
+    const task = processInspection(run.id, assessment.id, inspectionProvider);
     try {
         EdgeRuntime.waitUntil(task);
     } catch {
