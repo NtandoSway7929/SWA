@@ -542,20 +542,37 @@
                 return null;
             }
             url.hash = "";
-            const mapsHost = hostname === "maps.app.goo.gl" || hostname === "g.page" ||
-                /(^|\\.)google\\.[a-z.]+$/i.test(hostname) &&
-                (hostname.startsWith("maps.") || /^\\/maps(?:\\/|$)/i.test(url.pathname));
-            if (mapsHost) {
-                const allowed = new Set(["q", "query", "query_place_id", "cid", "ftid", "ll", "center", "zoom", "map_action", "api"]);
-                for (const key of Array.from(url.searchParams.keys())) {
-                    if (!allowed.has(key.toLowerCase())) url.searchParams.delete(key);
-                }
-            } else {
-                url.search = "";
-            }
+            // Query strings are removed for all manual links. This prevents session,
+            // tracking and token parameters from being carried into the evidence ledger.
+            url.search = "";
             return url.toString();
         } catch (error) {
             return null;
+        }
+    }
+
+    function manualSourcePlatform(value) {
+        try {
+            const hostname = new URL(value).hostname.toLowerCase();
+            if (/(^|\\.)instagram\\.com$/.test(hostname)) return "instagram";
+            if (/(^|\\.)facebook\\.com$/.test(hostname)) return "facebook";
+            if (/(^|\\.)tiktok\\.com$/.test(hostname)) return "tiktok";
+            if (/(^|\\.)linkedin\\.com$/.test(hostname)) return "linkedin";
+            return null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function isManualGoogleBusinessUrl(value) {
+        try {
+            const url = new URL(value);
+            const host = url.hostname.toLowerCase();
+            return host === "maps.app.goo.gl" || host === "g.page" ||
+                /(^|\\.)google\\.[a-z.]+$/i.test(host) &&
+                (host.startsWith("maps.") || /^\\/maps(?:\\/|$)/i.test(url.pathname));
+        } catch (error) {
+            return false;
         }
     }
 
@@ -691,12 +708,14 @@
             ["google_business_profile", "Google Business Profile"],
             ["social_profile", "Social profile"]
         ], "website");
+        const initialSocial = Array.isArray(presence.social_profile_urls)
+            ? presence.social_profile_urls.find((entry) => entry && entry.platform) : null;
         const platform = appendManualSelect(form, "Platform", [
             ["instagram", "Instagram"],
             ["facebook", "Facebook"],
             ["tiktok", "TikTok"],
             ["linkedin", "LinkedIn"]
-        ], "instagram", "bfa-manual-platform");
+        ], initialSocial ? initialSocial.platform : "instagram", "bfa-manual-platform");
         const sourceStatus = appendManualSelect(form, "Review status", [
             ["observed", "Reviewed: public information observed"],
             ["needs_admin_review", "Needs further identity review"],
@@ -775,8 +794,12 @@
         const defaultUrls = {
             website: presence.website_url || "",
             google_business_profile: presence.google_business_profile_url || "",
-            social_profile: Array.isArray(presence.social_profile_urls) && presence.social_profile_urls.length
-                ? presence.social_profile_urls[0].url || "" : ""
+            social_profile: initialSocial ? initialSocial.url || "" : ""
+        };
+        const socialUrlForPlatform = (selectedPlatform) => {
+            const entry = Array.isArray(presence.social_profile_urls)
+                ? presence.social_profile_urls.find((item) => item && item.platform === selectedPlatform) : null;
+            return entry && entry.url ? entry.url : "";
         };
         const updateFormVisibility = () => {
             const social = sourceType.value === "social_profile";
@@ -806,10 +829,17 @@
             }
         };
         sourceType.addEventListener("change", () => {
-            urlInput.value = defaultUrls[sourceType.value] || "";
-            if (sourceType.value === "website") platform.value = "website";
-            else if (sourceType.value === "google_business_profile") platform.value = "google_maps";
+            if (sourceType.value === "social_profile") {
+                urlInput.value = socialUrlForPlatform(platform.value) || defaultUrls.social_profile;
+            } else {
+                urlInput.value = defaultUrls[sourceType.value] || "";
+            }
             updateFormVisibility();
+        });
+        platform.addEventListener("change", () => {
+            if (sourceType.value === "social_profile") {
+                urlInput.value = socialUrlForPlatform(platform.value);
+            }
         });
         sourceStatus.addEventListener("change", updateFormVisibility);
         updateFormVisibility();
@@ -821,6 +851,21 @@
             const safeUrl = statusValue === "not_supplied" ? null : manualEvidenceUrl(urlInput.value);
             if (statusValue !== "not_supplied" && !safeUrl) {
                 formMessage.textContent = "Enter a valid public HTTP or HTTPS page URL. Private, local, IP-address and credential-bearing URLs are not accepted.";
+                return;
+            }
+            if (safeUrl && sourceType.value === "website" &&
+                (manualSourcePlatform(safeUrl) || isManualGoogleBusinessUrl(safeUrl))) {
+                formMessage.textContent = "Use the dedicated Google Business Profile or social-profile source group for that link.";
+                return;
+            }
+            if (safeUrl && sourceType.value === "google_business_profile" &&
+                !isManualGoogleBusinessUrl(safeUrl)) {
+                formMessage.textContent = "The Google Business Profile source must be a Google Maps or Google Business Profile link.";
+                return;
+            }
+            if (safeUrl && sourceType.value === "social_profile" &&
+                manualSourcePlatform(safeUrl) !== platform.value) {
+                formMessage.textContent = "Choose the social platform that matches the public page URL.";
                 return;
             }
             if (statusValue !== "not_supplied" && !notesInput.value.trim()) {
