@@ -98,8 +98,8 @@ test("client portal preview requires the response MIME and file signature to agr
   assert.equal(await check(new Blob(["RIFFxxxxWEBP"], { type: "image/webp" }), "image/webp"), true);
   assert.equal(await check(new Blob(["<html>"], { type: "application/pdf" }), "application/pdf"), false);
   assert.equal(await check(new Blob(["<svg onload=alert(1)>"], { type: "image/svg+xml" }), "image/svg+xml"), false);
-  assert.equal(await check(new Blob(["%PDF-1.7"], { type: "text/plain" }), "application/pdf"), true,
-    "Byte signature helper verifies bytes; caller must independently enforce the response MIME.");
+  assert.equal(await check(new Blob(["%PDF-1.7"], { type: "text/plain" }), "application/pdf"), false,
+    "A valid PDF signature with a non-PDF response MIME must still be rejected.");
 });
 
 test("document filters display all, project-linked, PDF and image files without mutating source data", () => {
