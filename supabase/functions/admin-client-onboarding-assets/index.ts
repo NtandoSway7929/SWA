@@ -22,6 +22,7 @@ function safeDownloadName(value: unknown) {
     .replace(/[\\/]+/g, "_")
     .replace(/[\r\n\0]/g, "")
     .replace(/[^a-zA-Z0-9._ -]+/g, "_")
+    .replace(/^\.+/, "")
     .trim()
     .slice(0, 120);
   return name && name !== "." && name !== ".." ? name : "file";
