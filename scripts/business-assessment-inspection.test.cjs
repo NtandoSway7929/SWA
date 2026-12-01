@@ -137,46 +137,56 @@ assert.match(submissionRules, /detectPlatform/,
     "Submitted social links must be checked against their claimed platform");
 
 assert.match(publicForm, /bof-inspection-consent/,
-    "The public assessment must present a separate inspection permission control");
+    "The public assessment must present a separate manual-review permission control");
 assert.match(publicForm, /separate from any request for Swayphics to contact me/i,
-    "The public notice must explicitly separate inspection consent from contact permission");
-assert.match(publicForm, /SearXNG/,
-    "The consent notice must identify the discovery service");
-assert.match(publicForm, /Crawl4AI/,
-    "The consent notice must identify the page-retrieval service");
-assert.match(publicForm, /public search engines configured in that service/i,
-    "The consent notice must explain that external search engines may receive search terms");
+    "The public notice must separate manual review consent from contact permission");
+assert.match(publicForm, /manually review the public website or profile links/i,
+    "The public notice must explain that an authorised administrator performs the review");
+assert.match(publicForm, /will not submit my business name, location or supplied URLs to an external search engine/i,
+    "The public notice must explicitly prohibit sending assessment identifiers and URLs to external search providers");
+assert.match(publicForm, /will not automatically search for pages when I do not provide a link/i,
+    "The public notice must say that missing links are not automatically searched");
+assert.match(publicForm, /destination website receives a normal browser request/i,
+    "The public notice must explain the direct destination website request");
 assert.match(publicForm, /assessment answers, email address, telephone number and contact-request details are not sent/i,
-    "The consent notice must disclose the narrow data flow");
-assert.match(publicForm, /currently disabled/i,
-    "The consent notice must not imply that live inspection is active");
-assert.match(publicForm, /separate from any request for Swayphics to contact me/i,
-    "The public notice must keep inspection consent separate from contact permission");
-assert.match(privacyPolicy, /Business Opportunity Finder public-presence inspection is currently disabled/i,
-    "The Privacy Policy must state that live open-source inspection is not yet enabled");
-assert.match(privacyPolicy, /SearXNG discovery service/i);
-assert.match(privacyPolicy, /Crawl4AI page-retrieval service/i);
-assert.match(privacyPolicy, /specific enabled search engines will be identified in this Policy before live inspection is activated/i,
-    "The Privacy Policy must require disclosure of the actual enabled search engine list");
+    "The public notice must disclose the data boundary");
+assert.match(privacyPolicy, /manual public-presence review/i,
+    "The Privacy Policy must describe the manual public-presence review");
+assert.match(privacyPolicy, /does not use an external search engine, web crawler, scraping provider, browser-automation service or AI service/i,
+    "The Privacy Policy must state the provider-free boundary");
+assert.match(privacyPolicy, /not yet active on the production website/i,
+    "The candidate manual workflow must not be represented as live production functionality");
+assert.doesNotMatch(privacyPolicy, /SearXNG discovery service|Crawl4AI page-retrieval service/i,
+    "The current manual-review disclosure must not describe the superseded provider flow");
 assert.doesNotMatch(privacyPolicy, /TinyFish/i,
     "The current provider disclosure must not describe TinyFish as the BOF inspection provider");
-assert.equal((provider.match(/bof-public-presence-open-source-v1/) || []).length, 1,
+assert.equal((provider.match(/bof-public-presence-manual-v1/) || []).length, 1,
     "The shared source consent version must be explicitly versioned");
-assert.match(publicScript, /bof-public-presence-open-source-v1/,
-    "The browser consent version must match the server-side version");
+assert.match(publicScript, /bof-public-presence-manual-v1/,
+    "The browser consent version must match the server-side manual-review version");
 assert.match(publicScript, /buildPublicPresencePayload/,
     "The public page must only submit the optional public-presence payload through the assessment flow");
 assert.match(publicScript, /inspection_consent: false/,
-    "Without explicit consent, no inspection permission is sent");
-assert.match(adminScript, /provider_review_reference/,
-    "The admin evidence viewer must read the open-source provider review reference");
-assert.match(adminScript, /Provider review reference:/,
-    "The admin evidence viewer must display the provider review reference");
+    "Without explicit consent, no manual-review permission is sent");
+assert.match(adminScript, /business_assessment_manual_evidence\?select=/,
+    "The admin viewer must read the append-only manual evidence ledger");
+assert.match(adminScript, /renderManualEvidenceSection/,
+    "The admin viewer must render the provider-free manual review panel");
+assert.match(adminScript, /Open page in a new tab/,
+    "The administrator must explicitly open public pages directly in their own browser");
+assert.match(adminScript, /noopener,noreferrer/,
+    "Direct source links must suppress opener access and referrer disclosure");
+assert.match(adminScript, /business_assessment_manual_evidence/,
+    "The manual review form must save its evidence to the dedicated ledger");
+assert.doesNotMatch(adminScript, /functions\/v1\/inspect-business-assessment/,
+    "The admin viewer must not call the disabled automated inspection Edge Function");
+assert.doesNotMatch(adminScript, /SearXNG|Crawl4AI|TinyFish/i,
+    "The manual review UI must not invoke or describe an external inspection provider");
 assert.doesNotMatch(publicScript, /TINYFISH_API_KEY|SERVICE_ROLE_KEY/,
     "The public browser must not contain provider or service-role credentials");
 
-assert.ok(adminAssessmentsPage.includes("business-assessments.css?v=20261126-phase4-inspection-1"));
-assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-open-source-inspection-1"));
+assert.ok(adminAssessmentsPage.includes("business-assessments.css?v=20261201-manual-evidence-1"));
+assert.ok(adminAssessmentsPage.includes("business-assessments.js?v=20261201-manual-evidence-1"));
 assert.match(adminScript, /functions\/v1\/inspect-business-assessment/,
     "The private admin viewer must trigger the inspection Edge Function");
 assert.match(adminScript, /window\.confirm/,
