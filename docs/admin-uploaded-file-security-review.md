@@ -33,6 +33,7 @@ The admin onboarding-asset viewer now:
 - Rejects credentials and fragments in signed URLs.
 - Shows previews only for PDF and raster JPEG/PNG/WEBP/GIF files.
 - Requires the returned object MIME type to match the stored MIME type and checks the leading bytes before creating an image or PDF preview.
+- Restricts signed URLs to the expected Supabase origin and the exact private storage bucket path, rejecting userinfo and fragments.
 - Does not preview SVG, even if an older database row says `image/svg+xml`.
 - Sanitises filenames passed as the signed download disposition name.
 
@@ -42,11 +43,11 @@ A failed or mismatched preview is refused; a download remains available through 
 
 The existing Edge Function already enforces a 5 MB limit, an allow-list of PDF/JPEG/PNG/WEBP, and leading-byte signature checks before storing proof into the private `swayphics-payment-proofs` bucket.
 
-The administrator proof viewer now requires the exact bucket path on the expected Supabase origin, and rejects signed URLs containing credentials or fragments. The storage response remains a short-lived signed URL.
+The administrator proof viewer now requires the exact bucket path on the expected Supabase origin, and rejects signed URLs containing credentials or fragments. The Edge Function returns the recorded proof MIME type with the signed link; the browser checks that the object response MIME matches and that the leading bytes match the PDF/JPEG/PNG/WEBP signature before rendering. The storage response remains a short-lived signed URL.
 
 ### Client portal shared documents
 
-The browser and document Edge Function now classify previewable client documents using explicit MIME types only:
+The browser and document Edge Function now classify previewable client documents using explicit MIME types only. Before preview, the browser fetches the signed object, checks that the returned MIME matches the stored MIME and validates the leading PDF/raster signature. It then renders from a temporary blob URL and revokes that URL when the preview closes or is replaced:
 
 - PDF: `application/pdf`
 - Images: `image/jpeg`, `image/png`, `image/webp`, `image/gif`
@@ -60,8 +61,8 @@ The `client_documents` metadata and signed-download endpoint were reviewed, but 
 The candidate adds or extends:
 
 - `scripts/client-onboarding-assets.test.cjs` for upload MIME/signature checks, multipart request limits, filename normalisation and admin preview signatures.
-- `scripts/bank-transfer-review.test.cjs` for bank proof file signatures and exact signed-URL bucket boundaries.
-- `scripts/client-portal-phase-5.test.cjs` for strict server/client MIME preview classification.
+- `scripts/bank-transfer-review.test.cjs` for bank proof upload/preview signatures, response MIME matching and exact signed-URL bucket boundaries.
+- `scripts/client-portal-phase-5.test.cjs` for strict server/client MIME preview classification and response-byte/MIME checks.
 - The open-source bridge workflow to execute the onboarding and bank-transfer regressions and Deno type-check the modified upload, admin-assets, bank-transfer and client-document Edge Functions.
 
 Direct helper-level checks in the current review session passed for accepted/rejected file signatures, admin preview MIME/signatures, download filename sanitisation, and parity between server/client document preview categories. These are not a completed GitHub Actions run.
@@ -72,7 +73,7 @@ Direct helper-level checks in the current review session passed for accepted/rej
 2. **PDF browser behaviour:** iframe rendering, response headers, content disposition and object-preview lifecycle still require a real browser test against isolated Storage objects.
 3. **Previously stored files:** the new onboarding upload signature checks do not retroactively inspect existing Storage objects. SVG and unsupported MIME types are no longer previewed in the reviewed admin asset component, but older stored documents still need a migration/retention decision if they should be reclassified or deleted.
 4. **Malware and active document content:** signature validation does not establish that a PDF, Office document or ZIP is benign. ZIP/DOCX content is not unpacked or deeply parsed; files can still contain malicious payloads for a downstream application or end user.
-5. **Client document upload:** the admin uploader path for `client_documents` remains unverified. The portal's strict MIME category reduces accidental active-content preview, but it does not prove the actual bytes match the metadata for historic objects.
+5. **Client document upload:** the admin uploader path for `client_documents` remains unverified. The portal checks the response MIME and leading bytes before previewing, but does not retroactively inspect existing objects or scan downloads for malware.
 6. **CI status:** the bridge workflow has the new checks wired. A completed run for the exact latest candidate commit must be confirmed before this change is described as CI-passing.
 
 No production deployment, merge, PR update, Storage policy change, migration, Edge Function deployment or production data operation was performed.
