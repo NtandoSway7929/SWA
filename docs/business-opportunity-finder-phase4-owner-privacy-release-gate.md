@@ -20,7 +20,7 @@ The current consent version is `bof-public-presence-manual-v2`. Earlier versions
 
 ### 1. Confirm the implemented manual-evidence retention rule
 
-The candidate now implements a **90-day fixed-duration retention period (2,160 hours) for manual evidence rows only**, measured from the database-generated `created_at` timestamp. PostgreSQL generates `expires_at` as `created_at + 7,776,000 elapsed seconds`; the browser cannot supply or extend that expiry. A `pg_cron` job runs daily at 02:15 UTC and deletes eligible records in batches of up to 1,000.
+The candidate now implements a **90-day fixed-duration retention period (2,160 hours) for manual evidence rows only**, measured from the database-generated `created_at` timestamp. A database trigger stamps `created_at` and `expires_at` together, exactly 90 days apart; the browser cannot backdate the capture or supply/extend the expiry. A `pg_cron` job runs daily at 02:15 UTC and deletes eligible records in batches of up to 1,000.
 
 The purge applies only to `business_assessment_manual_evidence`. It does not delete the linked assessment, submitted answers, contact request, CRM lead, proposal or transaction record. Those categories require separate retention decisions and are outside this change.
 
