@@ -15,6 +15,19 @@ assert.match(upload, /MAX_BATCH_BYTES/);
 assert.match(admin, /auth\.getUser\(jwt\)/);
 assert.match(admin, /admin_users/);
 assert.match(admin, /createSignedUrl/);
+const safeDownloadHelper = admin.match(/function safeDownloadName\(value: unknown\) {[\s\S]*?\n}/);
+assert.ok(safeDownloadHelper, "signed asset downloads must use a filename normaliser");
+const safeDownloadName = new Function(
+  safeDownloadHelper[0].replace("value: unknown", "value") +
+  "\nreturn safeDownloadName;"
+)();
+const cleanedDownloadName = safeDownloadName("../bank\\r\\nproof\".pdf");
+assert.equal(cleanedDownloadName.includes("/"), false);
+assert.equal(cleanedDownloadName.includes("\\r"), false);
+assert.equal(cleanedDownloadName.includes("\\n"), false);
+assert.equal(cleanedDownloadName.startsWith("."), false);
+assert.match(cleanedDownloadName, /^[a-zA-Z0-9._ -]+$/);
+assert.match(admin, /download: safeDownloadName\(asset\.original_name\)/);
 assert.match(adminUi, /Review business assets/);
 assert.match(adminUi, /Preview/);
 assert.match(adminUi, /Download/);
