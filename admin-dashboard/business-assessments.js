@@ -526,12 +526,12 @@
         if (typeof value !== "string" || !value.trim()) return null;
         try {
             const url = new URL(value.trim());
-            const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+            const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
             if (!["https:", "http:"].includes(url.protocol) ||
                 url.username || url.password ||
                 !hostname.includes(".") ||
                 hostname.includes(":") ||
-                /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(hostname) ||
+                /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname) ||
                 ["localhost", "metadata.google.internal", "metadata.google"].includes(hostname) ||
                 hostname.endsWith(".localhost") ||
                 hostname.endsWith(".local") ||
@@ -554,10 +554,10 @@
     function manualSourcePlatform(value) {
         try {
             const hostname = new URL(value).hostname.toLowerCase();
-            if (/(^|\\.)instagram\\.com$/.test(hostname)) return "instagram";
-            if (/(^|\\.)facebook\\.com$/.test(hostname)) return "facebook";
-            if (/(^|\\.)tiktok\\.com$/.test(hostname)) return "tiktok";
-            if (/(^|\\.)linkedin\\.com$/.test(hostname)) return "linkedin";
+            if (/(^|\.)instagram\.com$/.test(hostname)) return "instagram";
+            if (/(^|\.)facebook\.com$/.test(hostname)) return "facebook";
+            if (/(^|\.)tiktok\.com$/.test(hostname)) return "tiktok";
+            if (/(^|\.)linkedin\.com$/.test(hostname)) return "linkedin";
             return null;
         } catch (error) {
             return null;
@@ -569,8 +569,8 @@
             const url = new URL(value);
             const host = url.hostname.toLowerCase();
             return host === "maps.app.goo.gl" || host === "g.page" ||
-                /(^|\\.)google\\.[a-z.]+$/i.test(host) &&
-                (host.startsWith("maps.") || /^\\/maps(?:\\/|$)/i.test(url.pathname));
+                /(^|\.)google\.[a-z.]+$/i.test(host) &&
+                (host.startsWith("maps.") || /^\/maps(?:\/|$)/i.test(url.pathname));
         } catch (error) {
             return false;
         }
@@ -886,7 +886,7 @@
             try {
                 const user = await api("/auth/v1/user");
                 if (!user || !user.id) throw new Error("Your administrator identity could not be verified. Sign in again.");
-                const matchBasis = basisInput.value.split(/\\r?\\n/)
+                const matchBasis = basisInput.value.split(/\r?\n/)
                     .map((value) => value.trim()).filter(Boolean).slice(0, 10);
                 const observations = {};
                 Object.entries(observationInputs).forEach(([key, input]) => {
