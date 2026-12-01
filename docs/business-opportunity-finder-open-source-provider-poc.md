@@ -161,7 +161,7 @@ The POC Compose service now mirrors the relevant upstream hardened Compose postu
 - Shared memory is bounded, and memory/PID limits are declared.
 - CI inspects the running Docker container to verify read-only root, user, capability drop, no-new-privileges and resource limits.
 
-These checks intentionally stop short of claiming that Chromium itself is sandboxed. Upstream Crawl4AI still documents `--no-sandbox` as the default. Before production, test the `CRAWL4AI_CHROMIUM_SANDBOX=true` path with a supported unprivileged user namespace or a reviewed seccomp profile, following the upstream security verification runbook. Record the host/kernel and browser-start results. If this cannot be demonstrated, treat it as an explicit residual risk requiring a documented decision and compensating isolation controls.
+At the time of this 27 November review, the Chromium renderer sandbox had not yet been demonstrated. That gap was subsequently closed for the tested GitHub-hosted Linux runner and pinned Crawl4AI image: the dedicated runtime job now performs a real sandbox-enabled crawl and verifies the renderer's kernel state. See "Scoped AppArmor profile verified with host restriction enabled" and the final CI close-out record below. This runner result is not a substitute for validating the same profile on any eventual deployment host.
 
 ## Hosting architecture decision — recommended candidate, not yet approved
 
@@ -299,7 +299,7 @@ Supabase Edge Functions can make outbound HTTP requests to other APIs using `fet
 1. **SearXNG abuse controls:** the private-gateway CI runtime test now confirms Valkey is healthy, the search route works through Caddy and the intended trusted-proxy configuration is present. It does not prove SearXNG is using Valkey for live limiter state, that the configured thresholds behave as intended, or that the forwarded IP is genuinely supplied by Cloudflare. Verify those behaviours against the protected Tunnel in staging.
 2. **Ingress and service identity:** the new deployment template has no public host-port mappings and routes through a private Caddy gateway and cloudflared connector. The live Cloudflare Access application, Service Auth policy, service token, Tunnel hostname, `Protect with Access` setting and origin behavior remain unconfigured and untested. SearXNG itself has no application token in this adapter contract; it must remain reachable only from Caddy on the internal search network.
 3. **Egress/SSRF:** the three outbound Docker networks now have deterministic source subnets, and a read-only audit script identifies the Docker host's firewall backend. No firewall policy has been installed. Implement backend-specific host egress rules that block non-public IPv4/IPv6 and metadata destinations, allow only the required outbound ports per service, and default-deny other traffic. Test DNS rebinding, mixed A/AAAA answers and redirect chains against a real staging host.
-4. **Chromium sandbox:** complete the upstream sandbox verification. The current container controls do not by themselves prove renderer sandboxing.
+4. **Deployment-host Chromium compatibility:** the sandbox-enabled renderer test passes on the GitHub-hosted runner with the candidate seccomp and scoped AppArmor profiles. Before deployment, run the read-only host audit and the same runtime test on the selected Linux Docker host; do not assume kernel, AppArmor or Docker compatibility from CI alone.
 5. **Secrets and rotation:** store the SearXNG secret, Crawl4AI API token and any gateway credentials in a managed secret store. Define rotation, least-privilege access and emergency revocation. Never put them in browser code, Git history or assessment payloads.
 6. **Search-engine disclosure:** self-hosting SearXNG does not prevent its configured external engines from receiving search queries. Review and minimise the enabled engine list; document which providers receive business names/locations, their retention and terms before real prospect data is used.
 7. **Logs/cache/retention:** define what each service logs or caches, retention durations, deletion procedure, access to logs, and whether request URLs or fetched page text can contain personal information.
@@ -342,7 +342,7 @@ Service base URLs must use HTTPS. HTTP is accepted only for loopback-only local 
 1. Choose hosting for both services and confirm that the Supabase Edge Function can reach them securely.
 2. Keep SearXNG and Crawl4AI inaccessible to unauthorised users. Use TLS and network-level or reverse-proxy access controls.
 3. Pin reviewed versions and image digests. Do not deploy floating `latest` tags.
-4. Review Crawl4AI's security advisories and configure Chromium sandboxing, SSRF protections, timeouts, response caps and authentication.
+4. Review Crawl4AI's security advisories and verify the tested Chromium seccomp/AppArmor sandbox profile on the selected host; verify SSRF protections, timeouts, response caps and authentication.
 5. Review the external search engines configured in SearXNG. Self-hosting SearXNG does not make the search query private from those engines.
 6. Review the AGPL-3.0 obligations for SearXNG and Apache-2.0 terms for Crawl4AI before commercial deployment.
 7. Establish retention and deletion controls for service logs, caches and fetched page content.
@@ -693,3 +693,46 @@ The isolated POC workflow passed [GitHub Actions run 208](https://github.com/Nta
 The live Docker smoke test inspected the actual HostConfig values for SearXNG, Crawl4AI, Valkey and Caddy. It confirmed the expected memory bytes, NanoCpus quota and PidsLimit for each running container. The same run passed the runtime tmpfs checks for Crawl4AI and Caddy, the runtime log rotation checks for all four containers, the provider integration test and the Chromium sandbox diagnostic.
 
 This verifies that Docker applied the configured resource ceilings to the four containers in the CI environment. It is not a stress test: there is no evidence yet about latency under contention, OOM behaviour, process exhaustion, crawl concurrency, recovery after forced termination or actual host sizing. Cloudflared remains configuration-tested but intentionally not started in CI.
+
+## Engineering POC close-out — 1 December 2026
+
+**POC status: engineering implementation and isolated CI validation complete. Production/deployment status: not approved and not deployed.**
+
+The latest isolated workflow, [GitHub Actions run 209](https://github.com/NtandoSway7929/SWA/actions/runs/46138153682), passed all three jobs on commit [`fab64701b4991532e9bbeb83ca45865151b6cf3c`](https://github.com/NtandoSway7929/SWA/commit/fab64701b4991532e9bbeb83ca45865151b6cf3c):
+
+1. **Mocked provider and policy contract:** the provider adapter and existing identity-matcher tests passed. The run also passed host-egress manifest and Compose-topology regression tests, AppArmor host-audit tests, resource/tmpfs validators, the dual-stack network-namespace forwarding lab, and the controlled DNS-rebinding namespace test.
+2. **Chromium sandbox runtime:** Crawl4AI ran with `CRAWL4AI_CHROMIUM_SANDBOX=true`, non-root `appuser`, dropped capabilities, no-new-privileges, the candidate filtered seccomp profile and the scoped AppArmor profile. The test fetched readable content from `https://example.com/`, observed a Chromium renderer without `--no-sandbox`, and verified `Seccomp=2`, `NoNewPrivs=1`, and a user namespace distinct from the container init process. The host's `kernel.apparmor_restrict_unprivileged_userns` setting remained enabled throughout.
+3. **Live private-gateway Docker smoke test:** the temporary Compose stack started SearXNG, Crawl4AI, Valkey and Caddy. Caddy's route/method/client-IP denials passed; the gateway returned a valid SearXNG JSON search response and fetched the reserved `example.com` page through Crawl4AI. Valkey health and read/write/delete were checked. CI inspected actual Docker CPU, memory and PID ceilings, configured log rotation and bounded tmpfs mounts. It also confirmed no host ports were published, Caddy had no egress network, and each provider/cache container had only its assigned networks. The Cloudflare Tunnel connector was deliberately not started.
+
+The final run is a repeatable engineering validation of the pinned POC configuration, not an external security certification. The network-namespace and DNS-rebinding tests exercise disposable test namespaces; they do not validate firewall enforcement on a real Docker host. The dedicated Chromium job proves the browser sandbox works on the tested GitHub runner configuration, not on an unselected future host. In the live gateway job, Chromium sandboxing is explicitly overridden only for API-level integration tests; the separate sandbox job is the evidence for renderer sandboxing. The production Compose default remains enabled.
+
+### What is complete in the POC
+
+- Provider-neutral SearXNG/Crawl4AI adapter with bounded search/fetch requests, URL normalization, response limits and same-origin redirect handling.
+- Benchmark coverage using public sample businesses and reserved `example.com`; the existing Swayphics identity matcher is invoked in memory and no evidence is persisted.
+- Bounded same-domain follow-up page selection for ambiguous homepage evidence, with the secondary result kept separate.
+- Private-gateway Compose template with Caddy, SearXNG, Crawl4AI, Valkey and optional Cloudflare Tunnel configuration; Cloudflare Access adapter-header support is tested, but no live Access service or token exists.
+- Container hardening configuration and checks for Chromium sandboxing, AppArmor/seccomp, non-root execution, dropped capabilities, read-only filesystems, network membership, unpublished ports, runtime resource ceilings, log rotation and bounded tmpfs.
+- Read-only host-readiness and firewall-audit tooling, declarative IPv4/IPv6 egress policy, policy simulators and isolated packet-forwarding/DNS-rebinding labs.
+
+### What remains before real assessments can use this provider
+
+These are deployment and governance gates, not reasons to keep expanding the isolated POC:
+
+1. **An actual deployment host:** choose an existing, approved Linux Docker environment if one is available. No server or subscription is required to call the POC complete. If no suitable host exists, leave deployment deferred rather than treating a purchase as mandatory.
+2. **Host-specific egress enforcement:** run the read-only network/firewall/AppArmor preflight on that host, resolve any subnet conflicts, design the correct iptables or nftables policy for its actual backend, then prove IPv4/IPv6 private and metadata destinations, DNS rebinding, redirects and browser subrequests are blocked at the real Docker egress boundary. No host firewall rules have been installed.
+3. **Live ingress and rate limits:** configure Cloudflare Access before publishing a Tunnel hostname; verify denied, invalid and expired credentials, trusted client-IP forwarding and SearXNG/Valkey rate-limit behaviour. No Tunnel, Access application, hostname or service token has been created.
+4. **Staging integration:** invoke the gateway from a separate staging Supabase Edge Function using synthetic test inputs, and measure timeouts, latency and failure handling. The production `inspect-business-assessment` function remains unchanged.
+5. **Data-flow and governance review:** review which external search engines receive SearXNG queries and their retention/terms; settle log/cache retention and deletion, credential rotation, licensing, image provenance/SBOM and vulnerability review. Do not send real assessment answers, respondent contact details or customer-submitted URLs to unapproved providers.
+6. **Operational acceptance:** test concurrency, resource exhaustion, restarts, backup/restore where applicable, monitoring, upgrade/rollback and incident recovery on the selected staging environment.
+
+### Change-control and privacy boundary
+
+- All POC changes remain on `poc/bof-open-source-inspection-providers`.
+- No POC code has been merged into `main`; no production Edge Function, schema, portal, secrets or database records have been changed by this work.
+- No live Cloudflare Tunnel, public gateway hostname, hosting VM or service credentials have been provisioned.
+- Tests used generic search queries, independently researched public sample pages and the reserved `example.com` domain. No real assessment submissions or respondent contact details were sent to these providers.
+- TinyFish remains disabled for this work unless and until its proposed written custom agreement is received, reviewed and approved.
+
+**Close-out decision:** stop adding features to the proof of concept. Keep the branch and evidence as a completed, isolated engineering evaluation. Resume only for a specific staging-host or governance gate, and obtain separate authorisation before any deployment, firewall change, production integration or merge.
+
