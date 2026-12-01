@@ -4,6 +4,9 @@
 
 create extension if not exists pg_cron with schema pg_catalog;
 
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+
 alter table public.business_assessment_manual_evidence
     add column expires_at timestamptz
         generated always as (created_at + interval '90 days') stored,
@@ -21,7 +24,8 @@ alter table public.business_assessment_manual_evidence
                 and retention_hold_set_by is null
             )
             or (
-                retention_hold_until > created_at
+                retention_hold_until is not null
+                and retention_hold_until > created_at
                 and retention_hold_reason is not null
                 and char_length(btrim(retention_hold_reason)) between 20 and 500
                 and retention_hold_set_at is not null
