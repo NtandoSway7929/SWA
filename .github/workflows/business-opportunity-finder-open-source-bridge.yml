@@ -1,0 +1,75 @@
+name: Business Opportunity Finder open-source provider bridge
+
+on:
+  push:
+    branches:
+      - poc/bof-phase4-open-source-provider-bridge
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-open-source-bridge-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  inspection-contract:
+    name: Synthetic provider and BOF inspection contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out isolated bridge branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check business-opportunity-finder/business-opportunity-finder.js
+          node --check admin-dashboard/business-assessments.js
+          node --check admin-dashboard/business-assessments-nav.js
+          node --check supabase/functions/_shared/business-assessment-evidence.mjs
+          node --check supabase/functions/_shared/business-assessment-open-source-provider.mjs
+
+      - name: Test synthetic SearXNG and Crawl4AI bridge
+        run: node scripts/business-assessment-open-source-bridge.test.cjs
+
+      - name: Test evidence identity and source status rules
+        run: node scripts/business-assessment-inspection-provider.test.cjs
+
+      - name: Test inspection access, consent, provider gate and privacy
+        run: node scripts/business-assessment-inspection.test.cjs
+
+      - name: Test admin assessment and evidence viewer
+        run: node scripts/business-assessment-admin.test.cjs
+
+      - name: Test BOF assessment and CRM regressions
+        run: |
+          set -euo pipefail
+          node scripts/business-opportunity-finder.test.cjs
+          node scripts/business-opportunity-finder-flow.test.cjs
+          node scripts/business-opportunity-rules.test.cjs
+          node scripts/business-assessment-conversion.test.cjs
+          node scripts/business-assessment-lead-history.test.cjs
+          node scripts/business-assessment-proposal-snapshot.test.cjs
+
+  edge-function-typecheck:
+    name: BOF inspection Edge Function type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated bridge branch
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check open-source inspection worker
+        run: deno check supabase/functions/inspect-business-assessment/index.ts
