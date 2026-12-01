@@ -1,7 +1,7 @@
 :8080 {
     @search {
         path /search
-        method GET
+        method POST
         header CF-Connecting-IP *
     }
 
