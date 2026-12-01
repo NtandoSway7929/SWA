@@ -28,11 +28,31 @@ assert.ok(
     "The standalone assessment page must install the guard before its authenticated module"
 );
 
-function createGuardHarness() {
+function createGuardHarness(initialTokens) {
     const listeners = {};
     const redirects = [];
+    const reloads = [];
     const removedSessionKeys = [];
-    const localStorage = {};
+    const storageValues = {
+        swayphics_admin_access_token: initialTokens.access,
+        swayphics_admin_refresh_token: initialTokens.refresh
+    };
+    const localStorage = {
+        getItem(key) {
+            return Object.prototype.hasOwnProperty.call(storageValues, key)
+                ? storageValues[key]
+                : null;
+        },
+        apply(key, value) {
+            if (key === null) {
+                Object.keys(storageValues).forEach((storedKey) => {
+                    storageValues[storedKey] = null;
+                });
+            } else {
+                storageValues[key] = value;
+            }
+        }
+    };
     const sessionStorage = {
         removeItem(key) { removedSessionKeys.push(key); }
     };
@@ -45,16 +65,19 @@ function createGuardHarness() {
     const window = {
         localStorage,
         sessionStorage,
-        location: { replace(pathname) { redirects.push(pathname); } },
+        location: {
+            replace(pathname) { redirects.push(pathname); },
+            reload() { reloads.push(true); }
+        },
         addEventListener(name, handler) { listeners[name] = handler; }
     };
 
     vm.runInNewContext(guardSource, { window, document });
-    return { listeners, redirects, removedSessionKeys, localStorage };
+    return { listeners, redirects, reloads, removedSessionKeys, localStorage };
 }
 
 {
-    const harness = createGuardHarness();
+    const harness = createGuardHarness({ access: "access-1", refresh: "refresh-1" });
     const onStorage = harness.listeners.storage;
     onStorage({
         key: "swayphics_admin_theme",
@@ -63,31 +86,66 @@ function createGuardHarness() {
     });
     onStorage({
         key: "swayphics_admin_access_token",
-        oldValue: "old-token",
-        newValue: "rotated-token",
+        oldValue: "access-1",
+        newValue: "access-1",
         storageArea: harness.localStorage
     });
     assert.deepEqual(harness.redirects, [],
-        "Unrelated storage changes and token refreshes must not force sign-out");
+        "Unrelated preference changes must not force sign-out");
+    assert.deepEqual(harness.reloads, [],
+        "A token event with an unchanged stored pair must not reload");
 }
 
 {
-    const harness = createGuardHarness();
+    const harness = createGuardHarness({ access: "access-old", refresh: "refresh-old" });
     const onStorage = harness.listeners.storage;
+
+    harness.localStorage.apply("swayphics_admin_access_token", "access-new");
     onStorage({
         key: "swayphics_admin_access_token",
-        oldValue: "old-access",
-        newValue: null,
+        oldValue: "access-old",
+        newValue: "access-new",
         storageArea: harness.localStorage
     });
+
+    harness.localStorage.apply("swayphics_admin_refresh_token", "refresh-new");
     onStorage({
         key: "swayphics_admin_refresh_token",
-        oldValue: "old-refresh",
+        oldValue: "refresh-old",
+        newValue: "refresh-new",
+        storageArea: harness.localStorage
+    });
+
+    assert.deepEqual(harness.reloads, [true],
+        "A token-pair rotation in another tab must reload once to re-verify the new session");
+    assert.deepEqual(harness.redirects, [],
+        "A valid rotated token pair must not be sent to the login page");
+}
+
+{
+    const harness = createGuardHarness({ access: "access-old", refresh: "refresh-old" });
+    const onStorage = harness.listeners.storage;
+
+    harness.localStorage.apply("swayphics_admin_access_token", null);
+    onStorage({
+        key: "swayphics_admin_access_token",
+        oldValue: "access-old",
         newValue: null,
         storageArea: harness.localStorage
     });
+
+    harness.localStorage.apply("swayphics_admin_refresh_token", null);
+    onStorage({
+        key: "swayphics_admin_refresh_token",
+        oldValue: "refresh-old",
+        newValue: null,
+        storageArea: harness.localStorage
+    });
+
     assert.deepEqual(harness.redirects, ["../admin/"],
-        "Removing either auth token in another tab must trigger one sign-in redirect");
+        "Removing either auth token in another tab must invalidate the current tab once");
+    assert.deepEqual(harness.reloads, [],
+        "A revoked token pair must not be reloaded into the admin workspace");
     assert.deepEqual(harness.removedSessionKeys, [
         "swayphics_admin_welcome_pending",
         "swayphics_admin_welcome_seen_user"
@@ -95,10 +153,10 @@ function createGuardHarness() {
 }
 
 {
-    const harness = createGuardHarness();
+    const harness = createGuardHarness({ access: "access-1", refresh: "refresh-1" });
     harness.listeners.storage({
         key: "swayphics_admin_access_token",
-        oldValue: "old-access",
+        oldValue: "access-1",
         newValue: null,
         storageArea: {}
     });
@@ -107,7 +165,8 @@ function createGuardHarness() {
 }
 
 {
-    const harness = createGuardHarness();
+    const harness = createGuardHarness({ access: "access-1", refresh: "refresh-1" });
+    harness.localStorage.apply(null, null);
     harness.listeners.storage({
         key: null,
         oldValue: null,
@@ -116,6 +175,20 @@ function createGuardHarness() {
     });
     assert.deepEqual(harness.redirects, ["../admin/"],
         "Clearing localStorage in another tab must invalidate the current admin tab");
+}
+
+{
+    const harness = createGuardHarness({ access: null, refresh: null });
+    harness.localStorage.apply("swayphics_admin_access_token", "access-new");
+    harness.localStorage.apply("swayphics_admin_refresh_token", "refresh-new");
+    harness.listeners.storage({
+        key: "swayphics_admin_access_token",
+        oldValue: null,
+        newValue: "access-new",
+        storageArea: harness.localStorage
+    });
+    assert.deepEqual(harness.reloads, [true],
+        "A login in another tab must reload an admin page to verify the new session");
 }
 
 console.log("Admin cross-tab session revocation tests passed.");
