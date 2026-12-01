@@ -43,8 +43,8 @@ This resolver is covered by contract tests. The staging bootstrap that injects a
 
 ## Test evidence
 
-- Candidate bridge CI: [GitHub Actions run 46716139548](https://github.com/NtandoSway7929/SWA/actions/runs/46716139548) passed the synthetic provider/privacy/inspection contracts, admin evidence viewer tests, BOF/CRM regression tests and Edge Function type check.
-- The disposable-database QA run previously passed the evidence RLS, retention and governance suites. The SQL migrations have not been applied to production.
+- Candidate bridge CI: [GitHub Actions run 46719388729](https://github.com/NtandoSway7929/SWA/actions/runs/46719388729) passed the synthetic provider/privacy/inspection contracts, manual and shared URL boundary tests, admin evidence viewer tests, BOF/CRM regressions and Edge Function type check.
+- Latest disposable-database QA: [GitHub Actions run 46719388706](https://github.com/NtandoSway7929/SWA/actions/runs/46719388706) passed all four suites: inspection evidence (32 assertions), manual evidence RLS (17), retention (11) and governance/withdrawal/URL boundary (26). The database constraint rejects private/local hostnames, private IPv4 and IPv6 literals, credential-bearing URLs, query/fragment values and trailing DNS root dots. The disposable Supabase stack was stopped successfully. The SQL migrations have not been applied to production.
 - These tests establish source-level and isolated-database contracts. They do not establish browser rendering, authenticated user experience, production Supabase configuration or provider-side backup/log behaviour.
 
 ## Residual risks and release checks
