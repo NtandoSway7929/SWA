@@ -629,7 +629,7 @@
         const profile = item.business_profile || {};
         const presence = profile.public_presence || {};
         if (presence.inspection_consent !== true ||
-            presence.inspection_consent_version !== "bof-public-presence-v1") {
+            presence.inspection_consent_version !== "bof-public-presence-open-source-v1") {
             section.appendChild(element("p", "bfa-inspection-notice",
                 "No valid public-presence inspection permission is recorded for this assessment. No independent website, Google Business Profile or social-profile check has been run."));
             return;
