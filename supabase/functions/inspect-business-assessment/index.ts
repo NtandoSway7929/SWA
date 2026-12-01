@@ -178,7 +178,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     } else {
         try {
             const search = await provider.search(
-                searchQueries.website",
+                searchQueries.website,
                 { excludeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com,google.com" }
             );
             const match = search.results.find((item: any) => {
@@ -210,7 +210,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     } else {
         try {
             const search = await provider.search(
-                searchQueries.googleBusinessProfile",
+                searchQueries.googleBusinessProfile,
                 { includeDomains: "google.com,google.co.za,maps.app.goo.gl,g.page" }
             );
             const match = search.results.find((item: any) => {
@@ -256,7 +256,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     if (missingSocialPlatforms.length && candidates.length < MAX_FETCH_URLS) {
         try {
             const search = await provider.search(
-                searchQueries.socialProfile",
+                searchQueries.socialProfile,
                 { includeDomains: "instagram.com,facebook.com,tiktok.com,linkedin.com" }
             );
             const discoveredPlatforms = new Set<string>();
