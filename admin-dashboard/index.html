@@ -12588,6 +12588,25 @@ html.dark-mode .sway-ai-revenue-opportunity {
         );
     }
 
+    function safeAdminMediaUrl(value) {
+        const raw = String(value || "").trim();
+        if (!raw) return "";
+
+        try {
+            const parsed = new URL(raw, window.location.href);
+            if (
+                (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+                parsed.username ||
+                parsed.password
+            ) {
+                return "";
+            }
+            return escapeDialogAttribute(parsed.href);
+        } catch (_) {
+            return "";
+        }
+    }
+
     async function loadAdminPortfolio() {
 
     const portfolioList =
@@ -12693,7 +12712,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
                     <article
                         class="portfolio-admin-item"
-                        data-project-id="${project.id}"
+                        data-project-id="${escapeDialogAttribute(project.id)}"
                     >
 
                         <div
@@ -12701,24 +12720,24 @@ html.dark-mode .sway-ai-revenue-opportunity {
                         >
 
                             ${
-                                project.image_url
+                                safeAdminMediaUrl(project.image_url)
                                     ? (
-                                        isAdminPortfolioVideo(project.image_url)
+                                        isAdminPortfolioVideo(safeAdminMediaUrl(project.image_url))
                                             ? `
                                                 <video
-                                                    src="${project.image_url}"
+                                                    src="${safeAdminMediaUrl(project.image_url)}"
                                                     class="portfolio-admin-media"
                                                     muted
                                                     playsinline
                                                     loop
                                                     preload="metadata"
-                                                    aria-label="${project.title || "Portfolio project"} video preview"
+                                                    aria-label="${escapeDialogAttribute(project.title || "Portfolio project")} video preview"
                                                 ></video>
                                             `
                                             : `
                                                 <img
-                                                    src="${project.image_url}"
-                                                    alt="${project.title || "Portfolio project"}"
+                                                    src="${safeAdminMediaUrl(project.image_url)}"
+                                                    alt="${escapeDialogAttribute(project.title || "Portfolio project")}"
                                                     loading="lazy"
                                                 >
                                             `
@@ -12738,14 +12757,14 @@ html.dark-mode .sway-ai-revenue-opportunity {
                             >
 
                                 <span>
-                                    ${project.category || "Uncategorized"}
+                                    ${escapeDialogHtml(project.category || "Uncategorized")}
                                 </span>
 
                                 ${
                                     project.year
                                         ? `
                                             <span>
-                                                · ${project.year}
+                                                · ${escapeDialogHtml(project.year)}
                                             </span>
                                         `
                                         : ""
@@ -12755,7 +12774,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
 
                             <h3>
-                                ${project.title || "Untitled project"}
+                                ${escapeDialogHtml(project.title || "Untitled project")}
                             </h3>
 
 
@@ -12789,7 +12808,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
         type="button"
         class="portfolio-admin-action"
         data-portfolio-action="edit"
-        data-project-id="${project.id}"
+        data-project-id="${escapeDialogAttribute(project.id)}"
     >
         Edit
     </button>
@@ -12799,7 +12818,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
         type="button"
         class="portfolio-admin-action"
         data-portfolio-action="toggle-published"
-        data-project-id="${project.id}"
+        data-project-id="${escapeDialogAttribute(project.id)}"
     >
         ${
             project.published
@@ -12813,7 +12832,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
         type="button"
         class="portfolio-admin-action delete"
         data-portfolio-action="delete"
-        data-project-id="${project.id}"
+        data-project-id="${escapeDialogAttribute(project.id)}"
     >
         Delete
     </button>
@@ -12836,7 +12855,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
         portfolioList.innerHTML = `
     <div class="portfolio-admin-loading">
-        ${error.message}
+        ${escapeDialogHtml(error.message || "Unable to load portfolio projects.")}
     </div>
 `;
 
@@ -13470,7 +13489,7 @@ if (testimonialsAdminList) {
                 testimonial => {
 
                     const initials =
-                        (testimonial.name || "S")
+                        String(testimonial.name || "S")
                             .trim()
                             .split(/\s+/)
                             .map(
@@ -13503,7 +13522,7 @@ if (testimonialsAdminList) {
 
                         <article
                             class="testimonial-admin-card"
-                            data-testimonial-id="${testimonial.id}"
+                            data-testimonial-id="${escapeDialogAttribute(testimonial.id)}"
                         >
 
                             <div
@@ -13511,15 +13530,15 @@ if (testimonialsAdminList) {
                             >
 
                                 ${
-                                    testimonial.image_url
+                                    safeAdminMediaUrl(testimonial.image_url)
                                         ? `
                                             <img
-                                                src="${testimonial.image_url}"
-                                                alt="${testimonial.name || "Client"}"
+                                                src="${safeAdminMediaUrl(testimonial.image_url)}"
+                                                alt="${escapeDialogAttribute(testimonial.name || "Client")}"
                                                 loading="lazy"
                                             >
                                         `
-                                        : initials
+                                        : escapeDialogHtml(initials)
                                 }
 
                             </div>
@@ -13535,8 +13554,7 @@ if (testimonialsAdminList) {
 
                                     <span>
                                         ${
-                                            testimonial.business ||
-                                            "Client testimonial"
+                                            escapeDialogHtml(testimonial.business || "Client testimonial")
                                         }
                                     </span>
 
@@ -13544,7 +13562,7 @@ if (testimonialsAdminList) {
                                         testimonial.role
                                             ? `
                                                 <span>
-                                                    · ${testimonial.role}
+                                                    · ${escapeDialogHtml(testimonial.role)}
                                                 </span>
                                             `
                                             : ""
@@ -13557,8 +13575,7 @@ if (testimonialsAdminList) {
                                     class="testimonial-admin-name"
                                 >
                                     ${
-                                        testimonial.name ||
-                                        "Unnamed client"
+                                        escapeDialogHtml(testimonial.name || "Unnamed client")
                                     }
                                 </h3>
 
@@ -13566,7 +13583,7 @@ if (testimonialsAdminList) {
                                 <p
                                     class="testimonial-admin-quote"
                                 >
-                                    “${testimonial.quote || ""}”
+                                    “${escapeDialogHtml(testimonial.quote || "")}”
                                 </p>
 
 
@@ -13606,7 +13623,7 @@ if (testimonialsAdminList) {
                                     type="button"
                                     class="testimonial-admin-action"
                                     data-testimonial-action="edit"
-                                    data-testimonial-id="${testimonial.id}"
+                                    data-testimonial-id="${escapeDialogAttribute(testimonial.id)}"
                                 >
                                     Edit
                                 </button>
@@ -13622,7 +13639,7 @@ if (testimonialsAdminList) {
                                         }
                                     "
                                    data-testimonial-action="toggle-approval"
-                                   data-testimonial-id="${testimonial.id}"
+                                   data-testimonial-id="${escapeDialogAttribute(testimonial.id)}"
                                 >
                                     ${
                                         testimonial.approved
@@ -13638,7 +13655,7 @@ if (testimonialsAdminList) {
                                         delete
                                     "
                                    data-testimonial-action="delete"
-                                   data-testimonial-id="${testimonial.id}"
+                                   data-testimonial-id="${escapeDialogAttribute(testimonial.id)}"
                                 >
                                     Delete
                                 </button>
@@ -13663,7 +13680,7 @@ if (testimonialsAdminList) {
 
         testimonialsList.innerHTML = `
             <div class="testimonials-admin-loading">
-                ${error.message}
+                ${escapeDialogHtml(error.message || "Unable to load testimonials.")}
             </div>
         `;
 
