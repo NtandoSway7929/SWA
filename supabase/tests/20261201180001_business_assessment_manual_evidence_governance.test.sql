@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(34);
+select extensions.plan(37);
 
 select extensions.has_table(
     'public',
@@ -469,6 +469,60 @@ select extensions.throws_ok(
     '23514',
     'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
     'the database rejects private IPv4 destinations'
+);
+
+select extensions.throws_ok(
+    $$
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'website', 'observed', 'http://2130706433/admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $$,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects a decimal-integer loopback IP representation'
+);
+
+select extensions.throws_ok(
+    $$
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'website', 'observed', 'http://0x7f000001/admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $$,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects a hexadecimal loopback IP representation'
+);
+
+select extensions.throws_ok(
+    $$
+        insert into public.business_assessment_manual_evidence (
+            assessment_id, source_type, platform, source_status, source_url,
+            consent_version, captured_by
+        )
+        values (
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'website', 'website', 'observed', 'http://0177.0.0.1/admin',
+            'bof-public-presence-manual-v2',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $$,
+    '23514',
+    'new row for relation "business_assessment_manual_evidence" violates check constraint "business_assessment_manual_evidence_public_url_check"',
+    'the database rejects an octal-style loopback IP representation'
 );
 
 select extensions.throws_ok(
