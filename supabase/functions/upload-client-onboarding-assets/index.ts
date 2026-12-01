@@ -10,12 +10,89 @@ const BUCKET = "swayphics-client-files";
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const MAX_BATCH_BYTES = 100 * 1024 * 1024;
+const MAX_MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 const ALLOWED = new Set([
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml",
+  "image/jpeg", "image/png", "image/webp", "image/gif",
   "application/pdf", "application/zip", "application/x-zip-compressed",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/msword"
 ]);
+
+async function readLimitedMultipart(req: Request) {
+  const chunks: Uint8Array[] = [];
+  const reader = req.body?.getReader();
+  if (!reader) return { ok: false as const, reason: "empty" as const };
+
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > MAX_BATCH_BYTES + MAX_MULTIPART_OVERHEAD_BYTES) {
+        await reader.cancel();
+        return { ok: false as const, reason: "too_large" as const };
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return { ok: false as const, reason: "invalid" as const };
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const headers = new Headers(req.headers);
+  headers.delete("content-length");
+  try {
+    const bounded = new Request(req.url, {
+      method: "POST",
+      headers,
+      body: bytes
+    });
+    return { ok: true as const, form: await bounded.formData() };
+  } catch {
+    return { ok: false as const, reason: "invalid" as const };
+  }
+}
+
+export function onboardingAssetMatchesMime(type: string, bytes: Uint8Array) {
+  const mime = String(type || "").trim().toLowerCase();
+  const has = (signature: number[]) =>
+    bytes.length >= signature.length &&
+    signature.every((value, index) => bytes[index] === value);
+
+  if (mime === "application/pdf") {
+    return new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
+  }
+  if (mime === "image/jpeg") return has([0xff, 0xd8, 0xff]);
+  if (mime === "image/png") return has([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (mime === "image/gif") {
+    const signature = new TextDecoder().decode(bytes.slice(0, 6));
+    return signature === "GIF87a" || signature === "GIF89a";
+  }
+  if (mime === "image/webp") {
+    return has([0x52, 0x49, 0x46, 0x46]) &&
+      new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP";
+  }
+  if (
+    mime === "application/zip" ||
+    mime === "application/x-zip-compressed" ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return has([0x50, 0x4b, 0x03, 0x04]) ||
+      has([0x50, 0x4b, 0x05, 0x06]) ||
+      has([0x50, 0x4b, 0x07, 0x08]);
+  }
+  if (mime === "application/msword") {
+    return has([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  }
+  return false;
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -56,7 +133,17 @@ Deno.serve(async (req) => {
 
   const uploadedPaths: string[] = [];
   try {
-    const form = await req.formData();
+    const multipart = await readLimitedMultipart(req);
+    if (!multipart.ok) {
+      const tooLarge = multipart.reason === "too_large";
+      return json({
+        ok: false,
+        error: tooLarge
+          ? "The selected files exceed the 100 MB upload limit."
+          : "The uploaded form data could not be read."
+      }, tooLarge ? 413 : 400);
+    }
+    const form = multipart.form;
     const token = String(form.get("token") || "").trim();
     if (!token) return json({ ok: false, error: "Portal token required." }, 400);
     const auth = await tokenClient(token);
@@ -68,11 +155,24 @@ Deno.serve(async (req) => {
     const total = files.reduce((sum, file) => sum + file.size, 0);
     if (total > MAX_BATCH_BYTES) return json({ ok: false, error: "The selected files exceed the 100 MB batch limit." }, 400);
 
+    const preparedFiles: { file: File; type: string }[] = [];
     for (const file of files) {
-      const type = file.type || "application/octet-stream";
-      if (!file.size) return json({ ok: false, error: file.name + " is empty." }, 400);
-      if (file.size > MAX_FILE_BYTES) return json({ ok: false, error: file.name + " is larger than 15 MB." }, 400);
-      if (!ALLOWED.has(type)) return json({ ok: false, error: file.name + " is not a supported file type." }, 400);
+      const type = String(file.type || "").trim().toLowerCase();
+      if (!file.size) return json({ ok: false, error: safeName(file.name) + " is empty." }, 400);
+      if (file.size > MAX_FILE_BYTES) return json({ ok: false, error: safeName(file.name) + " is larger than 15 MB." }, 400);
+      if (!ALLOWED.has(type)) return json({ ok: false, error: safeName(file.name) + " is not a supported file type." }, 400);
+
+      const signature = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (
+        signature.byteLength === 0 ||
+        !onboardingAssetMatchesMime(type, signature)
+      ) {
+        return json({
+          ok: false,
+          error: safeName(file.name) + " does not match its declared file type."
+        }, 400);
+      }
+      preparedFiles.push({ file, type });
     }
 
     const onboarding = await auth.admin.from("client_onboarding").select("id")
@@ -84,10 +184,11 @@ Deno.serve(async (req) => {
     if (clientError || !client) throw new Error("The client record could not be verified.");
 
     const uploaded = [];
-    for (const file of files) {
+    for (const prepared of preparedFiles) {
+      const { file, type } = prepared;
       const path = auth.clientId + "/" + crypto.randomUUID() + "-" + safeName(file.name);
       const { error: storageError } = await auth.admin.storage.from(BUCKET).upload(path, file, {
-        contentType: file.type || "application/octet-stream", cacheControl: "3600", upsert: false
+        contentType: type, cacheControl: "3600", upsert: false
       });
       if (storageError) throw new Error("Could not upload " + file.name + ". " + storageError.message);
       uploadedPaths.push(path);
@@ -97,7 +198,7 @@ Deno.serve(async (req) => {
         onboarding_id: onboarding.data?.id ?? null,
         file_path: path,
         original_name: file.name.slice(0, 255),
-        mime_type: file.type || "application/octet-stream",
+        mime_type: type,
         size_bytes: file.size
       }).select("id,original_name,mime_type,size_bytes,created_at").single();
       if (rowError || !row) throw new Error("The upload could not be registered for " + file.name + ".");
