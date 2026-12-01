@@ -103,7 +103,7 @@ create table public.business_assessment_manual_evidence_withdrawals (
 create index business_assessment_manual_evidence_withdrawals_recorded_idx
     on public.business_assessment_manual_evidence_withdrawals (recorded_at desc);
 
-create or replace function public.stamp_business_assessment_manual_evidence_withdrawal_recorded_at()
+create or replace function public.stamp_bof_manual_evidence_withdrawal_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -118,13 +118,13 @@ begin
 end;
 $function$;
 
-revoke all on function public.stamp_business_assessment_manual_evidence_withdrawal_recorded_at()
+revoke all on function public.stamp_bof_manual_evidence_withdrawal_at()
     from public, anon, authenticated;
 
-create trigger business_assessment_manual_evidence_withdrawal_stamp_recorded_at
+create trigger bof_manual_evidence_withdrawal_stamp
     before insert or update on public.business_assessment_manual_evidence_withdrawals
     for each row
-    execute function public.stamp_business_assessment_manual_evidence_withdrawal_recorded_at();
+    execute function public.stamp_bof_manual_evidence_withdrawal_at();
 
 alter table public.business_assessment_manual_evidence_withdrawals enable row level security;
 revoke all on table public.business_assessment_manual_evidence_withdrawals from public, anon, authenticated;
@@ -137,7 +137,7 @@ create policy "Swayphics admins can view manual evidence withdrawal records"
     to authenticated
     using (public.is_swayphics_admin());
 
-create policy "Swayphics admins can record verified manual evidence withdrawals"
+create policy "Swayphics admins can record evidence withdrawals"
     on public.business_assessment_manual_evidence_withdrawals
     for insert
     to authenticated
