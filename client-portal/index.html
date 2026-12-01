@@ -885,18 +885,34 @@ const type=String(response.headers.get("content-type")||"").toLowerCase();
 if(type.indexOf("application/pdf")!==0)throw new Error("The invoice service did not return a PDF.");
 await downloadPortalBlob(await response.blob(),String(invoice.invoice_number||"invoice")+".pdf");
 }
-function openPortalDocumentPreview(item,signedUrl){
-const href=validatedPortalSignedUrl(signedUrl),category=portalDocumentCategory(item.mime_type,item.file_name);
+async function portalPreviewBlobMatchesMime(blob,mimeType){
+const mime=String(mimeType||"").toLowerCase().split(";")[0].trim(),bytes=new Uint8Array(await blob.slice(0,16).arrayBuffer());
+const has=function(signature){return bytes.length>=signature.length&&signature.every(function(value,index){return bytes[index]===value})};
+if(mime==="application/pdf")return new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+if(mime==="image/jpeg")return has([0xff,0xd8,0xff]);
+if(mime==="image/png")return has([137,80,78,71,13,10,26,10]);
+if(mime==="image/gif"){const signature=new TextDecoder().decode(bytes.slice(0,6));return signature==="GIF87a"||signature==="GIF89a"}
+if(mime==="image/webp")return has([0x52,0x49,0x46,0x46])&&new TextDecoder().decode(bytes.slice(8,12))==="WEBP";
+return false;
+}
+async function openPortalDocumentPreview(item,signedUrl){
+
+const href=validatedPortalSignedUrl(signedUrl),mime=String(item.mime_type||"").toLowerCase().split(";")[0].trim(),category=portalDocumentCategory(mime,item.file_name);
 if(!["image","pdf"].includes(category))throw new Error("Preview is not available for this file type.");
+const response=await fetch(href,{cache:"no-store"});
+if(!response.ok)throw new Error("The shared file could not be loaded for preview.");
+const blob=await response.blob(),responseMime=String(blob.type||"").toLowerCase().split(";")[0].trim();
+if(responseMime!==mime||!await portalPreviewBlobMatchesMime(blob,mime))throw new Error("The shared file does not match its declared preview type. Download it instead.");
+const objectUrl=window.URL.createObjectURL(blob);
 document.getElementById("portal-document-preview-modal")?.remove();
 const modal=document.createElement("div");
 const preview=category==="image"
-?'<img class="portal-document-preview-image" src="'+esc(href)+'" alt="'+esc(item.file_name||"Shared image")+'">'
-:'<iframe class="portal-document-preview-pdf" title="'+esc(item.file_name||"Shared PDF")+'" src="'+esc(href)+'" referrerpolicy="no-referrer"></iframe>';
+?'<img class="portal-document-preview-image" src="'+esc(objectUrl)+'" alt="'+esc(item.file_name||"Shared image")+'">'
+:'<iframe class="portal-document-preview-pdf" title="'+esc(item.file_name||"Shared PDF")+'" src="'+esc(objectUrl)+'" referrerpolicy="no-referrer"></iframe>';
 modal.className="portal-modal";modal.id="portal-document-preview-modal";
 modal.innerHTML='<div class="modal-backdrop" data-document-preview-close></div><section class="modal-card portal-document-preview-card" role="dialog" aria-modal="true" aria-labelledby="portal-document-preview-title"><div class="modal-head"><div><span class="portal-kicker">SHARED DELIVERABLE</span><h3 id="portal-document-preview-title">'+esc(item.file_name||"Document preview")+'</h3><p>'+esc(item.project_name||"General files")+'</p></div><button type="button" class="modal-close" data-document-preview-close aria-label="Close preview">×</button></div><div class="portal-document-preview-stage">'+preview+'</div><div class="finance-modal-actions"><button type="button" class="portal-button" id="portal-preview-download">Download file</button><button type="button" class="portal-button secondary" data-document-preview-close>Close</button></div></section>';
 mountPortalModal(modal);
-const close=function(){closePortalModal(modal,function(){modal.querySelectorAll("iframe,img").forEach(function(media){media.removeAttribute("src")})})};
+const close=function(){closePortalModal(modal,function(){modal.querySelectorAll("iframe,img").forEach(function(media){media.removeAttribute("src")});window.URL.revokeObjectURL(objectUrl)})};
 modal.querySelectorAll("[data-document-preview-close]").forEach(function(button){button.addEventListener("click",close)});
 modal.addEventListener("keydown",function(event){if(event.key==="Escape"){event.preventDefault();close()}});
 modal.querySelector("#portal-preview-download")?.addEventListener("click",async function(event){const button=event.currentTarget;button.disabled=true;button.textContent="Preparing download...";try{await downloadPortalDocument(item);button.textContent="Downloaded"}catch(error){button.textContent="Try download again";const stage=modal.querySelector(".portal-document-preview-stage");if(stage){let note=stage.querySelector(".message");if(!note){note=document.createElement("div");note.className="message";stage.appendChild(note)}note.textContent=error.message||"Download failed."}}finally{button.disabled=false}});
@@ -1532,7 +1548,7 @@ const action=actionButton.dataset.documentAction,original=actionButton.textConte
 actionButton.disabled=true;actionButton.textContent=action==="preview"?"Preparing preview...":"Preparing download...";
 try{
 const result=await portalDocumentApi({action:action,document_id:item.id});
-if(action==="preview")openPortalDocumentPreview(item,result.signed_url);
+if(action==="preview")await openPortalDocumentPreview(item,result.signed_url);
 else await downloadPortalDocument(item,result.signed_url);
 actionButton.textContent=action==="preview"?"Preview":"Downloaded";
 }catch(error){
