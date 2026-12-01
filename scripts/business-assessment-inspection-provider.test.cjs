@@ -125,11 +125,14 @@ const assert = require("node:assert/strict");
     });
     assert.equal(rejected.status, "rejected");
 
-    assert.equal(provider.mapTinyFishFetchError("bot_blocked"), "blocked");
-    assert.equal(provider.mapTinyFishFetchError("login_required"), "blocked");
-    assert.equal(provider.mapTinyFishFetchError("timeout"), "timeout");
-    assert.equal(provider.mapTinyFishFetchError("page_not_found"), "unreachable");
-    assert.equal(provider.mapTinyFishFetchError("unexpected_error"), "fetch_error");
+    assert.equal(provider.mapInspectionFetchError("bot_blocked"), "blocked");
+    assert.equal(provider.mapInspectionFetchError("login_required"), "blocked");
+    assert.equal(provider.mapInspectionFetchError("timeout"), "timeout");
+    assert.equal(provider.mapInspectionFetchError("page_not_found"), "unreachable");
+    assert.equal(provider.mapInspectionFetchError("cross_origin_redirect"), "unreachable");
+    assert.equal(provider.mapInspectionFetchError("fetch_result_missing"), "unreachable");
+    assert.equal(provider.mapInspectionFetchError("provider_auth_failed"), "blocked");
+    assert.equal(provider.mapInspectionFetchError("unexpected_error"), "fetch_error");
 
     const observations = provider.buildPageObservations({
         title: "Example business",
