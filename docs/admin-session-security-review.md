@@ -6,7 +6,7 @@
 
 ## Scope
 
-This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, and a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data.
+This review records the dashboard authentication/session design and the targeted DOM-rendering audit performed on the candidate branch. It covers the admin login/dashboard token flow, the cross-tab session guard, the portfolio and testimonial renderers in `admin-dashboard/index.html`, a sample of dashboard modules that build HTML from finance, reconciliation, settings and InnerMe data, and selected public website renderers in the root `index.html`.
 
 It is not a complete taint analysis of every script or HTML sink in the admin workspace. No production data, production settings, production secrets or authenticated production browser session were accessed.
 
@@ -18,13 +18,14 @@ If an attacker or compromised authorised account could store markup in one of th
 
 The candidate fix:
 
-- Uses the existing HTML escaping helpers for untrusted text nodes and attribute values in portfolio and testimonial cards, including IDs, image alt text and request-error messages.
-- Validates media URLs through the URL parser and permits only HTTP(S) schemes. URLs containing username/password credentials are rejected. Accepted values are HTML-escaped before insertion into `src` attributes.
+- Uses the existing HTML escaping helpers for untrusted text nodes and attribute values in admin portfolio and testimonial cards, including IDs, image alt text and request-error messages.
+- Validates admin and public portfolio/testimonial media URLs through the URL parser and permits only HTTP(S) schemes. URLs containing username/password credentials are rejected. Accepted admin values are HTML-escaped before insertion into `src` attributes.
+- Escapes the public enquiry form's backend error message before inserting it into the status element. This closes a direct HTML injection sink in the public page's error path.
 - Also escapes database-derived candidate type/ID values in bank-reconciliation `<option>` values and the imported row count. This is defensive output-context hardening; the identifier columns are expected to be database-generated IDs, and this review does not claim that those values were independently exploitable.
 - Keeps the existing video/image rendering behaviour for valid HTTP(S) media and renders no preview when a URL fails validation.
 - Adds `scripts/admin-dashboard-html-escaping.test.cjs` and wires it into the open-source bridge workflow.
 
-The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, portfolio and testimonial identifier escaping, the fields rendered by both cards, and the bank-reconciliation candidate option values/row count.
+The regression cases cover markup/attribute escaping, rejection of `javascript:`, `data:` and credential-bearing media URLs, HTTP(S) URL handling, admin portfolio and testimonial identifier escaping, bank-reconciliation candidate option values/row count, public-site enquiry error escaping, public testimonial media validation and same-origin relative media URLs.
 
 ## Other sampled render paths
 
@@ -63,9 +64,9 @@ The longer-term architecture should move provider tokens behind a server-managed
 
 ## Candidate validation
 
-- The modified dashboard inline script passed a syntax parse in the current review session.
-- The committed XSS regression test was executed against malicious HTML and URL test cases through an isolated compatibility harness in the current review session.
-- The test is also wired into `business-opportunity-finder-open-source-bridge.yml` for Node 22 CI.
+- The modified dashboard and public website inline scripts, plus the bank-reconciliation module, passed syntax parsing in the current review session.
+- The committed XSS regression test was executed against malicious HTML and URL test cases through an isolated compatibility harness in the current review session, including the admin dashboard, bank-reconciliation module and public website.
+- The test is wired into `business-opportunity-finder-open-source-bridge.yml` for Node 22 CI.
 - The GitHub combined-commit-status endpoint returned no check statuses for the candidate head when checked. A completed GitHub Actions run for this exact follow-on commit is therefore **not confirmed** in this review.
 
 No production deployment, merge, PR update, production authentication change, migration or Edge Function deployment was performed.
