@@ -127,6 +127,11 @@ values (
     now() - interval '91 days'
 );
 
+-- A later privileged update must not be able to shift the capture timestamp either.
+update public.business_assessment_manual_evidence
+   set created_at = now() - interval '120 days'
+ where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+
 -- Use the table owner to seed rows representing the passage of time. The normal
 -- insert trigger remains enabled for the browser-spoof regression above.
 alter table public.business_assessment_manual_evidence
@@ -170,7 +175,7 @@ select extensions.ok(
            and created_at >= now() - interval '1 minute'
            and expires_at > now() + interval '89 days'
     ),
-    'the database replaces a browser-supplied created_at value and derives expiry from capture time'
+    'the database replaces a supplied created_at value, preserves it on update and derives expiry from capture time'
 );
 
 select extensions.is(
