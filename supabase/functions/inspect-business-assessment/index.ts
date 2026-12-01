@@ -208,7 +208,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
         });
     } else {
         try {
-            const search = await tinyfishSearch(
+            const search = await provider.search(
                 businessName + " " + location + " Google Maps business profile",
                 "google.com,google.co.za,maps.app.goo.gl,g.page"
             );
@@ -219,7 +219,8 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
             if (match) {
                 addCandidate(candidates, seen, {
                     source_type: "google_business_profile", platform: "google_maps", requested_url: null,
-                    source_url: match.url, source_title: match.title, search_snippet: match.snippet
+                    source_url: match.url, source_title: match.title, search_snippet: match.snippet,
+                    search_request_id: search.requestId || null
                 });
             } else noResults.push("google_business_profile");
         } catch (error) {
@@ -253,7 +254,7 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
     );
     if (missingSocialPlatforms.length && candidates.length < MAX_FETCH_URLS) {
         try {
-            const search = await tinyfishSearch(
+            const search = await provider.search(
                 businessName + " " + location + " official business social profile",
                 "instagram.com,facebook.com,tiktok.com,linkedin.com"
             );
@@ -266,7 +267,8 @@ async function discoverCandidates(assessment: any, provider: any): Promise<{
                 discoveredPlatforms.add(platform);
                 addCandidate(candidates, seen, {
                     source_type: "social_profile", platform, requested_url: null,
-                    source_url: candidateUrl, source_title: item.title, search_snippet: item.snippet
+                    source_url: candidateUrl, source_title: item.title, search_snippet: item.snippet,
+                    search_request_id: search.requestId || null
                 });
                 if (discoveredPlatforms.size >= missingSocialPlatforms.length ||
                     candidates.length >= MAX_FETCH_URLS) break;
@@ -561,7 +563,8 @@ async function processInspection(inspectionId: string, assessmentId: string, pro
         }
         await service.from("business_assessment_inspections").update({
             status: "failed",
-            failure_code: message === "provider_not_configured" ? message : "inspection_failed",
+            failure_code: ["provider_not_configured", "provider_review_not_approved"].includes(message)
+                ? message : "inspection_failed",
             failure_summary: "The inspection did not complete. No unverified claim should be treated as a finding.",
             completed_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
