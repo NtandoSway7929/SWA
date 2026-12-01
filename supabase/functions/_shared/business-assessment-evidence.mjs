@@ -29,7 +29,10 @@ export function normalisePublicUrl(value) {
     } catch {
         throw new Error("Enter a complete public website or profile URL.");
     }
-    const hostname = url.hostname.toLowerCase();
+    // A trailing DNS root dot is equivalent to the same hostname without it.
+    // Canonicalise first so local/internal host restrictions cannot be bypassed.
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    url.hostname = hostname;
     if (!["https:", "http:"].includes(url.protocol) ||
         url.username || url.password ||
         !hostname.includes(".") ||
@@ -39,6 +42,7 @@ export function normalisePublicUrl(value) {
         hostname.endsWith(".local") ||
         hostname.endsWith(".internal") ||
         hostname.endsWith(".test") ||
+        hostname.endsWith(".home.arpa") ||
         /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
         url.port && !["80", "443"].includes(url.port)) {
         throw new Error("Only public HTTP or HTTPS business URLs can be submitted.");
