@@ -146,7 +146,9 @@ assert.match(manualPanel, /identity_verified: true/,
     "A withdrawal record must state that the requester identity or authority was verified");
 assert.match(manualPanel, /verificationCheckbox\.checked/,
     "The admin must explicitly confirm identity verification before recording withdrawal");
-assert.match(manualPanel, /hideSourceLinks: true/,
+assert.match(manualPanel, /hideSourceLinks: hideSourceLinks === true/,
+    "The shared evidence renderer must support suppressing destination links");
+assert.match(manualPanel, /renderEvidenceHistory\(historicalRows, true\)/,
     "A withdrawn assessment must not offer links that would trigger further destination requests");
 assert.match(manualPanel, /supersedes_evidence_id/,
     "A new evidence record must be able to reference the record it corrects");
