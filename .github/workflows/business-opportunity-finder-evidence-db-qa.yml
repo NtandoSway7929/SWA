@@ -10,9 +10,11 @@ on:
       - "supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql"
       - "supabase/migrations/20261201153000_business_assessment_manual_evidence.sql"
       - "supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
+      - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
+      - "supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - ".github/workflows/business-opportunity-finder-evidence-db-qa.yml"
   pull_request:
@@ -22,9 +24,11 @@ on:
       - "supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql"
       - "supabase/migrations/20261201153000_business_assessment_manual_evidence.sql"
       - "supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
+      - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
+      - "supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - ".github/workflows/business-opportunity-finder-evidence-db-qa.yml"
   workflow_dispatch:
@@ -67,6 +71,7 @@ jobs:
           cp supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql \
             "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
+          cp supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start disposable Supabase
         working-directory: /tmp/bof-evidence-supabase-project
@@ -83,7 +88,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-evidence-baseline.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
 
       - name: Run inspection evidence and RLS tests
         working-directory: /tmp/bof-evidence-supabase-project
@@ -91,6 +97,7 @@ jobs:
           supabase test db supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql
           supabase test db supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql
           supabase test db supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql
+          supabase test db supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql
 
       - name: Stop disposable Supabase
         if: always()
