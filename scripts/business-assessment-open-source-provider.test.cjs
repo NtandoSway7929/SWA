@@ -417,6 +417,20 @@ const { spawnSync } = require("node:child_process");
     const privateSearxSettings = fs.readFileSync(path.join(privateGatewayRoot, "searxng", "settings.yml"), "utf8");
     const privateLimiter = fs.readFileSync(path.join(privateGatewayRoot, "searxng", "limiter.toml"), "utf8");
     const privateEnvExample = fs.readFileSync(path.join(privateGatewayRoot, ".env.example"), "utf8");
+    const localSearxSettings = fs.readFileSync(path.join(
+        __dirname, "bof-open-source-provider-poc", "searxng", "settings.yml"
+    ), "utf8");
+    const providerWorkflow = fs.readFileSync(path.join(
+        __dirname, "..", ".github", "workflows",
+        "business-opportunity-finder-open-source-provider-poc.yml"
+    ), "utf8");
+    const legacySearchBenchmark = fs.readFileSync(path.join(
+        __dirname, "business-assessment-open-source-provider.search-benchmark.cjs"
+    ), "utf8");
+    const legacyFetchBenchmark = fs.readFileSync(path.join(
+        __dirname, "business-assessment-open-source-provider.fetch-benchmark.cjs"
+    ), "utf8");
+
 
     assert.doesNotMatch(privateCompose, /^\s*ports:/m,
         "The private deployment Compose file must not publish host ports");
@@ -486,6 +500,15 @@ const { spawnSync } = require("node:child_process");
         "Unknown paths and methods must not be proxied to either provider");
 
     assert.match(privateSearxSettings, /limiter: true/);
+    assert.match(privateSearxSettings, /keep_only:\s*\n\s+- duckduckgo/);
+    assert.match(privateSearxSettings, /method:\s*POST/);
+    assert.match(privateSearxSettings, /url:\s*valkey:\/\/valkey:6379\/0/);
+    assert.match(localSearxSettings, /keep_only:\s*\n\s+- duckduckgo/);
+    assert.match(localSearxSettings, /method:\s*POST/);
+    assert.match(providerWorkflow, /if: github\.event_name == 'workflow_dispatch' && inputs\.enable_synthetic_provider_smoke == true/);
+    assert.doesNotMatch(providerWorkflow, /business-assessment-open-source-provider\.(?:search|fetch)-benchmark\.cjs/);
+    assert.match(legacySearchBenchmark, /throw new Error\("Disabled:/);
+    assert.match(legacyFetchBenchmark, /throw new Error\("Disabled:/);
     assert.match(privateSearxSettings, /keep_only:\s*\n\s+- duckduckgo/,
         "The private SearXNG service must retain only the DuckDuckGo engine");
     assert.match(privateSearxSettings, /method:\s*POST/,
