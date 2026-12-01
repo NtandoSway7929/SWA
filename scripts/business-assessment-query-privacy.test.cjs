@@ -13,6 +13,9 @@ const path = require("node:path");
     const { buildInspectionSearchQueries } = await import(
         "../supabase/functions/_shared/business-assessment-inspection-queries.mjs"
     );
+    const { SEARCH_ENGINE_ALLOWLIST } = await import(
+        "../supabase/functions/_shared/business-assessment-open-source-provider.mjs"
+    );
 
     const queries = buildInspectionSearchQueries({
         businessName: "Synthetic Example Studio",
@@ -31,6 +34,9 @@ const path = require("node:path");
         googleBusinessProfile: "Synthetic Example Studio Example City Google Maps business profile",
         socialProfile: "Synthetic Example Studio Example City official business social profile"
     });
+
+    assert.deepEqual(SEARCH_ENGINE_ALLOWLIST, ["duckduckgo"],
+        "Only the provisional approved external engine may receive BOF search terms");
 
     const serialisedQueries = JSON.stringify(queries);
     for (const privateMarker of [
