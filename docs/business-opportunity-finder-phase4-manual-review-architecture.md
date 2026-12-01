@@ -63,7 +63,7 @@ The public notice tells respondents to email info@swayphics.co.za with the asses
 
 The business_assessment_manual_evidence_withdrawals table is append-only and visible only to Swayphics administrators. A unique assessment reference prevents duplicate withdrawal records. The evidence INSERT policy checks this table, so once a verified withdrawal is recorded, new manual evidence rows for that assessment are blocked in the database even if an old assessment record still contains the original consent flag. The admin panel suppresses source links after withdrawal to avoid further destination requests.
 
-A withdrawal record does not automatically delete evidence already captured or the assessment itself. Historical evidence remains available to authorised administrators for request handling and is subject to its 90-day expiry unless a separate verified request or legal requirement changes the handling. This does not mean every deletion request must wait for the routine expiry; access, correction, objection and deletion requests require separate assessment under the Privacy Policy and applicable law. Re-considering a future manual review requires a new assessment and fresh optional consent.
+A withdrawal record does not automatically delete evidence already captured or the assessment itself. The admin viewer checks the withdrawal ledger before the current consent snapshot, so a later change to that snapshot does not hide the verified withdrawal. Historical evidence remains available to authorised administrators for request handling and is subject to its 90-day expiry unless a separate verified request or legal requirement changes the handling. When current consent is absent or outdated but no withdrawal row exists, the panel still renders prior evidence read-only with source links hidden and no new-capture form. This does not mean every deletion request must wait for the routine expiry; access, correction, objection and deletion requests require separate assessment under the Privacy Policy and applicable law. Re-considering a future manual review requires a new assessment and fresh optional consent.
 
 ### Evidence correction lineage
 
@@ -92,7 +92,7 @@ It cannot automatically discover a missing website or profile, confirm changes w
 
 ## Validation — 1 December 2026
 
-The latest candidate DB QA [run 46722892037](https://github.com/NtandoSway7929/SWA/actions/runs/46722892037) passed all four SQL suites (32 inspection, 17 RLS, 11 retention and 37 governance assertions; 97 total). The bridge/browser suite [run 46722903115](https://github.com/NtandoSway7929/SWA/actions/runs/46722903115) also passed on the final frontend test commit. The disposable database was stopped. Neither workflow accesses production.
+The latest candidate DB QA [run 46722892037](https://github.com/NtandoSway7929/SWA/actions/runs/46722892037) passed all four SQL suites (32 inspection, 17 RLS, 11 retention and 37 governance assertions; 97 total). The bridge/browser suite [run 46722903115](https://github.com/NtandoSway7929/SWA/actions/runs/46722903115) passed the URL-boundary tests. The read-only consent-history viewer change later passed [bridge run 46723835077](https://github.com/NtandoSway7929/SWA/actions/runs/46723835077). The disposable database was stopped. Neither workflow accesses production.
 
 ## Reviewer procedure
 
