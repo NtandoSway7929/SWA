@@ -56,6 +56,9 @@ jobs:
       - name: Test cross-tab admin session revocation
         run: node scripts/admin-session-guard.test.cjs
 
+      - name: Test admin dashboard stored-XSS rendering
+        run: node scripts/admin-dashboard-html-escaping.test.cjs
+
       - name: Test BOF assessment and CRM regressions
         run: |
           set -euo pipefail
