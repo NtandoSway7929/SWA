@@ -15,12 +15,12 @@ const reconciliation = fs.readFileSync(reconciliationPath, "utf8");
 const publicHelperSource = sliceBetween(
     publicHtml,
     "function escapeTestimonialsHTML(value) {",
-    "/* =========================================================\\n   SWAYPHICS - CSS PORTFOLIO CAROUSEL DATA LOADER"
+    "/* =========================================================\n   SWAYPHICS - CSS PORTFOLIO CAROUSEL DATA LOADER"
 );
 const publicHelpers = new Function(
     "window",
     "URL",
-    publicHelperSource + "\\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
+    publicHelperSource + "\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
 )({ location: { origin: "https://swayphics.co.za" } }, URL);
 
 
@@ -157,7 +157,7 @@ const publicEnquiryHandler = sliceBetween(
 );
 assert.ok(publicEnquiryHandler.includes(interpolation + "escapeTestimonialsHTML(errorMessage)}"),
     "Public enquiry error messages must be escaped before HTML rendering");
-assert.ok(publicHtml.includes("getSafePortfolioURL(\\n                            testimonial.image_url"),
+assert.ok(publicHtml.includes("getSafePortfolioURL(\n                            testimonial.image_url"),
     "Public testimonial image URLs must pass through the HTTP(S) validator");
 
 assert.equal(
