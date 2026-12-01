@@ -32,8 +32,8 @@ alter table public.business_assessment_manual_evidence
                     source_url is null
                     or (
                         source_url !~* '^https?://([^/?#]+\.)?(instagram|facebook|tiktok|linkedin)\.com([:/?#]|$)'
-                        and source_url !~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.[a-z.]+)(:[0-9]+)?([/?#]|$)'
-                        and source_url !~* '^https?://([^/?#]+\.)*google\.[a-z.]+(:[0-9]+)?/maps([/?#]|$)'
+                        and source_url !~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.google\.(com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2}))(:[0-9]+)?([/?#]|$)'
+                        and source_url !~* '^https?://([^/?#]+\.)*google\.(com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})(:[0-9]+)?/maps([/?#]|$)'
                     )
                 )
             )
@@ -42,8 +42,8 @@ alter table public.business_assessment_manual_evidence
                 and platform = 'google_maps'
                 and (
                     source_url is null
-                    or source_url ~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.[a-z.]+)(:[0-9]+)?([/?#]|$)'
-                    or source_url ~* '^https?://([^/?#]+\.)*google\.[a-z.]+(:[0-9]+)?/maps([/?#]|$)'
+                    or source_url ~* '^https?://(maps\.app\.goo\.gl|g\.page|maps\.google\.(com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2}))(:[0-9]+)?([/?#]|$)'
+                    or source_url ~* '^https?://([^/?#]+\.)*google\.(com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})(:[0-9]+)?/maps([/?#]|$)'
                 )
             )
             or (
