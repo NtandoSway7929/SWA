@@ -12,6 +12,8 @@ const publicHtmlPath = path.join(root, "index.html");
 const publicHtml = fs.readFileSync(publicHtmlPath, "utf8");
 const reconciliationPath = path.join(root, "admin-dashboard", "bank-reconciliation-import.js");
 const reconciliation = fs.readFileSync(reconciliationPath, "utf8");
+const portalHtmlPath = path.join(root, "client-portal", "index.html");
+const portalHtml = fs.readFileSync(portalHtmlPath, "utf8");
 const publicTextHelperSource = sliceBetween(
     publicHtml,
     "function escapeTestimonialsHTML(value) {",
@@ -28,6 +30,17 @@ const publicHelpers = new Function(
     publicTextHelperSource + "\n" + publicUrlSource +
         "\nreturn { escapeTestimonialsHTML, getSafePortfolioURL };"
 )({ location: { origin: "https://swayphics.co.za" } }, URL);
+
+const portalUrlSource = sliceBetween(
+    portalHtml,
+    "function validatedPortalSignedUrl(value){",
+    "async function downloadPortalBlob"
+);
+const validatePortalSignedUrl = new Function(
+    "URL",
+    "SUPABASE_URL",
+    portalUrlSource + "\nreturn validatedPortalSignedUrl;"
+)(URL, "https://sqifhribgsqfaxgtobsa.supabase.co");
 
 
 function sliceBetween(source, startMarker, endMarker) {
@@ -183,4 +196,55 @@ assert.equal(
     "Public media validator must retain same-origin relative URLs"
 );
 
-console.log("Admin and public-site stored-XSS rendering tests passed.");
+assert.equal(
+    validatePortalSignedUrl("https://sqifhribgsqfaxgtobsa.supabase.co/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=signature"),
+    "https://sqifhribgsqfaxgtobsa.supabase.co/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=signature",
+    "Client portal must accept its own signed storage URL and preserve signature query parameters"
+);
+assert.throws(
+    () => validatePortalSignedUrl("https://attacker.example/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=x"),
+    /secure file link/,
+    "Client portal must reject signed URLs from other origins"
+);
+assert.throws(
+    () => validatePortalSignedUrl("https://sqifhribgsqfaxgtobsa.supabase.co/prefix/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=x"),
+    /secure file link/,
+    "Client portal must require the exact storage path prefix"
+);
+assert.throws(
+    () => validatePortalSignedUrl("https://user:pass@sqifhribgsqfaxgtobsa.supabase.co/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=x"),
+    /secure file link/,
+    "Client portal must reject credentials embedded in signed URLs"
+);
+assert.throws(
+    () => validatePortalSignedUrl("https://sqifhribgsqfaxgtobsa.supabase.co/storage/v1/object/sign/swayphics-client-files/client-a/report.pdf?token=x#fragment"),
+    /secure file link/,
+    "Client portal must reject fragments in signed URLs"
+);
+assert.throws(
+    () => validatePortalSignedUrl("javascript:alert(1)"),
+    /secure file link/,
+    "Client portal must reject unsafe URL schemes"
+);
+const portalPreview = sliceBetween(
+    portalHtml,
+    "function openPortalDocumentPreview(item,signedUrl){",
+    "function renderPortalDocumentsSection"
+);
+assert.ok(portalPreview.includes("validatedPortalSignedUrl(signedUrl)"),
+    "Client portal preview must validate its signed URL before rendering");
+assert.ok(portalPreview.includes("src=\"'+esc(href)+'\""),
+    "Client portal preview source must be attribute-escaped");
+assert.ok(portalPreview.includes("title=\"'+esc(item.file_name||\"Shared PDF\")+'\""),
+    "Client portal PDF title must be attribute-escaped");
+const portalReview = sliceBetween(
+    portalHtml,
+    "function renderReview(){",
+    "function showStep("
+);
+assert.ok(portalReview.includes("esc(value)"),
+    "Client portal onboarding review values must use HTML escaping");
+assert.ok(portalReview.includes("esc(item.description)"),
+    "Client portal onboarding service descriptions must use HTML escaping");
+
+console.log("Admin, public-site and client-portal rendering security tests passed.");
