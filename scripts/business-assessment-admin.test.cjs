@@ -170,4 +170,21 @@ assert.equal(validateManualEvidenceUrl("https://intranet.corp/admin"), null,
 assert.equal(validateManualEvidenceUrl("https://router.home/admin"), null,
     "Private .home destinations must be rejected");
 
+// Exercise the actual Google Business Profile URL classifier.
+const sourceHelperStart = script.indexOf("    function manualSourcePlatform(value)");
+const sourceHelperEnd = script.indexOf("\n    function renderManualEvidenceCard", sourceHelperStart);
+assert.ok(sourceHelperStart >= 0 && sourceHelperEnd > sourceHelperStart,
+    "Source-platform and Google Business URL helpers must be available for policy tests");
+const sourceHelpers = new Function(
+    script.slice(sourceHelperStart, sourceHelperEnd) +
+    "\nreturn { manualSourcePlatform, isManualGoogleBusinessUrl };"
+)();
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://maps.app.goo.gl/abc"), true);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://g.page/swayphics"), true);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://maps.google.com/maps/"), true);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://www.google.co.za/maps/place/x"), true);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://maps.attacker.com/listing/"), false);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://maps.google.com.attacker.example/maps/"), false);
+assert.equal(sourceHelpers.isManualGoogleBusinessUrl("https://www.google.com.attacker.example/maps/"), false);
+
 console.log("Business Opportunity Finder admin access, navigation and inspection-panel tests passed.");
