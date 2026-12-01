@@ -845,8 +845,16 @@ if(!response.ok||!result||result.ok!==true)throw new Error(result&&result.error|
 return result;
 }
 function validatedPortalSignedUrl(value){
-const parsed=new URL(String(value||""),SUPABASE_URL),base=new URL(SUPABASE_URL);
-if(parsed.origin!==base.origin||parsed.pathname.indexOf("/storage/v1/object/sign/swayphics-client-files/")===-1)throw new Error("The secure file link was not valid.");
+const raw=String(value||"").trim();
+if(!raw)throw new Error("The secure file link was not valid.");
+const parsed=new URL(raw,SUPABASE_URL),base=new URL(SUPABASE_URL);
+if(
+parsed.origin!==base.origin||
+parsed.username||
+parsed.password||
+!parsed.pathname.startsWith("/storage/v1/object/sign/swayphics-client-files/")||
+parsed.hash
+)throw new Error("The secure file link was not valid.");
 return parsed.href;
 }
 async function downloadPortalBlob(blob,fileName){
