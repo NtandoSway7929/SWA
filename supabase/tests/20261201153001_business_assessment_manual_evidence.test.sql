@@ -59,7 +59,7 @@ select extensions.ok(
           and 'authenticated'=any(roles)
           and coalesce(with_check, '') ilike '%is_swayphics_admin%'
           and coalesce(with_check, '') ilike '%auth.uid%'
-          and coalesce(with_check, '') ilike '%bof-public-presence-manual-v1%'
+          and coalesce(with_check, '') ilike '%bof-public-presence-manual-v2%'
           and coalesce(with_check, '') ilike '%business_profile%'
     ),
     'manual evidence inserts require an admin, the authenticated actor and current consent on the assessment'
