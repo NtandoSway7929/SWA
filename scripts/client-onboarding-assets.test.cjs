@@ -41,7 +41,8 @@ assert.ok(signatureHelper, "server must expose the uploaded-file signature valid
 const executableSignatureHelper = signatureHelper[0]
   .replace("export function", "function")
   .replace("type: string", "type")
-  .replace("bytes: Uint8Array", "bytes");
+  .replace("bytes: Uint8Array", "bytes")
+  .replace("signature: number[]", "signature");
 const matchesMime = new Function(executableSignatureHelper + "\nreturn onboardingAssetMatchesMime;")();
 
 const ascii = value => new TextEncoder().encode(value);
