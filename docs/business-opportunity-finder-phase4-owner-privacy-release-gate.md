@@ -18,18 +18,17 @@ The current consent version is `bof-public-presence-manual-v2`. Earlier versions
 
 ## Release blockers requiring an owner decision
 
-### 1. Set and implement a retention schedule
+### 1. Confirm the implemented manual-evidence retention rule
 
-The manual evidence table currently has no evidence-specific expiry field, deletion schedule or automated retention job. The generic Privacy Policy says information is retained only as long as reasonably necessary, but does not set a defined period for Business Opportunity Finder assessments and manual evidence.
+The candidate now implements a **90-calendar-day retention period for manual evidence rows only**, measured from the database-generated `created_at` timestamp. PostgreSQL generates `expires_at` as `created_at + interval '90 days'`; the browser cannot supply or extend that expiry. A `pg_cron` job runs daily at 02:15 UTC and deletes eligible records in batches of up to 1,000.
 
-The owner must document the purpose for retaining each relevant class of data and decide a defensible retention period or event-based retention rule. The implementation must then support that decision, including:
-- retention periods for the assessment submission, submitted source URLs, manual observations and contact-request details;
-- an automated or scheduled review/deletion process;
-- treatment of records subject to a legal hold, dispute, active proposal or other documented exception;
-- audit-safe handling of corrections, consent withdrawal and deletion requests;
-- confirmation that backups and logs are covered by a documented lifecycle where technically possible.
+The purge applies only to `business_assessment_manual_evidence`. It does not delete the linked assessment, submitted answers, contact request, CRM lead, proposal or transaction record. Those categories require separate retention decisions and are outside this change.
 
-Do not choose a generic number simply to complete this checklist. South Africa’s POPIA section 14 generally limits retention to what is necessary for the collection/processing purpose, subject to specified exceptions. Section 14(3) also addresses records used to make decisions about a data subject: where no law or code prescribes a period, consider what period gives the data subject a reasonable opportunity to request access. The owner/legal reviewer should select and document the applicable period or event-based rule for each data class, taking account of the actual BOF purpose, legal obligations and exceptions.
+A temporary exception is available for a documented legal obligation, dispute or other specific lawful need. The record's hold fields require an end timestamp and a reason of 20–500 characters. A hold prevents deletion only until its recorded end time; the next scheduled purge can then delete the row if its 90-day expiry has passed. Only a privileged database role can set or clear hold fields; authenticated browser users retain no UPDATE or DELETE permission. Do not use a hold merely to keep interesting sales evidence.
+
+The 90-day period is an engineering/operational policy decision, not a period prescribed by POPIA and not legal approval. A qualified South African privacy/legal reviewer must still assess whether it affords a reasonable access opportunity where section 14(3) applies, and whether any actual processing purpose or exception justifies a different rule. The active-database purge does not prove immediate erasure from provider-managed backups or logs; their lifecycle must be confirmed separately.
+
+The new isolated database test checks generated expiry, privileged purge access, the scheduled job, deletion after expiry, and preservation of both recent evidence and evidence under a current hold.
 
 ### 2. Confirm the responsible party’s legal identity and contact details
 
