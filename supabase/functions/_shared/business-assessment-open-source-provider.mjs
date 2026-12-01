@@ -1,6 +1,8 @@
 import { normalisePublicUrl } from "./business-assessment-evidence.mjs";
 
 export const OPEN_SOURCE_PROVIDER_VERSION = "bof-open-source-provider-poc-v1";
+// Provisional minimal external recipient set. Live activation still requires an approved review reference.
+export const SEARCH_ENGINE_ALLOWLIST = Object.freeze(["duckduckgo"]);
 export const OPEN_SOURCE_MAX_FETCH_URLS = 8;
 
 const DEFAULT_SEARCH_TIMEOUT_MS = 15_000;
@@ -456,6 +458,7 @@ export function createOpenSourceInspectionProvider({
             const url = new URL("/search", searchOrigin);
             url.searchParams.set("q", value);
             url.searchParams.set("format", "json");
+            url.searchParams.set("engines", SEARCH_ENGINE_ALLOWLIST.join(","));
             url.searchParams.set("language", "en");
             url.searchParams.set("safesearch", "1");
             url.searchParams.set("pageno", "1");
