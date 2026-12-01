@@ -394,3 +394,77 @@
     .bfa-inspection-actions button { width: 100%; }
     .bfa-inspection-evidence-heading { align-items: flex-start; }
 }
+
+/* Append-only manual public-presence evidence */
+.bfa-manual-evidence-form {
+    display: grid;
+    gap: 13px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid rgba(0,32,150,.12);
+    border-radius: 12px;
+    background: #fbfcff;
+}
+.bfa-manual-evidence-form h4 {
+    margin: 0;
+    color: #17294e;
+    font: 800 .95rem "Raleway", sans-serif;
+}
+.bfa-manual-evidence-form > p { margin: 0; }
+.bfa-manual-field {
+    display: grid;
+    gap: 7px;
+    color: #314160;
+    font-size: .73rem;
+    font-weight: 800;
+}
+.bfa-manual-field input,
+.bfa-manual-field select,
+.bfa-manual-field textarea {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    border: 1px solid rgba(0,32,150,.17);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #102044;
+    background: #fff;
+    font: 500 .8rem "Plus Jakarta Sans", sans-serif;
+}
+.bfa-manual-field textarea { min-height: 92px; resize: vertical; line-height: 1.55; }
+.bfa-manual-field input:disabled,
+.bfa-manual-field select:disabled,
+.bfa-manual-field textarea:disabled {
+    color: #76829a;
+    background: #f1f3f8;
+    cursor: not-allowed;
+}
+.bfa-manual-observations {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 0;
+    padding: 13px;
+    border: 1px solid rgba(0,32,150,.12);
+    border-radius: 9px;
+}
+.bfa-manual-observations legend {
+    padding: 0 5px;
+    color: #314160;
+    font-size: .72rem;
+    font-weight: 800;
+}
+.bfa-manual-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: #53627d;
+    font-size: .72rem;
+    line-height: 1.5;
+}
+.bfa-manual-check input { margin: 2px 0 0; accent-color: #0031C5; }
+.bfa-manual-open-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bfa-manual-evidence-form button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 640px) {
+    .bfa-manual-observations { grid-template-columns: minmax(0,1fr); }
+}
