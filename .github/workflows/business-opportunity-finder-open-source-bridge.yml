@@ -53,6 +53,9 @@ jobs:
       - name: Test admin assessment and evidence viewer
         run: node scripts/business-assessment-admin.test.cjs
 
+      - name: Test cross-tab admin session revocation
+        run: node scripts/admin-session-guard.test.cjs
+
       - name: Test BOF assessment and CRM regressions
         run: |
           set -euo pipefail
