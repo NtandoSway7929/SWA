@@ -278,6 +278,7 @@ values (
 );
 
 -- Exercise the actual INSERT policy as a signed-in Swayphics administrator.
+-- This test is intentionally a runtime RLS assertion, not only a pg_policies text check.
 -- The respondent has a prior consent record, but the append-only withdrawal
 -- must block any subsequent evidence INSERT.
 set local role authenticated;
