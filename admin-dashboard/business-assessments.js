@@ -734,37 +734,55 @@
         const profile = item.business_profile || {};
         const presence = profile.public_presence || {};
         const manualConsentVersion = "bof-public-presence-manual-v2";
-        if (presence.inspection_consent !== true ||
-            presence.inspection_consent_version !== manualConsentVersion) {
-            section.appendChild(element("p", "bfa-inspection-notice",
-                "No current manual-review permission is recorded for this assessment. Earlier consent wording for automated provider inspection is not valid for this manual process. No manual review has been recorded."));
-            return;
-        }
+        const hasCurrentManualConsent = presence.inspection_consent === true &&
+            presence.inspection_consent_version === manualConsentVersion;
 
+        // Check the immutable withdrawal ledger before deciding whether the current
+        // consent snapshot permits new reviews. A changed or expired consent flag
+        // must not hide a previously verified withdrawal from the admin audit view.
         const withdrawalRows = await api(
             "/rest/v1/business_assessment_manual_evidence_withdrawals?select=id,request_channel,request_reference,recorded_by,recorded_at&assessment_id=eq." +
             encodeURIComponent(item.id) + "&limit=1"
         );
+        const evidenceHistoryQuery =
+            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
+            encodeURIComponent(item.id) + "&order=created_at.desc&limit=50";
+        const readEvidenceHistory = async () => {
+            const rows = await api(evidenceHistoryQuery);
+            return Array.isArray(rows) ? rows : [];
+        };
+        const renderEvidenceHistory = (rows, hideSourceLinks) => {
+            const supersededIds = new Set(rows.map((row) => row.supersedes_evidence_id).filter(Boolean));
+            rows.forEach((row) => renderManualEvidenceCard(section, row, {
+                hideSourceLinks: hideSourceLinks === true,
+                supersededIds
+            }));
+            return supersededIds;
+        };
+
         if (Array.isArray(withdrawalRows) && withdrawalRows.length) {
             const withdrawal = withdrawalRows[0];
             section.appendChild(element("p", "bfa-inspection-notice",
                 "A verified consent withdrawal was recorded on " + inspectionTimestamp(withdrawal.recorded_at) +
                 " through " + String(withdrawal.request_channel || "the recorded contact route") +
                 ". Manual public-presence review is disabled for this assessment. Do not open supplied links or add evidence."));
-            const historical = await api(
-                "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
-                encodeURIComponent(item.id) + "&order=created_at.desc&limit=50"
-            );
-            const historicalRows = Array.isArray(historical) ? historical : [];
-            const supersededHistoricalIds = new Set(
-                historicalRows.map((row) => row.supersedes_evidence_id).filter(Boolean)
-            );
-            historicalRows.forEach((row) => renderManualEvidenceCard(section, row, {
-                hideSourceLinks: true,
-                supersededIds: supersededHistoricalIds
-            }));
+            const historicalRows = await readEvidenceHistory();
+            renderEvidenceHistory(historicalRows, true);
             section.appendChild(element("p", "bfa-inspection-meta",
                 "Historical evidence remains subject to its scheduled retention and any separately verified access, correction or deletion request. Recording withdrawal does not automatically delete existing evidence or the assessment."));
+            return;
+        }
+
+        if (!hasCurrentManualConsent) {
+            section.appendChild(element("p", "bfa-inspection-notice",
+                "No current manual-review permission is recorded for this assessment. New manual review is disabled. Earlier automated-provider consent does not authorise this manual process."));
+
+            const historicalRows = await readEvidenceHistory();
+            renderEvidenceHistory(historicalRows, true);
+            section.appendChild(element("p", "bfa-inspection-meta",
+                historicalRows.length
+                    ? "Previously recorded evidence is shown for authorised audit and privacy-request handling only. Source links are hidden and no new evidence can be added. Historical entries remain subject to their retention schedule and any separately verified access, correction or deletion request."
+                    : "No previous manual-evidence records were found. No source links were opened and no new evidence can be added without current manual-review permission."));
             return;
         }
 
@@ -793,14 +811,9 @@
             "Opening a link uses this browser profile. Before opening, use a dedicated profile signed out of the destination platform. The destination and resources it loads may receive the administrator's IP address and normal browser/device request metadata. Any cookies or session identifiers already stored for those domains may also be sent. The URL is not routed through a separate search, crawl, scrape or AI service."));
         section.appendChild(sourceLinks);
 
-        const latest = await api(
-            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
-            encodeURIComponent(item.id) + "&order=created_at.desc&limit=50"
-        );
-        const evidenceRows = Array.isArray(latest) ? latest : [];
-        const supersededIds = new Set(evidenceRows.map((row) => row.supersedes_evidence_id).filter(Boolean));
+        const evidenceRows = await readEvidenceHistory();
+        const supersededIds = renderEvidenceHistory(evidenceRows, false);
         if (evidenceRows.length) {
-            evidenceRows.forEach((row) => renderManualEvidenceCard(section, row, { supersededIds }));
         } else {
             section.appendChild(element("p", "bfa-inspection-notice",
                 "No administrator-entered public evidence has been recorded for this assessment."));
