@@ -11,11 +11,11 @@ create table public.business_assessment_inspections (
     requested_by uuid references auth.users(id) on delete set null,
     consent_version text not null
         check (length(btrim(consent_version)) between 1 and 64),
-    provider text not null default 'tinyfish'
-        check (provider in ('tinyfish')),
-    provider_agreement_reference text not null
-        constraint business_assessment_inspections_agreement_reference_nonblank
-        check (length(btrim(provider_agreement_reference)) between 1 and 128),
+    provider text not null default 'open_source'
+        check (provider in ('open_source')),
+    provider_review_reference text not null
+        constraint business_assessment_inspections_review_reference_nonblank
+        check (length(btrim(provider_review_reference)) between 1 and 128),
     provider_request_id text,
     failure_code text,
     failure_summary text,
