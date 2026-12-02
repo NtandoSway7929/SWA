@@ -233,8 +233,14 @@ const portalPreview = sliceBetween(
 );
 assert.ok(portalPreview.includes("validatedPortalSignedUrl(signedUrl)"),
     "Client portal preview must validate its signed URL before rendering");
-assert.ok(portalPreview.includes("src=\"'+esc(href)+'\""),
-    "Client portal preview source must be attribute-escaped");
+assert.ok(portalPreview.includes("window.URL.createObjectURL(blob)"),
+    "Client portal preview must render the verified response blob locally");
+assert.ok(portalPreview.includes("src=\"'+esc(objectUrl)+'\""),
+    "Client portal preview source must use an escaped local object URL");
+assert.ok(!portalPreview.includes("src=\"'+esc(href)+'\""),
+    "Client portal preview must not embed the remote signed URL in markup");
+assert.ok(portalPreview.includes("window.URL.revokeObjectURL(objectUrl)"),
+    "Client portal preview must revoke its local object URL when closed");
 assert.ok(portalPreview.includes("title=\"'+esc(item.file_name||\"Shared PDF\")+'\""),
     "Client portal PDF title must be attribute-escaped");
 const portalReview = sliceBetween(
