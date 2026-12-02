@@ -19167,7 +19167,7 @@ async function loadTestimonials() {
 
         const response =
             await fetch(
-                `${SUPABASE_URL}/rest/v1/testimonials?select=id,name,business,role,quote,rating,image_url&approved=eq.true&order=created_at.desc`,
+                `${SUPABASE_URL}/rest/v1/testimonials?select=id,name,business,role,quote&approved=eq.true&order=created_at.desc`,
                 {
                     method: "GET",
 
@@ -19300,8 +19300,16 @@ async function loadTestimonials() {
 
                     return `
                         <article class="testimonial-card">
-
-                            </article>
+                            <blockquote>
+                                “${escapeTestimonialsHTML(testimonial.quote || "")}”
+                            </blockquote>
+                            <div class="testimonial-author">
+                                <div>
+                                    <strong>${escapeTestimonialsHTML(name)}</strong>
+                                    <span>${escapeTestimonialsHTML(identity)}</span>
+                                </div>
+                            </div>
+                        </article>
                     `;
                 }
             ).join("");
