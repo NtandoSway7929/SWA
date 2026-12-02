@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(16);
 
 select extensions.ok(
     has_function_privilege(
@@ -83,7 +83,7 @@ insert into public.business_assessment_manual_evidence (
 values (
     'ffffffff-ffff-4fff-8fff-ffffffffffff',
     'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-    'website', 'website', 'observed', 'https://retention-rpc.example.test/',
+    'website', 'website', 'observed', 'https://retention-rpc.example.com/',
     'bof-public-presence-manual-v2',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
