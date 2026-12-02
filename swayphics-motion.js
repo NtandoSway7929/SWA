@@ -32,7 +32,6 @@
     ".sp-benefit",
     ".sp-feature-card",
     ".admin-intro",
-    ".sway-admin-workspace",
     ".sway-workspace-grid > *",
     ".sway-stat-card",
     ".sway-workspace-card",
