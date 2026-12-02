@@ -486,9 +486,31 @@ using (public.is_swayphics_admin())
 with check (public.is_swayphics_admin());
 
 -- Private Supabase Storage bucket for internal client/project files.
-insert into storage.buckets (id, name, public)
-values ('swayphics-client-files', 'swayphics-client-files', false)
-on conflict (id) do nothing;
+insert into storage.buckets (
+    id, name, public, file_size_limit, allowed_mime_types
+)
+values (
+    'swayphics-client-files',
+    'swayphics-client-files',
+    false,
+    20971520,
+    array[
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/zip',
+        'application/x-zip-compressed'
+    ]
+)
+on conflict (id) do update
+set
+    public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "Swayphics admins can read client files"
     on storage.objects;
