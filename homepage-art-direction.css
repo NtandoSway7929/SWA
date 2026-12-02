@@ -444,13 +444,11 @@ nav.scrolled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-actions .btn,
   .package-card,
   .testimonial-card {
     transition: none !important;
   }
 
-  .hero-actions .btn:hover,
   .package-card:hover,
   .package-featured:hover {
     transform: none !important;
@@ -488,7 +486,6 @@ body {
 }
 
 h1, h2, h3, h4,
-.hero h1,
 .sway-journey-copy h2,
 .services .section-title,
 .why-header .section-title,
