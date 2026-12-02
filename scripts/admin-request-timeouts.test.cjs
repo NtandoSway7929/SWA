@@ -58,6 +58,7 @@ test("workspace Supabase requests carry an abort signal and a bounded deadline",
   assert.match(workspace, /requestOptions\.signal = requestSignal/);
   assert.match(workspace, /withAdminRequestTimeout\(\s*"Supabase " \+ String\(path/);
   assert.match(workspace, /error\.code = "SWAYPHICS_REQUEST_TIMEOUT"/);
+  assert.match(workspace, /"Supabase admin token response body"/);
 });
 
 test("auth refresh and identity verification have bounded deadlines", () => {
