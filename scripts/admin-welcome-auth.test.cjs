@@ -92,11 +92,16 @@ function extractFunction(source, name) {
 }
 
 function compileFunction(source, name, sandbox) {
-  const context = Object.assign({
-    AbortController,
-    setTimeout,
-    clearTimeout
-  }, sandbox || {});
+  const context = sandbox || {};
+  if (typeof context.AbortController !== "function") {
+    context.AbortController = AbortController;
+  }
+  if (typeof context.setTimeout !== "function") {
+    context.setTimeout = setTimeout;
+  }
+  if (typeof context.clearTimeout !== "function") {
+    context.clearTimeout = clearTimeout;
+  }
   if (context.window) {
     if (typeof context.window.setTimeout !== "function") {
       context.window.setTimeout = setTimeout;
