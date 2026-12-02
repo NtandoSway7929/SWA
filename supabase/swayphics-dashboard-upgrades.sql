@@ -476,12 +476,47 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $body$
 declare
     v_project_client_id uuid;
 begin
     if new.storage_path is null
-       or new.storage_path !~ ('^' || new.client_id::text || '/[^/]+alter table public.client_documents enable row level security;
+       or split_part(new.storage_path, '/', 1) <> new.client_id::text
+       or array_length(string_to_array(new.storage_path, '/'), 1) <> 2
+       or split_part(new.storage_path, '/', 2) = ''
+       or position('..' in new.storage_path) > 0
+       or position(chr(92) in new.storage_path) > 0 then
+        raise exception 'Invalid client document storage path';
+    end if;
+
+    if new.project_id is not null then
+        select client_id
+          into v_project_client_id
+          from public.client_projects
+         where id = new.project_id;
+
+        if v_project_client_id is null or v_project_client_id <> new.client_id then
+            raise exception 'Project does not belong to the selected client';
+        end if;
+    end if;
+
+    return new;
+end;
+$body$;
+
+revoke all on function public.enforce_client_document_ownership()
+    from public, anon, authenticated;
+
+drop trigger if exists enforce_client_document_ownership
+    on public.client_documents;
+
+create trigger enforce_client_document_ownership
+before insert or update of client_id, project_id, storage_path
+on public.client_documents
+for each row
+execute function public.enforce_client_document_ownership();
+
+alter table public.client_documents enable row level security;
 
 grant select, insert, update, delete
 on table public.client_documents
