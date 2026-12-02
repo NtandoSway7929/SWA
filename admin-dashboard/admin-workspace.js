@@ -18169,6 +18169,33 @@ function simpleBars(items, color) {
                 String(campaignOptions.message || "");
         }
 
+        // Mount the email editor synchronously. The MutationObserver in
+        // admin-rich-text.js runs after this call stack, which is too late
+        // for the composer to safely focus the visible editing surface.
+        let messageRichEditor = null;
+        if (
+            window.swayphicsRichText &&
+            typeof window.swayphicsRichText.mount === "function"
+        ) {
+            try {
+                messageRichEditor =
+                    window.swayphicsRichText.mount(messageInput, {
+                        variant: "email",
+                        placeholder: "Write your message. Use headings, lists, checklists and text styling.",
+                        ariaLabel: "Email message"
+                    });
+            } catch (editorError) {
+                // Preserve a usable native textarea if rich-text setup fails.
+                messageInput.previousElementSibling?.matches(".sway-rich-editor") &&
+                    messageInput.previousElementSibling.remove();
+                messageInput.classList.remove("sway-rich-source");
+                messageInput.removeAttribute("aria-hidden");
+                messageInput.removeAttribute("tabindex");
+                messageInput.required = true;
+                console.error("Swayphics email rich-text editor failed to mount:", editorError);
+            }
+        }
+
         const proposalTypeInput =
             modal.querySelector(
                 "#sway-email-proposal-type"
@@ -18628,7 +18655,13 @@ function simpleBars(items, color) {
             }
         }
 
-        messageInput.focus();
+        if (messageRichEditor && messageRichEditor.surface) {
+            messageRichEditor.focus();
+        } else if (messageInput.isConnected) {
+            // Native textarea remains visible and usable when rich text is
+            // unavailable or fails to initialize.
+            messageInput.focus();
+        }
     }
 
     window.swayphicsOpenCampaignEmailComposer = function (options) {
