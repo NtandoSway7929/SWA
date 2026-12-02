@@ -4479,31 +4479,45 @@
     }
 
     async function refreshData() {
-        const results = await Promise.all([
-            api("/rest/v1/tasks?select=*&order=created_at.desc"),
-            api("/rest/v1/leads?select=*&order=created_at.desc"),
-            api("/rest/v1/follow_ups?select=*&order=scheduled_for.asc"),
-            api("/rest/v1/clients?select=*&order=created_at.desc"),
-            api("/rest/v1/client_projects?select=*&order=created_at.desc"),
-            api("/rest/v1/quotes?select=*&order=created_at.desc"),
-            api("/rest/v1/payments?select=*&order=created_at.desc"),
-            api("/rest/v1/website_enquiries?select=*&order=created_at.desc"),
-            api("/rest/v1/activity_log?select=*&order=created_at.desc&limit=20"),
-            api("/rest/v1/site_announcements?select=*&order=created_at.desc"),
-            api("/rest/v1/invoices?select=*&order=created_at.desc"),
-            api("/rest/v1/services?select=*&order=name.asc"),
-            api("/rest/v1/invoice_settings?select=*&id=eq.1"),
-            api("/rest/v1/client_portal_requests?select=*&order=created_at.desc"),
-            optionalApi("/rest/v1/lead_proposals?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/client_documents?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/communication_logs?select=*&order=contacted_at.desc", []),
-            optionalApi("/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", []),
-            optionalApi("/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", []),
-            optionalApi("/rest/v1/payment_refunds?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", []),
-            optionalApi("/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", [])
-        ]);
+        // Keep the initial data load below Supabase's burst threshold.
+        // The previous 23-request fan-out produced simultaneous gateway 522s.
+        const requestTasks = [
+            () => api("/rest/v1/tasks?select=*&order=created_at.desc"),
+            () => api("/rest/v1/leads?select=*&order=created_at.desc"),
+            () => api("/rest/v1/follow_ups?select=*&order=scheduled_for.asc"),
+            () => api("/rest/v1/clients?select=*&order=created_at.desc"),
+            () => api("/rest/v1/client_projects?select=*&order=created_at.desc"),
+            () => api("/rest/v1/quotes?select=*&order=created_at.desc"),
+            () => api("/rest/v1/payments?select=*&order=created_at.desc"),
+            () => api("/rest/v1/website_enquiries?select=*&order=created_at.desc"),
+            () => api("/rest/v1/activity_log?select=*&order=created_at.desc&limit=20"),
+            () => api("/rest/v1/site_announcements?select=*&order=created_at.desc"),
+            () => api("/rest/v1/invoices?select=*&order=created_at.desc"),
+            () => api("/rest/v1/services?select=*&order=name.asc"),
+            () => api("/rest/v1/invoice_settings?select=*&id=eq.1"),
+            () => api("/rest/v1/client_portal_requests?select=*&order=created_at.desc"),
+            () => optionalApi("/rest/v1/lead_proposals?select=*&order=created_at.desc", []),
+            () => optionalApi("/rest/v1/client_documents?select=*&order=created_at.desc", []),
+            () => optionalApi("/rest/v1/communication_logs?select=*&order=contacted_at.desc", []),
+            () => optionalApi("/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", []),
+            () => optionalApi("/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", []),
+            () => optionalApi("/rest/v1/payment_refunds?select=*&order=created_at.desc", []),
+            () => optionalApi("/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", []),
+            () => optionalApi("/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", []),
+            () => optionalApi("/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", []),
+        ];
+        const results = [];
+
+        for (let offset = 0; offset < requestTasks.length; offset += 5) {
+            const batch = await Promise.all(
+                requestTasks
+                    .slice(offset, offset + 5)
+                    .map(function (request) {
+                        return request();
+                    })
+            );
+            results.push.apply(results, batch);
+        }
 
         state.tasks = results[0] || [];
         state.leads = results[1] || [];
