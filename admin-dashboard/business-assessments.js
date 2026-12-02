@@ -634,7 +634,7 @@
         }
     }
 
-    function renderManualEvidenceCard(parent, row, options = {}) {
+    function renderManualEvidenceCard(parent, row, assessment, options = {}) {
         const card = element("article", "bfa-inspection-evidence");
         const heading = element("div", "bfa-inspection-evidence-heading");
         heading.appendChild(element("strong", "", inspectionSourceLabel(row)));
@@ -877,7 +877,7 @@
                     eventsByEvidence[event.evidence_id].push(event);
                 });
             }
-            rows.forEach((row) => renderManualEvidenceCard(section, row, {
+            rows.forEach((row) => renderManualEvidenceCard(section, row, item, {
                 hideSourceLinks: hideSourceLinks === true,
                 supersededIds,
                 retentionEventsByEvidence: eventsByEvidence
