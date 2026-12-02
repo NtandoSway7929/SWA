@@ -126,7 +126,7 @@ assert.ok(manualHistoryLookup >= 0 && noConsentBranch > manualHistoryLookup &&
     manualConsentGuard < manualForm,
     "Prior evidence must remain available in a read-only view when consent is no longer current");
 const noConsentSection = manualPanel.slice(manualConsentGuard, manualForm);
-assert.match(noConsentSection, /renderEvidenceHistory\(historicalRows, true\)/,
+assert.match(noConsentSection, /await renderEvidenceHistory\(historicalRows, true\)/,
     "Historical evidence links must be hidden when the assessment lacks current manual consent");
 assert.match(noConsentSection, /no new evidence can be added/i,
     "The no-consent view must explicitly disable further manual evidence capture");
