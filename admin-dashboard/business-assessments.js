@@ -903,7 +903,7 @@
                 "No current manual-review permission is recorded for this assessment. New manual review is disabled. Earlier automated-provider consent does not authorise this manual process."));
 
             const historicalRows = await readEvidenceHistory();
-            renderEvidenceHistory(historicalRows, true);
+            await renderEvidenceHistory(historicalRows, true);
             section.appendChild(element("p", "bfa-inspection-meta",
                 historicalRows.length
                     ? "Previously recorded evidence is shown for authorised audit and privacy-request handling only. Source links are hidden and no new evidence can be added. Historical entries remain subject to their retention schedule and any separately verified access, correction or deletion request."
