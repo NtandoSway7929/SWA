@@ -23225,7 +23225,9 @@ function simpleBars(items, color) {
             throw new Error("The selected project does not belong to this client.");
         }
 
-        const originalName = safeClientDocumentName(file.name);\n\n        const uniqueName =
+        const originalName = safeClientDocumentName(file.name);
+
+        const uniqueName =
             Date.now() +
             "-" +
             randomPortalToken().slice(0, 16) +
