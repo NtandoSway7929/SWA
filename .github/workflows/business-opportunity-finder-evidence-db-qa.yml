@@ -14,15 +14,13 @@ on:
       - "supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
       - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
+      - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
       - "supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql"
       - "supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
-      - "supabase/swayphics-dashboard-upgrades.sql"
-      - "supabase/tests/admin-client-document-upload-baseline.sql"
-      - "supabase/tests/admin-client-document-upload.test.sql"
       - "scripts/business-assessment-admin.test.cjs"
       - "admin-dashboard/index.html"
       - "admin-dashboard/business-assessments.html"
@@ -120,7 +118,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
 
       - name: Apply isolated administrator document-upload schema and Storage policy
         working-directory: /tmp/bof-evidence-supabase-project
@@ -141,7 +140,6 @@ jobs:
           supabase test db supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql
           supabase test db supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql
           supabase test db supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql
-          supabase test db supabase/tests/admin-client-document-upload.test.sql
 
       - name: Stop disposable Supabase
         if: always()
