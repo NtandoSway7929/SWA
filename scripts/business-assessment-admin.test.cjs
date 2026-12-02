@@ -94,6 +94,20 @@ assert.match(css, /\.bfa-workspace/,
 
 
 
+// Retention controls must refresh against the assessment passed to each evidence card.
+const retentionCardStart = script.indexOf("function renderManualEvidenceCard(parent, row, assessment, options = {})");
+const retentionCardEnd = script.indexOf("\n    function appendManualSelect", retentionCardStart);
+assert.ok(retentionCardStart >= 0 && retentionCardEnd > retentionCardStart,
+    "Evidence cards must receive their parent assessment explicitly");
+const retentionCard = script.slice(retentionCardStart, retentionCardEnd);
+assert.equal(
+    (retentionCard.match(/replaceManualEvidenceSection\\(parent\\.parentNode, parent, assessment\\)/g) || []).length,
+    2,
+    "Both setting and releasing a retention hold must refresh using the explicit assessment argument"
+);
+assert.match(script, /renderManualEvidenceCard\\(section, row, item, \\{/,
+    "The evidence history renderer must pass the current assessment into each evidence card");
+
 // Provider-free manual evidence review contract.
 const manualStart = script.indexOf("async function renderManualEvidenceSection(parent, item)");
 const manualEnd = script.indexOf("async function showAssessment(id)", manualStart);
