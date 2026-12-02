@@ -18348,6 +18348,15 @@ function simpleBars(items, color) {
             );
 
             contactInput.addEventListener(
+                "focus",
+                function () {
+                    // Populate alternatives only when the administrator opens
+                    // the recipient selector to choose someone else.
+                    updateRecipient(true);
+                }
+            );
+
+            contactInput.addEventListener(
                 "change",
                 function () {
                     selectedIdState =
