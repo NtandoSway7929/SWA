@@ -1156,6 +1156,105 @@
         oldSection.remove();
     }
 
+    const submittedAnswerLabels = {
+        industry: {
+            beauty_personal_care: "Beauty & personal care",
+            food_beverage: "Food & beverage",
+            retail_ecommerce: "Retail & e-commerce",
+            professional_services: "Professional services",
+            trades_construction: "Trades & construction",
+            education_training: "Education & training",
+            events_entertainment: "Events & entertainment",
+            other: "Another type of business"
+        },
+        discovery: {
+            instagram: "Instagram",
+            facebook: "Facebook",
+            tiktok: "TikTok",
+            google_business: "Google Business Profile",
+            website: "Business website",
+            no_website: "I don't currently have a website",
+            directories: "Online directories or marketplaces",
+            referrals: "Referrals or word of mouth",
+            walk_ins: "Walk-ins or a physical location",
+            no_online_presence: "I don't currently have an online presence"
+        },
+        contactMethods: {
+            whatsapp: "WhatsApp",
+            phone: "Phone calls",
+            social_dm: "Instagram or Facebook messages",
+            website_form: "Website enquiry form",
+            booking_tool: "Online booking or appointment tool",
+            online_checkout: "Online store or checkout",
+            email: "Email",
+            marketplace: "Marketplace or delivery platform",
+            in_person: "In person or walk-in",
+            other: "Another way"
+        },
+        friction: {
+            missed_followups: "Keeping up with enquiries and follow-ups",
+            booking_admin: "Managing bookings, appointments or orders",
+            repeated_questions: "Answering the same customer questions",
+            hard_to_find: "Getting discovered by new customers",
+            offer_clarity: "Explaining services, products or pricing clearly",
+            trust: "Building confidence before a customer commits",
+            repeat_business: "Encouraging customers to return",
+            not_sure: "I'm not sure yet"
+        },
+        priority: {
+            visibility: "Help more of the right people find the business",
+            enquiries: "Generate more relevant enquiries",
+            booking: "Make booking or ordering easier",
+            responses: "Handle customer messages more consistently",
+            credibility: "Present the business more clearly and professionally",
+            retention: "Improve the experience for existing customers",
+            exploring: "I'm exploring and want a clearer picture"
+        }
+    };
+
+    const submittedQuestionLabels = {
+        industry: "Business industry",
+        discovery: "Where customers currently discover the business",
+        contactMethods: "How customers currently contact or buy",
+        friction: "Operational challenges selected",
+        priority: "Main business priority"
+    };
+
+    function readableSubmittedValue(questionId, value) {
+        const labels = submittedAnswerLabels[questionId] || {};
+        const values = Array.isArray(value) ? value : [value];
+        if (!values.length) return "No answer recorded";
+        return values.map((entry) => {
+            const key = String(entry == null ? "" : entry);
+            return labels[key] || key.replace(/_/g, " ");
+        }).filter(Boolean).join(", ") || "No answer recorded";
+    }
+
+    function renderSubmittedAnswers(parent, item) {
+        const section = addSection(
+            parent,
+            "Submitted answers",
+            "Original responses provided by the respondent. These are self-reported and have not been independently verified."
+        );
+        const responses = Array.isArray(item.responses) ? item.responses : [];
+        const knownQuestions = ["industry", "discovery", "contactMethods", "friction", "priority"];
+        const responseMap = new Map(responses
+            .filter((entry) => entry && typeof entry === "object" && typeof entry.question_id === "string")
+            .map((entry) => [entry.question_id, entry.answer]));
+        knownQuestions.forEach((questionId) => {
+            const row = element("div", "bfa-submitted-answer");
+            row.appendChild(element("strong", "", submittedQuestionLabels[questionId]));
+            row.appendChild(element("p", "", responseMap.has(questionId)
+                ? readableSubmittedValue(questionId, responseMap.get(questionId))
+                : "No answer recorded"));
+            section.appendChild(row);
+        });
+        if (!responses.length) {
+            section.appendChild(element("p", "bfa-submitted-empty",
+                "The assessment record does not contain a structured response list."));
+        }
+    }
+
     async function showAssessment(id) {
         const item = assessments.find((record) => record.id === id);
         if (!item) return;
@@ -1189,6 +1288,8 @@
             Array.isArray(report.discovery_channels) ? "Discovery routes: " + report.discovery_channels.join(", ") : "",
             Array.isArray(report.contact_methods) ? "Customer contact methods: " + report.contact_methods.join(", ") : ""
         ].filter(Boolean));
+
+        renderSubmittedAnswers(detailContent, item);
 
         const strengths = addSection(detailContent, "Current starting point");
         addList(strengths, report.current_starting_point);
