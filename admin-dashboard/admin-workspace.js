@@ -21952,7 +21952,7 @@ function simpleBars(items, color) {
             String(lead.business_name || "lead")
                 .trim()
                 .replace(/[^a-zA-Z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
+                .replace(/^\\.+/, "")\n            .replace(/^-+|-+$/g, "")
                 .slice(0, 80) || "lead";
 
         const reportHtml =
