@@ -12470,6 +12470,41 @@ html.dark-mode .sway-ai-revenue-opportunity {
         }
     }
 
+    const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+
+    function withAdminRequestTimeout(label, operation) {
+        const controller = new AbortController();
+        let timeoutId = null;
+        let timedOut = false;
+        const timeoutPromise = new Promise(function (_, reject) {
+            timeoutId = window.setTimeout(function () {
+                timedOut = true;
+                controller.abort();
+                const error = new Error(label + " timed out after 15 seconds.");
+                error.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                error.requestLabel = label;
+                reject(error);
+            }, SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS);
+        });
+        return Promise.race([
+            Promise.resolve().then(function () { return operation(controller.signal); }),
+            timeoutPromise
+        ]).finally(function () {
+            if (timeoutId !== null) window.clearTimeout(timeoutId);
+        }).catch(function (error) {
+            if (timedOut || (error && error.name === "AbortError")) {
+                const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
+                    ? error
+                    : new Error(label + " was aborted after its request deadline.");
+                timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                timeoutError.requestLabel = label;
+                console.error("[Swayphics admin auth timeout]", label);
+                throw timeoutError;
+            }
+            throw error;
+        });
+    }
+
     async function refreshAdminSession(forceRefresh) {
         if (
             !forceRefresh &&
@@ -12490,24 +12525,24 @@ html.dark-mode .sway-ai-revenue-opportunity {
             (async function () {
                 try {
                     const response =
-                        await fetch(
-                            SUPABASE_URL +
-                            "/auth/v1/token?grant_type=refresh_token",
-                            {
-                                method: "POST",
-                                headers: {
-                                    "apikey":
-                                        SUPABASE_PUBLISHABLE_KEY,
-                                    "Content-Type":
-                                "application/json"
-                        },
-                        body:
-                            JSON.stringify({
-                                grant_type:
-                                    "refresh_token",
-                                refresh_token:
-                                    refreshToken
-                            })
+                        await withAdminRequestTimeout(
+                            "Supabase admin token refresh",
+                            function (signal) {
+                                return fetch(
+                                    SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Content-Type": "application/json"
+                                        },
+                                        body: JSON.stringify({
+                                            grant_type: "refresh_token",
+                                            refresh_token: refreshToken
+                                        }),
+                                        signal: signal
+                                    }
+                                );
                             }
                         );
 
@@ -14565,16 +14600,22 @@ portfolioForm.addEventListener(
             await refreshAdminSession(false);
 
             let response =
-                await fetch(
-                    `${SUPABASE_URL}/auth/v1/user`,
-                    {
-                        method: "GET",
-                        headers: {
-                            "apikey": SUPABASE_PUBLISHABLE_KEY,
-                            "Authorization": `Bearer ${accessToken}`
-                        }
-                    }
-                );
+                await withAdminRequestTimeout(
+                            "Supabase admin identity verification",
+                            function (signal) {
+                                return fetch(
+                                    `${SUPABASE_URL}/auth/v1/user`,
+                                    {
+                                        method: "GET",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Authorization": `Bearer ${accessToken}`
+                                        },
+                                        signal: signal
+                                    }
+                                );
+                            }
+                        );
 
             if (response.status === 401) {
                 const refreshed =
@@ -14582,14 +14623,20 @@ portfolioForm.addEventListener(
 
                 if (refreshed) {
                     response =
-                        await fetch(
-                            `${SUPABASE_URL}/auth/v1/user`,
-                            {
-                                method: "GET",
-                                headers: {
-                                    "apikey": SUPABASE_PUBLISHABLE_KEY,
-                                    "Authorization": `Bearer ${accessToken}`
-                                }
+                        await withAdminRequestTimeout(
+                            "Supabase admin identity verification",
+                            function (signal) {
+                                return fetch(
+                                    `${SUPABASE_URL}/auth/v1/user`,
+                                    {
+                                        method: "GET",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Authorization": `Bearer ${accessToken}`
+                                        },
+                                        signal: signal
+                                    }
+                                );
                             }
                         );
                 }
@@ -14623,7 +14670,7 @@ portfolioForm.addEventListener(
             );
 
             const transientNetworkFailure =
-                Boolean(error && error.isTransientAuthFailure) ||
+                Boolean(error && (error.isTransientAuthFailure || error.code === "SWAYPHICS_REQUEST_TIMEOUT")) ||
                 error instanceof TypeError ||
                 /failed to fetch|networkerror|load failed|temporarily unavailable/i.test(
                     String(error && error.message || "")
