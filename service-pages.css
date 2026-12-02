@@ -2180,3 +2180,15 @@ body.sp-page {
         width: 100%;
     }
 }
+
+
+/* Use the exact homepage hero primary-action blue for every filled service CTA. */
+.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light),
+.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light):hover,
+.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light):focus-visible,
+.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light):active {
+    background: #0152F4 !important;
+    background-color: #0152F4 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
