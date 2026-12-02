@@ -475,7 +475,7 @@ create or replace function public.enforce_client_document_ownership()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $body$
 declare
     v_project_client_id uuid;
