@@ -23144,6 +23144,36 @@ function simpleBars(items, color) {
         );
     }
 
+    const CLIENT_DOCUMENT_ALLOWED_MIMES = new Set([
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif"
+    ]);
+
+    async function clientDocumentMatchesMime(file, mime) {
+        if (!file || typeof file.slice !== "function" || typeof file.arrayBuffer !== "function") return false;
+        const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        const starts = function (signature) {
+            return signature.every(function (value, index) {
+                return bytes[index] === value;
+            });
+        };
+        if (mime === "application/pdf") return starts([37, 80, 68, 70, 45]);
+        if (mime === "image/jpeg") return starts([255, 216, 255]);
+        if (mime === "image/png") return starts([137, 80, 78, 71, 13, 10, 26, 10]);
+        if (mime === "image/gif") {
+            return String.fromCharCode.apply(null, Array.from(bytes.slice(0, 6))) === "GIF87a" ||
+                String.fromCharCode.apply(null, Array.from(bytes.slice(0, 6))) === "GIF89a";
+        }
+        if (mime === "image/webp") {
+            return String.fromCharCode.apply(null, Array.from(bytes.slice(0, 4))) === "RIFF" &&
+                String.fromCharCode.apply(null, Array.from(bytes.slice(8, 12))) === "WEBP";
+        }
+        return false;
+    }
+
     async function uploadClientDocument(clientId, file, projectId) {
         if (!clientId || !file) {
             throw new Error(
@@ -23151,17 +23181,28 @@ function simpleBars(items, color) {
             );
         }
 
-        const maxBytes =
-            20 * 1024 * 1024;
+        const maxBytes = 20 * 1024 * 1024;
+        const mime = String(file.type || "").trim().toLowerCase();
 
-        if (file.size > maxBytes) {
-            throw new Error(
-                "Files must be 20 MB or smaller."
-            );
+        if (!Number.isFinite(Number(file.size)) || Number(file.size) <= 0 || Number(file.size) > maxBytes) {
+            throw new Error("Files must be larger than 0 bytes and 20 MB or smaller.");
+        }
+        if (!CLIENT_DOCUMENT_ALLOWED_MIMES.has(mime)) {
+            throw new Error("Upload a PDF, JPEG, PNG, GIF or WEBP file.");
+        }
+        if (!(await clientDocumentMatchesMime(file, mime))) {
+            throw new Error("The file content does not match its declared file type.");
+        }
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(clientId))) {
+            throw new Error("The selected client is not valid.");
+        }
+        if (projectId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(projectId))) {
+            throw new Error("The selected project is not valid.");
         }
 
         const originalName =
             String(file.name || "document")
+                .replace(/[\\/\\r\\n\\0]/g, "-")
                 .replace(/[^a-zA-Z0-9._-]+/g, "-")
                 .replace(/^-+|-+$/g, "")
                 .slice(0, 160) ||
@@ -23185,9 +23226,7 @@ function simpleBars(items, color) {
                 {
                     method: "POST",
                     headers: headers({
-                        "Content-Type":
-                            file.type ||
-                            "application/octet-stream",
+                        "Content-Type": mime,
                         "x-upsert": "false"
                     }),
                     body: file
@@ -23222,11 +23261,10 @@ function simpleBars(items, color) {
                             project_id:
                                 projectId || null,
                             file_name:
-                                file.name,
+                                originalName,
                             storage_path:
                                 storagePath,
-                            mime_type:
-                                file.type || null,
+                            mime_type: mime,
                             size_bytes:
                                 Number(file.size || 0),
                             uploaded_by:
@@ -23444,7 +23482,7 @@ function simpleBars(items, color) {
                     "</div>" +
                     '<div class="sway-form-field full">' +
                         '<label for="sway-document-file">File</label>' +
-                        '<input type="file" id="sway-document-file" required>' +
+                        '<input type="file" id="sway-document-file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,application/pdf,image/jpeg,image/png,image/gif,image/webp" required>' +
                         '<small>Private storage · maximum 20 MB.</small>' +
                     "</div>" +
                     '<div class="sway-form-field full">' +
