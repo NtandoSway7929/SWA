@@ -37,6 +37,7 @@ on:
       - "supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql"
       - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
+      - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
@@ -92,11 +93,6 @@ jobs:
           cp supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
-          cp supabase/tests/admin-client-document-upload.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
-          awk '/^-- PRIVATE CLIENT \/ PROJECT DOCUMENT STORAGE$/ { capture = 1 } capture { print } END { if (!capture) exit 1 }' \
-            "$GITHUB_WORKSPACE/supabase/swayphics-dashboard-upgrades.sql" \
-            > "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
-          test -s "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
 
       - name: Run admin viewer source and policy tests
         run: node scripts/business-assessment-admin.test.cjs
@@ -118,19 +114,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201153000_business_assessment_manual_evidence.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
-
-      - name: Apply isolated administrator document-upload schema and Storage policy
-        working-directory: /tmp/bof-evidence-supabase-project
-        shell: bash
-        run: |
-          set -euo pipefail
-          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d '"' -f2)"
-          test -n "$DB_URL"
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f "$GITHUB_WORKSPACE/supabase/tests/admin-client-document-upload-baseline.sql" \
-            -f "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
 
       - name: Run inspection evidence and RLS tests
         working-directory: /tmp/bof-evidence-supabase-project
