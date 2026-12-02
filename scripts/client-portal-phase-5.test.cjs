@@ -205,13 +205,13 @@ test("business asset uploads use the same database-side portal token validation 
 
 test("administrator client-document uploads enforce MIME allow-list, byte signatures, size bounds and safe metadata", async () => {
   const helperStart = workspace.indexOf("    const CLIENT_DOCUMENT_ALLOWED_MIMES = new Set([");
-  const helperEnd = workspace.indexOf("\\n    async function uploadClientDocument", helperStart);
+  const helperEnd = workspace.indexOf("\n    async function uploadClientDocument", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "Admin upload validation helpers must exist.");
   const helperContext = { Uint8Array };
   vm.runInNewContext(
     workspace.slice(helperStart, helperEnd) +
-      "\\nthis.CLIENT_DOCUMENT_ALLOWED_MIMES=CLIENT_DOCUMENT_ALLOWED_MIMES;" +
-      "\\nthis.clientDocumentMatchesMime=clientDocumentMatchesMime;",
+      "\nthis.CLIENT_DOCUMENT_ALLOWED_MIMES=CLIENT_DOCUMENT_ALLOWED_MIMES;" +
+      "\nthis.clientDocumentMatchesMime=clientDocumentMatchesMime;",
     helperContext
   );
   assert.deepEqual(Array.from(helperContext.CLIENT_DOCUMENT_ALLOWED_MIMES), [
@@ -230,18 +230,18 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
   assert.match(workspace, /The selected project is not valid/);
   assert.match(workspace, /"Content-Type": mime/);
   assert.match(workspace, /mime_type: mime/);
-  assert.match(workspace, /file_name:\\s*originalName/);
-  assert.match(workspace, /accept="\\.pdf,\\.jpg,\\.jpeg,\\.png,\\.gif,\\.webp/);
+  assert.match(workspace, /file_name:\s*originalName/);
+  assert.match(workspace, /accept="\.pdf,\.jpg,\.jpeg,\.png,\.gif,\.webp/);
 });
 
 test("the private client-file bucket enforces server-side MIME and upload-size restrictions", () => {
   assert.match(dashboardSql, /file_size_limit, allowed_mime_types/);
-  assert.match(dashboardSql, /file_size_limit = excluded\\.file_size_limit/);
-  assert.match(dashboardSql, /allowed_mime_types = excluded\\.allowed_mime_types/);
+  assert.match(dashboardSql, /file_size_limit = excluded\.file_size_limit/);
+  assert.match(dashboardSql, /allowed_mime_types = excluded\.allowed_mime_types/);
   assert.match(dashboardSql, /20971520/);
-  assert.match(dashboardSql, /application\\/pdf/);
-  assert.match(dashboardSql, /image\\/jpeg/);
-  assert.match(dashboardSql, /application\\/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document/);
-  assert.match(dashboardSql, /and public\\.is_swayphics_admin\\(\\)/);
+  assert.match(dashboardSql, /application\/pdf/);
+  assert.match(dashboardSql, /image\/jpeg/);
+  assert.match(dashboardSql, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
+  assert.match(dashboardSql, /and public\.is_swayphics_admin\(\)/);
   assert.match(dashboardSql, /bucket_id = 'swayphics-client-files'/);
 });
