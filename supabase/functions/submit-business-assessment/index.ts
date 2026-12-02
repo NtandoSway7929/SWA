@@ -11,7 +11,9 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ALLOWED_ORIGINS = new Set([
     "https://swayphics.co.za",
     "https://www.swayphics.co.za",
-    "https://swayphics-phase4-staging-preview-dtil8pi2s-swayphics.vercel.app"
+    "https://swayphics-phase4-staging-preview-dtil8pi2s-swayphics.vercel.app",
+    "https://swayphics-phase4-staging-preview-swayphics.vercel.app",
+    "https://swayphics-phase4-staging-preview-qxkvgm4bb-swayphics.vercel.app"
 ]);
 const MAX_BODY_BYTES = 16000;
 
