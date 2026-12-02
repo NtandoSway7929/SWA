@@ -18072,7 +18072,7 @@ section[id] {
 
 <!-- CLIENT STORIES -->
 <section class="testimonials" id="testimonials" aria-labelledby="testimonials-title">
- <header class="testimonials-header"><div><span class="testimonials-kicker">From the people we work with</span><h2 class="section-title" id="testimonials-title">Client <span>experiences</span></h2></div><p class="testimonials-intro">The strongest proof of a good experience comes from the people who have experienced it. Read their words, or share your own.</p></header>
+ <header class="testimonials-header"><span class="testimonials-kicker">Beyond the brief</span><h2 class="section-title" id="testimonials-title">Good work is remembered<br>for <span>how it felt.</span></h2><p class="testimonials-intro">The finished design is only part of the story. The conversations, clarity and care along the way matter too. Here, clients can share what working with Swayphics was actually like.</p></header>
  <div class="testimonial-grid"></div>
  <div class="testimonials-cta"><div class="testimonials-cta-content"><span class="testimonials-cta-label">Worked with Swayphics?</span><h3>Your perspective helps others choose with confidence.</h3><p>Tell us what the process was like, what we worked on and what stood out to you.</p></div><a href="testimonial/" class="testimonials-cta-button">Share your experience <span aria-hidden="true">→</span></a></div>
 </section>
@@ -21126,6 +21126,132 @@ if (formStatus) {
     .contact-social-links .contact-social-link:nth-child(5) { order: 5; }
 }
 .package-button { margin-top: 24px; }
+
+/* Homepage section rhythm: compact, consistent breathing room. */
+.services {
+    padding-top: 88px !important;
+    padding-bottom: 82px !important;
+}
+
+.why-swayphics {
+    padding-top: 86px !important;
+    padding-bottom: 82px !important;
+}
+
+.testimonials {
+    padding: 86px 7% 80px !important;
+    background: #F7FAFF !important;
+}
+
+.testimonials::after,
+.testimonials::before {
+    display: none !important;
+}
+
+.testimonials-header {
+    display: block !important;
+    max-width: 900px;
+    margin: 0 0 42px !important;
+}
+
+.testimonials-kicker {
+    display: block;
+    margin: 0 0 16px;
+    color: #0152F4;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.testimonials-header .section-title {
+    max-width: 820px;
+    margin: 0 !important;
+    color: #081533;
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(2.8rem, 5.8vw, 5.1rem);
+    font-weight: 700;
+    line-height: 0.99;
+    letter-spacing: -0.055em;
+}
+
+.testimonials-header .section-title span {
+    color: #0152F4;
+}
+
+.testimonials-intro {
+    max-width: 620px;
+    margin: 18px 0 0 !important;
+    color: #536078;
+    font-size: 1rem;
+    line-height: 1.75;
+}
+
+.selected-work {
+    padding: 88px 7% 82px !important;
+}
+
+.selected-work-header {
+    align-items: flex-start !important;
+    gap: 38px !important;
+    margin-bottom: 42px !important;
+}
+
+.selected-work-intro {
+    margin: 14px 0 0 !important;
+    max-width: 400px;
+}
+
+.about {
+    padding-top: 88px !important;
+    padding-bottom: 82px !important;
+}
+
+@media (max-width: 700px) {
+    .services,
+    .why-swayphics,
+    .about {
+        padding-top: 64px !important;
+        padding-bottom: 60px !important;
+    }
+
+    .testimonials {
+        padding: 64px 6% 60px !important;
+    }
+
+    .testimonials-header {
+        margin-bottom: 30px !important;
+    }
+
+    .testimonials-kicker {
+        margin-bottom: 12px;
+    }
+
+    .testimonials-header .section-title {
+        font-size: clamp(2.45rem, 11vw, 3.6rem);
+        line-height: 1.02;
+    }
+
+    .testimonials-intro {
+        margin-top: 14px !important;
+        font-size: 0.94rem;
+    }
+
+    .selected-work {
+        padding: 64px 6% 60px !important;
+    }
+
+    .selected-work-header {
+        gap: 10px !important;
+        margin-bottom: 28px !important;
+    }
+
+    .selected-work-intro {
+        margin-top: 4px !important;
+    }
+}
 
 </style>
 </script>
