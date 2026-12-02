@@ -12559,7 +12559,12 @@ html.dark-mode .sway-ai-revenue-opportunity {
                     }
 
                     const session =
-                        await response.json();
+                        await withAdminRequestTimeout(
+                            "Supabase admin token response body",
+                            function () {
+                                return response.json();
+                            }
+                        );
 
                     if (
                         !session ||
@@ -14646,7 +14651,13 @@ portfolioForm.addEventListener(
                 throw new Error("Session is no longer valid.");
             }
 
-            const verifiedUser = await response.json();
+            const verifiedUser =
+                await withAdminRequestTimeout(
+                    "Supabase admin identity response body",
+                    function () {
+                        return response.json();
+                    }
+                );
 
             if (
                 !verifiedUser ||
