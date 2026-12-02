@@ -201,3 +201,34 @@ test("business asset uploads use the same database-side portal token validation 
   assert.doesNotMatch(uploadEdge, /crypto\.subtle\.digest/);
   assert.doesNotMatch(uploadEdge, /auth\.token\.client_id/);
 });
+
+test("administrator client-document uploads enforce MIME allow-list, byte signatures, size bounds and safe metadata", async () => {
+  const helperStart = workspace.indexOf("    const CLIENT_DOCUMENT_ALLOWED_MIMES = new Set([");
+  const helperEnd = workspace.indexOf("\\n    async function uploadClientDocument", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "Admin upload validation helpers must exist.");
+  const helperContext = { Uint8Array };
+  vm.runInNewContext(
+    workspace.slice(helperStart, helperEnd) +
+      "\\nthis.CLIENT_DOCUMENT_ALLOWED_MIMES=CLIENT_DOCUMENT_ALLOWED_MIMES;" +
+      "\\nthis.clientDocumentMatchesMime=clientDocumentMatchesMime;",
+    helperContext
+  );
+  assert.deepEqual(Array.from(helperContext.CLIENT_DOCUMENT_ALLOWED_MIMES), [
+    "application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"
+  ]);
+  const check = helperContext.clientDocumentMatchesMime;
+  assert.equal(await check(new Blob(["%PDF-1.7 document"], { type: "application/pdf" }), "application/pdf"), true);
+  assert.equal(await check(new Blob([new Uint8Array([255,216,255])], { type: "image/jpeg" }), "image/jpeg"), true);
+  assert.equal(await check(new Blob([new Uint8Array([137,80,78,71,13,10,26,10])], { type: "image/png" }), "image/png"), true);
+  assert.equal(await check(new Blob(["GIF89a"], { type: "image/gif" }), "image/gif"), true);
+  assert.equal(await check(new Blob(["RIFFxxxxWEBP"], { type: "image/webp" }), "image/webp"), true);
+  assert.equal(await check(new Blob(["<html>"], { type: "application/pdf" }), "application/pdf"), false);
+  assert.equal(await check(new Blob(["<svg onload=alert(1)>"], { type: "image/svg+xml" }), "image/svg+xml"), false);
+  assert.match(workspace, /Files must be larger than 0 bytes and 20 MB or smaller/);
+  assert.match(workspace, /The selected client is not valid/);
+  assert.match(workspace, /The selected project is not valid/);
+  assert.match(workspace, /"Content-Type": mime/);
+  assert.match(workspace, /mime_type: mime/);
+  assert.match(workspace, /file_name:\\s*originalName/);
+  assert.match(workspace, /accept="\\.pdf,\\.jpg,\\.jpeg,\\.png,\\.gif,\\.webp/);
+});
