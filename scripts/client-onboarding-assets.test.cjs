@@ -80,7 +80,7 @@ assert.equal(documentCategory("image/svg+xml", "vector.svg"), "other");
 assert.equal(documentCategory("text/html", "disguised.pdf"), "other");
 assert.equal(documentCategory(null, "disguised.pdf"), "other");
 
-const portalCategorySource = portal.match(/function portalDocumentCategory\(mimeType,fileName\) {[\s\S]*?\n}/);
+const portalCategorySource = portal.match(/function portalDocumentCategory\(mimeType,fileName\)\s*{[\s\S]*?\n}/);
 assert.ok(portalCategorySource, "client portal must define its own matching preview policy");
 const portalCategory = new Function(portalCategorySource[0] + "\nreturn portalDocumentCategory;")();
 assert.equal(portalCategory("application/pdf", "invoice.pdf"), "pdf");
