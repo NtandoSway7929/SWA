@@ -17,7 +17,12 @@ const DASHBOARD_HTML = fs.readFileSync(
   path.resolve("admin-dashboard/index.html"),
   "utf8"
 );
+const SETTINGS_TEST = fs.readFileSync(
+  path.resolve("scripts/admin-settings-expanded.test.cjs"),
+  "utf8"
+);
 assert.match(DASHBOARD_HTML, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
+assert.match(SETTINGS_TEST, /admin-settings-expanded\\.js\\\\?v=20261203-shared-session-refresh-2/);
 assert.match(SETTINGS_SCRIPT, /var sessionReady = window\.swayphicsAdminSessionReady/);
 assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
 assert.match(SETTINGS_SCRIPT, /window\.swayphicsVerifiedAdminUserId/);
