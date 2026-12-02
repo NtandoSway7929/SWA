@@ -671,7 +671,13 @@
             }
 
             const session =
-                await response.json();
+                await withAdminRequestTimeout(
+                    "Supabase admin token response body",
+                    function () {
+                        return response.json();
+                    },
+                    SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS
+                );
 
             if (
                 !session ||
