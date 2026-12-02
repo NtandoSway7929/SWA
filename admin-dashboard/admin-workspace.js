@@ -23158,6 +23158,18 @@ function simpleBars(items, color) {
         "image/gif"
     ]);
 
+    function safeClientDocumentName(value) {
+        return String(value || "document")
+            .replaceAll("/", "-")
+            .replaceAll("\\", "-")
+            .replaceAll("\r", "-")
+            .replaceAll("\n", "-")
+            .replaceAll("\0", "-")
+            .replace(/[^a-zA-Z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 160) || "document";
+    }
+
     async function clientDocumentMatchesMime(file, mime) {
         if (!file || typeof file.slice !== "function" || typeof file.arrayBuffer !== "function") return false;
         const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
@@ -23211,19 +23223,7 @@ function simpleBars(items, color) {
             throw new Error("The selected project does not belong to this client.");
         }
 
-        const originalName =
-            String(file.name || "document")
-                .replaceAll("/", "-")
-                .replaceAll("\\", "-")
-                .replaceAll("\r", "-")
-                .replaceAll("\n", "-")
-                .replaceAll("\0", "-")
-                .replace(/[^a-zA-Z0-9._-]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-                .slice(0, 160) ||
-            "document";
-
-        const uniqueName =
+        const originalName = safeClientDocumentName(file.name);\n\n        const uniqueName =
             Date.now() +
             "-" +
             randomPortalToken().slice(0, 16) +
