@@ -1,17 +1,19 @@
 # Business Opportunity Finder Phase 4 — staging browser verification
 
 **Status:** Blocked; no signed-in staging walkthrough has been completed.  
-**Checked:** 1 December 2026  
+**Checked:** 2 December 2026
+**Latest code commit with completed CI:** `b767e6f348ac7d4871414c1faada1ebd5f287f11`  
 **Candidate branch:** `poc/bof-phase4-open-source-reconciled-main`  
 **Production boundary:** `main` and the live Swayphics site remain out of scope.
 
 ## What was verified during the environment check
 
-- The candidate branch contains the BOF evidence database QA workflow and the BOF open-source bridge workflow. The former starts a disposable local Supabase instance in GitHub Actions, runs migration/RLS tests, and stops that instance. The latter runs synthetic provider, privacy, admin-contract and regression tests plus an Edge Function type check.
+- The candidate branch contains the BOF evidence database QA workflow and the BOF open-source bridge workflow. On commit `b767e6f348ac7d4871414c1faada1ebd5f287f11`, the open-source bridge workflow passed both jobs ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)). It includes the synthetic provider/privacy checks, admin regressions, onboarding and bank-transfer upload/preview tests, client-portal and administrator document-upload tests, and Edge Function type checking.
+- The isolated database QA workflow passed ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). It started a disposable local Supabase instance, applied the four Phase 4 evidence migrations plus the actual client-document schema/trigger/Storage SQL section, passed five pgTAP files totalling 122 assertions, and stopped the local stack.
 - The repository's `validate-site.yml` workflow performs validation. Its push branch filters do not include the Phase 4 candidate branch, and it does not publish a candidate-site preview.
-- The repository configuration inspected does not identify a BOF staging URL, a separate staging Supabase project, or a non-production administrator account. This does **not** prove that no external staging environment exists; it means one could not be verified from the checked repository configuration.
-- The connected-browser integration could not provide an active browser context in this session. A signed-in browser walkthrough therefore could not be performed.
-- A direct local clone could not be completed because this execution environment could not resolve GitHub's host. No production or staging service was contacted as a workaround.
+- The repository configuration does not identify a BOF staging URL, a non-production administrator identity, or a dedicated Phase 4 Supabase staging project. The connected Supabase project list includes `Swayphics Web` and `Swayphics Payments Test`, but neither is designated for this BOF staging test; neither was used.
+- The connected-browser integration returned an error because this session has no originating browser context. A signed-in browser walkthrough therefore could not be performed.
+- No production or cloud staging service was contacted as a workaround. All passing database tests used the disposable local Supabase stack in GitHub Actions.
 
 The successful synthetic and disposable-database checks remain valid evidence of code/database contracts. They are not equivalent to an authenticated browser test.
 
@@ -63,6 +65,8 @@ Delete synthetic assessment/evidence fixtures after verification, then stop or r
 
 ## Current decision
 
+**Automated candidate code/database verification: PASSED.** The bridge workflow and all 122 disposable-database assertions passed on the stated candidate commit.
+
 **Signed-in staging verification: BLOCKED / NOT RUN.**
 
-The blocker is environmental, not a failed test: no verified isolated preview/backend/admin test identity and no connected browser context were available in this execution. Production must not be used as a substitute. Once the staging boundary is available, execute this checklist and update the owner/privacy release gate with the actual results.
+The remaining blocker is environmental, not a failed CI test: there is no verified isolated preview URL, dedicated Phase 4 backend, staging admin/non-admin test identity, or connected browser context. Production and the payments test project must not be used as substitutes. Once a dedicated staging boundary and connected signed-in reviewer browser are available, execute this checklist and update the owner/privacy release gate with the actual results.
