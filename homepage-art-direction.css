@@ -1,0 +1,515 @@
+/* Swayphics homepage art direction
+   A restrained refinement layer for the public homepage.
+   Portfolio and final enquiry form are intentionally out of scope. */
+
+:root {
+  --home-ink: #081533;
+  --home-muted: #536078;
+  --home-paper: #ffffff;
+  --home-soft: #f4f6f9;
+  --home-line: #dfe5ee;
+  --home-accent: #0152f4;
+  --home-deep: #002096;
+}
+
+/* Navigation: clear surface, no decorative glass treatment. */
+body > nav,
+nav {
+  background: #ffffff !important;
+  border: 1px solid rgba(8, 21, 51, 0.12) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(8, 21, 51, 0.10) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+nav.scrolled {
+  background: #ffffff !important;
+  border-color: rgba(8, 21, 51, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(8, 21, 51, 0.10) !important;
+}
+
+/* Hero: retain the existing film and brand palette; let the content lead. */
+.hero {
+  min-height: min(900px, 100svh) !important;
+  background: #07132d !important;
+}
+
+.hero::before {
+  display: none !important;
+}
+
+.hero-intro {
+  max-width: 1080px !important;
+}
+
+.hero h1 {
+  max-width: 1050px !important;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(3.6rem, 8.2vw, 7.6rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 0.98 !important;
+}
+
+.hero h1 span {
+  color: #77c1fc !important;
+}
+
+.hero .eyebrow {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+}
+
+.hero p {
+  max-width: 620px !important;
+  color: rgba(255, 255, 255, 0.84) !important;
+  font-size: clamp(1rem, 1.3vw, 1.12rem) !important;
+  line-height: 1.75 !important;
+}
+
+.hero-actions .btn {
+  min-height: 48px;
+  border-radius: 8px !important;
+  transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease;
+}
+
+.hero-actions .btn:hover {
+  transform: translateY(-2px);
+}
+
+/* Interactive illustrative preview: immediately follows the hero. */
+.sway-journey {
+  padding: clamp(76px, 8vw, 116px) clamp(20px, 6vw, 88px) !important;
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.sway-journey::after,
+.sway-journey .section-edge-fade {
+  display: none !important;
+}
+
+.sway-journey-inner {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
+  gap: clamp(30px, 5vw, 72px) !important;
+}
+
+.sway-journey-eyebrow {
+  display: none !important;
+}
+
+.sway-journey-copy h2 {
+  max-width: 470px;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(2.35rem, 4.2vw, 3.8rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.04 !important;
+}
+
+.sway-journey-copy h2 span {
+  color: var(--home-accent) !important;
+}
+
+.sway-journey-copy > p {
+  color: var(--home-muted) !important;
+  font-size: 0.98rem !important;
+  line-height: 1.75 !important;
+}
+
+.sway-journey-proofline {
+  color: #263b61 !important;
+}
+
+.sway-journey-graphic {
+  padding: 14px !important;
+  border: 1px solid var(--home-line) !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 18px 42px rgba(8, 21, 51, 0.09) !important;
+}
+
+.sway-journey-stage {
+  border-color: #e2e7ef !important;
+  border-radius: 10px !important;
+  background: #f8fafd !important;
+}
+
+.sway-journey-stage::before {
+  display: none !important;
+}
+
+.sway-journey-step {
+  border-color: #e2e7ef !important;
+  border-radius: 7px !important;
+  background: #f8fafd !important;
+}
+
+.sway-journey-step.is-current {
+  border-color: var(--home-deep) !important;
+  color: var(--home-deep) !important;
+  background: #edf2fb !important;
+}
+
+.sway-journey-step-fill {
+  background: var(--home-deep) !important;
+}
+
+.sway-journey-panel-kicker {
+  color: var(--home-deep) !important;
+}
+
+.sway-journey-control-buttons button {
+  border-radius: 7px !important;
+}
+
+.sway-journey-note {
+  color: #647087 !important;
+}
+
+/* Services and packages: clear information, restrained surfaces. */
+.services {
+  color: var(--home-ink) !important;
+  background: #ffffff !important;
+}
+
+.services .section-edge-fade,
+.services .section-label {
+  display: none !important;
+}
+
+.services .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.services .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.services-description {
+  max-width: 660px;
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.package-grid {
+  gap: 14px !important;
+  margin-bottom: 82px !important;
+}
+
+.package-card {
+  min-height: 0 !important;
+  padding: clamp(24px, 2.5vw, 36px) !important;
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease !important;
+}
+
+.package-card:hover {
+  border-color: rgba(0, 32, 150, 0.38) !important;
+  box-shadow: 0 14px 30px rgba(8, 21, 51, 0.08) !important;
+  transform: translateY(-3px) !important;
+}
+
+.package-featured {
+  color: #ffffff !important;
+  border: 1px solid #002096 !important;
+  background: #002096 !important;
+  box-shadow: none !important;
+}
+
+.package-featured:hover {
+  border-color: #002096 !important;
+  box-shadow: 0 16px 32px rgba(0, 32, 150, 0.18) !important;
+}
+
+.package-badge {
+  border-radius: 6px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.custom-services {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: var(--home-soft) !important;
+  box-shadow: none !important;
+}
+
+.service-row {
+  border-bottom: 1px solid rgba(8, 21, 51, 0.12) !important;
+}
+
+.service-row:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Why Swayphics: turn the repeated tile layout into an editorial list. */
+.why-swayphics {
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.why-swayphics .section-edge-fade,
+.why-background,
+.why-overlay,
+.why-vignette,
+.why-swayphics::before {
+  display: none !important;
+}
+
+.why-header .section-label {
+  display: none !important;
+}
+
+.why-header .section-title {
+  max-width: 900px;
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.why-header .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.why-grid {
+  gap: 0 52px !important;
+  border-top: 1px solid var(--home-line);
+}
+
+.why-card {
+  min-height: 0 !important;
+  padding: 28px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.why-number {
+  display: none !important;
+}
+
+.why-card h3 {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
+  font-weight: 700 !important;
+}
+
+.why-card p {
+  max-width: 480px;
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.why-footer {
+  border-top: 1px solid var(--home-line);
+}
+
+/* Testimonials: remove glass effects and let the words carry the section. */
+.testimonials {
+  background: #ffffff !important;
+}
+
+.testimonials::after,
+.testimonials .section-edge-fade {
+  display: none !important;
+}
+
+.testimonials > .section-label {
+  display: none !important;
+}
+
+.testimonials-header .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.testimonials-header .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.testimonials-intro {
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.testimonial-card {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.testimonials-cta {
+  border-top: 1px solid var(--home-line);
+}
+
+/* About and InnerMe: quiet surfaces, deliberate hierarchy. */
+.about {
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.about::before,
+.about::after,
+.about .section-edge-fade {
+  display: none !important;
+}
+
+.about > .section-label,
+.innerme-intro > .section-label {
+  display: none !important;
+}
+
+.about-content .section-title,
+.innerme-intro .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.about-content .section-title span,
+.innerme-intro .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.about-content p,
+.innerme-lead {
+  color: var(--home-muted) !important;
+  line-height: 1.8 !important;
+}
+
+.about-belief {
+  border-top: 1px solid var(--home-line);
+}
+
+.innerme-section {
+  color: var(--home-ink) !important;
+  background: #ffffff !important;
+}
+
+.innerme-section::before,
+.innerme-section .section-edge-fade {
+  display: none !important;
+}
+
+.innerme-card {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: 0 16px 36px rgba(8, 21, 51, 0.07) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Tablet and mobile composition. */
+@media (max-width: 1040px) {
+  .sway-journey-inner {
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+
+  .sway-journey-copy {
+    max-width: 680px !important;
+  }
+
+  .sway-journey-graphic {
+    width: 100%;
+  }
+
+  .package-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .package-featured {
+    transform: none !important;
+  }
+
+  .package-featured:hover {
+    transform: translateY(-3px) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero h1 {
+    font-size: clamp(3.1rem, 15vw, 5.2rem) !important;
+    letter-spacing: -0.04em !important;
+    line-height: 0.98 !important;
+  }
+
+  .sway-journey {
+    padding: 72px 20px !important;
+  }
+
+  .sway-journey-graphic {
+    padding: 10px !important;
+  }
+
+  .package-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 58px !important;
+  }
+
+  .package-card {
+    padding: 26px !important;
+  }
+
+  .why-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  .why-footer {
+    align-items: flex-start !important;
+    gap: 22px !important;
+  }
+
+  .testimonials-header {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+  }
+
+  .innerme-shell {
+    grid-template-columns: 1fr !important;
+    gap: 32px !important;
+  }
+
+  .innerme-card {
+    min-height: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions .btn,
+  .package-card,
+  .testimonial-card {
+    transition: none !important;
+  }
+
+  .hero-actions .btn:hover,
+  .package-card:hover,
+  .package-featured:hover {
+    transform: none !important;
+  }
+}
