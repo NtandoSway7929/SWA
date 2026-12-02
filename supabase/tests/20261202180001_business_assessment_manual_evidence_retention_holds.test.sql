@@ -90,6 +90,7 @@ values (
 
 create temporary table bof_hold_test_result (event_id uuid);
 create temporary table bof_release_test_result (event_id uuid);
+grant all on bof_hold_test_result, bof_release_test_result to authenticated;
 
 set local role authenticated;
 
