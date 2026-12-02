@@ -210,7 +210,8 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
   const helperContext = { Uint8Array };
   vm.runInNewContext(
     workspace.slice(helperStart, helperEnd) +
-      "\nthis.safeClientDocumentName=safeClientDocumentName;" +\nthis.CLIENT_DOCUMENT_ALLOWED_MIMES=CLIENT_DOCUMENT_ALLOWED_MIMES;" +
+      "\nthis.safeClientDocumentName=safeClientDocumentName;" +
+      "\nthis.CLIENT_DOCUMENT_ALLOWED_MIMES=CLIENT_DOCUMENT_ALLOWED_MIMES;" +
       "\nthis.clientDocumentMatchesMime=clientDocumentMatchesMime;",
     helperContext
   );
