@@ -696,6 +696,109 @@
             card.appendChild(element("p", "bfa-inspection-meta",
                 "Scheduled evidence expiry: " + inspectionTimestamp(row.expires_at)));
         }
+
+        const holdActive = row.retention_hold_until &&
+            new Date(row.retention_hold_until).getTime() > Date.now();
+        const holdExpired = Boolean(row.retention_hold_until) && !holdActive;
+        const holdPanel = element("div", "bfa-retention-panel");
+        holdPanel.appendChild(element("strong", "", holdActive
+            ? "Temporary retention hold active"
+            : holdExpired ? "Recorded retention hold has expired" : "No retention hold"));
+        if (row.retention_hold_until) {
+            holdPanel.appendChild(element("p", "bfa-inspection-meta",
+                "Hold expiry: " + inspectionTimestamp(row.retention_hold_until)));
+        }
+        if (row.retention_hold_reason) {
+            holdPanel.appendChild(element("p", "bfa-inspection-meta",
+                "Hold reason: " + row.retention_hold_reason));
+        }
+        const history = options.retentionEventsByEvidence &&
+            options.retentionEventsByEvidence[row.id] || [];
+        history.forEach((event) => {
+            holdPanel.appendChild(element("p", "bfa-inspection-meta",
+                (event.action === "hold_released" ? "Hold released" : "Hold set") +
+                " · " + inspectionTimestamp(event.performed_at) +
+                " · " + event.reason));
+        });
+
+        const holdForm = element("form", "bfa-retention-form");
+        if (holdActive) {
+            const releaseReason = appendManualInput(
+                holdForm, "Reason for releasing this hold (20–500 characters)", "text", "", 500
+            );
+            releaseReason.minLength = 20;
+            const releaseButton = element("button", "bfa-inspection-secondary", "Release retention hold");
+            releaseButton.type = "submit";
+            holdForm.appendChild(releaseButton);
+            holdForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                if (releaseReason.value.trim().length < 20) {
+                    holdPanel.appendChild(element("p", "bfa-inspection-message",
+                        "Enter a release reason of at least 20 characters."));
+                    return;
+                }
+                releaseButton.disabled = true;
+                try {
+                    await api("/rest/v1/rpc/release_business_assessment_manual_evidence_retention_hold", {
+                        method: "POST",
+                        body: JSON.stringify({
+                            p_evidence_id: row.id,
+                            p_reason: releaseReason.value.trim()
+                        })
+                    });
+                    await replaceManualEvidenceSection(parent.parentNode, parent, item);
+                } catch (error) {
+                    releaseButton.disabled = false;
+                    holdPanel.appendChild(element("p", "bfa-inspection-message",
+                        error.message || "The hold could not be released."));
+                }
+            });
+        } else {
+            const until = appendManualInput(
+                holdForm, "Hold until", "datetime-local", "", 0
+            );
+            until.required = true;
+            const reason = appendManualInput(
+                holdForm, "Reason for retention hold (20–500 characters)", "text", "", 500
+            );
+            reason.required = true;
+            reason.minLength = 20;
+            const setButton = element("button", "bfa-inspection-secondary", "Set retention hold");
+            setButton.type = "submit";
+            holdForm.appendChild(setButton);
+            holdForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                if (!until.value || reason.value.trim().length < 20) {
+                    holdPanel.appendChild(element("p", "bfa-inspection-message",
+                        "Enter a future expiry and a reason of at least 20 characters."));
+                    return;
+                }
+                const expiry = new Date(until.value);
+                if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()) {
+                    holdPanel.appendChild(element("p", "bfa-inspection-message",
+                        "The hold expiry must be in the future."));
+                    return;
+                }
+                setButton.disabled = true;
+                try {
+                    await api("/rest/v1/rpc/set_business_assessment_manual_evidence_retention_hold", {
+                        method: "POST",
+                        body: JSON.stringify({
+                            p_evidence_id: row.id,
+                            p_hold_until: expiry.toISOString(),
+                            p_reason: reason.value.trim()
+                        })
+                    });
+                    await replaceManualEvidenceSection(parent.parentNode, parent, item);
+                } catch (error) {
+                    setButton.disabled = false;
+                    holdPanel.appendChild(element("p", "bfa-inspection-message",
+                        error.message || "The hold could not be set."));
+                }
+            });
+        }
+        holdPanel.appendChild(holdForm);
+        card.appendChild(holdPanel);
         parent.appendChild(card);
     }
 
@@ -745,17 +848,29 @@
             encodeURIComponent(item.id) + "&limit=1"
         );
         const evidenceHistoryQuery =
-            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,supersedes_evidence_id,correction_reason&assessment_id=eq." +
+            "/rest/v1/business_assessment_manual_evidence?select=id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,retention_hold_until,retention_hold_reason,retention_hold_set_at,retention_hold_set_by,supersedes_evidence_id,correction_reason&assessment_id=eq." +
             encodeURIComponent(item.id) + "&order=created_at.desc&limit=50";
         const readEvidenceHistory = async () => {
             const rows = await api(evidenceHistoryQuery);
             return Array.isArray(rows) ? rows : [];
         };
-        const renderEvidenceHistory = (rows, hideSourceLinks) => {
+        const renderEvidenceHistory = async (rows, hideSourceLinks) => {
             const supersededIds = new Set(rows.map((row) => row.supersedes_evidence_id).filter(Boolean));
+            let eventsByEvidence = {};
+            if (rows.length) {
+                const events = await api(
+                    "/rest/v1/business_assessment_manual_evidence_retention_events?select=evidence_id,action,hold_until,reason,performed_at,performed_by&assessment_id=eq." +
+                    encodeURIComponent(item.id) + "&order=performed_at.desc&limit=100"
+                );
+                (Array.isArray(events) ? events : []).forEach((event) => {
+                    if (!eventsByEvidence[event.evidence_id]) eventsByEvidence[event.evidence_id] = [];
+                    eventsByEvidence[event.evidence_id].push(event);
+                });
+            }
             rows.forEach((row) => renderManualEvidenceCard(section, row, {
                 hideSourceLinks: hideSourceLinks === true,
-                supersededIds
+                supersededIds,
+                retentionEventsByEvidence: eventsByEvidence
             }));
             return supersededIds;
         };
@@ -767,7 +882,7 @@
                 " through " + String(withdrawal.request_channel || "the recorded contact route") +
                 ". Manual public-presence review is disabled for this assessment. Do not open supplied links or add evidence."));
             const historicalRows = await readEvidenceHistory();
-            renderEvidenceHistory(historicalRows, true);
+            await renderEvidenceHistory(historicalRows, true);
             section.appendChild(element("p", "bfa-inspection-meta",
                 "Historical evidence remains subject to its scheduled retention and any separately verified access, correction or deletion request. Recording withdrawal does not automatically delete existing evidence or the assessment."));
             return;
@@ -812,7 +927,7 @@
         section.appendChild(sourceLinks);
 
         const evidenceRows = await readEvidenceHistory();
-        const supersededIds = renderEvidenceHistory(evidenceRows, false);
+        const supersededIds = await renderEvidenceHistory(evidenceRows, false);
         if (!evidenceRows.length) {
             section.appendChild(element("p", "bfa-inspection-notice",
                 "No administrator-entered public evidence has been recorded for this assessment."));
