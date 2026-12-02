@@ -518,6 +518,9 @@ execute function public.enforce_client_document_ownership();
 
 alter table public.client_documents enable row level security;
 
+revoke all privileges on table public.client_documents
+    from public, anon;
+
 grant select, insert, update, delete
 on table public.client_documents
 to authenticated;
