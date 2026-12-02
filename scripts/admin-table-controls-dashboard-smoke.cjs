@@ -13,6 +13,11 @@ const SETTINGS_SCRIPT = fs.readFileSync(
   path.resolve("admin-dashboard/admin-settings-expanded.js"),
   "utf8"
 );
+const DASHBOARD_HTML = fs.readFileSync(
+  path.resolve("admin-dashboard/index.html"),
+  "utf8"
+);
+assert.match(DASHBOARD_HTML, /admin-settings-expanded\\.js\\?v=20261203-shared-session-refresh-1/);
 assert.match(SETTINGS_SCRIPT, /var sessionReady = window\.swayphicsAdminSessionReady/);
 assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
 assert.match(SETTINGS_SCRIPT, /window\.swayphicsVerifiedAdminUserId/);
