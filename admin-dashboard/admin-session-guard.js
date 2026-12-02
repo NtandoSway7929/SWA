@@ -61,7 +61,7 @@
         }
 
         if (!currentAccessToken || !currentRefreshToken) {
-            window.location.replace("../admin/");
+            window.location.replace("staging-login.html");
             return;
         }
 
