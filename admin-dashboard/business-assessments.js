@@ -723,12 +723,16 @@
         });
 
         const holdForm = element("form", "bfa-retention-form");
+        holdForm.id = "bfa-retention-form-" + row.id;
         if (holdActive) {
             const releaseReason = appendManualInput(
                 holdForm, "Reason for releasing this hold (20–500 characters)", "text", "", 500
             );
+            releaseReason.id = "bfa-retention-release-reason-" + row.id;
+            releaseReason.setAttribute("aria-label", "Reason for releasing this hold (20–500 characters)");
             releaseReason.minLength = 20;
             const releaseButton = element("button", "bfa-inspection-secondary", "Release retention hold");
+            releaseButton.id = "bfa-retention-release-" + row.id;
             releaseButton.type = "submit";
             holdForm.appendChild(releaseButton);
             holdForm.addEventListener("submit", async (event) => {
@@ -758,13 +762,18 @@
             const until = appendManualInput(
                 holdForm, "Hold until", "datetime-local", "", 0
             );
+            until.id = "bfa-retention-until-" + row.id;
+            until.setAttribute("aria-label", "Retention hold expiry date and time");
             until.required = true;
             const reason = appendManualInput(
                 holdForm, "Reason for retention hold (20–500 characters)", "text", "", 500
             );
+            reason.id = "bfa-retention-reason-" + row.id;
+            reason.setAttribute("aria-label", "Reason for retention hold (20–500 characters)");
             reason.required = true;
             reason.minLength = 20;
             const setButton = element("button", "bfa-inspection-secondary", "Set retention hold");
+            setButton.id = "bfa-retention-set-" + row.id;
             setButton.type = "submit";
             holdForm.appendChild(setButton);
             holdForm.addEventListener("submit", async (event) => {
