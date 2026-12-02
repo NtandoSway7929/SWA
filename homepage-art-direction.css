@@ -513,3 +513,262 @@ nav.scrolled {
     transform: none !important;
   }
 }
+
+
+/* -------------------------------------------------------------------------
+   SWAYPHICS ART-DIRECTION GATES
+   Applies the repository's 15 anti-AI prohibitions to this homepage.
+   The illustrative journey remains the single authored motion moment.
+   ------------------------------------------------------------------------- */
+
+/* 1, 3, 5: no blue gradient wash, gradient lettering or ambient glow. */
+.hero-showcase-image::before {
+  background: linear-gradient(
+    110deg,
+    rgba(10, 12, 18, 0.30) 0%,
+    rgba(10, 12, 18, 0.16) 58%,
+    rgba(10, 12, 18, 0.34) 100%
+  ) !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
+
+.hero::before,
+.why-card::after,
+.testimonial-card::before {
+  display: none !important;
+}
+
+.hero-background-word,
+.hero-showcase-word {
+  display: none !important;
+}
+
+.hero h1 span,
+.sway-journey-copy h2 span,
+.services .section-title span,
+.why-header .section-title span,
+.testimonials-header .section-title span,
+.about-content .section-title span,
+.innerme-intro .section-title span {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* 2: use the Swayphics-owned type system, not a generic UI font default. */
+body {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+h1, h2, h3, h4,
+.hero h1,
+.sway-journey-copy h2,
+.services .section-title,
+.why-header .section-title,
+.testimonials-header .section-title,
+.about-content .section-title,
+.innerme-intro .section-title {
+  font-family: "Raleway", sans-serif !important;
+}
+
+/* 4: no decorative hero eyebrow or empty announcement capsule. */
+.hero-intro .eyebrow,
+.sway-journey-eyebrow,
+.custom-services-header .section-label {
+  display: none !important;
+}
+
+#site-announcement-hero:empty,
+#site-announcement-top:empty {
+  display: none !important;
+}
+
+/* 6: opaque surfaces instead of generic frosted-glass treatments. */
+nav,
+.sway-journey-graphic,
+.custom-services,
+.service-category,
+.testimonial-card,
+.innerme-card,
+.innerme-card-head {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.sway-journey-graphic {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sway-journey-stage {
+  border: 1px solid #e2e7ef !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* 7: no repeated generic icon tiles. Keep the preview's meaningful SVG diagram. */
+
+/* 8 and 9: pricing remains comparable; content sections use flat editorial lists. */
+.custom-services {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.service-catalog {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 34px 48px !important;
+}
+
+.service-category {
+  padding: 24px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.why-grid {
+  grid-template-columns: 1fr !important;
+  max-width: 920px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.why-card {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.testimonial-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 0 !important;
+  border-top: 1px solid var(--home-line);
+}
+
+.testimonial-card,
+.testimonial-card:nth-child(1),
+.testimonial-card:nth-child(2),
+.testimonial-card:nth-child(3) {
+  grid-column: 1 !important;
+  min-height: 0 !important;
+  padding: 30px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.testimonial-card::after {
+  display: none !important;
+}
+
+/* 10: remove decorative stripes from ordinary content cards. */
+.why-card::before,
+.testimonial-card::after {
+  display: none !important;
+}
+
+/* 11: no fabricated vanity figures or popularity claims. */
+.package-badge {
+  display: none !important;
+}
+
+/* 12: remove decorative numbering; retain the journey's meaningful steps. */
+.why-number,
+.service-category-title > span,
+.testimonial-index {
+  display: none !important;
+}
+
+/* 13: no simulated live-status dot. */
+.innerme-status::before {
+  display: none !important;
+}
+
+/* 14: truthful, specific copy is used in the hero and illustrative preview. */
+
+/* 15: retain Swayphics' own palette and typography; no beige/italic-serif fallback. */
+
+/* One authored motion system: keep the interactive journey, remove repeated
+   identical scroll-reveal fades and blur from every other section. */
+.sway-motion-item {
+  transition: none !important;
+  transition-delay: 0ms !important;
+}
+
+.sway-motion-item.sway-motion-pending,
+.sway-motion-item.sway-motion-visible {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+
+/* Solid colour surfaces inside the illustrative InnerMe interface. */
+.innerme-card {
+  background: #ffffff !important;
+  box-shadow: 0 16px 36px rgba(8, 21, 51, 0.07) !important;
+}
+
+.innerme-card-head,
+.innerme-messages {
+  background: #ffffff !important;
+}
+
+.innerme-message[data-role="user"] .innerme-bubble {
+  background: #002096 !important;
+  color: #ffffff !important;
+}
+
+.innerme-message[data-role="assistant"] .innerme-bubble {
+  background: #f3f5f8 !important;
+  box-shadow: none !important;
+}
+
+/* Responsive editorial lists. */
+@media (max-width: 760px) {
+  .service-catalog {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .service-category {
+    padding: 22px 0 !important;
+  }
+
+  .testimonial-card,
+  .testimonial-card:nth-child(1),
+  .testimonial-card:nth-child(2),
+  .testimonial-card:nth-child(3) {
+    padding: 24px 0 !important;
+  }
+
+  .sway-journey-graphic {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway-motion-item,
+  .sway-motion-item.sway-motion-pending,
+  .sway-motion-item.sway-motion-visible {
+    transition: none !important;
+    animation: none !important;
+  }
+}
