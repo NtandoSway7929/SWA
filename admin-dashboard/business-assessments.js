@@ -1289,7 +1289,47 @@
             Array.isArray(report.contact_methods) ? "Customer contact methods: " + report.contact_methods.join(", ") : ""
         ].filter(Boolean));
 
+
+    function renderInspectionConsentAudit(parent, item) {
+        const section = addSection(
+            parent,
+            "Public-presence consent audit",
+            "Inspection permission is separate from the respondent's request to be contacted. This records the permission snapshot supplied with the assessment."
+        );
+        const presence = item.business_profile && item.business_profile.public_presence &&
+            typeof item.business_profile.public_presence === "object"
+            ? item.business_profile.public_presence
+            : {};
+        const consented = presence.inspection_consent === true;
+        const currentVersion = "bof-public-presence-manual-v2";
+        const version = typeof presence.inspection_consent_version === "string" &&
+            presence.inspection_consent_version.trim()
+            ? presence.inspection_consent_version
+            : "Not recorded";
+        const timestamp = presence.consented_at
+            ? inspectionTimestamp(presence.consented_at)
+            : "Not recorded";
+        const versionIsCurrent = version === currentVersion;
+        const status = consented && versionIsCurrent
+            ? "Granted for the current manual-review consent version"
+            : consented
+                ? "Consent flag is true, but the recorded version is not the current manual-review version"
+                : "No current manual-review consent recorded";
+        [
+            ["Inspection consent", consented ? "Yes" : "No"],
+            ["Consent status", status],
+            ["Consent version", version],
+            ["Consent recorded at", timestamp]
+        ].forEach(([label, value]) => {
+            const row = element("div", "bfa-submitted-answer");
+            row.appendChild(element("strong", "", label));
+            row.appendChild(element("p", "", value));
+            section.appendChild(row);
+        });
+    }
+
         renderSubmittedAnswers(detailContent, item);
+        renderInspectionConsentAudit(detailContent, item);
 
         const strengths = addSection(detailContent, "Current starting point");
         addList(strengths, report.current_starting_point);
