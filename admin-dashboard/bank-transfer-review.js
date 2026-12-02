@@ -98,6 +98,8 @@
   }
   async function proofBlobMatchesMime(blob, declaredMime) {
     var mime = String(declaredMime || "").toLowerCase().split(";")[0].trim();
+    var responseMime = String(blob.type || "").toLowerCase().split(";")[0].trim();
+    if (!mime || responseMime !== mime) return false;
     var bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
     var has = function (signature) {
       return bytes.length >= signature.length &&
