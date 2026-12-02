@@ -164,6 +164,8 @@ assert.match(manualPanel, /hideSourceLinks: hideSourceLinks === true/,
     "The shared evidence renderer must support suppressing destination links");
 assert.match(manualPanel, /renderEvidenceHistory\(historicalRows, true\)/,
     "A withdrawn assessment must not offer links that would trigger further destination requests");
+assert.match(manualPanel, /correctionTarget\.required = false/,
+    "The optional correction selector must not block a new evidence observation");
 assert.match(manualPanel, /supersedes_evidence_id/,
     "A new evidence record must be able to reference the record it corrects");
 assert.match(manualPanel, /correction_reason/,
