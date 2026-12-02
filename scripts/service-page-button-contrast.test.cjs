@@ -11,7 +11,7 @@ const pages = [
   "services/google-business-profile/index.html",
   "services/booking-systems/index.html"
 ];
-const version = "20261202-shared-site-system-1";
+const version = "20261203-contrast-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -71,4 +71,22 @@ test("all four service pages retain primary, outline, pricing and bottom CTAs", 
     assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
     assert.match(html, /class="sp-bottom-cta"/, relativePath + " must retain its bottom CTA section");
   }
+});
+
+
+test("dark service sections use a distinct surface and contact CTAs invert to white", () => {
+  assert.ok(css.includes(".sp-page .sp-section--navy,"));
+  assert.ok(css.includes("background: #002096 !important;"));
+  assert.ok(css.includes(".sp-page .sp-bottom-cta .sp-button,"));
+  assert.ok(css.includes("background-color: #FFFFFF !important;"));
+  assert.ok(css.includes("fill: #0152F4 !important;"));
+  assert.ok(contrastRatio("#FFFFFF", "#002096") >= 4.5, "white text on deep navy must meet WCAG AA");
+});
+
+test("service legal footer uses charcoal with white links", () => {
+  assert.ok(css.includes(".sp-page .sp-footer {"));
+  assert.ok(css.includes("background: #343A40 !important;"));
+  assert.ok(css.includes(".sp-page .sp-footer-legal-links a,"));
+  assert.ok(css.includes("color: #FFFFFF !important;"));
+  assert.ok(contrastRatio("#FFFFFF", "#343A40") >= 4.5, "white footer text on charcoal must meet WCAG AA");
 });
