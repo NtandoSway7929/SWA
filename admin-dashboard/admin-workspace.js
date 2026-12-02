@@ -21953,7 +21953,7 @@ function simpleBars(items, color) {
                 .trim()
                 .replace(/[^a-zA-Z0-9]+/g, "-")
             .replace(/^\.+/, "")
-                .replace(/^\\.+/, "")\n            .replace(/^-+|-+$/g, "")
+                .replace(/^-+|-+$/g, "")
                 .slice(0, 80) || "lead";
 
         const reportHtml =
@@ -23167,6 +23167,7 @@ function simpleBars(items, color) {
             .replaceAll("\n", "-")
             .replaceAll("\0", "-")
             .replace(/[^a-zA-Z0-9._-]+/g, "-")
+            .replace(/^\.+/, "")
             .replace(/^-+|-+$/g, "")
             .slice(0, 160) || "document";
     }
