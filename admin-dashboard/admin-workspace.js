@@ -7100,6 +7100,13 @@ function renderShell() {
                         const view =
                             button.dataset.view;
 
+                        swayphicsLeadsDiagnostic("navigation-click", {
+                            requestedView: view,
+                            currentViewBefore: state.currentView,
+                            initialDataLoaded: state.initialDataLoaded,
+                            leadCount: Array.isArray(state.leads) ? state.leads.length : null
+                        });
+
                         const openNavigationGroup =
                             workspace.querySelector("[data-nav-group].open");
 
@@ -29151,6 +29158,20 @@ function simpleBars(items, color) {
         }
     }
 
+    function swayphicsLeadsDiagnostic(eventName, details) {
+        try {
+            if (
+                !window.sessionStorage ||
+                window.sessionStorage.getItem("swayphics_debug_leads_navigation") !== "1"
+            ) {
+                return;
+            }
+            console.info("[Swayphics Leads Diagnostic]", eventName, details || {});
+        } catch (error) {
+            // Diagnostics must never interfere with workspace navigation.
+        }
+    }
+
     function renderView(forceInnerMeRender) {
         const main =
             document.getElementById(
@@ -29224,8 +29245,18 @@ function simpleBars(items, color) {
             }
 
             if (state.currentView === "leads") {
+                swayphicsLeadsDiagnostic("render-start", {
+                    currentView: state.currentView,
+                    leadCount: Array.isArray(state.leads) ? state.leads.length : null
+                });
                 main.innerHTML =
                     renderLeads();
+                swayphicsLeadsDiagnostic("render-complete", {
+                    currentView: state.currentView,
+                    mainTextLength: main.textContent.length,
+                    leadCardCount: main.querySelectorAll("[data-lead-id], .sway-lead-card").length,
+                    hasLeadSearch: Boolean(main.querySelector('[data-admin-table-search-input="leads"]'))
+                });
             }
 
             if (state.currentView === "followups") {
@@ -29386,6 +29417,12 @@ function simpleBars(items, color) {
                 delete main.dataset.innermeActiveView;
             }
         } catch (error) {
+            swayphicsLeadsDiagnostic("render-error", {
+                currentView: state.currentView,
+                errorName: error && error.name ? error.name : "Error",
+                errorMessage: error && error.message ? error.message : String(error),
+                stack: error && error.stack ? String(error.stack).slice(0, 1800) : null
+            });
             main.innerHTML =
                 '<div class="sway-error">' +
                 esc(error.message) +
