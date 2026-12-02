@@ -101,11 +101,11 @@ assert.ok(retentionCardStart >= 0 && retentionCardEnd > retentionCardStart,
     "Evidence cards must receive their parent assessment explicitly");
 const retentionCard = script.slice(retentionCardStart, retentionCardEnd);
 assert.equal(
-    (retentionCard.match(/replaceManualEvidenceSection\\(parent\\.parentNode, parent, assessment\\)/g) || []).length,
+    retentionCard.split("replaceManualEvidenceSection(parent.parentNode, parent, assessment)").length - 1,
     2,
     "Both setting and releasing a retention hold must refresh using the explicit assessment argument"
 );
-assert.match(script, /renderManualEvidenceCard\\(section, row, item, \\{/,
+assert.ok(script.includes("renderManualEvidenceCard(section, row, item, {"),
     "The evidence history renderer must pass the current assessment into each evidence card");
 
 // Provider-free manual evidence review contract.
