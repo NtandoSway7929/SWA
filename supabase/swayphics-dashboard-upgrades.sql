@@ -580,7 +580,7 @@ notify pgrst, 'reload schema';
 )
        or position('..' in new.storage_path) > 0
        or position(chr(92) in new.storage_path) > 0
-       or position(chr(0) in new.storage_path) > 0 then
+       then
         raise exception 'Invalid client document storage path';
     end if;
 
