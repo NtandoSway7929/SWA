@@ -219,7 +219,7 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
     "application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"
   ]);
   const check = helperContext.clientDocumentMatchesMime;
-  assert.equal(helperContext.safeClientDocumentName("../proof\\r\\n\\\".pdf"), "proof---.pdf");
+  assert.equal(helperContext.safeClientDocumentName("../proof\r\n\".pdf"), "proof---.pdf");
   assert.equal(await check(new Blob(["%PDF-1.7 document"], { type: "application/pdf" }), "application/pdf"), true);
   assert.equal(await check(new Blob([new Uint8Array([255,216,255])], { type: "image/jpeg" }), "image/jpeg"), true);
   assert.equal(await check(new Blob([new Uint8Array([137,80,78,71,13,10,26,10])], { type: "image/png" }), "image/png"), true);
