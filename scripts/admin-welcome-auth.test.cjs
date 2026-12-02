@@ -92,7 +92,20 @@ function extractFunction(source, name) {
 }
 
 function compileFunction(source, name, sandbox) {
-  return vm.runInNewContext("(" + extractFunction(source, name) + ")", sandbox, {
+  const context = Object.assign({
+    AbortController,
+    setTimeout,
+    clearTimeout
+  }, sandbox || {});
+  if (context.window) {
+    if (typeof context.window.setTimeout !== "function") {
+      context.window.setTimeout = setTimeout;
+    }
+    if (typeof context.window.clearTimeout !== "function") {
+      context.window.clearTimeout = clearTimeout;
+    }
+  }
+  return vm.runInNewContext("(" + extractFunction(source, name) + ")", context, {
     filename: name + ".test-context.js"
   });
 }
