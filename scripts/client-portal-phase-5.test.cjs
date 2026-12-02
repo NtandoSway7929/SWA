@@ -228,6 +228,13 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
   assert.match(workspace, /Files must be larger than 0 bytes and 20 MB or smaller/);
   assert.match(workspace, /The selected client is not valid/);
   assert.match(workspace, /The selected project is not valid/);
+  assert.match(workspace, /The selected project does not belong to this client/);
+  assert.match(workspace, /project\\.client_id === clientId/);
+  assert.match(workspace, /projectSelectOptions\(clientSelectControl\\.value, ""\)/);
+  assert.match(dashboardSql, /enforce_client_document_ownership/);
+  assert.match(dashboardSql, /Project does not belong to the selected client/);
+  assert.match(dashboardSql, /Invalid client document storage path/);
+  assert.match(dashboardSql, /security definer/);
   assert.match(workspace, /"Content-Type": mime/);
   assert.match(workspace, /mime_type: mime/);
   assert.match(workspace, /file_name:\s*originalName/);
