@@ -10561,33 +10561,33 @@ function simpleBars(items, color) {
     function setupRealtime() {
         setupEmailInboxBackgroundRefresh();
 
-        const beginBackgroundSync = function () {
+        const stopBackgroundSync = function () {
             if (state.backgroundSyncTimer) {
                 window.clearInterval(state.backgroundSyncTimer);
+                state.backgroundSyncTimer = null;
+            }
+        };
+
+        const beginBackgroundSync = function () {
+            if (state.backgroundSyncTimer) {
+                return;
             }
 
+            // Realtime is the primary update channel. Poll only as a fallback.
+            // A 30-second interval avoids repeatedly fetching every workspace
+            // table while a healthy Realtime subscription is already active.
             state.backgroundSyncTimer = window.setInterval(function () {
                 if (document.visibilityState !== "visible") {
                     return;
                 }
 
-                /*
-                 * Polling is a silent data refresh. Re-rendering the entire
-                 * workspace every 10 seconds makes the dashboard look like
-                 * it is randomly refreshing and can interrupt clicks,
-                 * dropdowns, scrolling, and active inputs.
-                 *
-                 * Realtime events still trigger a visible render when data
-                 * actually changes. Polling only keeps the in-memory state
-                 * current when Realtime is unavailable.
-                 */
                 syncWorkspaceData({
                     fallbackToPolling: true,
                     render: false
                 }).catch(function (error) {
                     console.warn("Background workspace sync failed.", error);
                 });
-            }, 10000);
+            }, 30000);
         };
 
         const syncOnReturn = function () {
@@ -10603,13 +10603,12 @@ function simpleBars(items, color) {
         document.addEventListener("visibilitychange", syncOnReturn);
         window.addEventListener("online", syncOnReturn);
 
-        beginBackgroundSync();
-
         if (
             !window.supabase ||
             typeof window.supabase.createClient !== "function"
         ) {
             state.realtimeStatus = "polling";
+            beginBackgroundSync();
             syncOnReturn();
             return;
         }
@@ -10716,6 +10715,7 @@ function simpleBars(items, color) {
             channel.subscribe(
                 function (status, error) {
                     if (status === "SUBSCRIBED") {
+                        stopBackgroundSync();
                         state.realtimeStatus = "live";
                         state.lastLiveUpdate = Date.now();
 
@@ -10735,6 +10735,7 @@ function simpleBars(items, color) {
                         status === "CLOSED"
                     ) {
                         state.realtimeStatus = "polling";
+                        beginBackgroundSync();
 
                         console.warn(
                             "Swayphics Realtime unavailable:",
