@@ -32,9 +32,9 @@
     const ASSESSMENT_VERSION = "bof-2026-11-v1";
     const CONTACT_NOTICE_VERSION = "bof-contact-v1";
     const INSPECTION_CONSENT_VERSION = "bof-public-presence-manual-v2";
-    const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxaWZocmliZ3NxZmF4Z3RvYnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0OTI5MjksImV4cCI6MjEwMzA2ODkyOX0.rtSO-xIG_kqyBKEz6UvFmxy_-6onh-S8a2OcGD0bGmo";
+    const SUPABASE_URL = "https://rmulofpvoxsezydqvfoq.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tfO7QLHInSFvhPTG1i1zHg_CnkAqIif";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtdWxvZnB2b3hzZXp5ZHF2Zm9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDc1ODcsImV4cCI6MjExMTc4MzU4N30.oX_EPk_k6xeUVw49G3TK_AcTR_SWt1chHIiwroGdrBw";
     const SUBMISSION_ENDPOINT = SUPABASE_URL + "/functions/v1/submit-business-assessment";
 
     let assessmentSubmissionKey = "";
