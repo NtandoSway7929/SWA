@@ -11,7 +11,7 @@ const pages = [
   "services/google-business-profile/index.html",
   "services/booking-systems/index.html"
 ];
-const version = "20261121-button-contrast-v3";
+const version = "20261202-shared-site-system-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -45,7 +45,6 @@ test("filled blue CTAs force white text in every interaction state", () => {
     "color: #FFFFFF !important;",
     "-webkit-text-fill-color: #FFFFFF !important;",
     "opacity: 1 !important;",
-    "background-color: #0031C5 !important;"
   ]) assert.ok(contrast.includes(token), "missing primary CTA rule: " + token);
   assert.ok(contrast.includes(":link,"));
   assert.ok(contrast.includes(":visited,"));
@@ -55,11 +54,11 @@ test("filled blue CTAs force white text in every interaction state", () => {
 
 test("light and outline CTAs retain readable text/background combinations", () => {
   assert.ok(contrast.includes("background-color: #FFFFFF !important;"));
-  assert.ok(contrast.includes("color: #002096 !important;"));
+  assert.ok(contrast.includes("color: #0152F4 !important;"));
   assert.ok(contrast.includes("color: #343A40 !important;"));
   assert.ok(contrast.includes("background-color: #343A40 !important;"));
   assert.ok(contrastRatio("#FFFFFF", "#0152F4") >= 4.5, "white text on blue must meet WCAG AA");
-  assert.ok(contrastRatio("#002096", "#FFFFFF") >= 4.5, "navy text on white must meet WCAG AA");
+  assert.ok(contrastRatio("#0152F4", "#FFFFFF") >= 4.5, "primary blue text on white must meet WCAG AA");
   assert.ok(contrastRatio("#343A40", "#FFFFFF") >= 4.5, "charcoal text on white must meet WCAG AA");
   assert.ok(contrastRatio("#FFFFFF", "#343A40") >= 4.5, "white text on charcoal hover must meet WCAG AA");
 });

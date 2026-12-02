@@ -1,0 +1,752 @@
+/* Swayphics homepage art direction
+   A restrained refinement layer for the public homepage.
+   Portfolio and final enquiry form are intentionally out of scope. */
+
+:root {
+  --home-ink: #081533;
+  --home-muted: #536078;
+  --home-paper: #ffffff;
+  --home-soft: #f4f6f9;
+  --home-line: #dfe5ee;
+  --home-accent: #0152f4;
+  --home-deep: #002096;
+}
+
+/* Navigation: clear surface, no decorative glass treatment. */
+body > nav,
+nav {
+  background: #ffffff !important;
+  border: 1px solid rgba(8, 21, 51, 0.12) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(8, 21, 51, 0.10) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+nav.scrolled {
+  background: #ffffff !important;
+  border-color: rgba(8, 21, 51, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(8, 21, 51, 0.10) !important;
+}
+
+/* Interactive illustrative preview: immediately follows the hero. */
+.sway-journey {
+  padding: clamp(76px, 8vw, 116px) clamp(20px, 6vw, 88px) !important;
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.sway-journey::after,
+.sway-journey .section-edge-fade {
+  display: none !important;
+}
+
+.sway-journey-inner {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
+  gap: clamp(30px, 5vw, 72px) !important;
+}
+
+.sway-journey-eyebrow {
+  display: none !important;
+}
+
+.sway-journey-copy h2 {
+  max-width: 470px;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(2.35rem, 4.2vw, 3.8rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.04 !important;
+}
+
+.sway-journey-copy h2 span {
+  color: var(--home-accent) !important;
+}
+
+.sway-journey-copy > p {
+  color: var(--home-muted) !important;
+  font-size: 0.98rem !important;
+  line-height: 1.75 !important;
+}
+
+.sway-journey-proofline {
+  color: #263b61 !important;
+}
+
+.sway-journey-graphic {
+  padding: 14px !important;
+  border: 1px solid var(--home-line) !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 18px 42px rgba(8, 21, 51, 0.09) !important;
+}
+
+.sway-journey-stage {
+  border-color: #e2e7ef !important;
+  border-radius: 10px !important;
+  background: #f8fafd !important;
+}
+
+.sway-journey-stage::before {
+  display: none !important;
+}
+
+.sway-journey-step {
+  border-color: #e2e7ef !important;
+  border-radius: 7px !important;
+  background: #f8fafd !important;
+}
+
+.sway-journey-step.is-current {
+  border-color: var(--home-deep) !important;
+  color: var(--home-deep) !important;
+  background: #edf2fb !important;
+}
+
+.sway-journey-step-fill {
+  background: var(--home-deep) !important;
+}
+
+.sway-journey-panel-kicker {
+  color: var(--home-deep) !important;
+}
+
+.sway-journey-control-buttons button {
+  border-radius: 7px !important;
+}
+
+.sway-journey-note {
+  color: #647087 !important;
+}
+
+/* Services and packages: clear information, restrained surfaces. */
+.services {
+  color: var(--home-ink) !important;
+  background: #ffffff !important;
+}
+
+.services .section-edge-fade,
+.services .section-label {
+  display: none !important;
+}
+
+.services .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.services .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.services-description {
+  max-width: 660px;
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.package-grid {
+  gap: 14px !important;
+  margin-bottom: 82px !important;
+}
+
+.package-card {
+  min-height: 0 !important;
+  padding: clamp(24px, 2.5vw, 36px) !important;
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease !important;
+}
+
+.package-card:hover {
+  border-color: rgba(0, 32, 150, 0.38) !important;
+  box-shadow: 0 14px 30px rgba(8, 21, 51, 0.08) !important;
+  transform: translateY(-3px) !important;
+}
+
+.package-featured {
+  color: #ffffff !important;
+  border: 1px solid #002096 !important;
+  background: #002096 !important;
+  box-shadow: none !important;
+}
+
+.package-featured:hover {
+  border-color: #002096 !important;
+  box-shadow: 0 16px 32px rgba(0, 32, 150, 0.18) !important;
+}
+
+.package-badge {
+  border-radius: 6px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.custom-services {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: var(--home-soft) !important;
+  box-shadow: none !important;
+}
+
+.service-row {
+  border-bottom: 1px solid rgba(8, 21, 51, 0.12) !important;
+}
+
+.service-row:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Why Swayphics: turn the repeated tile layout into an editorial list. */
+.why-swayphics {
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.why-swayphics .section-edge-fade,
+.why-background,
+.why-overlay,
+.why-vignette,
+.why-swayphics::before {
+  display: none !important;
+}
+
+.why-header .section-label {
+  display: none !important;
+}
+
+.why-header .section-title {
+  max-width: 900px;
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.why-header .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.why-grid {
+  gap: 0 52px !important;
+  border-top: 1px solid var(--home-line);
+}
+
+.why-card {
+  min-height: 0 !important;
+  padding: 28px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.why-number {
+  display: none !important;
+}
+
+.why-card h3 {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem) !important;
+  font-weight: 700 !important;
+}
+
+.why-card p {
+  max-width: 480px;
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.why-footer {
+  border-top: 1px solid var(--home-line);
+}
+
+/* Testimonials: remove glass effects and let the words carry the section. */
+.testimonials {
+  background: #ffffff !important;
+}
+
+.testimonials::after,
+.testimonials .section-edge-fade {
+  display: none !important;
+}
+
+.testimonials > .section-label {
+  display: none !important;
+}
+
+.testimonials-header .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.testimonials-header .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.testimonials-intro {
+  color: var(--home-muted) !important;
+  line-height: 1.75 !important;
+}
+
+.testimonial-card {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.testimonials-cta {
+  border-top: 1px solid var(--home-line);
+}
+
+/* About and InnerMe: quiet surfaces, deliberate hierarchy. */
+.about {
+  color: var(--home-ink) !important;
+  background: #f4f6f9 !important;
+}
+
+.about::before,
+.about::after,
+.about .section-edge-fade {
+  display: none !important;
+}
+
+.about > .section-label,
+.innerme-intro > .section-label {
+  display: none !important;
+}
+
+.about-content .section-title,
+.innerme-intro .section-title {
+  color: var(--home-ink) !important;
+  font-family: "Raleway", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.about-content .section-title span,
+.innerme-intro .section-title span {
+  color: var(--home-accent) !important;
+}
+
+.about-content p,
+.innerme-lead {
+  color: var(--home-muted) !important;
+  line-height: 1.8 !important;
+}
+
+.about-belief {
+  border-top: 1px solid var(--home-line);
+}
+
+.innerme-section {
+  color: var(--home-ink) !important;
+  background: #ffffff !important;
+}
+
+.innerme-section::before,
+.innerme-section .section-edge-fade {
+  display: none !important;
+}
+
+.innerme-card {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: 0 16px 36px rgba(8, 21, 51, 0.07) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Tablet and mobile composition. */
+@media (max-width: 1040px) {
+  .sway-journey-inner {
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+
+  .sway-journey-copy {
+    max-width: 680px !important;
+  }
+
+  .sway-journey-graphic {
+    width: 100%;
+  }
+
+  .package-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .package-featured {
+    transform: none !important;
+  }
+
+  .package-featured:hover {
+    transform: translateY(-3px) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .sway-journey {
+    padding: 72px 20px !important;
+  }
+
+  .sway-journey-graphic {
+    padding: 10px !important;
+  }
+
+  .package-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 58px !important;
+  }
+
+  .package-card {
+    padding: 26px !important;
+  }
+
+  .why-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  .why-footer {
+    align-items: flex-start !important;
+    gap: 22px !important;
+  }
+
+  .testimonials-header {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+  }
+
+  .innerme-shell {
+    grid-template-columns: 1fr !important;
+    gap: 32px !important;
+  }
+
+  .innerme-card {
+    min-height: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .package-card,
+  .testimonial-card {
+    transition: none !important;
+  }
+
+  .package-card:hover,
+  .package-featured:hover {
+    transform: none !important;
+  }
+}
+
+
+/* -------------------------------------------------------------------------
+   SWAYPHICS ART-DIRECTION GATES
+   Applies the repository's 15 anti-AI prohibitions to this homepage.
+   The illustrative journey remains the single authored motion moment.
+   ------------------------------------------------------------------------- */
+
+/* 1, 3, 5: no blue gradient wash, gradient lettering or ambient glow. */
+.why-card::after,
+.testimonial-card::before {
+  display: none !important;
+}
+
+.sway-journey-copy h2 span,
+.services .section-title span,
+.why-header .section-title span,
+.testimonials-header .section-title span,
+.about-content .section-title span,
+.innerme-intro .section-title span {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* 2: use the Swayphics-owned type system, not a generic UI font default. */
+body {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+h1, h2, h3, h4,
+.sway-journey-copy h2,
+.services .section-title,
+.why-header .section-title,
+.testimonials-header .section-title,
+.about-content .section-title,
+.innerme-intro .section-title {
+  font-family: "Raleway", sans-serif !important;
+}
+
+/* 4: no decorative hero eyebrow or empty announcement capsule. */
+.sway-journey-eyebrow,
+.custom-services-header .section-label {
+  display: none !important;
+}
+
+#site-announcement-hero:empty,
+#site-announcement-top:empty {
+  display: none !important;
+}
+
+/* 6: opaque surfaces instead of generic frosted-glass treatments. */
+nav,
+.sway-journey-graphic,
+.custom-services,
+.service-category,
+.testimonial-card,
+.innerme-card,
+.innerme-card-head {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.sway-journey-graphic {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sway-journey-stage {
+  border: 1px solid #e2e7ef !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* 7: no repeated generic icon tiles. Keep the preview's meaningful SVG diagram. */
+
+/* 8 and 9: pricing remains comparable; content sections use flat editorial lists. */
+.custom-services {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.service-catalog {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 34px 48px !important;
+}
+
+.service-category {
+  padding: 24px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.why-grid {
+  grid-template-columns: 1fr !important;
+  max-width: 920px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.why-card {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.testimonial-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 0 !important;
+  border-top: 1px solid var(--home-line);
+}
+
+.testimonial-card,
+.testimonial-card:nth-child(1),
+.testimonial-card:nth-child(2),
+.testimonial-card:nth-child(3) {
+  grid-column: 1 !important;
+  min-height: 0 !important;
+  padding: 30px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--home-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.testimonial-card::after {
+  display: none !important;
+}
+
+/* 10: remove decorative stripes from ordinary content cards. */
+.why-card::before,
+.testimonial-card::after {
+  display: none !important;
+}
+
+/* 11: no fabricated vanity figures or popularity claims. */
+.package-badge {
+  display: none !important;
+}
+
+/* 12: remove decorative numbering; retain the journey's meaningful steps. */
+.why-number,
+.service-category-title > span,
+.testimonial-index {
+  display: none !important;
+}
+
+/* 13: no simulated live-status dot. */
+.innerme-status::before {
+  display: none !important;
+}
+
+/* 14: truthful, specific copy is used in the hero and illustrative preview. */
+
+/* 15: retain Swayphics' own palette and typography; no beige/italic-serif fallback. */
+
+/* One authored motion system: keep the interactive journey, remove repeated
+   identical scroll-reveal fades and blur from every other section. */
+.sway-motion-item {
+  transition: none !important;
+  transition-delay: 0ms !important;
+}
+
+.sway-motion-item.sway-motion-pending,
+.sway-motion-item.sway-motion-visible {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  will-change: auto !important;
+}
+
+/* Solid colour surfaces inside the illustrative InnerMe interface. */
+.innerme-card {
+  background: #ffffff !important;
+  box-shadow: 0 16px 36px rgba(8, 21, 51, 0.07) !important;
+}
+
+.innerme-card-head,
+.innerme-messages {
+  background: #ffffff !important;
+}
+
+.innerme-message[data-role="user"] .innerme-bubble {
+  background: #002096 !important;
+  color: #ffffff !important;
+}
+
+.innerme-message[data-role="assistant"] .innerme-bubble {
+  background: #f3f5f8 !important;
+  box-shadow: none !important;
+}
+
+/* Responsive editorial lists. */
+@media (max-width: 760px) {
+  .service-catalog {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .service-category {
+    padding: 22px 0 !important;
+  }
+
+  .testimonial-card,
+  .testimonial-card:nth-child(1),
+  .testimonial-card:nth-child(2),
+  .testimonial-card:nth-child(3) {
+    padding: 24px 0 !important;
+  }
+
+  .sway-journey-graphic {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway-motion-item,
+  .sway-motion-item.sway-motion-pending,
+  .sway-motion-item.sway-motion-visible {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Readability and editorial layout refinements. Hero rules are intentionally untouched. */
+.sway-journey,.services,.why-swayphics,.testimonials,.about,.innerme-section{color:#081533!important}
+.sway-journey :is(p,li,small),.services :is(p,li,small),.why-swayphics :is(p,li,small),.testimonials :is(p,li,small),.about :is(p,li,small),.innerme-section :is(p,li,small){color:#46536b!important}
+.sway-journey :is(h2,h3,h4),.services :is(h2,h3,h4),.why-swayphics :is(h2,h3,h4),.testimonials :is(h2,h3,h4),.about :is(h2,h3,h4),.innerme-section :is(h2,h3,h4){color:#081533!important}
+.package-card{color:#081533!important}.package-featured,.package-featured :is(h3,p,li,span,small,strong){color:#fff!important}.package-featured :is(.package-description,.package-features,.package-price-label){color:rgba(255,255,255,.9)!important}
+.service-category :is(h3,h4,p,li,span,small),.service-row :is(h3,p,span,small,strong){color:#081533!important}.service-category :is(p,li,small),.service-row :is(p,small){color:#536078!important}
+.sway-journey-graphic-head{align-items:flex-start!important;gap:18px!important}.sway-journey-graphic-heading{min-width:0;margin-left:auto;text-align:right}.sway-journey-graphic-heading h3{color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1rem,1.6vw,1.25rem);font-weight:700;line-height:1.2}.sway-journey-graphic-heading p{margin-top:4px;color:#536078!important;font-size:.76rem;line-height:1.45}
+.sway-journey-proofline span,.sway-journey-step-label,.sway-journey-panel-kicker,.sway-journey-status,.sway-journey-note{color:#263b61!important}
+.why-swayphics{padding:clamp(76px,9vw,132px) clamp(22px,7vw,104px)!important;background:#f3f6fa!important}.why-layout{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:clamp(40px,8vw,120px);max-width:1320px;margin:0 auto}.why-header{position:sticky;top:110px;align-self:start;display:block!important;max-width:490px}
+.why-kicker,.testimonials-kicker{display:block;margin-bottom:22px;color:#0031c5;font-size:.72rem;font-weight:800;letter-spacing:.13em;line-height:1.4;text-transform:uppercase}.why-header h2{margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(2.5rem,4.7vw,4.7rem);font-weight:700;letter-spacing:-.055em;line-height:1.02}.why-header h2 span,.testimonials-header .section-title span{color:#0031c5!important}.why-intro{margin-top:26px;color:#46536b!important;font-size:1rem;line-height:1.85}.why-link{display:inline-flex;gap:14px;margin-top:28px;color:#002096!important;font-size:.9rem;font-weight:800;text-decoration:none}
+.why-principles{border-top:1px solid #d6deea}.why-principle{display:grid;grid-template-columns:minmax(100px,.34fr) minmax(0,1fr);gap:24px;padding:30px 0 32px;border-bottom:1px solid #d6deea}.why-principle-type{padding-top:5px;color:#536078;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.why-principle h3{margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.2rem,1.9vw,1.65rem);font-weight:700;letter-spacing:-.025em;line-height:1.25}.why-principle p{max-width:560px;margin-top:10px;color:#536078!important;font-size:.92rem;line-height:1.8}
+.testimonials{padding:clamp(76px,9vw,126px) clamp(22px,7vw,104px)!important;background:#fff!important}.testimonials-header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(260px,.55fr);align-items:end;gap:48px;max-width:1320px;margin:0 auto 52px}.testimonials-header .section-title{max-width:760px;margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(2.35rem,4.8vw,4.8rem);font-weight:700;letter-spacing:-.055em;line-height:1.04}.testimonials-intro{max-width:420px;margin:0 0 6px;color:#536078!important;font-size:.98rem;line-height:1.8}
+.testimonial-grid{max-width:1320px;margin:0 auto}.testimonial-card{display:grid;grid-template-columns:minmax(150px,.35fr) minmax(0,1fr);align-items:start;gap:28px 52px;padding:34px 0!important;border-top:1px solid #dfe5ee!important;border-bottom:1px solid #dfe5ee!important;background:transparent!important}.testimonial-card blockquote{grid-column:2;grid-row:1/span 2;max-width:850px;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.35rem,2.4vw,2.15rem);font-weight:600;letter-spacing:-.025em;line-height:1.45}.testimonial-card-top{grid-column:1}.testimonial-author{grid-column:1;grid-row:2}.testimonial-rating{color:#0031c5!important;font-size:.8rem;font-weight:800}.testimonial-author :is(strong,span){color:#081533!important}.testimonial-author span{display:block;margin-top:4px;color:#536078!important;font-size:.8rem}
+.testimonials-cta{display:flex;align-items:center;justify-content:space-between;gap:28px;max-width:1320px;margin:58px auto 0;padding-top:32px;border-top:1px solid #dfe5ee!important}.testimonials-cta h3{margin:8px 0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.35rem,2vw,1.8rem);letter-spacing:-.03em}.testimonials-cta p{color:#536078!important;line-height:1.7}.testimonials-cta-label{color:#0031c5!important;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.testimonials-cta-button{flex:0 0 auto;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:0 20px;border-radius:7px;background:#002096;color:#fff!important;font-size:.86rem;font-weight:800;text-decoration:none}
+.testimonials-empty{display:grid;grid-template-columns:minmax(140px,.35fr) minmax(0,1fr) auto;align-items:center;gap:24px;padding:32px 0!important;border-top:1px solid #dfe5ee;border-bottom:1px solid #dfe5ee;background:transparent!important}.testimonials-empty-mark{color:#0031c5!important;font-family:"Raleway",sans-serif;font-size:5rem;line-height:.7}.testimonials-empty-label{color:#536078!important;font-size:.68rem;font-weight:800;letter-spacing:.1em}.testimonials-empty h3{margin:8px 0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.8rem,3vw,2.6rem);letter-spacing:-.04em}.testimonials-empty p{max-width:600px;color:#536078!important;line-height:1.75}.testimonials-empty-action{color:#002096!important;font-size:.85rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.innerme-card,.innerme-card-head,.innerme-messages{color:#081533!important}.innerme-card-head :is(p,span,small){color:#536078!important}.innerme-recommendation-label,.innerme-recommendation-reason{color:#536078!important}.innerme-recommendation-service{color:#081533!important}.innerme-recommendation-price,.innerme-recommendation-button{color:#0031c5!important}
+@media(max-width:760px){.why-swayphics,.testimonials{padding:70px 20px!important}.why-layout{grid-template-columns:1fr;gap:38px}.why-header{position:static;max-width:680px}.why-principle{grid-template-columns:1fr;gap:10px;padding:24px 0}.testimonials-header{grid-template-columns:1fr;gap:18px;margin-bottom:32px}.testimonial-card{grid-template-columns:1fr;gap:16px}.testimonial-card-top,.testimonial-author,.testimonial-card blockquote{grid-column:1;grid-row:auto}.testimonial-card blockquote{font-size:1.35rem}.testimonials-cta{align-items:flex-start;flex-direction:column}.testimonials-empty{grid-template-columns:1fr;gap:16px}.testimonials-empty-mark{font-size:3.6rem}.testimonials-empty-action{white-space:normal}.sway-journey-graphic-head{align-items:flex-start!important;flex-direction:column}.sway-journey-graphic-heading{margin-left:0;text-align:left}}
+
+/* Services and packages: open comparison, precise width and spacing. */
+.services{width:100%!important;box-sizing:border-box!important;padding:clamp(72px,8vw,112px) clamp(20px,5vw,72px)!important;overflow:clip!important}
+.services>:not(.section-edge-fade){width:min(1320px,100%)!important;max-width:1320px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}
+.services-intro{margin-bottom:clamp(38px,5vw,64px)!important;max-width:760px!important}
+.services .section-title{max-width:100%!important;margin:0 0 18px!important;font-size:clamp(2.6rem,5.5vw,4.8rem)!important;line-height:1.04!important;letter-spacing:-.045em!important}
+.services-description{max-width:680px!important;margin:0!important;font-size:clamp(.96rem,1.2vw,1.05rem)!important;line-height:1.75!important}
+.package-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;gap:0!important;width:100%!important;margin:0 auto clamp(76px,8vw,112px)!important;padding:0!important;border-top:1px solid #d5dce7!important;border-bottom:1px solid #d5dce7!important}
+.package-card,.package-card.package-featured{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;padding:clamp(24px,2.6vw,38px) clamp(18px,2.6vw,38px)!important;border:0!important;border-right:1px solid #d5dce7!important;border-radius:0!important;background:transparent!important;color:#081533!important;box-shadow:none!important;transform:none!important;transition:none!important}
+.package-card:last-child{border-right:0!important}.package-card:hover,.package-card.package-featured:hover{border-color:#d5dce7!important;background:#f7f9fc!important;box-shadow:none!important;transform:none!important}
+.package-card .package-label,.package-card.package-featured .package-label{color:#0031c5!important;font-size:.68rem!important;line-height:1.4!important;letter-spacing:.11em!important}
+.package-card h3,.package-card.package-featured h3{margin:0 0 16px!important;color:#081533!important;font-family:"Raleway",sans-serif!important;font-size:clamp(1.55rem,2.4vw,2.15rem)!important;letter-spacing:-.035em!important}
+.package-price,.package-featured .package-price{margin:0 0 18px!important;color:#081533!important;font-size:clamp(2.8rem,4.2vw,4.15rem)!important;font-weight:800!important;letter-spacing:-.065em!important;line-height:1!important}.package-price span{font-size:1.15rem!important;vertical-align:top!important}
+.package-description,.package-featured .package-description{max-width:390px!important;min-height:0!important;margin:0 0 22px!important;color:#536078!important;font-size:.88rem!important;line-height:1.7!important}
+.package-features{display:grid!important;gap:0!important;margin:0 0 26px!important;padding:18px 0 0!important;border-top:1px solid #e0e5ed!important;color:#263b61!important}
+.package-features>div{position:relative!important;padding:9px 0 9px 18px!important;color:#263b61!important;font-size:.84rem!important;line-height:1.5!important}
+.package-features>div:before{content:""!important;position:absolute!important;top:1.25em!important;left:0!important;width:5px!important;height:5px!important;border-radius:50%!important;background:#0152f4!important}
+.package-button,.package-featured .package-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:fit-content!important;min-height:46px!important;margin-top:auto!important;padding:0 18px!important;border:1px solid #002096!important;border-radius:6px!important;background:#002096!important;color:#fff!important;font-size:.82rem!important;font-weight:800!important;text-decoration:none!important}
+.package-button:hover,.package-featured .package-button:hover{background:#0031c5!important;border-color:#0031c5!important}
+.custom-services{width:100%!important;max-width:1320px!important;margin:0 auto!important;padding:0!important}
+.custom-services-header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(260px,.65fr)!important;align-items:end!important;gap:clamp(24px,5vw,72px)!important;margin:0 0 34px!important;padding:0 0 28px!important;border-bottom:1px solid #d5dce7!important}
+.custom-services-header h3{max-width:600px!important;margin:0!important;color:#081533!important;font-family:"Raleway",sans-serif!important;font-size:clamp(2rem,3.7vw,3.2rem)!important;line-height:1.04!important;letter-spacing:-.045em!important}
+.custom-services-header p{max-width:460px!important;margin:0!important;color:#536078!important;font-size:.94rem!important;line-height:1.75!important}
+.service-catalog{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:38px 64px!important;width:100%!important;margin:0!important}
+.service-category{min-width:0!important;width:100%!important;margin:0!important;padding:24px 0 0!important;border:0!important;border-top:1px solid #d5dce7!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.service-category-title{margin:0 0 10px!important;color:#081533!important;font-family:"Raleway",sans-serif!important;font-size:1.12rem!important;font-weight:800!important;line-height:1.3!important}
+.service-list{width:100%!important;border-top:0!important}
+.service-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:8px 18px!important;width:100%!important;padding:18px 0!important;border-bottom:1px solid #e3e8ef!important;box-sizing:border-box!important}
+.service-row>div{min-width:0!important}.service-row h4{margin:0 0 7px!important;color:#081533!important;font-size:.98rem!important;line-height:1.4!important}
+.service-row p{max-width:100%!important;margin:0!important;color:#536078!important;font-size:.84rem!important;line-height:1.65!important}
+.service-row strong{max-width:140px!important;padding-top:2px!important;color:#002096!important;font-size:.82rem!important;line-height:1.45!important;text-align:right!important;white-space:normal!important}
+.service-learn-more{margin-top:9px!important;font-size:.76rem!important}
+@media(max-width:900px){.package-grid{grid-template-columns:1fr!important}.package-card,.package-card.package-featured{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto!important;align-items:start!important;gap:14px 24px!important;padding:24px 0!important;border-right:0!important;border-bottom:1px solid #d5dce7!important}.package-card:last-child{border-bottom:0!important}.package-card .package-top{min-width:0!important}.package-card .package-description{grid-column:1!important}.package-card .package-features{margin:0!important;padding-top:0!important;border-top:0!important}.package-card .package-button{align-self:end!important;margin-top:0!important}}
+@media(max-width:700px){.services{padding:64px 20px 72px!important}.services-intro{margin-bottom:34px!important}.services .section-title{font-size:clamp(2.45rem,11vw,3.8rem)!important}.package-card,.package-card.package-featured{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:24px 0!important}.package-card .package-description{grid-column:auto!important}.package-card .package-features{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 16px!important;margin:0!important;padding-top:12px!important;border-top:1px solid #e0e5ed!important}.package-card .package-button{width:100%!important;margin-top:4px!important}.custom-services-header{grid-template-columns:1fr!important;gap:12px!important;margin-bottom:24px!important;padding-bottom:22px!important}.custom-services-header h3{font-size:clamp(2rem,9vw,2.8rem)!important}.service-catalog{grid-template-columns:1fr!important;gap:24px!important}.service-row{grid-template-columns:minmax(0,1fr) auto!important;gap:8px 12px!important}.service-row strong{max-width:112px!important;font-size:.78rem!important}}
+
+
+/* Tighten the transition from services into the following section. */
+.services{padding-bottom:clamp(36px,4vw,56px)!important}
+.why-swayphics{padding-top:clamp(42px,5vw,68px)!important}
