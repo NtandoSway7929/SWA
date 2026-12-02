@@ -23,6 +23,15 @@ on:
       - "supabase/tests/20261202181001_business_assessment_privacy_request_workflow.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - "scripts/business-assessment-admin.test.cjs"
+      - "scripts/business-assessment-proposal-snapshot.test.cjs"
+      - "scripts/business-assessment-query-privacy.test.cjs"
+      - "scripts/business-assessment-open-source-bridge.test.cjs"
+      - "scripts/business-assessment-inspection.test.cjs"
+      - "scripts/business-assessment-inspection-provider.test.cjs"
+      - "scripts/business-assessment-conversion.test.cjs"
+      - "scripts/business-opportunity-rules.test.cjs"
+      - "scripts/business-opportunity-finder-flow.test.cjs"
+      - "scripts/business-opportunity-finder.test.cjs"
       - "admin-dashboard/index.html"
       - "admin-dashboard/business-assessments.html"
       - "admin-dashboard/business-assessments.js"
@@ -98,6 +107,18 @@ jobs:
 
       - name: Run admin viewer source and policy tests
         run: node scripts/business-assessment-admin.test.cjs
+
+      - name: Run assessment frontend and inspection contract tests
+        run: |
+          node scripts/business-opportunity-finder.test.cjs
+          node scripts/business-opportunity-finder-flow.test.cjs
+          node scripts/business-opportunity-rules.test.cjs
+          node scripts/business-assessment-conversion.test.cjs
+          node scripts/business-assessment-inspection-provider.test.cjs
+          node scripts/business-assessment-inspection.test.cjs
+          node scripts/business-assessment-open-source-bridge.test.cjs
+          node scripts/business-assessment-query-privacy.test.cjs
+          node scripts/business-assessment-proposal-snapshot.test.cjs
 
       - name: Start disposable Supabase
         working-directory: /tmp/bof-evidence-supabase-project
