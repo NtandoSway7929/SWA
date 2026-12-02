@@ -400,6 +400,8 @@ test("session verification records the server-returned user ID", async () => {
   const removed = [];
   const window = {
     sessionStorage: storage,
+    setTimeout,
+    clearTimeout,
     location: { href: "" },
     swayphicsVerifiedAdminUserId: "stale-user"
   };
@@ -431,6 +433,8 @@ test("session verification records the server-returned user ID", async () => {
 test("session verification retries after a 401 and records the refreshed identity", async () => {
   const window = {
     sessionStorage: makeStorage(),
+    setTimeout,
+    clearTimeout,
     location: { href: "" },
     swayphicsVerifiedAdminUserId: null
   };
