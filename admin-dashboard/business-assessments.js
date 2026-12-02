@@ -1051,6 +1051,8 @@
             correctionOptions,
             ""
         );
+        // This select is optional: its empty "New observation" option must remain valid.
+        correctionTarget.required = false;
         const correctionReasonLabel = element("label", "bfa-manual-field", "Reason for correction");
         const correctionReasonInput = element("textarea");
         correctionReasonInput.maxLength = 500;
