@@ -1,0 +1,89 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const test = require("node:test");
+
+const root = path.resolve(__dirname, "..");
+const workspace = fs.readFileSync(path.join(root, "admin-dashboard/admin-workspace.js"), "utf8");
+const dashboard = fs.readFileSync(path.join(root, "admin-dashboard/index.html"), "utf8");
+
+function extractFunction(source, name) {
+  const signature = new RegExp("\\bfunction\\s+" + name + "\\s*\\(");
+  const match = signature.exec(source);
+  assert.ok(match, "Missing function " + name);
+  const start = match.index;
+  const open = source.indexOf("{", match.index + match[0].length);
+  let depth = 0;
+  let state = "code";
+  for (let i = open; i < source.length; i += 1) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (state === "line") { if (ch === "\\n") state = "code"; continue; }
+    if (state === "block") { if (ch === "*" && next === "/") { state = "code"; i += 1; } continue; }
+    if (state === "string" || state === "template") {
+      if (ch === "\\\\") { i += 1; continue; }
+      if ((state === "string" && ch === '"') || (state === "template" && ch === "`")) state = "code";
+      continue;
+    }
+    if (ch === "/" && next === "/") { state = "line"; i += 1; continue; }
+    if (ch === "/" && next === "*") { state = "block"; i += 1; continue; }
+    if (ch === '"') { state = "string"; continue; }
+    if (ch === "`") { state = "template"; continue; }
+    if (ch === "{") depth += 1;
+    if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error("Unterminated function " + name);
+}
+
+function compileTimeoutHelper(source, timeoutMs) {
+  const helper = extractFunction(source, "withAdminRequestTimeout");
+  const sandbox = {
+    AbortController,
+    Promise,
+    Error,
+    console: { error() {} },
+    window: {
+      setTimeout(callback, delay) { return setTimeout(callback, timeoutMs == null ? delay : timeoutMs); },
+      clearTimeout
+    }
+  };
+  return vm.runInNewContext("(" + helper + ")", sandbox);
+}
+
+test("workspace Supabase requests carry an abort signal and a bounded deadline", () => {
+  assert.match(workspace, /SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000/);
+  assert.match(workspace, /requestOptions\.signal = requestSignal/);
+  assert.match(workspace, /withAdminRequestTimeout\(\s*"Supabase " \+ String\(path/);
+  assert.match(workspace, /error\.code = "SWAYPHICS_REQUEST_TIMEOUT"/);
+});
+
+test("auth refresh and identity verification have bounded deadlines", () => {
+  assert.match(dashboard, /SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000/);
+  assert.match(dashboard, /"Supabase admin token refresh"/);
+  assert.match(dashboard, /"Supabase admin identity verification"/);
+  assert.match(dashboard, /error\.code === "SWAYPHICS_REQUEST_TIMEOUT"/);
+  assert.match(dashboard, /request-timeout=20261202-1/);
+});
+
+test("timeout helper returns a successful request result", async () => {
+  const withTimeout = compileTimeoutHelper(workspace);
+  const value = await withTimeout("test resource", async () => "ok", 100);
+  assert.equal(value, "ok");
+});
+
+test("timeout helper aborts and identifies a request that never resolves", async () => {
+  const withTimeout = compileTimeoutHelper(workspace, 5);
+  let signal;
+  await assert.rejects(
+    withTimeout("Supabase leads", (requestSignal) => {
+      signal = requestSignal;
+      return new Promise(() => {});
+    }, 5),
+    (error) => error.code === "SWAYPHICS_REQUEST_TIMEOUT" &&
+      error.requestLabel === "Supabase leads"
+  );
+  assert.equal(signal.aborted, true);
+});
