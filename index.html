@@ -18072,7 +18072,7 @@ section[id] {
 
 <!-- CLIENT STORIES -->
 <section class="testimonials" id="testimonials" aria-labelledby="testimonials-title">
- <header class="testimonials-header"><span class="testimonials-kicker">Beyond the brief</span><h2 class="section-title" id="testimonials-title">Good work is remembered<br>for <span>how it felt.</span></h2><p class="testimonials-intro">The finished design is only part of the story. The conversations, clarity and care along the way matter too. Here, clients can share what working with Swayphics was actually like.</p></header>
+ <header class="testimonials-header"><span class="testimonials-kicker">Swayphics, through their eyes</span><h2 class="section-title" id="testimonials-title">Stories<span>.</span></h2><p class="testimonials-intro">A good working relationship is about more than the finished design. Read what clients have shared about the experience of working with us.</p></header>
  <div class="testimonial-grid"></div>
  <div class="testimonials-cta"><div class="testimonials-cta-content"><span class="testimonials-cta-label">Worked with Swayphics?</span><h3>Your perspective helps others choose with confidence.</h3><p>Tell us what the process was like, what we worked on and what stood out to you.</p></div><a href="testimonial/" class="testimonials-cta-button">Share your experience <span aria-hidden="true">→</span></a></div>
 </section>
@@ -21251,6 +21251,201 @@ if (formStatus) {
     .selected-work-intro {
         margin-top: 4px !important;
     }
+}
+
+
+/* Testimonial stories: editorial banner with overlapping quote columns. */
+.testimonials {
+    padding: 0 7% 78px !important;
+    background: #FFFFFF !important;
+    overflow: hidden;
+}
+.testimonials-header {
+    width: calc(100% + 14.0%);
+    max-width: none;
+    margin: 0 -7% !important;
+    padding: clamp(64px, 8vw, 108px) 7% 112px;
+    color: #FFFFFF;
+    background: #002096;
+    position: relative;
+    isolation: isolate;
+}
+.testimonials-header::after {
+    content: "S";
+    position: absolute;
+    z-index: -1;
+    right: 8%;
+    bottom: -0.42em;
+    color: rgba(255,255,255,0.055);
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(18rem, 38vw, 34rem);
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+}
+.testimonials-kicker {
+    color: #77C1FC;
+    margin-bottom: 14px;
+}
+.testimonials-header .section-title {
+    color: #FFFFFF;
+    font-size: clamp(3.2rem, 7vw, 6.2rem);
+    font-weight: 400;
+    letter-spacing: -0.065em;
+    line-height: 0.98;
+}
+.testimonials-header .section-title span {
+    color: #77C1FC;
+}
+.testimonials-intro {
+    max-width: 570px;
+    margin-top: 14px !important;
+    color: rgba(255,255,255,0.86);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+.testimonial-grid {
+    position: relative;
+    z-index: 1;
+    margin: -66px auto 0;
+    columns: 3;
+    column-gap: 26px;
+}
+.testimonial-card {
+    display: inline-block;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0 0 30px;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+.testimonial-card blockquote {
+    position: relative;
+    margin: 0;
+    padding: 25px 25px 28px;
+    border: 0;
+    border-radius: 30px 30px 30px 8px;
+    background: #EAF4F9;
+    color: #31516B;
+    font-size: 0.9rem;
+    line-height: 1.8;
+}
+.testimonial-card blockquote::after {
+    content: "";
+    position: absolute;
+    left: 28px;
+    bottom: -16px;
+    width: 0;
+    height: 0;
+    border-top: 18px solid #EAF4F9;
+    border-right: 18px solid transparent;
+}
+.testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 24px 12px 0 !important;
+}
+.testimonial-avatar-image {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.testimonial-author strong {
+    display: block;
+    color: #101D31;
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1.4;
+}
+.testimonial-author span {
+    display: block;
+    margin-top: 2px;
+    color: #687789;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+.testimonials-empty {
+    margin: -66px auto 0;
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    min-height: 0 !important;
+    padding: 34px 38px !important;
+    border: 0 !important;
+    border-radius: 28px !important;
+    background: #EAF4F9 !important;
+    box-shadow: none !important;
+}
+.testimonials-empty-mark {
+    display: none !important;
+}
+.testimonials-empty-label {
+    color: #0152F4 !important;
+}
+.testimonials-empty h3 {
+    color: #081533 !important;
+}
+.testimonials-empty p {
+    color: #536078 !important;
+}
+.testimonials-empty-action {
+    color: #FFFFFF !important;
+    background: #0152F4 !important;
+    border-radius: 999px !important;
+}
+.testimonials-cta {
+    margin-top: 32px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-top: 1px solid #DCE6F0 !important;
+    background: transparent !important;
+    padding: 28px 0 0 !important;
+}
+@media (max-width: 900px) {
+    .testimonial-grid { columns: 2; column-gap: 20px; }
+}
+@media (max-width: 700px) {
+    .testimonials { padding: 0 6% 58px !important; }
+    .testimonials-header {
+        width: calc(100% + 12%);
+        margin: 0 -6% !important;
+        padding: 66px 6% 104px;
+    }
+    .testimonials-header::after {
+        right: -2%;
+        font-size: 17rem;
+    }
+    .testimonials-header .section-title {
+        font-size: clamp(3.2rem, 16vw, 4.6rem);
+    }
+    .testimonials-intro { font-size: 0.92rem; }
+    .testimonial-grid {
+        columns: 1;
+        margin-top: -58px;
+    }
+    .testimonial-card { margin-bottom: 25px; }
+    .testimonial-card blockquote {
+        padding: 22px 22px 25px;
+        border-radius: 25px 25px 25px 7px;
+        font-size: 0.88rem;
+    }
+    .testimonial-author { margin: 22px 10px 0 !important; }
+    .testimonials-empty {
+        margin-top: -58px;
+        padding: 28px 24px !important;
+    }
+    .testimonials-cta { padding-top: 24px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .testimonial-card, .testimonial-card * { scroll-behavior: auto !important; }
 }
 
 </style>
