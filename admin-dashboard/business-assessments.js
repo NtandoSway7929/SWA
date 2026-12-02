@@ -718,6 +718,7 @@
             holdPanel.appendChild(element("p", "bfa-inspection-meta",
                 (event.action === "hold_released" ? "Hold released" : "Hold set") +
                 " · " + inspectionTimestamp(event.performed_at) +
+                " · Admin ID: " + String(event.performed_by || "not recorded") +
                 " · " + event.reason));
         });
 
