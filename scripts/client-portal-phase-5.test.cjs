@@ -11,6 +11,7 @@ const portal = fs.readFileSync(path.join(root, "client-portal", "index.html"), "
 const edge = fs.readFileSync(path.join(root, "supabase", "functions", "client-portal-documents", "index.ts"), "utf8");
 const uploadEdge = fs.readFileSync(path.join(root, "supabase", "functions", "upload-client-onboarding-assets", "index.ts"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase", "config.toml"), "utf8");
+const dashboardSql = fs.readFileSync(path.join(root, "supabase", "swayphics-dashboard-upgrades.sql"), "utf8");
 const workspace = fs.readFileSync(path.join(root, "admin-dashboard", "admin-workspace.js"), "utf8");
 
 const edgeHelperStart = edge.indexOf("function isClientOwnedStoragePath(");
@@ -231,4 +232,16 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
   assert.match(workspace, /mime_type: mime/);
   assert.match(workspace, /file_name:\\s*originalName/);
   assert.match(workspace, /accept="\\.pdf,\\.jpg,\\.jpeg,\\.png,\\.gif,\\.webp/);
+});
+
+test("the private client-file bucket enforces server-side MIME and upload-size restrictions", () => {
+  assert.match(dashboardSql, /file_size_limit, allowed_mime_types/);
+  assert.match(dashboardSql, /file_size_limit = excluded\\.file_size_limit/);
+  assert.match(dashboardSql, /allowed_mime_types = excluded\\.allowed_mime_types/);
+  assert.match(dashboardSql, /20971520/);
+  assert.match(dashboardSql, /application\\/pdf/);
+  assert.match(dashboardSql, /image\\/jpeg/);
+  assert.match(dashboardSql, /application\\/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document/);
+  assert.match(dashboardSql, /and public\\.is_swayphics_admin\\(\\)/);
+  assert.match(dashboardSql, /bucket_id = 'swayphics-client-files'/);
 });
