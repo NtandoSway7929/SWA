@@ -1881,3 +1881,93 @@ body.sp-page {
 .sp-faq summary{padding:18px 42px 18px 0}
 .sp-faq details p{padding:0 42px 18px 0}
 @media(max-width:700px){.sp-hero h1{font-size:clamp(2.35rem,9.5vw,3.25rem)}.sp-section h2,.sp-section--navy h2{font-size:clamp(1.8rem,7.5vw,2.35rem)}.sp-card{padding:18px 0}.sp-process{gap:0}.sp-step{padding:17px 0;border-bottom:1px solid rgba(255,255,255,.24)}.sp-pricing{padding:22px 0}.sp-price-value{font-size:2.35rem}}
+
+
+/* =========================================================
+   OPEN SERVICE PAGE COMPOSITION
+   Replace divider-led rows with open editorial groupings.
+   Original service artwork and mockup selectors remain untouched.
+   ========================================================= */
+.sp-page .sp-section,
+.sp-page .sp-section + .sp-section {
+    border-top: 0 !important;
+}
+.sp-page .sp-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 56px;
+    max-width: none;
+    border: 0;
+}
+.sp-page .sp-card,
+.sp-page .sp-card:hover {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+.sp-page .sp-card h3 {
+    margin: 0 0 9px;
+    font-size: 1.12rem;
+    line-height: 1.3;
+}
+.sp-page .sp-card p {
+    max-width: 48ch;
+    margin: 0;
+    font-size: .9rem;
+    line-height: 1.72;
+}
+.sp-page .sp-process {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px;
+}
+.sp-page .sp-step {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.sp-page .sp-faq {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 52px;
+    border: 0;
+}
+.sp-page .sp-faq details {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.sp-page .sp-faq summary {
+    padding: 0 28px 0 0;
+    font-size: .96rem;
+    line-height: 1.45;
+}
+.sp-page .sp-faq details p {
+    padding: 10px 0 0;
+    margin: 0;
+    line-height: 1.7;
+}
+.sp-page .sp-pricing {
+    padding: 18px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+@media (max-width: 900px) {
+    .sp-page .sp-process { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .sp-page .sp-card-grid,
+    .sp-page .sp-faq {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+    .sp-page .sp-process { grid-template-columns: 1fr; gap: 22px; }
+    .sp-page .sp-card,
+    .sp-page .sp-step { padding: 0; border: 0; }
+}
