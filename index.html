@@ -19267,21 +19267,6 @@ async function loadTestimonials() {
             testimonials.map(
                 (testimonial, index) => {
 
-                    const rating =
-                        Math.min(
-                            5,
-                            Math.max(
-                                1,
-                                Number(
-                                    testimonial.rating
-                                ) || 5
-                            )
-                        );
-
-
-                    const ratingText = rating + "/5";
-
-
                     const business =
                         testimonial.business ||
                         "";
@@ -19297,19 +19282,6 @@ async function loadTestimonials() {
                             testimonial.name ||
                             "Client"
                         ).trim();
-
-
-                    const initials =
-                        name
-                            .split(/\s+/)
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map(
-                                (part) =>
-                                    part.charAt(0).toUpperCase()
-                            )
-                            .join("") ||
-                        "C";
 
 
                     const imageURL =
@@ -19329,55 +19301,7 @@ async function loadTestimonials() {
                     return `
                         <article class="testimonial-card">
 
-                            <div class="testimonial-card-top">
-
-                                <div
-                                    class="testimonial-rating"
-                                    aria-label="${rating} out of 5 rating"
-                                >
-                                    ${ratingText}
-                                </div>
-
-                            </div>
-
-                            <blockquote>
-                                “${escapeTestimonialsHTML(testimonial.quote || "")}”
-                            </blockquote>
-
-                            <div class="testimonial-author">
-
-                                ${
-                                    imageURL
-                                        ? `
-                                            <img
-                                                class="testimonial-avatar-image"
-                                                src="${escapeTestimonialsHTML(imageURL)}"
-                                                alt=""
-                                                loading="lazy"
-                                            >
-                                        `
-                                        : `
-                                            <div class="testimonial-avatar" aria-hidden="true">
-                                                ${escapeTestimonialsHTML(initials)}
-                                            </div>
-                                        `
-                                }
-
-                                <div>
-
-                                    <strong>
-                                        ${escapeTestimonialsHTML(name)}
-                                    </strong>
-
-                                    <span>
-                                        ${escapeTestimonialsHTML(identity)}
-                                    </span>
-
-                                </div>
-
-                            </div>
-
-                        </article>
+                            </article>
                     `;
                 }
             ).join("");
