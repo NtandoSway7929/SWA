@@ -32152,7 +32152,8 @@ function simpleBars(items, color) {
 
             if (sessionVerified !== true) {
                 showSwayphicsWorkspaceStartupFailure(
-                    "Your admin session could not be verified. Please sign in again.",
+                    window.swayphicsAdminSessionFailureReason ||
+                        "Your admin session could not be verified. Please sign in again.",
                     new Error("Admin session verification did not succeed.")
                 );
                 return;
