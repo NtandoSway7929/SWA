@@ -72,7 +72,7 @@ values (
 );
 
 create temporary table bof_privacy_request_result (request_id uuid);
-create temporary table bof_privacy_event_result (event_id uuid);
+create temporary table bof_privacy_event_result (event_id uuid, event_type text);
 grant all on bof_privacy_request_result, bof_privacy_event_result to authenticated;
 
 set local role authenticated;
@@ -144,18 +144,18 @@ select extensions.throws_ok(
     'identity verification requires a meaningful audit reason'
 );
 
-insert into bof_privacy_event_result (event_id)
+insert into bof_privacy_event_result (event_id, event_type)
 select public.verify_business_assessment_privacy_request(
     (select request_id from bof_privacy_request_result),
     'reply_to_assessment_email',
     'Synthetic QA verification using the assessment contact channel.'
-);
+), 'identity_verified';
 
 select extensions.ok(
     exists (
       select 1 from bof_privacy_request_result result
       join public.business_assessment_privacy_requests request on request.id=result.request_id
-      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result)
+      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result where event_type='identity_verified')
       where request.identity_verified
         and request.verified_at is not null
         and request.verification_method='reply_to_assessment_email'
@@ -185,18 +185,18 @@ select extensions.throws_ok(
     'a verified request must enter progress before completion'
 );
 
-insert into bof_privacy_event_result (event_id)
+insert into bof_privacy_event_result (event_id, event_type)
 select public.update_business_assessment_privacy_request_status(
     (select request_id from bof_privacy_request_result),
     'in_progress',
     'Synthetic QA administrator has started processing this verified request.'
-);
+), 'status_in_progress';
 
 select extensions.ok(
     exists (
       select 1 from bof_privacy_request_result result
       join public.business_assessment_privacy_requests request on request.id=result.request_id
-      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result)
+      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result where event_type='status_in_progress')
       where request.status='in_progress'
         and event.event_type='status_changed'
         and event.previous_status='verified'
@@ -205,18 +205,18 @@ select extensions.ok(
     'verified request can move to in progress with an audit event'
 );
 
-insert into bof_privacy_event_result (event_id)
+insert into bof_privacy_event_result (event_id, event_type)
 select public.update_business_assessment_privacy_request_status(
     (select request_id from bof_privacy_request_result),
     'completed',
     'Synthetic QA request workflow completed after identity verification.'
-);
+), 'status_completed';
 
 select extensions.ok(
     exists (
       select 1 from bof_privacy_request_result result
       join public.business_assessment_privacy_requests request on request.id=result.request_id
-      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result)
+      join public.business_assessment_privacy_request_events event on event.id=(select event_id from bof_privacy_event_result where event_type='status_completed')
       where request.status='completed'
         and request.completed_at is not null
         and event.event_type='status_changed'
