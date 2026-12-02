@@ -12512,6 +12512,14 @@ html.dark-mode .sway-ai-revenue-opportunity {
                         );
 
                     if (!response.ok) {
+                        if (response.status >= 500) {
+                            const serviceError = new Error(
+                                "The sign-in service is temporarily unavailable."
+                            );
+                            serviceError.isTransientAuthFailure = true;
+                            serviceError.status = response.status;
+                            throw serviceError;
+                        }
                         return false;
                     }
 
@@ -12549,7 +12557,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
                         "Unable to refresh the Swayphics admin session.",
                         error
                     );
-                    return false;
+                    throw error;
                 } finally {
                     adminSessionRefreshPromise = null;
                 }
@@ -14613,6 +14621,21 @@ portfolioForm.addEventListener(
                 "Admin session verification failed:",
                 error
             );
+
+            const transientNetworkFailure =
+                Boolean(error && error.isTransientAuthFailure) ||
+                error instanceof TypeError ||
+                /failed to fetch|networkerror|load failed|temporarily unavailable/i.test(
+                    String(error && error.message || "")
+                );
+
+            if (transientNetworkFailure) {
+                // Keep the saved credentials intact. A connection failure does
+                // not prove that the user's Supabase session is invalid.
+                window.swayphicsAdminSessionFailureReason =
+                    "We couldn't reach the sign-in service. Check your connection, then reload this page. Your saved session has been kept.";
+                return false;
+            }
 
             localStorage.removeItem(
                 "swayphics_admin_access_token"

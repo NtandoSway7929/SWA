@@ -655,9 +655,18 @@
                 );
 
 
-                loginStatus.textContent =
-                    error.message ||
-                    "Unable to sign in.";
+                const networkFailure =
+                    error instanceof TypeError ||
+                    /failed to fetch|networkerror|load failed|connection/i.test(
+                        String(error && error.message || "")
+                    );
+
+                loginStatus.textContent = networkFailure
+                    ? "We couldn't reach the sign-in service. Check your internet connection and try again."
+                    : (
+                        error.message ||
+                        "Unable to sign in."
+                    );
 
                 loginStatus.className =
                     "status error";
