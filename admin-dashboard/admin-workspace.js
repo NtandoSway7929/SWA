@@ -21074,6 +21074,12 @@ function simpleBars(items, color) {
             modal.remove();
         }
 
+        const clientSelectControl = modal.querySelector("#sway-document-client");
+        const projectSelectControl = modal.querySelector("#sway-document-project");
+        clientSelectControl.addEventListener("change", function () {
+            projectSelectControl.innerHTML = projectSelectOptions(clientSelectControl.value, "");
+        });
+
         function makeCustomLine() {
             return {
                 service_id: "",
@@ -23199,6 +23205,11 @@ function simpleBars(items, color) {
         if (projectId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(projectId))) {
             throw new Error("The selected project is not valid.");
         }
+        if (projectId && !state.projects.some(function (project) {
+            return project.id === projectId && project.client_id === clientId;
+        })) {
+            throw new Error("The selected project does not belong to this client.");
+        }
 
         const originalName =
             String(file.name || "document")
@@ -23440,25 +23451,23 @@ function simpleBars(items, color) {
                     );
                 }).join("");
 
-        const projectOptions =
-            '<option value="">No project</option>' +
-            state.projects.map(function (project) {
-                return (
-                    '<option value="' +
-                    esc(project.id) +
-                    '"' +
-                    (
-                        project.id === prefillProjectId
-                            ? " selected"
-                            : ""
-                    ) +
-                    ">" +
-                    esc(project.name) +
-                    " — " +
-                    esc(clientName(project.client_id)) +
-                    "</option>"
-                );
-            }).join("");
+        const projectSelectOptions = function (clientId, selectedProjectId) {
+            return '<option value="">No project</option>' +
+                state.projects.filter(function (project) {
+                    return project.client_id === clientId;
+                }).map(function (project) {
+                    return (
+                        '<option value="' +
+                        esc(project.id) +
+                        '"' +
+                        (project.id === selectedProjectId ? " selected" : "") +
+                        ">" +
+                        esc(project.name) +
+                        "</option>"
+                    );
+                }).join("");
+        };
+        const projectOptions = projectSelectOptions(prefillClientId || "", prefillProjectId || "");
 
         modal.innerHTML =
             '<div class="sway-modal-backdrop"></div>' +
