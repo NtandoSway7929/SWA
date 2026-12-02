@@ -230,7 +230,7 @@ test("administrator client-document uploads enforce MIME allow-list, byte signat
   assert.match(workspace, /The selected project is not valid/);
   assert.match(workspace, /The selected project does not belong to this client/);
   assert.ok(workspace.includes("project.client_id === clientId"));
-  assert.match(workspace, /projectSelectOptions\(clientSelectControl\\.value, ""\)/);
+  assert.ok(workspace.includes('projectSelectOptions(clientSelectControl.value, "")'));
   assert.match(dashboardSql, /enforce_client_document_ownership/);
   assert.match(dashboardSql, /Project does not belong to the selected client/);
   assert.match(dashboardSql, /Invalid client document storage path/);
