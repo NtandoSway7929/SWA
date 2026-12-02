@@ -29,57 +29,6 @@ nav.scrolled {
   box-shadow: 0 8px 24px rgba(8, 21, 51, 0.10) !important;
 }
 
-/* Hero: retain the existing film and brand palette; let the content lead. */
-.hero {
-  min-height: min(900px, 100svh) !important;
-  background: #07132d !important;
-}
-
-.hero::before {
-  display: none !important;
-}
-
-.hero-intro {
-  max-width: 1080px !important;
-}
-
-.hero h1 {
-  max-width: 1050px !important;
-  font-family: "Raleway", sans-serif !important;
-  font-size: clamp(3.6rem, 8.2vw, 7.6rem) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.045em !important;
-  line-height: 0.98 !important;
-}
-
-.hero h1 span {
-  color: #77c1fc !important;
-}
-
-.hero .eyebrow {
-  color: rgba(255, 255, 255, 0.78) !important;
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.14em !important;
-}
-
-.hero p {
-  max-width: 620px !important;
-  color: rgba(255, 255, 255, 0.84) !important;
-  font-size: clamp(1rem, 1.3vw, 1.12rem) !important;
-  line-height: 1.75 !important;
-}
-
-.hero-actions .btn {
-  min-height: 48px;
-  border-radius: 8px !important;
-  transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease;
-}
-
-.hero-actions .btn:hover {
-  transform: translateY(-2px);
-}
-
 /* Interactive illustrative preview: immediately follows the hero. */
 .sway-journey {
   padding: clamp(76px, 8vw, 116px) clamp(20px, 6vw, 88px) !important;
@@ -451,12 +400,6 @@ nav.scrolled {
 }
 
 @media (max-width: 700px) {
-  .hero h1 {
-    font-size: clamp(3.1rem, 15vw, 5.2rem) !important;
-    letter-spacing: -0.04em !important;
-    line-height: 0.98 !important;
-  }
-
   .sway-journey {
     padding: 72px 20px !important;
   }
@@ -522,29 +465,11 @@ nav.scrolled {
    ------------------------------------------------------------------------- */
 
 /* 1, 3, 5: no blue gradient wash, gradient lettering or ambient glow. */
-.hero-showcase-image::before {
-  background: linear-gradient(
-    110deg,
-    rgba(10, 12, 18, 0.30) 0%,
-    rgba(10, 12, 18, 0.16) 58%,
-    rgba(10, 12, 18, 0.34) 100%
-  ) !important;
-  mix-blend-mode: normal !important;
-  opacity: 1 !important;
-}
-
-.hero::before,
 .why-card::after,
 .testimonial-card::before {
   display: none !important;
 }
 
-.hero-background-word,
-.hero-showcase-word {
-  display: none !important;
-}
-
-.hero h1 span,
 .sway-journey-copy h2 span,
 .services .section-title span,
 .why-header .section-title span,
@@ -574,7 +499,6 @@ h1, h2, h3, h4,
 }
 
 /* 4: no decorative hero eyebrow or empty announcement capsule. */
-.hero-intro .eyebrow,
 .sway-journey-eyebrow,
 .custom-services-header .section-label {
   display: none !important;
@@ -772,3 +696,21 @@ nav,
     animation: none !important;
   }
 }
+
+/* Readability and editorial layout refinements. Hero rules are intentionally untouched. */
+.sway-journey,.services,.why-swayphics,.testimonials,.about,.innerme-section{color:#081533!important}
+.sway-journey :is(p,li,small),.services :is(p,li,small),.why-swayphics :is(p,li,small),.testimonials :is(p,li,small),.about :is(p,li,small),.innerme-section :is(p,li,small){color:#46536b!important}
+.sway-journey :is(h2,h3,h4),.services :is(h2,h3,h4),.why-swayphics :is(h2,h3,h4),.testimonials :is(h2,h3,h4),.about :is(h2,h3,h4),.innerme-section :is(h2,h3,h4){color:#081533!important}
+.package-card{color:#081533!important}.package-featured,.package-featured :is(h3,p,li,span,small,strong){color:#fff!important}.package-featured :is(.package-description,.package-features,.package-price-label){color:rgba(255,255,255,.9)!important}
+.service-category :is(h3,h4,p,li,span,small),.service-row :is(h3,p,span,small,strong){color:#081533!important}.service-category :is(p,li,small),.service-row :is(p,small){color:#536078!important}
+.sway-journey-graphic-head{align-items:flex-start!important;gap:18px!important}.sway-journey-graphic-heading{min-width:0;margin-left:auto;text-align:right}.sway-journey-graphic-heading h3{color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1rem,1.6vw,1.25rem);font-weight:700;line-height:1.2}.sway-journey-graphic-heading p{margin-top:4px;color:#536078!important;font-size:.76rem;line-height:1.45}
+.sway-journey-proofline span,.sway-journey-step-label,.sway-journey-panel-kicker,.sway-journey-status,.sway-journey-note{color:#263b61!important}
+.why-swayphics{padding:clamp(76px,9vw,132px) clamp(22px,7vw,104px)!important;background:#f3f6fa!important}.why-layout{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:clamp(40px,8vw,120px);max-width:1320px;margin:0 auto}.why-header{position:sticky;top:110px;align-self:start;display:block!important;max-width:490px}
+.why-kicker,.testimonials-kicker{display:block;margin-bottom:22px;color:#0031c5;font-size:.72rem;font-weight:800;letter-spacing:.13em;line-height:1.4;text-transform:uppercase}.why-header h2{margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(2.5rem,4.7vw,4.7rem);font-weight:700;letter-spacing:-.055em;line-height:1.02}.why-header h2 span,.testimonials-header .section-title span{color:#0031c5!important}.why-intro{margin-top:26px;color:#46536b!important;font-size:1rem;line-height:1.85}.why-link{display:inline-flex;gap:14px;margin-top:28px;color:#002096!important;font-size:.9rem;font-weight:800;text-decoration:none}
+.why-principles{border-top:1px solid #d6deea}.why-principle{display:grid;grid-template-columns:minmax(100px,.34fr) minmax(0,1fr);gap:24px;padding:30px 0 32px;border-bottom:1px solid #d6deea}.why-principle-type{padding-top:5px;color:#536078;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.why-principle h3{margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.2rem,1.9vw,1.65rem);font-weight:700;letter-spacing:-.025em;line-height:1.25}.why-principle p{max-width:560px;margin-top:10px;color:#536078!important;font-size:.92rem;line-height:1.8}
+.testimonials{padding:clamp(76px,9vw,126px) clamp(22px,7vw,104px)!important;background:#fff!important}.testimonials-header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(260px,.55fr);align-items:end;gap:48px;max-width:1320px;margin:0 auto 52px}.testimonials-header .section-title{max-width:760px;margin:0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(2.35rem,4.8vw,4.8rem);font-weight:700;letter-spacing:-.055em;line-height:1.04}.testimonials-intro{max-width:420px;margin:0 0 6px;color:#536078!important;font-size:.98rem;line-height:1.8}
+.testimonial-grid{max-width:1320px;margin:0 auto}.testimonial-card{display:grid;grid-template-columns:minmax(150px,.35fr) minmax(0,1fr);align-items:start;gap:28px 52px;padding:34px 0!important;border-top:1px solid #dfe5ee!important;border-bottom:1px solid #dfe5ee!important;background:transparent!important}.testimonial-card blockquote{grid-column:2;grid-row:1/span 2;max-width:850px;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.35rem,2.4vw,2.15rem);font-weight:600;letter-spacing:-.025em;line-height:1.45}.testimonial-card-top{grid-column:1}.testimonial-author{grid-column:1;grid-row:2}.testimonial-rating{color:#0031c5!important;font-size:.8rem;font-weight:800}.testimonial-author :is(strong,span){color:#081533!important}.testimonial-author span{display:block;margin-top:4px;color:#536078!important;font-size:.8rem}
+.testimonials-cta{display:flex;align-items:center;justify-content:space-between;gap:28px;max-width:1320px;margin:58px auto 0;padding-top:32px;border-top:1px solid #dfe5ee!important}.testimonials-cta h3{margin:8px 0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.35rem,2vw,1.8rem);letter-spacing:-.03em}.testimonials-cta p{color:#536078!important;line-height:1.7}.testimonials-cta-label{color:#0031c5!important;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.testimonials-cta-button{flex:0 0 auto;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:0 20px;border-radius:7px;background:#002096;color:#fff!important;font-size:.86rem;font-weight:800;text-decoration:none}
+.testimonials-empty{display:grid;grid-template-columns:minmax(140px,.35fr) minmax(0,1fr) auto;align-items:center;gap:24px;padding:32px 0!important;border-top:1px solid #dfe5ee;border-bottom:1px solid #dfe5ee;background:transparent!important}.testimonials-empty-mark{color:#0031c5!important;font-family:"Raleway",sans-serif;font-size:5rem;line-height:.7}.testimonials-empty-label{color:#536078!important;font-size:.68rem;font-weight:800;letter-spacing:.1em}.testimonials-empty h3{margin:8px 0;color:#081533!important;font-family:"Raleway",sans-serif;font-size:clamp(1.8rem,3vw,2.6rem);letter-spacing:-.04em}.testimonials-empty p{max-width:600px;color:#536078!important;line-height:1.75}.testimonials-empty-action{color:#002096!important;font-size:.85rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.innerme-card,.innerme-card-head,.innerme-messages{color:#081533!important}.innerme-card-head :is(p,span,small){color:#536078!important}.innerme-recommendation-label,.innerme-recommendation-reason{color:#536078!important}.innerme-recommendation-service{color:#081533!important}.innerme-recommendation-price,.innerme-recommendation-button{color:#0031c5!important}
+@media(max-width:760px){.why-swayphics,.testimonials{padding:70px 20px!important}.why-layout{grid-template-columns:1fr;gap:38px}.why-header{position:static;max-width:680px}.why-principle{grid-template-columns:1fr;gap:10px;padding:24px 0}.testimonials-header{grid-template-columns:1fr;gap:18px;margin-bottom:32px}.testimonial-card{grid-template-columns:1fr;gap:16px}.testimonial-card-top,.testimonial-author,.testimonial-card blockquote{grid-column:1;grid-row:auto}.testimonial-card blockquote{font-size:1.35rem}.testimonials-cta{align-items:flex-start;flex-direction:column}.testimonials-empty{grid-template-columns:1fr;gap:16px}.testimonials-empty-mark{font-size:3.6rem}.testimonials-empty-action{white-space:normal}.sway-journey-graphic-head{align-items:flex-start!important;flex-direction:column}.sway-journey-graphic-heading{margin-left:0;text-align:left}}
