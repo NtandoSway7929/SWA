@@ -751,7 +751,7 @@
                             p_reason: releaseReason.value.trim()
                         })
                     });
-                    await replaceManualEvidenceSection(parent.parentNode, parent, item);
+                    await replaceManualEvidenceSection(parent.parentNode, parent, assessment);
                 } catch (error) {
                     releaseButton.disabled = false;
                     holdPanel.appendChild(element("p", "bfa-inspection-message",
@@ -799,7 +799,7 @@
                             p_reason: reason.value.trim()
                         })
                     });
-                    await replaceManualEvidenceSection(parent.parentNode, parent, item);
+                    await replaceManualEvidenceSection(parent.parentNode, parent, assessment);
                 } catch (error) {
                     setButton.disabled = false;
                     holdPanel.appendChild(element("p", "bfa-inspection-message",
