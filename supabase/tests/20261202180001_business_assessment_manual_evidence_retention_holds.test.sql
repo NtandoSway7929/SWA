@@ -88,6 +88,9 @@ values (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 
+create temporary table bof_hold_test_result (event_id uuid);
+create temporary table bof_release_test_result (event_id uuid);
+
 set local role authenticated;
 
 -- An authenticated session without a subject is not an administrator session.
@@ -164,17 +167,17 @@ select extensions.throws_ok(
     'setting a hold for missing evidence is rejected'
 );
 
-with hold_result as (
-    select public.set_business_assessment_manual_evidence_retention_hold(
-        'ffffffff-ffff-4fff-8fff-ffffffffffff',
-        now() + interval '7 days',
-        'Synthetic QA retention hold for RPC integration testing.'
-    ) as event_id
-)
+insert into bof_hold_test_result (event_id)
+select public.set_business_assessment_manual_evidence_retention_hold(
+    'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    now() + interval '7 days',
+    'Synthetic QA retention hold for RPC integration testing.'
+);
+
 select extensions.ok(
     exists (
         select 1
-          from hold_result result
+          from bof_hold_test_result result
           join public.business_assessment_manual_evidence_retention_events event
             on event.id = result.event_id
           join public.business_assessment_manual_evidence evidence
@@ -211,16 +214,16 @@ select extensions.throws_ok(
     'a release requires a reason of at least 20 characters'
 );
 
-with release_result as (
-    select public.release_business_assessment_manual_evidence_retention_hold(
-        'ffffffff-ffff-4fff-8fff-ffffffffffff',
-        'Synthetic QA release after successful retention RPC integration test.'
-    ) as event_id
-)
+insert into bof_release_test_result (event_id)
+select public.release_business_assessment_manual_evidence_retention_hold(
+    'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    'Synthetic QA release after successful retention RPC integration test.'
+);
+
 select extensions.ok(
     exists (
         select 1
-          from release_result result
+          from bof_release_test_result result
           join public.business_assessment_manual_evidence_retention_events event
             on event.id = result.event_id
           join public.business_assessment_manual_evidence evidence
