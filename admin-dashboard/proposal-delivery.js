@@ -2,7 +2,7 @@
   "use strict";
 
   var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
-  var PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QbH";
+  var PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   var quoteRows = new Map();
   var responseRows = new Map();
   var reviewLinkRows = new Map();
