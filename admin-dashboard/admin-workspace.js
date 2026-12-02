@@ -565,6 +565,62 @@
         }
     }
 
+    /*
+     * Bound every startup-critical network operation. The timeout aborts the
+     * underlying request and reports the resource so one stalled endpoint
+     * cannot leave the entire workspace loading forever.
+     */
+    const SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000;
+    const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+
+    function withAdminRequestTimeout(label, operation, timeoutMs) {
+        const controller = new AbortController();
+        let timeoutId = null;
+        let timedOut = false;
+        const duration = Number(timeoutMs) > 0
+            ? Number(timeoutMs)
+            : SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS;
+
+        const timeoutPromise = new Promise(function (_, reject) {
+            timeoutId = window.setTimeout(function () {
+                timedOut = true;
+                controller.abort();
+                const error = new Error(
+                    label + " timed out after " + Math.round(duration / 1000) + " seconds."
+                );
+                error.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                error.requestLabel = label;
+                error.timeoutMs = duration;
+                reject(error);
+            }, duration);
+        });
+
+        return Promise.race([
+            Promise.resolve().then(function () {
+                return operation(controller.signal);
+            }),
+            timeoutPromise
+        ]).finally(function () {
+            if (timeoutId !== null) {
+                window.clearTimeout(timeoutId);
+            }
+        }).catch(function (error) {
+            if (timedOut || (error && error.name === "AbortError")) {
+                const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
+                    ? error
+                    : new Error(label + " was aborted after its request deadline.");
+                timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                timeoutError.requestLabel = label;
+                console.error("[Swayphics admin request timeout]", {
+                    resource: label,
+                    timeoutMs: duration
+                });
+                throw timeoutError;
+            }
+            throw error;
+        });
+    }
+
     async function refreshAdminAccessToken(forceRefresh) {
         /* Share the page-level session keeper when the dashboard provides it. */
         if (
@@ -587,25 +643,27 @@
 
         try {
             const response =
-                await fetch(
-                    SUPABASE_URL +
-                    "/auth/v1/token?grant_type=refresh_token",
-                    {
-                        method: "POST",
-                        headers: {
-                            "apikey":
-                                SUPABASE_PUBLISHABLE_KEY,
-                            "Content-Type":
-                                "application/json"
-                        },
-                        body:
-                            JSON.stringify({
-                                grant_type:
-                                    "refresh_token",
-                                refresh_token:
-                                    refreshToken
-                            })
-                    }
+                await withAdminRequestTimeout(
+                    "Supabase admin token refresh",
+                    function (signal) {
+                        return fetch(
+                            SUPABASE_URL +
+                            "/auth/v1/token?grant_type=refresh_token",
+                            {
+                                method: "POST",
+                                headers: {
+                                    "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify({
+                                    grant_type: "refresh_token",
+                                    refresh_token: refreshToken
+                                }),
+                                signal: signal
+                            }
+                        );
+                    },
+                    SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS
                 );
 
             if (!response.ok) {
@@ -613,7 +671,13 @@
             }
 
             const session =
-                await response.json();
+                await withAdminRequestTimeout(
+                    "Supabase admin token response body",
+                    function () {
+                        return response.json();
+                    },
+                    SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS
+                );
 
             if (
                 !session ||
@@ -653,7 +717,7 @@
         return refreshAdminAccessToken();
     }
 
-    async function api(path, options) {
+    async function apiRequest(path, options, requestSignal) {
         /* Keep the access JWT fresh before normal dashboard traffic. */
         await ensureFreshAdminAccessToken();
 
@@ -674,6 +738,8 @@
                     ? options.headers
                     : {}
             );
+
+        requestOptions.signal = requestSignal;
 
         let response =
             await fetch(
@@ -731,6 +797,16 @@
         }
 
         return data;
+    }
+
+    async function api(path, options) {
+        return withAdminRequestTimeout(
+            "Supabase " + String(path || "workspace request"),
+            function (signal) {
+                return apiRequest(path, options, signal);
+            },
+            SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS
+        );
     }
 
     async function optionalApi(path, fallback) {

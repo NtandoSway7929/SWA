@@ -12470,6 +12470,41 @@ html.dark-mode .sway-ai-revenue-opportunity {
         }
     }
 
+    const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+
+    function withAdminRequestTimeout(label, operation) {
+        const controller = new AbortController();
+        let timeoutId = null;
+        let timedOut = false;
+        const timeoutPromise = new Promise(function (_, reject) {
+            timeoutId = window.setTimeout(function () {
+                timedOut = true;
+                controller.abort();
+                const error = new Error(label + " timed out after 15 seconds.");
+                error.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                error.requestLabel = label;
+                reject(error);
+            }, SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS);
+        });
+        return Promise.race([
+            Promise.resolve().then(function () { return operation(controller.signal); }),
+            timeoutPromise
+        ]).finally(function () {
+            if (timeoutId !== null) window.clearTimeout(timeoutId);
+        }).catch(function (error) {
+            if (timedOut || (error && error.name === "AbortError")) {
+                const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
+                    ? error
+                    : new Error(label + " was aborted after its request deadline.");
+                timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
+                timeoutError.requestLabel = label;
+                console.error("[Swayphics admin auth timeout]", label);
+                throw timeoutError;
+            }
+            throw error;
+        });
+    }
+
     async function refreshAdminSession(forceRefresh) {
         if (
             !forceRefresh &&
@@ -12490,24 +12525,24 @@ html.dark-mode .sway-ai-revenue-opportunity {
             (async function () {
                 try {
                     const response =
-                        await fetch(
-                            SUPABASE_URL +
-                            "/auth/v1/token?grant_type=refresh_token",
-                            {
-                                method: "POST",
-                                headers: {
-                                    "apikey":
-                                        SUPABASE_PUBLISHABLE_KEY,
-                                    "Content-Type":
-                                "application/json"
-                        },
-                        body:
-                            JSON.stringify({
-                                grant_type:
-                                    "refresh_token",
-                                refresh_token:
-                                    refreshToken
-                            })
+                        await withAdminRequestTimeout(
+                            "Supabase admin token refresh",
+                            function (signal) {
+                                return fetch(
+                                    SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Content-Type": "application/json"
+                                        },
+                                        body: JSON.stringify({
+                                            grant_type: "refresh_token",
+                                            refresh_token: refreshToken
+                                        }),
+                                        signal: signal
+                                    }
+                                );
                             }
                         );
 
@@ -12524,7 +12559,12 @@ html.dark-mode .sway-ai-revenue-opportunity {
                     }
 
                     const session =
-                        await response.json();
+                        await withAdminRequestTimeout(
+                            "Supabase admin token response body",
+                            function () {
+                                return response.json();
+                            }
+                        );
 
                     if (
                         !session ||
@@ -14565,16 +14605,22 @@ portfolioForm.addEventListener(
             await refreshAdminSession(false);
 
             let response =
-                await fetch(
-                    `${SUPABASE_URL}/auth/v1/user`,
-                    {
-                        method: "GET",
-                        headers: {
-                            "apikey": SUPABASE_PUBLISHABLE_KEY,
-                            "Authorization": `Bearer ${accessToken}`
-                        }
-                    }
-                );
+                await withAdminRequestTimeout(
+                            "Supabase admin identity verification",
+                            function (signal) {
+                                return fetch(
+                                    `${SUPABASE_URL}/auth/v1/user`,
+                                    {
+                                        method: "GET",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Authorization": `Bearer ${accessToken}`
+                                        },
+                                        signal: signal
+                                    }
+                                );
+                            }
+                        );
 
             if (response.status === 401) {
                 const refreshed =
@@ -14582,14 +14628,20 @@ portfolioForm.addEventListener(
 
                 if (refreshed) {
                     response =
-                        await fetch(
-                            `${SUPABASE_URL}/auth/v1/user`,
-                            {
-                                method: "GET",
-                                headers: {
-                                    "apikey": SUPABASE_PUBLISHABLE_KEY,
-                                    "Authorization": `Bearer ${accessToken}`
-                                }
+                        await withAdminRequestTimeout(
+                            "Supabase admin identity verification",
+                            function (signal) {
+                                return fetch(
+                                    `${SUPABASE_URL}/auth/v1/user`,
+                                    {
+                                        method: "GET",
+                                        headers: {
+                                            "apikey": SUPABASE_PUBLISHABLE_KEY,
+                                            "Authorization": `Bearer ${accessToken}`
+                                        },
+                                        signal: signal
+                                    }
+                                );
                             }
                         );
                 }
@@ -14599,7 +14651,13 @@ portfolioForm.addEventListener(
                 throw new Error("Session is no longer valid.");
             }
 
-            const verifiedUser = await response.json();
+            const verifiedUser =
+                await withAdminRequestTimeout(
+                    "Supabase admin identity response body",
+                    function () {
+                        return response.json();
+                    }
+                );
 
             if (
                 !verifiedUser ||
@@ -14623,7 +14681,7 @@ portfolioForm.addEventListener(
             );
 
             const transientNetworkFailure =
-                Boolean(error && error.isTransientAuthFailure) ||
+                Boolean(error && (error.isTransientAuthFailure || error.code === "SWAYPHICS_REQUEST_TIMEOUT")) ||
                 error instanceof TypeError ||
                 /failed to fetch|networkerror|load failed|temporarily unavailable/i.test(
                     String(error && error.message || "")
@@ -14725,7 +14783,7 @@ portfolioForm.addEventListener(
 <script src="admin-welcome.js?v=20261110-greeting-animation-setting-1"></script>
 <script src="admin-table-controls.js?v=20261106-admin-bulk-delete-operations-1"></script>
 <script src="lead-whatsapp.js?v=20261024-lead-whatsapp-1"></script>
-<script src="admin-workspace.js?v=20261202-email-editor-init-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1"></script>
+<script src="admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261202-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1"></script>
 <script src="proposal-delivery.js?v=20261128-proposal-delivery-1"></script>
 <script src="proposal-sales-handoff.js?v=20261128-project-kickoff-1"></script>
 <script src="standard-lead-email-consent.js?v=20261127-standard-lead-email-consent-1"></script>
