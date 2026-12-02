@@ -1279,8 +1279,8 @@
             }
         });
         actions.appendChild(copyButton);
-        const workspaceLink = element("a", "", "Open admin workspace");
-        workspaceLink.href = "index.html";
+        const workspaceLink = element("a", "", "Return to staging sign-in");
+        workspaceLink.href = "staging-login.html";
         actions.appendChild(workspaceLink);
         detailContent.appendChild(actions);
     }
@@ -1334,7 +1334,7 @@
 
     async function verifyAdminAccess() {
         if (!localStorage.getItem(ACCESS_KEY)) {
-            window.location.href = "../admin/";
+            window.location.href = "staging-login.html";
             return false;
         }
 
@@ -1359,7 +1359,7 @@
         if (!userResponse.ok) {
             localStorage.removeItem(ACCESS_KEY);
             localStorage.removeItem(REFRESH_KEY);
-            window.location.href = "../admin/";
+            window.location.href = "staging-login.html";
             return false;
         }
 
