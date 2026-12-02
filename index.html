@@ -19232,6 +19232,10 @@ async function loadTestimonials() {
                             ""
                         ).trim();
 
+                    const rating = Number(testimonial.rating || 0);
+                    const ratingText = rating + "/5";
+                    const ratingIsValid = Number.isFinite(rating) && rating >= 1 && rating <= 5;
+
 
                     const identity =
                         [role, business]
@@ -19244,6 +19248,7 @@ async function loadTestimonials() {
                         <article class="testimonial-card">
                             <blockquote>
                                 “${escapeTestimonialsHTML(testimonial.quote || "")}”
+                                ${ratingIsValid ? `<span class="testimonial-accessible-rating" aria-label="${rating} out of 5 rating">${ratingText}</span>` : ""}
                             </blockquote>
                             <div class="testimonial-author">
                                 ${imageURL ? `<img class="testimonial-avatar-image" src="${escapeTestimonialsHTML(imageURL)}" alt="" loading="lazy">` : ""}
@@ -21262,6 +21267,18 @@ if (formStatus) {
 
 
 /* Testimonial stories: editorial banner with overlapping quote columns. */
+.testimonial-accessible-rating {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 .testimonials {
     padding: 0 7% 78px !important;
     background: #FFFFFF !important;
