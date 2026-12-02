@@ -528,3 +528,17 @@
     cursor: wait;
     opacity: .65;
 }
+
+.bfa-retention-form textarea {
+    width: 100%;
+    min-height: 76px;
+    box-sizing: border-box;
+    border: 1px solid rgba(0,32,150,.17);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #102044;
+    background: #fff;
+    font: 500 .8rem "Plus Jakarta Sans", sans-serif;
+    line-height: 1.55;
+    resize: vertical;
+}
