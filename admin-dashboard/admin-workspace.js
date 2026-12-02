@@ -32194,13 +32194,16 @@ function simpleBars(items, color) {
 
         state.initialDataLoading = true;
 
-        setupAdminThemeToggle();
-
-        renderShell();
-        renderView();
-        restoreStartupScroll();
-
         try {
+            // Keep the first shell render inside the startup error boundary.
+            // A render exception must produce a visible recovery message rather
+            // than leaving the workspace blank beneath the admin header.
+            setupAdminThemeToggle();
+
+            renderShell();
+            renderView();
+            restoreStartupScroll();
+
             await Promise.all([
                 loadState(),
                 refreshData()
