@@ -2192,3 +2192,146 @@ body.sp-page {
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
+
+
+/* =========================================================
+   DECEMBER 2026 CONTRAST AND CONTACT CTA PASS
+   Blue is an accent/action colour, not a surface for blue text.
+   ========================================================= */
+
+/* Use the deeper approved brand blue for large blue surfaces so
+   primary-action blue remains visually distinct. */
+.sp-page .sp-section--navy,
+.sp-page .sp-pricing,
+.sp-page .sp-bottom-cta {
+    background: #002096 !important;
+    color: #FFFFFF;
+}
+
+/* Maintain clear hierarchy on dark-blue sections. */
+.sp-page .sp-section--navy h2,
+.sp-page .sp-section--navy .sp-section-head h2,
+.sp-page .sp-section--navy .sp-section-head p,
+.sp-page .sp-section--navy .sp-step h3,
+.sp-page .sp-section--navy .sp-step p,
+.sp-page .sp-bottom-cta h2,
+.sp-page .sp-bottom-cta p,
+.sp-page .sp-pricing .sp-price-value,
+.sp-page .sp-pricing .sp-price-description,
+.sp-page .sp-pricing .sp-price-fineprint {
+    color: #FFFFFF !important;
+}
+
+.sp-page .sp-section--navy .sp-kicker,
+.sp-page .sp-section--navy .sp-step::before,
+.sp-page .sp-bottom-cta .sp-kicker,
+.sp-page .sp-pricing .sp-price-label {
+    color: #FFFFFF !important;
+}
+
+/* Contact actions on dark/blue surfaces become white buttons with
+   brand-blue labels and icons, avoiding blue-on-blue collisions. */
+.sp-page .sp-section--navy .sp-button,
+.sp-page .sp-pricing .sp-button,
+.sp-page .sp-bottom-cta .sp-button,
+.sp-page .sp-nav-links li:last-child a,
+.sp-page .sp-mobile-menu a.sp-button {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #FFFFFF !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    box-shadow: none !important;
+}
+
+.sp-page .sp-section--navy .sp-button *,
+.sp-page .sp-pricing .sp-button *,
+.sp-page .sp-bottom-cta .sp-button *,
+.sp-page .sp-nav-links li:last-child a *,
+.sp-page .sp-mobile-menu a.sp-button * {
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    fill: #0152F4 !important;
+    stroke: #0152F4 !important;
+}
+
+.sp-page .sp-section--navy .sp-button:hover,
+.sp-page .sp-pricing .sp-button:hover,
+.sp-page .sp-bottom-cta .sp-button:hover,
+.sp-page .sp-nav-links li:last-child a:hover,
+.sp-page .sp-mobile-menu a.sp-button:hover {
+    background: #F4F6F8 !important;
+    background-color: #F4F6F8 !important;
+    border-color: #F4F6F8 !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+
+.sp-page .sp-section--navy .sp-button:hover *,
+.sp-page .sp-pricing .sp-button:hover *,
+.sp-page .sp-bottom-cta .sp-button:hover *,
+.sp-page .sp-nav-links li:last-child a:hover *,
+.sp-page .sp-mobile-menu a.sp-button:hover * {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    fill: #002096 !important;
+    stroke: #002096 !important;
+}
+
+/* Keep blue filled actions legible on white and pale surfaces. */
+.sp-page .sp-hero .sp-button:not(.sp-button--outline):not(.sp-button--light),
+.sp-page .sp-section:not(.sp-section--navy) .sp-button:not(.sp-button--outline):not(.sp-button--light),
+.sp-page .sp-header .sp-button:not(.sp-button--outline):not(.sp-button--light) {
+    background: #0152F4 !important;
+    border-color: #0152F4 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.sp-page .sp-hero .sp-button:not(.sp-button--outline):not(.sp-button--light) *,
+.sp-page .sp-section:not(.sp-section--navy) .sp-button:not(.sp-button--outline):not(.sp-button--light) *,
+.sp-page .sp-header .sp-button:not(.sp-button--outline):not(.sp-button--light) * {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    fill: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+
+/* Legal footer is a charcoal utility surface with high-contrast links. */
+.sp-page .sp-footer {
+    background: #343A40 !important;
+    color: #FFFFFF !important;
+}
+
+.sp-page .sp-footer-brand,
+.sp-page .sp-footer-brand span,
+.sp-page .sp-footer-right,
+.sp-page .sp-footer-copy,
+.sp-page .sp-footer-legal-links a,
+.sp-page .sp-footer-legal-links button,
+.sp-page .sp-footer-links a,
+.sp-page .sp-footer-links button {
+    color: #FFFFFF !important;
+}
+
+.sp-page .sp-footer-legal-links a:hover,
+.sp-page .sp-footer-legal-links button:hover,
+.sp-page .sp-footer-links a:hover,
+.sp-page .sp-footer-links button:hover {
+    color: #77C1FC !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.sp-page .sp-footer-legal-links span {
+    color: rgba(255,255,255,.65) !important;
+    opacity: 1;
+}
+
+.sp-page .sp-button:focus-visible,
+.sp-page .sp-nav-links a:focus-visible,
+.sp-page .sp-footer a:focus-visible,
+.sp-page .sp-footer button:focus-visible {
+    outline: 3px solid #77C1FC !important;
+    outline-offset: 3px !important;
+}
