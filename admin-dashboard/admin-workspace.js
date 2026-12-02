@@ -18235,32 +18235,36 @@ function simpleBars(items, color) {
                     ? "client"
                     : "lead";
 
-            const records =
-                emailContactSource(selectedTypeState);
+            if (loadAllRecipients === true) {
+                const records =
+                    emailContactRecords(selectedTypeState);
 
-            if (
-                contactInput.value &&
-                records.some(
-                    function (item) {
+                if (
+                    contactInput.value &&
+                    records.some(function (item) {
                         return String(item.id) === String(contactInput.value);
-                    }
-                )
-            ) {
-                selectedIdState =
-                    contactInput.value;
-            } else if (
-                selectedIdState &&
-                records.some(
-                    function (item) {
+                    })
+                ) {
+                    selectedIdState = contactInput.value;
+                } else if (
+                    selectedIdState &&
+                    records.some(function (item) {
                         return String(item.id) === String(selectedIdState);
-                    }
-                )
-            ) {
-                selectedIdState =
-                    selectedIdState;
+                    })
+                ) {
+                    selectedIdState = selectedIdState;
+                } else {
+                    selectedIdState = "";
+                }
             } else {
+                const selected =
+                    findEmailContactRecord(
+                        selectedTypeState,
+                        contactInput.value || selectedIdState
+                    );
+
                 selectedIdState =
-                    "";
+                    selected ? String(selected.id) : "";
             }
 
             if (loadAllRecipients === true) {
