@@ -23213,7 +23213,11 @@ function simpleBars(items, color) {
 
         const originalName =
             String(file.name || "document")
-                .replace(/[\\/\\r\\n\\0]/g, "-")
+                .replaceAll("/", "-")
+                .replaceAll("\\", "-")
+                .replaceAll("\r", "-")
+                .replaceAll("\n", "-")
+                .replaceAll("\0", "-")
                 .replace(/[^a-zA-Z0-9._-]+/g, "-")
                 .replace(/^-+|-+$/g, "")
                 .slice(0, 160) ||
