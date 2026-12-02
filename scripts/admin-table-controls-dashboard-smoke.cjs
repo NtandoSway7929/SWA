@@ -13,11 +13,11 @@ const SETTINGS_SCRIPT = fs.readFileSync(
   path.resolve("admin-dashboard/admin-settings-expanded.js"),
   "utf8"
 );
-assert.match(SETTINGS_SCRIPT, /var sessionReady = window\\.swayphicsAdminSessionReady/);
+assert.match(SETTINGS_SCRIPT, /var sessionReady = window\.swayphicsAdminSessionReady/);
 assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
-assert.match(SETTINGS_SCRIPT, /window\\.swayphicsVerifiedAdminUserId/);
-assert.match(SETTINGS_SCRIPT, /return window\\.swayphicsRefreshAdminSession\\(true\\)/);
-assert.doesNotMatch(SETTINGS_SCRIPT, /auth\\/v1\\/token\\?grant_type=refresh_token/);
+assert.match(SETTINGS_SCRIPT, /window\.swayphicsVerifiedAdminUserId/);
+assert.match(SETTINGS_SCRIPT, /return window\.swayphicsRefreshAdminSession\(true\)/);
+assert.doesNotMatch(SETTINGS_SCRIPT, /auth\/v1\/token\?grant_type=refresh_token/);
 
 const ARTIFACT_DIR = path.resolve("artifacts/admin-table-controls-dashboard");
 fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
