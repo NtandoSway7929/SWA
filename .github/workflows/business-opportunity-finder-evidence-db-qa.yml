@@ -16,6 +16,9 @@ on:
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
       - "supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
+      - "supabase/swayphics-dashboard-upgrades.sql"
+      - "supabase/tests/admin-client-document-upload-baseline.sql"
+      - "supabase/tests/admin-client-document-upload.test.sql"
       - ".github/workflows/business-opportunity-finder-evidence-db-qa.yml"
   pull_request:
     branches:
@@ -72,6 +75,11 @@ jobs:
             "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
+          cp supabase/tests/admin-client-document-upload.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
+          awk '/^-- PRIVATE CLIENT \/ PROJECT DOCUMENT STORAGE$/ { capture = 1 } capture { print } END { if (!capture) exit 1 }' \
+            "$GITHUB_WORKSPACE/supabase/swayphics-dashboard-upgrades.sql" \
+            > "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
+          test -s "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
 
       - name: Start disposable Supabase
         working-directory: /tmp/bof-evidence-supabase-project
@@ -91,6 +99,17 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
 
+      - name: Apply isolated administrator document-upload schema and Storage policy
+        working-directory: /tmp/bof-evidence-supabase-project
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d '"' -f2)"
+          test -n "$DB_URL"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/admin-client-document-upload-baseline.sql" \
+            -f "$SUPABASE_WORKDIR/supabase/tests/admin-client-document-upload-setup.sql"
+
       - name: Run inspection evidence and RLS tests
         working-directory: /tmp/bof-evidence-supabase-project
         run: |
@@ -98,6 +117,7 @@ jobs:
           supabase test db supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql
           supabase test db supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql
           supabase test db supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql
+          supabase test db supabase/tests/admin-client-document-upload.test.sql
 
       - name: Stop disposable Supabase
         if: always()
