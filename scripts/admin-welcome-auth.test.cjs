@@ -413,6 +413,10 @@ test("session verification records the server-returned user ID", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+  sandbox.withAdminRequestTimeout = compileFunction(
+    dashboardHtml, "withAdminRequestTimeout", sandbox
+  );
   const verify = compileFunction(dashboardHtml, "verifyAdminSession", sandbox);
   assert.equal(await verify(), true);
   assert.equal(window.swayphicsVerifiedAdminUserId, "server-user-123");
@@ -454,6 +458,10 @@ test("session verification retries after a 401 and records the refreshed identit
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+  sandbox.withAdminRequestTimeout = compileFunction(
+    dashboardHtml, "withAdminRequestTimeout", sandbox
+  );
   const verify = compileFunction(dashboardHtml, "verifyAdminSession", sandbox);
   assert.equal(await verify(), true);
   assert.deepEqual(refreshCalls, [false, true]);
@@ -485,6 +493,10 @@ test("failed session verification clears marker, tokens and verified identity", 
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+  sandbox.withAdminRequestTimeout = compileFunction(
+    dashboardHtml, "withAdminRequestTimeout", sandbox
+  );
   const verify = compileFunction(dashboardHtml, "verifyAdminSession", sandbox);
   assert.equal(await verify(), false);
   assert.equal(window.swayphicsVerifiedAdminUserId, null);
@@ -531,6 +543,10 @@ test("missing server user ID fails verification", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+  sandbox.withAdminRequestTimeout = compileFunction(
+    dashboardHtml, "withAdminRequestTimeout", sandbox
+  );
   const verify = compileFunction(dashboardHtml, "verifyAdminSession", sandbox);
   assert.equal(await verify(), false);
   assert.equal(window.swayphicsVerifiedAdminUserId, null);
