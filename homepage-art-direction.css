@@ -750,3 +750,27 @@ nav,
 /* Tighten the transition from services into the following section. */
 .services{padding-bottom:clamp(36px,4vw,56px)!important}
 .why-swayphics{padding-top:clamp(42px,5vw,68px)!important}
+
+/* Live testimonial banner contrast and consistent primary action blue. */
+.testimonials-header .section-title,
+.testimonials-header .section-title span,
+.testimonials-header .testimonials-kicker,
+.testimonials-header .testimonials-intro {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.btn-primary,
+.btn-primary:link,
+.btn-primary:visited,
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.testimonials-cta-button,
+.testimonials-cta-button:hover,
+.testimonials-empty-action,
+.testimonials-empty-action:hover,
+.nav-links li:last-child a:hover {
+    background-color: #0152F4 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
