@@ -774,3 +774,38 @@ nav,
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
+
+
+/* WhatsApp and package actions use the same primary blue as the hero CTA. */
+.contact-social-link,
+.contact-social-link:link,
+.contact-social-link:visited,
+.contact-social-link:hover,
+.contact-social-link:focus-visible,
+.contact-social-whatsapp,
+.contact-social-whatsapp:hover,
+.package-button,
+.package-button:link,
+.package-button:visited,
+.package-button:hover,
+.package-button:focus-visible,
+.package-featured .package-button,
+.package-featured .package-button:hover {
+  background: #0152F4 !important;
+  background-color: #0152F4 !important;
+  border-color: #0152F4 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.contact-social-link svg,
+.contact-social-link .contact-icon-fill {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+  fill: #FFFFFF !important;
+}
+
+.package-button:hover,
+.contact-social-link:hover {
+  box-shadow: 0 12px 30px rgba(1, 82, 244, 0.20) !important;
+}
