@@ -468,3 +468,28 @@
 @media (max-width: 640px) {
     .bfa-manual-observations { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Original respondent answers, kept separate from generated assessment findings */
+.bfa-submitted-answer {
+    display: grid;
+    gap: 5px;
+    padding: 11px 13px;
+    border: 1px solid rgba(0,32,150,.09);
+    border-radius: 9px;
+    background: #fbfcff;
+}
+.bfa-submitted-answer + .bfa-submitted-answer { margin-top: 8px; }
+.bfa-submitted-answer strong {
+    color: #243654;
+    font-size: .73rem;
+    font-weight: 800;
+}
+.bfa-submitted-answer p {
+    margin: 0;
+    color: #596780;
+    font-size: .78rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.bfa-submitted-empty { margin-top: 8px !important; }
