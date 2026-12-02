@@ -20,6 +20,7 @@ on:
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
       - "supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql"
       - "supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql"
+      - "supabase/tests/20261202181001_business_assessment_privacy_request_workflow.test.sql"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - "scripts/business-assessment-admin.test.cjs"
       - "admin-dashboard/index.html"
@@ -93,6 +94,7 @@ jobs:
           cp supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
           cp supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
+          cp supabase/tests/20261202181001_business_assessment_privacy_request_workflow.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Run admin viewer source and policy tests
         run: node scripts/business-assessment-admin.test.cjs
@@ -125,6 +127,7 @@ jobs:
           supabase test db supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql
           supabase test db supabase/tests/20261201180001_business_assessment_manual_evidence_governance.test.sql
           supabase test db supabase/tests/20261202180001_business_assessment_manual_evidence_retention_holds.test.sql
+          supabase test db supabase/tests/20261202181001_business_assessment_privacy_request_workflow.test.sql
 
       - name: Stop disposable Supabase
         if: always()
