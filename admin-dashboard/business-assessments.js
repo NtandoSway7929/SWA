@@ -1371,6 +1371,220 @@
         }
     }
 
+    async function renderPrivacyRequestSection(parent, item) {
+        const section = addSection(
+            parent,
+            "Privacy request register",
+            "Record access, correction or deletion requests separately from consent withdrawal. Recording a request does not itself disclose, correct or delete information. Verify identity and authority before processing."
+        );
+        const requestRows = await api(
+            "/rest/v1/business_assessment_privacy_requests?select=id,request_type,request_channel,verification_method,identity_verified,verified_at,status,case_reference,request_summary,recorded_by,assigned_to,received_at,updated_at,completed_at&assessment_id=eq." +
+            encodeURIComponent(item.id) + "&order=received_at.desc&limit=50"
+        );
+        const requests = Array.isArray(requestRows) ? requestRows : [];
+
+        if (!requests.length) {
+            section.appendChild(element("p", "bfa-inspection-meta",
+                "No privacy requests have been recorded for this assessment."));
+        }
+
+        for (const request of requests) {
+            const card = element("article", "bfa-inspection-evidence");
+            card.appendChild(element("div", "bfa-inspection-evidence-heading",
+                request.request_type.charAt(0).toUpperCase() + request.request_type.slice(1) + " request"));
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Status: " + request.status.replace(/_/g, " ") +
+                " · Received: " + inspectionTimestamp(request.received_at) +
+                " · Channel: " + request.request_channel));
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Identity and authority: " + (request.identity_verified ? "Verified" : "Not verified")));
+            if (request.verified_at) {
+                card.appendChild(element("p", "bfa-inspection-meta",
+                    "Verified at: " + inspectionTimestamp(request.verified_at) +
+                    " · Method: " + String(request.verification_method || "not recorded")));
+            }
+            if (request.case_reference) {
+                card.appendChild(element("p", "bfa-inspection-meta", "Case reference: " + request.case_reference));
+            }
+            if (request.request_summary) {
+                card.appendChild(element("p", "bfa-inspection-excerpt", request.request_summary));
+            }
+            card.appendChild(element("p", "bfa-inspection-meta",
+                "Recorded by administrator ID: " + String(request.recorded_by || "not recorded")));
+
+            const events = await api(
+                "/rest/v1/business_assessment_privacy_request_events?select=event_type,previous_status,new_status,reason,performed_by,performed_at&request_id=eq." +
+                encodeURIComponent(request.id) + "&order=performed_at.desc&limit=50"
+            );
+            (Array.isArray(events) ? events : []).forEach((event) => {
+                card.appendChild(element("p", "bfa-inspection-meta",
+                    event.event_type.replace(/_/g, " ") + " · " +
+                    inspectionTimestamp(event.performed_at) + " · Admin ID: " +
+                    String(event.performed_by || "not recorded") + " · " + event.reason));
+            });
+
+            if (request.status === "verification_pending") {
+                const verifyForm = element("form", "bfa-retention-form");
+                verifyForm.appendChild(element("strong", "", "Verify identity and authority"));
+                appendManualSelect(verifyForm, "Verification method", [
+                    ["reply_to_assessment_email", "Reply from assessment email"],
+                    ["callback_to_assessment_number", "Callback to assessment number"],
+                    ["verified_existing_client_channel", "Existing verified client channel"],
+                    ["other", "Other documented method"]
+                ], "reply_to_assessment_email");
+                const method = verifyForm.querySelector("select");
+                const note = element("textarea");
+                note.maxLength = 500;
+                note.minLength = 20;
+                note.required = true;
+                note.rows = 2;
+                note.placeholder = "Record how identity and authority were confirmed (20–500 characters).";
+                verifyForm.appendChild(note);
+                const verifyButton = element("button", "bfa-inspection-secondary", "Confirm verification");
+                verifyButton.type = "submit";
+                verifyForm.appendChild(verifyButton);
+                verifyForm.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    if (note.value.trim().length < 20) return;
+                    verifyButton.disabled = true;
+                    try {
+                        await api("/rest/v1/rpc/verify_business_assessment_privacy_request", {
+                            method: "POST",
+                            body: JSON.stringify({
+                                p_request_id: request.id,
+                                p_verification_method: method.value,
+                                p_reason: note.value.trim()
+                            })
+                        });
+                        await replacePrivacyRequestSection(parent, section, item);
+                    } catch (error) {
+                        verifyButton.disabled = false;
+                        verifyForm.appendChild(element("p", "bfa-inspection-message",
+                            error.message || "Verification could not be recorded."));
+                    }
+                });
+                card.appendChild(verifyForm);
+            } else if (request.status === "verified" || request.status === "in_progress") {
+                const statusForm = element("form", "bfa-retention-form");
+                const reason = element("textarea");
+                reason.maxLength = 500;
+                reason.minLength = 20;
+                reason.required = true;
+                reason.rows = 2;
+                reason.placeholder = "Reason for this status change (20–500 characters).";
+                statusForm.appendChild(reason);
+                const nextStatus = request.status === "verified" ? "in_progress" : "completed";
+                const nextLabel = nextStatus === "in_progress" ? "Start processing" : "Mark completed";
+                const updateButton = element("button", "bfa-inspection-secondary", nextLabel);
+                updateButton.type = "submit";
+                statusForm.appendChild(updateButton);
+                const rejectButton = element("button", "bfa-inspection-secondary", "Reject request");
+                rejectButton.type = "button";
+                statusForm.appendChild(rejectButton);
+                const updateStatus = async (statusValue) => {
+                    if (reason.value.trim().length < 20) {
+                        statusForm.appendChild(element("p", "bfa-inspection-message",
+                            "Enter a reason of at least 20 characters."));
+                        return;
+                    }
+                    updateButton.disabled = true;
+                    rejectButton.disabled = true;
+                    try {
+                        await api("/rest/v1/rpc/update_business_assessment_privacy_request_status", {
+                            method: "POST",
+                            body: JSON.stringify({
+                                p_request_id: request.id,
+                                p_new_status: statusValue,
+                                p_reason: reason.value.trim()
+                            })
+                        });
+                        await replacePrivacyRequestSection(parent, section, item);
+                    } catch (error) {
+                        updateButton.disabled = false;
+                        rejectButton.disabled = false;
+                        statusForm.appendChild(element("p", "bfa-inspection-message",
+                            error.message || "The request status could not be updated."));
+                    }
+                };
+                statusForm.addEventListener("submit", (event) => {
+                    event.preventDefault();
+                    updateStatus(nextStatus);
+                });
+                rejectButton.addEventListener("click", () => updateStatus("rejected"));
+                card.appendChild(statusForm);
+            } else {
+                card.appendChild(element("p", "bfa-inspection-meta",
+                    "This request is closed. No further status changes are available."));
+            }
+            section.appendChild(card);
+        }
+
+        const form = element("form", "bfa-manual-evidence-form");
+        form.appendChild(element("h4", "", "Record a privacy request"));
+        form.appendChild(element("p", "bfa-inspection-meta",
+            "Record only a short operational summary and an internal case reference. Do not paste identity documents, full correspondence or unnecessary personal information. No assessment or evidence is automatically deleted."));
+        appendManualSelect(form, "Request type", [
+            ["access", "Access"],
+            ["correction", "Correction"],
+            ["deletion", "Deletion"]
+        ], "access");
+        const type = form.querySelector("select");
+        appendManualSelect(form, "Request received through", [
+            ["email", "Email"],
+            ["whatsapp", "WhatsApp"],
+            ["phone", "Phone call"],
+            ["in_person", "In person"],
+            ["other", "Other"]
+        ], "email");
+        const channel = form.querySelectorAll("select")[1];
+        const caseReference = appendManualInput(form, "Internal case reference (optional)", "text", "", 120);
+        const summary = element("textarea");
+        summary.maxLength = 1000;
+        summary.rows = 3;
+        summary.placeholder = "Short summary only. Do not include unnecessary personal data.";
+        const summaryLabel = element("label", "bfa-manual-field", "Request summary (optional)");
+        summaryLabel.appendChild(summary);
+        form.appendChild(summaryLabel);
+        const submit = element("button", "bfa-inspection-primary", "Record request");
+        submit.type = "submit";
+        form.appendChild(submit);
+        const message = element("p", "bfa-inspection-message");
+        message.setAttribute("role", "status");
+        form.appendChild(message);
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            try {
+                await api("/rest/v1/rpc/record_business_assessment_privacy_request", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        p_assessment_id: item.id,
+                        p_request_type: type.value,
+                        p_request_channel: channel.value,
+                        p_case_reference: caseReference.value.trim() || null,
+                        p_request_summary: summary.value.trim() || null
+                    })
+                });
+                await replacePrivacyRequestSection(parent, section, item);
+            } catch (error) {
+                submit.disabled = false;
+                message.textContent = error.message || "The privacy request could not be recorded.";
+            }
+        });
+        section.appendChild(form);
+    }
+
+    async function replacePrivacyRequestSection(parent, oldSection, item) {
+        const nextSibling = oldSection.nextSibling;
+        await renderPrivacyRequestSection(parent, item);
+        const replacement = parent.lastElementChild;
+        if (!replacement || replacement === oldSection) {
+            throw new Error("The privacy request panel could not be refreshed.");
+        }
+        parent.insertBefore(replacement, nextSibling);
+        oldSection.remove();
+    }
+
     async function showAssessment(id) {
         const item = assessments.find((record) => record.id === id);
         if (!item) return;
@@ -1513,6 +1727,14 @@
         const disclaimer = addSection(detailContent, "Evidence note");
         disclaimer.appendChild(element("p", "", report.disclaimer ||
             "This assessment is based on respondent answers. No independent website, social-media or Google Business Profile inspection has been performed."));
+
+        try {
+            await renderPrivacyRequestSection(detailContent, item);
+        } catch (error) {
+            const privacyError = addSection(detailContent, "Privacy request register");
+            privacyError.appendChild(element("p", "bfa-inspection-notice",
+                "Privacy request records could not be loaded. " + (error.message || "Refresh the assessment to try again.")));
+        }
 
         try {
             await renderManualEvidenceSection(detailContent, item);
