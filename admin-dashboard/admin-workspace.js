@@ -15812,24 +15812,39 @@ function simpleBars(items, color) {
         ).slice(0, 180);
     }
 
-    function emailContactRecords(type) {
+    function emailContactSource(type) {
         const source =
             type === "lead"
                 ? state.leads
                 : state.clients;
 
-        return (
-            Array.isArray(source)
-                ? source
-                : []
-        ).filter(function (item) {
+        return Array.isArray(source) ? source : [];
+    }
+
+    function findEmailContactRecord(type, contactId) {
+        if (!contactId) {
+            return null;
+        }
+
+        return emailContactSource(type).find(function (item) {
+            return (
+                String(item.id) === String(contactId) &&
+                String(item.email || "").trim()
+            );
+        }) || null;
+    }
+
+    function emailContactRecords(type) {
+        return emailContactSource(type).filter(function (item) {
             return String(item.email || "").trim();
         });
     }
 
-    function emailContactOptions(type, selectedId) {
+    function emailContactOptions(type, selectedId, selectedRecordOnly) {
         const records =
-            emailContactRecords(type);
+            selectedRecordOnly
+                ? (selectedRecordOnly.email ? [selectedRecordOnly] : [])
+                : emailContactRecords(type);
 
         if (!records.length) {
             return '<option value="">No contacts with email addresses</option>';
@@ -17869,26 +17884,14 @@ function simpleBars(items, color) {
             selectedId =
                 replyContact?.id || "";
         } else if (
-            !emailContactRecords(
-                selectedType
-            ).some(
-                function (item) {
-                    return String(item.id) === String(selectedId);
-                }
-            )
+            !findEmailContactRecord(selectedType, selectedId)
         ) {
             selectedId = "";
         }
 
         const selectedRecord =
             !isReply
-                ? emailContactRecords(
-                    selectedType
-                  ).find(
-                    function (item) {
-                        return String(item.id) === String(selectedId);
-                    }
-                )
+                ? findEmailContactRecord(selectedType, selectedId)
                 : null;
 
         const recipientEmail =
@@ -18046,7 +18049,7 @@ function simpleBars(items, color) {
                                         '<div class="sway-email-field">' +
                                             '<label for="sway-email-contact-id">Recipient</label>' +
                                             '<select id="sway-email-contact-id">' +
-                                                emailContactOptions(selectedType, selectedId) +
+                                                emailContactOptions(selectedType, selectedId, selectedRecord) +
                                             "</select>" +
                                         "</div>" +
                                     "</div>" +
@@ -18216,18 +18219,13 @@ function simpleBars(items, color) {
                 return campaignRecipient;
             }
 
-            return (
-                emailContactRecords(
-                    selectedTypeState
-                ).find(
-                    function (item) {
-                        return String(item.id) === String(selectedIdState);
-                    }
-                ) || null
+            return findEmailContactRecord(
+                selectedTypeState,
+                selectedIdState
             );
         }
 
-        function updateRecipient() {
+        function updateRecipient(loadAllRecipients) {
             if (isReply || isCampaignProspect) {
                 return;
             }
@@ -18238,9 +18236,7 @@ function simpleBars(items, color) {
                     : "lead";
 
             const records =
-                emailContactRecords(
-                    selectedTypeState
-                );
+                emailContactSource(selectedTypeState);
 
             if (
                 contactInput.value &&
@@ -18267,11 +18263,13 @@ function simpleBars(items, color) {
                     "";
             }
 
-            contactInput.innerHTML =
-                emailContactOptions(
-                    selectedTypeState,
-                    selectedIdState
-                );
+            if (loadAllRecipients === true) {
+                contactInput.innerHTML =
+                    emailContactOptions(
+                        selectedTypeState,
+                        selectedIdState
+                    );
+            }
 
             contactInput.value =
                 selectedIdState;
@@ -18341,7 +18339,7 @@ function simpleBars(items, color) {
                 function () {
                     subjectWasEdited =
                         false;
-                    updateRecipient();
+                    updateRecipient(true);
                 }
             );
 
@@ -18599,7 +18597,9 @@ function simpleBars(items, color) {
             );
 
         if (!isReply && !isCampaignProspect) {
-            updateRecipient();
+            // Keep the selected contact only. Build the full recipient list
+            // lazily when the administrator changes recipient type.
+            updateRecipient(false);
         }
 
         if (!isReply && !isCampaignProspect && selectedIdState) {
