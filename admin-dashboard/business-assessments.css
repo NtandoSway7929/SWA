@@ -493,3 +493,38 @@
     overflow-wrap: anywhere;
 }
 .bfa-submitted-empty { margin-top: 8px !important; }
+
+
+.bfa-retention-panel {
+    display: grid;
+    gap: 9px;
+    margin-top: 13px;
+    padding: 13px;
+    border: 1px solid rgba(0,32,150,.12);
+    border-radius: 10px;
+    background: #f8faff;
+}
+.bfa-retention-panel > strong {
+    color: #1c315a;
+    font-size: .78rem;
+    font-weight: 800;
+}
+.bfa-retention-form {
+    display: grid;
+    gap: 9px;
+}
+.bfa-retention-form .bfa-manual-field {
+    max-width: 100%;
+}
+.bfa-retention-form input {
+    width: 100%;
+    min-width: 0;
+}
+.bfa-retention-form button {
+    justify-self: start;
+    min-height: 38px;
+}
+.bfa-retention-form button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
