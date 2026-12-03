@@ -37,6 +37,8 @@ on:
       - "scripts/admin-lead-cards.test.cjs"
       - "scripts/admin-record-cards.test.cjs"
       - "scripts/admin-table-controls-db-smoke.cjs"
+      - "scripts/innerme-chat-cancellation.test.cjs"
+      - "scripts/innerme-chat-browser-smoke.cjs"
       - "scripts/first-contact-automation-db-smoke.cjs"
       - "scripts/due-work-notification-db-smoke.cjs"
       - "scripts/cookie-consent-analytics-db-smoke.cjs"
@@ -125,6 +127,16 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/admin-table-controls-dashboard-smoke.cjs
+
+      - name: Verify InnerMe caller cancellation contract
+        run: node scripts/innerme-chat-cancellation.test.cjs
+
+      - name: Run InnerMe Stop cancellation browser regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/innerme-chat-browser-smoke
+          node scripts/innerme-chat-browser-smoke.cjs
 
       - name: Verify authenticated persistence against disposable local Supabase
         shell: bash

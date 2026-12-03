@@ -573,13 +573,32 @@
     const SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000;
     const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
 
-    function withAdminRequestTimeout(label, operation, timeoutMs) {
+    function withAdminRequestTimeout(label, operation, timeoutMs, externalSignal, retainExternalSignal) {
         const controller = new AbortController();
         let timeoutId = null;
         let timedOut = false;
+        let externalAbortHandler = null;
         const duration = Number(timeoutMs) > 0
             ? Number(timeoutMs)
             : SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS;
+
+        /*
+         * Preserve a caller's cancellation request while retaining the
+         * dashboard-wide request deadline. Both signals must stop the same
+         * underlying fetch instead of the timeout wrapper replacing the
+         * caller's AbortSignal.
+         */
+        if (externalSignal && typeof externalSignal.addEventListener === "function") {
+            externalAbortHandler = function () {
+                controller.abort();
+            };
+
+            if (externalSignal.aborted) {
+                controller.abort();
+            } else {
+                externalSignal.addEventListener("abort", externalAbortHandler, { once: true });
+            }
+        }
 
         const timeoutPromise = new Promise(function (_, reject) {
             timeoutId = window.setTimeout(function () {
@@ -604,19 +623,44 @@
             if (timeoutId !== null) {
                 window.clearTimeout(timeoutId);
             }
+
+            /*
+             * A raw streaming Response is consumed after this fetch wrapper
+             * resolves. Keep its caller abort link alive beyond response
+             * headers so Stop can still interrupt the body reader.
+             */
+            if (!retainExternalSignal && externalSignal && externalAbortHandler &&
+                typeof externalSignal.removeEventListener === "function") {
+                externalSignal.removeEventListener("abort", externalAbortHandler);
+            }
         }).catch(function (error) {
-            if (timedOut || (error && error.name === "AbortError")) {
+            if (timedOut) {
                 const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
                     ? error
-                    : new Error(label + " was aborted after its request deadline.");
+                    : new Error(label + " timed out after " + Math.round(duration / 1000) + " seconds.");
                 timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
                 timeoutError.requestLabel = label;
+                timeoutError.timeoutMs = duration;
                 console.error("[Swayphics admin request timeout]", {
                     resource: label,
                     timeoutMs: duration
                 });
                 throw timeoutError;
             }
+
+            // A user-initiated cancellation is expected control flow, not
+            // a request timeout. Preserve its AbortError for the caller.
+            if (externalSignal && externalSignal.aborted && error && error.name === "AbortError") {
+                throw error;
+            }
+
+            if (error && error.name === "AbortError") {
+                const timeoutError = new Error(label + " was aborted before its request deadline.");
+                timeoutError.code = "SWAYPHICS_REQUEST_ABORTED";
+                timeoutError.requestLabel = label;
+                throw timeoutError;
+            }
+
             throw error;
         });
     }
@@ -805,7 +849,9 @@
             function (signal) {
                 return apiRequest(path, options, signal);
             },
-            SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS
+            SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,
+            options && options.signal,
+            options && options.returnRawResponse === true
         );
     }
 
