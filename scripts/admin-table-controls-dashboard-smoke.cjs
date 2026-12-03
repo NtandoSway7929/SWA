@@ -1014,9 +1014,23 @@ async function main() {
         }
       };
       document.addEventListener("click", event => {
-        if (event.target.closest && event.target.closest("[data-lead-email-id]")) {
-          window.__leadEmailClickTrace.documentCapture = true;
-        }
+        const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+        const target = event.target;
+        window.__leadEmailClickTrace.documentCapture = {
+          targetNode: target && target.nodeName,
+          targetClass: target && target.className,
+          pathHasEmailButton: path.some(node =>
+            node && node.matches && node.matches("[data-lead-email-id]")
+          ),
+          defaultPrevented: event.defaultPrevented,
+          cancelBubble: event.cancelBubble
+        };
+      }, true);
+      window.addEventListener("click", event => {
+        window.__leadEmailClickTrace.windowCapture = {
+          targetNode: event.target && event.target.nodeName,
+          pathLength: typeof event.composedPath === "function" ? event.composedPath().length : -1
+        };
       }, true);
     });
     await cardEmailAction.click();
