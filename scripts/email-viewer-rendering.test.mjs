@@ -47,6 +47,17 @@ test("background inbox polling does not reload an unchanged selected email", () 
   ));
 });
 
+test("opening the email composer does not autofocus the rich-text editor", () => {
+  const composerStart = workspaceJs.indexOf("function openEmailComposer(");
+  const composerEnd = workspaceJs.indexOf("window.swayphicsOpenCampaignEmailComposer", composerStart);
+  assert.ok(composerStart >= 0 && composerEnd > composerStart);
+  const composer = workspaceJs.slice(composerStart, composerEnd);
+  assert.ok(composer.includes("window.swayphicsRichText.mount(messageInput"));
+  assert.ok(composer.includes("Do not autofocus the editor when opening the composer"));
+  assert.ok(!composer.includes("messageRichEditor.focus()"));
+  assert.ok(!composer.includes("} else if (messageInput.isConnected) {"));
+});
+
 test("the updated email viewer assets are cache-busted", () => {
   assert.ok(dashboardHtml.includes("admin-workspace.js?v=20261202-email-editor-init-1"));
   assert.ok(dashboardHtml.includes("admin-workspace.css?v=20261128-project-readiness-2"));

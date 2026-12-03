@@ -7,6 +7,7 @@
   const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
   const SUPABASE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   const records = new Map();
+  const pendingEmailClicks = new Set();
   let loaded = false;
   let loading = null;
   let observer = null;
@@ -278,14 +279,10 @@
     window.alert("Email consent withdrawn. Promotional email is now blocked.");
   }
 
-  async function handleEmailButton(button, event) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+  async function handleEmailButton(button) {
     const id = String(button.dataset.leadEmailId || "");
-    let lead = records.get(id);
     if (!loaded) await loadRecords();
-    lead = records.get(id);
+    const lead = records.get(id);
     if (!lead || lead.email_consent_required !== true) return;
 
     const status = lead.email_consent_status;
@@ -329,6 +326,9 @@
       ? event.target.closest("[data-lead-consent-action]")
       : null;
     if (consentButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       handleConsentAction(consentButton, event).catch(function (error) {
         window.alert(error.message || "Unable to update email consent.");
       });
@@ -339,22 +339,41 @@
       ? event.target.closest("[data-lead-email-id]")
       : null;
     if (!emailButton) return;
+
     const id = String(emailButton.dataset.leadEmailId || "");
     if (!loaded) {
+      // The consent cohort must be known before the ordinary Email handler
+      // runs. Queue this click, then replay it after the lookup so leads
+      // outside the consent cohort still reach the normal email composer.
       event.preventDefault();
       event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+
+      if (pendingEmailClicks.has(id)) return;
+      pendingEmailClicks.add(id);
+
       loadRecords().then(function () {
-        handleEmailButton(emailButton, event).catch(function (error) {
-          window.alert(error.message || "Unable to open Swayphics Mail.");
+        pendingEmailClicks.delete(id);
+        const currentButton = Array.from(
+          document.querySelectorAll("[data-lead-email-id]")
+        ).find(function (candidate) {
+          return String(candidate.dataset.leadEmailId || "") === id;
         });
+        if (currentButton && !currentButton.disabled) {
+          currentButton.click();
+        }
       }).catch(function (error) {
+        pendingEmailClicks.delete(id);
         window.alert(error.message || "Unable to check the lead's email-consent status.");
       });
       return;
     }
+
     if (records.has(id)) {
-      handleEmailButton(emailButton, event).catch(function (error) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      handleEmailButton(emailButton).catch(function (error) {
         window.alert(error.message || "Unable to open Swayphics Mail.");
       });
     }

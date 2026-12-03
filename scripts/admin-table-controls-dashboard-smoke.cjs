@@ -322,6 +322,16 @@ const defaultServiceNames = [
 
 const mockActivityLog = [];
 
+let releaseConsentLookupGate;
+let signalConsentLookupStarted;
+let consentLookupWasHeld = false;
+const consentLookupStarted = new Promise(resolve => {
+  signalConsentLookupStarted = resolve;
+});
+const consentLookupGate = new Promise(resolve => {
+  releaseConsentLookupGate = resolve;
+});
+
 function jsonResponse(body, status = 200, extraHeaders = {}) {
   return {
     status,
@@ -375,7 +385,14 @@ function dataFor(url) {
       }
     ];
   }
-  if (url.pathname === "/rest/v1/leads") return leads;
+  if (url.pathname === "/rest/v1/leads") {
+    // Match PostgREST filtering used by the lead-email consent module.
+    // Unfiltered fixture rows can incorrectly take ordinary leads through the consent path.
+    if (url.searchParams.get("email_consent_required") === "eq.true") {
+      return leads.filter(item => item.email_consent_required === true);
+    }
+    return leads;
+  }
   if (url.pathname === "/rest/v1/tasks") return tasks;
   if (url.pathname === "/rest/v1/follow_ups") return followups;
   if (url.pathname === "/rest/v1/clients") return clients;
@@ -677,6 +694,18 @@ async function main() {
       return route.fulfill(jsonResponse({ error: "Read-only dashboard browser test: unexpected mutations are disabled." }, 405));
     }
 
+    if (
+      method === "GET" &&
+      url.pathname === "/rest/v1/leads" &&
+      url.searchParams.get("email_consent_required") === "eq.true"
+    ) {
+      // Hold the consent lookup until the synthetic Email click has been
+      // intercepted, so this test exercises the real startup race.
+      consentLookupWasHeld = true;
+      signalConsentLookupStarted();
+      await consentLookupGate;
+    }
+
     metrics.apiReads += 1;
     return route.fulfill(jsonResponse(dataFor(url)));
   });
@@ -918,6 +947,46 @@ async function main() {
       "grouped ZAR lead values must stay on one line instead of splitting the final zero onto another line");
     assert.ok(parseFloat(await alphaValueCell.evaluate(el => getComputedStyle(el).minWidth)) >= 100,
       "the lead amount cell must reserve enough width for a grouped currency value");
+
+    // Exercise the exact lead-card Email action at a mobile viewport. The
+    // composer must open without forcing focus or moving the viewport.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const zuluLeadCard = leadRows.filter({ hasText: "Zulu Market" });
+    const cardEmailAction = zuluLeadCard.locator('[data-lead-email-id="lead-zulu"]');
+    assert.equal(await cardEmailAction.count(), 1,
+      "a lead card with an email address should expose its direct Email action");
+    await cardEmailAction.waitFor({ state: "visible", timeout: 5000 });
+    await page.waitForFunction(() => {
+      const button = document.querySelector('[data-lead-email-id="lead-zulu"]');
+      return Boolean(button && typeof button.onclick === "function");
+    }, null, { timeout: 5000 });
+    const emailHandlerState = await cardEmailAction.evaluate(button => ({
+      connected: button.isConnected,
+      disabled: button.disabled,
+      handlerBound: typeof button.onclick === "function",
+      leadId: button.dataset.leadEmailId
+    }));
+    await consentLookupStarted;
+    assert.equal(consentLookupWasHeld, true,
+      "the consent module should still be waiting for its cohort lookup before this click");
+
+    const emailComposer = page.locator(".sway-email-composer");
+    await cardEmailAction.click();
+    assert.equal(await emailComposer.count(), 0,
+      "the composer should wait until the consent check has completed");
+    releaseConsentLookupGate();
+    await emailComposer.waitFor({ state: "visible", timeout: 5000 });
+    const composerCard = emailComposer.locator(".sway-email-composer-card");
+    const composerBounds = await composerCard.boundingBox();
+    assert.ok(composerBounds && composerBounds.y >= 0 && composerBounds.y + composerBounds.height <= 844,
+      "the email composer should fit within the mobile viewport");
+    assert.equal(await emailComposer.locator("#sway-email-message").count(), 1,
+      "the mobile email composer should render its message field");
+    assert.equal(await emailComposer.evaluate(el => el.contains(document.activeElement)), false,
+      "opening the lead-card Email action must not autofocus a field or open the mobile keyboard");
+    await emailComposer.locator("button[data-close-email-composer]").first().click();
+    await emailComposer.waitFor({ state: "detached", timeout: 5000 });
+    await page.setViewportSize({ width: 1365, height: 1000 });
 
     const alphaLeadCard = leadRows.filter({ hasText: "Alpha Studio" });
     assert.equal(await alphaLeadCard.locator(".sway-lead-card-open").count(), 1,
