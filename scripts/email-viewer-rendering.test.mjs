@@ -55,7 +55,6 @@ test("opening the email composer does not autofocus the rich-text editor", () =>
   assert.ok(composer.includes("window.swayphicsRichText.mount(messageInput"));
   assert.ok(composer.includes("Do not autofocus the editor when opening the composer"));
   assert.ok(!composer.includes("messageRichEditor.focus()"));
-  assert.ok(!composer.includes("messageRichEditor.focus()"));
   assert.ok(!composer.includes("} else if (messageInput.isConnected) {"));
 });
 
