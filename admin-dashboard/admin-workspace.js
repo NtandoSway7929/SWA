@@ -18245,9 +18245,8 @@ function simpleBars(items, color) {
                 String(campaignOptions.message || "");
         }
 
-        // Mount the email editor synchronously. The MutationObserver in
-        // admin-rich-text.js runs after this call stack, which is too late
-        // for the composer to safely focus the visible editing surface.
+        // Mount the editor synchronously so it is ready when the administrator
+        // taps the message field. The MutationObserver runs after this call stack.
         if (
             window.swayphicsRichText &&
             typeof window.swayphicsRichText.mount === "function"
