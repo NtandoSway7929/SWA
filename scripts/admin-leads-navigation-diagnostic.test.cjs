@@ -37,13 +37,18 @@ test("diagnostic events distinguish navigation, render start, completion and err
 });
 
 test("diagnostic payloads do not include lead names, contact fields or record identifiers", () => {
-  const start = source.indexOf('swayphicsLeadsDiagnostic("navigation-click"');
-  const end = source.indexOf("function getSwayActionDropdown", start);
-  assert.ok(start >= 0 && end > start, "diagnostic call sites must be present");
-  const diagnosticArea = source.slice(start, end);
+  const payloads = Array.from(
+    source.matchAll(/swayphicsLeadsDiagnostic\("([^"]+)", \{([\\s\\S]*?)\\n\\s*\\}\\);/g)
+  );
+  assert.deepEqual(
+    payloads.map((match) => match[1]).sort(),
+    ["navigation-click", "render-complete", "render-error", "render-start"].sort(),
+    "all four diagnostic payloads must be present"
+  );
+  const diagnosticPayloads = payloads.map((match) => match[2]).join("\\n");
   for (const field of [
     "business_name", "contact_name", "email", "phone", "lead.id", "leadId", "contact_person"
   ]) {
-    assert.ok(!diagnosticArea.includes(field), "diagnostics must not log " + field);
+    assert.ok(!diagnosticPayloads.includes(field), "diagnostics must not log " + field);
   }
 });
