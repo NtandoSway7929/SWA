@@ -57,6 +57,9 @@ test("workspace Supabase requests carry an abort signal and a bounded deadline",
   assert.match(workspace, /SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000/);
   assert.match(workspace, /combineAdminAbortSignals\(\s*\[\s*requestSignal,\s*requestOptions\.signal\s*\]\s*\)/);
   assert.match(workspace, /requestOptions\.signal = combinedAbort\.signal/);
+  assert.match(workspace, /adminResponseAbortCleanups\.set\(response, combinedAbort\.cleanup\)/);
+  assert.match(workspace, /if \(!transferAbortCleanup\) combinedAbort\.cleanup\(\)/);
+  assert.match(workspace, /releaseAdminResponseAbort\(responseForAbortCleanup\)/);
   assert.match(workspace, /withAdminRequestTimeout\(\s*"Supabase " \+ String\(path/);
   assert.match(workspace, /error\.code = "SWAYPHICS_REQUEST_TIMEOUT"/);
   assert.match(workspace, /"Supabase admin token response body"/);
@@ -96,6 +99,22 @@ test("caller abort reaches the combined request signal", () => {
   caller.abort();
   assert.equal(combined.signal.aborted, true);
   combined.cleanup();
+});
+
+test("raw response cleanup is retained until the consumer releases the body", () => {
+  const helper = extractFunction(workspace, "releaseAdminResponseAbort");
+  const release = vm.runInNewContext(
+    "(function () { const adminResponseAbortCleanups = new WeakMap(); " + helper + "; return { release: releaseAdminResponseAbort, cleanups: adminResponseAbortCleanups }; })()",
+    { WeakMap }
+  );
+  const response = {};
+  let cleanupCount = 0;
+  release.cleanups.set(response, () => { cleanupCount += 1; });
+  release.release(response);
+  assert.equal(cleanupCount, 1);
+  assert.equal(release.cleanups.has(response), false);
+  release.release(response);
+  assert.equal(cleanupCount, 1);
 });
 
 test("caller AbortError is not misreported as a request timeout", async () => {
