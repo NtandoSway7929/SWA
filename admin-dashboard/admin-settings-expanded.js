@@ -5,7 +5,6 @@
     var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
     var SUPABASE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
     var ACCESS_KEY = "swayphics_admin_access_token";
-    var REFRESH_KEY = "swayphics_admin_refresh_token";
     var LOCAL_PREFS_KEY = "swayphics_admin_dashboard_preferences";
     var identityPromise = null;
     var cachedIdentity = null;
@@ -60,12 +59,7 @@
     }
 
     function readRefreshToken() {
-        try { return localStorage.getItem(REFRESH_KEY) || ""; }
-        catch (error) { return ""; }
-    }
-
-    async function refreshSession() {
-        if (typeof window.swayphicsRefreshAdminSession !== "function") {
+        try { return f window.swayphicsRefreshAdminSession !== "function") {
             return false;
         }
 
