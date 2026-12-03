@@ -38,6 +38,22 @@ jobs:
       - name: Check gateway configuration invariants
         run: node scripts/bof-open-source-provider-poc/private-gateway/config.test.cjs
 
+      - name: Run synthetic host-audit and validator regression tests
+        run: |
+          set -euo pipefail
+          node scripts/bof-open-source-provider-poc/private-gateway/audit-host-apparmor.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/host-readiness.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-resources.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-tmpfs.test.cjs
+
+      - name: Run static AppArmor and Chromium seccomp validators
+        run: |
+          set -euo pipefail
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-apparmor-profile.py
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-chromium-seccomp.py
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-host-egress-policy.cjs
+
       - name: Validate Compose syntax without starting services
         shell: bash
         run: |
@@ -51,3 +67,6 @@ jobs:
             BOF_GATEWAY_PUBLIC_URL=https://bof-inspect.swayphics.co.za \
             CLOUDFLARED_TUNNEL_TOKEN_FILE="$token_file" \
             docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --quiet
+          docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --format json > compose-rendered.json
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.py < compose-rendered.json
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-host-egress-policy.cjs --compose compose-rendered.json
