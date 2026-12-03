@@ -605,10 +605,10 @@
                 window.clearTimeout(timeoutId);
             }
         }).catch(function (error) {
-            if (timedOut || (error && error.name === "AbortError")) {
+            if (timedOut) {
                 const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
                     ? error
-                    : new Error(label + " was aborted after its request deadline.");
+                    : new Error(label + " timed out after its request deadline.");
                 timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
                 timeoutError.requestLabel = label;
                 console.error("[Swayphics admin request timeout]", {
@@ -617,6 +617,7 @@
                 });
                 throw timeoutError;
             }
+            // A caller-requested AbortSignal is a cancellation, not a timeout.
             throw error;
         });
     }
@@ -717,10 +718,39 @@
         return refreshAdminAccessToken();
     }
 
-    async function apiRequest(path, options, requestSignal) {
-        /* Keep the access JWT fresh before normal dashboard traffic. */
-        await ensureFreshAdminAccessToken();
+    function combineAdminAbortSignals(signals) {
+        const controller = new AbortController();
+        const listeners = [];
 
+        (signals || []).filter(Boolean).forEach(function (signal) {
+            if (controller.signal.aborted) return;
+            if (signal.aborted) {
+                controller.abort();
+                return;
+            }
+
+            const forwardAbort = function () {
+                if (!controller.signal.aborted) controller.abort();
+            };
+            signal.addEventListener("abort", forwardAbort, { once: true });
+            listeners.push({
+                signal: signal,
+                listener: forwardAbort
+            });
+        });
+
+        return {
+            signal: controller.signal,
+            cleanup: function () {
+                listeners.forEach(function (entry) {
+                    entry.signal.removeEventListener("abort", entry.listener);
+                });
+                listeners.length = 0;
+            }
+        };
+    }
+
+    async function apiRequest(path, options, requestSignal) {
         const requestOptions =
             Object.assign(
                 {
@@ -731,72 +761,91 @@
         const returnRawResponse = requestOptions.returnRawResponse === true;
         delete requestOptions.returnRawResponse;
 
-        requestOptions.headers =
-            Object.assign(
-                headers(),
-                options && options.headers
-                    ? options.headers
-                    : {}
-            );
-
-        requestOptions.signal = requestSignal;
-
-        let response =
-            await fetch(
-                SUPABASE_URL + path,
-                requestOptions
-            );
-
-        /* Retry once with a freshly issued JWT if Supabase rejects the token. */
-        if (response.status === 401) {
-            const refreshed =
-                await refreshAdminAccessToken(true);
-
-            if (refreshed) {
-                requestOptions.headers =
-                    Object.assign(
-                        headers(),
-                        options && options.headers
-                            ? options.headers
-                            : {}
-                    );
-
-                response =
-                    await fetch(
-                        SUPABASE_URL + path,
-                        requestOptions
-                    );
-            }
-        }
-
-        if (returnRawResponse && response.ok) {
-            return response;
-        }
-
-        const responseText = await response.text();
-        let data = null;
+        // Preserve both the caller's cancellation signal and the request
+        // deadline. Previously the deadline signal overwrote options.signal,
+        // so InnerMe's Stop control could not abort the actual fetch.
+        const combinedAbort = combineAdminAbortSignals([
+            requestSignal,
+            requestOptions.signal
+        ]);
+        requestOptions.signal = combinedAbort.signal;
 
         try {
-            data = responseText ? JSON.parse(responseText) : null;
-        } catch (error) {
-            data = responseText;
+            /* Keep the access JWT fresh before normal dashboard traffic. */
+            await ensureFreshAdminAccessToken();
+            if (requestOptions.signal.aborted) {
+                const abortError = new Error("The operation was aborted.");
+                abortError.name = "AbortError";
+                throw abortError;
+            }
+
+            requestOptions.headers =
+                Object.assign(
+                    headers(),
+                    options && options.headers
+                        ? options.headers
+                        : {}
+                );
+
+            let response =
+                await fetch(
+                    SUPABASE_URL + path,
+                    requestOptions
+                );
+
+            /* Retry once with a freshly issued JWT if Supabase rejects the token. */
+            if (response.status === 401) {
+                const refreshed =
+                    await refreshAdminAccessToken(true);
+
+                if (refreshed) {
+                    requestOptions.headers =
+                        Object.assign(
+                            headers(),
+                            options && options.headers
+                                ? options.headers
+                                : {}
+                        );
+
+                    response =
+                        await fetch(
+                            SUPABASE_URL + path,
+                            requestOptions
+                        );
+                }
+            }
+
+            if (returnRawResponse && response.ok) {
+                return response;
+            }
+
+            const responseText = await response.text();
+            let data = null;
+
+            try {
+                data = responseText ? JSON.parse(responseText) : null;
+            } catch (error) {
+                data = responseText;
+            }
+
+            if (!response.ok) {
+                const message =
+                    data && data.message
+                        ? data.message
+                        : responseText || "Request failed.";
+
+                throw new Error(
+                    "Supabase returned " +
+                    response.status +
+                    ": " +
+                    message
+                );
+            }
+
+            return data;
+        } finally {
+            combinedAbort.cleanup();
         }
-
-        if (!response.ok) {
-            const message =
-                data && data.message
-                    ? data.message
-                    : responseText || "Request failed.";
-
-            throw new Error(
-                "Supabase returned " +
-                response.status +
-                ": " +
-                message
-            );
-        }
-
-        return data;
     }
 
     async function api(path, options) {
