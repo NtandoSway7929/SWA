@@ -573,7 +573,7 @@
     const SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000;
     const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
 
-    function withAdminRequestTimeout(label, operation, timeoutMs, externalSignal) {
+    function withAdminRequestTimeout(label, operation, timeoutMs, externalSignal, retainExternalSignal) {
         const controller = new AbortController();
         let timeoutId = null;
         let timedOut = false;
@@ -624,7 +624,12 @@
                 window.clearTimeout(timeoutId);
             }
 
-            if (externalSignal && externalAbortHandler &&
+            /*
+             * A raw streaming Response is consumed after this fetch wrapper
+             * resolves. Keep its caller abort link alive beyond response
+             * headers so Stop can still interrupt the body reader.
+             */
+            if (!retainExternalSignal && externalSignal && externalAbortHandler &&
                 typeof externalSignal.removeEventListener === "function") {
                 externalSignal.removeEventListener("abort", externalAbortHandler);
             }
@@ -845,7 +850,8 @@
                 return apiRequest(path, options, signal);
             },
             SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,
-            options && options.signal
+            options && options.signal,
+            options && options.returnRawResponse === true
         );
     }
 
