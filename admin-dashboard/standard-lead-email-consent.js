@@ -329,7 +329,7 @@
       event.preventDefault();
       event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-      handleConsentAction(consentButton).catch(function (error) {
+      handleConsentAction(consentButton, event).catch(function (error) {
         window.alert(error.message || "Unable to update email consent.");
       });
       return;
