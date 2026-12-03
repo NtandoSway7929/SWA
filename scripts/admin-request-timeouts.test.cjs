@@ -76,13 +76,38 @@ test("auth refresh and identity verification have bounded deadlines", () => {
   assert.match(dashboard, /"Supabase admin identity response body"/);
   assert.match(dashboard, /"Supabase admin token response body"/);
   assert.match(dashboard, /error\.code === "SWAYPHICS_REQUEST_TIMEOUT"/);
-  assert.match(dashboard, /request-timeout=20261202-1/);
+  assert.match(dashboard, /request-timeout=20261203-abort-signal-1/);
 });
 
 test("timeout helper returns a successful request result", async () => {
   const withTimeout = compileTimeoutHelper(workspace);
   const value = await withTimeout("test resource", async () => "ok", 100);
   assert.equal(value, "ok");
+});
+
+test("caller abort reaches the combined request signal", () => {
+  const helper = extractFunction(workspace, "combineAdminAbortSignals");
+  const combine = vm.runInNewContext("(" + helper + ")", { AbortController });
+  const deadline = new AbortController();
+  const caller = new AbortController();
+  const combined = combine([deadline.signal, caller.signal]);
+
+  assert.equal(combined.signal.aborted, false);
+  caller.abort();
+  assert.equal(combined.signal.aborted, true);
+  combined.cleanup();
+});
+
+test("caller AbortError is not misreported as a request timeout", async () => {
+  const withTimeout = compileTimeoutHelper(workspace, 100);
+  const abortError = new Error("Cancelled by caller");
+  abortError.name = "AbortError";
+
+  await assert.rejects(
+    withTimeout("Supabase InnerMe", () => Promise.reject(abortError), 100),
+    (error) => error.name === "AbortError" &&
+      error.code !== "SWAYPHICS_REQUEST_TIMEOUT"
+  );
 });
 
 test("timeout helper aborts and identifies a request that never resolves", async () => {
