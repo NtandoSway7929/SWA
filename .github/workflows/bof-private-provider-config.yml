@@ -1,0 +1,53 @@
+name: BOF private provider configuration
+
+on:
+  push:
+    branches:
+      - poc/bof-phase4-clean-integration
+    paths:
+      - "scripts/bof-open-source-provider-poc/private-gateway/**"
+      - ".github/workflows/bof-private-provider-config.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/bof-open-source-provider-poc/private-gateway/**"
+      - ".github/workflows/bof-private-provider-config.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-private-provider-config-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-config:
+    name: Static gateway configuration checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check gateway configuration invariants
+        run: node scripts/bof-open-source-provider-poc/private-gateway/config.test.cjs
+
+      - name: Validate Compose syntax without starting services
+        shell: bash
+        run: |
+          set -euo pipefail
+          token_file="$(mktemp)"
+          trap 'rm -f "$token_file"' EXIT
+          : > "$token_file"
+          env \
+            SEARXNG_SECRET=ci-placeholder-only \
+            CRAWL4AI_API_TOKEN=ci-placeholder-only \
+            BOF_GATEWAY_PUBLIC_URL=https://bof-inspect.swayphics.co.za \
+            CLOUDFLARED_TUNNEL_TOKEN_FILE="$token_file" \
+            docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --quiet
