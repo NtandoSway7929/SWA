@@ -937,6 +937,26 @@ async function main() {
       handlerBound: typeof button.onclick === "function",
       leadId: button.dataset.leadEmailId
     }));
+    await cardEmailAction.evaluate(button => {
+      const originalHandler = button.onclick;
+      window.__leadEmailClickTrace = {
+        handlerInstalled: typeof originalHandler === "function",
+        handlerCalled: false,
+        handlerCompleted: false,
+        handlerError: null
+      };
+      button.onclick = function (event) {
+        window.__leadEmailClickTrace.handlerCalled = true;
+        try {
+          const result = originalHandler.call(this, event);
+          window.__leadEmailClickTrace.handlerCompleted = true;
+          return result;
+        } catch (error) {
+          window.__leadEmailClickTrace.handlerError = String(error && error.stack || error);
+          throw error;
+        }
+      };
+    });
     await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
     try {
@@ -944,6 +964,7 @@ async function main() {
     } catch (error) {
       const diagnostics = await page.evaluate(() => ({
         composerExists: Boolean(document.querySelector(".sway-email-composer")),
+        clickTrace: window.__leadEmailClickTrace || null,
         activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
         alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
           .map(element => element.innerText).filter(Boolean),
