@@ -18248,14 +18248,12 @@ function simpleBars(items, color) {
         // Mount the email editor synchronously. The MutationObserver in
         // admin-rich-text.js runs after this call stack, which is too late
         // for the composer to safely focus the visible editing surface.
-        let messageRichEditor = null;
         if (
             window.swayphicsRichText &&
             typeof window.swayphicsRichText.mount === "function"
         ) {
             try {
-                messageRichEditor =
-                    window.swayphicsRichText.mount(messageInput, {
+                window.swayphicsRichText.mount(messageInput, {
                         variant: "email",
                         placeholder: "Write your message. Use headings, lists, checklists and text styling.",
                         ariaLabel: "Email message"
@@ -18731,13 +18729,10 @@ function simpleBars(items, color) {
             }
         }
 
-        if (messageRichEditor && messageRichEditor.surface) {
-            messageRichEditor.focus();
-        } else if (messageInput.isConnected) {
-            // Native textarea remains visible and usable when rich text is
-            // unavailable or fails to initialize.
-            messageInput.focus();
-        }
+        // Do not autofocus the editor when opening the composer. On mobile
+        // browsers, focusing a contenteditable surface immediately can open
+        // the keyboard and shift the visual viewport before the dialog settles.
+        // The administrator can tap the message field when ready to type.
     }
 
     window.swayphicsOpenCampaignEmailComposer = function (options) {
