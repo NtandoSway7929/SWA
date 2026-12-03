@@ -271,6 +271,10 @@ Implementation decision:
 - Preserve the synthetic-only test policy. Do not run the historical South African business benchmark scripts against live providers.
 - Keep the current BOF provider activation guard disabled until the real-host, ingress, egress, staging, privacy, licence, cost and owner-approval gates are satisfied.
 - Production functions, schema, secrets and data remain untouched.
+- The private-gateway configuration has now been selectively copied into `scripts/bof-open-source-provider-poc/private-gateway/`: pinned Compose stack, private Caddy routes, DuckDuckGo-only SearXNG settings, Valkey limiter trust configuration, environment template, Chromium seccomp profile, Crawl4AI AppArmor profile and the design-only host-egress manifest.
+- Added a gateway README, a static configuration contract test and a dedicated GitHub Actions workflow. The contract covers no published host ports, opt-in Tunnel profile, pinned images, crawler hardening, POST-only routes, DuckDuckGo-only search, secret placeholders and the explicit design-only egress state.
+- The first GitHub Actions run (`47041163157`) exposed two mistakes in the new test itself: the JSON policy manifest was read as a string, and one AppArmor assertion did not match the imported profile. Both test assertions have since been corrected. A successful rerun for the corrected commits has not yet been observed; Compose syntax validation was skipped in the failed run. An independent read of the current branch files has passed all 20 corresponding static invariants, but this is not a substitute for the workflow run.
+- No host scripts have been run, no containers started, no provider requests made and no infrastructure provisioned.
 
 ## 10.7 Phase 7.1 acceptance checklist
 
