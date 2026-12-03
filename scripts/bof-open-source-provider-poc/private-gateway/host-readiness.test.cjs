@@ -88,7 +88,17 @@ function createMockBin() {
         "echo '}'"
     ]);
 
-    return { root, bin };
+    // Supply a complete synthetic AppArmor host state. CI must not depend on
+    // the runner's kernel modules, securityfs mounts, sysctls or parser.
+    const apparmorEnabled = path.join(root, "apparmor-enabled");
+    const apparmorProfiles = path.join(root, "apparmor-profiles");
+    const usernsRestriction = path.join(root, "userns-restriction");
+    fs.writeFileSync(apparmorEnabled, "Y\\n");
+    fs.writeFileSync(apparmorProfiles, "swayphics-bof-crawl4ai (enforce)\\n");
+    fs.writeFileSync(usernsRestriction, "1\\n");
+    writeExecutable(path.join(bin, "apparmor_parser"), ["#!/bin/sh", "exit 0"]);
+
+    return { root, bin, apparmorEnabled, apparmorProfiles, usernsRestriction };
 }
 
 function runCase({ variables = {}, args = [], setDockerHost = false } = {}) {
@@ -96,6 +106,9 @@ function runCase({ variables = {}, args = [], setDockerHost = false } = {}) {
     const env = {
         ...process.env,
         PATH: fixture.bin + path.delimiter + process.env.PATH,
+        BOF_APPARMOR_ENABLED_FILE: fixture.apparmorEnabled,
+        BOF_APPARMOR_PROFILES_FILE: fixture.apparmorProfiles,
+        BOF_USERNS_RESTRICTION_FILE: fixture.usernsRestriction,
         ...variables
     };
     delete env.DOCKER_HOST;
