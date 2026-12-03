@@ -17,6 +17,7 @@ on:
       - "admin-dashboard/admin-welcome.css"
       - "admin-dashboard/admin-welcome.js"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
   pull_request:
@@ -31,6 +32,7 @@ on:
       - "scripts/innerme-intelligent-ui.test.mjs"
       - "scripts/innerme-structured-answer-evaluation.mjs"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
   workflow_dispatch:
