@@ -218,6 +218,12 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
           (window.__innerMePartialStreamRequests || 0) + 1;
         const signal = requestOptions.signal ||
           (typeof Request !== "undefined" && input instanceof Request ? input.signal : null);
+        window.__innerMePartialStreamDebug = {
+          signalPresent: Boolean(signal),
+          signalAbortedAtCreation: Boolean(signal && signal.aborted),
+          abortEvents: 0,
+          abortHandlerError: null
+        };
         const encoder = new TextEncoder();
         let abortHandler = null;
         const body = new ReadableStream({
@@ -228,10 +234,12 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
               "\n\n"
             ));
             abortHandler = function () {
+              window.__innerMePartialStreamDebug.abortEvents += 1;
               try {
                 controller.error(new DOMException("The operation was aborted.", "AbortError"));
               } catch (error) {
-                // The stream may already have been cancelled by the consumer.
+                window.__innerMePartialStreamDebug.abortHandlerError =
+                  String(error && error.message || error);
               }
             };
             if (signal) {
@@ -844,6 +852,9 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
   // Unlike the empty-response check above, this stream has already delivered a
   // visible delta before Stop is clicked. The stream then remains open until
   // AbortSignal cancels it, proving the partial answer survives cancellation.
+  const stoppedMessageSelector =
+    ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped";
+  const stoppedCountBeforePartial = await page.locator(stoppedMessageSelector).count();
   await input.fill("[test-partial-stream]");
   await send.click();
   const partialStop = page.locator('#sway-ai-send[data-ai-stop-generation="true"]');
@@ -863,15 +874,48 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
   }, null, { timeout: 5000 });
   await partialStop.click();
 
-  const partialStoppedMessage = page.locator(
-    ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped"
-  ).last();
+  // The earlier empty-response bubble remains visible. Wait for a new
+  // stopped bubble instead of allowing locator.last() to match that old one.
+  try {
+    await page.waitForFunction(
+      count => document.querySelectorAll(
+        ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped"
+      ).length === count + 1,
+      stoppedCountBeforePartial,
+      { timeout: 5000 }
+    );
+  } catch (error) {
+    const debug = await page.evaluate(() => ({
+      stream: window.__innerMePartialStreamDebug || null,
+      assistantMessages: Array.from(document.querySelectorAll(
+        ".sway-ai-message.sway-ai-assistant"
+      )).map(element => ({
+        className: element.className,
+        text: (element.textContent || "").trim().slice(0, 500)
+      })).slice(-5),
+      send: (() => {
+        const button = document.getElementById("sway-ai-send");
+        return button ? {
+          type: button.type,
+          disabled: button.disabled,
+          stop: button.getAttribute("data-ai-stop-generation"),
+          ariaLabel: button.getAttribute("aria-label")
+        } : null;
+      })(),
+      inputDisabled: Boolean(document.getElementById("sway-ai-input")?.disabled),
+      composerStatus: document.getElementById("sway-ai-composer-status")?.textContent || null
+    }));
+    throw new Error(
+      "Partial stream did not render a new stopped message. " +
+      JSON.stringify(debug) + "; cause: " + error.message
+    );
+  }
+  const partialStoppedMessage = page.locator(stoppedMessageSelector).last();
   await partialStoppedMessage.waitFor({ state: "visible", timeout: 5000 });
   const partialStoppedText = await partialStoppedMessage.textContent();
   assert.ok(
     partialStoppedText.includes("Partial answer preserved when stopped."),
-    "Stop must preserve text already received from the stream. Actual stopped message: " +
-      JSON.stringify(partialStoppedText)
+    "Stop must preserve text already received from the stream"
   );
   assert.ok(
     !partialStoppedText.includes("Response stopped before any text was received."),

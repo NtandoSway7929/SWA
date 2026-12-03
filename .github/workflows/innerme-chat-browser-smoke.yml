@@ -3,6 +3,7 @@ name: InnerMe Chat Browser Smoke (mocked backend)
 on:
   push:
     branches:
+      - fix/innerme-chat-stop-cancellation-signal
       - feature/innerme-chat-layout-v1
       - feature/admin-welcome-animation
     paths:
@@ -16,6 +17,7 @@ on:
       - "admin-dashboard/admin-welcome.css"
       - "admin-dashboard/admin-welcome.js"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
   pull_request:
@@ -30,6 +32,7 @@ on:
       - "scripts/innerme-intelligent-ui.test.mjs"
       - "scripts/innerme-structured-answer-evaluation.mjs"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
   workflow_dispatch:
@@ -95,6 +98,9 @@ jobs:
           cat /tmp/innerme-ui-server.log
           echo "::error::Local UI server did not become ready."
           exit 1
+
+      - name: Verify caller abort signals reach InnerMe fetch requests
+        run: node scripts/innerme-chat-cancellation.test.cjs
 
       - name: Run desktop/mobile chat smoke tests with mocked APIs
         shell: bash
