@@ -131,3 +131,86 @@ Phase 7 development proceeds independently from completion of the existing BOF i
 **Phase 7 workstream:** New scanner requirements, code, schema, tests and review are tracked separately. Phase 7 must not change the meaning or weaken the controls of the existing assessment, consent, evidence or privacy workflows.
 
 The two workstreams may share the integration branch temporarily, but changes must be clearly scoped, independently tested, and separately reviewed. Neither workstream is considered production-ready merely because the other is complete.
+
+## 10. Phase 7.1 architecture decision record
+
+**Decision status:** Proposed baseline architecture, pending implementation review. This section records the constraints discovered in the existing BOF code; it does not authorise deployment or external processing.
+
+### 10.1 Existing BOF integration points
+
+The existing public assessment is implemented in:
+- `business-opportunity-finder/index.html`
+- `business-opportunity-finder/business-opportunity-finder.js`
+- `supabase/functions/submit-business-assessment/index.ts`
+
+The assessment submission currently creates a `business_assessments` row and returns its server-generated assessment ID and answer-based report. The current browser flow stores that ID in memory and renders the returned report. This is the natural integration point: offer the optional website scan after the existing assessment has been successfully saved, and attach the scan to that assessment ID. Do not make a scan prerequisite for completing the BOF.
+
+The existing manual public-presence inspection is implemented separately in `supabase/functions/inspect-business-assessment/index.ts`. It uses an external-provider adapter and is deliberately fail-closed: provider approval is hard-coded false. Phase 7 must not reuse, loosen, or silently activate that workflow.
+
+### 10.2 Scanner execution environment
+
+Do **not** implement arbitrary respondent-supplied URL fetching in the existing submission function or assume that a normal Supabase Edge Function `fetch()` call is sufficient SSRF protection. The current BOF URL normalisation is not equivalent to DNS resolution, IP-range enforcement at connection time, redirect destination validation, or DNS-rebinding protection.
+
+The scanner needs a dedicated execution boundary with:
+- outbound network policy that blocks private, loopback, link-local, reserved and cloud-metadata destinations;
+- DNS resolution and destination-IP enforcement at connection time, including every redirect;
+- no Supabase service-role key, database credentials, or other application secrets in the page-fetch/browser execution context;
+- strict per-job CPU, wall-clock, response-byte, redirect, page-count and concurrency limits;
+- JavaScript/browser execution disabled for the first baseline where possible;
+- a narrow authenticated result channel back to the BOF backend.
+
+Before selecting a concrete host/runtime, verify that it can enforce those controls technically and within the available budget. If it cannot, do not launch URL fetches from it. The current provider approval restriction remains in force; no TinyFish, SearXNG, Crawl4AI, PageSpeed or other third-party scan/search service is enabled by this architecture note.
+
+### 10.3 First-release check plan
+
+Build the first check set in small, independently testable groups:
+
+| Check group | Evidence to store | Initial report treatment |
+|---|---|---|
+| Reachability and transport | Final URL, response status, redirect chain, content type, TLS result where the runtime can verify it | Report reachable/unreachable and HTTPS observations; never equate HTTPS with a secure website |
+| Page fundamentals | HTML title, meta description, canonical, robots directives, viewport, heading outline, language attribute | Technical SEO and usability findings |
+| Indexing signals | Public robots.txt and sitemap references/status, noindex directives, canonical target | “Signals observed”, not a claim of Google indexing or ranking |
+| Conversion visibility | Visible telephone, email, WhatsApp, booking and contact links/buttons on scanned pages | Report only visible contact routes; do not claim conversion performance |
+| Local relevance | Visible business name, address/service-area text, telephone and LocalBusiness structured data | Local SEO readiness observations only; no Maps ranking claim |
+| Performance | Named, repeatable measurement with device/network/test conditions | Defer numeric performance score until a measurement engine and processing route are approved |
+
+The initial crawl should be shallow and bounded: homepage plus a small, explicitly selected set of same-origin pages discovered from ordinary links or sitemap, with a hard page cap. Do not submit forms, authenticate, crawl social networks, download arbitrary files, or execute third-party scripts.
+
+### 10.4 Score model
+
+Do not start with one blended score. Each category is calculated from a versioned set of checks with explicit weights and applicability rules. Each check returns one of:
+- `pass`
+- `warning`
+- `fail`
+- `not_applicable`
+- `not_measured`
+- `error`
+
+A category score is shown only if its minimum required checks completed and its rubric defines how applicable checks are weighted. `not_measured`, `error`, and `not_applicable` are not silently converted to failures. The report shows coverage beside the score, for example “7 of 9 checks completed”. Store raw check outcomes separately from derived score values so the report can be recalculated when a rubric changes.
+
+Each finding should carry stable check ID, category, severity, evidence excerpt/reference, observed URL, observed timestamp, explanation, recommendation, confidence and rubric version. Evidence excerpts must be length-limited and sanitised; do not store full page source by default.
+
+### 10.5 Data model and access boundary
+
+Use dedicated tables rather than overloading `business_assessments` or `business_assessment_evidence`:
+
+- `business_website_scans`: scan ID, assessment ID, canonical submitted URL, consent version and timestamp, status, requested/started/completed timestamps, scanner version, rubric version, report version, safe failure code.
+- `business_website_scan_checks`: scan ID, stable check ID, category, outcome, severity, evidence JSON with strict schema/size limits, observed URL, observed timestamp and duration.
+- `business_website_scan_reports`: scan ID, report JSON, category scores/coverage, limitations and generated timestamp.
+
+The exact schema, foreign keys, indexes, retention and RLS policies must be reviewed before migration. Public clients must not receive unrestricted table access. Respondent report retrieval should use a separate, narrowly scoped authorisation mechanism tied to proof of the original submission, not a bare assessment UUID or scan UUID. Admin access should use the existing verified Swayphics admin check. All writes that set status, timestamps, scores and versions must be server-controlled.
+
+### 10.6 Job and progress lifecycle
+
+Use a persisted state machine: `queued → validating → fetching → checking → scoring → completed`, with terminal `failed` and `cancelled` states. Only emit a progress event after the corresponding server-side step has actually started or completed. The browser may animate the presentation between confirmed states, but must never invent backend progress or claim a check ran when it did not.
+
+### 10.7 Phase 7.1 acceptance checklist
+
+- [x] Existing BOF files and assessment submission path identified.
+- [x] Existing manual inspection provider workflow identified as separate and fail-closed.
+- [x] Initial check groups and unsupported metric boundaries documented.
+- [x] Scoring states and evidence requirements documented.
+- [x] Initial data entities and job lifecycle documented.
+- [ ] Confirm a scanner runtime that demonstrably enforces SSRF controls and fits the budget.
+- [ ] Complete schema/RLS/retention review.
+- [ ] Approve the data-flow and provider-processing assessment before any external processing.
