@@ -91,6 +91,8 @@ Phase 7 is delivered in the following order. SearXNG and Crawl4AI are planned pr
 
 ### 7.2 — Runtime, provider discovery and secure foundation
 - Locate and verify the previously explored SearXNG and Crawl4AI deployments before rebuilding or provisioning anything.
+- First inspect and reuse the earlier proof-of-concept work on `poc/bof-open-source-inspection-providers` (including its Docker/CI setup and commits `ce749c0` and `2dc0ee6`) rather than rebuilding it from scratch. Historical test notes indicate the containers were ephemeral local/CI instances: both health checks and basic SearXNG JSON/Crawl4AI authenticated fetch requests worked, but a live integration assertion failed and the revised test was not confirmed green.
+- The earlier work did not establish persistent hosted service instances, production endpoints or persistent credentials. Treat both services as not deployed for ongoing use until current evidence proves otherwise.
 - Confirm service ownership, hosting, current operational status, versions, endpoints, authentication, TLS, health checks, logs, resource limits and actual operating costs. Do not assume either service is still running.
 - If an instance cannot be verified, record it as unavailable and prepare a separate rebuild/provisioning decision with cost and security implications. Do not silently create paid infrastructure.
 - Select a dedicated scanner execution boundary with demonstrable SSRF protections. The search and crawl services must not be treated as security boundaries by themselves.
@@ -238,7 +240,26 @@ The exact schema, foreign keys, indexes, retention and RLS policies must be revi
 
 Use a persisted state machine: `queued → validating → fetching → checking → scoring → completed`, with terminal `failed` and `cancelled` states. Only emit a progress event after the corresponding server-side step has actually started or completed. The browser may animate the presentation between confirmed states, but must never invent backend progress or claim a check ran when it did not.
 
-### 10.7 Phase 7.1 acceptance checklist
+### 10.8 Previous open-source provider proof of concept
+
+A prior experimental branch, `poc/bof-open-source-inspection-providers`, contains earlier SearXNG/Crawl4AI adapter work. The current Phase 7 branch also contains the provider adapter and an admin-only inspection function, but the function is deliberately fail-closed.
+
+Historical development notes record that:
+- Mocked adapter tests and CI passed.
+- A Docker-based isolated test setup was added with pinned SearXNG and Crawl4AI images.
+- Both containers started and passed health checks in the temporary test environment.
+- A SearXNG JSON search and authenticated Crawl4AI fetch of `https://example.com/` returned successfully, but the integration assertion failed; the revised test was not confirmed green.
+- The containers were ephemeral local/CI test instances, not persistent production-hosted services. No production endpoint or persistent credentials were recorded.
+
+Therefore:
+- Do not describe the providers as deployed or operational for Swayphics.
+- Do not assume the old integration test is passing.
+- Review the old branch's exact compose, workflow, pinned versions, secrets handling and test assertions before reusing any part of it.
+- Re-run the isolated integration test and fix the failing assertion before considering a staging connection.
+- Keep all test credentials temporary and masked. Never copy old secrets into repository files or production configuration.
+- Preserve the current hard fail-closed provider approval guard until the security, data-flow and owner-approval gates are satisfied.
+
+## 10.7 Phase 7.1 acceptance checklist
 
 - [x] Existing BOF files and assessment submission path identified.
 - [x] Existing manual inspection provider workflow identified as separate and fail-closed.
