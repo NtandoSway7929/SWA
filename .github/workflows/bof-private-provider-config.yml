@@ -65,6 +65,7 @@ jobs:
           export CRAWL4AI_API_TOKEN=ci-placeholder-only
           export BOF_GATEWAY_PUBLIC_URL=https://bof-inspect.swayphics.co.za
           export CLOUDFLARED_TUNNEL_TOKEN_FILE="$token_file"
+          export COMPOSE_PROFILES=tunnel
           docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --quiet
           docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --format json > compose-rendered.json
           python3 scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.py < compose-rendered.json
