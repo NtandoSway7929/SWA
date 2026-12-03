@@ -27,5 +27,5 @@ assert.match(conversionRenderer, /not a cohort conversion rate/i, "the cohort-me
 for (const stage of ["new", "contacted", "follow-up", "interested", "proposal sent", "negotiating", "won", "lost"]) {
   assert.ok(conversionRenderer.includes("\"" + stage + "\""), "pipeline stage must remain: " + stage);
 }
-assert.ok(html.includes("admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261202-1"), "workspace script must use the current request-timeout cache key.");
+assert.ok(html.includes("admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261203-abort-signal-1"), "workspace script must use the current request-timeout cache key.");
 console.log("Insights lead conversion analytics contract tests passed.");

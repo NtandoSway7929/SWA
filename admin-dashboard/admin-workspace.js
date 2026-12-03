@@ -125,6 +125,7 @@
     // Short-lived signed links stay in memory only, never in workspace snapshots.
     const emailAttachmentUrlCache = new Map();
     const emailRemoteImagesEnabled = new Set();
+    const adminResponseAbortCleanups = new WeakMap();
 
 
     const navGroups = [
@@ -573,32 +574,13 @@
     const SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000;
     const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
 
-    function withAdminRequestTimeout(label, operation, timeoutMs, externalSignal, retainExternalSignal) {
+    function withAdminRequestTimeout(label, operation, timeoutMs) {
         const controller = new AbortController();
         let timeoutId = null;
         let timedOut = false;
-        let externalAbortHandler = null;
         const duration = Number(timeoutMs) > 0
             ? Number(timeoutMs)
             : SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS;
-
-        /*
-         * Preserve a caller's cancellation request while retaining the
-         * dashboard-wide request deadline. Both signals must stop the same
-         * underlying fetch instead of the timeout wrapper replacing the
-         * caller's AbortSignal.
-         */
-        if (externalSignal && typeof externalSignal.addEventListener === "function") {
-            externalAbortHandler = function () {
-                controller.abort();
-            };
-
-            if (externalSignal.aborted) {
-                controller.abort();
-            } else {
-                externalSignal.addEventListener("abort", externalAbortHandler, { once: true });
-            }
-        }
 
         const timeoutPromise = new Promise(function (_, reject) {
             timeoutId = window.setTimeout(function () {
@@ -623,44 +605,20 @@
             if (timeoutId !== null) {
                 window.clearTimeout(timeoutId);
             }
-
-            /*
-             * A raw streaming Response is consumed after this fetch wrapper
-             * resolves. Keep its caller abort link alive beyond response
-             * headers so Stop can still interrupt the body reader.
-             */
-            if (!retainExternalSignal && externalSignal && externalAbortHandler &&
-                typeof externalSignal.removeEventListener === "function") {
-                externalSignal.removeEventListener("abort", externalAbortHandler);
-            }
         }).catch(function (error) {
             if (timedOut) {
                 const timeoutError = error && error.code === "SWAYPHICS_REQUEST_TIMEOUT"
                     ? error
-                    : new Error(label + " timed out after " + Math.round(duration / 1000) + " seconds.");
+                    : new Error(label + " timed out after its request deadline.");
                 timeoutError.code = "SWAYPHICS_REQUEST_TIMEOUT";
                 timeoutError.requestLabel = label;
-                timeoutError.timeoutMs = duration;
                 console.error("[Swayphics admin request timeout]", {
                     resource: label,
                     timeoutMs: duration
                 });
                 throw timeoutError;
             }
-
-            // A user-initiated cancellation is expected control flow, not
-            // a request timeout. Preserve its AbortError for the caller.
-            if (externalSignal && externalSignal.aborted && error && error.name === "AbortError") {
-                throw error;
-            }
-
-            if (error && error.name === "AbortError") {
-                const timeoutError = new Error(label + " was aborted before its request deadline.");
-                timeoutError.code = "SWAYPHICS_REQUEST_ABORTED";
-                timeoutError.requestLabel = label;
-                throw timeoutError;
-            }
-
+            /* A caller-requested AbortSignal is a cancellation, not a timeout. */
             throw error;
         });
     }
@@ -761,10 +719,39 @@
         return refreshAdminAccessToken();
     }
 
-    async function apiRequest(path, options, requestSignal) {
-        /* Keep the access JWT fresh before normal dashboard traffic. */
-        await ensureFreshAdminAccessToken();
+    function combineAdminAbortSignals(signals) {
+        const controller = new AbortController();
+        const listeners = [];
 
+        (signals || []).filter(Boolean).forEach(function (signal) {
+            if (controller.signal.aborted) return;
+            if (signal.aborted) {
+                controller.abort();
+                return;
+            }
+
+            const forwardAbort = function () {
+                if (!controller.signal.aborted) controller.abort();
+            };
+            signal.addEventListener("abort", forwardAbort, { once: true });
+            listeners.push({
+                signal: signal,
+                listener: forwardAbort
+            });
+        });
+
+        return {
+            signal: controller.signal,
+            cleanup: function () {
+                listeners.forEach(function (entry) {
+                    entry.signal.removeEventListener("abort", entry.listener);
+                });
+                listeners.length = 0;
+            }
+        };
+    }
+
+    async function apiRequest(path, options, requestSignal) {
         const requestOptions =
             Object.assign(
                 {
@@ -775,72 +762,102 @@
         const returnRawResponse = requestOptions.returnRawResponse === true;
         delete requestOptions.returnRawResponse;
 
-        requestOptions.headers =
-            Object.assign(
-                headers(),
-                options && options.headers
-                    ? options.headers
-                    : {}
-            );
-
-        requestOptions.signal = requestSignal;
-
-        let response =
-            await fetch(
-                SUPABASE_URL + path,
-                requestOptions
-            );
-
-        /* Retry once with a freshly issued JWT if Supabase rejects the token. */
-        if (response.status === 401) {
-            const refreshed =
-                await refreshAdminAccessToken(true);
-
-            if (refreshed) {
-                requestOptions.headers =
-                    Object.assign(
-                        headers(),
-                        options && options.headers
-                            ? options.headers
-                            : {}
-                    );
-
-                response =
-                    await fetch(
-                        SUPABASE_URL + path,
-                        requestOptions
-                    );
-            }
-        }
-
-        if (returnRawResponse && response.ok) {
-            return response;
-        }
-
-        const responseText = await response.text();
-        let data = null;
+        // Preserve both the caller's cancellation signal and the request
+        // deadline. Previously the deadline signal overwrote options.signal,
+        // so InnerMe's Stop control could not abort the actual fetch.
+        const combinedAbort = combineAdminAbortSignals([
+            requestSignal,
+            requestOptions.signal
+        ]);
+        requestOptions.signal = combinedAbort.signal;
+        let transferAbortCleanup = false;
 
         try {
-            data = responseText ? JSON.parse(responseText) : null;
-        } catch (error) {
-            data = responseText;
+            /* Keep the access JWT fresh before normal dashboard traffic. */
+            await ensureFreshAdminAccessToken();
+            if (requestOptions.signal.aborted) {
+                const abortError = new Error("The operation was aborted.");
+                abortError.name = "AbortError";
+                throw abortError;
+            }
+
+            requestOptions.headers =
+                Object.assign(
+                    headers(),
+                    options && options.headers
+                        ? options.headers
+                        : {}
+                );
+
+            let response =
+                await fetch(
+                    SUPABASE_URL + path,
+                    requestOptions
+                );
+
+            /* Retry once with a freshly issued JWT if Supabase rejects the token. */
+            if (response.status === 401) {
+                const refreshed =
+                    await refreshAdminAccessToken(true);
+
+                if (refreshed) {
+                    requestOptions.headers =
+                        Object.assign(
+                            headers(),
+                            options && options.headers
+                                ? options.headers
+                                : {}
+                        );
+
+                    response =
+                        await fetch(
+                            SUPABASE_URL + path,
+                            requestOptions
+                        );
+                }
+            }
+
+            if (returnRawResponse && response.ok) {
+                adminResponseAbortCleanups.set(response, combinedAbort.cleanup);
+                transferAbortCleanup = true;
+                return response;
+            }
+
+            const responseText = await response.text();
+            let data = null;
+
+            try {
+                data = responseText ? JSON.parse(responseText) : null;
+            } catch (error) {
+                data = responseText;
+            }
+
+            if (!response.ok) {
+                const message =
+                    data && data.message
+                        ? data.message
+                        : responseText || "Request failed.";
+
+                throw new Error(
+                    "Supabase returned " +
+                    response.status +
+                    ": " +
+                    message
+                );
+            }
+
+            return data;
+        } finally {
+            if (!transferAbortCleanup) combinedAbort.cleanup();
         }
+    }
 
-        if (!response.ok) {
-            const message =
-                data && data.message
-                    ? data.message
-                    : responseText || "Request failed.";
-
-            throw new Error(
-                "Supabase returned " +
-                response.status +
-                ": " +
-                message
-            );
-        }
-
-        return data;
+    function releaseAdminResponseAbort(response) {
+        if (!response || typeof response !== "object") return;
+        const cleanup = adminResponseAbortCleanups.get(response);
+        if (typeof cleanup !== "function") return;
+        adminResponseAbortCleanups.delete(response);
+        cleanup();
     }
 
     async function api(path, options) {
@@ -849,9 +866,7 @@
             function (signal) {
                 return apiRequest(path, options, signal);
             },
-            SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,
-            options && options.signal,
-            options && options.returnRawResponse === true
+            SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS
         );
     }
 
@@ -28772,8 +28787,9 @@ function simpleBars(items, color) {
         if (composerForm) composerForm.setAttribute("aria-busy", "true");
         if (composerStatus) composerStatus.textContent = "InnerMe is thinking…";
 
+        let responseForAbortCleanup = null;
         try {
-            const response = await api(
+            const response = responseForAbortCleanup = await api(
                 "/functions/v1/swayphics-ai",
                 {
                     method: "POST",
@@ -28959,6 +28975,7 @@ function simpleBars(items, color) {
                 }
             }
         } finally {
+            releaseAdminResponseAbort(responseForAbortCleanup);
             state.aiRequestInFlight = false;
             if (state.aiRequestAbortController === requestAbortController) {
                 state.aiRequestAbortController = null;
