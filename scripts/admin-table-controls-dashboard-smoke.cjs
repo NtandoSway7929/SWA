@@ -375,7 +375,15 @@ function dataFor(url) {
       }
     ];
   }
-  if (url.pathname === "/rest/v1/leads") return leads;
+  if (url.pathname === "/rest/v1/leads") {
+    // Mirror PostgREST filtering for the consent module. Without this, the
+    // in-memory fixture returns every lead for email_consent_required=eq.true,
+    // incorrectly routing ordinary lead-email clicks through the consent path.
+    if (url.searchParams.get("email_consent_required") === "eq.true") {
+      return leads.filter(item => item.email_consent_required === true);
+    }
+    return leads;
+  }
   if (url.pathname === "/rest/v1/tasks") return tasks;
   if (url.pathname === "/rest/v1/follow_ups") return followups;
   if (url.pathname === "/rest/v1/clients") return clients;
@@ -960,6 +968,16 @@ async function main() {
     }
     await leadEditorModal.locator(".sway-modal-close").click();
     await leadEditorModal.waitFor({ state: "detached", timeout: 5000 });
+
+    const emailLeadCard = leadRows.filter({ hasText: "Zulu Market" });
+    await emailLeadCard.locator(".sway-lead-email-action").click();
+    const leadEmailComposer = page.locator("#sway-email-composer");
+    await leadEmailComposer.waitFor({ state: "visible", timeout: 5000 });
+    assert.ok((await leadEmailComposer.innerText()).includes("lee@example.invalid"),
+      "the lead-card Email action should open the composer with the selected lead recipient");
+    await leadEmailComposer.locator("button[data-close-email-composer]").first().click();
+    await leadEmailComposer.waitFor({ state: "detached", timeout: 5000 });
+
 
     const contactToggleLeadRow = leadRows.filter({ hasText: "Contact Toggle Fixture" });
     await contactToggleLeadRow.locator(".sway-lead-actions-menu > summary").click();
