@@ -961,6 +961,16 @@ async function main() {
     await leadEditorModal.locator(".sway-modal-close").click();
     await leadEditorModal.waitFor({ state: "detached", timeout: 5000 });
 
+    const emailLeadCard = leadRows.filter({ hasText: "Zulu Market" });
+    await emailLeadCard.locator(".sway-lead-email-action").click();
+    const leadEmailComposer = page.locator("#sway-email-composer");
+    await leadEmailComposer.waitFor({ state: "visible", timeout: 5000 });
+    assert.ok((await leadEmailComposer.innerText()).includes("lee@example.invalid"),
+      "the lead-card Email action should open the composer with the selected lead recipient");
+    await leadEmailComposer.locator("[data-close-email-composer]").first().click();
+    await leadEmailComposer.waitFor({ state: "detached", timeout: 5000 });
+
+
     const contactToggleLeadRow = leadRows.filter({ hasText: "Contact Toggle Fixture" });
     await contactToggleLeadRow.locator(".sway-lead-actions-menu > summary").click();
     // Lead action menus are portalled to document.body to escape table clipping,
