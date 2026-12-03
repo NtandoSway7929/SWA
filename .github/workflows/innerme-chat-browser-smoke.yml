@@ -3,6 +3,7 @@ name: InnerMe Chat Browser Smoke (mocked backend)
 on:
   push:
     branches:
+      - fix/innerme-chat-stop-cancellation-signal
       - feature/innerme-chat-layout-v1
       - feature/admin-welcome-animation
     paths:
