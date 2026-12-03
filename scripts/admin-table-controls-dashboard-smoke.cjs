@@ -980,10 +980,17 @@ async function main() {
         return originalRemoveChild.call(this, node);
       };
       const observedBody = document.body;
+      window.__leadEmailObserverSmoke = [];
       const observer = new MutationObserver(records => {
         for (const record of records) {
           for (const node of [...record.addedNodes, ...record.removedNodes]) {
             if (node.nodeType !== 1) continue;
+            if (node.id === "lead-email-observer-smoke") {
+              window.__leadEmailObserverSmoke.push({
+                action: Array.from(record.addedNodes).includes(node) ? "added" : "removed",
+                time: performance.now()
+              });
+            }
             const composer = node.matches(".sway-email-composer")
               ? node
               : node.querySelector?.(".sway-email-composer");
@@ -1037,8 +1044,7 @@ async function main() {
       observerSmoke.id = "lead-email-observer-smoke";
       document.body.appendChild(observerSmoke);
       observerSmoke.remove();
-      await new Promise(resolve => setTimeout(resolve, 0));
-      window.__leadEmailClickTrace.observerSmoke = window.__leadEmailComposerMutations.slice();
+      window.__leadEmailClickTrace.observerSmokeScheduled = true;
     });
     await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
@@ -1053,6 +1059,7 @@ async function main() {
           observedBodyConnected: Boolean(window.__leadEmailObservedBody?.isConnected),
           clickTrace: window.__leadEmailClickTrace || null,
           composerMutations: window.__leadEmailComposerMutations || [],
+          observerSmoke: window.__leadEmailObserverSmoke || [],
           composerDomTrace: window.__leadEmailDomTrace || [],
           activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
           alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
