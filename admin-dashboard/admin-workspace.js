@@ -125,6 +125,7 @@
     // Short-lived signed links stay in memory only, never in workspace snapshots.
     const emailAttachmentUrlCache = new Map();
     const emailRemoteImagesEnabled = new Set();
+    const adminResponseAbortCleanups = new WeakMap();
 
 
     const navGroups = [
@@ -769,6 +770,7 @@
             requestOptions.signal
         ]);
         requestOptions.signal = combinedAbort.signal;
+        let transferAbortCleanup = false;
 
         try {
             /* Keep the access JWT fresh before normal dashboard traffic. */
@@ -816,6 +818,8 @@
             }
 
             if (returnRawResponse && response.ok) {
+                adminResponseAbortCleanups.set(response, combinedAbort.cleanup);
+                transferAbortCleanup = true;
                 return response;
             }
 
@@ -844,8 +848,16 @@
 
             return data;
         } finally {
-            combinedAbort.cleanup();
+            if (!transferAbortCleanup) combinedAbort.cleanup();
         }
+    }
+
+    function releaseAdminResponseAbort(response) {
+        if (!response || typeof response !== "object") return;
+        const cleanup = adminResponseAbortCleanups.get(response);
+        if (typeof cleanup !== "function") return;
+        adminResponseAbortCleanups.delete(response);
+        cleanup();
     }
 
     async function api(path, options) {
@@ -28775,8 +28787,9 @@ function simpleBars(items, color) {
         if (composerForm) composerForm.setAttribute("aria-busy", "true");
         if (composerStatus) composerStatus.textContent = "InnerMe is thinking…";
 
+        let responseForAbortCleanup = null;
         try {
-            const response = await api(
+            const response = responseForAbortCleanup = await api(
                 "/functions/v1/swayphics-ai",
                 {
                     method: "POST",
@@ -28962,6 +28975,7 @@ function simpleBars(items, color) {
                 }
             }
         } finally {
+            releaseAdminResponseAbort(responseForAbortCleanup);
             state.aiRequestInFlight = false;
             if (state.aiRequestAbortController === requestAbortController) {
                 state.aiRequestAbortController = null;
