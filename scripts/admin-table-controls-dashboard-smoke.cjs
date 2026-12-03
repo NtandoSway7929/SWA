@@ -375,7 +375,14 @@ function dataFor(url) {
       }
     ];
   }
-  if (url.pathname === "/rest/v1/leads") return leads;
+  if (url.pathname === "/rest/v1/leads") {
+    // Match PostgREST filtering used by the lead-email consent module.
+    // Unfiltered fixture rows can incorrectly take ordinary leads through the consent path.
+    if (url.searchParams.get("email_consent_required") === "eq.true") {
+      return leads.filter(item => item.email_consent_required === true);
+    }
+    return leads;
+  }
   if (url.pathname === "/rest/v1/tasks") return tasks;
   if (url.pathname === "/rest/v1/follow_ups") return followups;
   if (url.pathname === "/rest/v1/clients") return clients;
@@ -1097,7 +1104,7 @@ async function main() {
       "the mobile email composer should render its message field");
     assert.equal(await emailComposer.evaluate(el => el.contains(document.activeElement)), false,
       "opening the lead-card Email action must not autofocus a field or open the mobile keyboard");
-    await emailComposer.locator("[data-close-email-composer]").first().click();
+    await emailComposer.locator("button[data-close-email-composer]").first().click();
     await emailComposer.waitFor({ state: "detached", timeout: 5000 });
     await page.setViewportSize({ width: 1365, height: 1000 });
 
