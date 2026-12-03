@@ -242,22 +242,33 @@ Use a persisted state machine: `queued → validating → fetching → checking 
 
 ### 10.8 Previous open-source provider proof of concept
 
-A prior experimental branch, `poc/bof-open-source-inspection-providers`, contains earlier SearXNG/Crawl4AI adapter work. The current Phase 7 branch also contains the provider adapter and an admin-only inspection function, but the function is deliberately fail-closed.
+A substantial isolated SearXNG/Crawl4AI proof of concept already exists on `poc/bof-open-source-inspection-providers`. Do not rebuild it from scratch and do not merge that branch wholesale: comparison with `main` shows it has diverged substantially (427 commits ahead and 127 behind at the time of review) and contains unrelated BOF work.
 
-Historical development notes record that:
-- Mocked adapter tests and CI passed.
-- A Docker-based isolated test setup was added with pinned SearXNG and Crawl4AI images.
-- Both containers started and passed health checks in the temporary test environment.
-- A SearXNG JSON search and authenticated Crawl4AI fetch of `https://example.com/` returned successfully, but the integration assertion failed; the revised test was not confirmed green.
-- The containers were ephemeral local/CI test instances, not persistent production-hosted services. No production endpoint or persistent credentials were recorded.
+The POC's own close-out record dated 1 December 2026 states **engineering implementation and isolated CI validation complete; deployment not approved and not deployed**. Its latest recorded workflow, [GitHub Actions run #46655481138](https://github.com/NtandoSway7929/SWA/actions/runs/46655481138), passed the mocked provider/policy contract, host-egress and DNS-rebinding test suite, AppArmor checks, private-gateway Compose validation and Chromium sandbox diagnostic. The live synthetic Docker smoke test was skipped on that push, as required by the manual opt-in guard.
 
-Therefore:
-- Do not describe the providers as deployed or operational for Swayphics.
-- Do not assume the old integration test is passing.
-- Review the old branch's exact compose, workflow, pinned versions, secrets handling and test assertions before reusing any part of it.
-- Re-run the isolated integration test and fix the failing assertion before considering a staging connection.
-- Keep all test credentials temporary and masked. Never copy old secrets into repository files or production configuration.
-- Preserve the current hard fail-closed provider approval guard until the security, data-flow and owner-approval gates are satisfied.
+The isolated POC includes:
+- A provider-neutral SearXNG/Crawl4AI adapter with bounded requests, URL normalisation, response limits and same-origin redirect handling.
+- A Docker Compose setup with SearXNG, Crawl4AI, Valkey and a private Caddy gateway.
+- Container hardening and host-egress policy tooling, including AppArmor/seccomp, resource limits, network separation, DNS-rebinding and IPv4/IPv6 tests.
+- Synthetic-only provider tests. Historical tests against real South African businesses are disabled and must not be rerun.
+- A documented candidate deployment design using a South African self-managed VM, Cloudflare Tunnel and Cloudflare Access. This is an architecture proposal, not an existing deployment.
+
+Important outstanding limits:
+- No hosting VM, public gateway hostname, Cloudflare Tunnel, Access application, service token or persistent provider credentials have been provisioned.
+- No host-specific egress firewall policy has been installed or verified on a real deployment host.
+- The Cloudflare ingress, trusted-client-IP forwarding and live SearXNG/Valkey rate-limit behaviour remain unconfigured and untested.
+- A staging Supabase Edge Function has not been connected to the gateway.
+- Data-flow/retention, external search-engine terms, credential rotation, operational recovery, image provenance/SBOM, vulnerability review and commercial licence review remain release gates.
+- SearXNG is AGPL-3.0 and Crawl4AI v0.9.6 is Apache-2.0; the recorded source-license review is not legal approval for commercial deployment.
+
+The earlier POC notes identify xneelo Cloud as a possible Johannesburg-hosted starting point at an indicative R492/month for 4 vCPU, 8 GB RAM and 50 GB NVMe at the time of that review. This is historical indicative pricing, not a current quote or an approved purchase. Do not provision paid hosting without a separate cost and owner approval.
+
+Implementation decision:
+- Reuse the old POC as a source of tested designs and isolated test fixtures, not as a branch to merge wholesale.
+- Inspect and selectively port only the provider adapter, gateway components, configuration and tests that are still needed and compatible with the current Phase 7 architecture.
+- Preserve the synthetic-only test policy. Do not run the historical South African business benchmark scripts against live providers.
+- Keep the current BOF provider activation guard disabled until the real-host, ingress, egress, staging, privacy, licence, cost and owner-approval gates are satisfied.
+- Production functions, schema, secrets and data remain untouched.
 
 ## 10.7 Phase 7.1 acceptance checklist
 
