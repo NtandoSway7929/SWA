@@ -149,7 +149,7 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
 
       - name: Run inspection evidence and RLS tests
