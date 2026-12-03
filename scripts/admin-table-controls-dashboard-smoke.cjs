@@ -945,17 +945,48 @@ async function main() {
         handlerCompleted: false,
         handlerError: null
       };
+      window.__leadEmailComposerMutations = [];
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1 && node.matches(".sway-email-composer")) {
+              window.__leadEmailComposerMutations.push({
+                action: "added",
+                connected: node.isConnected,
+                time: performance.now()
+              });
+            }
+          }
+          for (const node of record.removedNodes) {
+            if (node.nodeType === 1 && node.matches(".sway-email-composer")) {
+              window.__leadEmailComposerMutations.push({
+                action: "removed",
+                connected: node.isConnected,
+                time: performance.now()
+              });
+            }
+          }
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
       button.onclick = function (event) {
         window.__leadEmailClickTrace.handlerCalled = true;
         try {
           const result = originalHandler.call(this, event);
           window.__leadEmailClickTrace.handlerCompleted = true;
+          window.__leadEmailClickTrace.composerImmediatelyAfterHandler =
+            Boolean(document.querySelector(".sway-email-composer"));
           return result;
         } catch (error) {
           window.__leadEmailClickTrace.handlerError = String(error && error.stack || error);
           throw error;
         }
       };
+      document.addEventListener("click", event => {
+        if (event.target.closest && event.target.closest("[data-lead-email-id]")) {
+          window.__leadEmailClickTrace.documentCapture = true;
+        }
+      }, true);
     });
     await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
@@ -967,6 +998,7 @@ async function main() {
         const beforeDirectCall = {
           composerExists: Boolean(document.querySelector(".sway-email-composer")),
           clickTrace: window.__leadEmailClickTrace || null,
+          composerMutations: window.__leadEmailComposerMutations || [],
           activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
           alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
             .map(element => element.innerText).filter(Boolean),
