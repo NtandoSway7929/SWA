@@ -919,6 +919,28 @@ async function main() {
     assert.ok(parseFloat(await alphaValueCell.evaluate(el => getComputedStyle(el).minWidth)) >= 100,
       "the lead amount cell must reserve enough width for a grouped currency value");
 
+    // Exercise the exact lead-card Email action at a mobile viewport. The
+    // composer must open without forcing focus or moving the viewport.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const zuluLeadCard = leadRows.filter({ hasText: "Zulu Market" });
+    const cardEmailAction = zuluLeadCard.locator('[data-lead-email-id="lead-zulu"]');
+    assert.equal(await cardEmailAction.count(), 1,
+      "a lead card with an email address should expose its direct Email action");
+    await cardEmailAction.click();
+    const emailComposer = page.locator(".sway-email-composer");
+    await emailComposer.waitFor({ state: "visible", timeout: 5000 });
+    const composerCard = emailComposer.locator(".sway-email-composer-card");
+    const composerBounds = await composerCard.boundingBox();
+    assert.ok(composerBounds && composerBounds.y >= 0 && composerBounds.y + composerBounds.height <= 844,
+      "the email composer should fit within the mobile viewport");
+    assert.equal(await emailComposer.locator("#sway-email-message").count(), 1,
+      "the mobile email composer should render its message field");
+    assert.equal(await emailComposer.evaluate(el => el.contains(document.activeElement)), false,
+      "opening the lead-card Email action must not autofocus a field or open the mobile keyboard");
+    await emailComposer.locator("[data-close-email-composer]").first().click();
+    await emailComposer.waitFor({ state: "detached", timeout: 5000 });
+    await page.setViewportSize({ width: 1365, height: 1000 });
+
     const alphaLeadCard = leadRows.filter({ hasText: "Alpha Studio" });
     assert.equal(await alphaLeadCard.locator(".sway-lead-card-open").count(), 1,
       "each lead card should expose one primary full-details action");
