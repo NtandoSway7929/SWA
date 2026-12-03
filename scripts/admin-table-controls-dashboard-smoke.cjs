@@ -975,7 +975,7 @@ async function main() {
     await leadEmailComposer.waitFor({ state: "visible", timeout: 5000 });
     assert.ok((await leadEmailComposer.innerText()).includes("lee@example.invalid"),
       "the lead-card Email action should open the composer with the selected lead recipient");
-    await leadEmailComposer.locator("[data-close-email-composer]").first().click();
+    await leadEmailComposer.locator("button[data-close-email-composer]").first().click();
     await leadEmailComposer.waitFor({ state: "detached", timeout: 5000 });
 
 
