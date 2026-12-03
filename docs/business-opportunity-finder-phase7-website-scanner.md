@@ -291,3 +291,24 @@ Implementation decision:
 - [ ] Complete SearXNG identity-matching, provenance and failure-mode tests.
 - [ ] Complete Crawl4AI bounded-crawl, extraction, provenance and hostile-content tests.
 - [ ] Explicitly approve external processing before enabling either provider.
+
+
+## 10.9 Read-only host audits and synthetic security validation
+
+The selective provider integration now includes the old POC's read-only host inspection tools and static validators under `scripts/bof-open-source-provider-poc/private-gateway/`.
+
+Ported host audits:
+- AppArmor kernel/profile/user-namespace status.
+- Docker firewall backend detection and read-only IPv4/IPv6 firewall/forwarding snapshots.
+- Host interface, route and Docker IPAM subnet-overlap inventory. It rejects an overridden or remote Docker endpoint.
+- Combined readiness summary. Raw host topology and firewall details are suppressed unless explicitly requested.
+
+Ported static/input validators:
+- AppArmor profile and Chromium seccomp invariants.
+- Rendered Compose CPU, memory, PID and logging ceilings.
+- Docker-inspection JSON resource and tmpfs ceilings.
+- Egress policy manifest and canonical Compose topology consistency.
+
+Synthetic regression tests use temporary fixtures and mocked commands. The CI workflow has been extended to run those tests and the static validators, then validate the rendered Compose configuration without starting services. The workflow run for the latest changes was not yet visible at the time of this update; no CI pass is claimed.
+
+Safety boundary: no host audit was executed against a real machine. No firewall, sysctl, route, Docker, container, provider, staging or production state was changed. Host audit output can contain sensitive network topology and must be reviewed only in a trusted terminal. A clean synthetic test result does not establish host readiness or authorise deployment.
