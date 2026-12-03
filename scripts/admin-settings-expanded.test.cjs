@@ -14,20 +14,43 @@ const pushFunction = fs.readFileSync(path.join(root, "supabase", "functions", "s
 
 test("dashboard loads the expanded settings stylesheet and module after workspace initialization", () => {
   assert.match(dashboardHtml, /admin-settings-expanded\.css\?v=20261025-business-invoices-3/);
-  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
+  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261204-shared-session-refresh-3/);
   assert.ok(
     dashboardHtml.indexOf("admin-workspace.js") < dashboardHtml.indexOf("admin-settings-expanded.js"),
     "settings integration must load after the core workspace"
   );
 });
 
-test("settings requests wait for the verified dashboard session and share its refresh lock", () => {
-  assert.match(settingsScript, /var sessionReady = window\.swayphicsAdminSessionReady/);
-  assert.match(settingsScript, /var sessionVerified = await sessionReady/);
-  assert.match(settingsScript, /window\.swayphicsVerifiedAdminUserId/);
-  assert.match(settingsScript, /return window\.swayphicsRefreshAdminSession\(true\)/);
-  assert.doesNotMatch(settingsScript, /auth\/v1\/token\?grant_type=refresh_token/);
+test("settings requests wait for the verified dashboard session before calling Supabase", () => {
+  const requestStart = settingsScript.indexOf("async function request(path, options, retry)");
+  const requestEnd = settingsScript.indexOf("function queryPath(", requestStart);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart, "request helper must remain directly inspectable");
+  const requestSource = settingsScript.slice(requestStart, requestEnd);
+  const sessionReadyIndex = requestSource.indexOf("var sessionReady = window.swayphicsAdminSessionReady");
+  const sessionVerifiedIndex = requestSource.indexOf("var sessionVerified = await sessionReady");
+  const identityCheckIndex = requestSource.indexOf("window.swayphicsVerifiedAdminUserId");
+  const tokenReadIndex = requestSource.indexOf("var accessToken = readAccessToken()");
+  const fetchIndex = requestSource.indexOf("await fetch(SUPABASE_URL + path, init)");
+  assert.ok(
+    sessionReadyIndex >= 0 &&
+    sessionReadyIndex < sessionVerifiedIndex &&
+    sessionVerifiedIndex < identityCheckIndex &&
+    identityCheckIndex < tokenReadIndex &&
+    tokenReadIndex < fetchIndex,
+    "session verification and identity confirmation must happen before token use and network requests"
+  );
 });
+
+test("settings refresh delegates to the dashboard's shared refresh lock", () => {
+  const refreshStart = settingsScript.indexOf("async function refreshSession()");
+  const requestStart = settingsScript.indexOf("async function request(path, options, retry)", refreshStart);
+  assert.ok(refreshStart >= 0 && requestStart > refreshStart, "refresh helper must remain directly inspectable");
+  const refreshSource = settingsScript.slice(refreshStart, requestStart);
+  assert.match(refreshSource, /return window\.swayphicsRefreshAdminSession\(true\)/);
+  assert.doesNotMatch(refreshSource, /fetch\(|readRefreshToken|auth\/v1\/token/);
+  assert.doesNotMatch(settingsScript, /function readRefreshToken\(/);
+  assert.doesNotMatch(settingsScript, /auth\/v1\/token\?grant_type=refresh_token/);
+});;
 
 test("all eleven settings sections are mounted and navigable", () => {
   for (const section of [
@@ -52,7 +75,7 @@ test("greeting name is a Settings subpanel and Settings is a direct sidebar dest
   assert.match(settingsScript, /preferencesPanel\.insertBefore\(greetingPanel, preferencesPanel\.firstElementChild\)/);
   assert.match(settingsCss, /sway-settings-direct-nav/);
   assert.match(settingsCss, /swe-greeting-settings-panel/);
-  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
+  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261204-shared-session-refresh-3/);
   assert.match(dashboardHtml, /admin-settings-expanded\.css\?v=20261025-business-invoices-3/);
 });
 
