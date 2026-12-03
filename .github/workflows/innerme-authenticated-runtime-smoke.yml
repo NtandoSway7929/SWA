@@ -337,7 +337,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          WORKSPACE_JS_URL='https://swayphics.co.za/admin-dashboard/admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261203-abort-signal-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1'
+          WORKSPACE_JS_URL='https://swayphics.co.za/admin-dashboard/admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261203-abort-signal-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1&leads-nav-diagnostic=20261204-1'
           WORKSPACE_CSS_URL='https://swayphics.co.za/admin-dashboard/admin-workspace.css?v=20261128-project-readiness-2&cookie-analytics=20261109-1'
           INNERME_JS_URL='https://swayphics.co.za/admin-dashboard/innerme-knowledge-intelligence.js?v=20261015-run-controller-1'
           WORKSPACE_JS_FILE="/tmp/innerme-published-admin-workspace.js"
