@@ -926,9 +926,34 @@ async function main() {
     const cardEmailAction = zuluLeadCard.locator('[data-lead-email-id="lead-zulu"]');
     assert.equal(await cardEmailAction.count(), 1,
       "a lead card with an email address should expose its direct Email action");
+    await cardEmailAction.waitFor({ state: "visible", timeout: 5000 });
+    await page.waitForFunction(() => {
+      const button = document.querySelector('[data-lead-email-id="lead-zulu"]');
+      return Boolean(button && typeof button.onclick === "function");
+    }, null, { timeout: 5000 });
+    const emailHandlerState = await cardEmailAction.evaluate(button => ({
+      connected: button.isConnected,
+      disabled: button.disabled,
+      handlerBound: typeof button.onclick === "function",
+      leadId: button.dataset.leadEmailId
+    }));
     await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
-    await emailComposer.waitFor({ state: "visible", timeout: 5000 });
+    try {
+      await emailComposer.waitFor({ state: "visible", timeout: 5000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => ({
+        composerExists: Boolean(document.querySelector(".sway-email-composer")),
+        activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
+        alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
+          .map(element => element.innerText).filter(Boolean),
+        workspaceView: document.querySelector("#sway-workspace-main")?.innerText?.slice(0, 500) || null
+      }));
+      throw new Error("Lead-card Email action did not open the composer. Handler: " +
+        JSON.stringify(emailHandlerState) + "; page errors: " + JSON.stringify(metrics.pageErrors) +
+        "; console errors: " + JSON.stringify(metrics.consoleErrors) +
+        "; browser state: " + JSON.stringify(diagnostics) + "; cause: " + error.message);
+    }
     const composerCard = emailComposer.locator(".sway-email-composer-card");
     const composerBounds = await composerCard.boundingBox();
     assert.ok(composerBounds && composerBounds.y >= 0 && composerBounds.y + composerBounds.height <= 844,
