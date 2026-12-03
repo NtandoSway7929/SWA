@@ -11,6 +11,7 @@ on:
       - "admin-dashboard/admin-settings-expanded.js"
       - "admin-dashboard/index.html"
       - "scripts/admin-settings-expanded.test.cjs"
+      - "scripts/admin-leads-navigation-diagnostic.test.cjs"
       - "scripts/admin-dashboard-redesign.test.cjs"
       - "scripts/admin-lead-cards.test.cjs"
       - "scripts/admin-record-cards.test.cjs"
@@ -27,6 +28,7 @@ on:
       - "admin-dashboard/admin-settings-expanded.js"
       - "admin-dashboard/index.html"
       - "scripts/admin-settings-expanded.test.cjs"
+      - "scripts/admin-leads-navigation-diagnostic.test.cjs"
       - "admin-dashboard/tender-corporate-groups.js"
       - "admin-dashboard/tender-corporate-groups.css"
       - "scripts/admin-table-controls-dashboard-smoke.cjs"
@@ -107,6 +109,8 @@ jobs:
 
       - name: Verify Settings session coordination
         run: node --test scripts/admin-settings-expanded.test.cjs
+      - name: Verify opt-in Leads navigation diagnostics
+        run: node --test scripts/admin-leads-navigation-diagnostic.test.cjs
 
       - name: Verify responsive record-card renderers
         run: node scripts/admin-record-cards.test.cjs
