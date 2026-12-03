@@ -244,6 +244,8 @@ Use a persisted state machine: `queued → validating → fetching → checking 
 
 A substantial isolated SearXNG/Crawl4AI proof of concept already exists on `poc/bof-open-source-inspection-providers`. Do not rebuild it from scratch and do not merge that branch wholesale: comparison with `main` shows it has diverged substantially (427 commits ahead and 127 behind at the time of review) and contains unrelated BOF work.
 
+The current Phase 7 branch already contains `supabase/functions/_shared/business-assessment-open-source-provider.mjs` and the deliberately disabled admin-only inspection function. A direct file comparison shows the provider adapter is already present and nearly identical to the earlier POC version. Do not duplicate or blindly replace it. The main reusable gap from the earlier branch is its isolated private-gateway deployment/test infrastructure and the supporting host-hardening evidence, which must be reviewed file by file before any selective port.
+
 The POC's own close-out record dated 1 December 2026 states **engineering implementation and isolated CI validation complete; deployment not approved and not deployed**. Its latest recorded workflow, [GitHub Actions run #46655481138](https://github.com/NtandoSway7929/SWA/actions/runs/46655481138), passed the mocked provider/policy contract, host-egress and DNS-rebinding test suite, AppArmor checks, private-gateway Compose validation and Chromium sandbox diagnostic. The live synthetic Docker smoke test was skipped on that push, as required by the manual opt-in guard.
 
 The isolated POC includes:
