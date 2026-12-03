@@ -322,6 +322,16 @@ const defaultServiceNames = [
 
 const mockActivityLog = [];
 
+let releaseConsentLookupGate;
+let signalConsentLookupStarted;
+let consentLookupWasHeld = false;
+const consentLookupStarted = new Promise(resolve => {
+  signalConsentLookupStarted = resolve;
+});
+const consentLookupGate = new Promise(resolve => {
+  releaseConsentLookupGate = resolve;
+});
+
 function jsonResponse(body, status = 200, extraHeaders = {}) {
   return {
     status,
@@ -684,6 +694,18 @@ async function main() {
       return route.fulfill(jsonResponse({ error: "Read-only dashboard browser test: unexpected mutations are disabled." }, 405));
     }
 
+    if (
+      method === "GET" &&
+      url.pathname === "/rest/v1/leads" &&
+      url.searchParams.get("email_consent_required") === "eq.true"
+    ) {
+      // Hold the consent lookup until the synthetic Email click has been
+      // intercepted, so this test exercises the real startup race.
+      consentLookupWasHeld = true;
+      signalConsentLookupStarted();
+      await consentLookupGate;
+    }
+
     metrics.apiReads += 1;
     return route.fulfill(jsonResponse(dataFor(url)));
   });
@@ -944,158 +966,16 @@ async function main() {
       handlerBound: typeof button.onclick === "function",
       leadId: button.dataset.leadEmailId
     }));
-    await cardEmailAction.evaluate(button => {
-      const originalHandler = button.onclick;
-      window.__leadEmailClickTrace = {
-        handlerInstalled: typeof originalHandler === "function",
-        handlerCalled: false,
-        handlerCompleted: false,
-        handlerError: null
-      };
-      window.__leadEmailComposerMutations = [];
-      window.__leadEmailDomTrace = [];
-      const originalAppendChild = Node.prototype.appendChild;
-      Node.prototype.appendChild = function (node) {
-        if (node && node.classList && node.classList.contains("sway-email-composer")) {
-          window.__leadEmailDomTrace.push({
-            action: "appendChild",
-            parent: this.nodeName,
-            stack: new Error().stack
-          });
-        }
-        return originalAppendChild.call(this, node);
-      };
-      const originalRemove = Element.prototype.remove;
-      Element.prototype.remove = function () {
-        if (this.classList && this.classList.contains("sway-email-composer")) {
-          window.__leadEmailDomTrace.push({
-            action: "remove",
-            stack: new Error().stack
-          });
-        }
-        return originalRemove.call(this);
-      };
-      const originalRemoveChild = Node.prototype.removeChild;
-      Node.prototype.removeChild = function (node) {
-        if (node && node.classList && node.classList.contains("sway-email-composer")) {
-          window.__leadEmailDomTrace.push({
-            action: "removeChild",
-            parent: this.nodeName,
-            stack: new Error().stack
-          });
-        }
-        return originalRemoveChild.call(this, node);
-      };
-      const observedBody = document.body;
-      window.__leadEmailObserverSmoke = [];
-      const observer = new MutationObserver(records => {
-        for (const record of records) {
-          for (const node of [...record.addedNodes, ...record.removedNodes]) {
-            if (node.nodeType !== 1) continue;
-            if (node.id === "lead-email-observer-smoke") {
-              window.__leadEmailObserverSmoke.push({
-                action: Array.from(record.addedNodes).includes(node) ? "added" : "removed",
-                time: performance.now()
-              });
-            }
-            const composer = node.matches(".sway-email-composer")
-              ? node
-              : node.querySelector?.(".sway-email-composer");
-            if (composer) {
-              window.__leadEmailComposerMutations.push({
-                action: Array.from(record.addedNodes).includes(node) ? "added-subtree" : "removed-subtree",
-                connected: composer.isConnected,
-                node: node.nodeName,
-                time: performance.now()
-              });
-            }
-          }
-        }
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      window.__leadEmailObservedBody = observedBody;
-      button.onclick = function (event) {
-        window.__leadEmailClickTrace.handlerCalled = true;
-        try {
-          const result = originalHandler.call(this, event);
-          window.__leadEmailClickTrace.handlerCompleted = true;
-          window.__leadEmailClickTrace.composerImmediatelyAfterHandler =
-            Boolean(document.querySelector(".sway-email-composer"));
-          return result;
-        } catch (error) {
-          window.__leadEmailClickTrace.handlerError = String(error && error.stack || error);
-          throw error;
-        }
-      };
-      const recordClickPhase = (label, event) => {
-        window.__leadEmailClickTrace[label] = {
-          targetNode: event.target && event.target.nodeName,
-          targetClass: event.target && event.target.className,
-          eventPhase: event.eventPhase,
-          defaultPrevented: event.defaultPrevented,
-          cancelBubble: event.cancelBubble,
-          pathLength: typeof event.composedPath === "function" ? event.composedPath().length : -1
-        };
-      };
-      window.addEventListener("click", event => recordClickPhase("windowCapture", event), true);
-      document.addEventListener("click", event => recordClickPhase("documentCapture", event), true);
-      document.documentElement.addEventListener("click", event => recordClickPhase("htmlCapture", event), true);
-      document.body.addEventListener("click", event => recordClickPhase("bodyCapture", event), true);
-      button.addEventListener("click", event => recordClickPhase("buttonCapture", event), true);
-      document.body.addEventListener("click", event => recordClickPhase("bodyBubble", event), false);
-      document.documentElement.addEventListener("click", event => recordClickPhase("htmlBubble", event), false);
-      document.addEventListener("click", event => recordClickPhase("documentBubble", event), false);
-      window.addEventListener("click", event => recordClickPhase("windowBubble", event), false);
+    await consentLookupStarted;
+    assert.equal(consentLookupWasHeld, true,
+      "the consent module should still be waiting for its cohort lookup before this click");
 
-      const observerSmoke = document.createElement("div");
-      observerSmoke.id = "lead-email-observer-smoke";
-      document.body.appendChild(observerSmoke);
-      observerSmoke.remove();
-      window.__leadEmailClickTrace.observerSmokeScheduled = true;
-    });
-    await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
-    try {
-      await emailComposer.waitFor({ state: "visible", timeout: 5000 });
-    } catch (error) {
-      const diagnostics = await page.evaluate(() => {
-        const button = document.querySelector('[data-lead-email-id="lead-zulu"]');
-        const beforeDirectCall = {
-          composerExists: Boolean(document.querySelector(".sway-email-composer")),
-          bodyReplaced: window.__leadEmailObservedBody !== document.body,
-          observedBodyConnected: Boolean(window.__leadEmailObservedBody?.isConnected),
-          clickTrace: window.__leadEmailClickTrace || null,
-          composerMutations: window.__leadEmailComposerMutations || [],
-          observerSmoke: window.__leadEmailObserverSmoke || [],
-          composerDomTrace: window.__leadEmailDomTrace || [],
-          activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
-          alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
-            .map(element => element.innerText).filter(Boolean),
-          workspaceView: document.querySelector("#sway-workspace-main")?.innerText?.slice(0, 500) || null
-        };
-        if (button && typeof button.onclick === "function" &&
-            !document.querySelector(".sway-email-composer")) {
-          try {
-            button.onclick.call(button, {
-              preventDefault() {},
-              stopPropagation() {}
-            });
-            beforeDirectCall.directInvocation = "returned";
-          } catch (error) {
-            beforeDirectCall.directInvocation = String(error && error.stack || error);
-          }
-        }
-        beforeDirectCall.composerAfterDirectCall =
-          Boolean(document.querySelector(".sway-email-composer"));
-        beforeDirectCall.clickTraceAfterDirectCall =
-          window.__leadEmailClickTrace || null;
-        return beforeDirectCall;
-      });
-      throw new Error("Lead-card Email action did not open the composer. Handler: " +
-        JSON.stringify(emailHandlerState) + "; page errors: " + JSON.stringify(metrics.pageErrors) +
-        "; console errors: " + JSON.stringify(metrics.consoleErrors) +
-        "; browser state: " + JSON.stringify(diagnostics) + "; cause: " + error.message);
-    }
+    await cardEmailAction.click();
+    assert.equal(await emailComposer.count(), 0,
+      "the composer should wait until the consent check has completed");
+    releaseConsentLookupGate();
+    await emailComposer.waitFor({ state: "visible", timeout: 5000 });
     const composerCard = emailComposer.locator(".sway-email-composer-card");
     const composerBounds = await composerCard.boundingBox();
     assert.ok(composerBounds && composerBounds.y >= 0 && composerBounds.y + composerBounds.height <= 844,
