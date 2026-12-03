@@ -137,9 +137,18 @@ select extensions.throws_ok(
 );
 
 select extensions.throws_ok(
-    $$select public.verify_business_assessment_privacy_request(
+    $select public.verify_business_assessment_privacy_request(
+      (select request_id from bof_privacy_request_result),null,
+      'Synthetic verification attempt with no method supplied.'
+    )$,
+    '22023', null,
+    'identity verification rejects a NULL verification method'
+);
+
+select extensions.throws_ok(
+    $select public.verify_business_assessment_privacy_request(
       (select request_id from bof_privacy_request_result),'reply_to_assessment_email','too short'
-    )$$,
+    )$,
     '22023', null,
     'identity verification requires a meaningful audit reason'
 );
