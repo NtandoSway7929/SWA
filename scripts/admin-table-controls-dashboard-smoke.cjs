@@ -989,7 +989,7 @@ async function main() {
               : node.querySelector?.(".sway-email-composer");
             if (composer) {
               window.__leadEmailComposerMutations.push({
-                action: record.addedNodes.contains?.(node) ? "added-subtree" : "removed-subtree",
+                action: Array.from(record.addedNodes).includes(node) ? "added-subtree" : "removed-subtree",
                 connected: composer.isConnected,
                 node: node.nodeName,
                 time: performance.now()
