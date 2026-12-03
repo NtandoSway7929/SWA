@@ -96,7 +96,7 @@ jobs:
           echo "::error::Local UI server did not become ready."
           exit 1
 
-      - name: Run desktop/mobile chat smoke tests with mocked APIs
+      - name: Verify caller abort signals reach InnerMe fetch requests\n        run: node scripts/innerme-chat-cancellation.test.cjs\n\n      - name: Run desktop/mobile chat smoke tests with mocked APIs
         shell: bash
         run: |
           set -euo pipefail
