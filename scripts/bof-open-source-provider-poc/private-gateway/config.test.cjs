@@ -69,6 +69,6 @@ assert.equal(egress.ipv6.filtering_required, true);
 assert.equal(egress.default_policy.new_outbound_connections, "deny");
 assert.equal(seccomp.defaultAction, "SCMP_ACT_ERRNO");
 assert.match(apparmor, /profile "swayphics-bof-crawl4ai"/);
-assert.match(apparmor, /deny \/proc\/sysrq-trigger rwklx/);
+assert.match(apparmor, /deny @\\{PROC\\}\\/sysrq-trigger rwklx/);
 
 console.log("BOF private provider gateway configuration contract passed.");
