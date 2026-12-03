@@ -21,13 +21,13 @@ const SETTINGS_TEST = fs.readFileSync(
   path.resolve("scripts/admin-settings-expanded.test.cjs"),
   "utf8"
 );
-assert.match(DASHBOARD_HTML, /admin-settings-expanded\\.js\\?v=20261203-shared-session-refresh-2/);
-assert.ok(SETTINGS_TEST.includes(String.raw`admin-settings-expanded\\.js\\?v=20261203-shared-session-refresh-2`));
-assert.match(SETTINGS_SCRIPT, /var sessionReady = window\\.swayphicsAdminSessionReady/);
+assert.match(DASHBOARD_HTML, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
+assert.ok(SETTINGS_TEST.includes(String.raw`admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2`));
+assert.match(SETTINGS_SCRIPT, /var sessionReady = window\.swayphicsAdminSessionReady/);
 assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
-assert.match(SETTINGS_SCRIPT, /window\\.swayphicsVerifiedAdminUserId/);
-assert.match(SETTINGS_SCRIPT, /return window\\.swayphicsRefreshAdminSession\\(true\\)/);
-assert.doesNotMatch(SETTINGS_SCRIPT, /auth\\/v1\\/token\\?grant_type=refresh_token/);
+assert.match(SETTINGS_SCRIPT, /window\.swayphicsVerifiedAdminUserId/);
+assert.match(SETTINGS_SCRIPT, /return window\.swayphicsRefreshAdminSession\(true\)/);
+assert.doesNotMatch(SETTINGS_SCRIPT, /auth\/v1\/token\?grant_type=refresh_token/);
 
 const ARTIFACT_DIR = path.resolve("artifacts/admin-table-controls-dashboard");
 fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
