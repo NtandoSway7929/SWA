@@ -15,6 +15,7 @@ on:
       - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
       - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
+      - "supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
@@ -49,6 +50,7 @@ on:
       - "supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql"
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
       - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
+      - "supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
       - "supabase/tests/20261126193001_business_assessment_evidence_inspection.test.sql"
       - "supabase/tests/20261201153001_business_assessment_manual_evidence.test.sql"
       - "supabase/tests/20261201170001_business_assessment_manual_evidence_retention.test.sql"
@@ -147,7 +149,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201170000_business_assessment_manual_evidence_retention.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261201180000_business_assessment_manual_evidence_governance.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
 
       - name: Run inspection evidence and RLS tests
         working-directory: /tmp/bof-evidence-supabase-project
