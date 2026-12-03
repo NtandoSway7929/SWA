@@ -21,6 +21,14 @@ test("dashboard loads the expanded settings stylesheet and module after workspac
   );
 });
 
+test("settings requests wait for the verified dashboard session and share its refresh lock", () => {
+  assert.match(settingsScript, /var sessionReady = window\\.swayphicsAdminSessionReady/);
+  assert.match(settingsScript, /var sessionVerified = await sessionReady/);
+  assert.match(settingsScript, /window\\.swayphicsVerifiedAdminUserId/);
+  assert.match(settingsScript, /return window\\.swayphicsRefreshAdminSession\\(true\\)/);
+  assert.doesNotMatch(settingsScript, /auth\\/v1\\/token\\?grant_type=refresh_token/);
+});
+
 test("all eleven settings sections are mounted and navigable", () => {
   for (const section of [
     "sales", "performance", "commercial", "business", "notifications", "templates",
