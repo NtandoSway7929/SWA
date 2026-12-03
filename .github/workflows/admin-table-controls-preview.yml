@@ -99,7 +99,10 @@ jobs:
           cat /tmp/admin-table-preview-server.log
           exit 1
 
-      - name: Verify Settings session coordination\n        run: node --test scripts/admin-settings-expanded.test.cjs\n\n      - name: Verify responsive record-card renderers
+      - name: Verify Settings session coordination
+        run: node --test scripts/admin-settings-expanded.test.cjs
+
+      - name: Verify responsive record-card renderers
         run: node scripts/admin-record-cards.test.cjs
 
       - name: Verify lead-card structure and full-details entry point
