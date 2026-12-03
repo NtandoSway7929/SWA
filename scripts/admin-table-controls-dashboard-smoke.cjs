@@ -962,14 +962,34 @@ async function main() {
     try {
       await emailComposer.waitFor({ state: "visible", timeout: 5000 });
     } catch (error) {
-      const diagnostics = await page.evaluate(() => ({
-        composerExists: Boolean(document.querySelector(".sway-email-composer")),
-        clickTrace: window.__leadEmailClickTrace || null,
-        activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
-        alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
-          .map(element => element.innerText).filter(Boolean),
-        workspaceView: document.querySelector("#sway-workspace-main")?.innerText?.slice(0, 500) || null
-      }));
+      const diagnostics = await page.evaluate(() => {
+        const button = document.querySelector('[data-lead-email-id="lead-zulu"]');
+        const beforeDirectCall = {
+          composerExists: Boolean(document.querySelector(".sway-email-composer")),
+          clickTrace: window.__leadEmailClickTrace || null,
+          activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
+          alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
+            .map(element => element.innerText).filter(Boolean),
+          workspaceView: document.querySelector("#sway-workspace-main")?.innerText?.slice(0, 500) || null
+        };
+        if (button && typeof button.onclick === "function" &&
+            !document.querySelector(".sway-email-composer")) {
+          try {
+            button.onclick.call(button, {
+              preventDefault() {},
+              stopPropagation() {}
+            });
+            beforeDirectCall.directInvocation = "returned";
+          } catch (error) {
+            beforeDirectCall.directInvocation = String(error && error.stack || error);
+          }
+        }
+        beforeDirectCall.composerAfterDirectCall =
+          Boolean(document.querySelector(".sway-email-composer"));
+        beforeDirectCall.clickTraceAfterDirectCall =
+          window.__leadEmailClickTrace || null;
+        return beforeDirectCall;
+      });
       throw new Error("Lead-card Email action did not open the composer. Handler: " +
         JSON.stringify(emailHandlerState) + "; page errors: " + JSON.stringify(metrics.pageErrors) +
         "; console errors: " + JSON.stringify(metrics.consoleErrors) +
