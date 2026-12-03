@@ -93,9 +93,9 @@ function createMockBin() {
     const apparmorEnabled = path.join(root, "apparmor-enabled");
     const apparmorProfiles = path.join(root, "apparmor-profiles");
     const usernsRestriction = path.join(root, "userns-restriction");
-    fs.writeFileSync(apparmorEnabled, "Y\\n");
-    fs.writeFileSync(apparmorProfiles, "swayphics-bof-crawl4ai (enforce)\\n");
-    fs.writeFileSync(usernsRestriction, "1\\n");
+    fs.writeFileSync(apparmorEnabled, "Y\n");
+    fs.writeFileSync(apparmorProfiles, "swayphics-bof-crawl4ai (enforce)\n");
+    fs.writeFileSync(usernsRestriction, "1\n");
     writeExecutable(path.join(bin, "apparmor_parser"), ["#!/bin/sh", "exit 0"]);
 
     return { root, bin, apparmorEnabled, apparmorProfiles, usernsRestriction };
