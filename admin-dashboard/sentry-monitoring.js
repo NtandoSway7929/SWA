@@ -321,4 +321,26 @@
     } catch (error) {
         // Monitoring failures must never take down the admin dashboard.
     }
+
+    // Temporary verification hook: localhost only. Remove after the real
+    // test error is confirmed in Sentry.
+    var shouldFireTestError = false;
+    try {
+        var params = new URLSearchParams(window.location.search);
+        if (
+            isLocal &&
+            params.get("sentry_test_error") === "1" &&
+            window.sessionStorage &&
+            !window.sessionStorage.getItem("swa_sentry_test_fired")
+        ) {
+            window.sessionStorage.setItem("swa_sentry_test_fired", "1");
+            shouldFireTestError = true;
+        }
+    } catch (error) {
+        shouldFireTestError = false;
+    }
+
+    if (shouldFireTestError) {
+        throw new Error("Sentry test error 20261204");
+    }
 })(window);
