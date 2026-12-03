@@ -870,7 +870,8 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
   const partialStoppedText = await partialStoppedMessage.textContent();
   assert.ok(
     partialStoppedText.includes("Partial answer preserved when stopped."),
-    "Stop must preserve text already received from the stream"
+    "Stop must preserve text already received from the stream. Actual stopped message: " +
+      JSON.stringify(partialStoppedText)
   );
   assert.ok(
     !partialStoppedText.includes("Response stopped before any text was received."),
