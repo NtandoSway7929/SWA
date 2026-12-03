@@ -55,10 +55,18 @@ function compileTimeoutHelper(source, timeoutMs) {
 
 test("workspace Supabase requests carry an abort signal and a bounded deadline", () => {
   assert.match(workspace, /SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000/);
-  assert.match(workspace, /requestOptions\.signal = requestSignal/);
+  assert.match(workspace, /combineAdminAbortSignals\(\s*\[\s*requestSignal,\s*requestOptions\.signal\s*\]\s*\)/);
+  assert.match(workspace, /requestOptions\.signal = combinedAbort\.signal/);
   assert.match(workspace, /withAdminRequestTimeout\(\s*"Supabase " \+ String\(path/);
   assert.match(workspace, /error\.code = "SWAYPHICS_REQUEST_TIMEOUT"/);
   assert.match(workspace, /"Supabase admin token response body"/);
+});
+
+test("caller cancellation is combined with the request deadline", () => {
+  assert.match(workspace, /combineAdminAbortSignals\(signals\)/);
+  assert.match(workspace, /signal\.addEventListener\("abort", forwardAbort, \{ once: true \}\)/);
+  assert.match(workspace, /entry\.signal\.removeEventListener\("abort", entry\.listener\)/);
+  assert.match(workspace, /if \(timedOut\) \{/);
 });
 
 test("auth refresh and identity verification have bounded deadlines", () => {
