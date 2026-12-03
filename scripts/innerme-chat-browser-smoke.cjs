@@ -844,6 +844,9 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
   // Unlike the empty-response check above, this stream has already delivered a
   // visible delta before Stop is clicked. The stream then remains open until
   // AbortSignal cancels it, proving the partial answer survives cancellation.
+  const stoppedMessageSelector =
+    ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped";
+  const stoppedCountBeforePartial = await page.locator(stoppedMessageSelector).count();
   await input.fill("[test-partial-stream]");
   await send.click();
   const partialStop = page.locator('#sway-ai-send[data-ai-stop-generation="true"]');
@@ -863,9 +866,16 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
   }, null, { timeout: 5000 });
   await partialStop.click();
 
-  const partialStoppedMessage = page.locator(
-    ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped"
-  ).last();
+  // The earlier empty-response bubble remains visible. Wait for a new
+  // stopped bubble instead of allowing locator.last() to match that old one.
+  await page.waitForFunction(
+    count => document.querySelectorAll(
+      ".sway-ai-message.sway-ai-assistant.sway-ai-response-stopped"
+    ).length === count + 1,
+    stoppedCountBeforePartial,
+    { timeout: 5000 }
+  );
+  const partialStoppedMessage = page.locator(stoppedMessageSelector).last();
   await partialStoppedMessage.waitFor({ state: "visible", timeout: 5000 });
   const partialStoppedText = await partialStoppedMessage.textContent();
   assert.ok(
