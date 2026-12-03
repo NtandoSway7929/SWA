@@ -1013,25 +1013,32 @@ async function main() {
           throw error;
         }
       };
-      document.addEventListener("click", event => {
-        const path = typeof event.composedPath === "function" ? event.composedPath() : [];
-        const target = event.target;
-        window.__leadEmailClickTrace.documentCapture = {
-          targetNode: target && target.nodeName,
-          targetClass: target && target.className,
-          pathHasEmailButton: path.some(node =>
-            node && node.matches && node.matches("[data-lead-email-id]")
-          ),
-          defaultPrevented: event.defaultPrevented,
-          cancelBubble: event.cancelBubble
-        };
-      }, true);
-      window.addEventListener("click", event => {
-        window.__leadEmailClickTrace.windowCapture = {
+      const recordClickPhase = (label, event) => {
+        window.__leadEmailClickTrace[label] = {
           targetNode: event.target && event.target.nodeName,
+          targetClass: event.target && event.target.className,
+          eventPhase: event.eventPhase,
+          defaultPrevented: event.defaultPrevented,
+          cancelBubble: event.cancelBubble,
           pathLength: typeof event.composedPath === "function" ? event.composedPath().length : -1
         };
-      }, true);
+      };
+      window.addEventListener("click", event => recordClickPhase("windowCapture", event), true);
+      document.addEventListener("click", event => recordClickPhase("documentCapture", event), true);
+      document.documentElement.addEventListener("click", event => recordClickPhase("htmlCapture", event), true);
+      document.body.addEventListener("click", event => recordClickPhase("bodyCapture", event), true);
+      button.addEventListener("click", event => recordClickPhase("buttonCapture", event), true);
+      document.body.addEventListener("click", event => recordClickPhase("bodyBubble", event), false);
+      document.documentElement.addEventListener("click", event => recordClickPhase("htmlBubble", event), false);
+      document.addEventListener("click", event => recordClickPhase("documentBubble", event), false);
+      window.addEventListener("click", event => recordClickPhase("windowBubble", event), false);
+
+      const observerSmoke = document.createElement("div");
+      observerSmoke.id = "lead-email-observer-smoke";
+      document.body.appendChild(observerSmoke);
+      observerSmoke.remove();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      window.__leadEmailClickTrace.observerSmoke = window.__leadEmailComposerMutations.slice();
     });
     await cardEmailAction.click();
     const emailComposer = page.locator(".sway-email-composer");
