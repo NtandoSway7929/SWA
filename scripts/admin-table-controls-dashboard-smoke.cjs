@@ -9,6 +9,26 @@ const BASE_URL = "http://127.0.0.1:4173/admin-dashboard/index.html";
 const SUPABASE_ORIGIN = "https://sqifhribgsqfaxgtobsa.supabase.co";
 const TEST_USER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_TEST_USER_ID = "22222222-2222-4222-8222-222222222222";
+const SETTINGS_SCRIPT = fs.readFileSync(
+  path.resolve("admin-dashboard/admin-settings-expanded.js"),
+  "utf8"
+);
+const DASHBOARD_HTML = fs.readFileSync(
+  path.resolve("admin-dashboard/index.html"),
+  "utf8"
+);
+const SETTINGS_TEST = fs.readFileSync(
+  path.resolve("scripts/admin-settings-expanded.test.cjs"),
+  "utf8"
+);
+assert.match(DASHBOARD_HTML, /admin-settings-expanded\\.js\\?v=20261203-shared-session-refresh-2/);
+assert.ok(SETTINGS_TEST.includes(String.raw`admin-settings-expanded\\.js\\?v=20261203-shared-session-refresh-2`));
+assert.match(SETTINGS_SCRIPT, /var sessionReady = window\\.swayphicsAdminSessionReady/);
+assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
+assert.match(SETTINGS_SCRIPT, /window\\.swayphicsVerifiedAdminUserId/);
+assert.match(SETTINGS_SCRIPT, /return window\\.swayphicsRefreshAdminSession\\(true\\)/);
+assert.doesNotMatch(SETTINGS_SCRIPT, /auth\\/v1\\/token\\?grant_type=refresh_token/);
+
 const ARTIFACT_DIR = path.resolve("artifacts/admin-table-controls-dashboard");
 fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
