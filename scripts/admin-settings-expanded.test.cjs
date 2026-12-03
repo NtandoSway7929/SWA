@@ -14,11 +14,19 @@ const pushFunction = fs.readFileSync(path.join(root, "supabase", "functions", "s
 
 test("dashboard loads the expanded settings stylesheet and module after workspace initialization", () => {
   assert.match(dashboardHtml, /admin-settings-expanded\.css\?v=20261025-business-invoices-3/);
-  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261110-greeting-animation-setting-1/);
+  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
   assert.ok(
     dashboardHtml.indexOf("admin-workspace.js") < dashboardHtml.indexOf("admin-settings-expanded.js"),
     "settings integration must load after the core workspace"
   );
+});
+
+test("settings requests wait for the verified dashboard session and share its refresh lock", () => {
+  assert.match(settingsScript, /var sessionReady = window\.swayphicsAdminSessionReady/);
+  assert.match(settingsScript, /var sessionVerified = await sessionReady/);
+  assert.match(settingsScript, /window\.swayphicsVerifiedAdminUserId/);
+  assert.match(settingsScript, /return window\.swayphicsRefreshAdminSession\(true\)/);
+  assert.doesNotMatch(settingsScript, /auth\/v1\/token\?grant_type=refresh_token/);
 });
 
 test("all eleven settings sections are mounted and navigable", () => {
@@ -44,7 +52,7 @@ test("greeting name is a Settings subpanel and Settings is a direct sidebar dest
   assert.match(settingsScript, /preferencesPanel\.insertBefore\(greetingPanel, preferencesPanel\.firstElementChild\)/);
   assert.match(settingsCss, /sway-settings-direct-nav/);
   assert.match(settingsCss, /swe-greeting-settings-panel/);
-  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261110-greeting-animation-setting-1/);
+  assert.match(dashboardHtml, /admin-settings-expanded\.js\?v=20261203-shared-session-refresh-2/);
   assert.match(dashboardHtml, /admin-settings-expanded\.css\?v=20261025-business-invoices-3/);
 });
 

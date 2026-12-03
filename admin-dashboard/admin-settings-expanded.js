@@ -65,31 +65,30 @@
     }
 
     async function refreshSession() {
-        var refreshToken = readRefreshToken();
-        if (!refreshToken) return false;
+        if (typeof window.swayphicsRefreshAdminSession !== "function") {
+            return false;
+        }
 
-        var response = await fetch(
-            SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
-            {
-                method: "POST",
-                headers: {
-                    apikey: SUPABASE_KEY,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ refresh_token: refreshToken })
-            }
-        );
-        if (!response.ok) return false;
-
-        var data = await response.json();
-        if (!data.access_token || !data.refresh_token) return false;
-
-        localStorage.setItem(ACCESS_KEY, data.access_token);
-        localStorage.setItem(REFRESH_KEY, data.refresh_token);
-        return true;
+        return window.swayphicsRefreshAdminSession(true);
     }
 
     async function request(path, options, retry) {
+        var sessionReady = window.swayphicsAdminSessionReady;
+        if (!sessionReady || typeof sessionReady.then !== "function") {
+            throw new Error("Admin session verification has not started. Sign in again.");
+        }
+        var sessionVerified = await sessionReady;
+        if (
+            sessionVerified !== true ||
+            typeof window.swayphicsVerifiedAdminUserId !== "string" ||
+            !window.swayphicsVerifiedAdminUserId
+        ) {
+            throw new Error(
+                window.swayphicsAdminSessionFailureReason ||
+                "Your admin session could not be verified. Sign in again."
+            );
+        }
+
         options = options || {};
         retry = retry !== false;
         var accessToken = readAccessToken();
