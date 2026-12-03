@@ -11,7 +11,7 @@ const caddy = read("gateway/Caddyfile");
 const search = read("searxng/settings.yml");
 const limiter = read("searxng/limiter.toml");
 const envExample = read(".env.example");
-const egress = read("host-egress-policy.json");
+const egress = JSON.parse(read("host-egress-policy.json"));
 const seccomp = JSON.parse(read("chromium-seccomp.json"));
 const apparmor = read("apparmor-crawl4ai.profile");
 
