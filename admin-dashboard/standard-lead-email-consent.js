@@ -286,7 +286,12 @@
     let lead = records.get(id);
     if (!loaded) await loadRecords();
     lead = records.get(id);
-    if (!lead || lead.email_consent_required !== true) return;
+    if (!lead || lead.email_consent_required !== true) {
+      // The capture-phase listener pauses the first click while consent records load.
+      // Resume the normal workspace email action for leads that do not require consent.
+      if (button.isConnected && !button.disabled) button.click();
+      return;
+    }
 
     const status = lead.email_consent_status;
     if (status === "not_requested") {
