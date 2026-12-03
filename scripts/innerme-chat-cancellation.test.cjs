@@ -34,6 +34,11 @@ assert.match(
   "a user stop must remain an AbortError rather than a timeout error"
 );
 assert.match(
+  timeoutHelper[0],
+  /if \(!retainExternalSignal && externalSignal && externalAbortHandler/,
+  "raw response streams must keep the caller abort listener after headers arrive"
+);
+assert.match(
   workspace,
   /async function api\(path, options\)[\s\S]*?SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,[\s\S]*?options && options\.signal\s*\n\s*\)/
 );
