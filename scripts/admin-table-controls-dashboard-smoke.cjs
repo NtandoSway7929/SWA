@@ -946,6 +946,39 @@ async function main() {
         handlerError: null
       };
       window.__leadEmailComposerMutations = [];
+      window.__leadEmailDomTrace = [];
+      const originalAppendChild = Node.prototype.appendChild;
+      Node.prototype.appendChild = function (node) {
+        if (node && node.classList && node.classList.contains("sway-email-composer")) {
+          window.__leadEmailDomTrace.push({
+            action: "appendChild",
+            parent: this.nodeName,
+            stack: new Error().stack
+          });
+        }
+        return originalAppendChild.call(this, node);
+      };
+      const originalRemove = Element.prototype.remove;
+      Element.prototype.remove = function () {
+        if (this.classList && this.classList.contains("sway-email-composer")) {
+          window.__leadEmailDomTrace.push({
+            action: "remove",
+            stack: new Error().stack
+          });
+        }
+        return originalRemove.call(this);
+      };
+      const originalRemoveChild = Node.prototype.removeChild;
+      Node.prototype.removeChild = function (node) {
+        if (node && node.classList && node.classList.contains("sway-email-composer")) {
+          window.__leadEmailDomTrace.push({
+            action: "removeChild",
+            parent: this.nodeName,
+            stack: new Error().stack
+          });
+        }
+        return originalRemoveChild.call(this, node);
+      };
       const observer = new MutationObserver(records => {
         for (const record of records) {
           for (const node of record.addedNodes) {
@@ -999,6 +1032,7 @@ async function main() {
           composerExists: Boolean(document.querySelector(".sway-email-composer")),
           clickTrace: window.__leadEmailClickTrace || null,
           composerMutations: window.__leadEmailComposerMutations || [],
+          composerDomTrace: window.__leadEmailDomTrace || [],
           activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
           alerts: Array.from(document.querySelectorAll('[role="alert"], .sway-alert, .sway-toast'))
             .map(element => element.innerText).filter(Boolean),
