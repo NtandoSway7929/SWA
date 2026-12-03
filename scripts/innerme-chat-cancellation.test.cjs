@@ -40,7 +40,7 @@ assert.match(
 );
 assert.match(
   workspace,
-  /async function api\(path, options\)[\s\S]*?SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,[\s\S]*?options && options\.signal\s*\n\s*\)/
+  /async function api\(path, options\)[\s\S]*?SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS,[\s\S]*?options && options\.signal,[\s\S]*?options && options\.returnRawResponse === true\s*\n\s*\)/
 );
 assert.match(
   workspace,
