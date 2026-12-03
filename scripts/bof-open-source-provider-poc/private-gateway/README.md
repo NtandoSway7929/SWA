@@ -41,3 +41,28 @@ This checks repository configuration invariants only. It does not start containe
 9. Obtain separate owner approval before any external processing, production configuration, deployment or merge.
 
 Do not run the historical real-business benchmark scripts. The current test policy is synthetic-only; the provider smoke test must remain manually gated and use only the generic query and reserved `https://example.com/` destination.
+
+
+## Read-only host audits and synthetic regression tests
+
+The following additional tools are carried over from the isolated provider proof of concept:
+
+- `audit-host-readiness.sh`: combines the policy-manifest, Docker firewall backend, host subnet overlap, firewall-state and AppArmor checks. It is read-only. By default it suppresses raw network and firewall details; use `--show-details` only in a trusted terminal because the output can reveal sensitive host topology.
+- `audit-host-apparmor.sh`, `audit-host-firewall-backend.sh`, `audit-host-firewall-state.sh` and `audit-host-network-overlap.py`: individual read-only checks. The network audit requires a verified local Docker context and refuses a remote endpoint or a `DOCKER_HOST` override.
+- `validate-apparmor-profile.py`, `validate-chromium-seccomp.py`, `validate-compose-resources.py`, `validate-runtime-resources.py`, `validate-runtime-tmpfs.py` and `validate-host-egress-policy.cjs`: static or supplied-JSON validators. Runtime validators consume Docker inspection JSON; they do not start or inspect containers themselves.
+- The `*.test.cjs` files use temporary synthetic fixtures and mocked host commands. They do not require a real host, create network namespaces, or call external providers.
+
+Run the synthetic regression suite with:
+
+```sh
+node scripts/bof-open-source-provider-poc/private-gateway/audit-host-apparmor.test.cjs
+node scripts/bof-open-source-provider-poc/private-gateway/host-readiness.test.cjs
+node scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.test.cjs
+node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-resources.test.cjs
+node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-tmpfs.test.cjs
+python3 scripts/bof-open-source-provider-poc/private-gateway/validate-apparmor-profile.py
+python3 scripts/bof-open-source-provider-poc/private-gateway/validate-chromium-seccomp.py
+node scripts/bof-open-source-provider-poc/private-gateway/validate-host-egress-policy.cjs
+```
+
+These tests are designed for CI with synthetic data. Do not run the host audit scripts against a real machine until the owner explicitly requests a host assessment. A passing synthetic test does not establish that any real host is ready or safe for deployment.
