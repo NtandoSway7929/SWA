@@ -617,7 +617,7 @@
                 });
                 throw timeoutError;
             }
-            // A caller-requested AbortSignal is a cancellation, not a timeout.
+            /* A caller-requested AbortSignal is a cancellation, not a timeout. */
             throw error;
         });
     }
