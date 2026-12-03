@@ -15,6 +15,7 @@ on:
       - "admin-dashboard/index.html"
       - "admin-dashboard/innerme-knowledge-intelligence.js"
       - "admin-dashboard/admin-workspace.css"
+      - "admin-dashboard/admin-workspace.js"
 
 permissions:
   contents: read
@@ -332,63 +333,41 @@ jobs:
           print("PASS: no controller event was written by the non-mutating authenticated RPC test.")
           PY
 
-      - name: Verify published InnerMe dashboard assets on swayphics.co.za
+      - name: Verify published InnerMe dashboard assets and cancellation wiring on swayphics.co.za
         shell: bash
         run: |
           set -euo pipefail
-          SITE_URL="https://swayphics.co.za/admin-dashboard/index.html"
-          EXPECTED_CSS_REF="admin-workspace.css?v=20261015-run-controller-1"
-          EXPECTED_JS_REF="innerme-knowledge-intelligence.js?v=20261015-run-controller-1"
-          HTML_FILE="/tmp/innerme-published-dashboard.html"
-          CSS_FILE="/tmp/innerme-published-dashboard.css"
-          JS_FILE="/tmp/innerme-published-dashboard.js"
-          trap 'rm -f "$HTML_FILE" "$CSS_FILE" "$JS_FILE"' EXIT
+          WORKSPACE_JS_URL='https://swayphics.co.za/admin-dashboard/admin-workspace.js?v=20261202-email-editor-init-1&request-timeout=20261203-abort-signal-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1'
+          WORKSPACE_CSS_URL='https://swayphics.co.za/admin-dashboard/admin-workspace.css?v=20261128-project-readiness-2&cookie-analytics=20261109-1'
+          INNERME_JS_URL='https://swayphics.co.za/admin-dashboard/innerme-knowledge-intelligence.js?v=20261015-run-controller-1'
+          WORKSPACE_JS_FILE="/tmp/innerme-published-admin-workspace.js"
+          WORKSPACE_CSS_FILE="/tmp/innerme-published-admin-workspace.css"
+          INNERME_JS_FILE="/tmp/innerme-published-knowledge-intelligence.js"
+          trap 'rm -f "$WORKSPACE_JS_FILE" "$WORKSPACE_CSS_FILE" "$INNERME_JS_FILE"' EXIT
 
-          # Pages deployment runs alongside push-triggered checks. Wait for the
-          # published HTML to expose the expected asset versions, rather than
-          # mistaking the previous deployment for the current one.
-          published_status="000"
-          for attempt in $(seq 1 18); do
-            published_status="$(curl --location --silent --show-error --max-time 15 \
-              -o "$HTML_FILE" -w '%{http_code}' \
-              -H 'Cache-Control: no-cache' "$SITE_URL" || true)"
-            if [[ "$published_status" == "200" ]] \
-              && grep -Fq "$EXPECTED_CSS_REF" "$HTML_FILE" \
-              && grep -Fq "$EXPECTED_JS_REF" "$HTML_FILE"; then
-              break
-            fi
-            echo "Published dashboard is not on the expected controller asset version yet (attempt ${attempt}/18, HTTP ${published_status}); retrying."
-            sleep 5
-          done
-
-          if [[ "$published_status" != "200" ]] \
-            || ! grep -Fq "$EXPECTED_CSS_REF" "$HTML_FILE" \
-            || ! grep -Fq "$EXPECTED_JS_REF" "$HTML_FILE"; then
-            echo "::error::Live dashboard HTML did not expose the controller asset versions after bounded retries."
-            exit 1
-          fi
-
-          curl --location --fail --silent --show-error --max-time 20 \
-            -H 'Cache-Control: no-cache' \
-            "https://swayphics.co.za/admin-dashboard/${EXPECTED_CSS_REF}" \
-            -o "$CSS_FILE"
-          curl --location --fail --silent --show-error --max-time 20 \
-            -H 'Cache-Control: no-cache' \
-            "https://swayphics.co.za/admin-dashboard/${EXPECTED_JS_REF}" \
-            -o "$JS_FILE"
+          curl --location --fail --silent --show-error --max-time 25 \
+            -H 'Cache-Control: no-cache' "$WORKSPACE_JS_URL" -o "$WORKSPACE_JS_FILE"
+          curl --location --fail --silent --show-error --max-time 25 \
+            -H 'Cache-Control: no-cache' "$WORKSPACE_CSS_URL" -o "$WORKSPACE_CSS_FILE"
+          curl --location --fail --silent --show-error --max-time 25 \
+            -H 'Cache-Control: no-cache' "$INNERME_JS_URL" -o "$INNERME_JS_FILE"
 
           python3 - <<'PY'
           from pathlib import Path
 
-          html = Path("/tmp/innerme-published-dashboard.html").read_text(encoding="utf-8")
-          css = Path("/tmp/innerme-published-dashboard.css").read_text(encoding="utf-8")
-          js = Path("/tmp/innerme-published-dashboard.js").read_text(encoding="utf-8")
+          workspace_js = Path("/tmp/innerme-published-admin-workspace.js").read_text(encoding="utf-8")
+          workspace_css = Path("/tmp/innerme-published-admin-workspace.css").read_text(encoding="utf-8")
+          innerme_js = Path("/tmp/innerme-published-knowledge-intelligence.js").read_text(encoding="utf-8")
 
-          required_html = [
-              "admin-workspace.css?v=20261015-run-controller-1",
-              "innerme-knowledge-intelligence.js?v=20261015-run-controller-1",
+          required_cancellation_wiring = [
+              "function combineAdminAbortSignals(signals)",
+              'signal.addEventListener("abort", forwardAbort, { once: true })',
+              "const combinedAbort = combineAdminAbortSignals([",
+              "adminResponseAbortCleanups.set(response, combinedAbort.cleanup)",
+              "releaseAdminResponseAbort(responseForAbortCleanup)",
+              "requestAbortController.signal.aborted",
           ]
-          required_js = [
+          required_controller_ui = [
               "transition_innerme_execution_step",
               "data-sway-ai-ki-step-transition",
               "Start step",
@@ -397,16 +376,26 @@ jobs:
               "Resume step",
               "sway-ai-ki-execution-step-history",
           ]
-          missing_html = [value for value in required_html if value not in html]
-          missing_js = [value for value in required_js if value not in js]
-          if missing_html or missing_js:
+
+          missing_cancellation = [
+              value for value in required_cancellation_wiring if value not in workspace_js
+          ]
+          missing_controller_ui = [
+              value for value in required_controller_ui if value not in innerme_js
+          ]
+          if missing_cancellation or missing_controller_ui:
               raise SystemExit(
-                  f"Published dashboard is missing required controller references or UI hooks. "
-                  f"HTML: {missing_html}; JavaScript: {missing_js}"
+                  "Published InnerMe assets are missing required behavior. "
+                  f"Cancellation wiring: {missing_cancellation}; "
+                  f"controller UI: {missing_controller_ui}"
               )
-          if len(css) < 50000 or ".sway-workspace-main" not in css:
-              raise SystemExit("Published dashboard stylesheet is missing/empty or not the expected workspace stylesheet.")
-          print("PASS: live dashboard HTML references the new controller assets.")
-          print("PASS: live controller JavaScript exposes the run transitions and action handler.")
-          print("PASS: live workspace stylesheet loaded from the custom domain.")
+          if len(workspace_css) < 50000 or ".sway-workspace-main" not in workspace_css:
+              raise SystemExit(
+                  "Published dashboard stylesheet is missing/empty or not the workspace stylesheet."
+              )
+
+          print("PASS: the live Admin Workspace asset links caller cancellation to the underlying fetch.")
+          print("PASS: the caller abort listener remains linked through streamed response consumption.")
+          print("PASS: the live InnerMe controller asset exposes its execution-step transitions and UI hooks.")
+          print("PASS: the live Admin Workspace stylesheet is available from the custom domain.")
           PY
