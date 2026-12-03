@@ -54,7 +54,7 @@ test("an Email click during the consent lookup is replayed for leads outside the
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261127-standard-lead-email-consent-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261203-consent-email-click-replay-1/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
