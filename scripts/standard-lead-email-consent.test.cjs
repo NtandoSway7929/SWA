@@ -44,6 +44,13 @@ test("the Standard Leads UI requests consent once, blocks pending/declined leads
   assert.match(consentUi, /email marketing/i);
 });
 
+test("an Email click during the consent lookup is replayed for leads outside the consent cohort", () => {
+  assert.match(consentUi, /const pendingEmailClicks = new Set\(\)/);
+  assert.match(consentUi, /pendingEmailClicks\.add\(id\)/);
+  assert.match(consentUi, /currentButton\.click\(\)/);
+  assert.match(consentUi, /if \(!lead \|\| lead\.email_consent_required !== true\) return/);
+});
+
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
