@@ -26,7 +26,7 @@ test("settings requests wait for the verified dashboard session and share its re
   assert.match(settingsScript, /var sessionVerified = await sessionReady/);
   assert.match(settingsScript, /window\.swayphicsVerifiedAdminUserId/);
   assert.match(settingsScript, /return window\.swayphicsRefreshAdminSession\(true\)/);
-  assert.doesNotMatch(settingsScript, /auth\/v1\/token\\?grant_type=refresh_token/);
+  assert.doesNotMatch(settingsScript, /auth\/v1\/token\?grant_type=refresh_token/);
 });
 
 test("all eleven settings sections are mounted and navigable", () => {
