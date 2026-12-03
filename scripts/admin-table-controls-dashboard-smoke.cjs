@@ -979,29 +979,27 @@ async function main() {
         }
         return originalRemoveChild.call(this, node);
       };
+      const observedBody = document.body;
       const observer = new MutationObserver(records => {
         for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (node.nodeType === 1 && node.matches(".sway-email-composer")) {
+          for (const node of [...record.addedNodes, ...record.removedNodes]) {
+            if (node.nodeType !== 1) continue;
+            const composer = node.matches(".sway-email-composer")
+              ? node
+              : node.querySelector?.(".sway-email-composer");
+            if (composer) {
               window.__leadEmailComposerMutations.push({
-                action: "added",
-                connected: node.isConnected,
-                time: performance.now()
-              });
-            }
-          }
-          for (const node of record.removedNodes) {
-            if (node.nodeType === 1 && node.matches(".sway-email-composer")) {
-              window.__leadEmailComposerMutations.push({
-                action: "removed",
-                connected: node.isConnected,
+                action: record.addedNodes.contains?.(node) ? "added-subtree" : "removed-subtree",
+                connected: composer.isConnected,
+                node: node.nodeName,
                 time: performance.now()
               });
             }
           }
         }
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      window.__leadEmailObservedBody = observedBody;
       button.onclick = function (event) {
         window.__leadEmailClickTrace.handlerCalled = true;
         try {
@@ -1030,6 +1028,8 @@ async function main() {
         const button = document.querySelector('[data-lead-email-id="lead-zulu"]');
         const beforeDirectCall = {
           composerExists: Boolean(document.querySelector(".sway-email-composer")),
+          bodyReplaced: window.__leadEmailObservedBody !== document.body,
+          observedBodyConnected: Boolean(window.__leadEmailObservedBody?.isConnected),
           clickTrace: window.__leadEmailClickTrace || null,
           composerMutations: window.__leadEmailComposerMutations || [],
           composerDomTrace: window.__leadEmailDomTrace || [],
