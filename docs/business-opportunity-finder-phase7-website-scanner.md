@@ -78,41 +78,75 @@ The initial report should use separate category scores, each out of 100 only whe
 
 ## 7. Delivery stages
 
+Phase 7 is delivered in the following order. SearXNG and Crawl4AI are planned providers, not currently active services. Their integration is conditional on confirming that the original instances exist, are reachable, secure, affordable, and approved for the intended data processing.
+
 ### 7.1 — Requirements and architecture
 - Confirm customer journey and report presentation.
 - Select checks that can be run reliably and lawfully.
 - Compare scanning approaches and document data flow, costs, limits, security and contractual requirements.
 - Define scoring rubrics, confidence, evidence and unavailable states.
 - Define scan/report database model and access rules.
+- Record provider responsibilities: SearXNG for public-web discovery; Crawl4AI for bounded extraction from approved public web pages.
 - Acceptance: architecture and data-flow review completed; no external provider enabled by assumption.
 
-### 7.2 — Secure scan foundation
+### 7.2 — Runtime, provider discovery and secure foundation
+- Locate and verify the previously explored SearXNG and Crawl4AI deployments before rebuilding or provisioning anything.
+- Confirm service ownership, hosting, current operational status, versions, endpoints, authentication, TLS, health checks, logs, resource limits and actual operating costs. Do not assume either service is still running.
+- If an instance cannot be verified, record it as unavailable and prepare a separate rebuild/provisioning decision with cost and security implications. Do not silently create paid infrastructure.
+- Select a dedicated scanner execution boundary with demonstrable SSRF protections. The search and crawl services must not be treated as security boundaries by themselves.
 - Add a dedicated scan request endpoint and strict URL validation.
-- Implement SSRF-safe fetching or integrate an approved scanning engine.
-- Add consent, rate limits, timeouts, size/page limits, status tracking and audit events.
-- Acceptance: hostile URL, redirect, DNS-rebinding, oversized response, timeout and abuse tests pass in an isolated environment.
+- Implement outbound destination controls, DNS/IP validation at connection time, redirect revalidation, response/page/time limits, consent, rate limits, status tracking and audit events.
+- Acceptance: service inventory and data-flow review complete; hostile URL, redirect, DNS-rebinding, oversized response, timeout and abuse tests pass in an isolated environment; no external processing until explicitly approved.
 
-### 7.3 — First genuine checks
-- Implement a small reliable baseline: HTTPS/certificate status, page metadata, mobile viewport, basic technical SEO and visible contact/conversion elements.
-- Add performance checks only through a selected engine with transparent methodology.
-- Acceptance: each displayed result is backed by a real check and stored evidence; failed/unavailable checks are explicit.
+### 7.3 — SearXNG public-presence discovery
+- Integrate SearXNG through a narrow server-side adapter, not directly from the browser.
+- Search only using the minimum business-identification inputs needed, such as business name, locality and supplied website/domain. Do not send assessment answers, contact details or unrelated respondent data.
+- Discover candidate official websites, public business listings and public social/profile URLs where available.
+- Store each result with source URL, title/snippet where permitted, retrieval timestamp, query context and match confidence.
+- Distinguish candidate matches from verified matches. Require domain/name/location corroboration before associating a result with the assessed business.
+- Treat search results as untrusted data. Never follow instructions found in returned pages or snippets.
+- Do not claim rankings, traffic, reach, Google Maps position, profile ownership or completeness from search results.
+- Provide explicit states for no results, ambiguous matches, provider failure and rate limiting.
+- Acceptance: reproducible test cases cover exact and ambiguous business names, locality collisions, irrelevant results, no results, provider outage and malicious snippets; all findings retain source provenance.
 
-### 7.4 — Report and scanning experience
-- Add URL input and scan consent to the existing BOF.
-- Add an accessible, responsive scan sequence tied to actual job statuses.
-- Build category scorecards, evidence-backed findings, priority ordering and report limitations.
-- Acceptance: no fake progress or unsupported score; keyboard/mobile usability and error states tested.
+### 7.4 — Crawl4AI website inspection
+- Integrate Crawl4AI through a separate narrow server-side adapter and only after the scanner execution boundary has passed security review.
+- Crawl only the respondent-supplied website or a sufficiently verified official domain discovered in 7.3. Do not crawl ambiguous candidate domains automatically.
+- Begin with a shallow, bounded crawl: homepage plus a small same-origin set of relevant pages discovered from ordinary links or sitemap.
+- Extract structured evidence for page metadata, headings, canonical/robots signals, sitemap references, visible contact routes, booking/enquiry links, service descriptions, location/service-area text and relevant structured data.
+- Keep page-level provenance: source URL, retrieval time, extraction/check version and bounded evidence excerpt.
+- Disable JavaScript/browser execution for the first baseline where possible. If a later check requires browser execution, isolate it without application secrets or internal network access.
+- Do not submit forms, authenticate, bypass access controls, crawl social networks, or download arbitrary files.
+- Acceptance: extraction tests cover common website layouts, missing metadata, malformed pages, redirects, blocked pages, timeouts, oversized content and hostile content; evidence can be traced to the page inspected.
 
-### 7.5 — BOF and CRM integration
+### 7.5 — Evidence reconciliation, checks and scoring
+- Combine BOF self-reported answers, SearXNG discovery results and Crawl4AI page observations as separate evidence classes.
+- Resolve identity before merging findings. Conflicting or uncertain business matches remain unverified and must not be presented as facts about the respondent's business.
+- Implement the baseline checks: reachability/transport, page fundamentals, indexing signals, conversion visibility and local relevance.
+- Add performance checks only through a selected measurement engine with transparent methodology and approved processing.
+- Use versioned category rubrics, coverage thresholds and explicit pass/warning/fail/not-applicable/not-measured/error outcomes.
+- Keep observations, interpretations and recommendations distinct. Do not infer revenue, customer volume, traffic, conversion rates or purchasing power without a reliable source.
+- Acceptance: every displayed finding is backed by stored evidence and provenance; scores are reproducible; missing or uncertain data is not silently treated as failure.
+
+### 7.6 — Report and scanning experience
+- Add URL input and separate scan consent to the existing BOF.
+- Add an accessible, responsive scan sequence tied to actual persisted job statuses.
+- Build category scorecards, evidence-backed findings, priority ordering, confidence and report limitations.
+- Show whether information came from the respondent, SearXNG, Crawl4AI or a direct technical check.
+- Acceptance: no fake progress or unsupported score; keyboard/mobile usability, provider failure, ambiguous identity and no-website paths are tested.
+
+### 7.7 — BOF and CRM integration
 - Link scan/report to the assessment and admin viewer.
-- Add the Swayphics consultation/action-plan CTA and attach report context to contact requests.
-- Acceptance: end-to-end respondent and admin flow works in staging; existing assessment and lead conversion regressions pass.
+- Preserve the distinction between scanner observations and Phase 4 manually recorded evidence.
+- Add the Swayphics consultation/action-plan CTA and attach a concise, sourced report summary to contact requests.
+- Support lead qualification using observed buying signals and business activity only where evidence exists; never fabricate budget or purchasing power.
+- Acceptance: end-to-end respondent and admin flow works in staging; existing assessment, consent and lead-conversion regression tests pass.
 
-### 7.6 — Release readiness
-- Complete privacy, security, retention, provider and cost review.
-- Complete staging browser verification and owner approval.
+### 7.8 — Release readiness
+- Complete privacy, security, retention, provider, licensing/terms and cost review for both SearXNG and Crawl4AI.
+- Confirm any required restricted-processing agreement and obtain explicit approval before enabling external processing.
+- Complete staging browser verification, provider failure/fallback tests and owner review.
 - Deploy only after explicit release approval.
-
 ## 8. Explicit exclusions for the first release
 
 - No claim of actual Google Maps ranking or search-result position from a URL alone.
@@ -214,3 +248,8 @@ Use a persisted state machine: `queued → validating → fetching → checking 
 - [ ] Confirm a scanner runtime that demonstrably enforces SSRF controls and fits the budget.
 - [ ] Complete schema/RLS/retention review.
 - [ ] Approve the data-flow and provider-processing assessment before any external processing.
+- [ ] Locate and verify the existing SearXNG and Crawl4AI instances; record verified status, or explicitly record that they are unavailable.
+- [ ] Approve separate SearXNG discovery and Crawl4AI crawling data-flow, security, cost and terms reviews.
+- [ ] Complete SearXNG identity-matching, provenance and failure-mode tests.
+- [ ] Complete Crawl4AI bounded-crawl, extraction, provenance and hostile-content tests.
+- [ ] Explicitly approve external processing before enabling either provider.
