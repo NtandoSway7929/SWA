@@ -375,7 +375,15 @@ function dataFor(url) {
       }
     ];
   }
-  if (url.pathname === "/rest/v1/leads") return leads;
+  if (url.pathname === "/rest/v1/leads") {
+    // Mirror PostgREST filtering for the consent module. Without this, the
+    // in-memory fixture returns every lead for email_consent_required=eq.true,
+    // incorrectly routing ordinary lead-email clicks through the consent path.
+    if (url.searchParams.get("email_consent_required") === "eq.true") {
+      return leads.filter(item => item.email_consent_required === true);
+    }
+    return leads;
+  }
   if (url.pathname === "/rest/v1/tasks") return tasks;
   if (url.pathname === "/rest/v1/follow_ups") return followups;
   if (url.pathname === "/rest/v1/clients") return clients;
