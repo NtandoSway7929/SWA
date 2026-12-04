@@ -1,0 +1,10 @@
+name = "swayphics-sentry-tunnel"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+workers_dev = false
+
+# Only intercept the DSN-derived Sentry path. All normal site paths remain
+# served directly by the existing GitHub Pages origin.
+routes = [
+  { pattern = "https://swayphics.co.za/18gn2xp*", zone_id = "b4bd3d2ac7c4d71df77f1cd1c1eb6177" }
+]
