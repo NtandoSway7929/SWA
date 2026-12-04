@@ -57,13 +57,33 @@ test("forwards an allowlisted envelope without forwarding cookies or auth", asyn
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), LOCAL_ORIGIN);
   assert.equal(
     forwarded.url,
-    "https://o4512540092923904.ingest.us.sentry.io/api/4512540160425984/envelope/"
+    "https://o4512540092923904.ingest.us.sentry.io/api/4512540160425984/envelope/?sentry_version=7&sentry_key=053e32b61ce722dd31d64ec27cbd613a"
   );
   assert.equal(forwarded.init.method, "POST");
   assert.equal(forwarded.init.headers["Content-Type"], "application/x-sentry-envelope");
   assert.equal(new TextDecoder().decode(forwarded.init.body), ENVELOPE);
   assert.equal("Authorization" in forwarded.init.headers, false);
   assert.equal("Cookie" in forwarded.init.headers, false);
+});
+
+test("accepts the browser SDK cross-origin text/plain envelope and normalises it upstream", async () => {
+  let forwarded;
+  globalThis.fetch = async (url, init) => {
+    forwarded = { url: String(url), init };
+    return new Response(null, { status: 200 });
+  };
+
+  const response = await worker.fetch(
+    makeRequest({ contentType: "text/plain;charset=UTF-8" })
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(
+    forwarded.url,
+    "https://o4512540092923904.ingest.us.sentry.io/api/4512540160425984/envelope/?sentry_version=7&sentry_key=053e32b61ce722dd31d64ec27cbd613a"
+  );
+  assert.equal(forwarded.init.headers["Content-Type"], "application/x-sentry-envelope");
+  assert.equal(new TextDecoder().decode(forwarded.init.body), ENVELOPE);
 });
 
 test("rejects an unapproved origin before making an upstream request", async () => {
