@@ -6,5 +6,5 @@ workers_dev = false
 # Only intercept the DSN-derived Sentry path. All normal site paths remain
 # served directly by the existing GitHub Pages origin.
 routes = [
-  { pattern = "swayphics.co.za/18gn2xp*", zone_name = "swayphics.co.za" }
+  { pattern = "https://swayphics.co.za/18gn2xp*", zone_name = "swayphics.co.za" }
 ]
