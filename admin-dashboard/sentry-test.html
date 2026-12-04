@@ -23,8 +23,14 @@
     src="https://browser.sentry-cdn.com/11.23.0/bundle.tracing.logs.metrics.min.js"
     integrity="sha384-ypmNnT0CKCGoZV8F1YJVr7OJftwPp+dlJuPPbMNUO5/1Bw5j+VKfDbSzcK0+wxLb"
     crossorigin="anonymous"
+    onload="window.__sentryCdnLoaded = true"
+    onerror="window.__sentryCdnLoaded = false"
   ></script>
-  <script src="sentry-monitoring.js?v=20261204-sentry-verify-2"></script>
+  <script
+    src="sentry-monitoring.js?v=20261204-sentry-verify-3"
+    onload="window.__sentryMonitoringFileLoaded = true"
+    onerror="window.__sentryMonitoringFileLoaded = false"
+  ></script>
 </head>
 <body>
   <main>
@@ -39,9 +45,23 @@
       var status = document.getElementById("status");
       var button = document.getElementById("send-test");
 
-      if (!window.SwayphicsObservability) {
+      var diagnostics = window.SwayphicsSentryDiagnostics || {};
+      var cdnLoaded = window.__sentryCdnLoaded === true;
+      var monitoringLoaded = window.__sentryMonitoringFileLoaded === true;
+      var sdkReady = Boolean(window.Sentry && typeof window.Sentry.init === "function");
+      var helperReady = Boolean(window.SwayphicsObservability);
+
+      if (!helperReady) {
         status.dataset.state = "error";
-        status.textContent = "Sentry did not initialise. The external SDK may not have loaded.";
+        if (!cdnLoaded) {
+          status.textContent = "Sentry's SDK could not be downloaded. Check your internet connection and try refreshing this page.";
+        } else if (!monitoringLoaded) {
+          status.textContent = "The Swayphics monitoring file did not load. Refresh the page after updating the local branch.";
+        } else if (!sdkReady || diagnostics.status === "sdk_missing") {
+          status.textContent = "Sentry's SDK downloaded, but its browser API was unavailable. We need to adjust the SDK loading method.";
+        } else {
+          status.textContent = "Sentry loaded, but setup stopped during initialisation: " + (diagnostics.reason || diagnostics.status || "unknown issue") + ".";
+        }
         return;
       }
 
@@ -52,8 +72,7 @@
       button.addEventListener("click", function () {
         button.disabled = true;
         status.dataset.state = "ready";
-        status.textContent = "Test error sent from this page. Checking Sentry next…";
-
+        status.textContent = "Sending the test error to Sentry…";
         window.setTimeout(function () {
           throw new Error("Sentry test error 20261204");
         }, 0);
