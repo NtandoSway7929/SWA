@@ -238,6 +238,7 @@
             }
 
             Sentry.init({
+                dsn: SENTRY_DSN,
                 release: RELEASE,
                 environment: environment,
                 sendDefaultPii: false,
@@ -274,6 +275,11 @@
             diagnostics.sdkInitialised = typeof Sentry.isInitialized === "function"
                 ? Sentry.isInitialized()
                 : true;
+
+            if (!diagnostics.sdkInitialised) {
+                throw new Error("Sentry did not initialise. Check the project DSN and SDK configuration.");
+            }
+
             diagnostics.status = "initialised";
 
             if (typeof Sentry.setTag === "function") {
