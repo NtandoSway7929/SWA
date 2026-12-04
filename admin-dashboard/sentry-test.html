@@ -20,16 +20,16 @@
     small { display: block; margin-top: 18px; color: #718096; line-height: 1.5; }
   </style>
   <script
-    src="https://browser.sentry-cdn.com/11.23.0/bundle.tracing.logs.metrics.min.js"
-    integrity="sha384-ypmNnT0CKCGoZV8F1YJVr7OJftwPp+dlJuPPbMNUO5/1Bw5j+VKfDbSzcK0+wxLb"
-    crossorigin="anonymous"
-    onload="window.__sentryCdnLoaded = true"
-    onerror="window.__sentryCdnLoaded = false"
-  ></script>
-  <script
-    src="sentry-monitoring.js?v=20261204-sentry-verify-3"
+    src="sentry-monitoring.js?v=20261204-sentry-loader-1"
     onload="window.__sentryMonitoringFileLoaded = true"
     onerror="window.__sentryMonitoringFileLoaded = false"
+  ></script>
+  <script
+    src="https://js.sentry-cdn.com/053e32b61ce722dd31d64ec27cbd613a.min.js"
+    crossorigin="anonymous"
+    data-lazy="no"
+    onload="window.__sentryLoaderDownloaded = true"
+    onerror="window.__sentryLoaderDownloaded = false"
   ></script>
 </head>
 <body>
@@ -45,29 +45,40 @@
       var status = document.getElementById("status");
       var button = document.getElementById("send-test");
 
-      var diagnostics = window.SwayphicsSentryDiagnostics || {};
-      var cdnLoaded = window.__sentryCdnLoaded === true;
       var monitoringLoaded = window.__sentryMonitoringFileLoaded === true;
-      var sdkReady = Boolean(window.Sentry && typeof window.Sentry.init === "function");
-      var helperReady = Boolean(window.SwayphicsObservability);
-
-      if (!helperReady) {
+      if (!monitoringLoaded) {
         status.dataset.state = "error";
-        if (!cdnLoaded) {
-          status.textContent = "Sentry's SDK could not be downloaded. Check your internet connection and try refreshing this page.";
-        } else if (!monitoringLoaded) {
-          status.textContent = "The Swayphics monitoring file did not load. Refresh the page after updating the local branch.";
-        } else if (!sdkReady || diagnostics.status === "sdk_missing") {
-          status.textContent = "Sentry's SDK downloaded, but its browser API was unavailable. We need to adjust the SDK loading method.";
-        } else {
-          status.textContent = "Sentry loaded, but setup stopped during initialisation: " + (diagnostics.reason || diagnostics.status || "unknown issue") + ".";
-        }
+        status.textContent = "The Swayphics monitoring file did not load. Refresh the page after updating the local branch.";
         return;
       }
 
-      status.dataset.state = "ready";
-      status.textContent = "Sentry is loaded and initialised. Select the button below once.";
-      button.disabled = false;
+      var startedAt = Date.now();
+      var maxWaitMs = 15000;
+      var readyCheck = window.setInterval(function () {
+        var diagnostics = window.SwayphicsSentryDiagnostics || {};
+        if (diagnostics.helperReady && window.SwayphicsObservability) {
+          window.clearInterval(readyCheck);
+          status.dataset.state = "ready";
+          status.textContent = "Sentry is loaded and initialised. Select the button below once.";
+          button.disabled = false;
+          return;
+        }
+
+        if (diagnostics.status === "init_failed" || diagnostics.status === "sdk_missing") {
+          window.clearInterval(readyCheck);
+          status.dataset.state = "error";
+          status.textContent = "Sentry loaded, but setup failed: " + (diagnostics.reason || diagnostics.status) + ".";
+          return;
+        }
+
+        if (Date.now() - startedAt > maxWaitMs) {
+          window.clearInterval(readyCheck);
+          status.dataset.state = "error";
+          status.textContent = window.__sentryLoaderDownloaded === false
+            ? "Sentry's project loader could not be downloaded. This network is blocking Sentry's loader address too."
+            : "Sentry's loader has not finished initialising. Refresh once and try again.";
+        }
+      }, 200);
 
       button.addEventListener("click", function () {
         button.disabled = true;
