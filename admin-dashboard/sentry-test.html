@@ -20,12 +20,12 @@
     small { display: block; margin-top: 18px; color: #718096; line-height: 1.5; }
   </style>
   <script
-    src="sentry-monitoring.js?v=20261204-sentry-jsdelivr-4"
+    src="sentry-monitoring.js?v=20261204-sentry-jsdelivr-5"
     onload="window.__sentryMonitoringFileLoaded = true"
     onerror="window.__sentryMonitoringFileLoaded = false"
   ></script>
   <script
-    src="sentry-sdk-loader.js?v=20261204-sentry-jsdelivr-4"
+    src="sentry-sdk-loader.js?v=20261204-sentry-jsdelivr-5"
     onload="window.__sentryLoaderFileLoaded = true"
     onerror="window.__sentryLoaderFileLoaded = false"
   ></script>
@@ -86,8 +86,9 @@
 
         var transport;
         var originalSend;
-        var resolveTransportResult;
         var transportObserved = false;
+        var resolveTransportResult;
+        var eventId = "";
 
         try {
           var Sentry = window.Sentry;
@@ -107,30 +108,38 @@
           }
 
           originalSend = transport.send;
+          var eventMessage = "Swayphics browser verification " + Date.now();
           var responsePromise = new Promise(function (resolve) {
             resolveTransportResult = resolve;
           });
 
-          var eventMessage = "Swayphics browser verification " + Date.now();
-          var eventId = Sentry.captureException(new Error(eventMessage));
+          function isOurEvent(envelope) {
+            if (!Array.isArray(envelope) || !Array.isArray(envelope[1])) {
+              return false;
+            }
 
-          if (!eventId) {
-            throw new Error("Sentry did not return an event ID for the test error.");
+            return envelope[1].some(function (item) {
+              if (!Array.isArray(item) || !item[0] || item[0].type !== "event") {
+                return false;
+              }
+
+              var payload = item[1] || {};
+              var exceptionValues = payload.exception && payload.exception.values || [];
+              return exceptionValues.some(function (exception) {
+                return String(exception && exception.value || "").indexOf(eventMessage) !== -1;
+              }) || String(payload.message || "").indexOf(eventMessage) !== -1;
+            });
           }
 
-          var expectedEventId = String(eventId).toLowerCase();
-
           transport.send = function (envelope) {
+            var isTarget = isOurEvent(envelope);
             var headers = Array.isArray(envelope) ? envelope[0] : null;
-            var matchesExpectedEvent = Boolean(
-              headers && String(headers.event_id || "").toLowerCase() === expectedEventId
-            );
 
-            var sendResult;
+            var result;
             try {
-              sendResult = originalSend.call(transport, envelope);
+              result = originalSend.call(transport, envelope);
             } catch (error) {
-              if (matchesExpectedEvent && !transportObserved) {
+              if (isTarget && !transportObserved) {
                 transportObserved = true;
                 resolveTransportResult({
                   kind: "network_error",
@@ -140,16 +149,17 @@
               throw error;
             }
 
-            if (!matchesExpectedEvent) {
-              return sendResult;
+            if (!isTarget) {
+              return result;
             }
 
-            return Promise.resolve(sendResult).then(function (response) {
+            return Promise.resolve(result).then(function (response) {
               if (!transportObserved) {
                 transportObserved = true;
                 resolveTransportResult({
                   kind: "http_response",
-                  statusCode: response && response.statusCode
+                  statusCode: response && response.statusCode,
+                  eventId: headers && headers.event_id || ""
                 });
               }
               return response;
@@ -165,16 +175,8 @@
             });
           };
 
-          // The capture call above schedules the event. Install the wrapper
-          // before yielding, so only the envelope with this event ID is observed.
-          await Promise.resolve();
-
-          // If the SDK queued the event synchronously before the wrapper was
-          // installed, use the client capture path below instead.
-          if (!transportObserved) {
-            Sentry.captureException(new Error(eventMessage + " retry"));
-            eventId = null;
-          }
+          // Install the transport observer before capturing the unique test exception.
+          eventId = Sentry.captureException(new Error(eventMessage)) || "";
 
           var flushed = typeof Sentry.flush === "function"
             ? await Sentry.flush(10000)
@@ -191,17 +193,18 @@
 
           if (outcome.kind === "http_response") {
             var statusCode = Number(outcome.statusCode) || 0;
+            var confirmedId = outcome.eventId || eventId || "unavailable";
             status.dataset.state = statusCode >= 200 && statusCode < 300 ? "ready" : "error";
-            status.textContent = "Test event " + eventId + " received HTTP " + statusCode +
+            status.textContent = "The test error event " + confirmedId + " received HTTP " + statusCode +
               (statusCode >= 200 && statusCode < 300
-                ? ". Run sentry event view with this ID to confirm that Sentry stored it."
-                : ". The test event was not accepted normally.");
+                ? ". Run sentry event view with this exact ID to confirm storage."
+                : ". Sentry did not accept the test event normally.");
           } else if (outcome.kind === "network_error") {
             status.dataset.state = "error";
-            status.textContent = "The test event request failed before an HTTP response: " + outcome.message;
+            status.textContent = "The test error request failed before an HTTP response: " + outcome.message;
           } else {
             status.dataset.state = "error";
-            status.textContent = "No response was observed for test event " + eventId +
+            status.textContent = "No response was observed for the test error " + (eventId || "event") +
               ". Queue flush: " + String(flushed) + ".";
           }
         } catch (error) {
