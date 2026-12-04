@@ -14,7 +14,7 @@ const SENTRY_PUBLIC_KEY = "053e32b61ce722dd31d64ec27cbd613a";
 const SENTRY_PROJECT_ID = "4512540160425984";
 const SENTRY_INGEST_HOST = "o4512540092923904.ingest.us.sentry.io";
 const SENTRY_ENVELOPE_URL =
-  `https://${SENTRY_INGEST_HOST}/api/${SENTRY_PROJECT_ID}/envelope/`;
+  `https://${SENTRY_INGEST_HOST}/api/${SENTRY_PROJECT_ID}/envelope/?sentry_version=7&sentry_key=${SENTRY_PUBLIC_KEY}`;
 
 const ALLOWED_ORIGINS = new Set([
   "https://swayphics.co.za",
@@ -111,7 +111,8 @@ export default {
     }
 
     const contentType = request.headers.get("Content-Type") || "";
-    if (!/^application\/x-sentry-envelope(?:\s*;|$)/i.test(contentType)) {
+    const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+    if (!["application/x-sentry-envelope", "text/plain"].includes(mediaType)) {
       return jsonError(415, "Unsupported content type", origin);
     }
 
