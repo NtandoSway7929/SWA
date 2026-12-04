@@ -20,12 +20,12 @@
     small { display: block; margin-top: 18px; color: #718096; line-height: 1.5; }
   </style>
   <script
-    src="sentry-monitoring.js?v=20261204-sentry-jsdelivr-2"
+    src="sentry-monitoring.js?v=20261204-sentry-jsdelivr-3"
     onload="window.__sentryMonitoringFileLoaded = true"
     onerror="window.__sentryMonitoringFileLoaded = false"
   ></script>
   <script
-    src="sentry-sdk-loader.js?v=20261204-sentry-jsdelivr-2"
+    src="sentry-sdk-loader.js?v=20261204-sentry-jsdelivr-3"
     onload="window.__sentryLoaderFileLoaded = true"
     onerror="window.__sentryLoaderFileLoaded = false"
   ></script>
@@ -84,6 +84,11 @@
         status.dataset.state = "ready";
         status.textContent = "Sending the test error to Sentry…";
 
+        var transport;
+        var originalSend;
+        var resolveTransportResult;
+        var transportObserved = false;
+
         try {
           var Sentry = window.Sentry;
           if (!Sentry || typeof Sentry.captureException !== "function" ||
@@ -93,61 +98,94 @@
           }
 
           var client = Sentry.getClient();
-          if (!client || typeof client.on !== "function") {
-            throw new Error("The Sentry transport response hook is unavailable.");
+          transport = client && typeof client.getTransport === "function"
+            ? client.getTransport()
+            : null;
+
+          if (!transport || typeof transport.send !== "function") {
+            throw new Error("Sentry's event transport is unavailable.");
           }
 
-          var testMessage = "Sentry browser transport verification 20261204";
+          originalSend = transport.send;
           var responsePromise = new Promise(function (resolve) {
-            var settled = false;
-            var timeoutId = window.setTimeout(function () {
-              if (!settled) {
-                settled = true;
-                resolve(null);
-              }
-            }, 12000);
-
-            client.on("afterSendEvent", function (event, response) {
-              var values = event && event.exception && event.exception.values || [];
-              var isTestEvent = values.some(function (value) {
-                return String(value && value.value || "").indexOf(testMessage) !== -1;
-              });
-
-              if (!isTestEvent || settled) return;
-              settled = true;
-              window.clearTimeout(timeoutId);
-              resolve(response || {});
-            });
+            resolveTransportResult = resolve;
           });
 
-          Sentry.captureException(new Error(testMessage));
+          transport.send = function (envelope) {
+            var sendResult;
+            try {
+              sendResult = originalSend.call(transport, envelope);
+            } catch (error) {
+              if (!transportObserved) {
+                transportObserved = true;
+                resolveTransportResult({
+                  kind: "network_error",
+                  message: String(error && error.message || error || "Transport failed").slice(0, 180)
+                });
+              }
+              throw error;
+            }
+
+            return Promise.resolve(sendResult).then(function (response) {
+              if (!transportObserved) {
+                transportObserved = true;
+                resolveTransportResult({
+                  kind: "http_response",
+                  statusCode: response && response.statusCode,
+                  retryAfter: response && response.headers && response.headers["retry-after"]
+                });
+              }
+              return response;
+            }, function (error) {
+              if (!transportObserved) {
+                transportObserved = true;
+                resolveTransportResult({
+                  kind: "network_error",
+                  message: String(error && error.message || error || "Transport rejected the request").slice(0, 180)
+                });
+              }
+              throw error;
+            });
+          };
+
+          Sentry.captureException(new Error("Sentry browser transport verification 20261204"));
           var flushed = typeof Sentry.flush === "function"
             ? await Sentry.flush(10000)
             : false;
-          var response = await responsePromise;
 
-          if (!flushed) {
-            throw new Error("The SDK queue did not finish flushing.");
-          }
+          var outcome = await Promise.race([
+            responsePromise,
+            new Promise(function (resolve) {
+              window.setTimeout(function () {
+                resolve({ kind: "timeout" });
+              }, 12000);
+            })
+          ]);
 
-          if (!response || typeof response.statusCode !== "number") {
+          if (outcome.kind === "http_response") {
+            var statusCode = Number(outcome.statusCode) || 0;
+            status.dataset.state = statusCode >= 200 && statusCode < 300 ? "ready" : "error";
+            status.textContent = "Sentry ingestion returned HTTP " + statusCode +
+              (statusCode >= 200 && statusCode < 300
+                ? ". The browser reached Sentry; confirm the event in Sentry Issues."
+                : ". The request reached Sentry but was not accepted normally.");
+          } else if (outcome.kind === "network_error") {
             status.dataset.state = "error";
-            status.textContent = "No HTTP response was observed from Sentry. The browser may be unable to reach the ingestion server.";
-            button.disabled = false;
-            return;
+            status.textContent = "The Sentry request failed before an HTTP response: " + outcome.message;
+          } else {
+            status.dataset.state = "error";
+            status.textContent = "No response or transport error was exposed by the SDK. Queue flush: " +
+              String(flushed) + ". The browser event is still unverified.";
           }
-
-          var statusCode = response.statusCode;
-          status.dataset.state = statusCode >= 200 && statusCode < 300 ? "ready" : "error";
-          status.textContent = "Sentry ingestion HTTP response: " + statusCode +
-            (statusCode >= 200 && statusCode < 300
-              ? ". The browser reached Sentry; check Sentry Stats for the accepted or filtered outcome."
-              : ". The event was not accepted normally. Check Sentry Stats for the rejection reason.");
         } catch (error) {
           status.dataset.state = "error";
           status.textContent = "The test could not confirm delivery: " +
             String(error && error.message || "Unknown error");
           button.disabled = false;
+        } finally {
+          if (transport && originalSend) {
+            transport.send = originalSend;
+          }
         }
       });
     })();
