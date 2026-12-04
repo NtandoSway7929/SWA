@@ -87,24 +87,65 @@
         try {
           var Sentry = window.Sentry;
           if (!Sentry || typeof Sentry.captureException !== "function" ||
+              typeof Sentry.getClient !== "function" ||
               !window.SwayphicsSentryDiagnostics.sdkInitialised) {
             throw new Error("Sentry is not fully initialised.");
           }
 
-          Sentry.captureException(new Error("Sentry test error 20261204"));
+          var client = Sentry.getClient();
+          if (!client || typeof client.on !== "function") {
+            throw new Error("The Sentry transport response hook is unavailable.");
+          }
+
+          var testMessage = "Sentry browser transport verification 20261204";
+          var responsePromise = new Promise(function (resolve) {
+            var settled = false;
+            var timeoutId = window.setTimeout(function () {
+              if (!settled) {
+                settled = true;
+                resolve(null);
+              }
+            }, 12000);
+
+            client.on("afterSendEvent", function (event, response) {
+              var values = event && event.exception && event.exception.values || [];
+              var isTestEvent = values.some(function (value) {
+                return String(value && value.value || "").indexOf(testMessage) !== -1;
+              });
+
+              if (!isTestEvent || settled) return;
+              settled = true;
+              window.clearTimeout(timeoutId);
+              resolve(response || {});
+            });
+          });
+
+          Sentry.captureException(new Error(testMessage));
           var flushed = typeof Sentry.flush === "function"
             ? await Sentry.flush(10000)
             : false;
+          var response = await responsePromise;
 
           if (!flushed) {
-            throw new Error("Sentry could not confirm that the test event was sent.");
+            throw new Error("The SDK queue did not finish flushing.");
           }
 
-          status.dataset.state = "ready";
-          status.textContent = "Test event sent. Check Sentry Issues for “Sentry test error 20261204”.";
+          if (!response || typeof response.statusCode !== "number") {
+            status.dataset.state = "error";
+            status.textContent = "No HTTP response was observed from Sentry. The browser may be unable to reach the ingestion server.";
+            button.disabled = false;
+            return;
+          }
+
+          var statusCode = response.statusCode;
+          status.dataset.state = statusCode >= 200 && statusCode < 300 ? "ready" : "error";
+          status.textContent = "Sentry ingestion HTTP response: " + statusCode +
+            (statusCode >= 200 && statusCode < 300
+              ? ". The browser reached Sentry; check Sentry Stats for the accepted or filtered outcome."
+              : ". The event was not accepted normally. Check Sentry Stats for the rejection reason.");
         } catch (error) {
           status.dataset.state = "error";
-          status.textContent = "The test event was not confirmed: " +
+          status.textContent = "The test could not confirm delivery: " +
             String(error && error.message || "Unknown error");
           button.disabled = false;
         }
