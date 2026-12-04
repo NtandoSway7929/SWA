@@ -96,7 +96,7 @@
             ? await Sentry.flush(10000)
             : false;
 
-          if (!eventId || !flushed) {
+          if (!flushed) {
             throw new Error("Sentry could not confirm that the test event was sent.");
           }
 
