@@ -57,7 +57,7 @@ npx wrangler login
 Deploy from the repository root:
 
 ```powershell
-Set-Location "C:\\Users\\Admin\\Documents\\Codex\\2026-10-16\\files-mentioned-by-the-user-swayphics\\work\\SWA\\sentry-tunnel"
+Set-Location "C:\Users\Admin\Documents\Codex\2026-10-16\files-mentioned-by-the-user-swayphics\work\SWA\sentry-tunnel"
 npx wrangler deploy
 ```
 
