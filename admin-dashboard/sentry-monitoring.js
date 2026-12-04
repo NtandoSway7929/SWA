@@ -202,17 +202,28 @@
         return value.toLowerCase();
     }
 
+    var diagnostics = window.SwayphicsSentryDiagnostics = {
+        sdkDetected: Boolean(window.Sentry),
+        sdkInitAttempted: false,
+        sdkInitialised: false,
+        helperReady: false,
+        status: "checking",
+        reason: ""
+    };
+
     if (
         !window.Sentry ||
         typeof window.Sentry.init !== "function"
     ) {
-        // A blocked CDN must not interrupt dashboard startup.
+        diagnostics.status = "sdk_missing";
+        diagnostics.reason = "The Sentry browser SDK was not available when monitoring initialised.";
         return;
     }
 
     var Sentry = window.Sentry;
 
     try {
+        diagnostics.sdkInitAttempted = true;
         window.SENTRY_RELEASE = { id: RELEASE };
 
         Sentry.init({
@@ -252,6 +263,11 @@
                 return log;
             }
         });
+
+        diagnostics.sdkInitialised = typeof Sentry.isInitialized === "function"
+            ? Sentry.isInitialized()
+            : true;
+        diagnostics.status = "initialised";
 
         Sentry.setTag("app", "swayphics-admin-dashboard");
         Sentry.setTag("surface", "private-admin");
@@ -303,8 +319,13 @@
                 );
             }
         });
+        diagnostics.helperReady = true;
 
     } catch (error) {
+        diagnostics.status = "init_failed";
+        diagnostics.reason = redactText(
+            String(error && (error.message || error.name) || "Unknown SDK initialisation error")
+        ).slice(0, 180);
         // Monitoring failures must never take down the admin dashboard.
     }
 
