@@ -9,7 +9,8 @@ admin dashboard's Sentry browser events.
 - Accepts only the one Swayphics Sentry DSN: fixed ingest host, project ID and
   public key.
 - Rejects any envelope whose first-line DSN does not exactly match that project.
-- Forwards only the binary envelope body and the required content type.
+- Accepts the browser SDK's cross-origin `text/plain` envelope and the same-origin `application/x-sentry-envelope` type; normalises both to the required upstream content type.
+- Adds only the fixed Sentry `sentry_version` and allowlisted public `sentry_key` query parameters when forwarding.
 - Does not forward cookies, authorization headers, visitor IP, referrer, or
   arbitrary request headers.
 - Rejects requests from origins outside the production site and the two local
