@@ -79,13 +79,35 @@
         }
       }, 200);
 
-      button.addEventListener("click", function () {
+      button.addEventListener("click", async function () {
         button.disabled = true;
         status.dataset.state = "ready";
         status.textContent = "Sending the test error to Sentry…";
-        window.setTimeout(function () {
-          throw new Error("Sentry test error 20261204");
-        }, 0);
+
+        try {
+          var Sentry = window.Sentry;
+          if (!Sentry || typeof Sentry.captureException !== "function" ||
+              !window.SwayphicsSentryDiagnostics.sdkInitialised) {
+            throw new Error("Sentry is not fully initialised.");
+          }
+
+          var eventId = Sentry.captureException(new Error("Sentry test error 20261204"));
+          var flushed = typeof Sentry.flush === "function"
+            ? await Sentry.flush(10000)
+            : false;
+
+          if (!eventId || !flushed) {
+            throw new Error("Sentry could not confirm that the test event was sent.");
+          }
+
+          status.dataset.state = "ready";
+          status.textContent = "Test event sent. Check Sentry Issues for “Sentry test error 20261204”.";
+        } catch (error) {
+          status.dataset.state = "error";
+          status.textContent = "The test event was not confirmed: " +
+            String(error && error.message || "Unknown error");
+          button.disabled = false;
+        }
       });
     })();
   </script>
