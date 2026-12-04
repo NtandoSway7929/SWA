@@ -57,7 +57,8 @@ npx wrangler login
 Deploy from the repository root:
 
 ```powershell
-npx wrangler deploy --config sentry-tunnel/wrangler.toml
+Set-Location "C:\\Users\\Admin\\Documents\\Codex\\2026-10-16\\files-mentioned-by-the-user-swayphics\\work\\SWA\\sentry-tunnel"
+npx wrangler deploy
 ```
 
 The configured route affects only `swayphics.co.za/18gn2xp*`. It does not
