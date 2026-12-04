@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Swayphics Sentry Verification</title>
+  <style>
+    :root { color-scheme: light; font-family: "Plus Jakarta Sans", Arial, sans-serif; color: #081533; background: #f7f9ff; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 560px); padding: 32px; border: 1px solid #dce5f5; border-radius: 18px; background: #fff; box-shadow: 0 16px 48px rgba(0,32,150,.08); }
+    h1 { margin: 0 0 10px; font-size: 24px; letter-spacing: -.04em; }
+    p { color: #56627a; line-height: 1.6; }
+    #status { margin: 22px 0; padding: 14px 16px; border-radius: 10px; background: #f1f5fb; color: #334155; font-size: 14px; }
+    #status[data-state="ready"] { background: #eaf7ef; color: #17633a; }
+    #status[data-state="error"] { background: #fff0f0; color: #9f2424; }
+    button { border: 0; border-radius: 9px; padding: 13px 18px; background: #002096; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    small { display: block; margin-top: 18px; color: #718096; line-height: 1.5; }
+  </style>
+  <script
+    src="https://browser.sentry-cdn.com/11.23.0/bundle.tracing.logs.metrics.min.js"
+    integrity="sha384-ypmNnT0CKCGoZV8F1YJVr7OJftwPp+dlJuPPbMNUO5/1Bw5j+VKfDbSzcK0+wxLb"
+    crossorigin="anonymous"
+  ></script>
+  <script src="sentry-monitoring.js?v=20261204-sentry-verify-2"></script>
+</head>
+<body>
+  <main>
+    <h1>Swayphics monitoring check</h1>
+    <p>This page checks the same Sentry configuration used by the admin dashboard. It does not require an admin login.</p>
+    <div id="status" role="status" aria-live="polite">Checking Sentry setup…</div>
+    <button id="send-test" type="button" disabled>Send test error</button>
+    <small>Only use this local test page. It is temporary and will be removed after verification.</small>
+  </main>
+  <script>
+    (function () {
+      var status = document.getElementById("status");
+      var button = document.getElementById("send-test");
+
+      if (!window.SwayphicsObservability) {
+        status.dataset.state = "error";
+        status.textContent = "Sentry did not initialise. The external SDK may not have loaded.";
+        return;
+      }
+
+      status.dataset.state = "ready";
+      status.textContent = "Sentry is loaded and initialised. Select the button below once.";
+      button.disabled = false;
+
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        status.dataset.state = "ready";
+        status.textContent = "Test error sent from this page. Checking Sentry next…";
+
+        window.setTimeout(function () {
+          throw new Error("Sentry test error 20261204");
+        }, 0);
+      });
+    })();
+  </script>
+</body>
+</html>
