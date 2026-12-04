@@ -91,7 +91,7 @@
             throw new Error("Sentry is not fully initialised.");
           }
 
-          var eventId = Sentry.captureException(new Error("Sentry test error 20261204"));
+          Sentry.captureException(new Error("Sentry test error 20261204"));
           var flushed = typeof Sentry.flush === "function"
             ? await Sentry.flush(10000)
             : false;
