@@ -239,9 +239,9 @@
 
             Sentry.init({
                 dsn: SENTRY_DSN,
-                // The production Worker answers the DSN-derived same-origin path.
-                // Local verification uses the same Worker URL with explicit CORS.
-                tunnel: isLocal ? "https://swayphics.co.za/18gn2xp" : true,
+                // This manually served path is the current DSN's stable hash.
+                // Local verification uses the production Worker URL with explicit CORS.
+                tunnel: isLocal ? "https://swayphics.co.za/18gn2xp" : "/18gn2xp",
                 transportOptions: {
                     fetchOptions: {
                         credentials: "omit"
