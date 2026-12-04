@@ -243,6 +243,8 @@
                 sendDefaultPii: false,
                 sampleRate: 1.0,
                 tracesSampleRate: isLocal ? 1.0 : 0.1,
+                replaysSessionSampleRate: 0,
+                replaysOnErrorSampleRate: 0,
                 enableLogs: true,
                 maxBreadcrumbs: 30,
                 tracePropagationTargets: [
