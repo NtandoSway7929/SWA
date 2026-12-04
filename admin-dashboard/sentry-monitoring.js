@@ -203,130 +203,140 @@
     }
 
     var diagnostics = window.SwayphicsSentryDiagnostics = {
-        sdkDetected: Boolean(window.Sentry),
+        sdkDetected: false,
         sdkInitAttempted: false,
         sdkInitialised: false,
         helperReady: false,
-        status: "checking",
+        performanceTracing: false,
+        status: "waiting_for_sdk",
         reason: ""
     };
 
-    if (
-        !window.Sentry ||
-        typeof window.Sentry.init !== "function"
-    ) {
-        diagnostics.status = "sdk_missing";
-        diagnostics.reason = "The Sentry browser SDK was not available when monitoring initialised.";
-        return;
-    }
+    function initialiseSentry() {
+        var Sentry = window.Sentry;
+        diagnostics.sdkDetected = Boolean(Sentry);
 
-    var Sentry = window.Sentry;
-
-    try {
-        diagnostics.sdkInitAttempted = true;
-        window.SENTRY_RELEASE = { id: RELEASE };
-
-        Sentry.init({
-            dsn: SENTRY_DSN,
-            release: RELEASE,
-            environment: environment,
-            sendDefaultPii: false,
-            sampleRate: 1.0,
-            tracesSampleRate: isLocal ? 1.0 : 0.1,
-            enableLogs: true,
-            maxBreadcrumbs: 30,
-            tracePropagationTargets: [
-                /^https:\/\/swayphics\.co\.za\//,
-                /^https?:\/\/localhost(?::\d+)?\//,
-                /^https?:\/\/127\.0\.0\.1(?::\d+)?\//
-            ],
-            integrations: [
-                Sentry.browserTracingIntegration({
-                    enableLongTask: true,
-                    enableLongAnimationFrame: true
-                })
-            ],
-            beforeSend: sanitizeEvent,
-            beforeBreadcrumb: sanitizeBreadcrumb,
-            beforeSendLog: function (log) {
-                if (!log || typeof log !== "object") {
-                    return null;
-                }
-
-                var message = String(log.message || "");
-                if (!/^swa\.admin\.[a-z0-9._-]{1,100}$/i.test(message)) {
-                    return null;
-                }
-
-                log.message = message.toLowerCase();
-                log.attributes = safeAttributes(log.attributes);
-                return log;
-            }
-        });
-
-        diagnostics.sdkInitialised = typeof Sentry.isInitialized === "function"
-            ? Sentry.isInitialized()
-            : true;
-        diagnostics.status = "initialised";
-
-        Sentry.setTag("app", "swayphics-admin-dashboard");
-        Sentry.setTag("surface", "private-admin");
-        Sentry.setTag("hosting", "github-pages");
-
-        if (Sentry.logger && typeof Sentry.logger.info === "function") {
-            Sentry.logger.info("swa.admin.monitoring.ready", {
-                surface: "admin-dashboard",
-                feature: "observability",
-                environment: environment
-            });
+        if (!Sentry || typeof Sentry.init !== "function") {
+            diagnostics.status = "sdk_missing";
+            diagnostics.reason = "The Sentry loader completed without exposing the browser SDK.";
+            return;
         }
 
-        // Small, safe interface for later feature-specific instrumentation.
-        window.SwayphicsObservability = Object.freeze({
-            log: function (level, name, attributes) {
-                var operation = safeOperationName(name);
-                if (
-                    !operation ||
-                    !allowedLogLevels[level] ||
-                    !Sentry.logger ||
-                    typeof Sentry.logger[level] !== "function"
-                ) {
-                    return;
-                }
+        try {
+            diagnostics.sdkInitAttempted = true;
+            window.SENTRY_RELEASE = { id: RELEASE };
 
-                Sentry.logger[level](
-                    "swa.admin." + operation,
-                    safeAttributes(attributes)
+            var integrations = [];
+            if (typeof Sentry.browserTracingIntegration === "function") {
+                integrations.push(
+                    Sentry.browserTracingIntegration({
+                        enableLongTask: true,
+                        enableLongAnimationFrame: true
+                    })
                 );
-            },
-
-            measure: function (name, callback) {
-                var operation = safeOperationName(name);
-                if (!operation || typeof callback !== "function") {
-                    return typeof callback === "function" ? callback() : undefined;
-                }
-
-                if (typeof Sentry.startSpan !== "function") {
-                    return callback();
-                }
-
-                return Sentry.startSpan(
-                    {
-                        name: "swa.admin." + operation,
-                        op: "ui.action"
-                    },
-                    callback
-                );
+                diagnostics.performanceTracing = true;
             }
-        });
-        diagnostics.helperReady = true;
 
-    } catch (error) {
-        diagnostics.status = "init_failed";
-        diagnostics.reason = redactText(
-            String(error && (error.message || error.name) || "Unknown SDK initialisation error")
-        ).slice(0, 180);
-        // Monitoring failures must never take down the admin dashboard.
+            Sentry.init({
+                release: RELEASE,
+                environment: environment,
+                sendDefaultPii: false,
+                sampleRate: 1.0,
+                tracesSampleRate: isLocal ? 1.0 : 0.1,
+                enableLogs: true,
+                maxBreadcrumbs: 30,
+                tracePropagationTargets: [
+                    /^https:\/\/swayphics\.co\.za\//,
+                    /^https?:\/\/localhost(?::\d+)?\//,
+                    /^https?:\/\/127\.0\.0\.1(?::\d+)?\//
+                ],
+                integrations: integrations,
+                beforeSend: sanitizeEvent,
+                beforeBreadcrumb: sanitizeBreadcrumb,
+                beforeSendLog: function (log) {
+                    if (!log || typeof log !== "object") {
+                        return null;
+                    }
+
+                    var message = String(log.message || "");
+                    if (!/^swa\.admin\.[a-z0-9._-]{1,100}$/i.test(message)) {
+                        return null;
+                    }
+
+                    log.message = message.toLowerCase();
+                    log.attributes = safeAttributes(log.attributes);
+                    return log;
+                }
+            });
+
+            diagnostics.sdkInitialised = typeof Sentry.isInitialized === "function"
+                ? Sentry.isInitialized()
+                : true;
+            diagnostics.status = "initialised";
+
+            if (typeof Sentry.setTag === "function") {
+                Sentry.setTag("app", "swayphics-admin-dashboard");
+                Sentry.setTag("surface", "private-admin");
+                Sentry.setTag("hosting", "github-pages");
+            }
+
+            if (Sentry.logger && typeof Sentry.logger.info === "function") {
+                Sentry.logger.info("swa.admin.monitoring.ready", {
+                    surface: "admin-dashboard",
+                    feature: "observability",
+                    environment: environment
+                });
+            }
+
+            window.SwayphicsObservability = Object.freeze({
+                log: function (level, name, attributes) {
+                    var operation = safeOperationName(name);
+                    if (
+                        !operation ||
+                        !allowedLogLevels[level] ||
+                        !Sentry.logger ||
+                        typeof Sentry.logger[level] !== "function"
+                    ) {
+                        return;
+                    }
+
+                    Sentry.logger[level](
+                        "swa.admin." + operation,
+                        safeAttributes(attributes)
+                    );
+                },
+
+                measure: function (name, callback) {
+                    var operation = safeOperationName(name);
+                    if (!operation || typeof callback !== "function") {
+                        return typeof callback === "function" ? callback() : undefined;
+                    }
+
+                    if (typeof Sentry.startSpan !== "function") {
+                        return callback();
+                    }
+
+                    return Sentry.startSpan(
+                        {
+                            name: "swa.admin." + operation,
+                            op: "ui.action"
+                        },
+                        callback
+                    );
+                }
+            });
+
+            diagnostics.helperReady = true;
+
+        } catch (error) {
+            diagnostics.status = "init_failed";
+            diagnostics.reason = redactText(
+                String(error && (error.message || error.name) || "Unknown SDK initialisation error")
+            ).slice(0, 180);
+        }
     }
 
+    // Sentry's official project Loader Script calls this after the SDK loads.
+    // Defining it before the loader script also lets the SDK buffer early errors.
+    window.sentryOnLoad = initialiseSentry;
 })(window);
