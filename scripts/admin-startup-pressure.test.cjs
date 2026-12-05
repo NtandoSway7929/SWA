@@ -189,7 +189,7 @@ test("loading-button observation is limited to the workspace subtree", () => {
   const end = workspace.indexOf("function renderAIWorkspaceInsights()", start);
   assert.ok(start >= 0 && end > start);
   const observer = workspace.slice(start, end);
-  assert.match(observer, /workspace\.querySelectorAll\("button"\)/);
+  assert.match(observer, /workspace\s*\.querySelectorAll\("button"\)/);
   assert.match(observer, /observer\.observe\(\s*workspace,/);
   assert.doesNotMatch(observer, /observer\.observe\(\s*document\.body/);
 });
