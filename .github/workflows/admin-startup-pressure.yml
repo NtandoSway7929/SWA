@@ -1,0 +1,35 @@
+name: Admin Startup Pressure Regression
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "admin-dashboard/admin-workspace.js"
+      - "admin-dashboard/index.html"
+      - "scripts/admin-startup-pressure.test.cjs"
+      - "scripts/admin-request-timeouts.test.cjs"
+      - ".github/workflows/admin-startup-pressure.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-startup-pressure-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  startup-regression:
+    name: Check admin startup scheduling and request deadlines
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check workspace JavaScript syntax
+        run: node --check admin-dashboard/admin-workspace.js
+      - name: Run startup and request-timeout regression tests
+        run: node --test scripts/admin-startup-pressure.test.cjs scripts/admin-request-timeouts.test.cjs
