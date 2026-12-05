@@ -31,5 +31,7 @@ jobs:
           node-version: 20
       - name: Check workspace JavaScript syntax
         run: node --check admin-dashboard/admin-workspace.js
-      - name: Run startup and request-timeout regression tests
-        run: node --test scripts/admin-startup-pressure.test.cjs scripts/admin-request-timeouts.test.cjs
+      - name: Run startup-pressure regression tests
+        run: node --test scripts/admin-startup-pressure.test.cjs
+      - name: Run existing request-timeout regression tests
+        run: node --test scripts/admin-request-timeouts.test.cjs
