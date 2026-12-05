@@ -62,7 +62,7 @@ test("consent card annotation is idempotent and observes only the workspace", ()
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\\.js\\?v=20261205-observer-loop-fix-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261205-observer-loop-fix-1/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
