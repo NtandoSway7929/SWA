@@ -57,6 +57,7 @@ const leads = [
     id: "lead-zulu", business_name: "Zulu Market", contact_name: "Lee Mokoena",
     email: "lee@example.invalid", phone: "0000000001", service_interest: "Branding",
     status: "interested", source: "Website", estimated_value: 4500,
+    email_consent_required: true, email_consent_status: "not_requested",
     next_follow_up: "2026-10-25", assigned_to: null, created_at: "2026-10-02T12:00:00Z",
     updated_at: new Date().toISOString()
   },
@@ -976,6 +977,19 @@ async function main() {
       "the composer should wait until the consent check has completed");
     releaseConsentLookupGate();
     await emailComposer.waitFor({ state: "visible", timeout: 5000 });
+    const consentUiState = await cardEmailAction.evaluate(button => ({
+      label: button.textContent.trim(),
+      chip: button.parentElement.querySelector(".sway-lead-consent-chip")?.textContent.trim() || ""
+    }));
+    assert.deepEqual(consentUiState, {
+      label: "Request consent",
+      chip: "Email consent not requested"
+    }, "the consent-required lead should be annotated exactly once before its permission-request composer opens");
+    // Let MutationObserver callbacks settle. A repeated annotation mutation
+    // previously created an endless callback loop and locked the browser tab.
+    await page.waitForTimeout(150);
+    assert.equal(await emailComposer.isVisible(), true,
+      "the page should remain responsive after the consent-required composer opens");
     const composerCard = emailComposer.locator(".sway-email-composer-card");
     const composerBounds = await composerCard.boundingBox();
     assert.ok(composerBounds && composerBounds.y >= 0 && composerBounds.y + composerBounds.height <= 844,
