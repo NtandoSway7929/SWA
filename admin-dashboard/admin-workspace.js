@@ -71,6 +71,7 @@
         initialDataLoaded: false,
         initialDataLoading: false,
         initialDataError: null,
+        startupComplete: false,
         communications: [],
         emailMessages: [],
         emailMessagesRefreshing: false,
@@ -573,6 +574,7 @@
      */
     const SWAYPHICS_ADMIN_REQUEST_TIMEOUT_MS = 20000;
     const SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
+    const SWAYPHICS_ADMIN_STARTUP_READ_CONCURRENCY = 4;
 
     function withAdminRequestTimeout(label, operation, timeoutMs) {
         const controller = new AbortController();
@@ -4615,32 +4617,91 @@
         }
     }
 
+    /*
+     * Limit the number of initial REST reads in flight. The dashboard runs on
+     * older laptops and mobile browsers as well as modern desktops; launching
+     * every table request at once creates avoidable network and JSON-parse
+     * contention during the first render.
+     */
+    async function mapWithConcurrency(items, limit, mapper) {
+        const list = Array.isArray(items) ? items : [];
+        const results = new Array(list.length);
+        const workerCount = Math.min(
+            list.length,
+            Math.max(1, Math.floor(Number(limit) || 1))
+        );
+        let nextIndex = 0;
+        let firstError = null;
+
+        async function runWorker() {
+            while (!firstError) {
+                const index = nextIndex;
+                nextIndex += 1;
+
+                if (index >= list.length) {
+                    return;
+                }
+
+                try {
+                    results[index] = await mapper(list[index], index);
+                } catch (error) {
+                    firstError = error;
+                    return;
+                }
+            }
+        }
+
+        await Promise.all(
+            Array.from({ length: workerCount }, runWorker)
+        );
+
+        if (firstError) {
+            throw firstError;
+        }
+
+        return results;
+    }
+
     async function refreshData() {
-        const results = await Promise.all([
-            api("/rest/v1/tasks?select=*&order=created_at.desc"),
-            api("/rest/v1/leads?select=*&order=created_at.desc"),
-            api("/rest/v1/follow_ups?select=*&order=scheduled_for.asc"),
-            api("/rest/v1/clients?select=*&order=created_at.desc"),
-            api("/rest/v1/client_projects?select=*&order=created_at.desc"),
-            api("/rest/v1/quotes?select=*&order=created_at.desc"),
-            api("/rest/v1/payments?select=*&order=created_at.desc"),
-            api("/rest/v1/website_enquiries?select=*&order=created_at.desc"),
-            api("/rest/v1/activity_log?select=*&order=created_at.desc&limit=20"),
-            api("/rest/v1/site_announcements?select=*&order=created_at.desc"),
-            api("/rest/v1/invoices?select=*&order=created_at.desc"),
-            api("/rest/v1/services?select=*&order=name.asc"),
-            api("/rest/v1/invoice_settings?select=*&id=eq.1"),
-            api("/rest/v1/client_portal_requests?select=*&order=created_at.desc"),
-            optionalApi("/rest/v1/lead_proposals?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/client_documents?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/communication_logs?select=*&order=contacted_at.desc", []),
-            optionalApi("/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", []),
-            optionalApi("/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", []),
-            optionalApi("/rest/v1/payment_refunds?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", []),
-            optionalApi("/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", []),
-            optionalApi("/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", [])
-        ]);
+        const requests = [
+            { path: "/rest/v1/tasks?select=*&order=created_at.desc" },
+            { path: "/rest/v1/leads?select=*&order=created_at.desc" },
+            { path: "/rest/v1/follow_ups?select=*&order=scheduled_for.asc" },
+            { path: "/rest/v1/clients?select=*&order=created_at.desc" },
+            { path: "/rest/v1/client_projects?select=*&order=created_at.desc" },
+            { path: "/rest/v1/quotes?select=*&order=created_at.desc" },
+            { path: "/rest/v1/payments?select=*&order=created_at.desc" },
+            { path: "/rest/v1/website_enquiries?select=*&order=created_at.desc" },
+            { path: "/rest/v1/activity_log?select=*&order=created_at.desc&limit=20" },
+            { path: "/rest/v1/site_announcements?select=*&order=created_at.desc" },
+            { path: "/rest/v1/invoices?select=*&order=created_at.desc" },
+            { path: "/rest/v1/services?select=*&order=name.asc" },
+            { path: "/rest/v1/invoice_settings?select=*&id=eq.1" },
+            { path: "/rest/v1/client_portal_requests?select=*&order=created_at.desc" },
+            { path: "/rest/v1/lead_proposals?select=*&order=created_at.desc", optional: true },
+            { path: "/rest/v1/client_documents?select=*&order=created_at.desc", optional: true },
+            { path: "/rest/v1/communication_logs?select=*&order=contacted_at.desc", optional: true },
+            { path: "/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", optional: true },
+            { path: "/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", optional: true },
+            { path: "/rest/v1/payment_refunds?select=*&order=created_at.desc", optional: true },
+            { path: "/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", optional: true },
+            { path: "/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", optional: true },
+            { path: "/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", optional: true }
+        ];
+
+        if (!state.startupComplete) {
+            recordWorkspaceStartupStage("workspace-data-loading");
+        }
+
+        const results = await mapWithConcurrency(
+            requests,
+            SWAYPHICS_ADMIN_STARTUP_READ_CONCURRENCY,
+            function (request) {
+                return request.optional
+                    ? optionalApi(request.path, [])
+                    : api(request.path);
+            }
+        );
 
         state.tasks = results[0] || [];
         state.leads = results[1] || [];
@@ -4667,6 +4728,10 @@
         state.quoteItems = results[22] || [];
 
         await loadAdminNotifications();
+
+        if (!state.startupComplete) {
+            recordWorkspaceStartupStage("workspace-data-loaded");
+        }
 
         state.initialDataLoaded = true;
         state.initialDataLoading = false;
@@ -26730,7 +26795,7 @@ function simpleBars(items, color) {
             );
         }
 
-        document
+        workspace
             .querySelectorAll("button")
             .forEach(updateButton);
 
@@ -26789,7 +26854,7 @@ function simpleBars(items, color) {
             });
 
         observer.observe(
-            document.body,
+            workspace,
             {
                 subtree: true,
                 childList: true,
@@ -29006,6 +29071,81 @@ function simpleBars(items, color) {
             input.focus();
             conversation.scrollTop =
                 conversation.scrollHeight;
+        }
+    }
+
+    /*
+     * Expose only the current startup phase and timestamps. This is deliberately
+     * free of record data, credentials and request URLs, and remains inspectable
+     * even when the loading screen does not advance.
+     */
+    function recordWorkspaceStartupStage(stage) {
+        if (state.startupComplete) {
+            return;
+        }
+
+        const now = Date.now();
+        const existing = window.swayphicsAdminStartupDiagnostics;
+        const diagnostics =
+            existing && typeof existing === "object"
+                ? existing
+                : {
+                    startedAt: now,
+                    history: []
+                };
+
+        diagnostics.currentStage = String(stage || "unknown");
+        diagnostics.updatedAt = now;
+        diagnostics.history = Array.isArray(diagnostics.history)
+            ? diagnostics.history
+            : [];
+        diagnostics.history.push({
+            stage: diagnostics.currentStage,
+            at: now
+        });
+
+        if (diagnostics.history.length > 30) {
+            diagnostics.history.splice(
+                0,
+                diagnostics.history.length - 30
+            );
+        }
+
+        window.swayphicsAdminStartupDiagnostics = diagnostics;
+        workspace.dataset.startupStage = diagnostics.currentStage;
+
+        const main = document.getElementById("sway-workspace-main");
+        if (main) {
+            main.dataset.startupStage = diagnostics.currentStage;
+        }
+
+        const statusCopy = {
+            "workspace-data-loading": "Loading workspace records in controlled batches…",
+            "workspace-data-loaded": "Workspace records loaded. Preparing your dashboard…",
+            "service-catalogue-check": "Checking the service catalogue…",
+            "service-catalogue-refresh": "Finishing the service catalogue…",
+            "workspace-rendering": "Preparing your workspace…",
+            "workspace-live-sync": "Connecting live workspace updates…"
+        };
+        const status = main
+            ? main.querySelector(".sway-workspace-loading-copy span")
+            : null;
+
+        if (status && statusCopy[diagnostics.currentStage]) {
+            status.textContent = statusCopy[diagnostics.currentStage];
+        }
+
+        try {
+            if (
+                window.performance &&
+                typeof window.performance.mark === "function"
+            ) {
+                window.performance.mark(
+                    "swayphics-admin-startup:" + diagnostics.currentStage
+                );
+            }
+        } catch (error) {
+            // Diagnostics must never interfere with workspace startup.
         }
     }
 
@@ -32351,6 +32491,7 @@ function simpleBars(items, color) {
     }
 
     async function boot() {
+        recordWorkspaceStartupStage("session-verification");
         // Claim synchronously, before verification or workspace loading can yield.
         const welcomeMarker = claimSwayphicsAdminWelcomeMarker();
         const sessionReady = window.swayphicsAdminSessionReady;
@@ -32365,6 +32506,11 @@ function simpleBars(items, color) {
 
         try {
             const sessionVerified = await sessionReady;
+            recordWorkspaceStartupStage(
+                sessionVerified === true
+                    ? "session-verified"
+                    : "session-verification-failed"
+            );
 
             if (sessionVerified !== true) {
                 showSwayphicsWorkspaceStartupFailure(
@@ -32395,6 +32541,7 @@ function simpleBars(items, color) {
             return;
         }
 
+        recordWorkspaceStartupStage("workspace-shell-rendering");
         initialiseSwayButtonLoadingObserver();
 
         const requestedNotificationTarget =
@@ -32420,10 +32567,12 @@ function simpleBars(items, color) {
             renderView();
             restoreStartupScroll();
 
+            recordWorkspaceStartupStage("workspace-data-loading");
             await Promise.all([
                 loadState(),
                 refreshData()
             ]);
+            recordWorkspaceStartupStage("workspace-data-loaded");
 
             if (
                 !state.currentUser ||
@@ -32438,12 +32587,15 @@ function simpleBars(items, color) {
             restoreAIConversation();
         restoreAIFocusedRecord();
 
+            recordWorkspaceStartupStage("service-catalogue-check");
             if (
                 await ensureDefaultServiceCatalogue()
             ) {
+                recordWorkspaceStartupStage("service-catalogue-refresh");
                 await refreshData();
             }
 
+            recordWorkspaceStartupStage("workspace-rendering");
             renderShell();
             renderView();
             restoreStartupScroll();
@@ -32452,7 +32604,10 @@ function simpleBars(items, color) {
                 state.currentView
             );
             setupGlobalSearch();
+            recordWorkspaceStartupStage("workspace-live-sync");
             setupRealtime();
+            recordWorkspaceStartupStage("workspace-ready");
+            state.startupComplete = true;
 
             publishAuthorizedSwayphicsAdminWelcome(welcomeMarker);
 
@@ -32571,6 +32726,7 @@ function simpleBars(items, color) {
                 1500
             );
         } catch (error) {
+            recordWorkspaceStartupStage("workspace-startup-failed");
             state.initialDataLoading = false;
             state.initialDataError =
                 error.message ||
