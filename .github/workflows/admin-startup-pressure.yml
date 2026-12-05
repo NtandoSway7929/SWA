@@ -8,6 +8,7 @@ on:
       - "admin-dashboard/index.html"
       - "scripts/admin-startup-pressure.test.cjs"
       - "scripts/admin-request-timeouts.test.cjs"
+      - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/admin-startup-pressure.yml"
 
 permissions:
@@ -47,3 +48,5 @@ jobs:
         run: node --test --test-name-pattern="loading-button observation" scripts/admin-startup-pressure.test.cjs
       - name: Run existing request-timeout regression tests
         run: node --test scripts/admin-request-timeouts.test.cjs
+      - name: Run admin welcome and isolated boot regression tests
+        run: node --test scripts/admin-welcome-auth.test.cjs
