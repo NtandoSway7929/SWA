@@ -31,7 +31,19 @@ jobs:
           node-version: 20
       - name: Check workspace JavaScript syntax
         run: node --check admin-dashboard/admin-workspace.js
-      - name: Run startup-pressure regression tests
-        run: node --test scripts/admin-startup-pressure.test.cjs
+      - name: Test bounded concurrency preserves order
+        run: node --test --test-name-pattern="concurrency limit" scripts/admin-startup-pressure.test.cjs
+      - name: Test required read failure stops queued work
+        run: node --test --test-name-pattern="required read failure" scripts/admin-startup-pressure.test.cjs
+      - name: Test essential first-render request set
+        run: node --test --test-name-pattern="fourteen essential" scripts/admin-startup-pressure.test.cjs
+      - name: Test optional data is deferred
+        run: node --test --test-name-pattern="optional financial" scripts/admin-startup-pressure.test.cjs
+      - name: Test bounded secondary reads
+        run: node --test --test-name-pattern="secondary data" scripts/admin-startup-pressure.test.cjs
+      - name: Test non-sensitive startup stage diagnostics
+        run: node --test --test-name-pattern="startup stages" scripts/admin-startup-pressure.test.cjs
+      - name: Test scoped loading-button observer
+        run: node --test --test-name-pattern="loading-button observation" scripts/admin-startup-pressure.test.cjs
       - name: Run existing request-timeout regression tests
         run: node --test scripts/admin-request-timeouts.test.cjs
