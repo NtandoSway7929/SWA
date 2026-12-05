@@ -51,10 +51,18 @@ test("an Email click during the consent lookup is replayed for leads outside the
   assert.match(consentUi, /if \(!lead \|\| lead\.email_consent_required !== true\) return/);
 });
 
+test("consent card annotation is idempotent and observes only the workspace", () => {
+  assert.match(consentUi, /function leadCardsRoot\(\)[\s\S]*?getElementById\("sway-workspace-main"\)[\s\S]*?getElementById\("sway-admin-workspace"\)/);
+  assert.match(consentUi, /cardsRoot\.querySelectorAll\("\[data-lead-email-id\]"\)/);
+  assert.match(consentUi, /if \(emailButton\.textContent !== emailLabel\)\s*\{\s*emailButton\.textContent = emailLabel;/);
+  assert.match(consentUi, /observer\.observe\(cardsRoot, \{ childList: true, subtree: true \}\)/);
+  assert.doesNotMatch(consentUi, /observer\.observe\(document\.documentElement/);
+});
+
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261203-consent-email-click-replay-1/);
+  assert.match(dashboard, /standard-lead-email-consent\\.js\\?v=20261205-observer-loop-fix-1/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
