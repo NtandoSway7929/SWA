@@ -85,17 +85,24 @@
     })[status] || "Email consent required";
   }
 
+  function leadCardsRoot() {
+    return document.getElementById("sway-workspace-main") ||
+      document.getElementById("sway-admin-workspace");
+  }
+
   function annotateCards() {
     if (!loaded) return;
+    const cardsRoot = leadCardsRoot();
+    if (!cardsRoot) return;
     injectStyles();
-    document.querySelectorAll("[data-lead-email-id]").forEach(function (emailButton) {
+    cardsRoot.querySelectorAll("[data-lead-email-id]").forEach(function (emailButton) {
       const id = String(emailButton.dataset.leadEmailId || "");
       const lead = records.get(id);
       if (!lead || lead.email_consent_required !== true) return;
       const actions = emailButton.closest(".sway-lead-card-actions");
       if (!actions) return;
 
-      emailButton.textContent = lead.email_consent_status === "not_requested"
+      const emailLabel = lead.email_consent_status === "not_requested"
         ? "Request consent"
         : lead.email_consent_status === "sending"
           ? "Request in progress"
@@ -104,6 +111,9 @@
           : lead.email_consent_status === "granted"
             ? "Email · consented"
             : "Email blocked";
+      if (emailButton.textContent !== emailLabel) {
+        emailButton.textContent = emailLabel;
+      }
       emailButton.title = lead.email_consent_status === "granted"
         ? "Email marketing is enabled because consent has been recorded."
         : "Promotional email is blocked until explicit consent is recorded.";
@@ -386,7 +396,12 @@
     observer = new MutationObserver(function () {
       annotateCards();
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    const cardsRoot = leadCardsRoot();
+    if (cardsRoot) {
+      // Lead cards are rendered inside the workspace. Do not observe document
+      // mutations such as the email composer mounted under document.body.
+      observer.observe(cardsRoot, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === "loading") {
