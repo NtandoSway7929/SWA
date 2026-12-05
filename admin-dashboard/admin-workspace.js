@@ -4662,7 +4662,8 @@
         return results;
     }
 
-    async function refreshData() {
+    async function refreshData(options) {
+        const settings = options || {};
         const requests = [
             { path: "/rest/v1/tasks?select=*&order=created_at.desc" },
             { path: "/rest/v1/leads?select=*&order=created_at.desc" },
@@ -4677,17 +4678,22 @@
             { path: "/rest/v1/invoices?select=*&order=created_at.desc" },
             { path: "/rest/v1/services?select=*&order=name.asc" },
             { path: "/rest/v1/invoice_settings?select=*&id=eq.1" },
-            { path: "/rest/v1/client_portal_requests?select=*&order=created_at.desc" },
-            { path: "/rest/v1/lead_proposals?select=*&order=created_at.desc", optional: true },
-            { path: "/rest/v1/client_documents?select=*&order=created_at.desc", optional: true },
-            { path: "/rest/v1/communication_logs?select=*&order=contacted_at.desc", optional: true },
-            { path: "/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", optional: true },
-            { path: "/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", optional: true },
-            { path: "/rest/v1/payment_refunds?select=*&order=created_at.desc", optional: true },
-            { path: "/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", optional: true },
-            { path: "/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", optional: true },
-            { path: "/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", optional: true }
+            { path: "/rest/v1/client_portal_requests?select=*&order=created_at.desc" }
         ];
+
+        if (settings.includeOptional !== false) {
+            requests.push(
+                { path: "/rest/v1/lead_proposals?select=*&order=created_at.desc", optional: true },
+                { path: "/rest/v1/client_documents?select=*&order=created_at.desc", optional: true },
+                { path: "/rest/v1/communication_logs?select=*&order=contacted_at.desc", optional: true },
+                { path: "/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc", optional: true },
+                { path: "/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc", optional: true },
+                { path: "/rest/v1/payment_refunds?select=*&order=created_at.desc", optional: true },
+                { path: "/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc", optional: true },
+                { path: "/rest/v1/lead_proposal_versions?select=*&order=created_at.desc", optional: true },
+                { path: "/rest/v1/quote_items?select=*&order=position.asc,created_at.asc", optional: true }
+            );
+        }
 
         if (!state.startupComplete) {
             recordWorkspaceStartupStage("workspace-data-loading");
@@ -4702,7 +4708,6 @@
                     : api(request.path);
             }
         );
-
         state.tasks = results[0] || [];
         state.leads = results[1] || [];
         state.followups = results[2] || [];
@@ -4717,20 +4722,22 @@
         state.services = results[11] || [];
         state.invoiceSettings = (results[12] && results[12][0]) || state.invoiceSettings || null;
         state.portalRequests = results[13] || [];
-        state.leadProposals = results[14] || [];
-        state.documents = results[15] || [];
-        state.communications = results[16] || [];
-        state.budgetEntries = results[17] || [];
-        state.budgetAllocations = results[18] || [];
-        state.paymentRefunds = results[19] || [];
-        state.paymentAttempts = results[20] || [];
-        state.leadProposalVersions = results[21] || [];
-        state.quoteItems = results[22] || [];
+        if (settings.includeOptional !== false) {
+            state.leadProposals = results[14] || [];
+            state.documents = results[15] || [];
+            state.communications = results[16] || [];
+            state.budgetEntries = results[17] || [];
+            state.budgetAllocations = results[18] || [];
+            state.paymentRefunds = results[19] || [];
+            state.paymentAttempts = results[20] || [];
+            state.leadProposalVersions = results[21] || [];
+            state.quoteItems = results[22] || [];
+        }
 
         await loadAdminNotifications();
 
         if (!state.startupComplete) {
-            recordWorkspaceStartupStage("workspace-data-loaded");
+            recordWorkspaceStartupStage("workspace-reads-loaded");
         }
 
         state.initialDataLoaded = true;
@@ -4748,37 +4755,54 @@
         saveWorkspaceSnapshot();
     }
 
+    async function refreshDeferredWorkspaceData() {
+        const requests = [
+            { path: "/rest/v1/lead_proposals?select=*&order=created_at.desc" },
+            { path: "/rest/v1/budget_entries?select=*&order=transaction_date.desc,created_at.desc" },
+            { path: "/rest/v1/budget_category_allocations?select=*&order=period_month.desc,category.asc" },
+            { path: "/rest/v1/payment_refunds?select=*&order=created_at.desc" },
+            { path: "/rest/v1/payment_attempts?select=id,invoice_id,payment_id,provider,environment,status&order=created_at.desc" },
+            { path: "/rest/v1/lead_proposal_versions?select=*&order=created_at.desc" },
+            { path: "/rest/v1/quote_items?select=*&order=position.asc,created_at.asc" }
+        ];
+
+        const results = await mapWithConcurrency(
+            requests,
+            SWAYPHICS_ADMIN_STARTUP_READ_CONCURRENCY,
+            function (request) {
+                return optionalApi(request.path, []);
+            }
+        );
+
+        state.leadProposals = results[0] || [];
+        state.budgetEntries = results[1] || [];
+        state.budgetAllocations = results[2] || [];
+        state.paymentRefunds = results[3] || [];
+        state.paymentAttempts = results[4] || [];
+        state.leadProposalVersions = results[5] || [];
+        state.quoteItems = results[6] || [];
+
+        saveWorkspaceSnapshot();
+    }
+
     async function refreshSecondaryData() {
-        const results = await Promise.all([
-            optionalApi(
-                "/rest/v1/communication_logs?select=*&order=contacted_at.desc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/client_documents?select=*&order=created_at.desc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/lead_stage_history?select=*&order=changed_at.asc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/client_portal_requests?select=*&order=created_at.desc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/client_portal_tokens?select=id,client_id,active,expires_at,last_used_at,created_at&order=created_at.desc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/client_onboarding?select=*&order=updated_at.desc",
-                []
-            ),
-            optionalApi(
-                "/rest/v1/client_onboarding_assets?select=*&order=created_at.asc",
-                []
-            ),
-        ]);
+        const requests = [
+            { path: "/rest/v1/communication_logs?select=*&order=contacted_at.desc" },
+            { path: "/rest/v1/client_documents?select=*&order=created_at.desc" },
+            { path: "/rest/v1/lead_stage_history?select=*&order=changed_at.asc" },
+            { path: "/rest/v1/client_portal_requests?select=*&order=created_at.desc" },
+            { path: "/rest/v1/client_portal_tokens?select=id,client_id,active,expires_at,last_used_at,created_at&order=created_at.desc" },
+            { path: "/rest/v1/client_onboarding?select=*&order=updated_at.desc" },
+            { path: "/rest/v1/client_onboarding_assets?select=*&order=created_at.asc" }
+        ];
+
+        const results = await mapWithConcurrency(
+            requests,
+            SWAYPHICS_ADMIN_STARTUP_READ_CONCURRENCY,
+            function (request) {
+                return optionalApi(request.path, []);
+            }
+        );
 
         state.communications = results[0] || [];
         state.documents = results[1] || [];
@@ -29121,7 +29145,7 @@ function simpleBars(items, color) {
 
         const statusCopy = {
             "workspace-data-loading": "Loading workspace records in controlled batches…",
-            "workspace-data-loaded": "Workspace records loaded. Preparing your dashboard…",
+            "workspace-reads-loaded": "Core records loaded. Preparing your dashboard…",
             "service-catalogue-check": "Checking the service catalogue…",
             "service-catalogue-refresh": "Finishing the service catalogue…",
             "workspace-rendering": "Preparing your workspace…",
@@ -32570,7 +32594,7 @@ function simpleBars(items, color) {
             recordWorkspaceStartupStage("workspace-data-loading");
             await Promise.all([
                 loadState(),
-                refreshData()
+                refreshData({ includeOptional: false })
             ]);
             recordWorkspaceStartupStage("workspace-data-loaded");
 
@@ -32592,7 +32616,7 @@ function simpleBars(items, color) {
                 await ensureDefaultServiceCatalogue()
             ) {
                 recordWorkspaceStartupStage("service-catalogue-refresh");
-                await refreshData();
+                await refreshData({ includeOptional: false });
             }
 
             recordWorkspaceStartupStage("workspace-rendering");
@@ -32678,6 +32702,9 @@ function simpleBars(items, color) {
                             state.currentView
                         );
                     }
+                })
+                .then(function () {
+                    return refreshDeferredWorkspaceData();
                 })
                 .catch(function (error) {
                     console.warn(
