@@ -590,6 +590,7 @@ test("workspace boot stops safely when session readiness is missing, false or re
       const failures = [];
       const boot = compileFunction(workspaceSource, "boot", {
         window: { swayphicsAdminSessionReady: readiness },
+        recordWorkspaceStartupStage() {},
         claimSwayphicsAdminWelcomeMarker: () => null,
         showSwayphicsWorkspaceStartupFailure(message) {
           failures.push(message);

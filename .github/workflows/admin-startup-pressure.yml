@@ -1,0 +1,52 @@
+name: Admin Startup Pressure Regression
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "admin-dashboard/admin-workspace.js"
+      - "admin-dashboard/index.html"
+      - "scripts/admin-startup-pressure.test.cjs"
+      - "scripts/admin-request-timeouts.test.cjs"
+      - "scripts/admin-welcome-auth.test.cjs"
+      - ".github/workflows/admin-startup-pressure.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-startup-pressure-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  startup-regression:
+    name: Check admin startup scheduling and request deadlines
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check workspace JavaScript syntax
+        run: node --check admin-dashboard/admin-workspace.js
+      - name: Test bounded concurrency preserves order
+        run: node --test --test-name-pattern="concurrency limit" scripts/admin-startup-pressure.test.cjs
+      - name: Test required read failure stops queued work
+        run: node --test --test-name-pattern="required read failure" scripts/admin-startup-pressure.test.cjs
+      - name: Test essential first-render request set
+        run: node --test --test-name-pattern="fourteen essential" scripts/admin-startup-pressure.test.cjs
+      - name: Test optional data is deferred
+        run: node --test --test-name-pattern="optional financial" scripts/admin-startup-pressure.test.cjs
+      - name: Test bounded secondary reads
+        run: node --test --test-name-pattern="secondary data" scripts/admin-startup-pressure.test.cjs
+      - name: Test non-sensitive startup stage diagnostics
+        run: node --test --test-name-pattern="startup stages" scripts/admin-startup-pressure.test.cjs
+      - name: Test scoped loading-button observer
+        run: node --test --test-name-pattern="loading-button observation" scripts/admin-startup-pressure.test.cjs
+      - name: Run existing request-timeout regression tests
+        run: node --test scripts/admin-request-timeouts.test.cjs
+      - name: Run admin welcome and isolated boot regression tests
+        run: node --test scripts/admin-welcome-auth.test.cjs
