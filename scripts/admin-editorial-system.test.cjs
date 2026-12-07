@@ -40,6 +40,8 @@ assert.ok(html.includes('id="admin-global-search-input"') && html.includes('id="
 assert.ok(css.includes("--admin-charcoal: #252A2B"), "charcoal must be a primary neutral");
 assert.ok(css.includes("--admin-charcoal-soft: #36454F"), "charcoal grey must remain in the neutral palette");
 assert.ok(css.includes("--admin-blue: #0152F4"), "the established Swayphics blue must remain exact");
+assert.ok(css.includes('font-family: "Plus Jakarta Sans", sans-serif'), "the admin UI must use the approved Plus Jakarta Sans body typeface");
+assert.ok(css.includes('font-family: "Raleway", "Plus Jakarta Sans", sans-serif'), "admin page headings must use the approved Raleway typeface");
 assert.ok(css.includes("background: var(--admin-charcoal) !important"),
   "the navigation rail must use charcoal rather than a blue surface");
 assert.ok(css.includes("grid-template-columns: 76px minmax(0, 1fr)"),
