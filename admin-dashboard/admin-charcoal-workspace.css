@@ -86,3 +86,82 @@ input:focus,select:focus,textarea:focus{border-color:rgba(1,82,244,.62)!importan
 @media(max-width:820px){.admin-main{width:calc(100% - 28px)!important;margin-top:16px!important}.admin-header-inner{width:calc(100% - 28px)!important}.sway-workspace-shell.sway-top-nav-shell{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}.sway-workspace-sidebar.sway-top-nav{position:relative!important;top:auto!important;max-height:none!important;padding:10px!important}.sway-top-nav-heading{min-height:32px!important;margin-bottom:8px!important;padding-bottom:8px!important}.sway-workspace-nav-scroll{display:flex!important;flex-direction:row!important;gap:5px!important;overflow-x:auto!important;overscroll-behavior-x:contain;padding-bottom:2px!important;scrollbar-width:thin}.sway-workspace-nav-group{flex:0 0 auto!important;width:auto!important}.sway-workspace-nav-group-toggle{width:auto!important;min-height:40px!important;white-space:nowrap!important}.sway-top-nav-menu-layer{margin-top:8px!important}.sway-workspace-nav-items{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:0!important;padding:5px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:8px!important}}
 @media(max-width:600px){.admin-header-inner{min-height:56px!important;padding:7px 10px!important;gap:8px!important}.admin-brand-logo{width:105px!important}.admin-header-right{gap:6px!important}.admin-global-search{min-width:0!important;flex-basis:130px!important}.admin-status{display:none!important}.admin-main{width:calc(100% - 22px)!important}.sway-workspace-heading{align-items:flex-start!important;flex-direction:column!important;gap:12px!important}.sway-workspace-heading h2{font-size:1.35rem!important}.sway-overview-hero{padding:18px!important}.sway-overview-hero-main{align-items:flex-start!important;flex-direction:column!important;gap:14px!important}.sway-overview-hero-actions{width:100%!important}.sway-overview-hero-actions button{flex:1 1 auto!important}.sway-overview-hero-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sway-overview-hero-metric{padding:0 10px!important}.sway-overview-hero-metric:first-child,.sway-overview-hero-metric:nth-child(3){padding-left:0!important}.sway-overview-hero-metric:nth-child(2){border-right:0!important}.sway-overview-hero-metric:nth-child(3),.sway-overview-hero-metric:nth-child(4){padding-top:12px!important;border-top:1px solid var(--sway-border)!important}.sway-panel{padding:15px!important}.sway-overview-split{grid-template-columns:minmax(0,1fr)!important}.sway-workspace-nav-items{grid-template-columns:minmax(0,1fr)!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Preserve the existing theme toggle and its persisted dark-mode preference. */
+body.sway-dark-mode {
+    color-scheme: dark;
+    --sway-canvas: #202327;
+    --sway-surface: #292D32;
+    --sway-surface-muted: #33383E;
+    --sway-ink: #E8E9EA;
+    --sway-charcoal: #292D32;
+    --sway-charcoal-soft: #3D4248;
+    --sway-muted: #B8BDC2;
+    --sway-border: #41474E;
+    --sway-border-strong: #555C64;
+    --text-muted: #B8BDC2;
+    --border: #41474E;
+    --surface: #292D32;
+    background: #202327 !important;
+    color: #E8E9EA !important;
+}
+body.sway-dark-mode .admin-header,
+body.sway-dark-mode .admin-main { background: #202327 !important; }
+body.sway-dark-mode .admin-header-inner,
+body.sway-dark-mode .sway-overview-hero,
+body.sway-dark-mode .sway-panel,
+body.sway-dark-mode .sway-insight-panel,
+body.sway-dark-mode .sway-attention-panel,
+body.sway-dark-mode .sway-followup-automation,
+body.sway-dark-mode .sway-cash-flow,
+body.sway-dark-mode .sway-revenue-pipeline,
+body.sway-dark-mode .sway-stat-card,
+body.sway-dark-mode .sway-modal-card,
+body.sway-dark-mode .sway-dialog,
+body.sway-dark-mode .sway-client360-card,
+body.sway-dark-mode .sway-quick-create-menu {
+    border-color: #41474E !important;
+    background: #292D32 !important;
+    color: #E8E9EA !important;
+}
+body.sway-dark-mode .sway-workspace-heading h2,
+body.sway-dark-mode .sway-overview-hero-copy h2,
+body.sway-dark-mode .sway-overview-hero-metric strong,
+body.sway-dark-mode .sway-panel-title h3,
+body.sway-dark-mode .sway-insight-panel h3,
+body.sway-dark-mode .sway-stat-card strong,
+body.sway-dark-mode .sway-stat-card h3,
+body.sway-dark-mode .sway-stat-card .sway-stat-value {
+    color: #F1F2F3 !important;
+}
+body.sway-dark-mode .sway-workspace-heading p,
+body.sway-dark-mode .sway-overview-hero-copy p,
+body.sway-dark-mode .sway-overview-hero-metric > span,
+body.sway-dark-mode .sway-overview-hero-metric small,
+body.sway-dark-mode .sway-panel-title p { color: #B8BDC2 !important; }
+body.sway-dark-mode .sway-overview-hero-metrics,
+body.sway-dark-mode .sway-overview-hero-metric { border-color: #41474E !important; }
+body.sway-dark-mode .sway-table-wrap { border-color: #41474E !important; }
+body.sway-dark-mode .sway-table thead th { background: #33383E !important; color: #E1E3E5 !important; }
+body.sway-dark-mode .sway-table tbody td { border-color: #41474E !important; color: #D7DADD !important; }
+body.sway-dark-mode .sway-table tbody tr:hover,
+body.sway-dark-mode .sway-inline-note,
+body.sway-dark-mode .sway-insight-note,
+body.sway-dark-mode .sway-attention-item,
+body.sway-dark-mode .sway-followup-automation-item { background: #33383E !important; }
+body.sway-dark-mode input:not([type=checkbox]):not([type=radio]),
+body.sway-dark-mode select,
+body.sway-dark-mode textarea,
+body.sway-dark-mode .admin-global-search-field {
+    border-color: #555C64 !important;
+    background: #33383E !important;
+    color: #F1F2F3 !important;
+}
+body.sway-dark-mode .admin-global-search-field:focus-within { border-color: #77C1FC !important; }
+body.sway-dark-mode .sway-workspace-button:not(.primary),
+body.sway-dark-mode .sway-overview-secondary-action {
+    border-color: #555C64 !important;
+    background: #33383E !important;
+    color: #F1F2F3 !important;
+}
+body.sway-dark-mode .admin-global-search-results { border-color: #41474E !important; background: #292D32 !important; }
