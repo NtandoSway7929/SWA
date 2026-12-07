@@ -742,3 +742,99 @@ body.sway-dark-mode #sway-admin-workspace .sway-table tbody tr:hover {
         right: auto;
     }
 }
+
+
+/* Outer application chrome: warm neutral rather than glass/pill styling. */
+body {
+    background: #F4F3F0 !important;
+    color: #292D32;
+}
+
+.admin-header {
+    padding-top: 12px !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.admin-header-inner {
+    width: min(1180px, 92%) !important;
+    min-height: 58px !important;
+    padding: 9px 15px !important;
+    border: 1px solid #E3E1DC !important;
+    border-radius: 7px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 8px rgba(35,38,40,.035) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.admin-global-search-field {
+    min-height: 39px !important;
+    border: 1px solid #E3E1DC !important;
+    border-radius: 5px !important;
+    background: #F7F6F3 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.admin-global-search-field input {
+    color: #292D32 !important;
+}
+
+.admin-global-search-field kbd {
+    border: 1px solid #D8D6D0;
+    border-radius: 3px !important;
+    background: #FFFFFF;
+    color: #737A7E;
+}
+
+.admin-theme-toggle,
+.admin-notification-toggle {
+    border: 1px solid #E3E1DC !important;
+    border-radius: 5px !important;
+    background: #FFFFFF !important;
+    color: #3B4147 !important;
+    box-shadow: none !important;
+}
+
+.admin-theme-toggle:hover,
+.admin-notification-toggle:hover {
+    border-color: #BFC3C4 !important;
+    background: #F4F3F0 !important;
+    color: #292D32 !important;
+}
+
+.admin-global-search-results,
+.admin-notification-panel {
+    border: 1px solid #E3E1DC !important;
+    border-radius: 7px !important;
+    box-shadow: 0 12px 28px rgba(31,35,39,.12) !important;
+}
+
+body.sway-dark-mode {
+    background: #202428 !important;
+}
+
+body.sway-dark-mode .admin-header-inner {
+    border-color: #41474C !important;
+    background: #2C3136 !important;
+}
+
+body.sway-dark-mode .admin-global-search-field {
+    border-color: #51585E !important;
+    background: #343A40 !important;
+}
+
+body.sway-dark-mode .admin-global-search-field input,
+body.sway-dark-mode .admin-theme-toggle,
+body.sway-dark-mode .admin-notification-toggle {
+    color: #E6E7E5 !important;
+}
+
+body.sway-dark-mode .admin-theme-toggle,
+body.sway-dark-mode .admin-notification-toggle {
+    border-color: #51585E !important;
+    background: #343A40 !important;
+}
