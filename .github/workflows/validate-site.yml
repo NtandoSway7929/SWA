@@ -64,6 +64,8 @@ jobs:
       - name: Test admin table selection announcements
         run: node scripts/admin-table-selection-announcements.test.cjs
 
+      - name: Test admin dashboard editorial visual system
+        run: node scripts/admin-editorial-system.test.cjs
       - name: Test admin dashboard redesign contracts
         run: node scripts/admin-dashboard-redesign.test.cjs
 

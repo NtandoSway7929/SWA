@@ -189,7 +189,7 @@
             });
             var admin = rows[0];
             if (!admin || admin.active === false) {
-                throw new Error("This account does not have active Swayphics administrator access.");
+                throw new Error("This account does not have active administrator access.");
             }
             cachedIdentity = {
                 user: authUser,
@@ -285,7 +285,7 @@
             field("branch_code", "Branch code", "text", "Bank branch code, if applicable.") +
             field("swift_bic", "SWIFT/BIC", "text", "Optional international transfer details.") +
             field("payment_instructions", "Payment instructions", "textarea", "Instructions printed on invoice documents.", 'data-wide') +
-            field("vat_registered", "VAT registered", "checkbox", "Enable only if Swayphics is VAT registered.") +
+            field("vat_registered", "VAT registered", "checkbox", "Enable only if the business is VAT registered.") +
             field("vat_number", "VAT number", "text", "Required when VAT registration is enabled.");
 
         var performanceFields =
@@ -337,11 +337,11 @@
                 ["code", "Currency code (ZAR)"]
             ], "The ledger remains denominated in South African rand.") +
             field("reduced_motion", "Reduce interface motion", "checkbox", "Reduce transitions and animations across the admin interface.", 'data-wide') +
-            field("welcome_animation_enabled", "Greeting animation", "checkbox", "Show the animated Swayphics welcome greeting when an administrator signs in.", 'data-wide');
+            field("welcome_animation_enabled", "Greeting animation", "checkbox", "Show the animated welcome greeting when an administrator signs in.", 'data-wide');
 
         var securityPanel =
             '<section class="swe-panel" role="tabpanel" id="swe-panel-security" aria-labelledby="swe-tab-security" data-settings-panel="security" hidden>' +
-            '<div class="swe-card"><h3>Administrator account</h3><p>Verified from your active Supabase session and Swayphics admin record.</p>' +
+            '<div class="swe-card"><h3>Administrator account</h3><p>Verified from your active Supabase session and administrator record.</p>' +
             '<div class="swe-account-grid">' +
             '<div class="swe-stat"><span>Signed-in email</span><strong data-account-email>Checking…</strong></div>' +
             '<div class="swe-stat"><span>Role</span><strong data-account-role>Checking…</strong></div>' +
@@ -400,10 +400,10 @@
 
         var governancePanel =
             '<section class="swe-panel" role="tabpanel" id="swe-panel-governance" aria-labelledby="swe-tab-governance" data-settings-panel="governance" hidden>' +
-            '<div class="swe-card"><div class="swe-card-heading"><div><h3>Scheduled automation health</h3><p>Latest observed run for each allowlisted Swayphics background job. Missing history is shown as “Not run yet”, not as a success.</p></div><button type="button" class="swe-button" data-action="refresh-governance">Refresh status</button></div>' +
+            '<div class="swe-card"><div class="swe-card-heading"><div><h3>Scheduled automation health</h3><p>Latest observed run for each allowlisted background job. Missing history is shown as “Not run yet”, not as a success.</p></div><button type="button" class="swe-button" data-action="refresh-governance">Refresh status</button></div>' +
             '<div data-governance-automation><p class="swe-muted">Loading automation status…</p></div>' +
             '<p class="swe-status" data-governance-status role="status" aria-live="polite"></p></div>' +
-            '<div class="swe-card"><h3>Recent automation runs</h3><p>Latest 10 executions per allowlisted Swayphics background job (up to 40 runs total). Durations and safe status summaries are shown; raw database job output is not exposed.</p>' +
+            '<div class="swe-card"><h3>Recent automation runs</h3><p>Latest 10 executions per allowlisted background job (up to 40 runs total). Durations and safe status summaries are shown; raw database job output is not exposed.</p>' +
             '<div data-governance-runs><p class="swe-muted">Loading recent automation runs…</p></div>' +
             '<p class="swe-status" data-governance-runs-status role="status" aria-live="polite"></p></div>' +
             '<div class="swe-card"><h3>Settings audit history</h3><p>Records who changed a settings area and which field names changed. Previous and new values are deliberately not stored here, so banking details and template contents are not copied into the audit trail.</p>' +
@@ -444,7 +444,7 @@
             '<div class="swe-notice"><strong>Security:</strong> provider API keys, Supabase service-role keys, and VAPID secrets must remain in Supabase Edge Function secrets. Do not paste secrets into these settings or browser code.</div></div></section>';
 
         return '<div id="' + ROOT_ID + '" aria-label="Expanded admin settings">' +
-            '<header class="swe-header"><div><span class="swe-eyebrow">Swayphics workspace</span>' +
+            '<header class="swe-header"><div><span class="swe-eyebrow">Workspace</span>' +
             '<h2>Settings</h2><p class="swe-description">Control the business workflow, invoice identity, alerts, reusable communication and your administrator experience from one place.</p></div></header>' +
             '<div class="swe-tabs" role="tablist" aria-label="Settings sections">' + nav + '</div>' +
             '<div class="swe-panels">' + salesPanel + performancePanel + commercialPanel + deliveryPanel + businessPanel + notificationsPanel +
@@ -488,7 +488,7 @@
     function ownerGatedControls(root) {
         root.querySelectorAll("[data-owner-only]").forEach(function (control) {
             control.disabled = !isOwner;
-            if (!isOwner) control.title = "Only the Swayphics owner can change this business-wide setting.";
+            if (!isOwner) control.title = "Only the account owner can change this business-wide setting.";
         });
     }
 
@@ -963,7 +963,7 @@
                         : formatRunDuration(row.duration_ms);
                 } },
                 { label: "Result", value: function (row) { return row.result_summary || "No summary available"; } }
-            ], runs, "No recent runs have been recorded for the allowlisted Swayphics jobs.");
+            ], runs, "No recent runs have been recorded for the allowlisted background jobs.");
             setStatus(runStatus, runs.length + " recent automation runs loaded.", "success");
         } else {
             renderSimpleTable(root.querySelector("[data-governance-runs]"), [], [], "Recent automation run history is unavailable. Confirm the Phase 6 migration has been applied.");
@@ -1051,7 +1051,7 @@
                 control.removeAttribute("title");
             } else {
                 control.disabled = true;
-                control.title = "Only the Swayphics owner can change this business-wide setting.";
+                control.title = "Only the account owner can change this business-wide setting.";
             }
         });
     }
@@ -1078,7 +1078,7 @@
 
     function bindForms(root, identity) {
         bindForm(root, "performance", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can change business targets.");
+            if (!isOwner) throw new Error("Only the account owner can change business targets.");
             function countValue(name, label) {
                 var value = Number(form.querySelector('[name="' + name + '"]').value);
                 if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -1106,7 +1106,7 @@
         });
 
         bindForm(root, "commercial", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can change commercial defaults.");
+            if (!isOwner) throw new Error("Only the account owner can change commercial defaults.");
             var quoteDays = Number(form.querySelector('[name="quote_validity_days"]').value);
             var paymentDays = Number(form.querySelector('[name="invoice_payment_terms_days"]').value);
             if (!Number.isInteger(quoteDays) || quoteDays < 1 || quoteDays > 365) {
@@ -1123,7 +1123,7 @@
         });
 
         bindForm(root, "delivery", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can change project delivery rules.");
+            if (!isOwner) throw new Error("Only the account owner can change project delivery rules.");
             var duration = Number(form.querySelector('[name="default_project_duration_days"]').value);
             if (!Number.isInteger(duration) || duration < 1 || duration > 365) {
                 throw new Error("Default project duration must be a whole number from 1 to 365 days.");
@@ -1157,7 +1157,7 @@
         });
 
         bindForm(root, "business", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can change invoice identity.");
+            if (!isOwner) throw new Error("Only the account owner can change invoice identity.");
             var values = formValues(form, [
                 "business_name", "slogan", "email", "phone", "website", "address",
                 "bank_name", "account_name", "account_number", "account_type",
@@ -1179,7 +1179,7 @@
         });
 
         bindForm(root, "templates", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can edit shared communication templates.");
+            if (!isOwner) throw new Error("Only the account owner can edit shared communication templates.");
             var key = form.querySelector('[name="template_key"]').value;
             var item = cachedTemplates.find(function (entry) { return entry.template_key === key; });
             if (!item) throw new Error("Choose an available template before saving.");
@@ -1214,7 +1214,7 @@
         });
 
         bindForm(root, "website", async function (form) {
-            if (!isOwner) throw new Error("Only the Swayphics owner can change the review destination.");
+            if (!isOwner) throw new Error("Only the account owner can change the review destination.");
             var link = String(form.querySelector('[name="review_link"]').value || "").trim();
             var parsed;
             try { parsed = new URL(link); } catch (error) { throw new Error("Enter a valid review URL."); }
@@ -1351,7 +1351,7 @@
 
         var logoutButton = root.querySelector('[data-action="sign-out"]');
         if (logoutButton) logoutButton.addEventListener("click", function () {
-            if (window.confirm("Sign out of the Swayphics admin dashboard?")) signOut(root);
+            if (window.confirm("Sign out of the admin dashboard?")) signOut(root);
         });
 
         var copyButton = root.querySelector('[data-action="copy-template"]');

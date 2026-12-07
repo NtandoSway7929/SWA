@@ -705,7 +705,7 @@
             return true;
         } catch (error) {
             console.warn(
-                "Unable to refresh the Swayphics admin session.",
+                "Unable to refresh the administrator session.",
                 error
             );
 
@@ -3356,7 +3356,7 @@
             adminName ||
             metadataName ||
             emailName ||
-            "Swayphics"
+            "there"
         );
     }
 
@@ -4386,7 +4386,7 @@
 
         if (!state.currentAdmin) {
             throw new Error(
-                "Your account is authenticated, but it is not active in the Swayphics admin team."
+                "Your account is authenticated, but it is not active in the administrator team."
             );
         }
 
@@ -4610,7 +4610,7 @@
             return true;
         } catch (error) {
             console.warn(
-                "Unable to initialise the Swayphics service catalogue.",
+                "Unable to initialise the service catalogue.",
                 error
             );
             return false;
@@ -4850,7 +4850,7 @@
             ],
             "swayphics-ai": [
                 "Chat",
-                "Talk to InnerMe about Swayphics, your records, decisions and next steps."
+                "Talk with InnerMe about records, decisions and next steps."
             ],
             "innerme-actions": [
                 "Action Centre",
@@ -4890,7 +4890,7 @@
             ],
             clients: [
                 "Clients",
-                "A shared record for every Swayphics relationship."
+                "Keep client details and relationship history together."
             ],
             projects: [
                 "Projects",
@@ -4906,7 +4906,7 @@
             ],
             invoices: [
                 "Invoices",
-                "Create, send and track branded Swayphics invoices."
+                "Create, send and track invoices."
             ],
             services: [
                 "Services",
@@ -4918,7 +4918,7 @@
             ],
             settings: [
                 "Settings",
-                "Personalise your Swayphics workspace greeting."
+                "Choose the name used in your dashboard greeting."
             ],
             enquiries: [
                 "Website enquiries",
@@ -4938,11 +4938,11 @@
             ],
             "data-export": [
                 "Data & backup",
-                "Export Swayphics workspace records for offline backup."
+                "Export workspace records for offline backup."
             ],
             team: [
                 "Team",
-                "Manage who can use the Swayphics workspace."
+                "Manage access and permissions."
             ],
             communications: [
                 "Communication log",
@@ -4958,7 +4958,7 @@
             ],
             portfolio: [
                 "Portfolio",
-                "Manage public Swayphics portfolio work."
+                "Manage work shown in the public portfolio."
             ],
             testimonials: [
                 "Testimonials",
@@ -4970,7 +4970,7 @@
             ],
             "social-overview": [
                 "Social media",
-                "Bring your Swayphics social accounts, publishing workflow and performance into one workspace."
+                "Manage social accounts, publishing and performance."
             ],
             "social-content": [
                 "Social content",
@@ -6835,7 +6835,7 @@ function renderShell() {
 
         const sidebar =
             '<div class="sway-top-nav-heading">' +
-                '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
+                '<span class="sway-workspace-sidebar-kicker">WORKSPACE</span>' +
                 '<strong>Workspace</strong>' +
             '</div>' +
             '<div class="sway-workspace-nav-scroll" role="group" aria-label="Workspace sections">' +
@@ -6872,6 +6872,8 @@ function renderShell() {
                                 esc(group.id) +
                                 '" data-nav-group-toggle="' +
                                 esc(group.id) +
+                                '" data-nav-tooltip="' +
+                                esc(formatDisplayText(group.label)) +
                             '">' +
                                 '<span class="sway-workspace-nav-group-label">' +
                                     '<span class="sway-workspace-nav-group-icon">' +
@@ -9786,7 +9788,7 @@ function simpleBars(items, color) {
                             {
                                 name: "Cash received",
                                 values: data.revenue,
-                                color: "#002096"
+                                color: "#36454F"
                             },
                             {
                                 name: "Invoices issued",
@@ -9796,7 +9798,7 @@ function simpleBars(items, color) {
                             {
                                 name: "New pipeline",
                                 values: data.pipeline,
-                                color: "#77C1FC"
+                                color: "#D5A13A"
                             }
                         ],
                         labels,
@@ -9816,12 +9818,12 @@ function simpleBars(items, color) {
                             {
                                 name: "Enquiries",
                                 values: data.enquiries,
-                                color: "#2C91FC"
+                                color: "#B85A45"
                             },
                             {
                                 name: "New leads",
                                 values: newLeads,
-                                color: "#002096"
+                                color: "#36454F"
                             }
                         ],
                         labels,
@@ -9837,12 +9839,12 @@ function simpleBars(items, color) {
                             {
                                 name: "Created",
                                 values: data.tasksCreated,
-                                color: "#77C1FC"
+                                color: "#D5A13A"
                             },
                             {
                                 name: "Completed",
                                 values: data.tasksCompleted,
-                                color: "#0152F4"
+                                color: "#326B56"
                             }
                         ],
                         labels,
@@ -10699,7 +10701,7 @@ function simpleBars(items, color) {
 
             '<div class="sway-insight-note">' +
                 "<strong>Data note:</strong> " +
-                "Charts update from the records currently stored in Swayphics. " +
+                "Charts update from records currently stored in this workspace. " +
                 "Because the current lead table stores the latest stage rather than a stage-history timeline, " +
                 "conversion movement is a current-record view, not a historical stage-change audit." +
             "</div>"
@@ -10971,7 +10973,7 @@ function simpleBars(items, color) {
                         beginBackgroundSync();
 
                         console.warn(
-                            "Swayphics Realtime unavailable:",
+                            "Realtime updates unavailable:",
                             error
                         );
                     }
@@ -10983,7 +10985,7 @@ function simpleBars(items, color) {
             state.realtimeStatus = "polling";
 
             console.warn(
-                "Unable to initialise Swayphics Realtime.",
+                "Unable to initialise Realtime.",
                 error
             );
         }
@@ -11871,7 +11873,7 @@ function simpleBars(items, color) {
             '<section class="sway-social-summary">' +
                 '<div>' +
                     '<span class="admin-label">Social control centre</span>' +
-                    "<h3>One view of Swayphics social.</h3>" +
+                    "<h3>Social accounts</h3>" +
                     "<p>Accounts, publishing work and performance are being brought into the same operating system as your clients and sales pipeline.</p>" +
                 "</div>" +
                 '<div class="sway-social-summary-stats">' +
@@ -12276,7 +12278,7 @@ function simpleBars(items, color) {
                         }).join("") +
                       "</div>"
                     : empty(
-                        "Add the Swayphics social accounts first."
+                        "Add social accounts first."
                     )
             )
         );
@@ -12361,7 +12363,7 @@ function simpleBars(items, color) {
             '<section class="sway-overview-hero" aria-labelledby="sway-overview-hero-title">' +
                 '<div class="sway-overview-hero-main">' +
                     '<div class="sway-overview-hero-copy">' +
-                        '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> SWAYPHICS WORKSPACE</span>' +
+                        '' +
                         '<h2 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h2>' +
                         '<p>Your business, projects and next moves. All in one place.</p>' +
                     '</div>' +
@@ -13020,7 +13022,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-lead-profile-card" role="dialog" aria-modal="true" aria-labelledby="sway-lead-profile-heading">' +
                 '<div class="sway-modal-header sway-lead-profile-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · LEAD PROFILE</span>' +
+                        '<span class="admin-label">LEAD PROFILE</span>' +
                         '<h3 id="sway-lead-profile-heading">' + esc(displayValue(lead.business_name, "Unnamed business")) + '</h3>' +
                         '<p>' + esc(displayValue(lead.contact_name, "Contact person not recorded")) + '</p>' +
                     "</div>" +
@@ -13060,8 +13062,8 @@ function simpleBars(items, color) {
                         "</div>" +
                         profileCopy("Business assessment", lead.business_assessment) +
                         profileCopy("Research findings", lead.research_findings) +
-                        profileCopy("How Swayphics can help", lead.swayphics_solution) +
-                        profileCopy("Recommended Swayphics services", lead.recommended_services) +
+                        profileCopy("Recommended approach", lead.swayphics_solution) +
+                        profileCopy("Recommended services", lead.recommended_services) +
                         profileCopy("Public information / research sources", lead.research_sources) +
                         profileCopy("Internal notes", lead.notes) +
                     "</section>" +
@@ -13070,7 +13072,7 @@ function simpleBars(items, color) {
                         historyMarkup +
                     "</section>" +
                     '<section class="sway-lead-profile-section">' +
-                        '<div class="sway-lead-profile-section-heading"><div><span>04 · PROPOSALS</span><h4>Swayphics proposal drafts</h4></div></div>' +
+                        '<div class="sway-lead-profile-section-heading"><div><span>04 · PROPOSALS</span><h4>Proposal drafts</h4></div></div>' +
                         proposalMarkup +
                     "</section>" +
                 "</div>" +
@@ -14874,7 +14876,7 @@ function simpleBars(items, color) {
                 '<div class="sway-modal-card sway-invoice-builder-card" role="dialog" aria-modal="true">' +
                     '<div class="sway-modal-header">' +
                         '<div>' +
-                            '<span class="admin-label">Swayphics billing</span>' +
+                            '<span class="admin-label">Billing</span>' +
                             '<h3>' +
                                 esc(
                                     invoice
@@ -16233,7 +16235,7 @@ function simpleBars(items, color) {
             if (
                 response.status === 500 &&
                 errorMessage.includes(
-                    "The selected recipient could not be found in the Swayphics contacts"
+                    "The selected recipient could not be found in the saved contacts"
                 ) &&
                 normalizedRecipientEmail
             ) {
@@ -17788,7 +17790,7 @@ function simpleBars(items, color) {
                     messageCards +
                 "</section>" +
                 '<div class="sway-inline-note">' +
-                    "<strong>Threaded reply:</strong> replies use the existing Swayphics branded template and the original email's threading headers so the customer sees this as one conversation." +
+                    "<strong>Threaded reply:</strong> replies use the existing branded template and original email thread headers so the customer sees one conversation." +
                 "</div>"
             );
         }
@@ -17875,9 +17877,9 @@ function simpleBars(items, color) {
             ) +
             '<section class="sway-email-summary">' +
                 '<div class="sway-email-summary-copy">' +
-                    '<span class="admin-label">Swayphics mail</span>' +
+                    '<span class="admin-label">Mail</span>' +
                     "<h3>Inbox · info@swayphics.co.za</h3>" +
-                    "<p>Incoming messages are synchronized from <strong>HOSTAFRICA Private Email</strong> via IMAP. Open a conversation to read it, then reply directly from this dashboard using the existing branded Swayphics email sender.</p>" +
+                    "<p>Incoming messages are synchronized from <strong>HOSTAFRICA Private Email</strong> via IMAP. Open a conversation to read it, then reply here using the existing branded sender.</p>" +
                     '<div class="sway-email-inbox-toolbar">' +
                         '<span class="sway-email-unread-count">' +
                             esc(
@@ -17968,7 +17970,7 @@ function simpleBars(items, color) {
             "</section>" +
             panel(
                 "Recent sent emails",
-                "Outbound messages sent through the existing Swayphics branded email function.",
+                "Messages sent from the connected business mailbox.",
                 recentRows
                     ? '<div class="sway-table-wrap"><table class="sway-table"><thead><tr><th>Recipient</th><th>Message</th><th>Date &amp; time</th></tr></thead><tbody>' +
                       recentRows +
@@ -18221,7 +18223,7 @@ function simpleBars(items, color) {
             '<section class="sway-email-composer-card" role="dialog" aria-modal="true" aria-labelledby="sway-email-composer-title">' +
                 '<div class="sway-email-composer-head">' +
                     '<div>' +
-                        '<span class="admin-label">Swayphics mail</span>' +
+                        '<span class="admin-label">Mail</span>' +
                         '<h3 id="sway-email-composer-title">' +
                             (
                                 isReply
@@ -18233,7 +18235,7 @@ function simpleBars(items, color) {
                             (
                                 isReply
                                     ? "This reply will stay in the existing email conversation."
-                                    : "Your greeting, Swayphics branding and signature are handled automatically."
+                                    : "Your greeting and signature are added automatically."
                             ) +
                         "</p>" +
                     "</div>" +
@@ -18338,15 +18340,15 @@ function simpleBars(items, color) {
                     "</div>" +
                     '<div class="sway-email-field">' +
                         '<label for="sway-email-message">Message</label>' +
-                        '<textarea id="sway-email-message" rows="11" maxlength="10000" placeholder="Type what you want to say. Your greeting and Swayphics signature will be added automatically." required></textarea>' +
+                        '<textarea id="sway-email-message" rows="11" maxlength="10000" placeholder="Type your message. Your greeting and signature will be added automatically." required></textarea>' +
                     "</div>" +
                     '<div class="sway-email-composer-note">' +
                         '<strong>Branded template</strong>' +
                         "<span>" +
                             (
                                 isReply
-                                    ? "Blue Swayphics header · automatic greeting · your reply · automatic sign-off · original thread headers"
-                                    : "Blue Swayphics header · automatic greeting · your message · automatic sign-off · Swayphics contact footer"
+                                    ? "Blue header · automatic greeting · your reply · automatic sign-off · original thread headers"
+                                    : "Blue header · automatic greeting · your message · automatic sign-off · business contact footer"
                             ) +
                         "</span>" +
                     "</div>" +
@@ -18900,7 +18902,7 @@ function simpleBars(items, color) {
             String(details.recipientEmail || "").trim();
 
         if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
-            swayAlert("A valid email address is required to open Swayphics Mail.");
+            swayAlert("A valid email address is required to open Mail.");
             return;
         }
 
@@ -19082,7 +19084,7 @@ function simpleBars(items, color) {
                         return String(item.user_id || "") === userId;
                     })
                 ) {
-                    throw new Error("Swayphics did not confirm that your greeting name was saved.");
+                    throw new Error("The updated greeting was not confirmed.");
                 }
             } else {
                 // An empty field clears the override and restores the account full name.
@@ -19138,7 +19140,7 @@ function simpleBars(items, color) {
             heading() +
             panel(
                 "Greeting name",
-                "Choose how Swayphics addresses you when you open the admin workspace. This will not change your account name.",
+                "Choose the name shown in your greeting. This will not change your account name.",
                 '<form id="sway-admin-greeting-form" class="sway-greeting-settings-form" novalidate>' +
                     '<div class="sway-greeting-settings-field">' +
                         '<label for="sway-admin-greeting-name">Name shown in your greeting</label>' +
@@ -19545,7 +19547,7 @@ function simpleBars(items, color) {
         if (!isBudgetOwner()) {
             return heading() + panel(
                 "Restricted section",
-                "Budget records are only available to the Swayphics owner.",
+                "Budget records are only available to the account owner.",
                 empty("You do not have permission to access financial records.")
             );
         }
@@ -20067,7 +20069,7 @@ function simpleBars(items, color) {
                         payment_id: payment.id,
                         amount_cents: amountCents,
                         idempotency_key: window.crypto.randomUUID(),
-                        reason: "Full refund requested by a Swayphics administrator for invoice " +
+                        reason: "Full refund requested by an administrator for invoice " +
                             invoiceNumber + "."
                     })
                 }
@@ -20425,7 +20427,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-backdrop" data-communication-viewer-close></div>' +
             '<section class="sway-modal-card sway-communication-viewer-card" role="dialog" aria-modal="true" aria-labelledby="sway-communication-viewer-title">' +
                 '<header class="sway-modal-header sway-communication-viewer-header">' +
-                    '<div><span class="admin-label">Swayphics communication history</span>' +
+                    '<div><span class="admin-label">Communication history</span>' +
                     '<h3 id="sway-communication-viewer-title">' + esc(subject || (contact.primary + " · " + (record.channel || "Message"))) + '</h3>' +
                     (subject ? '<p>' + esc(contact.primary) + '</p>' : "") +
                     '</div>' +
@@ -20638,7 +20640,7 @@ function simpleBars(items, color) {
             panel(
                 "Team access",
                 "Create the account in Supabase Authentication, then add that user's UUID here.",
-                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active Swayphics team members are configured.")
+                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active team members are configured.")
             ) +
             '<div class="sway-inline-note">Owner access controls who can activate, deactivate or edit team members. Team members can operate the shared business workspace but do not manage team access.</div>'
         );
@@ -21281,7 +21283,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-quote-editor-card" role="dialog" aria-modal="true" aria-labelledby="sway-quote-editor-title">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · COMMERCIAL PRICING</span>' +
+                        '<span class="admin-label">COMMERCIAL PRICING</span>' +
                         '<h3 id="sway-quote-editor-title">' + (quote ? (isEditableDraft ? "Edit quote" : "Review quote") : (sourceQuote ? "Create revised quote" : "Build commercial quote")) + '</h3>' +
                         '<p class="sway-quote-editor-subtitle">' +
                             (quote ? esc(quote.quote_number || "") + " · " : "") +
@@ -22011,8 +22013,8 @@ function simpleBars(items, color) {
         const fields = [
             ["Business assessment", lead.business_assessment],
             ["Research findings", lead.research_findings],
-            ["How Swayphics can help", lead.swayphics_solution],
-            ["Recommended Swayphics services", lead.recommended_services],
+            ["Recommended approach", lead.swayphics_solution],
+            ["Recommended services", lead.recommended_services],
             ["Public information / sources", lead.research_sources]
         ];
 
@@ -22229,7 +22231,7 @@ function simpleBars(items, color) {
                 '<meta name="viewport" content="width=device-width,initial-scale=1">' +
                 "<title>" +
                     esc(lead.business_name || "Swayphics Lead Assessment") +
-                    " | Swayphics" +
+                    "" +
                 "</title>" +
                 "<style>" +
                     "*{box-sizing:border-box}html{background:#eef3fb}body{margin:0;background:#eef3fb;color:#19263f;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.6}.shell{width:min(980px,calc(100% - 24px));margin:24px auto}.card{overflow:hidden;border:1px solid rgba(0,32,150,.1);border-radius:24px;background:#fff;box-shadow:0 20px 60px rgba(0,32,150,.1)}.cover{padding:30px 32px;background:linear-gradient(145deg,#fff,#f7faff);border-bottom:1px solid rgba(0,32,150,.07)}.brand{color:#0152F4;font-size:12px;font-weight:900;letter-spacing:.18em}.kicker{margin-top:18px;color:#8190A5;font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.cover h1{margin:6px 0 0;color:#002096;font-size:32px;letter-spacing:-.045em;line-height:1.1}.cover p{margin:8px 0 0;color:#61708b}.actions{display:flex;gap:8px;margin-top:18px}.action{min-height:38px;padding:0 14px;border:1px solid rgba(0,32,150,.12);border-radius:11px;background:#fff;color:#002096;font:inherit;font-size:10px;font-weight:850;cursor:pointer}.action.primary{background:#0152F4;border-color:#0152F4;color:#fff}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:20px}.metric{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fff}.metric span,.detail span{display:block;color:#8190A5;font-size:8px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}.metric strong,.detail strong{display:block;margin-top:4px;color:#1c2a45;font-size:10.5px;overflow-wrap:anywhere}.metric small{display:block;margin-top:2px;color:#8190A5;font-size:8px}.body{padding:28px 32px}.section{margin-top:25px;page-break-inside:avoid}.section:first-child{margin-top:0}.section h2{margin:0;color:#002096;font-size:17px}.intro{margin:4px 0 11px;color:#8190A5;font-size:9.5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail,.panel{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fbfcff}.copy{color:#53627b;font-size:10.5px;line-height:1.75;overflow-wrap:anywhere}.empty{color:#a1adbf;font-style:italic}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.check{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:7px;padding:9px 10px;border:1px solid rgba(0,32,150,.07);border-radius:12px;background:#fff}.check>span{width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#edf1f7;color:#8b98ab;font-size:10px;font-weight:900}.check>span.done{background:rgba(1,82,244,.09);color:#0152F4}.check strong{font-size:9px;color:#33415a}.check small{font-size:8px;color:#8190A5;text-transform:uppercase}.table-wrap{overflow:auto;border:1px solid rgba(0,32,150,.07);border-radius:14px}.table{width:100%;min-width:540px;border-collapse:collapse}.table th{padding:9px 10px;background:#f7faff;color:#8190A5;font-size:8px;text-align:left;text-transform:uppercase}.table td{padding:9px 10px;border-top:1px solid rgba(0,32,150,.055);color:#53627b;font-size:9.5px;vertical-align:top}.chip{display:inline-flex;align-items:center;min-height:19px;padding:0 6px;border-radius:999px;background:#eef2f7;color:#607087;font-size:7px;font-weight:900;text-transform:uppercase}.chip.success{background:rgba(18,135,78,.09);color:#16734b}.chip.warning{background:rgba(197,125,0,.1);color:#936100}.chip.danger{background:rgba(184,46,46,.09);color:#a63030}.communication{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fff;page-break-inside:avoid}.communication+.communication{margin-top:8px}.communication-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.communication-meta strong{font-size:9.5px;color:#1c2a45}.communication-meta span{font-size:8px;color:#8190A5;text-transform:uppercase}.communication-meta time{margin-left:auto;font-size:8px;color:#8190A5}.communication h4{margin:5px 0 0;color:#33415a;font-size:9.5px}.communication p{margin:5px 0 0;color:#53627b;font-size:9.5px;line-height:1.7}.timeline{position:relative;padding-left:9px}.timeline:before{content:'';position:absolute;left:14px;top:8px;bottom:8px;width:1px;background:rgba(1,82,244,.12)}.timeline-item{position:relative;display:grid;grid-template-columns:12px 1fr;gap:8px;padding-bottom:13px}.timeline-item .dot{position:relative;z-index:1;width:9px;height:9px;margin-top:4px;border-radius:50%;background:#0152F4;border:2px solid #fff}.timeline-item strong{display:block;font-size:9.5px;color:#263650}.timeline-item small{display:block;font-size:8px;color:#8190A5}.timeline-item p{margin:3px 0 0;font-size:8.5px;color:#53627b}.footer{padding:14px 32px;border-top:1px solid rgba(0,32,150,.07);background:#fbfcff;color:#9aa7bc;font-size:8px}.footer strong{color:#607087}@media(max-width:700px){.shell{width:calc(100% - 12px);margin:6px auto}.cover,.body{padding:20px}.cover h1{font-size:27px}.metrics,.grid,.checks{grid-template-columns:1fr 1fr}}@media(max-width:480px){.metrics,.grid,.checks{grid-template-columns:1fr}.actions .action{flex:1}}@media print{html,body{background:#fff}.shell{width:100%;margin:0}.card{border:0;border-radius:0;box-shadow:none}.actions{display:none}.cover,.body{padding-left:0;padding-right:0}.footer{padding-left:0;padding-right:0}.table-wrap{overflow:visible}.table{min-width:0}}" +
@@ -22242,7 +22244,7 @@ function simpleBars(items, color) {
                         "<h1>" +
                             esc(lead.business_name || "Unnamed business") +
                         "</h1>" +
-                        "<p>Internal assessment and relationship record generated from the Swayphics admin workspace.</p>" +
+                        "<p>Internal assessment and relationship record generated from the admin workspace.</p>" +
                         '<div class="actions">' +
                             '<button type="button" class="action primary" id="print-report">Print / Save as PDF</button>' +
                             '<button type="button" class="action" id="close-report">Close</button>' +
@@ -22314,7 +22316,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "How Swayphics can help",
+                            "Recommended approach",
                             "Proposed solution and intended business outcome recorded for the lead.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.swayphics_solution) +
@@ -22322,7 +22324,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "Recommended Swayphics services",
+                            "Recommended services",
                             "Services recorded as directly relevant to the identified needs.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.recommended_services) +
@@ -22408,7 +22410,7 @@ function simpleBars(items, color) {
                         ) +
 
                     "</div>" +
-                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL SWAYPHICS USE</strong><br>Generated ' +
+                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL USE</strong><br>Generated ' +
                         esc(dateTime(new Date().toISOString())) +
                         ". Assessment completeness reflects populated fields only and does not judge assessment quality." +
                     "</footer>" +
@@ -22791,7 +22793,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-proposal-review-card" role="dialog" aria-modal="true" aria-labelledby="sway-proposal-review-heading">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · PROPOSAL WORKSPACE</span>' +
+                        '<span class="admin-label">PROPOSALS</span>' +
                         '<h3 id="sway-proposal-review-heading">' +
                             (isEditableDraft ? "Edit proposal draft" : "Review saved proposal") +
                         '</h3>' +
@@ -23168,7 +23170,7 @@ function simpleBars(items, color) {
     function exportWorkspaceJson() {
         const payload = {
             exported_at: new Date().toISOString(),
-            note: "Operational Swayphics workspace backup. Private invoice bank settings are intentionally excluded.",
+            note: "Operational workspace backup. Private invoice bank settings are intentionally excluded.",
             admins: state.admins,
             clients: state.clients,
             leads: state.leads,
@@ -23704,7 +23706,7 @@ function simpleBars(items, color) {
             heading('<button type="button" class="sway-workspace-button primary" data-upload-document>+ Upload document</button>') +
             panel(
                 "Private documents",
-                "Client and project files stored in private Supabase Storage. Files are only accessible to authenticated Swayphics admins.",
+                "Client and project files are stored securely. Files are only accessible to authenticated administrators.",
                 cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No documents uploaded yet. Use Client 360 or Upload document to add files.")
             )
         );
@@ -23851,7 +23853,7 @@ function simpleBars(items, color) {
             ) +
             panel(
                 "Workspace backup",
-                "Download a local copy of Swayphics operational records.",
+                "Download a local copy of operational records.",
                 '<div class="sway-export-grid">' +
                     '<div class="sway-export-card">' +
                         '<strong>JSON workspace backup</strong>' +
@@ -24184,7 +24186,7 @@ function simpleBars(items, color) {
                     {
                         type: "section",
                         label: "Lead assessment & opportunity",
-                        help: "Use public business information only. Record observable facts, findings, the opportunity for Swayphics, and the services that directly address the problem."
+                        help: "Use public business information only. Record observable facts and the service opportunities they reveal."
                     },
                     {
                         key: "business_assessment",
@@ -24204,19 +24206,19 @@ function simpleBars(items, color) {
                     },
                     {
                         key: "swayphics_solution",
-                        label: "How Swayphics can help",
+                        label: "Recommended approach",
                         type: "textarea",
                         full: true,
                         value: item.swayphics_solution,
-                        help: "Turn the findings into a concrete Swayphics solution and the business outcome it should create."
+                        help: "Turn the findings into a concrete solution and the business outcome it should create."
                     },
                     {
                         key: "recommended_services",
-                        label: "Recommended Swayphics services",
+                        label: "Recommended services",
                         type: "textarea",
                         full: true,
                         value: item.recommended_services,
-                        help: "List the Swayphics services that directly solve the identified problems."
+                        help: "List the services that directly solve the identified problems."
                     },
                     {
                         key: "research_sources",
@@ -25508,7 +25510,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card" role="dialog" aria-modal="true" aria-labelledby="sway-dynamic-form-title" tabindex="-1">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">Swayphics workspace</span>' +
+                        '<span class="admin-label">Workspace</span>' +
                         '<h3 id="sway-dynamic-form-title">' +
                             esc(title) +
                         "</h3>" +
@@ -26173,7 +26175,7 @@ function simpleBars(items, color) {
         // explicitly verified test-data cleanup workflow is required.
         if (type === "payments") {
             if (!state.currentAdmin || state.currentAdmin.role !== "owner") {
-                throw new Error("Only the Swayphics owner can manage payment records.");
+                throw new Error("Only the workspace owner can manage payment records.");
             }
 
             throw new Error(
@@ -28423,7 +28425,7 @@ function simpleBars(items, color) {
                         '<button type="button" data-ai-prompt="What should I do today? Give me the three highest-value moves from the current workspace.">What should I do today?</button>' +
                         '<button type="button" data-ai-prompt="Where is the most obvious revenue leak in the current workspace? Separate verified data from your interpretation.">Where is revenue leaking?</button>' +
                         '<button type="button" data-ai-prompt="Which lead should I contact first today? Compare the strongest current opportunities and explain the evidence.">Which lead first?</button>' +
-                        '<button type="button" data-ai-prompt="Give me a practical three-step plan for today using only the current Swayphics workspace data.">3-step plan</button>' +
+                        '<button type="button" data-ai-prompt="Give me a practical three-step plan for today using only current workspace data.">3-step plan</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="sway-ai-conversation" id="sway-ai-conversation">' +
@@ -28438,7 +28440,7 @@ function simpleBars(items, color) {
                     '</div>' +
                     '<div class="sway-ai-composer-status" id="sway-ai-composer-status" role="status" aria-live="polite" aria-atomic="true"></div>' +
                 '</form>' +
-                '<small class="sway-ai-note" id="sway-ai-composer-note">InnerMe can analyse Swayphics workspace data and help you think through the next step. Nothing is sent or changed automatically. Enter to send · Shift+Enter for a new line.</small>' +
+                '<small class="sway-ai-note" id="sway-ai-composer-note">InnerMe can analyse workspace data and help you think through the next step. Nothing is sent or changed automatically. Enter to send · Shift+Enter for a new line.</small>' +
             '</section>' +
             '</section>' +
             '<section class="sway-innerme-subview sway-innerme-actions-view" data-innerme-section="actions"' +
@@ -29019,7 +29021,7 @@ function simpleBars(items, color) {
                         ) &&
                         String(error.message || "").toLowerCase().includes("fetch")
                     )
-                        ? "InnerMe could not reach its AI service. The Swayphics AI Edge Function may need to be redeployed in Supabase, or its CORS settings may be blocking this dashboard."
+                        ? "InnerMe could not reach its AI service. Its Supabase function may need attention, or its CORS settings may be blocking this dashboard."
                         : (
                             error.message ||
                             "InnerMe could not complete the request."
@@ -29183,7 +29185,7 @@ function simpleBars(items, color) {
                 "</div>" +
                 '<div class="sway-workspace-loading-copy">' +
                     "<strong>Loading your workspace</strong>" +
-                    "<span>Syncing your latest Swayphics data…</span>" +
+                    "<span>Syncing your latest data…</span>" +
                 "</div>" +
             "</section>"
         );
@@ -29315,7 +29317,7 @@ function simpleBars(items, color) {
         return (
             '<div class="sway-cookie-analytics-metrics">' + metrics + '</div>' +
             chart +
-            '<div class="sway-cookie-analytics-source-note">Source: Swayphics consent-decision records in Supabase. Existing browser choices made before this feature is released are not backfilled.</div>'
+            '<div class="sway-cookie-analytics-source-note">Source: consent-decision records in Supabase. Existing browser choices made before this feature is released are not backfilled.</div>'
         );
     }
 
@@ -29505,7 +29507,7 @@ function simpleBars(items, color) {
                     ? renderBudget()
                     : heading() + panel(
                         "Restricted section",
-                        "Budget records are only available to the Swayphics owner.",
+                        "Budget records are only available to the account owner.",
                         empty("You do not have permission to access financial records.")
                     );
             }
@@ -30490,7 +30492,7 @@ function simpleBars(items, color) {
 
                                 if (invoice.archived) {
                                     if (!state.currentAdmin || state.currentAdmin.role !== "owner") {
-                                        swayAlert("Only the Swayphics owner can permanently delete archived invoices.");
+                                        swayAlert("Only the account owner can permanently delete archived invoices.");
                                         return;
                                     }
 
@@ -32438,7 +32440,7 @@ function simpleBars(items, color) {
         }
 
         console.error(
-            "Swayphics workspace startup could not continue:",
+            "Workspace startup could not continue:",
             error || message
         );
     }
@@ -32774,7 +32776,7 @@ function simpleBars(items, color) {
             }
 
             console.error(
-                "Swayphics workspace failed to initialise:",
+                "Workspace failed to initialise:",
                 error
             );
         }
