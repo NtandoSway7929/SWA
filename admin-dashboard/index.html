@@ -14906,7 +14906,7 @@ portfolioForm.addEventListener(
 
         if (!registration.active) {
             throw new Error(
-                "The Swayphics push service worker is not active yet. Please reload the page and try again."
+                "The push service worker is not active yet. Please reload the page and try again."
             );
         }
 
@@ -15105,7 +15105,7 @@ portfolioForm.addEventListener(
                  */
                 if (isIosOrIpadOs() && !isInstalledWebApp()) {
                     setPushStatus(
-                        "On iPhone/iPad, first add Swayphics to your Home Screen and open it from there. Then tap Enable again.",
+                        "On iPhone/iPad, first add this app to your Home Screen and open it from there. Then tap Enable again.",
                         false
                     );
 
@@ -15140,7 +15140,7 @@ portfolioForm.addEventListener(
             button.textContent = "Enable";
 
             setPushStatus(
-                "Safari on iPhone/iPad requires Swayphics to be added to your Home Screen before notifications can be enabled.",
+                "Safari on iPhone/iPad requires this app to be added to your Home Screen before notifications can be enabled.",
                 false
             );
 
