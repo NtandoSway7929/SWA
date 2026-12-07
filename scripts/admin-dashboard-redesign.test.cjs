@@ -250,7 +250,8 @@ assert.ok(
 assert.ok(
     charcoalCss.includes("--sway-charcoal:#292D32") &&
     charcoalCss.includes("--sway-canvas:#F3F2EF") &&
-    charcoalCss.includes("--sway-blue:#0152F4"),
+    charcoalCss.includes("--sway-blue:#0152F4") &&
+    charcoalCss.includes("body.sway-dark-mode"),
     "the new interface must use charcoal and warm neutrals as its foundation with the exact Swayphics blue as the accent"
 );
 assert.ok(
