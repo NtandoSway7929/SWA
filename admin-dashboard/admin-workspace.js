@@ -19547,7 +19547,7 @@ function simpleBars(items, color) {
         if (!isBudgetOwner()) {
             return heading() + panel(
                 "Restricted section",
-                "Budget records are only available to the Swayphics owner.",
+                "Budget records are only available to the account owner.",
                 empty("You do not have permission to access financial records.")
             );
         }
@@ -20069,7 +20069,7 @@ function simpleBars(items, color) {
                         payment_id: payment.id,
                         amount_cents: amountCents,
                         idempotency_key: window.crypto.randomUUID(),
-                        reason: "Full refund requested by a Swayphics administrator for invoice " +
+                        reason: "Full refund requested by an administrator for invoice " +
                             invoiceNumber + "."
                     })
                 }
@@ -22793,7 +22793,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-proposal-review-card" role="dialog" aria-modal="true" aria-labelledby="sway-proposal-review-heading">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · PROPOSAL WORKSPACE</span>' +
+                        '<span class="admin-label">PROPOSALS</span>' +
                         '<h3 id="sway-proposal-review-heading">' +
                             (isEditableDraft ? "Edit proposal draft" : "Review saved proposal") +
                         '</h3>' +
@@ -24186,7 +24186,7 @@ function simpleBars(items, color) {
                     {
                         type: "section",
                         label: "Lead assessment & opportunity",
-                        help: "Use public business information only. Record observable facts, findings, the opportunity for Swayphics, and the services that directly address the problem."
+                        help: "Use public business information only. Record observable facts and the service opportunities they reveal."
                     },
                     {
                         key: "business_assessment",
@@ -24206,19 +24206,19 @@ function simpleBars(items, color) {
                     },
                     {
                         key: "swayphics_solution",
-                        label: "How Swayphics can help",
+                        label: "Recommended approach",
                         type: "textarea",
                         full: true,
                         value: item.swayphics_solution,
-                        help: "Turn the findings into a concrete Swayphics solution and the business outcome it should create."
+                        help: "Turn the findings into a concrete solution and the business outcome it should create."
                     },
                     {
                         key: "recommended_services",
-                        label: "Recommended Swayphics services",
+                        label: "Recommended services",
                         type: "textarea",
                         full: true,
                         value: item.recommended_services,
-                        help: "List the Swayphics services that directly solve the identified problems."
+                        help: "List the services that directly solve the identified problems."
                     },
                     {
                         key: "research_sources",
@@ -28425,7 +28425,7 @@ function simpleBars(items, color) {
                         '<button type="button" data-ai-prompt="What should I do today? Give me the three highest-value moves from the current workspace.">What should I do today?</button>' +
                         '<button type="button" data-ai-prompt="Where is the most obvious revenue leak in the current workspace? Separate verified data from your interpretation.">Where is revenue leaking?</button>' +
                         '<button type="button" data-ai-prompt="Which lead should I contact first today? Compare the strongest current opportunities and explain the evidence.">Which lead first?</button>' +
-                        '<button type="button" data-ai-prompt="Give me a practical three-step plan for today using only the current Swayphics workspace data.">3-step plan</button>' +
+                        '<button type="button" data-ai-prompt="Give me a practical three-step plan for today using only current workspace data.">3-step plan</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="sway-ai-conversation" id="sway-ai-conversation">' +
@@ -28440,7 +28440,7 @@ function simpleBars(items, color) {
                     '</div>' +
                     '<div class="sway-ai-composer-status" id="sway-ai-composer-status" role="status" aria-live="polite" aria-atomic="true"></div>' +
                 '</form>' +
-                '<small class="sway-ai-note" id="sway-ai-composer-note">InnerMe can analyse Swayphics workspace data and help you think through the next step. Nothing is sent or changed automatically. Enter to send · Shift+Enter for a new line.</small>' +
+                '<small class="sway-ai-note" id="sway-ai-composer-note">InnerMe can analyse workspace data and help you think through the next step. Nothing is sent or changed automatically. Enter to send · Shift+Enter for a new line.</small>' +
             '</section>' +
             '</section>' +
             '<section class="sway-innerme-subview sway-innerme-actions-view" data-innerme-section="actions"' +
@@ -29021,7 +29021,7 @@ function simpleBars(items, color) {
                         ) &&
                         String(error.message || "").toLowerCase().includes("fetch")
                     )
-                        ? "InnerMe could not reach its AI service. The Swayphics AI Edge Function may need to be redeployed in Supabase, or its CORS settings may be blocking this dashboard."
+                        ? "InnerMe could not reach its AI service. Its Supabase function may need attention, or its CORS settings may be blocking this dashboard."
                         : (
                             error.message ||
                             "InnerMe could not complete the request."
@@ -29185,7 +29185,7 @@ function simpleBars(items, color) {
                 "</div>" +
                 '<div class="sway-workspace-loading-copy">' +
                     "<strong>Loading your workspace</strong>" +
-                    "<span>Syncing your latest Swayphics data…</span>" +
+                    "<span>Syncing your latest data…</span>" +
                 "</div>" +
             "</section>"
         );
@@ -29317,7 +29317,7 @@ function simpleBars(items, color) {
         return (
             '<div class="sway-cookie-analytics-metrics">' + metrics + '</div>' +
             chart +
-            '<div class="sway-cookie-analytics-source-note">Source: Swayphics consent-decision records in Supabase. Existing browser choices made before this feature is released are not backfilled.</div>'
+            '<div class="sway-cookie-analytics-source-note">Source: consent-decision records in Supabase. Existing browser choices made before this feature is released are not backfilled.</div>'
         );
     }
 
@@ -30492,7 +30492,7 @@ function simpleBars(items, color) {
 
                                 if (invoice.archived) {
                                     if (!state.currentAdmin || state.currentAdmin.role !== "owner") {
-                                        swayAlert("Only the Swayphics owner can permanently delete archived invoices.");
+                                        swayAlert("Only the account owner can permanently delete archived invoices.");
                                         return;
                                     }
 
