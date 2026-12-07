@@ -294,9 +294,9 @@ assert.ok(
     "the Overview hero must replace the previous heading and avoid duplicate quick actions"
 );
 assert.ok(
-    overviewSource.includes("sway-overview-accent-dot") &&
-    !overviewSource.includes("sway-overview-live-dot"),
-    "the decorative hero accent must not imply a verified live connection"
+    !overviewSource.includes("sway-overview-live-dot") &&
+    !overviewSource.includes("sway-overview-accent-dot"),
+    "the editorial hero must not add a decorative live-status indicator"
 );
 assert.ok(
     redesignCss.includes(".sway-overview-hero") &&
