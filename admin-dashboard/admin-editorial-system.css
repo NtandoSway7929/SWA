@@ -32,7 +32,7 @@ body {
   min-height: 100vh;
   color: var(--admin-text);
   background: var(--admin-paper) !important;
-  font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -208,7 +208,7 @@ button {
 
 .sway-admin-workspace {
   margin: 0 0 44px;
-  font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-workspace .sway-workspace-shell.sway-top-nav-shell {
@@ -245,7 +245,7 @@ button {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   z-index: 80 !important;
-  font-family: "Montserrat", "Plus Jakarta Sans", sans-serif !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
 }
 
 #sway-admin-workspace .sway-top-nav-heading { display: none !important; }
@@ -295,7 +295,7 @@ button {
   background: transparent !important;
   color: #E6E4DE !important;
   box-shadow: none !important;
-  font-family: "Montserrat", "Plus Jakarta Sans", sans-serif !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
   font-size: 0 !important;
   line-height: 1 !important;
   cursor: pointer !important;
@@ -437,7 +437,7 @@ button {
   border-radius: 7px;
   background: transparent;
   color: var(--admin-charcoal);
-  font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.72rem;
   font-weight: 650;
   line-height: 1.35;
@@ -492,7 +492,7 @@ button {
 
 #sway-admin-workspace .sway-workspace-heading h2 {
   color: var(--admin-charcoal);
-  font-family: "Raleway", "Montserrat", sans-serif;
+  font-family: "Raleway", "Plus Jakarta Sans", sans-serif;
   font-size: clamp(1.65rem, 2.8vw, 2.25rem);
   font-weight: 750;
   letter-spacing: -0.035em;
@@ -606,7 +606,7 @@ button {
 #sway-admin-workspace .sway-social-account-heading strong,
 #sway-admin-workspace .sway-client360-section-head h4 {
   color: var(--admin-charcoal);
-  font-family: "Raleway", "Montserrat", sans-serif;
+  font-family: "Raleway", "Plus Jakarta Sans", sans-serif;
   font-weight: 750;
   letter-spacing: -0.018em;
 }
@@ -656,7 +656,7 @@ button {
 #sway-admin-workspace .sway-chart-axis-label,
 #sway-admin-workspace .sway-chart-y-label {
   fill: #777F7C;
-  font-family: "Montserrat", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 10px;
   font-weight: 550;
 }
@@ -664,7 +664,7 @@ button {
 #sway-admin-workspace .sway-chart-value-label {
   fill: var(--admin-charcoal);
   stroke: var(--admin-paper-raised);
-  font-family: "Montserrat", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-workspace .sway-chart-summary-item {
@@ -786,7 +786,7 @@ button {
 #sway-admin-workspace .sway-overview-hero-copy h2 {
   margin: 0;
   color: #FFFFFF;
-  font-family: "Raleway", "Montserrat", sans-serif;
+  font-family: "Raleway", "Plus Jakarta Sans", sans-serif;
   font-size: clamp(1.5rem, 2.4vw, 2rem);
   font-weight: 750;
   letter-spacing: -0.03em;
@@ -963,7 +963,7 @@ button {
 
 #sway-admin-workspace .sway-modal-header h3 {
   color: var(--admin-charcoal);
-  font-family: "Raleway", "Montserrat", sans-serif;
+  font-family: "Raleway", "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-workspace .sway-modal-close {
