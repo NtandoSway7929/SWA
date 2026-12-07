@@ -16,6 +16,8 @@ const workspace = fs.readFileSync(workspacePath, "utf8");
 const workspaceCss = fs.readFileSync(workspaceCssPath, "utf8");
 const redesignCss = fs.readFileSync(redesignCssPath, "utf8");
 const dashboardHtml = fs.readFileSync(dashboardHtmlPath, "utf8");
+const charcoalCssPath = path.join(root, "admin-dashboard", "admin-charcoal-workspace.css");
+const charcoalCss = fs.readFileSync(charcoalCssPath, "utf8");
 const settings = fs.readFileSync(settingsPath, "utf8");
 const budgetMigration = fs.readFileSync(budgetMigrationPath, "utf8");
 
@@ -240,6 +242,44 @@ assert.ok(
     "the existing destination button component styles must remain in place"
 );
 
+assert.ok(
+    dashboardHtml.includes('href="admin-charcoal-workspace.css?v=20261207-charcoal-1"') &&
+    dashboardHtml.indexOf("admin-charcoal-workspace.css") > dashboardHtml.indexOf("/swayphics-motion.css"),
+    "the charcoal workspace layer must load after the existing dashboard and motion styles"
+);
+assert.ok(
+    charcoalCss.includes("--sway-charcoal:#292D32") &&
+    charcoalCss.includes("--sway-canvas:#F3F2EF") &&
+    charcoalCss.includes("--sway-blue:#0152F4"),
+    "the new interface must use charcoal and warm neutrals as its foundation with the exact Swayphics blue as the accent"
+);
+assert.ok(
+    charcoalCss.includes(".sway-workspace-shell.sway-top-nav-shell") &&
+    charcoalCss.includes("grid-template-columns:246px minmax(0,1fr)") &&
+    charcoalCss.includes(".sway-workspace-nav-items[hidden]"),
+    "the existing grouped navigation must be presented as a vertical desktop rail without breaking collapsed menu states"
+);
+assert.ok(
+    charcoalCss.includes("@media(max-width:820px)") &&
+    charcoalCss.includes("@media(max-width:600px)") &&
+    charcoalCss.includes("prefers-reduced-motion:reduce"),
+    "the workspace must reflow for tablet and mobile and respect reduced-motion preferences"
+);
+assert.ok(
+    !dashboardHtml.includes("<title>\\n        Swayphics Admin Dashboard") &&
+    !workspace.includes("SWAYPHICS WORKSPACE") &&
+    !workspace.includes('<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>'),
+    "repeated brand labels must be removed from the dashboard chrome"
+);
+assert.ok(
+    workspace.includes("const navGroups = [") &&
+    workspace.includes("persistWorkspaceView(") &&
+    workspace.includes("renderOverview()") &&
+    workspace.includes("renderBudget()") &&
+    workspace.includes("renderPayments()"),
+    "all existing route, state persistence, overview, finance and billing systems must remain in the original controller"
+);
+
 const overviewSource = extractConstant(
     workspace,
     "function renderOverview() {",
@@ -443,6 +483,9 @@ console.log(JSON.stringify({
         "isolated stylesheet loaded after existing component styles",
         "Montserrat/Raleway font availability",
         "responsive, narrow-mobile and dark-theme navigation rules",
-        "existing workspace destination button styles retained"
+        "existing workspace destination button styles retained",
+        "charcoal-first visual layer and exact brand-blue accent",
+        "desktop vertical navigation with tablet/mobile adaptations",
+        "brand label deduplication and original admin route/controller retention"
     ]
 }, null, 2));
