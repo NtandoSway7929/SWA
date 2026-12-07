@@ -11597,7 +11597,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
     <link rel="stylesheet" href="admin-top-navigation-refinement.css?v=20261126-navfix-1">
     <link rel="stylesheet" href="admin-quick-create-accessibility.css?v=20261126-remove-global-new-1">
 
-    <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">\n    <link rel="stylesheet" href="admin-visual-refresh.css?v=20261207-charcoal-1">
+    <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
+    <link rel="stylesheet" href="admin-visual-refresh.css?v=20261207-charcoal-1">
 </head>
 
 
@@ -11826,7 +11827,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
             <p>
                 Manage the projects displayed on the
-                Swayphics website.
+                the website.
             </p>
 
         </div>
@@ -12105,7 +12106,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
             <p>
                 Review, manage and publish the experiences
-                clients have shared with Swayphics.
+                clients have shared with your business.
             </p>
 
         </div>
@@ -12180,7 +12181,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 <script>
 
     /* =========================================================
-       SWAYPHICS BRANDED DIALOGS
+       ADMIN DIALOGS
        ========================================================= */
 
     (function () {
@@ -12192,7 +12193,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
         function createDialog(options) {
             const settings = Object.assign({
-                title: "Swayphics",
+                title: "Notice",
                 message: "",
                 mode: "alert",
                 value: "",
@@ -12215,7 +12216,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
                 dialog.innerHTML =
                     '<div class="sway-dialog-brand">' +
-                        '<img src="../swayphics-logo.png" alt="Swayphics">' +
+                        '' +
                     "</div>" +
                     '<div class="sway-dialog-body">' +
                         '<h3 class="sway-dialog-title">' +
@@ -12353,7 +12354,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
         window.swayAlert = function (message, title) {
             return createDialog({
-                title: title || "Swayphics",
+                title: title || "Notice",
                 message: message,
                 mode: "alert",
                 confirmText: "OK"
@@ -12362,7 +12363,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
         window.swayConfirm = function (message, title) {
             return createDialog({
-                title: title || "Swayphics",
+                title: title || "Notice",
                 message: message,
                 mode: "confirm",
                 confirmText: "Continue",
@@ -12372,7 +12373,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
         window.swayPrompt = function (message, value, title) {
             return createDialog({
-                title: title || "Swayphics",
+                title: title || "Notice",
                 message: message,
                 mode: "prompt",
                 value: value || "",
@@ -14889,7 +14890,7 @@ portfolioForm.addEventListener(
 
         if (!registration.active) {
             throw new Error(
-                "The Swayphics push service worker is not active yet. Please reload the page and try again."
+                "The push notification service worker is not active yet. Reload the page and try again."
             );
         }
 
@@ -15088,7 +15089,7 @@ portfolioForm.addEventListener(
                  */
                 if (isIosOrIpadOs() && !isInstalledWebApp()) {
                     setPushStatus(
-                        "On iPhone/iPad, first add Swayphics to your Home Screen and open it from there. Then tap Enable again.",
+                        "On iPhone/iPad, first add this app to your Home Screen and open it from there. Then tap Enable again.",
                         false
                     );
 
@@ -15123,7 +15124,7 @@ portfolioForm.addEventListener(
             button.textContent = "Enable";
 
             setPushStatus(
-                "Safari on iPhone/iPad requires Swayphics to be added to your Home Screen before notifications can be enabled.",
+                "Safari on iPhone/iPad requires this app to be added to your Home Screen before notifications can be enabled.",
                 false
             );
 
