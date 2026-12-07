@@ -3356,7 +3356,7 @@
             adminName ||
             metadataName ||
             emailName ||
-            "Swayphics"
+            "there"
         );
     }
 
@@ -4850,7 +4850,7 @@
             ],
             "swayphics-ai": [
                 "Chat",
-                "Talk to InnerMe about Swayphics, your records, decisions and next steps."
+                "Talk to InnerMe about your records, decisions and next steps."
             ],
             "innerme-actions": [
                 "Action Centre",
@@ -4890,7 +4890,7 @@
             ],
             clients: [
                 "Clients",
-                "A shared record for every Swayphics relationship."
+                "A shared record for every client relationship."
             ],
             projects: [
                 "Projects",
@@ -4906,7 +4906,7 @@
             ],
             invoices: [
                 "Invoices",
-                "Create, send and track branded Swayphics invoices."
+                "Create, send and track invoices."
             ],
             services: [
                 "Services",
@@ -4918,7 +4918,7 @@
             ],
             settings: [
                 "Settings",
-                "Personalise your Swayphics workspace greeting."
+                "Personalise the workspace greeting."
             ],
             enquiries: [
                 "Website enquiries",
@@ -4938,11 +4938,11 @@
             ],
             "data-export": [
                 "Data & backup",
-                "Export Swayphics workspace records for offline backup."
+                "Export workspace records for offline backup."
             ],
             team: [
                 "Team",
-                "Manage who can use the Swayphics workspace."
+                "Manage who can access the workspace."
             ],
             communications: [
                 "Communication log",
@@ -4958,7 +4958,7 @@
             ],
             portfolio: [
                 "Portfolio",
-                "Manage public Swayphics portfolio work."
+                "Manage the public portfolio."
             ],
             testimonials: [
                 "Testimonials",
@@ -4970,7 +4970,7 @@
             ],
             "social-overview": [
                 "Social media",
-                "Bring your Swayphics social accounts, publishing workflow and performance into one workspace."
+                "Manage connected social accounts, publishing and performance in one place."
             ],
             "social-content": [
                 "Social content",
@@ -6835,7 +6835,6 @@ function renderShell() {
 
         const sidebar =
             '<div class="sway-top-nav-heading">' +
-                '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
                 '<strong>Workspace</strong>' +
             '</div>' +
             '<div class="sway-workspace-nav-scroll" role="group" aria-label="Workspace sections">' +
@@ -8626,7 +8625,7 @@ function simpleBars(items, color) {
                     '<path d="' + line +
                         '" fill="none" stroke="' +
                         item.color +
-                        '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" class="sway-bi-line"></path>' +
+                        '" pathLength="1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" class="sway-bi-line"></path>' +
                     points.map(function (point) {
                         return (
                             '<circle cx="' + point.x.toFixed(1) +
@@ -8895,12 +8894,12 @@ function simpleBars(items, color) {
                             ? Math.max(3, value / maxValue * 100)
                             : 0;
                     const colors = [
+                        "#315B4B",
+                        "#B98B37",
+                        "#B6533B",
                         "#0152F4",
-                        "#002096",
-                        "#2C91FC",
-                        "#77C1FC",
-                        "#5B8DEA",
-                        "#5C6F91"
+                        "#555C56",
+                        "#A8A79F"
                     ];
 
                     return (
@@ -8931,12 +8930,12 @@ function simpleBars(items, color) {
 
     function businessDonutChart(items) {
         const palette = [
+            "#315B4B",
+            "#B98B37",
+            "#B6533B",
             "#0152F4",
-            "#002096",
-            "#2C91FC",
-            "#77C1FC",
-            "#5B8DEA",
-            "#5C6F91"
+            "#555C56",
+            "#A8A79F"
         ];
         const sorted =
             (items || [])
@@ -9786,17 +9785,17 @@ function simpleBars(items, color) {
                             {
                                 name: "Cash received",
                                 values: data.revenue,
-                                color: "#002096"
+                                color: "#B6533B"
                             },
                             {
                                 name: "Invoices issued",
                                 values: data.invoiced,
-                                color: "#0152F4"
+                                color: "#315B4B"
                             },
                             {
                                 name: "New pipeline",
                                 values: data.pipeline,
-                                color: "#77C1FC"
+                                color: "#0152F4"
                             }
                         ],
                         labels,
@@ -9816,12 +9815,12 @@ function simpleBars(items, color) {
                             {
                                 name: "Enquiries",
                                 values: data.enquiries,
-                                color: "#2C91FC"
+                                color: "#B98B37"
                             },
                             {
                                 name: "New leads",
                                 values: newLeads,
-                                color: "#002096"
+                                color: "#0152F4"
                             }
                         ],
                         labels,
@@ -9837,12 +9836,12 @@ function simpleBars(items, color) {
                             {
                                 name: "Created",
                                 values: data.tasksCreated,
-                                color: "#77C1FC"
+                                color: "#B98B37"
                             },
                             {
                                 name: "Completed",
                                 values: data.tasksCompleted,
-                                color: "#0152F4"
+                                color: "#315B4B"
                             }
                         ],
                         labels,
@@ -10662,7 +10661,7 @@ function simpleBars(items, color) {
                             {
                                 name: "Created",
                                 values: data.tasksCreated,
-                                color: "#77C1FC"
+                                color: "#B98B37"
                             },
                             {
                                 name: "Completed",
@@ -10699,7 +10698,7 @@ function simpleBars(items, color) {
 
             '<div class="sway-insight-note">' +
                 "<strong>Data note:</strong> " +
-                "Charts update from the records currently stored in Swayphics. " +
+                "Charts update from the records currently stored here. " +
                 "Because the current lead table stores the latest stage rather than a stage-history timeline, " +
                 "conversion movement is a current-record view, not a historical stage-change audit." +
             "</div>"
@@ -11871,7 +11870,7 @@ function simpleBars(items, color) {
             '<section class="sway-social-summary">' +
                 '<div>' +
                     '<span class="admin-label">Social control centre</span>' +
-                    "<h3>One view of Swayphics social.</h3>" +
+                    "<h3>Social overview.</h3>" +
                     "<p>Accounts, publishing work and performance are being brought into the same operating system as your clients and sales pipeline.</p>" +
                 "</div>" +
                 '<div class="sway-social-summary-stats">' +
@@ -12276,7 +12275,7 @@ function simpleBars(items, color) {
                         }).join("") +
                       "</div>"
                     : empty(
-                        "Add the Swayphics social accounts first."
+                        "Connect social accounts first."
                     )
             )
         );
@@ -13020,7 +13019,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-lead-profile-card" role="dialog" aria-modal="true" aria-labelledby="sway-lead-profile-heading">' +
                 '<div class="sway-modal-header sway-lead-profile-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · LEAD PROFILE</span>' +
+                        '<span class="admin-label">Lead profile</span>' +
                         '<h3 id="sway-lead-profile-heading">' + esc(displayValue(lead.business_name, "Unnamed business")) + '</h3>' +
                         '<p>' + esc(displayValue(lead.contact_name, "Contact person not recorded")) + '</p>' +
                     "</div>" +
@@ -13060,8 +13059,8 @@ function simpleBars(items, color) {
                         "</div>" +
                         profileCopy("Business assessment", lead.business_assessment) +
                         profileCopy("Research findings", lead.research_findings) +
-                        profileCopy("How Swayphics can help", lead.swayphics_solution) +
-                        profileCopy("Recommended Swayphics services", lead.recommended_services) +
+                        profileCopy("How we can help", lead.swayphics_solution) +
+                        profileCopy("Recommended services", lead.recommended_services) +
                         profileCopy("Public information / research sources", lead.research_sources) +
                         profileCopy("Internal notes", lead.notes) +
                     "</section>" +
@@ -13070,7 +13069,7 @@ function simpleBars(items, color) {
                         historyMarkup +
                     "</section>" +
                     '<section class="sway-lead-profile-section">' +
-                        '<div class="sway-lead-profile-section-heading"><div><span>04 · PROPOSALS</span><h4>Swayphics proposal drafts</h4></div></div>' +
+                        '<div class="sway-lead-profile-section-heading"><div><span>04 · PROPOSALS</span><h4>Proposal drafts</h4></div></div>' +
                         proposalMarkup +
                     "</section>" +
                 "</div>" +
@@ -14874,7 +14873,7 @@ function simpleBars(items, color) {
                 '<div class="sway-modal-card sway-invoice-builder-card" role="dialog" aria-modal="true">' +
                     '<div class="sway-modal-header">' +
                         '<div>' +
-                            '<span class="admin-label">Swayphics billing</span>' +
+                            '<span class="admin-label">Billing</span>' +
                             '<h3>' +
                                 esc(
                                     invoice
@@ -17788,7 +17787,7 @@ function simpleBars(items, color) {
                     messageCards +
                 "</section>" +
                 '<div class="sway-inline-note">' +
-                    "<strong>Threaded reply:</strong> replies use the existing Swayphics branded template and the original email's threading headers so the customer sees this as one conversation." +
+                    "<strong>Threaded reply:</strong> replies use the existing branded template and the original email's threading headers so the customer sees this as one conversation." +
                 "</div>"
             );
         }
@@ -17875,7 +17874,7 @@ function simpleBars(items, color) {
             ) +
             '<section class="sway-email-summary">' +
                 '<div class="sway-email-summary-copy">' +
-                    '<span class="admin-label">Swayphics mail</span>' +
+                    '<span class="admin-label">Mail</span>' +
                     "<h3>Inbox · info@swayphics.co.za</h3>" +
                     "<p>Incoming messages are synchronized from <strong>HOSTAFRICA Private Email</strong> via IMAP. Open a conversation to read it, then reply directly from this dashboard using the existing branded Swayphics email sender.</p>" +
                     '<div class="sway-email-inbox-toolbar">' +
@@ -17968,7 +17967,7 @@ function simpleBars(items, color) {
             "</section>" +
             panel(
                 "Recent sent emails",
-                "Outbound messages sent through the existing Swayphics branded email function.",
+                "Outbound messages sent through the existing email sender.",
                 recentRows
                     ? '<div class="sway-table-wrap"><table class="sway-table"><thead><tr><th>Recipient</th><th>Message</th><th>Date &amp; time</th></tr></thead><tbody>' +
                       recentRows +
@@ -18221,7 +18220,7 @@ function simpleBars(items, color) {
             '<section class="sway-email-composer-card" role="dialog" aria-modal="true" aria-labelledby="sway-email-composer-title">' +
                 '<div class="sway-email-composer-head">' +
                     '<div>' +
-                        '<span class="admin-label">Swayphics mail</span>' +
+                        '<span class="admin-label">Mail</span>' +
                         '<h3 id="sway-email-composer-title">' +
                             (
                                 isReply
@@ -18233,7 +18232,7 @@ function simpleBars(items, color) {
                             (
                                 isReply
                                     ? "This reply will stay in the existing email conversation."
-                                    : "Your greeting, Swayphics branding and signature are handled automatically."
+                                    : "Your greeting and signature are handled automatically."
                             ) +
                         "</p>" +
                     "</div>" +
@@ -18338,15 +18337,15 @@ function simpleBars(items, color) {
                     "</div>" +
                     '<div class="sway-email-field">' +
                         '<label for="sway-email-message">Message</label>' +
-                        '<textarea id="sway-email-message" rows="11" maxlength="10000" placeholder="Type what you want to say. Your greeting and Swayphics signature will be added automatically." required></textarea>' +
+                        '<textarea id="sway-email-message" rows="11" maxlength="10000" placeholder="Type what you want to say. Your greeting and signature will be added automatically." required></textarea>' +
                     "</div>" +
                     '<div class="sway-email-composer-note">' +
                         '<strong>Branded template</strong>' +
                         "<span>" +
                             (
                                 isReply
-                                    ? "Blue Swayphics header · automatic greeting · your reply · automatic sign-off · original thread headers"
-                                    : "Blue Swayphics header · automatic greeting · your message · automatic sign-off · Swayphics contact footer"
+                                    ? "Blue header · automatic greeting · your reply · automatic sign-off · original thread headers"
+                                    : "Blue header · automatic greeting · your message · automatic sign-off · contact footer"
                             ) +
                         "</span>" +
                     "</div>" +
@@ -18900,7 +18899,7 @@ function simpleBars(items, color) {
             String(details.recipientEmail || "").trim();
 
         if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
-            swayAlert("A valid email address is required to open Swayphics Mail.");
+            swayAlert("A valid email address is required to open the inbox.");
             return;
         }
 
@@ -19082,7 +19081,7 @@ function simpleBars(items, color) {
                         return String(item.user_id || "") === userId;
                     })
                 ) {
-                    throw new Error("Swayphics did not confirm that your greeting name was saved.");
+                    throw new Error("We could not confirm that your greeting name was saved.");
                 }
             } else {
                 // An empty field clears the override and restores the account full name.
@@ -19138,7 +19137,7 @@ function simpleBars(items, color) {
             heading() +
             panel(
                 "Greeting name",
-                "Choose how Swayphics addresses you when you open the admin workspace. This will not change your account name.",
+                "Choose the name used in your greeting when you open the admin workspace. This will not change your account name.",
                 '<form id="sway-admin-greeting-form" class="sway-greeting-settings-form" novalidate>' +
                     '<div class="sway-greeting-settings-field">' +
                         '<label for="sway-admin-greeting-name">Name shown in your greeting</label>' +
@@ -19545,7 +19544,7 @@ function simpleBars(items, color) {
         if (!isBudgetOwner()) {
             return heading() + panel(
                 "Restricted section",
-                "Budget records are only available to the Swayphics owner.",
+                "Budget records are only available to the account owner.",
                 empty("You do not have permission to access financial records.")
             );
         }
@@ -20425,7 +20424,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-backdrop" data-communication-viewer-close></div>' +
             '<section class="sway-modal-card sway-communication-viewer-card" role="dialog" aria-modal="true" aria-labelledby="sway-communication-viewer-title">' +
                 '<header class="sway-modal-header sway-communication-viewer-header">' +
-                    '<div><span class="admin-label">Swayphics communication history</span>' +
+                    '<div><span class="admin-label">Communication history</span>' +
                     '<h3 id="sway-communication-viewer-title">' + esc(subject || (contact.primary + " · " + (record.channel || "Message"))) + '</h3>' +
                     (subject ? '<p>' + esc(contact.primary) + '</p>' : "") +
                     '</div>' +
@@ -29505,7 +29504,7 @@ function simpleBars(items, color) {
                     ? renderBudget()
                     : heading() + panel(
                         "Restricted section",
-                        "Budget records are only available to the Swayphics owner.",
+                        "Budget records are only available to the account owner.",
                         empty("You do not have permission to access financial records.")
                     );
             }
