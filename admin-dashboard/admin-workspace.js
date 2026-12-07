@@ -4386,7 +4386,7 @@
 
         if (!state.currentAdmin) {
             throw new Error(
-                "Your account is authenticated, but it is not active in the Swayphics admin team."
+                "Your account is authenticated, but it is not active in the admin team."
             );
         }
 
@@ -4610,7 +4610,7 @@
             return true;
         } catch (error) {
             console.warn(
-                "Unable to initialise the Swayphics service catalogue.",
+                "Unable to initialise the service catalogue.",
                 error
             );
             return false;
@@ -4950,7 +4950,7 @@
             ],
             email: [
                 "Inbox",
-                "Read incoming emails sent to info@swayphics.co.za and reply with the existing Swayphics branded sender."
+                "Read messages sent to info@swayphics.co.za and reply from the business inbox."
             ],
             documents: [
                 "Documents",
@@ -12360,9 +12360,8 @@ function simpleBars(items, color) {
             '<section class="sway-overview-hero" aria-labelledby="sway-overview-hero-title">' +
                 '<div class="sway-overview-hero-main">' +
                     '<div class="sway-overview-hero-copy">' +
-                        '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> SWAYPHICS WORKSPACE</span>' +
                         '<h2 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h2>' +
-                        '<p>Your business, projects and next moves. All in one place.</p>' +
+                        '<p>Your work, pipeline and next moves. All in one place.</p>' +
                     '</div>' +
                     '<div class="sway-overview-hero-actions">' +
                         '<button type="button" class="sway-overview-primary-action" data-quick="task"><span aria-hidden="true">＋</span> Create a task</button>' +
@@ -20637,7 +20636,7 @@ function simpleBars(items, color) {
             panel(
                 "Team access",
                 "Create the account in Supabase Authentication, then add that user's UUID here.",
-                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active Swayphics team members are configured.")
+                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active team members are configured.")
             ) +
             '<div class="sway-inline-note">Owner access controls who can activate, deactivate or edit team members. Team members can operate the shared business workspace but do not manage team access.</div>'
         );
@@ -21238,7 +21237,7 @@ function simpleBars(items, color) {
                 ? quote.title
                 : sourceQuote
                     ? String(sourceQuote.title || "Quote") + " (Revised)"
-                    : (options.title || "Swayphics commercial quote");
+                    : (options.title || "Commercial quote");
         const modal = document.createElement("div");
         modal.className = "sway-modal sway-quote-editor-modal";
 
@@ -21266,7 +21265,7 @@ function simpleBars(items, color) {
                 });
                 return option(
                     item.id,
-                    (linkedLeadItem ? linkedLeadItem.business_name + " | " : "") + (item.title || "Swayphics proposal") + " | " + formatDisplayText(item.status || "draft"),
+                    (linkedLeadItem ? linkedLeadItem.business_name + " | " : "") + (item.title || "Proposal") + " | " + formatDisplayText(item.status || "draft"),
                     String(item.id) === String(proposalValue)
                 );
             }).join("");
@@ -21280,7 +21279,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-quote-editor-card" role="dialog" aria-modal="true" aria-labelledby="sway-quote-editor-title">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · COMMERCIAL PRICING</span>' +
+                        '<span class="admin-label">Commercial pricing</span>' +
                         '<h3 id="sway-quote-editor-title">' + (quote ? (isEditableDraft ? "Edit quote" : "Review quote") : (sourceQuote ? "Create revised quote" : "Build commercial quote")) + '</h3>' +
                         '<p class="sway-quote-editor-subtitle">' +
                             (quote ? esc(quote.quote_number || "") + " · " : "") +
@@ -22010,8 +22009,8 @@ function simpleBars(items, color) {
         const fields = [
             ["Business assessment", lead.business_assessment],
             ["Research findings", lead.research_findings],
-            ["How Swayphics can help", lead.swayphics_solution],
-            ["Recommended Swayphics services", lead.recommended_services],
+            ["How we can help", lead.swayphics_solution],
+            ["Recommended services", lead.recommended_services],
             ["Public information / sources", lead.research_sources]
         ];
 
@@ -22227,7 +22226,7 @@ function simpleBars(items, color) {
                 '<meta charset="utf-8">' +
                 '<meta name="viewport" content="width=device-width,initial-scale=1">' +
                 "<title>" +
-                    esc(lead.business_name || "Swayphics Lead Assessment") +
+                    esc(lead.business_name || "Lead Assessment") +
                     " | Swayphics" +
                 "</title>" +
                 "<style>" +
@@ -22241,7 +22240,7 @@ function simpleBars(items, color) {
                         "<h1>" +
                             esc(lead.business_name || "Unnamed business") +
                         "</h1>" +
-                        "<p>Internal assessment and relationship record generated from the Swayphics admin workspace.</p>" +
+                        "<p>Internal business assessment and relationship record.</p>" +
                         '<div class="actions">' +
                             '<button type="button" class="action primary" id="print-report">Print / Save as PDF</button>' +
                             '<button type="button" class="action" id="close-report">Close</button>' +
@@ -22313,7 +22312,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "How Swayphics can help",
+                            "How we can help",
                             "Proposed solution and intended business outcome recorded for the lead.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.swayphics_solution) +
@@ -22321,7 +22320,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "Recommended Swayphics services",
+                            "Recommended services",
                             "Services recorded as directly relevant to the identified needs.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.recommended_services) +
@@ -22407,7 +22406,7 @@ function simpleBars(items, color) {
                         ) +
 
                     "</div>" +
-                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL SWAYPHICS USE</strong><br>Generated ' +
+                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL USE</strong><br>Generated ' +
                         esc(dateTime(new Date().toISOString())) +
                         ". Assessment completeness reflects populated fields only and does not judge assessment quality." +
                     "</footer>" +
@@ -24203,7 +24202,7 @@ function simpleBars(items, color) {
                     },
                     {
                         key: "swayphics_solution",
-                        label: "How Swayphics can help",
+                        label: "How we can help",
                         type: "textarea",
                         full: true,
                         value: item.swayphics_solution,
@@ -24211,7 +24210,7 @@ function simpleBars(items, color) {
                     },
                     {
                         key: "recommended_services",
-                        label: "Recommended Swayphics services",
+                        label: "Recommended services",
                         type: "textarea",
                         full: true,
                         value: item.recommended_services,
