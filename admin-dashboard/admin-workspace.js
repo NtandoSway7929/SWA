@@ -4850,7 +4850,7 @@
             ],
             "swayphics-ai": [
                 "Chat",
-                "Talk to InnerMe about Swayphics, your records, decisions and next steps."
+                "Talk to InnerMe about your records, decisions and next steps."
             ],
             "innerme-actions": [
                 "Action Centre",
@@ -4890,7 +4890,7 @@
             ],
             clients: [
                 "Clients",
-                "A shared record for every Swayphics relationship."
+                "A shared record for every client relationship."
             ],
             projects: [
                 "Projects",
@@ -4906,7 +4906,7 @@
             ],
             invoices: [
                 "Invoices",
-                "Create, send and track branded Swayphics invoices."
+                "Create, send and track invoices."
             ],
             services: [
                 "Services",
@@ -4918,7 +4918,7 @@
             ],
             settings: [
                 "Settings",
-                "Personalise your Swayphics workspace greeting."
+                "Personalise your workspace greeting."
             ],
             enquiries: [
                 "Website enquiries",
@@ -4938,11 +4938,11 @@
             ],
             "data-export": [
                 "Data & backup",
-                "Export Swayphics workspace records for offline backup."
+                "Export workspace records for offline backup."
             ],
             team: [
                 "Team",
-                "Manage who can use the Swayphics workspace."
+                "Manage who can access this workspace."
             ],
             communications: [
                 "Communication log",
@@ -4958,7 +4958,7 @@
             ],
             portfolio: [
                 "Portfolio",
-                "Manage public Swayphics portfolio work."
+                "Manage your public portfolio."
             ],
             testimonials: [
                 "Testimonials",
@@ -4970,7 +4970,7 @@
             ],
             "social-overview": [
                 "Social media",
-                "Bring your Swayphics social accounts, publishing workflow and performance into one workspace."
+                "Bring your social accounts, publishing workflow and performance into one workspace."
             ],
             "social-content": [
                 "Social content",
@@ -10698,7 +10698,7 @@ function simpleBars(items, color) {
 
             '<div class="sway-insight-note">' +
                 "<strong>Data note:</strong> " +
-                "Charts update from the records currently stored in Swayphics. " +
+                "Charts update from the records currently stored in this workspace. " +
                 "Because the current lead table stores the latest stage rather than a stage-history timeline, " +
                 "conversion movement is a current-record view, not a historical stage-change audit." +
             "</div>"
