@@ -709,3 +709,36 @@ body.sway-dark-mode #sway-admin-workspace .sway-table tbody tr:hover {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* Keep the standalone Settings destination in the same floating menu system. */
+#sway-admin-workspace .sway-workspace-nav-group > .sway-settings-nav-source {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 55;
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: min(290px, calc(100vw - 28px));
+    max-height: min(55vh, 420px);
+    margin: 0;
+    padding: 11px;
+    overflow-y: auto;
+    border: 1px solid var(--admin-line);
+    border-radius: 7px;
+    background: #FFFFFF;
+    box-shadow: 0 12px 28px rgba(31, 35, 39, .13);
+}
+
+#sway-admin-workspace .sway-workspace-nav-group > .sway-settings-nav-source[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+    #sway-admin-workspace .sway-workspace-nav-group > .sway-settings-nav-source {
+        top: calc(100% + 7px);
+        left: 0;
+        right: auto;
+    }
+}
