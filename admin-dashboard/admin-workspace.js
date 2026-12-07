@@ -705,7 +705,7 @@
             return true;
         } catch (error) {
             console.warn(
-                "Unable to refresh the Swayphics admin session.",
+                "Unable to refresh the administrator session.",
                 error
             );
 
@@ -4610,7 +4610,7 @@
             return true;
         } catch (error) {
             console.warn(
-                "Unable to initialise the Swayphics service catalogue.",
+                "Unable to initialise the service catalogue.",
                 error
             );
             return false;
@@ -10973,7 +10973,7 @@ function simpleBars(items, color) {
                         beginBackgroundSync();
 
                         console.warn(
-                            "Swayphics Realtime unavailable:",
+                            "Realtime updates unavailable:",
                             error
                         );
                     }
@@ -10985,7 +10985,7 @@ function simpleBars(items, color) {
             state.realtimeStatus = "polling";
 
             console.warn(
-                "Unable to initialise Swayphics Realtime.",
+                "Unable to initialise Realtime.",
                 error
             );
         }
@@ -19084,7 +19084,7 @@ function simpleBars(items, color) {
                         return String(item.user_id || "") === userId;
                     })
                 ) {
-                    throw new Error("Swayphics did not confirm that your greeting name was saved.");
+                    throw new Error("The updated greeting was not confirmed.");
                 }
             } else {
                 // An empty field clears the override and restores the account full name.
@@ -22231,7 +22231,7 @@ function simpleBars(items, color) {
                 '<meta name="viewport" content="width=device-width,initial-scale=1">' +
                 "<title>" +
                     esc(lead.business_name || "Swayphics Lead Assessment") +
-                    " | Swayphics" +
+                    "" +
                 "</title>" +
                 "<style>" +
                     "*{box-sizing:border-box}html{background:#eef3fb}body{margin:0;background:#eef3fb;color:#19263f;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.6}.shell{width:min(980px,calc(100% - 24px));margin:24px auto}.card{overflow:hidden;border:1px solid rgba(0,32,150,.1);border-radius:24px;background:#fff;box-shadow:0 20px 60px rgba(0,32,150,.1)}.cover{padding:30px 32px;background:linear-gradient(145deg,#fff,#f7faff);border-bottom:1px solid rgba(0,32,150,.07)}.brand{color:#0152F4;font-size:12px;font-weight:900;letter-spacing:.18em}.kicker{margin-top:18px;color:#8190A5;font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.cover h1{margin:6px 0 0;color:#002096;font-size:32px;letter-spacing:-.045em;line-height:1.1}.cover p{margin:8px 0 0;color:#61708b}.actions{display:flex;gap:8px;margin-top:18px}.action{min-height:38px;padding:0 14px;border:1px solid rgba(0,32,150,.12);border-radius:11px;background:#fff;color:#002096;font:inherit;font-size:10px;font-weight:850;cursor:pointer}.action.primary{background:#0152F4;border-color:#0152F4;color:#fff}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:20px}.metric{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fff}.metric span,.detail span{display:block;color:#8190A5;font-size:8px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}.metric strong,.detail strong{display:block;margin-top:4px;color:#1c2a45;font-size:10.5px;overflow-wrap:anywhere}.metric small{display:block;margin-top:2px;color:#8190A5;font-size:8px}.body{padding:28px 32px}.section{margin-top:25px;page-break-inside:avoid}.section:first-child{margin-top:0}.section h2{margin:0;color:#002096;font-size:17px}.intro{margin:4px 0 11px;color:#8190A5;font-size:9.5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail,.panel{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fbfcff}.copy{color:#53627b;font-size:10.5px;line-height:1.75;overflow-wrap:anywhere}.empty{color:#a1adbf;font-style:italic}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.check{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:7px;padding:9px 10px;border:1px solid rgba(0,32,150,.07);border-radius:12px;background:#fff}.check>span{width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#edf1f7;color:#8b98ab;font-size:10px;font-weight:900}.check>span.done{background:rgba(1,82,244,.09);color:#0152F4}.check strong{font-size:9px;color:#33415a}.check small{font-size:8px;color:#8190A5;text-transform:uppercase}.table-wrap{overflow:auto;border:1px solid rgba(0,32,150,.07);border-radius:14px}.table{width:100%;min-width:540px;border-collapse:collapse}.table th{padding:9px 10px;background:#f7faff;color:#8190A5;font-size:8px;text-align:left;text-transform:uppercase}.table td{padding:9px 10px;border-top:1px solid rgba(0,32,150,.055);color:#53627b;font-size:9.5px;vertical-align:top}.chip{display:inline-flex;align-items:center;min-height:19px;padding:0 6px;border-radius:999px;background:#eef2f7;color:#607087;font-size:7px;font-weight:900;text-transform:uppercase}.chip.success{background:rgba(18,135,78,.09);color:#16734b}.chip.warning{background:rgba(197,125,0,.1);color:#936100}.chip.danger{background:rgba(184,46,46,.09);color:#a63030}.communication{padding:12px 13px;border:1px solid rgba(0,32,150,.07);border-radius:14px;background:#fff;page-break-inside:avoid}.communication+.communication{margin-top:8px}.communication-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.communication-meta strong{font-size:9.5px;color:#1c2a45}.communication-meta span{font-size:8px;color:#8190A5;text-transform:uppercase}.communication-meta time{margin-left:auto;font-size:8px;color:#8190A5}.communication h4{margin:5px 0 0;color:#33415a;font-size:9.5px}.communication p{margin:5px 0 0;color:#53627b;font-size:9.5px;line-height:1.7}.timeline{position:relative;padding-left:9px}.timeline:before{content:'';position:absolute;left:14px;top:8px;bottom:8px;width:1px;background:rgba(1,82,244,.12)}.timeline-item{position:relative;display:grid;grid-template-columns:12px 1fr;gap:8px;padding-bottom:13px}.timeline-item .dot{position:relative;z-index:1;width:9px;height:9px;margin-top:4px;border-radius:50%;background:#0152F4;border:2px solid #fff}.timeline-item strong{display:block;font-size:9.5px;color:#263650}.timeline-item small{display:block;font-size:8px;color:#8190A5}.timeline-item p{margin:3px 0 0;font-size:8.5px;color:#53627b}.footer{padding:14px 32px;border-top:1px solid rgba(0,32,150,.07);background:#fbfcff;color:#9aa7bc;font-size:8px}.footer strong{color:#607087}@media(max-width:700px){.shell{width:calc(100% - 12px);margin:6px auto}.cover,.body{padding:20px}.cover h1{font-size:27px}.metrics,.grid,.checks{grid-template-columns:1fr 1fr}}@media(max-width:480px){.metrics,.grid,.checks{grid-template-columns:1fr}.actions .action{flex:1}}@media print{html,body{background:#fff}.shell{width:100%;margin:0}.card{border:0;border-radius:0;box-shadow:none}.actions{display:none}.cover,.body{padding-left:0;padding-right:0}.footer{padding-left:0;padding-right:0}.table-wrap{overflow:visible}.table{min-width:0}}" +
@@ -22244,7 +22244,7 @@ function simpleBars(items, color) {
                         "<h1>" +
                             esc(lead.business_name || "Unnamed business") +
                         "</h1>" +
-                        "<p>Internal assessment and relationship record generated from the Swayphics admin workspace.</p>" +
+                        "<p>Internal assessment and relationship record generated from the admin workspace.</p>" +
                         '<div class="actions">' +
                             '<button type="button" class="action primary" id="print-report">Print / Save as PDF</button>' +
                             '<button type="button" class="action" id="close-report">Close</button>' +
@@ -22316,7 +22316,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "How Swayphics can help",
+                            "Recommended approach",
                             "Proposed solution and intended business outcome recorded for the lead.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.swayphics_solution) +
@@ -22324,7 +22324,7 @@ function simpleBars(items, color) {
                         ) +
 
                         section(
-                            "Recommended Swayphics services",
+                            "Recommended services",
                             "Services recorded as directly relevant to the identified needs.",
                             '<div class="panel"><div class="copy">' +
                                 safeText(lead.recommended_services) +
@@ -22410,7 +22410,7 @@ function simpleBars(items, color) {
                         ) +
 
                     "</div>" +
-                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL SWAYPHICS USE</strong><br>Generated ' +
+                    '<footer class="footer"><strong>CONFIDENTIAL · INTERNAL USE</strong><br>Generated ' +
                         esc(dateTime(new Date().toISOString())) +
                         ". Assessment completeness reflects populated fields only and does not judge assessment quality." +
                     "</footer>" +
@@ -29507,7 +29507,7 @@ function simpleBars(items, color) {
                     ? renderBudget()
                     : heading() + panel(
                         "Restricted section",
-                        "Budget records are only available to the Swayphics owner.",
+                        "Budget records are only available to the account owner.",
                         empty("You do not have permission to access financial records.")
                     );
             }
@@ -32440,7 +32440,7 @@ function simpleBars(items, color) {
         }
 
         console.error(
-            "Swayphics workspace startup could not continue:",
+            "Workspace startup could not continue:",
             error || message
         );
     }
@@ -32776,7 +32776,7 @@ function simpleBars(items, color) {
             }
 
             console.error(
-                "Swayphics workspace failed to initialise:",
+                "Workspace failed to initialise:",
                 error
             );
         }
