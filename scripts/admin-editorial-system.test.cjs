@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const workspace = fs.readFileSync(path.join(root, "admin-dashboard", "admin-workspace.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "admin-dashboard", "index.html"), "utf8");
 const css = fs.readFileSync(path.join(root, "admin-dashboard", "admin-editorial-system.css"), "utf8");
+const settings = fs.readFileSync(path.join(root, "admin-dashboard", "admin-settings-expanded.js"), "utf8");
 
 const groupSource = workspace.slice(
   workspace.indexOf("const navGroups = ["),
@@ -69,6 +70,18 @@ const redundantBrandPhrases = [
 ];
 for (const phrase of redundantBrandPhrases) {
   assert.ok(!workspace.includes(phrase), "redundant product-name copy must be removed: " + phrase);
+}
+
+const redundantSettingsPhrases = [
+  "This account does not have active Swayphics administrator access",
+  "Enable only if Swayphics is VAT registered",
+  "Swayphics workspace</span>",
+  "Only the Swayphics owner can",
+  "allowlisted Swayphics background job",
+  "Sign out of the Swayphics admin dashboard"
+];
+for (const phrase of redundantSettingsPhrases) {
+  assert.ok(!settings.includes(phrase), "redundant brand copy must be removed from Settings: " + phrase);
 }
 
 assert.ok(workspace.includes("Cash received") && workspace.includes('color: "#36454F"'),
