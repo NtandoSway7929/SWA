@@ -1310,3 +1310,68 @@ body.sway-dark-mode #sway-admin-workspace .sway-bi-donut-hole {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Map the legacy module tokens onto the refreshed neutral-first system. */
+:root {
+  --sway-blue: #0152F4;
+  --sway-deep: #002096;
+  --sway-dark: #252A28;
+  --text-muted: #646B65;
+  --border: #D9D6CC;
+  --surface: #FAF9F4;
+}
+
+body.sway-dark-mode {
+  --sway-blue: #0152F4;
+  --sway-deep: #77C1FC;
+  --sway-dark: #F0EEE7;
+  --text-muted: #B2B9B0;
+  --border: #414943;
+  --surface: #292E2B;
+}
+
+.admin-main .admin-label,
+#sway-admin-workspace .admin-label,
+#sway-admin-workspace .innerme-health-eyebrow,
+#sway-admin-workspace #sway-settings-expanded .swe-eyebrow {
+  color: var(--admin-muted);
+  font-size: .68rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+#sway-admin-workspace #sway-settings-expanded {
+  --swe-ink: var(--admin-ink);
+  --swe-muted: var(--admin-muted);
+  --swe-border: var(--admin-line);
+  --swe-blue: var(--admin-blue);
+  color: var(--admin-ink);
+}
+
+#sway-admin-workspace .innerme-health-title {
+  color: var(--admin-ink);
+}
+
+#sway-admin-workspace .innerme-health-description {
+  color: var(--admin-muted);
+}
+
+#sway-admin-workspace .innerme-health-run {
+  border-radius: 8px;
+  background: var(--admin-blue);
+  box-shadow: none;
+}
+
+#sway-admin-workspace .innerme-health-run:hover {
+  background: #003FC8;
+  box-shadow: none;
+  transform: none;
+}
+
+body.sway-dark-mode #sway-admin-workspace .innerme-health-title,
+body.sway-dark-mode #sway-admin-workspace .innerme-health-description {
+  color: var(--admin-ink);
+}
