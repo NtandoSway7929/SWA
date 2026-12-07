@@ -2,14 +2,16 @@ name: Admin Table Controls Isolated Browser Preview
 
 on:
   push:
-    branches: ["design/admin-dashboard-top-nav-hybrid-hero", "feature/lead-cards-full-details"]
+    branches: ["design/admin-dashboard-top-nav-hybrid-hero", "design/admin-editorial-crm-20261207", "feature/lead-cards-full-details"]
     paths:
       - "admin-dashboard/admin-dashboard-redesign.css"
       - "admin-dashboard/admin-lead-cards.css"
       - "admin-dashboard/admin-record-cards.css"
       - "admin-dashboard/admin-workspace.js"
       - "admin-dashboard/admin-settings-expanded.js"
+      - "admin-dashboard/admin-editorial-system.css"
       - "admin-dashboard/index.html"
+      - "scripts/admin-editorial-system.test.cjs"
       - "scripts/admin-settings-expanded.test.cjs"
       - "scripts/admin-leads-navigation-diagnostic.test.cjs"
       - "scripts/admin-dashboard-redesign.test.cjs"
@@ -26,7 +28,9 @@ on:
       - "admin-dashboard/admin-record-cards.css"
       - "admin-dashboard/admin-workspace.js"
       - "admin-dashboard/admin-settings-expanded.js"
+      - "admin-dashboard/admin-editorial-system.css"
       - "admin-dashboard/index.html"
+      - "scripts/admin-editorial-system.test.cjs"
       - "scripts/admin-settings-expanded.test.cjs"
       - "scripts/admin-leads-navigation-diagnostic.test.cjs"
       - "admin-dashboard/tender-corporate-groups.js"
