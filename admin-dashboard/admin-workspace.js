@@ -4386,7 +4386,7 @@
 
         if (!state.currentAdmin) {
             throw new Error(
-                "Your account is authenticated, but it is not active in the Swayphics admin team."
+                "Your account is authenticated, but it is not active in the administrator team."
             );
         }
 
@@ -10701,7 +10701,7 @@ function simpleBars(items, color) {
 
             '<div class="sway-insight-note">' +
                 "<strong>Data note:</strong> " +
-                "Charts update from the records currently stored in Swayphics. " +
+                "Charts update from records currently stored in this workspace. " +
                 "Because the current lead table stores the latest stage rather than a stage-history timeline, " +
                 "conversion movement is a current-record view, not a historical stage-change audit." +
             "</div>"
@@ -11873,7 +11873,7 @@ function simpleBars(items, color) {
             '<section class="sway-social-summary">' +
                 '<div>' +
                     '<span class="admin-label">Social control centre</span>' +
-                    "<h3>One view of Swayphics social.</h3>" +
+                    "<h3>Social accounts</h3>" +
                     "<p>Accounts, publishing work and performance are being brought into the same operating system as your clients and sales pipeline.</p>" +
                 "</div>" +
                 '<div class="sway-social-summary-stats">' +
@@ -12278,7 +12278,7 @@ function simpleBars(items, color) {
                         }).join("") +
                       "</div>"
                     : empty(
-                        "Add the Swayphics social accounts first."
+                        "Add social accounts first."
                     )
             )
         );
@@ -16235,7 +16235,7 @@ function simpleBars(items, color) {
             if (
                 response.status === 500 &&
                 errorMessage.includes(
-                    "The selected recipient could not be found in the Swayphics contacts"
+                    "The selected recipient could not be found in the saved contacts"
                 ) &&
                 normalizedRecipientEmail
             ) {
@@ -17790,7 +17790,7 @@ function simpleBars(items, color) {
                     messageCards +
                 "</section>" +
                 '<div class="sway-inline-note">' +
-                    "<strong>Threaded reply:</strong> replies use the existing Swayphics branded template and the original email's threading headers so the customer sees this as one conversation." +
+                    "<strong>Threaded reply:</strong> replies use the existing branded template and original email thread headers so the customer sees one conversation." +
                 "</div>"
             );
         }
@@ -18223,7 +18223,7 @@ function simpleBars(items, color) {
             '<section class="sway-email-composer-card" role="dialog" aria-modal="true" aria-labelledby="sway-email-composer-title">' +
                 '<div class="sway-email-composer-head">' +
                     '<div>' +
-                        '<span class="admin-label">Swayphics mail</span>' +
+                        '<span class="admin-label">Mail</span>' +
                         '<h3 id="sway-email-composer-title">' +
                             (
                                 isReply
@@ -19140,7 +19140,7 @@ function simpleBars(items, color) {
             heading() +
             panel(
                 "Greeting name",
-                "Choose how Swayphics addresses you when you open the admin workspace. This will not change your account name.",
+                "Choose the name shown in your greeting. This will not change your account name.",
                 '<form id="sway-admin-greeting-form" class="sway-greeting-settings-form" novalidate>' +
                     '<div class="sway-greeting-settings-field">' +
                         '<label for="sway-admin-greeting-name">Name shown in your greeting</label>' +
@@ -20427,7 +20427,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-backdrop" data-communication-viewer-close></div>' +
             '<section class="sway-modal-card sway-communication-viewer-card" role="dialog" aria-modal="true" aria-labelledby="sway-communication-viewer-title">' +
                 '<header class="sway-modal-header sway-communication-viewer-header">' +
-                    '<div><span class="admin-label">Swayphics communication history</span>' +
+                    '<div><span class="admin-label">Communication history</span>' +
                     '<h3 id="sway-communication-viewer-title">' + esc(subject || (contact.primary + " · " + (record.channel || "Message"))) + '</h3>' +
                     (subject ? '<p>' + esc(contact.primary) + '</p>' : "") +
                     '</div>' +
@@ -20640,7 +20640,7 @@ function simpleBars(items, color) {
             panel(
                 "Team access",
                 "Create the account in Supabase Authentication, then add that user's UUID here.",
-                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active Swayphics team members are configured.")
+                cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No active team members are configured.")
             ) +
             '<div class="sway-inline-note">Owner access controls who can activate, deactivate or edit team members. Team members can operate the shared business workspace but do not manage team access.</div>'
         );
@@ -21283,7 +21283,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card sway-quote-editor-card" role="dialog" aria-modal="true" aria-labelledby="sway-quote-editor-title">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">SWAYPHICS · COMMERCIAL PRICING</span>' +
+                        '<span class="admin-label">COMMERCIAL PRICING</span>' +
                         '<h3 id="sway-quote-editor-title">' + (quote ? (isEditableDraft ? "Edit quote" : "Review quote") : (sourceQuote ? "Create revised quote" : "Build commercial quote")) + '</h3>' +
                         '<p class="sway-quote-editor-subtitle">' +
                             (quote ? esc(quote.quote_number || "") + " · " : "") +
@@ -22013,8 +22013,8 @@ function simpleBars(items, color) {
         const fields = [
             ["Business assessment", lead.business_assessment],
             ["Research findings", lead.research_findings],
-            ["How Swayphics can help", lead.swayphics_solution],
-            ["Recommended Swayphics services", lead.recommended_services],
+            ["Recommended approach", lead.swayphics_solution],
+            ["Recommended services", lead.recommended_services],
             ["Public information / sources", lead.research_sources]
         ];
 
@@ -23170,7 +23170,7 @@ function simpleBars(items, color) {
     function exportWorkspaceJson() {
         const payload = {
             exported_at: new Date().toISOString(),
-            note: "Operational Swayphics workspace backup. Private invoice bank settings are intentionally excluded.",
+            note: "Operational workspace backup. Private invoice bank settings are intentionally excluded.",
             admins: state.admins,
             clients: state.clients,
             leads: state.leads,
@@ -23706,7 +23706,7 @@ function simpleBars(items, color) {
             heading('<button type="button" class="sway-workspace-button primary" data-upload-document>+ Upload document</button>') +
             panel(
                 "Private documents",
-                "Client and project files stored in private Supabase Storage. Files are only accessible to authenticated Swayphics admins.",
+                "Client and project files are stored securely. Files are only accessible to authenticated administrators.",
                 cards ? '<div class="sway-record-card-grid">' + cards + '</div>' : empty("No documents uploaded yet. Use Client 360 or Upload document to add files.")
             )
         );
@@ -23853,7 +23853,7 @@ function simpleBars(items, color) {
             ) +
             panel(
                 "Workspace backup",
-                "Download a local copy of Swayphics operational records.",
+                "Download a local copy of operational records.",
                 '<div class="sway-export-grid">' +
                     '<div class="sway-export-card">' +
                         '<strong>JSON workspace backup</strong>' +
@@ -25510,7 +25510,7 @@ function simpleBars(items, color) {
             '<div class="sway-modal-card" role="dialog" aria-modal="true" aria-labelledby="sway-dynamic-form-title" tabindex="-1">' +
                 '<div class="sway-modal-header">' +
                     '<div>' +
-                        '<span class="admin-label">Swayphics workspace</span>' +
+                        '<span class="admin-label">Workspace</span>' +
                         '<h3 id="sway-dynamic-form-title">' +
                             esc(title) +
                         "</h3>" +
@@ -26175,7 +26175,7 @@ function simpleBars(items, color) {
         // explicitly verified test-data cleanup workflow is required.
         if (type === "payments") {
             if (!state.currentAdmin || state.currentAdmin.role !== "owner") {
-                throw new Error("Only the Swayphics owner can manage payment records.");
+                throw new Error("Only the workspace owner can manage payment records.");
             }
 
             throw new Error(
