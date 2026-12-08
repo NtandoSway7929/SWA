@@ -4554,14 +4554,58 @@
                 recurring_interval: "none"
             },
             {
-                name: "Website Design",
-                description: "Website design and development.",
+                name: "Website Design — Launch Page",
+                description: "One-page responsive website, up to six content sections.",
+                category: "Web & systems",
+                pricing_type: "fixed",
+                default_price: 4500,
+                minimum_price: 4500,
+                maximum_price: 4500,
+                price_label: "R4,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Website Design — Essential Business",
+                description: "Business website with up to five standard pages.",
+                category: "Web & systems",
+                pricing_type: "fixed",
+                default_price: 8500,
+                minimum_price: 8500,
+                maximum_price: 8500,
+                price_label: "R8,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Website Design — Professional Business",
+                description: "Business website with up to eight standard pages, dedicated service pages and a portfolio or gallery section.",
+                category: "Web & systems",
+                pricing_type: "fixed",
+                default_price: 13500,
+                minimum_price: 13500,
+                maximum_price: 13500,
+                price_label: "R13,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Website Design — Advanced Business",
+                description: "Advanced business website with up to twelve standard pages, tailored layouts and agreed integrations.",
                 category: "Web & systems",
                 pricing_type: "from",
-                default_price: 1500,
-                minimum_price: 1500,
+                default_price: 20000,
+                minimum_price: 20000,
                 maximum_price: null,
-                price_label: "From R1,500",
+                price_label: "From R20,000",
+                recurring_interval: "none"
+            },
+            {
+                name: "E-commerce Website",
+                description: "Online store setup with catalogue, cart, checkout and up to ten initial product listings.",
+                category: "Web & systems",
+                pricing_type: "from",
+                default_price: 19500,
+                minimum_price: 19500,
+                maximum_price: null,
+                price_label: "From R19,500",
                 recurring_interval: "none"
             }
         ];

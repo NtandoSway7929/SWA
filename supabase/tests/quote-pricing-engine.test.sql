@@ -105,9 +105,9 @@ insert into public.services (
 ) values
 (
     '99999999-9999-4999-8999-999999999915',
-    'Website Design',
-    'Website design and development.',
-    'Web & systems','from',4500,1500,null,'From R1,500','none',true
+    'Website Design — Launch Page',
+    'One-page responsive website, up to six content sections.',
+    'Web & systems','fixed',4500,4500,4500,'R4,500','none',true
 ),
 (
     '99999999-9999-4999-8999-999999999916',
@@ -153,7 +153,7 @@ select public.admin_save_swayphics_quote(
     jsonb_build_array(
         jsonb_build_object(
             'service_id','99999999-9999-4999-8999-999999999915',
-            'description','Essential website package',
+            'description','Launch Page website package',
             'quantity',1,
             'unit_price',4500,
             'billing_interval','none'
