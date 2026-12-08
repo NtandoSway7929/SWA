@@ -2380,3 +2380,106 @@ body.sp-page {
     .sp-website-page .sp-ecommerce-offer { margin-top: 32px; padding: 27px 0; }
     .sp-website-page .sp-scope-grid { margin-top: 32px; }
 }
+
+/* Website service page: use the same floating navigation system as the homepage. */
+.sp-website-page > nav{position:fixed;top:18px;left:50%;z-index:1000;width:min(1180px,92%);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:18px;transform:translateX(-50%);background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.65);border-radius:999px;box-shadow:0 10px 35px rgba(1,82,244,.08);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:top .45s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1),padding .45s cubic-bezier(.22,1,.36,1),background .42s cubic-bezier(.16,1,.3,1),box-shadow .42s cubic-bezier(.16,1,.3,1)}
+.sp-website-page > nav .logo{display:flex;align-items:center;flex-shrink:0}
+.sp-website-page > nav .logo img{display:block;width:145px;height:auto}
+.sp-website-page > nav .nav-links{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none}
+.sp-website-page > nav .nav-links li{display:flex;align-items:center}
+.sp-website-page > nav .nav-links a{display:inline-flex;align-items:center;padding:9px 13px;border-radius:999px;color:#26334D;font-size:.82rem;font-weight:600;white-space:nowrap;transition:color .3s ease,background .3s ease,transform .3s ease}
+.sp-website-page > nav .nav-links a:hover{color:#0152F4;background:rgba(1,82,244,.07);transform:translateY(-1px)}
+.sp-website-page > nav .mobile-menu-toggle{display:none;width:44px;height:44px;flex:0 0 44px;padding:0;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:0;border-radius:50%;background:rgba(1,82,244,.08);cursor:pointer}
+.sp-website-page > nav .mobile-menu-toggle span{display:block;width:17px;height:2px;border-radius:999px;background:#081533;transition:transform .3s ease,opacity .3s ease}
+.sp-website-page > nav .mobile-menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.sp-website-page > nav .mobile-menu-toggle.open span:nth-child(2){opacity:0}
+.sp-website-page > nav .mobile-menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.sp-website-page > .mobile-menu{display:block;position:fixed;top:70px;left:50%;z-index:9999;width:92%;max-width:500px;padding:22px;transform:translateX(-50%) translateY(-12px);border:1px solid rgba(1,82,244,.08);border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 20px 50px rgba(1,82,244,.14);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .3s ease,visibility .3s ease}
+.sp-website-page > .mobile-menu ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.sp-website-page > .mobile-menu a{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-radius:14px;color:#081533;font-size:.95rem;font-weight:700}
+.sp-website-page > .mobile-menu a:hover{background:rgba(1,82,244,.07);color:#0152F4}
+.sp-website-page > .mobile-menu.open{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible;pointer-events:auto}
+/* The hero returns to the light homepage visual language; blue is reserved for actions and the How We Work section. */
+.sp-website-page .sp-hero{min-height:0;padding:156px 0 88px;background:linear-gradient(135deg,#F7F9FD 0%,#FFFFFF 58%,#F4F6F8 100%)!important;color:#343A40!important}
+.sp-website-page .sp-hero::before{content:none!important}
+.sp-website-page .sp-hero h1{color:#343A40!important}
+.sp-website-page .sp-hero-copy{color:#59636E!important}
+.sp-website-page .sp-breadcrumb,.sp-website-page .sp-breadcrumb a,.sp-website-page .sp-breadcrumb .sp-crumb-sep{color:#687487!important}
+.sp-website-page .sp-breadcrumb a:hover{color:#0152F4!important}
+.sp-website-page .sp-price-note{color:#59636E!important}
+.sp-website-page .sp-price-note strong{color:#002096!important}
+.sp-website-page .sp-hero .sp-button:not(.sp-button--outline){min-height:52px;padding-inline:25px;border:1px solid #0152F4!important;border-radius:999px;background:#0152F4!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 10px 24px rgba(1,82,244,.2);font-weight:800}
+.sp-website-page .sp-hero .sp-button:not(.sp-button--outline):hover{background:#002096!important;border-color:#002096!important;transform:translateY(-2px)}
+.sp-website-page .sp-hero .sp-button--outline{border:1px solid rgba(0,32,150,.22)!important;background:#fff!important;color:#002096!important;-webkit-text-fill-color:#002096!important;box-shadow:0 5px 16px rgba(8,21,51,.05)}
+.sp-website-page .sp-hero .sp-button--outline:hover{background:#F4F6F8!important;border-color:#002096!important}
+/* Remove repetitive divider rules; use whitespace to separate the editorial sections. */
+.sp-website-page .sp-delivery-list,.sp-website-page .sp-delivery-row,.sp-website-page .sp-pricing-principle,.sp-website-page .sp-package-list,.sp-website-page .sp-package-row,.sp-website-page .sp-ecommerce-offer,.sp-website-page .sp-scope-grid,.sp-website-page .sp-website-legal-note{border:0!important}
+.sp-website-page .sp-delivery-list{display:grid;gap:28px}
+.sp-website-page .sp-delivery-row{padding:0}
+.sp-website-page .sp-pricing-principle{padding:0 0 30px}
+.sp-website-page .sp-package-list{display:grid;gap:46px}
+.sp-website-page .sp-package-row{padding:0}
+.sp-website-page .sp-package-detail h4,.sp-website-page .sp-ecommerce-detail h4{margin-bottom:17px;font-size:.9rem}
+.sp-website-page .sp-package-points{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px}
+.sp-website-page .sp-package-points li{padding:0}
+.sp-website-page .sp-package-points li::before{display:none}
+.sp-website-page .sp-package-points li strong{display:block;margin-bottom:4px;color:#26334D;font-size:.86rem;font-weight:800;line-height:1.45}
+.sp-website-page .sp-package-points li span{display:block;color:#59636E;font-size:.8rem;line-height:1.7}
+.sp-website-page .sp-package-boundary{margin-top:22px;padding-top:0}
+.sp-website-page .sp-ecommerce-offer{margin-top:54px;padding:0}
+.sp-website-page .sp-scope-grid{margin-top:52px;padding-top:0}
+.sp-website-page .sp-website-legal-note{margin-top:28px;padding:0}
+@media(max-width:850px){.sp-website-page > nav{top:12px;width:92%;padding:10px 14px}.sp-website-page > nav .logo img{width:125px}.sp-website-page > nav .nav-links{gap:2px}.sp-website-page > nav .nav-links a{padding:8px;font-size:.72rem}}
+@media(max-width:700px){.sp-website-page > nav{top:12px;width:94%;padding:10px 13px}.sp-website-page > nav .nav-links{display:none}.sp-website-page > nav .mobile-menu-toggle{display:flex}.sp-website-page > nav .logo img{width:115px}.sp-website-page .sp-hero{padding:128px 0 62px}.sp-website-page .sp-package-points{grid-template-columns:1fr;gap:15px}.sp-website-page .sp-package-list{gap:38px}.sp-website-page .sp-ecommerce-offer{margin-top:42px}}
+@media(max-width:500px){.sp-website-page > nav{width:94%}.sp-website-page > nav .logo img{width:105px}}
+
+
+/* Website design page: preserve readable contrast for both requested calls to action. */
+.sp-website-page .sp-hero-actions a.sp-button--outline,
+.sp-website-page .sp-hero-actions a.sp-button--outline:link,
+.sp-website-page .sp-hero-actions a.sp-button--outline:visited,
+.sp-website-page .sp-hero-actions a.sp-button--outline * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: rgba(0,32,150,.22) !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    box-shadow: 0 5px 16px rgba(8,21,51,.05) !important;
+}
+.sp-website-page .sp-hero-actions a.sp-button--outline:hover,
+.sp-website-page .sp-hero-actions a.sp-button--outline:focus-visible,
+.sp-website-page .sp-hero-actions a.sp-button--outline:active,
+.sp-website-page .sp-hero-actions a.sp-button--outline:hover *,
+.sp-website-page .sp-hero-actions a.sp-button--outline:focus-visible *,
+.sp-website-page .sp-hero-actions a.sp-button--outline:active * {
+    background: #F4F6F8 !important;
+    background-color: #F4F6F8 !important;
+    border-color: #002096 !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+.sp-website-page .sp-bottom-cta a.sp-button,
+.sp-website-page .sp-bottom-cta a.sp-button:link,
+.sp-website-page .sp-bottom-cta a.sp-button:visited,
+.sp-website-page .sp-bottom-cta a.sp-button * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #FFFFFF !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    box-shadow: none !important;
+}
+.sp-website-page .sp-bottom-cta a.sp-button:hover,
+.sp-website-page .sp-bottom-cta a.sp-button:focus-visible,
+.sp-website-page .sp-bottom-cta a.sp-button:active,
+.sp-website-page .sp-bottom-cta a.sp-button:hover *,
+.sp-website-page .sp-bottom-cta a.sp-button:focus-visible *,
+.sp-website-page .sp-bottom-cta a.sp-button:active * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: #FFFFFF !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    box-shadow: none !important;
+    transform: translateY(-1px);
+}
