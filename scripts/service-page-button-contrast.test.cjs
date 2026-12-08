@@ -12,7 +12,7 @@ const pages = [
   "services/booking-systems/index.html"
 ];
 const versions = new Map([
-  ["services/website-design/index.html", "20261209-website-pricing-1"],
+  ["services/website-design/index.html", "20261209-website-cta-contrast-3"],
   ["services/brand-identity/index.html", "20261203-contrast-1"],
   ["services/google-business-profile/index.html", "20261203-contrast-1"],
   ["services/booking-systems/index.html", "20261203-contrast-1"]
@@ -78,7 +78,7 @@ test("all four service pages retain primary, outline, pricing and bottom CTAs", 
       assert.match(html, /class="sp-ecommerce-offer"/, "website design must present e-commerce as a separate offer");
       assert.match(html, /Packages from R4,500/, "website design must use the approved starting price");
     } else {
-      assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
+  assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));
     }
     assert.match(html, /class="sp-bottom-cta"/, relativePath + " must retain its bottom CTA section");
   }
@@ -100,4 +100,15 @@ test("service legal footer uses charcoal with white links", () => {
   assert.ok(css.includes(".sp-page .sp-footer-legal-links a,"));
   assert.ok(css.includes("color: #FFFFFF !important;"));
   assert.ok(contrastRatio("#FFFFFF", "#343A40") >= 4.5, "white footer text on charcoal must meet WCAG AA");
+});
+
+
+test("website-design hero and bottom enquiry CTAs keep their requested contrast", () => {
+  const html = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
+  assert.match(html, /class="sp-button sp-button--outline" href="#what-you-get">View deliverables/);
+  assert.match(html, /class="sp-button sp-button--light" href="\.\.\/\.\.\/?service=Website%20Design#contact">Start a Website Enquiry/);
+  assert.ok(css.includes("body.sp-website-page .sp-hero-actions > a.sp-button.sp-button--outline:hover"));
+  assert.ok(css.includes("body.sp-website-page .sp-bottom-cta > .sp-shell > a.sp-button.sp-button--light:hover"));
+  assert.ok(css.includes("color: #002096 !important;"));
+  assert.ok(css.includes("color: #0152F4 !important;"));
 });
