@@ -2432,3 +2432,54 @@ body.sp-page {
 @media(max-width:850px){.sp-website-page > nav{top:12px;width:92%;padding:10px 14px}.sp-website-page > nav .logo img{width:125px}.sp-website-page > nav .nav-links{gap:2px}.sp-website-page > nav .nav-links a{padding:8px;font-size:.72rem}}
 @media(max-width:700px){.sp-website-page > nav{top:12px;width:94%;padding:10px 13px}.sp-website-page > nav .nav-links{display:none}.sp-website-page > nav .mobile-menu-toggle{display:flex}.sp-website-page > nav .logo img{width:115px}.sp-website-page .sp-hero{padding:128px 0 62px}.sp-website-page .sp-package-points{grid-template-columns:1fr;gap:15px}.sp-website-page .sp-package-list{gap:38px}.sp-website-page .sp-ecommerce-offer{margin-top:42px}}
 @media(max-width:500px){.sp-website-page > nav{width:94%}.sp-website-page > nav .logo img{width:105px}}
+
+
+/* Website design page: preserve readable contrast for both requested calls to action. */
+.sp-website-page .sp-hero-actions a.sp-button--outline,
+.sp-website-page .sp-hero-actions a.sp-button--outline:link,
+.sp-website-page .sp-hero-actions a.sp-button--outline:visited,
+.sp-website-page .sp-hero-actions a.sp-button--outline * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: rgba(0,32,150,.22) !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    box-shadow: 0 5px 16px rgba(8,21,51,.05) !important;
+}
+.sp-website-page .sp-hero-actions a.sp-button--outline:hover,
+.sp-website-page .sp-hero-actions a.sp-button--outline:focus-visible,
+.sp-website-page .sp-hero-actions a.sp-button--outline:active,
+.sp-website-page .sp-hero-actions a.sp-button--outline:hover *,
+.sp-website-page .sp-hero-actions a.sp-button--outline:focus-visible *,
+.sp-website-page .sp-hero-actions a.sp-button--outline:active * {
+    background: #F4F6F8 !important;
+    background-color: #F4F6F8 !important;
+    border-color: #002096 !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+.sp-website-page .sp-bottom-cta a.sp-button,
+.sp-website-page .sp-bottom-cta a.sp-button:link,
+.sp-website-page .sp-bottom-cta a.sp-button:visited,
+.sp-website-page .sp-bottom-cta a.sp-button * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #FFFFFF !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    box-shadow: none !important;
+}
+.sp-website-page .sp-bottom-cta a.sp-button:hover,
+.sp-website-page .sp-bottom-cta a.sp-button:focus-visible,
+.sp-website-page .sp-bottom-cta a.sp-button:active,
+.sp-website-page .sp-bottom-cta a.sp-button:hover *,
+.sp-website-page .sp-bottom-cta a.sp-button:focus-visible *,
+.sp-website-page .sp-bottom-cta a.sp-button:active * {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: #FFFFFF !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+    box-shadow: none !important;
+    transform: translateY(-1px);
+}
