@@ -78,7 +78,7 @@ test("all four service pages retain primary, outline, pricing and bottom CTAs", 
       assert.match(html, /class="sp-ecommerce-offer"/, "website design must present e-commerce as a separate offer");
       assert.match(html, /Packages from R4,500/, "website design must use the approved starting price");
     } else {
-      assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
+  assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));
     }
     assert.match(html, /class="sp-bottom-cta"/, relativePath + " must retain its bottom CTA section");
   }
