@@ -1600,8 +1600,9 @@ async function main() {
     ), "Inbox deletion should call the dedicated server-side conversation deletion endpoint");
 
 
-    // Verify the editorial charcoal icon rail, flyout menus and dashboard at
-    // desktop, tablet and mobile widths without changing the navigation contract.
+    // Verify the redesigned top navigation at desktop, tablet and mobile
+    // widths. Menus sit outside the horizontal trigger scroller so they remain
+    // visible instead of being clipped by overflow.
     for (const width of [1440, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
       const topNav = page.locator("#sway-admin-workspace .sway-top-nav");
@@ -1609,19 +1610,17 @@ async function main() {
       await topNav.waitFor({ state: "visible" });
       const navBounds = await topNav.boundingBox();
       assert.ok(navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= width + 1,
-        "the icon rail should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
-      const railMetrics = await triggerRow.evaluate(el => ({
-        direction: getComputedStyle(el).flexDirection,
-        children: el.children.length,
-        width: el.getBoundingClientRect().width
-      }));
-      assert.equal(railMetrics.direction, "column",
-        "navigation groups should form a vertical icon rail at " + width + "px");
-      assert.ok(railMetrics.children >= 8 && railMetrics.width <= 64,
-        "the icon rail should retain all available group controls at " + width + "px");
+        "top navigation should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
+
       if (width <= 980) {
+        const triggerMetrics = await triggerRow.evaluate(el => ({
+          clientWidth: el.clientWidth,
+          scrollWidth: el.scrollWidth
+        }));
+        assert.ok(triggerMetrics.scrollWidth > triggerMetrics.clientWidth,
+          "mobile/tablet group triggers should scroll horizontally at " + width + "px");
         assert.equal(await page.locator(".admin-mobile-sidebar-toggle").isVisible(), false,
-          "the retired sidebar toggle should remain hidden at " + width + "px");
+          "the retired sidebar toggle should be hidden at " + width + "px");
       }
 
       const crmTrigger = page.locator('[data-nav-group-toggle="crm"]');
@@ -1629,21 +1628,22 @@ async function main() {
         await crmTrigger.click();
       }
       assert.equal(await crmTrigger.getAttribute("aria-expanded"), "true",
-        "the CRM rail control should open its menu at " + width + "px");
+        "the CRM top-level menu should open at " + width + "px");
       const crmMenu = page.locator('[data-nav-menu="crm"]');
       await crmMenu.waitFor({ state: "visible" });
       const menuBounds = await crmMenu.boundingBox();
       assert.ok(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width + 1,
-        "the CRM flyout should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
+        "the CRM dropdown should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
 
       await page.locator('[data-view="leads"]').click();
       await page.waitForFunction(() =>
         document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
       );
       assert.ok(await page.locator('[data-view="leads"]').count() === 1,
-        "the existing Leads destination should remain available after rail navigation");
+        "the existing Leads destination should remain available after top-nav navigation");
 
-      // Return to Overview at every target width and measure the live hero.
+      // Return to Overview at every target width and measure the actual hero,
+      // metric grid and quick actions for clipping and horizontal overflow.
       const overviewToggle = page.locator('[data-nav-group-toggle="overview"]');
       await overviewToggle.waitFor({ state: "visible" });
       if ((await overviewToggle.getAttribute("aria-expanded")) !== "true") {
@@ -1657,7 +1657,7 @@ async function main() {
       assert.equal(
         await page.locator(".sway-top-nav-menu-layer [data-nav-menu]:visible").count(),
         0,
-        "selecting Overview must close its flyout before checking the hero"
+        "selecting Overview must close its dropdown before checking the hero"
       );
       const hero = page.locator("#sway-workspace-main .sway-overview-hero");
       await hero.waitFor({ state: "visible" });

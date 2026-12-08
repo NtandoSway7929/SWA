@@ -147,7 +147,7 @@ assert.match(clientDeleteHandler, /clientPayments\.length/);
 assert.match(clientDeleteHandler, /archive the client/i);
 assert.match(clientDeleteHandler, /if \(type === "payments"\)/,
     "payment deletion must use a dedicated financial-history guard");
-assert.match(clientDeleteHandler, /Only the workspace owner can manage payment records/);
+assert.match(clientDeleteHandler, /Only the Swayphics owner can manage payment records/);
 assert.match(clientDeleteHandler, /protects receipts, approved bank-transfer evidence, refunds and reconciliation history/);
 assert.match(clientDeleteHandler, /Dedicated test-payment cleanup is not yet available/);
 assert.doesNotMatch(paymentDeleteHandler, /method: "DELETE"/,

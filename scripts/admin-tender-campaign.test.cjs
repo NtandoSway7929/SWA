@@ -77,7 +77,7 @@ assert.match(workspaceScript, /window\.swayphicsOpenCampaignEmailComposer = func
 assert.match(workspaceScript, /contactType === "campaign-prospect"/);
 assert.match(workspaceScript, /\/functions\/v1\/send-email/);
 assert.match(workspaceScript, /campaignOptions\.onSent/);
-assert.match(workspaceScript, /Your greeting and signature are added automatically/);
+assert.match(workspaceScript, /Your greeting, Swayphics branding and signature are handled automatically/);
 assert.match(script, /This is a one-time permission request only/);
 assert.match(script, /consent === "requested"/);
 assert.match(script, /patch\.email_consent_requested_at = sentAt/);
