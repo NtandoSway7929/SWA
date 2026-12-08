@@ -174,9 +174,48 @@ values
     ('Social Media Management', 'Social media management.', 'Marketing', 'fixed', 500, 500, 500, 'R500 / month', 'monthly', true),
     ('Google Business Profile Setup', 'Google Business Profile setup.', 'Digital presence', 'range', 700, 500, 900, 'R500–R900', 'none', true),
     ('Professional Email Setup', 'Professional business email setup.', 'Digital presence', 'range', 450, 300, 600, 'R300–R600', 'none', true),
-    ('Appointment / Booking Setup', 'Online appointment or booking setup.', 'Web & systems', 'range', 900, 600, 1200, 'R600–R1200', 'none', true),
-    ('Website Design', 'Website design and development.', 'Web & systems', 'from', 1500, 1500, null, 'From R1,500', 'none', true)
+    ('Appointment / Booking Setup', 'Online appointment or booking setup.', 'Web & systems', 'range', 900, 600, 1200, 'R600–R1200', 'none', true)
 on conflict do nothing;
+
+-- Website packages have their own catalogue entries so the invoice and quote
+-- builders can select the correct package and starting price independently.
+insert into public.services (
+    name,
+    description,
+    category,
+    pricing_type,
+    default_price,
+    minimum_price,
+    maximum_price,
+    price_label,
+    recurring_interval,
+    active
+)
+values
+    ('Website Design — Launch Page', 'One-page responsive website, up to six content sections.', 'Web & systems', 'fixed', 4500, 4500, 4500, 'R4,500', 'none', true),
+    ('Website Design — Essential Business', 'Business website with up to five standard pages.', 'Web & systems', 'fixed', 8500, 8500, 8500, 'R8,500', 'none', true),
+    ('Website Design — Professional Business', 'Business website with up to eight standard pages, dedicated service pages and a portfolio or gallery section.', 'Web & systems', 'fixed', 13500, 13500, 13500, 'R13,500', 'none', true),
+    ('Website Design — Advanced Business', 'Advanced business website with up to twelve standard pages, tailored layouts and agreed integrations.', 'Web & systems', 'from', 20000, 20000, null, 'From R20,000', 'none', true),
+    ('E-commerce Website', 'Online store setup with catalogue, cart, checkout and up to ten initial product listings.', 'Web & systems', 'from', 19500, 19500, null, 'From R19,500', 'none', true)
+on conflict (lower(name)) do update
+set description = excluded.description,
+    category = excluded.category,
+    pricing_type = excluded.pricing_type,
+    default_price = excluded.default_price,
+    minimum_price = excluded.minimum_price,
+    maximum_price = excluded.maximum_price,
+    price_label = excluded.price_label,
+    recurring_interval = excluded.recurring_interval,
+    active = true,
+    updated_at = now();
+
+-- Keep the former single Website Design service for historical references,
+-- but prevent it from appearing in new quotes or invoices.
+update public.services
+   set active = false,
+       updated_at = now()
+ where lower(name) = 'website design'
+   and active is distinct from false;
 
 alter table public.services enable row level security;
 alter table public.invoice_settings enable row level security;

@@ -37,6 +37,28 @@ function functionBody(source, marker) {
     return source.slice(start, match.index);
 }
 
+const serviceCatalogue = functionBody(
+    workspace,
+    "    async function ensureDefaultServiceCatalogue("
+);
+const websitePackageContracts = [
+    ["Website Design — Launch Page", 4500, "R4,500"],
+    ["Website Design — Essential Business", 8500, "R8,500"],
+    ["Website Design — Professional Business", 13500, "R13,500"],
+    ["Website Design — Advanced Business", 20000, "From R20,000"],
+    ["E-commerce Website", 19500, "From R19,500"]
+];
+for (const [name, price, label] of websitePackageContracts) {
+    assert.ok(serviceCatalogue.includes('name: "' + name + '"'),
+        "default service catalogue must include " + name);
+    assert.ok(serviceCatalogue.includes("default_price: " + price),
+        "default service catalogue must include the approved default price for " + name);
+    assert.ok(serviceCatalogue.includes('price_label: "' + label + '"'),
+        "default service catalogue must include the approved price label for " + name);
+}
+assert.doesNotMatch(serviceCatalogue, /name: "Website Design"\s*,[\s\S]*?default_price: 1500/,
+    "the retired single Website Design service must not be re-created by owner startup");
+
 const totalsFunction = functionBody(workspace, "    function quotePricingTotals(");
 const totalsStart = totalsFunction.indexOf("function quotePricingTotals(");
 const totalsExpression = totalsFunction.slice(totalsStart).replace(/\n\s*$/, "");
