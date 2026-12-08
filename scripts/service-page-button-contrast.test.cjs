@@ -11,7 +11,12 @@ const pages = [
   "services/google-business-profile/index.html",
   "services/booking-systems/index.html"
 ];
-const version = "20261203-contrast-1";
+const versions = new Map([
+  ["services/website-design/index.html", "20261209-website-pricing-1"],
+  ["services/brand-identity/index.html", "20261203-contrast-1"],
+  ["services/google-business-profile/index.html", "20261203-contrast-1"],
+  ["services/booking-systems/index.html", "20261203-contrast-1"]
+]);
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -35,7 +40,7 @@ test("all service pages load motion CSS before cache-busted service component CS
     assert.notEqual(motionIndex, -1, relativePath + " must load motion CSS");
     assert.notEqual(serviceIndex, -1, relativePath + " must load service CSS");
     assert.ok(serviceIndex > motionIndex, relativePath + " must load service CSS last");
-    assert.ok(html.includes("service-pages.css?v=" + version), relativePath + " must use the new cache key");
+    assert.ok(html.includes("service-pages.css?v=" + versions.get(relativePath)), relativePath + " must use its current service stylesheet cache key");
   }
 });
 
@@ -68,7 +73,13 @@ test("all four service pages retain primary, outline, pricing and bottom CTAs", 
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-button"/, relativePath + " must retain a primary CTA");
     assert.match(html, /class="sp-button sp-button--outline"/, relativePath + " must retain an outline CTA");
-    assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
+    if (relativePath === "services/website-design/index.html") {
+      assert.match(html, /class="sp-package-action"/, "website design must provide package-specific enquiry CTAs");
+      assert.match(html, /class="sp-ecommerce-offer"/, "website design must present e-commerce as a separate offer");
+      assert.match(html, /Packages from R4,500/, "website design must use the approved starting price");
+    } else {
+      assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
+    }
     assert.match(html, /class="sp-bottom-cta"/, relativePath + " must retain its bottom CTA section");
   }
 });
