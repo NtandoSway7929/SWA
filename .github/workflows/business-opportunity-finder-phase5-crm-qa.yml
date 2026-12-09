@@ -10,7 +10,6 @@ on:
       - "admin-dashboard/business-assessment-lead-history.css"
       - "scripts/business-assessment-lead-history.test.cjs"
       - "scripts/business-assessment-proposal-snapshot.test.cjs"
-      - "scripts/business-assessment-proposal-snapshot.test.cjs"
       - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
   push:
     branches:
@@ -20,6 +19,7 @@ on:
       - "admin-dashboard/business-assessment-lead-history.js"
       - "admin-dashboard/business-assessment-lead-history.css"
       - "scripts/business-assessment-lead-history.test.cjs"
+      - "scripts/business-assessment-proposal-snapshot.test.cjs"
       - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
   workflow_dispatch:
 
