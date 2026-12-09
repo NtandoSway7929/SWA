@@ -221,7 +221,7 @@ select extensions.ok(
     'Launch Package clarifies that CIPC and statutory charges are additional'
 );
 select extensions.ok(
-    (select description like '%Company Registration statutory and third-party charges remain additional%'
+    (select description like '%applicable CIPC, statutory and other third-party charges are additional%'
        from public.services where name='Growth Package' and active),
     'Growth Package clarifies that CIPC and statutory charges are additional'
 );
