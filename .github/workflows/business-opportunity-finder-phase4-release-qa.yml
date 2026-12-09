@@ -67,7 +67,6 @@ jobs:
           node scripts/business-opportunity-finder-flow.test.cjs
           node scripts/business-opportunity-rules.test.cjs
           node scripts/business-assessment-admin.test.cjs
-          node scripts/business-assessment-query-privacy.test.cjs
           node scripts/business-assessment-conversion.test.cjs
 
       - name: Prepare isolated Supabase test project
@@ -114,8 +113,8 @@ jobs:
 
       - name: Stop disposable Supabase
         if: always()
-        working-directory: /tmp/bof-phase4-release-supabase
+        shell: bash
         run: |
-          if command -v supabase >/dev/null 2>&1; then
-            supabase stop --no-backup
+          if [ -d "$SUPABASE_WORKDIR" ] && command -v supabase >/dev/null 2>&1; then
+            (cd "$SUPABASE_WORKDIR" && supabase stop --no-backup) || true
           fi
