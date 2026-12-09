@@ -35,6 +35,7 @@ concurrency:
 
 jobs:
   phase5:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'feat/bof-phase5-crm-integration'
     name: Linked assessment history contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10
