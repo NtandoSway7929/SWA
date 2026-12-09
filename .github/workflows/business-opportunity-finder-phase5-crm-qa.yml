@@ -9,6 +9,7 @@ on:
       - "admin-dashboard/business-assessment-lead-history.js"
       - "admin-dashboard/business-assessment-lead-history.css"
       - "scripts/business-assessment-lead-history.test.cjs"
+      - "scripts/business-assessment-proposal-snapshot.test.cjs"
       - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
   push:
     branches:
@@ -37,4 +38,6 @@ jobs:
       - name: Check out candidate
         uses: actions/checkout@v4
       - name: Run Phase 5 CRM tests
-        run: node scripts/business-assessment-lead-history.test.cjs
+        run: |
+          node scripts/business-assessment-lead-history.test.cjs
+          node scripts/business-assessment-proposal-snapshot.test.cjs
