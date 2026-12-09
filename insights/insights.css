@@ -206,7 +206,7 @@ main{overflow:hidden}
  .article-content blockquote{padding:20px}
  .article-cta{padding:28px 24px}
 }
-@media(prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion: reduce){
  html{scroll-behavior:auto}
  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
