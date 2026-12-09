@@ -14,7 +14,7 @@ const pages = [
 const versions = new Map([
   ["services/website-design/index.html", "20261209-website-cta-contrast-3"],
   ["services/brand-identity/index.html", "20261203-contrast-1"],
-  ["services/google-business-profile/index.html", "20261203-contrast-1"],
+  ["services/google-business-profile/index.html", "20261209-website-cta-contrast-3"],
   ["services/booking-systems/index.html", "20261203-contrast-1"]
 ]);
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
