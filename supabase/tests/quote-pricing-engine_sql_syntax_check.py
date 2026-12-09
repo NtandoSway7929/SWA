@@ -6,6 +6,7 @@ files = [
     Path("supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"),
     Path("supabase/tests/quote-pricing-engine-baseline.sql"),
     Path("supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"),
+    Path("supabase/migrations/20261209110000_swayphics_business_launch_package_pricing.sql"),
     Path("supabase/tests/service-catalogue-pricing-sync-fixture.sql"),
     Path("supabase/tests/service-catalogue-pricing-sync.test.sql"),
     Path("supabase/tests/quote-pricing-engine.test.sql"),
