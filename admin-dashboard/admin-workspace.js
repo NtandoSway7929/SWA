@@ -4525,13 +4525,13 @@
             },
             {
                 name: "Company Registration",
-                description: "Administrative assistance with the applicable CIPC registration process.",
+                description: "Administrative assistance through the applicable CIPC process. The service fee excludes CIPC, statutory and other third-party charges, confirmed before submission.",
                 category: "Business Systems",
-                pricing_type: "fixed",
-                default_price: 500,
-                minimum_price: 500,
-                maximum_price: 500,
-                price_label: "R500",
+                pricing_type: "range",
+                default_price: 800,
+                minimum_price: 650,
+                maximum_price: 950,
+                price_label: "R650–R950",
                 recurring_interval: "none"
             },
             {
