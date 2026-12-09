@@ -54,6 +54,7 @@ for (const [path, title] of articles) {
   assert.ok(article.includes("Sources &amp; further reading"), `Missing source section: ${path}`);
   assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
   assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
+  assert.ok(article.includes("swayphics-insights-logo.webp"), "Article should use the Insights logo: " + path);
   assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
 }
 assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
