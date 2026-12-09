@@ -20,7 +20,7 @@ const editorialFiles = [
   ".github/workflows/validate-site.yml",
   "sitemap.xml"
 ];
-const prohibitedEditorialCharacters = /\\u2014|\\p{Extended_Pictographic}/u;
+const prohibitedEditorialCharacters = /\u2014|\p{Extended_Pictographic}/u;
 for (const path of editorialFiles) {
   assert.doesNotMatch(fs.readFileSync(path, "utf8"), prohibitedEditorialCharacters, `Editorial code must not contain em dashes or emoji: ${path}`);
 }
