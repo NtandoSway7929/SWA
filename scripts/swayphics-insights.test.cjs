@@ -57,3 +57,21 @@ for (const [path, destination] of serviceDestinations) {
 
 
 console.log("Swayphics Insights resource-centre checks passed.");
+
+
+// Editorial image coverage: each resource and article must have relevant, accessible photography.
+const imageCases = [
+  ["website-checklist-for-small-business", "business owner viewing a business website"],
+  ["why-branding-is-more-than-a-logo", "business stationery"],
+  ["google-business-profile-local-visibility", "smartphone to view a local business"],
+  ["how-to-ask-customers-for-google-reviews", "smartphone displaying a Google search screen"]
+];
+for (const [slug, altFragment] of imageCases) {
+  const article = readFileSync(join(root, "insights", slug, "index.html"), "utf8");
+  assert.match(article, /class="article-feature-image"/, slug + " has a feature image");
+  assert.match(article, new RegExp(altFragment, "i"), slug + " has descriptive image alternative text");
+  assert.match(article, /Photo: .*\/ Unsplash/, slug + " credits its image source");
+  assert.match(article, /"image":"https:\/\/images\.unsplash\.com\//, slug + " declares its article image");
+}
+const insightsIndex = readFileSync(join(root, "insights", "index.html"), "utf8");
+for (const [slug] of imageCases) assert.match(insightsIndex, new RegExp("/insights/" + slug + "/"));
