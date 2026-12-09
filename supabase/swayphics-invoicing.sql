@@ -166,7 +166,7 @@ values
     ('Logo', 'Custom logo design.', 'Branding', 'fixed', 250, 250, 250, 'R250', 'none', true),
     ('Flyer / Poster', 'Marketing flyer or poster design.', 'Design', 'range', 200, 150, 250, 'R150–R250', 'none', true),
     ('Letterhead', 'Professional business letterhead.', 'Business stationery', 'fixed', 150, 150, 150, 'R150', 'none', true),
-    ('Company Registration', 'Company registration service including CIPC-related costs.', 'Business setup', 'fixed', 500, 500, 500, 'R500', 'none', true),
+    ('Company Registration', 'Administrative assistance through the applicable CIPC process. The service fee excludes CIPC, statutory and other third-party charges, confirmed before submission.', 'Business Systems', 'range', 800, 650, 950, 'R650–R950', 'none', true),
     ('Business Identity Kit', 'Custom business identity package.', 'Branding', 'custom', null, null, null, 'Custom quote', 'none', true),
     ('Packaging', 'Packaging design.', 'Design', 'fixed', 150, 150, 150, 'R150', 'none', true),
     ('Apparel', 'Apparel design.', 'Design', 'range', 75, 50, 100, 'R50–R100', 'none', true),

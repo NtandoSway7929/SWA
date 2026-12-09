@@ -4525,13 +4525,13 @@
             },
             {
                 name: "Company Registration",
-                description: "Administrative assistance with the applicable CIPC registration process.",
+                description: "Administrative assistance through the applicable CIPC process. The service fee excludes CIPC, statutory and other third-party charges, confirmed before submission.",
                 category: "Business Systems",
-                pricing_type: "fixed",
-                default_price: 500,
-                minimum_price: 500,
-                maximum_price: 500,
-                price_label: "R500",
+                pricing_type: "range",
+                default_price: 800,
+                minimum_price: 650,
+                maximum_price: 950,
+                price_label: "R650–R950",
                 recurring_interval: "none"
             },
             {
@@ -4690,7 +4690,7 @@
             },
             {
                 name: "Starter Package",
-                description: "Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration.",
+                description: "Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration assistance. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 3499,
@@ -4701,7 +4701,7 @@
             },
             {
                 name: "Launch Package",
-                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup.",
+                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 9499,
@@ -4712,7 +4712,7 @@
             },
             {
                 name: "Growth Package",
-                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Ongoing care after the included month is not included.",
+                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission. Ongoing care after the included month is not included.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 15499,

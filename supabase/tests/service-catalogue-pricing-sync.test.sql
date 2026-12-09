@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(36);
+select extensions.plan(39);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -107,10 +107,10 @@ select extensions.is(
     'Managed Website & Digital Support uses the approved monthly range and midpoint draft default'
 );
 select extensions.is(
-    (select pricing_type || '|' || default_price::text || '|' || price_label
+    (select pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
        from public.services where name='Company Registration' and active),
-    'fixed|500.00|R500',
-    'Company Registration remains at R500'
+    'range|800.00|650.00|950.00|R650–R950',
+    'Company Registration uses the approved service-fee range and R800 midpoint default'
 );
 select extensions.is(
     (select default_price::text || '|' || price_label
@@ -210,6 +210,22 @@ select extensions.is(
     3,
     'all three business launch packages have one active admin catalogue record'
 );
+select extensions.ok(
+    (select description like '%CIPC, statutory and other third-party charges are additional%'
+       from public.services where name='Starter Package' and active),
+    'Starter Package clarifies that CIPC and statutory charges are additional'
+);
+select extensions.ok(
+    (select description like '%CIPC, statutory and other third-party charges are additional%'
+       from public.services where name='Launch Package' and active),
+    'Launch Package clarifies that CIPC and statutory charges are additional'
+);
+select extensions.ok(
+    (select description like '%applicable CIPC, statutory and other third-party charges are additional%'
+       from public.services where name='Growth Package' and active),
+    'Growth Package clarifies that CIPC and statutory charges are additional'
+);
+
 
 select extensions.is(
     (select count(*)::integer

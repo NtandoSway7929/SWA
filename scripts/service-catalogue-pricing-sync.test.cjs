@@ -8,6 +8,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const workspace = read("admin-dashboard/admin-workspace.js");
+const homepage = read("index.html");
+const companyRegistrationPage = read("services/company-registration/index.html");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -34,7 +36,7 @@ const contracts = [
     ["Poster Design", "range", 825, 650, 1000, "R650–R1,000", "none"],
     ["Packaging Design", "from", 1500, 1500, null, "From R1,500", "none"],
     ["Apparel Design", "range", 675, 450, 900, "R450–R900", "none"],
-    ["Company Registration", "fixed", 500, 500, 500, "R500", "none"],
+    ["Company Registration", "range", 800, 650, 950, "R650–R950", "none"],
     ["Google Business Profile", "range", 1200, 900, 1500, "R900–R1,500", "none"],
     ["Professional Email Setup", "range", 650, 450, 850, "R450–R850", "none"],
     ["Digital Business Card / Link-in-Bio", "range", 650, 450, 850, "R450–R850", "none"],
@@ -130,5 +132,24 @@ assert.match(workspace, /Catalogue prices are starting references\. The saved un
     "the quote editor explains that catalogue figures are references and the quote stores the negotiated price");
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
+
+assert.ok(homepage.includes("<strong>R650–R950</strong>"),
+    "homepage must display the revised Company Registration service-fee range");
+assert.ok(homepage.includes("separate from CIPC, statutory and third-party"),
+    "homepage must disclose that statutory and third-party charges are separate");
+assert.ok(companyRegistrationPage.includes('<strong class="sp-price-value">R650–R950</strong>'),
+    "Company Registration service page must display the revised range");
+assert.ok(companyRegistrationPage.includes("Applicable CIPC registration, name-reservation (where applicable), statutory and other third-party charges are additional"),
+    "Company Registration service page must clearly exclude statutory and third-party charges from the Swayphics fee");
+assert.equal(companyRegistrationPage.includes("R500"), false,
+    "Company Registration service page must not retain the superseded R500 price or FAQ");
+assert.ok(homepage.includes("Company Registration within Starter, Launch and Growth covers Swayphics’"),
+    "launch packages must clarify that Company Registration covers administrative assistance");
+assert.ok(homepage.includes("charges are additional and confirmed before submission"),
+    "launch packages must clearly exclude CIPC and statutory pass-through charges");
+for (const packageName of ["Starter Package", "Launch Package", "Growth Package"]) {
+    assert.ok(entryFor(packageName).includes("applicable CIPC, statutory and other third-party charges are additional"),
+        packageName + " admin quote description must clarify that statutory registration costs are additional");
+}
 
 console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " catalogue defaults).");
