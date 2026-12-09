@@ -28,7 +28,7 @@ assert.ok(homepage.split('href="/insights/"').length - 1 >= 3, "Homepage desktop
 assert.ok(page.includes("<title>Swayphics Insights | Clearer thinking for the business"), "Insights page needs a descriptive title.");
 assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
 assert.ok(page.includes("<h1 id=\"page-title\">Clearer thinking for the business you're building.</h1>"), "Insights page needs one clear primary heading.");
-assert.ok(page.includes('aria-label="Publication navigation"'), "Insights navigation must have an accessible name.");
+assert.ok(page.includes('aria-label="Main navigation"'), "Insights navigation must have an accessible name.");
 assert.ok(page.includes('aria-expanded="false"'), "Mobile navigation must expose its expanded state.");
 for (const category of ["Brand and identity", "Websites and digital presence", "Search visibility", "Customer experience"]) {
   assert.ok(page.includes(category), `Missing Insights category: ${category}`);
