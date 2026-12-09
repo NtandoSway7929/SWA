@@ -22,4 +22,27 @@ assert.ok(template.includes('name="robots" content="noindex,nofollow"'), "Unpubl
 assert.ok(template.includes("Sources &amp; further reading"), "Article template must include an editorial sources section.");
 assert.ok(sitemap.includes("https://swayphics.co.za/insights/"), "Insights route must be listed in the sitemap.");
 
+
+const articles = [
+  ["insights/website-checklist-for-small-business/index.html", "Does your business website make it easy for customers to choose you?"],
+  ["insights/why-branding-is-more-than-a-logo/index.html", "Your business needs more than a logo. It needs a recognisable identity."],
+  ["insights/google-business-profile-local-visibility/index.html", "Is your business easy to find on Google? Start with your Business Profile."],
+  ["insights/how-to-ask-customers-for-google-reviews/index.html", "How to ask customers for Google reviews without making it awkward."]
+];
+for (const [path, title] of articles) {
+  const article = fs.readFileSync(path, "utf8");
+  assert.ok(article.includes(`<title>${title} | Swayphics Insights</title>`), `Missing article title: ${path}`);
+  assert.ok(article.includes('rel="canonical"'), `Missing canonical URL: ${path}`);
+  assert.ok(article.includes('"@type":"Article"'), `Missing Article structured data: ${path}`);
+  assert.ok(article.includes("Sources &amp; further reading"), `Missing source section: ${path}`);
+  assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
+  assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
+  assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
+}
+assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
+assert.ok(page.includes('href="/insights/why-branding-is-more-than-a-logo/"'), "Insights index should link to the branding article.");
+assert.ok(page.includes('href="/insights/google-business-profile-local-visibility/"'), "Insights index should link to the Google Business Profile article.");
+assert.ok(page.includes('href="/insights/how-to-ask-customers-for-google-reviews/"'), "Insights index should link to the reviews article.");
+assert.ok(!page.includes("The first guides are being prepared."), "Published articles should replace the empty-library message.");
+
 console.log("Swayphics Insights resource-centre checks passed.");
