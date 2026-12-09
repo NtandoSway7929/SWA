@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/phase1-brand-creative-pricing
       - feature/lead-proposal-draft-saving
       - feature/quote-pricing-engine
       - feature/proposal-delivery-acceptance
@@ -33,6 +34,9 @@ on:
       - "supabase/tests/accepted-quote-sales-handoff.test.sql"
       - "supabase/tests/accepted-quote-sales_sql_syntax_check.py"
       - "scripts/quote-pricing-engine.test.cjs"
+      - "scripts/service-catalogue-pricing-sync.test.cjs"
+      - "supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+      - "supabase/tests/service-catalogue-pricing-sync*"
       - "supabase/migrations/20261128090000_lead_proposal_revision_history.sql"
       - "supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"
       - "supabase/tests/quote-pricing-engine*"
@@ -63,6 +67,7 @@ jobs:
           node --check admin-dashboard/admin-workspace.js
           node scripts/project-onboarding-readiness.test.cjs
           node scripts/quote-pricing-engine.test.cjs
+          node scripts/service-catalogue-pricing-sync.test.cjs
           if [ -f admin-dashboard/proposal-delivery.js ]; then
             node --check admin-dashboard/proposal-delivery.js
             node scripts/proposal-delivery.test.cjs
@@ -114,6 +119,8 @@ jobs:
           echo "Using isolated Supabase database port: $DB_PORT"
           mkdir -p "$SUPABASE_WORKDIR/supabase/tests"
           cp supabase/tests/quote-pricing-engine.test.sql "$SUPABASE_WORKDIR/supabase/tests/quote-pricing-engine.test.sql"
+          cp supabase/tests/service-catalogue-pricing-sync-fixture.sql "$SUPABASE_WORKDIR/supabase/tests/service-catalogue-pricing-sync-fixture.sql"
+          cp supabase/tests/service-catalogue-pricing-sync.test.sql "$SUPABASE_WORKDIR/supabase/tests/service-catalogue-pricing-sync.test.sql"
           if [ -f supabase/tests/proposal-review-workflow.test.sql ]; then
             cp supabase/tests/proposal-review-workflow.test.sql "$SUPABASE_WORKDIR/supabase/tests/proposal-review-workflow.test.sql"
           fi
@@ -209,6 +216,20 @@ jobs:
           if [ -f supabase/tests/accepted-quote-sales-handoff.test.sql ]; then
             supabase test db supabase/tests/accepted-quote-sales-handoff.test.sql
           fi
+
+      - name: Apply and verify the service catalogue data migration
+        shell: bash
+        working-directory: /tmp/quote-pricing-engine-project
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
+          test -n "$DB_URL"
+          # Seed legacy catalogue rows only after existing quote tests have rolled back.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/service-catalogue-pricing-sync-fixture.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+          # Reapply the migration to verify idempotency.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+          supabase test db supabase/tests/service-catalogue-pricing-sync.test.sql
 
       - name: Stop isolated Supabase
         if: always()

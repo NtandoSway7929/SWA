@@ -1,0 +1,131 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const workspace = read("admin-dashboard/admin-workspace.js");
+
+function functionBody(source, marker) {
+    const start = source.indexOf(marker);
+    assert.ok(start >= 0, "Expected function to exist: " + marker);
+    const next = /\n    (?:async )?function [A-Za-z_$][\w$]*\(/g;
+    next.lastIndex = start + marker.length;
+    const match = next.exec(source);
+    assert.ok(match, "Expected a following function boundary after: " + marker);
+    return source.slice(start, match.index);
+}
+
+const catalogue = functionBody(
+    workspace,
+    "    async function ensureDefaultServiceCatalogue("
+);
+
+const contracts = [
+    ["Logo Design", "range", 2150, 1800, 2500, "R1,800–R2,500", "none"],
+    ["Brand Identity Starter", "range", 5500, 4500, 6500, "R4,500–R6,500", "none"],
+    ["Complete Brand Identity System", "range", 11500, 8000, 15000, "R8,000–R15,000", "none"],
+    ["Business Card Design", "range", 550, 450, 650, "R450–R650", "none"],
+    ["Business Letterhead Design", "range", 450, 350, 550, "R350–R550", "none"],
+    ["Flyer Design", "range", 675, 500, 850, "R500–R850", "none"],
+    ["Poster Design", "range", 825, 650, 1000, "R650–R1,000", "none"],
+    ["Packaging Design", "from", 1500, 1500, null, "From R1,500", "none"],
+    ["Apparel Design", "range", 675, 450, 900, "R450–R900", "none"],
+    ["Company Registration", "fixed", 500, 500, 500, "R500", "none"],
+    ["Google Business Profile", "range", 1200, 900, 1500, "R900–R1,500", "none"],
+    ["Professional Email Setup", "range", 650, 450, 850, "R450–R850", "none"],
+    ["Digital Business Card / Link-in-Bio", "range", 650, 450, 850, "R450–R850", "none"],
+    ["Appointment / Booking System", "range", 2250, 1500, 3000, "R1,500–R3,000", "none"],
+    ["AI Customer Reply Setup", "range", 3500, 2500, 4500, "R2,500–R4,500", "none"],
+    ["Review Collection System", "range", 1175, 850, 1500, "R850–R1,500", "none"],
+    ["Website Design — Launch Page", "fixed", 4500, 4500, 4500, "R4,500", "none"],
+    ["Website Design — Essential Business", "fixed", 8500, 8500, 8500, "R8,500", "none"],
+    ["Website Design — Professional Business", "fixed", 13500, 13500, 13500, "R13,500", "none"],
+    ["Website Design — Advanced Business", "from", 20000, 20000, null, "From R20,000", "none"],
+    ["E-commerce Website", "from", 19500, 19500, null, "From R19,500", "none"],
+    ["Basic Website Care", "range", 825, 650, 1000, "R650–R1,000/month", "monthly"],
+    ["Managed Website & Digital Support", "range", 1875, 1250, 2500, "R1,250–R2,500/month", "monthly"],
+    ["Social Media Management", "fixed", 1500, 1500, 1500, "R1,500 / month", "monthly"]
+];
+
+function entryFor(name) {
+    const marker = 'name: "' + name + '"';
+    const start = catalogue.indexOf(marker);
+    assert.ok(start >= 0, "Catalogue must include " + name);
+    const commaEnd = catalogue.indexOf("\n            },", start);
+    const finalEnd = catalogue.indexOf("\n            }\n        ];", start);
+    const endings = [commaEnd, finalEnd].filter((index) => index > start);
+    const end = endings.length ? Math.min(...endings) : -1;
+    assert.ok(end > start, "Catalogue entry must close for " + name);
+    return catalogue.slice(start, end);
+}
+
+for (const [name, type, price, min, max, label, interval] of contracts) {
+    const entry = entryFor(name);
+    assert.ok(entry.includes('pricing_type: "' + type + '"'), name + " pricing type");
+    assert.ok(entry.includes("default_price: " + price), name + " default price");
+    assert.ok(entry.includes("minimum_price: " + min), name + " minimum price");
+    assert.ok(entry.includes("maximum_price: " + (max === null ? "null" : max)), name + " maximum price");
+    assert.ok(entry.includes('price_label: "' + label + '"'), name + " customer-facing price label");
+    assert.ok(entry.includes('recurring_interval: "' + interval + '"'), name + " billing cadence");
+}
+
+for (const retiredName of [
+    "Logo",
+    "Business Identity Kit",
+    "Business Card",
+    "Letterhead",
+    "Flyer / Poster",
+    "Packaging",
+    "Apparel",
+    "Google Business Profile Setup",
+    "Appointment / Booking Setup"
+]) {
+    assert.equal(
+        catalogue.includes('name: "' + retiredName + '"'),
+        false,
+        "the retired service alias must not be seeded: " + retiredName
+    );
+}
+assert.equal(
+    catalogue.includes('name: "Website Design",'),
+    false,
+    "the retired single Website Design service must not be seeded"
+);
+
+assert.match(catalogue, /existingNames/);
+assert.match(catalogue, /const missing = defaults\.filter/);
+assert.match(catalogue, /if \(!missing\.length\)/);
+assert.doesNotMatch(catalogue, /method:\s*"PATCH"/,
+    "startup seeding only inserts missing canonical rows; the explicit migration owns existing-row sync");
+
+const priceFunction = functionBody(workspace, "    function invoiceServicePrice(");
+const executablePriceFunction = priceFunction.slice(priceFunction.indexOf("function invoiceServicePrice(")).trim();
+const invoiceServicePrice = vm.runInNewContext("(" + executablePriceFunction + ")", {});
+
+assert.equal(invoiceServicePrice({ default_price: 2150, minimum_price: 1800 }), 2150,
+    "range-based invoice defaults use the catalogue midpoint");
+assert.equal(invoiceServicePrice({ default_price: null, minimum_price: 1500 }), 1500,
+    "from-price services default to their starting price");
+assert.equal(invoiceServicePrice({ default_price: null, minimum_price: null }), 0,
+    "custom services never receive an invented default price");
+
+const invoiceBuilder = functionBody(workspace, "    async function openInvoiceBuilder(");
+const quoteEditor = functionBody(workspace, "    async function openQuoteEditor(");
+assert.match(invoiceBuilder, /invoiceServicePrice\(\s*service\s*\)/,
+    "invoice service selection must use the shared catalogue default helper");
+assert.match(quoteEditor, /invoiceServicePrice\(service\)/,
+    "quote service selection must use the shared catalogue default helper");
+assert.match(invoiceBuilder, /data-line-price/,
+    "invoice unit prices remain editable for the agreed client amount");
+assert.match(quoteEditor, /data-quote-line-price/,
+    "quote unit prices remain editable for the agreed client amount");
+assert.match(workspace, /Catalogue prices are starting references\. The saved unit price is a quote-specific snapshot\./,
+    "the quote editor explains that catalogue figures are references and the quote stores the negotiated price");
+assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
+    "the invoice editor tells staff to confirm range and starting prices before issuing");
+
+console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " canonical service defaults).");
