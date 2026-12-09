@@ -7,6 +7,23 @@ const styles = fs.readFileSync("insights/insights.css", "utf8");
 const template = fs.readFileSync(".github/templates/insights-article-template.html", "utf8");
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 
+const editorialFiles = [
+  ".github/templates/insights-article-template.html",
+  "insights/index.html",
+  "insights/insights.css",
+  "insights/website-checklist-for-small-business/index.html",
+  "insights/why-branding-is-more-than-a-logo/index.html",
+  "insights/google-business-profile-local-visibility/index.html",
+  "insights/how-to-ask-customers-for-google-reviews/index.html",
+  "scripts/swayphics-insights.test.cjs",
+  ".github/workflows/validate-site.yml",
+  "sitemap.xml"
+];
+const prohibitedEditorialCharacters = /\u2014|[\u2190-\u21FF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF]|\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+for (const path of editorialFiles) {
+  assert.doesNotMatch(fs.readFileSync(path, "utf8"), prohibitedEditorialCharacters, `Editorial code must not contain em dashes or emoji: ${path}`);
+}
+
 assert.ok(homepage.split('href="/insights/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to Insights.");
 assert.ok(page.includes("<title>Swayphics Insights | Practical knowledge."), "Insights page needs a descriptive title.");
 assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
