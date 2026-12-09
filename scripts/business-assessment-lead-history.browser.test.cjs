@@ -79,6 +79,7 @@ async function run() {
             trigger.dataset.id = "synthetic-lead-1";
             document.body.appendChild(trigger);
             trigger.click();
+            document.body.appendChild(document.createElement("div"));
         });
 
         await page.waitForSelector(".bfa-lead-history-card");
