@@ -35,7 +35,7 @@ assert.doesNotMatch(script, /SUPABASE_SERVICE_ROLE_KEY|service_role/i,
     "The browser module must not use a service-role credential");
 assert.match(script, /const PRODUCTION_CONFIG/,
     "Production backend configuration must be explicit");
-assert.match(script, /const STAGING_HOST/,
+assert.match(script, /const STAGING_HOSTS/,
     "The staging configuration must be host-scoped");
 assert.match(script, /url\.origin !== PRODUCTION_CONFIG\.url/,
     "Staging must reject accidental use of the production project");
