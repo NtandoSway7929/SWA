@@ -10,6 +10,7 @@ on:
       - "admin-dashboard/business-assessment-lead-history.css"
       - "scripts/business-assessment-lead-history.test.cjs"
       - "scripts/business-assessment-proposal-snapshot.test.cjs"
+      - "scripts/business-assessment-proposal-snapshot.test.cjs"
       - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
   push:
     branches:
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bof-phase5-crm-qa-\${{ github.ref }}-\${{ github.sha }}
+  group: bof-phase5-crm-qa-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
