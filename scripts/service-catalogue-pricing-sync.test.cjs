@@ -147,5 +147,9 @@ assert.ok(homepage.includes("Company Registration within Starter, Launch and Gro
     "launch packages must clarify that Company Registration covers administrative assistance");
 assert.ok(homepage.includes("statutory and other third-party charges are additional and confirmed before submission"),
     "launch packages must clearly exclude CIPC and statutory pass-through charges");
+for (const packageName of ["Starter Package", "Launch Package", "Growth Package"]) {
+    assert.ok(entryFor(packageName).includes("applicable CIPC, statutory and other third-party charges are additional"),
+        packageName + " admin quote description must clarify that statutory registration costs are additional");
+}
 
 console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " catalogue defaults).");
