@@ -67,6 +67,9 @@ async function run() {
             window.localStorage.setItem("swayphics_admin_access_token", "synthetic-access-token");
             window.swayphicsAdminSessionReady = Promise.resolve(true);
         });
+        const adminCheckRequest = page.waitForRequest(request =>
+            request.url().includes("/rest/v1/rpc/is_swayphics_admin")
+        );
         await page.addScriptTag({ path: HISTORY_SCRIPT });
 
         await page.evaluate(() => {
@@ -80,9 +83,7 @@ async function run() {
             document.body.appendChild(trigger);
         });
 
-        await page.waitForRequest(request =>
-            request.url().includes("/rest/v1/rpc/is_swayphics_admin")
-        );
+        await adminCheckRequest;
         await page.locator(".sway-lead-card-open").click();
         await page.evaluate(() => document.body.appendChild(document.createElement("div")));
 
@@ -142,10 +143,11 @@ async function run() {
             window.localStorage.setItem("swayphics_admin_access_token", "synthetic-non-admin-token");
             window.swayphicsAdminSessionReady = Promise.resolve(true);
         });
-        await deniedPage.addScriptTag({ path: HISTORY_SCRIPT });
-        await deniedPage.waitForResponse(response =>
+        const deniedAdminCheck = deniedPage.waitForResponse(response =>
             response.url().includes("/rest/v1/rpc/is_swayphics_admin")
         );
+        await deniedPage.addScriptTag({ path: HISTORY_SCRIPT });
+        await deniedAdminCheck;
         // Allow the resolved false result to propagate through verifyAdminSession.
         await deniedPage.waitForTimeout(50);
         await deniedPage.locator("body").evaluate(body => {
