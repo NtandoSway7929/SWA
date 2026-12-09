@@ -36,7 +36,7 @@ on:
       - "scripts/quote-pricing-engine.test.cjs"
       - "scripts/service-catalogue-pricing-sync.test.cjs"
       - "supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"
-      - "supabase/migrations/20261209110000_swayphics_business_launch_package_pricing.sql"
+      - "supabase/migrations/20261209111301_swayphics_business_launch_package_pricing.sql"
       - "supabase/tests/service-catalogue-pricing-sync*"
       - "supabase/migrations/20261128090000_lead_proposal_revision_history.sql"
       - "supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"
@@ -231,8 +231,8 @@ jobs:
           # Reapply the migration to verify idempotency.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"
           # Apply the Phase 3 launch-package migration twice to verify idempotency.
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209110000_swayphics_business_launch_package_pricing.sql"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209110000_swayphics_business_launch_package_pricing.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209111301_swayphics_business_launch_package_pricing.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209111301_swayphics_business_launch_package_pricing.sql"
           supabase test db supabase/tests/service-catalogue-pricing-sync.test.sql
 
       - name: Stop isolated Supabase
