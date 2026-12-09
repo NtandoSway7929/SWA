@@ -5,7 +5,10 @@
         url: "https://sqifhribgsqfaxgtobsa.supabase.co",
         publishableKey: "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB"
     });
-    const STAGING_HOST = "swayphics-phase4-staging-preview-swayphics.vercel.app";
+    const STAGING_HOSTS = new Set([
+        "swayphics-phase4-staging-preview-swayphics.vercel.app",
+        "swayphics-phase4-staging-preview-git-feat-bof-708d52-swayphics.vercel.app"
+    ]);
     const PRODUCTION_HOSTS = new Set(["swayphics.co.za", "www.swayphics.co.za"]);
     const ACCESS_TOKEN_KEY = "swayphics_admin_access_token";
     const REFRESH_TOKEN_KEY = "swayphics_admin_refresh_token";
@@ -13,7 +16,7 @@
     function resolveSupabaseConfig(hostname, injectedConfig) {
         const host = String(hostname || "").toLowerCase();
         if (PRODUCTION_HOSTS.has(host)) return PRODUCTION_CONFIG;
-        if (host !== STAGING_HOST || !injectedConfig || typeof injectedConfig !== "object") {
+        if (!STAGING_HOSTS.has(host) || !injectedConfig || typeof injectedConfig !== "object") {
             return null;
         }
 
