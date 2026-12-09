@@ -40,7 +40,16 @@ jobs:
     steps:
       - name: Check out candidate
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
       - name: Run Phase 5 CRM tests
         run: |
           node scripts/business-assessment-lead-history.test.cjs
           node scripts/business-assessment-proposal-snapshot.test.cjs
+          node scripts/business-assessment-lead-history.browser.test.cjs
