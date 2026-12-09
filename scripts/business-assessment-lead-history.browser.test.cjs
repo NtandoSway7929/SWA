@@ -143,9 +143,11 @@ async function run() {
             window.swayphicsAdminSessionReady = Promise.resolve(true);
         });
         await deniedPage.addScriptTag({ path: HISTORY_SCRIPT });
-        await deniedPage.waitForRequest(request =>
-            request.url().includes("/rest/v1/rpc/is_swayphics_admin")
+        await deniedPage.waitForResponse(response =>
+            response.url().includes("/rest/v1/rpc/is_swayphics_admin")
         );
+        // Allow the resolved false result to propagate through verifyAdminSession.
+        await deniedPage.waitForTimeout(50);
         await deniedPage.locator("body").evaluate(body => {
             const trigger = document.createElement("button");
             trigger.className = "sway-lead-card-open";
