@@ -43,7 +43,7 @@ update public.services
    set description = case lower(name)
        when 'starter package' then 'Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration assistance. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.'
        when 'launch package' then 'Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.'
-       when 'growth package' then 'Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration statutory and third-party charges remain additional. Ongoing care after the included month is not included.'
+       when 'growth package' then 'Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission. Ongoing care after the included month is not included.'
        else description
    end,
        updated_at = now()
