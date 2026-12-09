@@ -48,7 +48,10 @@ const contracts = [
     ["E-commerce Website", "from", 19500, 19500, null, "From R19,500", "none"],
     ["Basic Website Care", "range", 825, 650, 1000, "R650–R1,000/month", "monthly"],
     ["Managed Website & Digital Support", "range", 1875, 1250, 2500, "R1,250–R2,500/month", "monthly"],
-    ["Social Media Management", "fixed", 1500, 1500, 1500, "R1,500 / month", "monthly"]
+    ["Social Media Management", "fixed", 1500, 1500, 1500, "R1,500 / month", "monthly"],
+    ["Starter Package", "fixed", 3499, 3499, 3499, "R3,499", "none"],
+    ["Launch Package", "fixed", 9499, 9499, 9499, "R9,499", "none"],
+    ["Growth Package", "fixed", 15499, 15499, 15499, "R15,499", "none"]
 ];
 
 function entryFor(name) {
@@ -128,4 +131,4 @@ assert.match(workspace, /Catalogue prices are starting references\. The saved un
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
 
-console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " canonical service defaults).");
+console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " catalogue defaults).");
