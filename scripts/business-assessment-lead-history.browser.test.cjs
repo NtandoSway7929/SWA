@@ -78,9 +78,13 @@ async function run() {
             trigger.className = "sway-lead-card-open";
             trigger.dataset.id = "synthetic-lead-1";
             document.body.appendChild(trigger);
-            trigger.click();
-            document.body.appendChild(document.createElement("div"));
         });
+
+        await page.waitForRequest(request =>
+            request.url().includes("/rest/v1/rpc/is_swayphics_admin")
+        );
+        await page.locator(".sway-lead-card-open").click();
+        await page.evaluate(() => document.body.appendChild(document.createElement("div")));
 
         await page.waitForSelector(".bfa-lead-history-card");
         assert.equal(await page.locator(".bfa-lead-history-title").textContent(), "Synthetic QA report");
