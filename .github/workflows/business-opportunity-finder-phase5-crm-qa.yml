@@ -1,0 +1,40 @@
+name: Business Opportunity Finder Phase 5 CRM QA
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "admin-dashboard/index.html"
+      - "admin-dashboard/business-assessment-lead-history.js"
+      - "admin-dashboard/business-assessment-lead-history.css"
+      - "scripts/business-assessment-lead-history.test.cjs"
+      - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
+  push:
+    branches:
+      - feat/bof-phase5-crm-integration
+    paths:
+      - "admin-dashboard/index.html"
+      - "admin-dashboard/business-assessment-lead-history.js"
+      - "admin-dashboard/business-assessment-lead-history.css"
+      - "scripts/business-assessment-lead-history.test.cjs"
+      - ".github/workflows/business-opportunity-finder-phase5-crm-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-phase5-crm-qa-\${{ github.ref }}-\${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  phase5:
+    name: Linked assessment history contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v4
+      - name: Run Phase 5 CRM tests
+        run: node scripts/business-assessment-lead-history.test.cjs
