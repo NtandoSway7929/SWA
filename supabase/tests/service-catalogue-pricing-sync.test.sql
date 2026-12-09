@@ -107,10 +107,10 @@ select extensions.is(
     'Managed Website & Digital Support uses the approved monthly range and midpoint draft default'
 );
 select extensions.is(
-    (select pricing_type || '|' || default_price::text || '|' || price_label
+    (select pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
        from public.services where name='Company Registration' and active),
-    'fixed|500.00|R500',
-    'Company Registration remains at R500'
+    'range|800.00|650.00|950.00|R650–R950',
+    'Company Registration uses the approved service-fee range and R800 midpoint default'
 );
 select extensions.is(
     (select default_price::text || '|' || price_label
