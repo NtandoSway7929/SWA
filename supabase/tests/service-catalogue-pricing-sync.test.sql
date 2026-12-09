@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(36);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -184,6 +184,33 @@ select extensions.is(
     '1500.00|1500.00|1500.00|R1,500 / month|monthly',
     'Social Media Management remains unchanged and outside the current repricing scope'
 );
+select extensions.is(
+    (select pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || recurring_interval
+       from public.services where name='Starter Package' and active),
+    'fixed|3499.00|3499.00|3499.00|R3,499|none',
+    'Starter Package uses the fixed Phase 3 bundle price'
+);
+select extensions.is(
+    (select pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || recurring_interval
+       from public.services where name='Launch Package' and active),
+    'fixed|9499.00|9499.00|9499.00|R9,499|none',
+    'Launch Package uses the fixed Phase 3 bundle price'
+);
+select extensions.is(
+    (select pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || recurring_interval
+       from public.services where name='Growth Package' and active),
+    'fixed|15499.00|15499.00|15499.00|R15,499|none',
+    'Growth Package uses the fixed Phase 3 bundle price'
+);
+select extensions.is(
+    (select count(*)::integer
+       from public.services
+      where active
+        and name = any (array['Starter Package','Launch Package','Growth Package']::text[])),
+    3,
+    'all three business launch packages have one active admin catalogue record'
+);
+
 select extensions.is(
     (select count(*)::integer
        from public.services

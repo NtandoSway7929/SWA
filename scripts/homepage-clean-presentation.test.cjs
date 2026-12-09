@@ -42,6 +42,28 @@ test("decorative glowing dots and icon glyphs are removed from the homepage", ()
   assert.equal(home.includes("Enquiry Sent ✓"), false);
 });
 
+test("the homepage publishes the revised launch bundle prices and defined scope", () => {
+  const starterStart = home.indexOf("<!-- STARTER -->");
+  const launchStart = home.indexOf("<!-- LAUNCH PACKAGE -->");
+  const growthStart = home.indexOf("<!-- GROWTH / PREMIUM ANCHOR -->");
+  const individualStart = home.indexOf("<!-- INDIVIDUAL SERVICES -->");
+
+  assert.ok(starterStart >= 0 && launchStart > starterStart);
+  assert.ok(growthStart > launchStart && individualStart > growthStart);
+
+  const starterCard = home.slice(starterStart, launchStart);
+  const launchCard = home.slice(launchStart, growthStart);
+  const growthCard = home.slice(growthStart, individualStart);
+
+  assert.ok(starterCard.includes('<div class="package-price">R3,499</div>'));
+  assert.ok(launchCard.includes('<div class="package-price">R9,499</div>'));
+  assert.ok(growthCard.includes("<span>R</span>15,499"));
+  assert.ok(launchCard.includes("Launch Page website (one page, up to six sections)"));
+  assert.ok(growthCard.includes("1 month Basic Website Care"));
+  assert.ok(home.includes("ongoing care after that month is optional and quoted separately"));
+  assert.ok(home.includes("Additional pages, features, integrations"));
+});
+
 test("the homepage contains no em-dash characters", () => {
   assert.equal(home.includes("—"), false);
 });
