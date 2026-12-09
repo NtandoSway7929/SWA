@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/bof-phase4-production-integration
     paths:
       - "admin-dashboard/index.html"
       - "admin-dashboard/business-assessment-lead-history.js"
