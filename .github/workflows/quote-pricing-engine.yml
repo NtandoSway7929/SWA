@@ -35,7 +35,7 @@ on:
       - "supabase/tests/accepted-quote-sales_sql_syntax_check.py"
       - "scripts/quote-pricing-engine.test.cjs"
       - "scripts/service-catalogue-pricing-sync.test.cjs"
-      - "supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+      - "supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"
       - "supabase/tests/service-catalogue-pricing-sync*"
       - "supabase/migrations/20261128090000_lead_proposal_revision_history.sql"
       - "supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"
@@ -226,9 +226,9 @@ jobs:
           test -n "$DB_URL"
           # Seed legacy catalogue rows only after existing quote tests have rolled back.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/service-catalogue-pricing-sync-fixture.sql"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"
           # Reapply the migration to verify idempotency.
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261209105051_swayphics_admin_service_catalogue_pricing_sync.sql"
           supabase test db supabase/tests/service-catalogue-pricing-sync.test.sql
 
       - name: Stop isolated Supabase
