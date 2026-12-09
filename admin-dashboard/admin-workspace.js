@@ -4687,6 +4687,39 @@
                 maximum_price: 1500,
                 price_label: "R1,500 / month",
                 recurring_interval: "monthly"
+            },
+            {
+                name: "Starter Package",
+                description: "Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration.",
+                category: "Business Launch Packages",
+                pricing_type: "fixed",
+                default_price: 3499,
+                minimum_price: 3499,
+                maximum_price: 3499,
+                price_label: "R3,499",
+                recurring_interval: "none"
+            },
+            {
+                name: "Launch Package",
+                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup.",
+                category: "Business Launch Packages",
+                pricing_type: "fixed",
+                default_price: 9499,
+                minimum_price: 9499,
+                maximum_price: 9499,
+                price_label: "R9,499",
+                recurring_interval: "none"
+            },
+            {
+                name: "Growth Package",
+                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Ongoing care after the included month is not included.",
+                category: "Business Launch Packages",
+                pricing_type: "fixed",
+                default_price: 15499,
+                minimum_price: 15499,
+                maximum_price: 15499,
+                price_label: "R15,499",
+                recurring_interval: "none"
             }
         ];
 
