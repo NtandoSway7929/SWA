@@ -2483,3 +2483,33 @@ body.sp-page {
     box-shadow: none !important;
     transform: translateY(-1px);
 }
+
+/* Final website-service CTA states: preserve label contrast on hover. */
+.sp-website-page #what-you-get + .sp-section .sp-button--outline,
+.sp-website-page .sp-hero .sp-button--outline {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    background: #FFFFFF !important;
+    border-color: rgba(0,32,150,.24) !important;
+}
+.sp-website-page #what-you-get + .sp-section .sp-button--outline:hover,
+.sp-website-page .sp-hero .sp-button--outline:hover,
+.sp-website-page .sp-hero .sp-button--outline:focus-visible {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    background: #EAF1FF !important;
+    border-color: #0152F4 !important;
+}
+.sp-website-page .sp-bottom-cta .sp-button,
+.sp-website-page .sp-bottom-cta .sp-button:hover,
+.sp-website-page .sp-bottom-cta .sp-button:focus-visible {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    background: #FFFFFF !important;
+    border: 1px solid #FFFFFF !important;
+    box-shadow: 0 8px 22px rgba(0,32,150,.14);
+}
+.sp-website-page .sp-bottom-cta .sp-button:hover {
+    background: #EAF1FF !important;
+    border-color: #EAF1FF !important;
+}
