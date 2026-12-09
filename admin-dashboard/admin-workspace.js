@@ -3356,7 +3356,7 @@
             adminName ||
             metadataName ||
             emailName ||
-            "Swayphics"
+            "Admin"
         );
     }
 
@@ -6879,7 +6879,7 @@ function renderShell() {
 
         const sidebar =
             '<div class="sway-top-nav-heading">' +
-                '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
+                '' +
                 '<strong>Workspace</strong>' +
             '</div>' +
             '<div class="sway-workspace-nav-scroll" role="group" aria-label="Workspace sections">' +
@@ -12405,7 +12405,7 @@ function simpleBars(items, color) {
             '<section class="sway-overview-hero" aria-labelledby="sway-overview-hero-title">' +
                 '<div class="sway-overview-hero-main">' +
                     '<div class="sway-overview-hero-copy">' +
-                        '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> SWAYPHICS WORKSPACE</span>' +
+                        '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> YOUR WORKSPACE</span>' +
                         '<h2 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h2>' +
                         '<p>Your business, projects and next moves. All in one place.</p>' +
                     '</div>' +
