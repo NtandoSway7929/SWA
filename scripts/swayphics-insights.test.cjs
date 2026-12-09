@@ -45,4 +45,15 @@ assert.ok(page.includes('href="/insights/google-business-profile-local-visibilit
 assert.ok(page.includes('href="/insights/how-to-ask-customers-for-google-reviews/"'), "Insights index should link to the reviews article.");
 assert.ok(!page.includes("The first guides are being prepared."), "Published articles should replace the empty-library message.");
 
+const serviceDestinations = [
+  ["insights/website-checklist-for-small-business/index.html", "/services/website-design/"],
+  ["insights/why-branding-is-more-than-a-logo/index.html", "/services/brand-identity/"],
+  ["insights/google-business-profile-local-visibility/index.html", "/services/google-business-profile/"],
+  ["insights/how-to-ask-customers-for-google-reviews/index.html", "/services/review-collection/"]
+];
+for (const [path, destination] of serviceDestinations) {
+  assert.ok(fs.readFileSync(path, "utf8").includes(`href="${destination}"`), `Article should link to its relevant Swayphics service: ${path}`);
+}
+
+
 console.log("Swayphics Insights resource-centre checks passed.");
