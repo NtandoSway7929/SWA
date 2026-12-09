@@ -4712,7 +4712,7 @@
             },
             {
                 name: "Growth Package",
-                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration statutory and third-party charges remain additional. Ongoing care after the included month is not included.",
+                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission. Ongoing care after the included month is not included.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 15499,
