@@ -1,0 +1,77 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const homepage = fs.readFileSync("index.html", "utf8");
+const page = fs.readFileSync("insights/index.html", "utf8");
+const styles = fs.readFileSync("insights/insights.css", "utf8");
+const template = fs.readFileSync(".github/templates/insights-article-template.html", "utf8");
+const sitemap = fs.readFileSync("sitemap.xml", "utf8");
+
+assert.ok(homepage.split('href="/insights/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to Insights.");
+assert.ok(page.includes("<title>Swayphics Insights | Practical knowledge."), "Insights page needs a descriptive title.");
+assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
+assert.ok(page.includes('<h1 id="page-title">Practical knowledge.'), "Insights page needs one clear primary heading.");
+assert.ok(page.includes('aria-label="Main navigation"'), "Insights navigation must have an accessible name.");
+assert.ok(page.includes('aria-expanded="false"'), "Mobile navigation must expose its expanded state.");
+for (const category of ["Branding &amp; identity", "Websites &amp; digital presence", "Customer experience &amp; operations", "Visibility &amp; growth"]) {
+  assert.ok(page.includes(category), `Missing Insights category: ${category}`);
+}
+assert.ok(styles.includes("prefers-reduced-motion: reduce"), "Reduced-motion preferences must be respected.");
+assert.ok(styles.includes(":focus-visible"), "Keyboard focus styles must be present.");
+assert.ok(template.includes('name="robots" content="noindex,nofollow"'), "Unpublished article template must remain out of search indexes.");
+assert.ok(template.includes("Sources &amp; further reading"), "Article template must include an editorial sources section.");
+assert.ok(sitemap.includes("https://swayphics.co.za/insights/"), "Insights route must be listed in the sitemap.");
+
+
+const articles = [
+  ["insights/website-checklist-for-small-business/index.html", "Does your business website make it easy for customers to choose you?"],
+  ["insights/why-branding-is-more-than-a-logo/index.html", "Your business needs more than a logo. It needs a recognisable identity."],
+  ["insights/google-business-profile-local-visibility/index.html", "Is your business easy to find on Google? Start with your Business Profile."],
+  ["insights/how-to-ask-customers-for-google-reviews/index.html", "How to ask customers for Google reviews without making it awkward."]
+];
+for (const [path, title] of articles) {
+  const article = fs.readFileSync(path, "utf8");
+  assert.ok(article.includes(`<title>${title} | Swayphics Insights</title>`), `Missing article title: ${path}`);
+  assert.ok(article.includes('rel="canonical"'), `Missing canonical URL: ${path}`);
+  assert.ok(article.includes('"@type":"Article"'), `Missing Article structured data: ${path}`);
+  assert.ok(article.includes("Sources &amp; further reading"), `Missing source section: ${path}`);
+  assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
+  assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
+  assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
+}
+assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
+assert.ok(page.includes('href="/insights/why-branding-is-more-than-a-logo/"'), "Insights index should link to the branding article.");
+assert.ok(page.includes('href="/insights/google-business-profile-local-visibility/"'), "Insights index should link to the Google Business Profile article.");
+assert.ok(page.includes('href="/insights/how-to-ask-customers-for-google-reviews/"'), "Insights index should link to the reviews article.");
+assert.ok(!page.includes("The first guides are being prepared."), "Published articles should replace the empty-library message.");
+
+const serviceDestinations = [
+  ["insights/website-checklist-for-small-business/index.html", "/services/website-design/"],
+  ["insights/why-branding-is-more-than-a-logo/index.html", "/services/brand-identity/"],
+  ["insights/google-business-profile-local-visibility/index.html", "/services/google-business-profile/"],
+  ["insights/how-to-ask-customers-for-google-reviews/index.html", "/services/review-collection/"]
+];
+for (const [path, destination] of serviceDestinations) {
+  assert.ok(fs.readFileSync(path, "utf8").includes(`href="${destination}"`), `Article should link to its relevant Swayphics service: ${path}`);
+}
+
+
+console.log("Swayphics Insights resource-centre checks passed.");
+
+
+// Editorial image coverage: each resource and article must have relevant, accessible photography.
+const imageCases = [
+  ["website-checklist-for-small-business", "business owner viewing a business website"],
+  ["why-branding-is-more-than-a-logo", "business stationery"],
+  ["google-business-profile-local-visibility", "smartphone to view a local business"],
+  ["how-to-ask-customers-for-google-reviews", "smartphone displaying a Google search screen"]
+];
+for (const [slug, altFragment] of imageCases) {
+  const article = fs.readFileSync("insights/" + slug + "/index.html", "utf8");
+  assert.match(article, /class="article-feature-image"/, slug + " has a feature image");
+  assert.match(article, new RegExp(altFragment, "i"), slug + " has descriptive image alternative text");
+  assert.match(article, /Photo via Unsplash/, slug + " credits its image source");
+  assert.match(article, /"image":"https:\/\/images\.unsplash\.com\//, slug + " declares its article image");
+}
+const insightsIndex = fs.readFileSync("insights/index.html", "utf8");
+for (const [slug] of imageCases) assert.match(insightsIndex, new RegExp("/insights/" + slug + "/"));
