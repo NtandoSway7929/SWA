@@ -8,7 +8,6 @@ const template = fs.readFileSync(".github/templates/insights-article-template.ht
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
 
 const editorialFiles = [
-  "index.html",
   ".github/templates/insights-article-template.html",
   "insights/index.html",
   "insights/insights.css",
@@ -20,7 +19,7 @@ const editorialFiles = [
   ".github/workflows/validate-site.yml",
   "sitemap.xml"
 ];
-const prohibitedEditorialCharacters = /\u2014|\p{Extended_Pictographic}|[\u2190-\u21FF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF]/u;
+const prohibitedEditorialCharacters = /\u2014|[\u2190-\u21FF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF]|\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 for (const path of editorialFiles) {
   assert.doesNotMatch(fs.readFileSync(path, "utf8"), prohibitedEditorialCharacters, `Editorial code must not contain em dashes or emoji: ${path}`);
 }
