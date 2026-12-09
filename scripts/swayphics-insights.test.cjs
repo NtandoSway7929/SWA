@@ -27,10 +27,10 @@ for (const path of editorialFiles) {
 assert.ok(homepage.split('href="/insights/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to Insights.");
 assert.ok(page.includes("<title>Swayphics Insights | Practical knowledge."), "Insights page needs a descriptive title.");
 assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
-assert.ok(page.includes('<h1 id="page-title">Practical knowledge.'), "Insights page needs one clear primary heading.");
+assert.ok(page.includes("<h1 id=\"page-title\">Clearer thinking for the business you're building.</h1>"), "Insights page needs one clear primary heading.");
 assert.ok(page.includes('aria-label="Main navigation"'), "Insights navigation must have an accessible name.");
 assert.ok(page.includes('aria-expanded="false"'), "Mobile navigation must expose its expanded state.");
-for (const category of ["Branding &amp; identity", "Websites &amp; digital presence", "Customer experience &amp; operations", "Visibility &amp; growth"]) {
+for (const category of ["Brand and identity", "Websites and digital presence", "Search visibility", "Customer experience"]) {
   assert.ok(page.includes(category), `Missing Insights category: ${category}`);
 }
 assert.ok(styles.includes("prefers-reduced-motion: reduce"), "Reduced-motion preferences must be respected.");
@@ -63,15 +63,25 @@ assert.ok(page.includes('href="/insights/google-business-profile-local-visibilit
 assert.ok(page.includes('href="/insights/how-to-ask-customers-for-google-reviews/"'), "Insights index should link to the reviews article.");
 assert.ok(!page.includes("The first guides are being prepared."), "Published articles should replace the empty-library message.");
 
-const serviceDestinations = [
-  ["insights/website-checklist-for-small-business/index.html", "/services/website-design/"],
-  ["insights/why-branding-is-more-than-a-logo/index.html", "/services/brand-identity/"],
-  ["insights/google-business-profile-local-visibility/index.html", "/services/google-business-profile/"],
-  ["insights/how-to-ask-customers-for-google-reviews/index.html", "/services/review-collection/"]
-];
-for (const [path, destination] of serviceDestinations) {
-  assert.ok(fs.readFileSync(path, "utf8").includes(`href="${destination}"`), `Article should link to its relevant Swayphics service: ${path}`);
+for (const path of [
+  "insights/website-checklist-for-small-business/index.html",
+  "insights/why-branding-is-more-than-a-logo/index.html",
+  "insights/google-business-profile-local-visibility/index.html",
+  "insights/how-to-ask-customers-for-google-reviews/index.html"
+]) {
+  const article = fs.readFileSync(path, "utf8");
+  assert.ok(article.includes('class="article-related"'), `Article should encourage further reading: ${path}`);
+  assert.ok(!article.includes('class="article-cta"'), `Editorial pages must not contain a service-sales block: ${path}`);
+  assert.ok(!article.includes('/services/'), `Editorial articles must not contain direct service links: ${path}`);
 }
+assert.ok(!page.includes("Work with Swayphics"), "Insights navigation must not use a sales CTA.");
+assert.ok(!page.includes("/#contact"), "Insights landing page must not route readers into a sales contact funnel.");
+assert.ok(styles.includes('--insights-reading:"Newsreader"'), "Insights needs a reading-first type system distinct from the homepage.");
+assert.ok(!styles.includes("Raleway") && !styles.includes("Plus Jakarta Sans"), "Insights must not reuse the homepage font pairing.");
+assert.ok(/\.article-feature-image img\s*\{[^}]*height:\s*auto/s.test(styles), "Article feature images must retain their natural height.");
+assert.ok(!styles.includes("max-height:580px"), "Desktop article images must not be cropped by a forced maximum height.");
+assert.ok(styles.includes("linear-gradient(90deg,#8c52ff 0%,#5ce1e6 100%)"), "Insights must preserve its approved gradient accent.");
+
 
 
 console.log("Swayphics Insights resource-centre checks passed.");
