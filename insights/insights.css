@@ -346,7 +346,7 @@ main { overflow: hidden; }
 .article-content blockquote p { margin: 0; }
 .article-content .checklist { list-style: none; padding: 0; }
 .article-content .checklist li { position: relative; padding-left: 28px; }
-.article-content .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--insights-blue); font-weight: 700; }
+.article-content .checklist li::before { content: ""; position: absolute; top: 3px; left: 5px; width: 7px; height: 12px; border-right: 2px solid var(--insights-blue); border-bottom: 2px solid var(--insights-blue); transform: rotate(45deg); }
 .article-sources { max-width: 740px; margin-top: 58px; padding-top: 28px; border-top: 1px solid var(--insights-line); color: var(--insights-muted); font-size: .9rem; }
 .article-sources h2 { margin: 0 0 12px; color: var(--insights-ink); font-family: var(--insights-font-display); font-size: 1.5rem; }
 .article-sources p { margin: 0 0 14px; }
