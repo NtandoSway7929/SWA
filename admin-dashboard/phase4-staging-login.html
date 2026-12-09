@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>BOF Phase 4 Staging Sign-in | Swayphics</title>
+    <style>
+        :root { color-scheme: light; font-family: "Plus Jakarta Sans", Arial, sans-serif; color: #13213d; background: #f5f7fb; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 28px 16px; }
+        main { width: min(100%, 430px); background: #fff; border: 1px solid #e2e8f2; border-radius: 14px; padding: 30px; box-shadow: 0 12px 35px rgba(9, 25, 62, .07); }
+        .eyebrow { color: #3155ae; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        h1 { margin: 12px 0 8px; font-size: 25px; line-height: 1.2; }
+        p { color: #59677f; font-size: 14px; line-height: 1.6; }
+        label { display: block; margin: 18px 0 7px; color: #253657; font-size: 13px; font-weight: 700; }
+        input { width: 100%; padding: 12px 13px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; font-size: 14px; }
+        input:focus { outline: 3px solid rgba(49, 85, 174, .16); border-color: #3155ae; }
+        button { width: 100%; margin-top: 22px; padding: 13px 16px; border: 0; border-radius: 7px; background: #002096; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        #status { min-height: 22px; margin-top: 14px; font-size: 13px; }
+        #status[data-state="error"] { color: #ad2e35; }
+        #status[data-state="success"] { color: #187449; }
+        .note { margin-top: 22px; padding-top: 15px; border-top: 1px solid #edf0f5; font-size: 12px; }
+    </style>
+    <script src="staging-config.js?v=20261209-qa"></script>
+</head>
+<body>
+<main>
+    <div class="eyebrow">Isolated QA environment</div>
+    <h1>Business assessments</h1>
+    <p>Sign in with an account created in the separate Phase 4 staging Supabase project. This page does not authenticate against the live Swayphics database.</p>
+    <form id="login-form" novalidate>
+        <label for="email">Staging account email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Staging account password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="submit" type="submit">Sign in to staging</button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+    <p class="note">Your password is sent directly to the staging Supabase Auth endpoint over HTTPS and is not saved by this page. The returned session tokens are stored in this browser's local storage for the staging admin view. Use a staging-only account, not a production password reused elsewhere.</p>
+</main>
+<script>
+(function () {
+    "use strict";
+    const host = "swayphics-phase4-staging-preview-swayphics.vercel.app";
+    const config = window.SWAYPHICS_SUPABASE_CONFIG;
+    const form = document.getElementById("login-form");
+    const button = document.getElementById("submit");
+    const status = document.getElementById("status");
+    const ACCESS_KEY = "swayphics_admin_access_token";
+    const REFRESH_KEY = "swayphics_admin_refresh_token";
+
+    function setStatus(message, state) {
+        status.textContent = message;
+        status.dataset.state = state || "info";
+    }
+
+    if (window.location.hostname.toLowerCase() !== host || !config) {
+        form.hidden = true;
+        setStatus("This sign-in page is available only on the isolated staging host.", "error");
+        return;
+    }
+
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        if (!email || !password) {
+            setStatus("Enter your staging account email and password.", "error");
+            return;
+        }
+
+        button.disabled = true;
+        setStatus("Signing in to the staging project…");
+        try {
+            const response = await fetch(config.url + "/auth/v1/token?grant_type=password", {
+                method: "POST",
+                headers: {
+                    "apikey": config.publishableKey,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email, password }),
+                cache: "no-store"
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.access_token || !result.refresh_token) {
+                throw new Error("Sign-in failed. Check that this is an existing staging account and that the password is correct.");
+            }
+            localStorage.setItem(ACCESS_KEY, result.access_token);
+            localStorage.setItem(REFRESH_KEY, result.refresh_token);
+            setStatus("Signed in. Opening the staging assessment workspace…", "success");
+            window.location.replace("business-assessments.html");
+        } catch (error) {
+            setStatus(error.message || "Sign-in could not be completed.", "error");
+            button.disabled = false;
+        }
+    });
+}());
+</script>
+</body>
+</html>

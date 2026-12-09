@@ -61,7 +61,8 @@
         }
 
         if (!currentAccessToken || !currentRefreshToken) {
-            window.location.replace("../admin/index.html");
+            const isPhase4Staging = window.location.hostname === "swayphics-phase4-staging-preview-swayphics.vercel.app";
+            window.location.replace(isPhase4Staging ? "phase4-staging-login.html" : "../admin/index.html");
             return;
         }
 
