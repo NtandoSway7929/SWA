@@ -8,6 +8,8 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const workspace = read("admin-dashboard/admin-workspace.js");
+const homepage = read("index.html");
+const companyRegistrationPage = read("services/company-registration/index.html");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -34,7 +36,7 @@ const contracts = [
     ["Poster Design", "range", 825, 650, 1000, "R650–R1,000", "none"],
     ["Packaging Design", "from", 1500, 1500, null, "From R1,500", "none"],
     ["Apparel Design", "range", 675, 450, 900, "R450–R900", "none"],
-    ["Company Registration", "fixed", 500, 500, 500, "R500", "none"],
+    ["Company Registration", "range", 800, 650, 950, "R650–R950", "none"],
     ["Google Business Profile", "range", 1200, 900, 1500, "R900–R1,500", "none"],
     ["Professional Email Setup", "range", 650, 450, 850, "R450–R850", "none"],
     ["Digital Business Card / Link-in-Bio", "range", 650, 450, 850, "R450–R850", "none"],
@@ -130,5 +132,16 @@ assert.match(workspace, /Catalogue prices are starting references\. The saved un
     "the quote editor explains that catalogue figures are references and the quote stores the negotiated price");
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
+
+assert.match(homepage, /Company Registration[\\s\\S]{0,700}R650–R950/,
+    "homepage must display the revised Company Registration service-fee range");
+assert.match(homepage, /service fee is[\\s\\S]{0,160}separate from CIPC, statutory and third-party[\\s\\S]{0,80}charges/,
+    "homepage must disclose that statutory and third-party charges are separate");
+assert.match(companyRegistrationPage, /sp-price-value[^>]*>R650–R950</,
+    "Company Registration service page must display the revised range");
+assert.match(companyRegistrationPage, /CIPC registration, name-reservation[\\s\\S]{0,180}charges are additional/,
+    "Company Registration service page must clearly exclude statutory and third-party charges from the Swayphics fee");
+assert.doesNotMatch(companyRegistrationPage, /R500|Does R500 include CIPC fees/,
+    "Company Registration service page must not retain the superseded R500 price or FAQ");
 
 console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " catalogue defaults).");
