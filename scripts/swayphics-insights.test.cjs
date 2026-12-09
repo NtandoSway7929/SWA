@@ -71,6 +71,7 @@ for (const path of [
 ]) {
   const article = fs.readFileSync(path, "utf8");
   assert.ok(article.includes('class="article-related"'), `Article should encourage further reading: ${path}`);
+  assert.ok(article.includes('class="editorial-note"'), `Article should contain a restrained in-reading Swayphics perspective: ${path}`);
   assert.ok(!article.includes('class="article-cta"'), `Editorial pages must not contain a service-sales block: ${path}`);
   assert.ok(!article.includes('/services/'), `Editorial articles must not contain direct service links: ${path}`);
 }
