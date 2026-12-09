@@ -133,15 +133,19 @@ assert.match(workspace, /Catalogue prices are starting references\. The saved un
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
 
-assert.match(homepage, /Company Registration[\\s\\S]{0,700}R650–R950/,
+assert.ok(homepage.includes("<strong>R650–R950</strong>"),
     "homepage must display the revised Company Registration service-fee range");
-assert.match(homepage, /service fee is[\\s\\S]{0,160}separate from CIPC, statutory and third-party[\\s\\S]{0,80}charges/,
+assert.ok(homepage.includes("separate from CIPC, statutory and third-party"),
     "homepage must disclose that statutory and third-party charges are separate");
-assert.match(companyRegistrationPage, /sp-price-value[^>]*>R650–R950</,
+assert.ok(companyRegistrationPage.includes('<strong class="sp-price-value">R650–R950</strong>'),
     "Company Registration service page must display the revised range");
-assert.match(companyRegistrationPage, /CIPC registration, name-reservation[\\s\\S]{0,180}charges are additional/,
+assert.ok(companyRegistrationPage.includes("Applicable CIPC registration, name-reservation (where applicable), statutory and other third-party charges are additional"),
     "Company Registration service page must clearly exclude statutory and third-party charges from the Swayphics fee");
-assert.doesNotMatch(companyRegistrationPage, /R500|Does R500 include CIPC fees/,
+assert.equal(companyRegistrationPage.includes("R500"), false,
     "Company Registration service page must not retain the superseded R500 price or FAQ");
+assert.ok(homepage.includes("Company Registration within Starter, Launch and Growth covers Swayphics’"),
+    "launch packages must clarify that Company Registration covers administrative assistance");
+assert.ok(homepage.includes("statutory and other third-party charges are additional and confirmed before submission"),
+    "launch packages must clearly exclude CIPC and statutory pass-through charges");
 
 console.log("Admin service catalogue, quote and invoice pricing contracts passed (" + contracts.length + " catalogue defaults).");
