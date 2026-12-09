@@ -85,6 +85,7 @@ jobs:
       - name: Parse proposal and quote pricing migrations and test fixtures
         run: |
           python supabase/tests/quote-pricing-engine_sql_syntax_check.py
+          python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261209123500_swayphics_company_registration_service_fee.sql').read_text())"
           python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261128140000_swayphics_task_blocked_status.sql').read_text())"
           if [ -f supabase/tests/proposal-delivery_sql_syntax_check.py ]; then
             python supabase/tests/proposal-delivery_sql_syntax_check.py
