@@ -47,6 +47,13 @@
         : "";
     const ACCESS_KEY = "swayphics_admin_access_token";
     const REFRESH_KEY = "swayphics_admin_refresh_token";
+    const STAGING_HOST = "swayphics-phase4-staging-preview-swayphics.vercel.app";
+
+    function adminLoginUrl() {
+        return window.location.hostname.toLowerCase() === STAGING_HOST
+            ? "phase4-staging-login.html"
+            : "../admin/index.html";
+    }
 
     const status = document.getElementById("bfa-status");
     const app = document.getElementById("bfa-app");
@@ -1824,7 +1831,7 @@
 
     async function verifyAdminAccess() {
         if (!localStorage.getItem(ACCESS_KEY)) {
-            window.location.href = "../admin/index.html";
+            window.location.href = adminLoginUrl();
             return false;
         }
 
@@ -1849,7 +1856,7 @@
         if (!userResponse.ok) {
             localStorage.removeItem(ACCESS_KEY);
             localStorage.removeItem(REFRESH_KEY);
-            window.location.href = "../admin/index.html";
+            window.location.href = adminLoginUrl();
             return false;
         }
 
