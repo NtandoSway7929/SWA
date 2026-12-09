@@ -55,13 +55,13 @@
             const url = new URL(urlValue);
             const validProjectOrigin =
                 url.protocol === "https:" &&
-                /^[a-z0-9-]+\\.supabase\\.co$/i.test(url.hostname) &&
+                /^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname) &&
                 !url.username && !url.password && !url.port &&
                 (url.pathname === "" || url.pathname === "/") &&
                 !url.search && !url.hash &&
                 url.origin !== PRODUCTION_SUPABASE_CONFIG.url;
             const validPublishableKey = /^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey);
-            const validAnonKey = /^eyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(anonKey);
+            const validAnonKey = /^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(anonKey);
             if (!validProjectOrigin || !validPublishableKey || !validAnonKey) return null;
             return Object.freeze({ url: url.origin, publishableKey, anonKey });
         } catch (error) {
