@@ -101,7 +101,80 @@ async function run() {
         assert.ok(!requests.some(url => /service_role|submission_key|contact_name|phone|email/i.test(url)),
             "The history module must not request privileged keys or respondent contact data");
 
-        console.log("Phase 5 browser test passed: admin verification, linked history rendering, evidence labels, contact state and report link.");
+
+        // A signed-in user who fails the independent administrator RPC must not
+        // trigger any linked-assessment query or receive the history panel.
+        const deniedPage = await browser.newPage();
+        const deniedRequests = [];
+        await deniedPage.route("**/*", async route => {
+            const url = route.request().url();
+            if (url.startsWith(STAGING_URL)) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: "text/html",
+                    body: "<!doctype html><html><body></body></html>"
+                });
+                return;
+            }
+            if (url.includes("isolated-staging.supabase.co/auth/v1/user")) {
+                deniedRequests.push(url);
+                await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "qa-non-admin-user" }) });
+                return;
+            }
+            if (url.includes("isolated-staging.supabase.co/rest/v1/rpc/is_swayphics_admin")) {
+                deniedRequests.push(url);
+                await route.fulfill({ status: 200, contentType: "application/json", body: "false" });
+                return;
+            }
+            if (url.includes("isolated-staging.supabase.co/rest/v1/business_assessments")) {
+                deniedRequests.push(url);
+                await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+                return;
+            }
+            await route.continue();
+        });
+        await deniedPage.goto(STAGING_URL);
+        await deniedPage.evaluate(() => {
+            window.SWAYPHICS_SUPABASE_CONFIG = {
+                url: "https://isolated-staging.supabase.co",
+                publishableKey: "sb_publishable_valid_test_key"
+            };
+            window.localStorage.setItem("swayphics_admin_access_token", "synthetic-non-admin-token");
+            window.swayphicsAdminSessionReady = Promise.resolve(true);
+        });
+        await deniedPage.addScriptTag({ path: HISTORY_SCRIPT });
+        await deniedPage.waitForRequest(request =>
+            request.url().includes("/rest/v1/rpc/is_swayphics_admin")
+        );
+        await deniedPage.locator("body").evaluate(body => {
+            const trigger = document.createElement("button");
+            trigger.className = "sway-lead-card-open";
+            trigger.dataset.id = "synthetic-lead-non-admin";
+            body.appendChild(trigger);
+            trigger.click();
+
+            const modal = document.createElement("section");
+            modal.className = "sway-lead-profile-modal";
+            modal.innerHTML = "<div class='sway-lead-profile-body'></div>";
+            body.appendChild(modal);
+        });
+        await deniedPage.waitForTimeout(100);
+        assert.ok(
+            deniedRequests.some(url => url.includes("/rpc/is_swayphics_admin")),
+            "The signed-in non-admin path must perform the administrator check"
+        );
+        assert.ok(
+            !deniedRequests.some(url => url.includes("/rest/v1/business_assessments")),
+            "A signed-in non-admin must not query linked assessments"
+        );
+        assert.equal(
+            await deniedPage.locator(".bfa-lead-history").count(),
+            0,
+            "A signed-in non-admin must not receive the linked-assessment history panel"
+        );
+        await deniedPage.close();
+
+        console.log("Phase 5 browser test passed: admin history rendering and signed-in non-admin denial.");
     } finally {
         await browser.close();
     }
