@@ -70,7 +70,7 @@ for (const [slug, altFragment] of imageCases) {
   const article = fs.readFileSync("insights/" + slug + "/index.html", "utf8");
   assert.match(article, /class="article-feature-image"/, slug + " has a feature image");
   assert.match(article, new RegExp(altFragment, "i"), slug + " has descriptive image alternative text");
-  assert.match(article, /Photo: .*\/ Unsplash/, slug + " credits its image source");
+  assert.match(article, /Photo via Unsplash/, slug + " credits its image source");
   assert.match(article, /"image":"https:\/\/images\.unsplash\.com\//, slug + " declares its article image");
 }
 const insightsIndex = fs.readFileSync("insights/index.html", "utf8");
