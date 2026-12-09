@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(36);
+select extensions.plan(39);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
