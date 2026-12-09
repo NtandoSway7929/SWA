@@ -4420,44 +4420,113 @@
             return false;
         }
 
+        // This is the canonical catalogue for future installs. Existing production rows
+        // are synchronised by the versioned data migration so issued document snapshots
+        // and client-specific prices are never overwritten by startup seeding.
         const defaults = [
             {
-                name: "Logo",
-                description: "Custom logo design.",
-                category: "Branding",
-                pricing_type: "fixed",
-                default_price: 250,
-                minimum_price: 250,
-                maximum_price: 250,
-                price_label: "R250",
-                recurring_interval: "none"
-            },
-            {
-                name: "Flyer / Poster",
-                description: "Marketing flyer or poster design.",
-                category: "Design",
+                name: "Logo Design",
+                description: "Custom logo design developed around the business, audience and agreed uses.",
+                category: "Brand & Creative Design",
                 pricing_type: "range",
-                default_price: 200,
-                minimum_price: 150,
-                maximum_price: 250,
-                price_label: "R150–R250",
+                default_price: 2150,
+                minimum_price: 1800,
+                maximum_price: 2500,
+                price_label: "R1,800–R2,500",
                 recurring_interval: "none"
             },
             {
-                name: "Letterhead",
-                description: "Professional business letterhead.",
-                category: "Business stationery",
-                pricing_type: "fixed",
-                default_price: 150,
-                minimum_price: 150,
-                maximum_price: 150,
-                price_label: "R150",
+                name: "Brand Identity Starter",
+                description: "A focused identity foundation with a logo suite, colour palette, typography, basic brand guide and selected stationery assets.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 5500,
+                minimum_price: 4500,
+                maximum_price: 6500,
+                price_label: "R4,500–R6,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Complete Brand Identity System",
+                description: "A developed identity system with logo variations, supporting visual elements, usage guidelines and selected applications. Discovery and strategy scope is agreed before work begins.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 11500,
+                minimum_price: 8000,
+                maximum_price: 15000,
+                price_label: "R8,000–R15,000",
+                recurring_interval: "none"
+            },
+            {
+                name: "Business Card Design",
+                description: "A considered business card layout that presents the brand and contact details clearly.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 550,
+                minimum_price: 450,
+                maximum_price: 650,
+                price_label: "R450–R650",
+                recurring_interval: "none"
+            },
+            {
+                name: "Business Letterhead Design",
+                description: "A branded document layout for quotes, invoices, proposals and business correspondence.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 450,
+                minimum_price: 350,
+                maximum_price: 550,
+                price_label: "R350–R550",
+                recurring_interval: "none"
+            },
+            {
+                name: "Flyer Design",
+                description: "A promotional layout that organises the message, key details and next action for print or digital use.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 675,
+                minimum_price: 500,
+                maximum_price: 850,
+                price_label: "R500–R850",
+                recurring_interval: "none"
+            },
+            {
+                name: "Poster Design",
+                description: "A visual layout for events, campaigns and promotions, designed around the message and viewing context.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 825,
+                minimum_price: 650,
+                maximum_price: 1000,
+                price_label: "R650–R1,000",
+                recurring_interval: "none"
+            },
+            {
+                name: "Packaging Design",
+                description: "Packaging graphics and artwork prepared for the agreed format and production requirements.",
+                category: "Brand & Creative Design",
+                pricing_type: "from",
+                default_price: 1500,
+                minimum_price: 1500,
+                maximum_price: null,
+                price_label: "From R1,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Apparel Design",
+                description: "Artwork for branded apparel such as t-shirts, hoodies, caps and uniforms. Garments and production are separate.",
+                category: "Brand & Creative Design",
+                pricing_type: "range",
+                default_price: 675,
+                minimum_price: 450,
+                maximum_price: 900,
+                price_label: "R450–R900",
                 recurring_interval: "none"
             },
             {
                 name: "Company Registration",
-                description: "Company registration service including CIPC-related costs.",
-                category: "Business setup",
+                description: "Administrative assistance with the applicable CIPC registration process.",
+                category: "Business Systems",
                 pricing_type: "fixed",
                 default_price: 500,
                 minimum_price: 500,
@@ -4466,97 +4535,75 @@
                 recurring_interval: "none"
             },
             {
-                name: "Business Identity Kit",
-                description: "Custom business identity package.",
-                category: "Branding",
-                pricing_type: "custom",
-                default_price: null,
-                minimum_price: null,
-                maximum_price: null,
-                price_label: "Custom quote",
-                recurring_interval: "none"
-            },
-            {
-                name: "Packaging",
-                description: "Packaging design.",
-                category: "Design",
-                pricing_type: "fixed",
-                default_price: 150,
-                minimum_price: 150,
-                maximum_price: 150,
-                price_label: "R150",
-                recurring_interval: "none"
-            },
-            {
-                name: "Apparel",
-                description: "Apparel design.",
-                category: "Design",
+                name: "Google Business Profile",
+                description: "One-time setup and optimisation of an eligible Google Business Profile.",
+                category: "Digital Presence",
                 pricing_type: "range",
-                default_price: 75,
-                minimum_price: 50,
-                maximum_price: 100,
-                price_label: "R50–R100",
-                recurring_interval: "none"
-            },
-            {
-                name: "Business Card",
-                description: "Professional business card design.",
-                category: "Business stationery",
-                pricing_type: "fixed",
-                default_price: 100,
-                minimum_price: 100,
-                maximum_price: 100,
-                price_label: "R100",
-                recurring_interval: "none"
-            },
-            {
-                name: "Social Media Management",
-                description: "Social media management.",
-                category: "Marketing",
-                pricing_type: "fixed",
-                default_price: 500,
-                minimum_price: 500,
-                maximum_price: 500,
-                price_label: "R500 / month",
-                recurring_interval: "monthly"
-            },
-            {
-                name: "Google Business Profile Setup",
-                description: "Google Business Profile setup.",
-                category: "Digital presence",
-                pricing_type: "range",
-                default_price: 700,
-                minimum_price: 500,
-                maximum_price: 900,
-                price_label: "R500–R900",
+                default_price: 1200,
+                minimum_price: 900,
+                maximum_price: 1500,
+                price_label: "R900–R1,500",
                 recurring_interval: "none"
             },
             {
                 name: "Professional Email Setup",
-                description: "Professional business email setup.",
-                category: "Digital presence",
+                description: "Branded business email configuration and professional email signature setup.",
+                category: "Digital Presence",
                 pricing_type: "range",
-                default_price: 450,
-                minimum_price: 300,
-                maximum_price: 600,
-                price_label: "R300–R600",
+                default_price: 650,
+                minimum_price: 450,
+                maximum_price: 850,
+                price_label: "R450–R850",
                 recurring_interval: "none"
             },
             {
-                name: "Appointment / Booking Setup",
-                description: "Online appointment or booking setup.",
-                category: "Web & systems",
+                name: "Digital Business Card / Link-in-Bio",
+                description: "A branded digital profile that brings key business links and contact details together.",
+                category: "Digital Presence",
                 pricing_type: "range",
-                default_price: 900,
-                minimum_price: 600,
-                maximum_price: 1200,
-                price_label: "R600–R1200",
+                default_price: 650,
+                minimum_price: 450,
+                maximum_price: 850,
+                price_label: "R450–R850",
+                recurring_interval: "none"
+            },
+            {
+                name: "Appointment / Booking System",
+                description: "Booking system setup with the agreed appointment flow, confirmations and reminders.",
+                category: "Business Systems",
+                pricing_type: "range",
+                default_price: 2250,
+                minimum_price: 1500,
+                maximum_price: 3000,
+                price_label: "R1,500–R3,000",
+                recurring_interval: "none"
+            },
+            {
+                name: "AI Customer Reply Setup",
+                description: "Configured AI-assisted customer replies and agreed response workflows.",
+                category: "Business Systems",
+                pricing_type: "range",
+                default_price: 3500,
+                minimum_price: 2500,
+                maximum_price: 4500,
+                price_label: "R2,500–R4,500",
+                recurring_interval: "none"
+            },
+            {
+                name: "Review Collection System",
+                description: "A structured process that helps customers share genuine feedback and reviews.",
+                category: "Business Systems",
+                pricing_type: "range",
+                default_price: 1175,
+                minimum_price: 850,
+                maximum_price: 1500,
+                price_label: "R850–R1,500",
                 recurring_interval: "none"
             },
             {
                 name: "Website Design — Launch Page",
                 description: "One-page responsive website, up to six content sections.",
-                category: "Web & systems",
+                category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 4500,
                 minimum_price: 4500,
@@ -4567,7 +4614,7 @@
             {
                 name: "Website Design — Essential Business",
                 description: "Business website with up to five standard pages.",
-                category: "Web & systems",
+                category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 8500,
                 minimum_price: 8500,
@@ -4578,7 +4625,7 @@
             {
                 name: "Website Design — Professional Business",
                 description: "Business website with up to eight standard pages, dedicated service pages and a portfolio or gallery section.",
-                category: "Web & systems",
+                category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 13500,
                 minimum_price: 13500,
@@ -4589,7 +4636,7 @@
             {
                 name: "Website Design — Advanced Business",
                 description: "Advanced business website with up to twelve standard pages, tailored layouts and agreed integrations.",
-                category: "Web & systems",
+                category: "Digital Presence",
                 pricing_type: "from",
                 default_price: 20000,
                 minimum_price: 20000,
@@ -4600,13 +4647,46 @@
             {
                 name: "E-commerce Website",
                 description: "Online store setup with catalogue, cart, checkout and up to ten initial product listings.",
-                category: "Web & systems",
+                category: "Digital Presence",
                 pricing_type: "from",
                 default_price: 19500,
                 minimum_price: 19500,
                 maximum_price: null,
                 price_label: "From R19,500",
                 recurring_interval: "none"
+            },
+            {
+                name: "Basic Website Care",
+                description: "Routine website upkeep and agreed minor maintenance for an existing website.",
+                category: "Ongoing Digital Support",
+                pricing_type: "range",
+                default_price: 825,
+                minimum_price: 650,
+                maximum_price: 1000,
+                price_label: "R650–R1,000/month",
+                recurring_interval: "monthly"
+            },
+            {
+                name: "Managed Website & Digital Support",
+                description: "Broader ongoing website support and agreed assistance with selected digital touchpoints.",
+                category: "Ongoing Digital Support",
+                pricing_type: "range",
+                default_price: 1875,
+                minimum_price: 1250,
+                maximum_price: 2500,
+                price_label: "R1,250–R2,500/month",
+                recurring_interval: "monthly"
+            },
+            {
+                name: "Social Media Management",
+                description: "Social media management.",
+                category: "Marketing",
+                pricing_type: "fixed",
+                default_price: 1500,
+                minimum_price: 1500,
+                maximum_price: 1500,
+                price_label: "R1,500 / month",
+                recurring_interval: "monthly"
             }
         ];
 
@@ -14733,6 +14813,8 @@ function simpleBars(items, color) {
         );
     }
 
+    // Range services use the catalogue midpoint as a draft starting figure.
+    // Confirm the agreed scope and adjust the line amount before issuing a quote or invoice.
     function invoiceServicePrice(service) {
         if (!service) {
             return 0;
@@ -14927,7 +15009,7 @@ function simpleBars(items, color) {
                                 ) +
                             "</h3>" +
                             '<p class="sway-invoice-modal-subtitle">' +
-                                "Select services. Prices and totals are calculated automatically." +
+                                "Catalogue prices prefill each line. Confirm range or starting prices against the agreed scope before sending." +
                             "</p>" +
                         "</div>" +
                         '<button class="sway-modal-close" type="button" data-invoice-close aria-label="Close">×</button>' +

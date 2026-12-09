@@ -59,7 +59,7 @@ test("diagnostic payloads do not include lead names, contact fields or record id
 
 test("dashboard loads the diagnostic-enabled workspace script with a fresh cache key", () => {
   assert.ok(
-    dashboardHtml.includes("admin-workspace.js?v=20261209-website-service-catalogue-1&request-timeout=20261203-abort-signal-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1&leads-nav-diagnostic=20261204-1"),
+    dashboardHtml.includes("admin-workspace.js?v=20261209-admin-service-pricing-1&request-timeout=20261203-abort-signal-1&paystack-refund=20261119-1&cookie-analytics=20261109-1&portal-link-reliability=20261119-1&tender-mail=20261126-branded-composer-1&paystack-default-all-invoices=20261119-1&leads-nav-diagnostic=20261204-1"),
     "the dashboard must request the cache-busted diagnostic-enabled workspace script"
   );
 });

@@ -5,6 +5,9 @@ files = [
     Path("supabase/migrations/20261128090000_lead_proposal_revision_history.sql"),
     Path("supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"),
     Path("supabase/tests/quote-pricing-engine-baseline.sql"),
+    Path("supabase/migrations/20261209101536_swayphics_admin_service_catalogue_pricing_sync.sql"),
+    Path("supabase/tests/service-catalogue-pricing-sync-fixture.sql"),
+    Path("supabase/tests/service-catalogue-pricing-sync.test.sql"),
     Path("supabase/tests/quote-pricing-engine.test.sql"),
 ]
 for path in files:
