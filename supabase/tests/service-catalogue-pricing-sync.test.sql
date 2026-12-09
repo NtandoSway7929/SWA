@@ -210,6 +210,22 @@ select extensions.is(
     3,
     'all three business launch packages have one active admin catalogue record'
 );
+select extensions.ok(
+    (select description like '%CIPC, statutory and other third-party charges are additional%'
+       from public.services where name='Starter Package' and active),
+    'Starter Package clarifies that CIPC and statutory charges are additional'
+);
+select extensions.ok(
+    (select description like '%CIPC, statutory and other third-party charges are additional%'
+       from public.services where name='Launch Package' and active),
+    'Launch Package clarifies that CIPC and statutory charges are additional'
+);
+select extensions.ok(
+    (select description like '%Company Registration statutory and third-party charges remain additional%'
+       from public.services where name='Growth Package' and active),
+    'Growth Package clarifies that CIPC and statutory charges are additional'
+);
+
 
 select extensions.is(
     (select count(*)::integer
