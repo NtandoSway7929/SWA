@@ -4690,7 +4690,7 @@
             },
             {
                 name: "Starter Package",
-                description: "Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration.",
+                description: "Once-off bundle: Logo Design, Business Card Design, Business Letterhead Design and Company Registration assistance. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 3499,
@@ -4701,7 +4701,7 @@
             },
             {
                 name: "Launch Package",
-                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup.",
+                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 9499,
@@ -4712,7 +4712,7 @@
             },
             {
                 name: "Growth Package",
-                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Ongoing care after the included month is not included.",
+                description: "Once-off bundle: Launch Package plus WhatsApp Business Setup, AI Customer Reply Setup, Review Collection System, Digital Business Card / Link-in-Bio and one month of Basic Website Care. Company Registration statutory and third-party charges remain additional. Ongoing care after the included month is not included.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 15499,
