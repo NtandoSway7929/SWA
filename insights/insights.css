@@ -118,7 +118,7 @@ main { overflow: hidden; }
   font-size: .92rem;
   font-weight: 700;
 }
-.text-link span { color: var(--insights-blue); font-size: 1.1rem; }
+.text-link .arrow-mark { color: var(--insights-blue); }
 .hero-note {
   max-width: 300px;
   margin: 0 0 10px auto;
@@ -186,7 +186,7 @@ main { overflow: hidden; }
   line-height: 1.25;
 }
 .topic-description { max-width: 440px; color: var(--insights-muted); font-size: .94rem; }
-.topic-arrow { justify-self: end; color: var(--insights-blue); font-size: 1.25rem; }
+.topic-arrow { justify-self: end; color: var(--insights-blue); }
 
 .resource-status {
   display: grid;
@@ -366,7 +366,7 @@ main { overflow: hidden; }
 .resource-main h3 a:hover { color: var(--insights-blue); }
 .resource-main p { max-width: 620px; margin: 0; color: var(--insights-muted); font-size: .92rem; }
 .resource-read { justify-self: end; margin-top: 5px; color: var(--insights-deep); font-size: .86rem; font-weight: 700; white-space: nowrap; }
-.resource-read span { color: var(--insights-blue); }
+.resource-read .arrow-mark { color: var(--insights-blue); }
 .resource-read:hover { color: var(--insights-blue); }
 @media (max-width: 900px) {
   .latest-resources { padding-right: 8vw; padding-left: 8vw; }
@@ -413,3 +413,14 @@ main { overflow: hidden; }
   .resource-image img { aspect-ratio: 16 / 9; }
   .resource-read { grid-column: 1; }
 }
+
+
+/* Interface arrows are drawn with CSS rather than Unicode glyphs. */
+.arrow-mark { display: inline-block; position: relative; width: 12px; height: 12px; vertical-align: -1px; }
+.arrow-mark::before { content: ""; position: absolute; width: 7px; height: 7px; border-top: 1.7px solid currentColor; border-right: 1.7px solid currentColor; }
+.arrow-up-right::before { top: 1px; right: 1px; }
+.arrow-up-right::after { content: ""; position: absolute; width: 10px; height: 1.7px; background: currentColor; top: 5px; left: 1px; transform: rotate(-45deg); transform-origin: center; }
+.arrow-down-right::before { right: 1px; bottom: 1px; transform: rotate(90deg); }
+.arrow-down-right::after { content: ""; position: absolute; width: 10px; height: 1.7px; background: currentColor; top: 5px; left: 1px; transform: rotate(45deg); }
+.article-back { position: relative; padding-left: 18px; }
+.article-back::before { content: ""; position: absolute; left: 2px; top: 50%; width: 8px; height: 8px; border-left: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: translateY(-50%) rotate(45deg); }
