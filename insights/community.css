@@ -79,3 +79,60 @@
  .community-replies{margin-left:10px;padding-left:12px}
  .community-signed-in{align-items:flex-start}
 }
+
+/* Five-point animated review rating */
+.community-review-form .community-star-rating{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+  min-height:44px;
+}
+.community-star-button{
+  display:grid;
+  width:38px;
+  height:38px;
+  padding:5px;
+  place-items:center;
+  border:0;
+  background:transparent;
+  color:#b9b4c2;
+  cursor:pointer;
+  transition:color 160ms ease, transform 160ms ease;
+}
+.community-star-button svg{
+  display:block;
+  width:27px;
+  height:27px;
+  fill:transparent;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linejoin:round;
+  transition:fill 180ms ease,stroke 180ms ease,transform 180ms cubic-bezier(.16,1,.3,1);
+}
+.community-star-button.is-filled{color:#8c52ff}
+.community-star-button.is-filled svg{fill:#8c52ff}
+.community-star-button:hover svg,.community-star-button:focus-visible svg{transform:scale(1.12)}
+.community-star-button:focus-visible{outline:2px solid #8c52ff;outline-offset:2px}
+.community-star-rating.has-selection .community-star-button.is-filled svg{
+  animation:community-star-select 420ms cubic-bezier(.16,1,.3,1) both;
+}
+.community-star-rating.has-selection .community-star-button:nth-child(2) svg{animation-delay:35ms}
+.community-star-rating.has-selection .community-star-button:nth-child(3) svg{animation-delay:70ms}
+.community-star-rating.has-selection .community-star-button:nth-child(4) svg{animation-delay:105ms}
+.community-star-rating.has-selection .community-star-button:nth-child(5) svg{animation-delay:140ms}
+.community-rating-feedback{
+  margin-left:9px;
+  color:#68707b;
+  font-size:.76rem;
+}
+@keyframes community-star-select{
+  0%{transform:scale(.72) rotate(-12deg)}
+  58%{transform:scale(1.2) rotate(5deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .community-star-button,.community-star-button svg{transition:none}
+  .community-star-rating.has-selection .community-star-button.is-filled svg{animation:none}
+}

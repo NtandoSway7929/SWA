@@ -176,16 +176,64 @@
     var existing = state.reviews.find(function (review) { return review.author_id === state.user.id; });
     var form = el("form", "community-review-form");
     form.appendChild(el("p", "community-muted", existing ? "Update your review" : "How useful was this article?"));
-    var rating = el("select");
+    var rating = el("input", "community-rating-value");
+    rating.type = "hidden";
     rating.name = "rating";
-    rating.required = true;
-    rating.setAttribute("aria-label", "Your rating");
-    for (var i = 5; i >= 1; i--) {
-      var option = el("option", "", i + (i === 1 ? " star" : " stars"));
-      option.value = String(i);
-      if (existing && existing.rating === i) option.selected = true;
-      rating.appendChild(option);
+    rating.value = existing ? String(existing.rating) : "0";
+
+    var ratingControl = el("div", "community-star-rating");
+    ratingControl.setAttribute("role", "group");
+    ratingControl.setAttribute("aria-label", "Choose a rating from one to five stars");
+    var ratingButtons = [];
+    var ratingFeedback = el("span", "community-rating-feedback", existing ? existing.rating + (existing.rating === 1 ? " star selected" : " stars selected") : "Select a star rating");
+    ratingFeedback.setAttribute("aria-live", "polite");
+
+    function paintRating(value) {
+      ratingButtons.forEach(function (starButton, index) {
+        var active = index < value;
+        starButton.classList.toggle("is-filled", active);
+        starButton.setAttribute("aria-pressed", String(value === index + 1));
+      });
     }
+    function previewRating(value) {
+      paintRating(value);
+      ratingFeedback.textContent = value ? value + (value === 1 ? " star" : " stars") : "Select a star rating";
+    }
+    for (var i = 1; i <= 5; i++) {
+      (function (value) {
+        var starButton = el("button", "community-star-button");
+        starButton.type = "button";
+        starButton.setAttribute("aria-label", value + (value === 1 ? " star" : " stars"));
+        starButton.setAttribute("aria-pressed", String(!!existing && existing.rating === value));
+        starButton.setAttribute("data-rating", String(value));
+        starButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 14.85 8.58l6.38.93-4.62 4.5 1.09 6.36L12 17.36l-5.7 3.01 1.09-6.36-4.62-4.5 6.38-.93L12 2.8Z"/></svg>';
+        starButton.addEventListener("click", function () {
+          rating.value = String(value);
+          previewRating(value);
+          ratingControl.classList.remove("has-selection");
+          window.requestAnimationFrame(function () { ratingControl.classList.add("has-selection"); });
+        });
+        starButton.addEventListener("mouseenter", function () { previewRating(value); });
+        starButton.addEventListener("focus", function () { previewRating(value); });
+        starButton.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+          event.preventDefault();
+          var next = Math.max(1, Math.min(5, value + (event.key === "ArrowRight" ? 1 : -1)));
+          ratingButtons[next - 1].focus();
+        });
+        ratingButtons.push(starButton);
+        ratingControl.appendChild(starButton);
+      })(i);
+    }
+    ratingControl.addEventListener("mouseleave", function () {
+      var selected = Number(rating.value);
+      previewRating(selected);
+    });
+    ratingControl.addEventListener("focusout", function (event) {
+      if (!ratingControl.contains(event.relatedTarget)) previewRating(Number(rating.value));
+    });
+    paintRating(existing ? existing.rating : 0);
+    ratingControl.appendChild(ratingFeedback);
     var title = el("input");
     title.name = "title";
     title.maxLength = 100;
@@ -203,9 +251,13 @@
     body.setAttribute("aria-label", "Your review");
     var submit = el("button", "community-primary-button", existing ? "Update review" : "Publish review");
     submit.type = "submit";
-    form.append(rating, title, body, submit);
+    form.append(ratingControl, rating, title, body, submit);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
+      if (Number(rating.value) < 1 || Number(rating.value) > 5) {
+        message("Choose a star rating before publishing your review.", true);
+        return;
+      }
       submit.disabled = true;
       var payload = {
         article_slug: articleSlug,
