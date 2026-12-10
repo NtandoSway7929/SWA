@@ -25,6 +25,35 @@
       if (resultCount) resultCount.textContent = query ? visible + (visible === 1 ? " result" : " results") : "All articles";
       if (emptyState) emptyState.hidden = visible !== 0;
     });
+
+    // Record only a general topic category and result count. Never send raw search text.
+    var lastTrackedQuery = "";
+    function classifySearchTopic(query) {
+      if (/google|maps|business profile|local search|visibility|seo|near me/.test(query)) return "google_visibility";
+      if (/review|rating|reputation|feedback/.test(query)) return "reviews_reputation";
+      if (/brand|branding|logo|identity/.test(query)) return "branding_identity";
+      if (/website|web design|mobile|ecommerce|e-commerce|online store|pages/.test(query)) return "websites";
+      if (/marketing|advertis|promot|customer|lead|sales/.test(query)) return "marketing_growth";
+      if (/whatsapp|facebook|instagram|tiktok|social/.test(query)) return "social_and_messaging";
+      return "other";
+    }
+
+    function trackSearchDemand() {
+      var query = search.value.trim().toLowerCase();
+      if (!query || query === lastTrackedQuery) return;
+      lastTrackedQuery = query;
+      var visible = cards.filter(function (card) { return !card.hidden; }).length;
+      track("insights_internal_search", {
+        topic_category: classifySearchTopic(query),
+        result_count: visible,
+        results_found: visible > 0
+      });
+    }
+
+    search.addEventListener("change", trackSearchDemand);
+    search.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") trackSearchDemand();
+    });
   }
 
   var articleSlug = document.body.getAttribute("data-article-slug");
