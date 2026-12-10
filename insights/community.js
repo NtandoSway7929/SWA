@@ -15,7 +15,7 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  var state = { user: null, profile: null, isAdmin: false, comments: [], reviews: [], sort: "newest", replyTo: null };
+  var state = { user: null, profile: null, requestedDisplayName: "", isAdmin: false, comments: [], reviews: [], sort: "newest", replyTo: null };
   var authPanel = root.querySelector("[data-auth-panel]");
   var reviewComposer = root.querySelector("[data-review-composer]");
   var reviewList = root.querySelector("[data-review-list]");
@@ -65,16 +65,24 @@
     if (!state.user) return;
     var result = await client.from("insights_profiles").select("user_id,display_name").eq("user_id", state.user.id).maybeSingle();
     if (!result.error) state.profile = result.data;
-    if (!state.profile) {
-      var fallbackName = state.user.user_metadata && state.user.user_metadata.display_name
+    var preferredName = state.requestedDisplayName ||
+      (state.user.user_metadata && state.user.user_metadata.display_name
         ? String(state.user.user_metadata.display_name).trim()
-        : (state.user.email ? state.user.email.split("@")[0] : "Reader");
-      if (fallbackName.length < 2) fallbackName = "Reader";
+        : "");
+    if (!state.profile) {
+      if (preferredName.length < 2) preferredName = "Reader";
       var createdProfile = await client.from("insights_profiles")
-        .upsert({ user_id: state.user.id, display_name: fallbackName.slice(0, 40) }, { onConflict: "user_id" })
+        .upsert({ user_id: state.user.id, display_name: preferredName.slice(0, 40) }, { onConflict: "user_id" })
         .select("user_id,display_name").single();
       if (!createdProfile.error) state.profile = createdProfile.data;
+    } else if (preferredName.length >= 2 && preferredName !== state.profile.display_name) {
+      var updatedProfile = await client.from("insights_profiles")
+        .update({ display_name: preferredName.slice(0, 40) })
+        .eq("user_id", state.user.id)
+        .select("user_id,display_name").single();
+      if (!updatedProfile.error) state.profile = updatedProfile.data;
     }
+    state.requestedDisplayName = "";
     var admin = await client.rpc("is_swayphics_admin");
     state.isAdmin = !admin.error && admin.data === true;
   }
@@ -100,13 +108,14 @@
     }
 
     var form = el("form", "community-auth-form");
-    form.appendChild(el("div", "community-auth-copy", "Sign in to review articles, comment and reply to other readers."));
+    form.appendChild(el("div", "community-auth-copy", "Choose the display name other readers will see. Sign in securely with your email."));
     var name = el("input");
     name.type = "text";
     name.name = "display_name";
     name.autocomplete = "nickname";
     name.maxLength = 40;
-    name.placeholder = "Display name (for new members)";
+    name.required = true;
+    name.placeholder = "Display name";
     name.setAttribute("aria-label", "Display name");
     var email = el("input");
     email.type = "email";
@@ -121,10 +130,11 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       var displayName = name.value.trim();
-      if (displayName && displayName.length < 2) {
-        message("Your display name must contain at least two characters.", true);
+      if (displayName.length < 2 || displayName.length > 40) {
+        message("Your display name must contain between 2 and 40 characters.", true);
         return;
       }
+      state.requestedDisplayName = displayName;
       submit.disabled = true;
       submit.textContent = "Sending link...";
       var result = await client.auth.signInWithOtp({
