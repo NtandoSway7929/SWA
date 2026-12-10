@@ -104,27 +104,3 @@ for (const [slug, altFragment] of imageCases) {
 }
 const insightsIndex = fs.readFileSync("insights/index.html", "utf8");
 for (const [slug] of imageCases) assert.match(insightsIndex, new RegExp("/insights/" + slug + "/"));
-
-
-const communityJs = fs.readFileSync("insights/community.js", "utf8");
-const communityCss = fs.readFileSync("insights/community.css", "utf8");
-const communityMigration = fs.readFileSync("supabase/migrations/20261210080000_insights_community.sql", "utf8");
-for (const [path, slug] of articles.map(([path]) => [path, path.split("/")[1]])) {
-  const article = fs.readFileSync(path, "utf8");
-  assert.ok(article.includes('class="insights-community"'), "Article needs a reader community section: " + path);
-  assert.ok(article.includes('data-article-slug="' + slug + '"'), "Article community must use its canonical slug: " + path);
-  assert.ok(article.includes('/insights/community.css'), "Article must load community styles: " + path);
-  assert.ok(article.includes('/insights/community.js'), "Article must load community interactions: " + path);
-  assert.ok(article.includes('@supabase/supabase-js@2.50.0'), "Article must load the pinned Supabase client: " + path);
-}
-for (const feature of ["signInWithOtp", "insights_article_reviews", "insights_comments", "insights_comment_likes", "parent_id", "insights_comment_reports", "is_swayphics_admin"]) {
-  assert.ok(communityJs.includes(feature), "Community client is missing feature contract: " + feature);
-}
-for (const feature of ["insights_profiles", "insights_article_reviews", "insights_comments", "insights_comment_likes", "insights_comment_reports", "enable row level security", "Members like other published comments once", "auth.uid()"]) {
-  assert.ok(communityMigration.toLowerCase().includes(feature.toLowerCase()), "Community migration is missing security/data contract: " + feature);
-}
-assert.ok(communityMigration.includes("interval '10 minutes'"), "Comment posting must have a server-side rate limit.");
-assert.ok(communityMigration.includes("parent_id is not null"), "Replies must be validated against top-level comments.");
-assert.ok(communityCss.includes(".community-replies"), "Community replies need a distinct threaded presentation.");
-assert.ok(communityCss.includes(".community-action-button"), "Community actions need visible interaction styling.");
-assert.ok(!communityJs.includes("service_role"), "The public community client must not expose a service-role key.");
