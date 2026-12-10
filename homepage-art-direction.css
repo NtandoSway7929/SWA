@@ -776,35 +776,39 @@ nav,
 }
 
 
-/* WhatsApp and package actions use the same primary blue as the hero CTA.
-   Scoped selectors intentionally outrank the original component-level button rules. */
+/* Homepage contact actions: white surfaces with Swayphics-blue labels and icons.
+   Keep package CTAs on their existing primary-blue treatment. */
 body .contact-social-link,
 body .contact-social-link:link,
 body .contact-social-link:visited,
-body .contact-social-link:hover,
-body .contact-social-link:focus-visible,
-body .contact-social-link.contact-social-whatsapp,
-body .contact-social-link.contact-social-whatsapp:hover,
-body .services .package-card .package-button,
-body .services .package-card .package-button:link,
-body .services .package-card .package-button:visited,
-body .services .package-card .package-button:hover,
-body .services .package-card .package-button:focus-visible {
-  background: #0152F4 !important;
-  background-color: #0152F4 !important;
+body .contact-social-link.contact-social-whatsapp {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
   border-color: #0152F4 !important;
-  color: #FFFFFF !important;
-  -webkit-text-fill-color: #FFFFFF !important;
+  color: #0152F4 !important;
+  -webkit-text-fill-color: #0152F4 !important;
 }
 
 body .contact-social-link svg,
 body .contact-social-link .contact-icon-fill {
-  color: #FFFFFF !important;
-  stroke: #FFFFFF !important;
-  fill: #FFFFFF !important;
+  color: #0152F4 !important;
+  stroke: #0152F4 !important;
+  fill: #0152F4 !important;
 }
 
-body .services .package-card .package-button:hover,
-body .contact-social-link:hover {
-  box-shadow: 0 12px 30px rgba(1, 82, 244, 0.20) !important;
+body .contact-social-link:hover,
+body .contact-social-link:focus-visible,
+body .contact-social-link.contact-social-whatsapp:hover {
+  background: #F4F7FF !important;
+  background-color: #F4F7FF !important;
+  border-color: #0031C5 !important;
+  color: #0031C5 !important;
+  -webkit-text-fill-color: #0031C5 !important;
+}
+body .contact-social-link:hover svg,
+body .contact-social-link:focus-visible svg,
+body .contact-social-link.contact-social-whatsapp:hover svg {
+  color: #0031C5 !important;
+  stroke: #0031C5 !important;
+  fill: #0031C5 !important;
 }
