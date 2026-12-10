@@ -151,7 +151,7 @@ assert.ok(page.includes('id="insights-cookie-preferences"'), "Insights footer mu
 
 assert.ok(presencePage.includes('rel="canonical" href="https://swayphics.co.za/insights/business-presence-check/"'), "The Business Presence Check needs a canonical URL.");
 assert.equal((presencePage.match(/data-check-category=/g) || []).length, 8, "The Business Presence Check must contain eight scored areas.");
-assert.ok(presencePage.includes("Your answers stay in your browser"), "The tool must explain where answers are processed.");
+assert.ok(presencePage.includes("Your answers are calculated in this browser"), "The tool must explain where answers are processed.");
 assert.ok(presencePage.includes("not a technical website audit, a Google ranking score"), "The result must not be presented as an official audit or ranking score.");
 assert.ok(presencePage.includes('data-insights-track="insights_service_interest_click"'), "The tool should offer an optional, clearly labelled route to contact Swayphics.");
 assert.ok(presencePage.includes('id="presence-copy"') && presencePage.includes('id="presence-reset"'), "The tool must allow readers to copy and reset the action plan.");
