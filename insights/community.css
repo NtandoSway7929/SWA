@@ -65,8 +65,48 @@
 .community-reply-form{display:grid;gap:8px;margin:13px 0}
 .community-reply-form button{justify-self:start}
 .community-empty{padding:18px 0;color:#7a818c;font-size:.84rem}
-.community-status{min-height:20px;margin:12px 0 0;color:#42634f;font-size:.78rem}
-.community-status.is-error{color:#a23c3c}
+.community-status{
+  position:fixed;
+  z-index:1000;
+  left:50%;
+  bottom:24px;
+  width:min(520px,calc(100vw - 32px));
+  min-height:0;
+  margin:0;
+  padding:13px 17px;
+  border:1px solid #d9dce2;
+  background:#252a34;
+  color:#fff;
+  box-shadow:0 12px 36px rgba(22,26,35,.2);
+  font-size:.82rem;
+  line-height:1.45;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translate(-50%,14px);
+  transition:opacity 180ms ease,transform 180ms ease,visibility 180ms ease;
+}
+.community-status.is-visible{
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+}
+.community-status.is-error{
+  border-color:#a23c3c;
+  background:#8f3030;
+  color:#fff;
+}
+@media(max-width:680px){
+  .community-status{
+    bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    width:calc(100vw - 28px);
+    padding:12px 14px;
+    font-size:.8rem;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .community-status{transition:none}
+}
 @media(max-width:680px){
  .insights-community{width:calc(100% - 40px);margin-top:44px;padding-top:27px}
  .insights-community .community-heading h2{font-size:1.7rem}
