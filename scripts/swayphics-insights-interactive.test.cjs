@@ -270,7 +270,7 @@ async function run() {
     };
     vm.runInNewContext(experienceSource, { window, document, navigator: {} });
 
-    search.value = "Google Maps setup";
+    search.value = "Google";
     listeners.input();
     assert.equal(cards[0].hidden, false);
     assert.equal(cards[1].hidden, true);
@@ -284,7 +284,7 @@ async function run() {
       result_count: 1,
       results_found: true
     });
-    assert.equal(Object.values(events[0].params).includes("Google Maps setup"), false);
+    assert.equal(Object.values(events[0].params).includes("Google"), false);
 
     search.value = "marketing plan price";
     listeners.input();
