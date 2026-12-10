@@ -21,6 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/insights/insights.css?v=20261210-2">
+  <link rel="stylesheet" href="/insights/community.css?v=20261210-1">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
@@ -109,6 +110,35 @@
         </div>
         </div>
       </section>
+
+    <section class="insights-community" id="community" data-article-slug="google-business-profile-local-visibility" aria-labelledby="community-title">
+      <header class="community-heading">
+        <p class="community-eyebrow">Reader community</p>
+        <h2 id="community-title">Join the discussion</h2>
+        <p>Share your perspective, leave an article review and learn from other readers. Keep the conversation constructive and respectful.</p>
+      </header>
+      <div class="community-auth-panel" data-auth-panel aria-label="Community account"></div>
+      <div class="community-rating-panel" data-community-summary aria-live="polite"></div>
+      <section class="community-review-panel" aria-labelledby="community-reviews-title">
+        <h3 id="community-reviews-title">Article reviews</h3>
+        <div data-review-composer></div>
+        <div class="community-review-list" data-review-list></div>
+      </section>
+      <section class="community-comments-panel" aria-labelledby="community-comments-title">
+        <h3 id="community-comments-title">Comments and replies</h3>
+        <div data-comment-composer></div>
+        <div class="community-sort-row">
+          <label for="community-sort-google-business-profile-local-visibility">Sort comments</label>
+          <select id="community-sort-google-business-profile-local-visibility" data-comment-sort aria-label="Sort comments">
+            <option value="newest">Newest first</option>
+            <option value="popular">Most liked</option>
+          </select>
+          <button type="button" class="community-text-button" data-community-refresh>Refresh</button>
+        </div>
+        <div class="community-comment-list" data-comment-list></div>
+      </section>
+      <p class="community-status" data-community-status role="status" aria-live="polite"></p>
+    </section>
     </article>
   </main>
   <footer class="insights-footer">
@@ -150,5 +180,7 @@
       });
     })();
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" defer></script>
+  <script src="/insights/community.js?v=20261210-1" defer></script>
 </body>
 </html>
