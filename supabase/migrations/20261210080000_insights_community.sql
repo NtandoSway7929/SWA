@@ -208,8 +208,17 @@ drop policy if exists "Comment likes are publicly readable" on public.insights_c
 create policy "Comment likes are publicly readable" on public.insights_comment_likes
   for select to anon, authenticated using (true);
 drop policy if exists "Members like comments once" on public.insights_comment_likes;
-create policy "Members like comments once" on public.insights_comment_likes
-  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "Members like other published comments once" on public.insights_comment_likes
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.insights_comments c
+      where c.id = comment_id
+        and c.author_id <> (select auth.uid())
+        and c.status = 'published'
+    )
+  );
 drop policy if exists "Members remove their own comment likes" on public.insights_comment_likes;
 create policy "Members remove their own comment likes" on public.insights_comment_likes
   for delete to authenticated using ((select auth.uid()) = user_id);
