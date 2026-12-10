@@ -256,7 +256,7 @@ async function run() {
     const document = {
       body: { getAttribute() { return null; } },
       getElementById(id) { return nodes[id] || null; },
-      querySelectorAll() { return []; },
+      querySelectorAll(selector) { return selector === "[data-insights-card]" ? cards : []; },
       querySelector() { return null; },
       addEventListener() {}
     };
