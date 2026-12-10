@@ -253,13 +253,15 @@
     var actions = el("div", "community-comment-actions");
     var likes = comment.insights_comment_likes || [];
     var liked = state.user && likes.some(function (like) { return like.user_id === state.user.id; });
-    actions.appendChild(button((liked ? "Liked" : "Like") + " · " + likes.length, liked ? "community-action-button is-active" : "community-action-button", async function () {
+    if (!state.user || state.user.id !== comment.author_id) {
+      actions.appendChild(button((liked ? "Liked" : "Like") + " · " + likes.length, liked ? "community-action-button is-active" : "community-action-button", async function () {
       if (!state.user) return signedInPrompt();
       var result = liked
         ? await client.from("insights_comment_likes").delete().eq("comment_id", comment.id).eq("user_id", state.user.id)
         : await client.from("insights_comment_likes").insert({ comment_id: comment.id, user_id: state.user.id });
       if (result.error) message(result.error.message, true); else await loadCommunity();
-    }));
+      }));
+    }
     if (!comment.parent_id) {
       actions.appendChild(button("Reply", "community-action-button", function () {
         if (!state.user) return signedInPrompt();
@@ -267,7 +269,12 @@
         renderComments();
       }));
     }
-    if (state.user && (state.user.id === comment.author_id || state.isAdmin)) {
+    if (state.isAdmin) {
+      actions.appendChild(button("Hide", "community-action-button", async function () {
+        var result = await client.from("insights_comments").update({ status: "hidden" }).eq("id", comment.id);
+        if (result.error) message(result.error.message, true); else { message("Comment hidden from public view."); await loadCommunity(); }
+      }));
+    } else if (state.user && state.user.id === comment.author_id) {
       actions.appendChild(button("Delete", "community-action-button", async function () {
         if (!window.confirm("Delete this comment and its replies?")) return;
         var result = await client.from("insights_comments").delete().eq("id", comment.id);
