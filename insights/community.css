@@ -176,3 +176,30 @@
   .community-star-button,.community-star-button svg{transition:none}
   .community-star-rating.has-selection .community-star-button.is-filled svg{animation:none}
 }
+
+/* Signed-in profile layout */
+.community-signed-in{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:18px 28px;
+}
+.community-identity{gap:13px}
+.community-identity>div{gap:5px;min-width:0}
+.community-identity strong{display:block;line-height:1.35;overflow-wrap:anywhere}
+.community-profile-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:20px;
+}
+.community-profile-actions .community-text-button{
+  padding:8px 0;
+  line-height:1.4;
+  white-space:nowrap;
+}
+@media(max-width:680px){
+  .community-signed-in{grid-template-columns:minmax(0,1fr);gap:14px}
+  .community-profile-actions{justify-content:flex-start;gap:22px;padding-left:47px}
+}
