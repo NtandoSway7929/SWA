@@ -36,10 +36,20 @@
     node.addEventListener("click", action);
     return node;
   }
+  var toastTimer = null;
   function message(text, isError) {
     if (!status) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
     status.textContent = text || "";
     status.classList.toggle("is-error", !!isError);
+    status.classList.toggle("is-visible", !!text);
+    status.setAttribute("role", isError ? "alert" : "status");
+    status.setAttribute("aria-live", isError ? "assertive" : "polite");
+    if (text) {
+      toastTimer = window.setTimeout(function () {
+        status.classList.remove("is-visible");
+      }, isError ? 7000 : 4500);
+    }
   }
   function formatDate(value) {
     var date = new Date(value);
