@@ -3,6 +3,8 @@ const fs = require("node:fs");
 
 const homepage = fs.readFileSync("index.html", "utf8");
 const page = fs.readFileSync("insights/index.html", "utf8");
+const insightsCss = fs.readFileSync("insights/insights.css", "utf8");
+
 const styles = fs.readFileSync("insights/insights.css", "utf8");
 const template = fs.readFileSync(".github/templates/insights-article-template.html", "utf8");
 const sitemap = fs.readFileSync("sitemap.xml", "utf8");
@@ -143,6 +145,9 @@ const presenceScript = fs.readFileSync("insights/business-presence-check.js", "u
 const cookiePolicy = fs.readFileSync("cookie-policy/index.html", "utf8");
 const privacyPolicy = fs.readFileSync("privacy-policy/index.html", "utf8");
 
+assert.ok(insightsCss.includes(".publication-intro,.insights-tool-promo,.topic-nav,.latest-section,.insights-footer{width:min(1160px,calc(100% - 56px));margin-right:auto;margin-left:auto}"), "The Business Presence Check callout must align with the desktop content container.");
+assert.ok(insightsCss.includes(".publication-intro,.insights-tool-promo,.topic-nav,.latest-section,.insights-footer,.article-shell{width:min(calc(100% - 48px),760px)}"), "The callout must align with the tablet content container.");
+assert.ok(insightsCss.includes(".publication-intro,.insights-tool-promo,.topic-nav,.latest-section,.insights-footer,.article-shell{width:calc(100% - 40px)}"), "The callout must align with the mobile content container.");
 assert.ok(page.includes('id="insights-search"'), "Insights needs an article search field.");
 assert.equal((page.match(/data-insights-card/g) || []).length, 4, "Article search should include every published article.");
 assert.ok(page.includes('data-insights-track="insights_presence_check_open"'), "Insights should expose and measure the self-check entry point.");
