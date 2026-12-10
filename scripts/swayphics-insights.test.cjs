@@ -183,7 +183,7 @@ for (const articlePath of [
 }
 assert.ok(cookiePolicy.includes("Swayphics Insights pages"), "Cookie Policy must cover Insights analytics.");
 assert.ok(cookiePolicy.includes("question-by-question Analytics values"), "Cookie Policy must explain the limited tool analytics.");
-assert.ok(privacyPolicy.includes("business presence check"), "Privacy Policy must disclose the self-check analytics.");
+assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy must disclose the self-check analytics.");
 assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
 assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
 assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");
