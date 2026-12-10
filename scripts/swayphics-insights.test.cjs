@@ -15,6 +15,11 @@ const editorialFiles = [
   "insights/why-branding-is-more-than-a-logo/index.html",
   "insights/google-business-profile-local-visibility/index.html",
   "insights/how-to-ask-customers-for-google-reviews/index.html",
+  "insights/business-presence-check/index.html",
+  "insights/analytics.js",
+  "insights/experience.js",
+  "insights/business-presence-check.js",
+  "scripts/swayphics-insights-interactive.test.cjs",
   "scripts/swayphics-insights.test.cjs",
   ".github/workflows/validate-site.yml",
   "sitemap.xml"
@@ -128,3 +133,62 @@ assert.ok(communityMigration.includes("parent_id is not null"), "Replies must be
 assert.ok(communityCss.includes(".community-replies"), "Community replies need a distinct threaded presentation.");
 assert.ok(communityCss.includes(".community-action-button"), "Community actions need visible interaction styling.");
 assert.ok(!communityJs.includes("service_role"), "The public community client must not expose a service-role key.");
+
+
+// Discovery, privacy controls and the Business Presence Check.
+const presencePage = fs.readFileSync("insights/business-presence-check/index.html", "utf8");
+const analyticsScript = fs.readFileSync("insights/analytics.js", "utf8");
+const experienceScript = fs.readFileSync("insights/experience.js", "utf8");
+const presenceScript = fs.readFileSync("insights/business-presence-check.js", "utf8");
+const cookiePolicy = fs.readFileSync("cookie-policy/index.html", "utf8");
+const privacyPolicy = fs.readFileSync("privacy-policy/index.html", "utf8");
+
+assert.ok(page.includes('id="insights-search"'), "Insights needs an article search field.");
+assert.equal((page.match(/data-insights-card/g) || []).length, 4, "Article search should include every published article.");
+assert.ok(page.includes('data-insights-track="insights_presence_check_open"'), "Insights should expose and measure the self-check entry point.");
+assert.ok(page.includes('id="insights-cookie-banner"'), "Insights landing page needs its own consent banner.");
+assert.ok(page.includes('id="insights-cookie-preferences"'), "Insights footer must let readers reopen cookie preferences.");
+
+assert.ok(presencePage.includes('rel="canonical" href="https://swayphics.co.za/insights/business-presence-check/"'), "The Business Presence Check needs a canonical URL.");
+assert.equal((presencePage.match(/data-check-category=/g) || []).length, 8, "The Business Presence Check must contain eight scored areas.");
+assert.ok(presencePage.includes("Your answers are calculated in this browser"), "The tool must explain where answers are processed.");
+assert.ok(presencePage.includes("not a technical website audit, a Google ranking score"), "The result must not be presented as an official audit or ranking score.");
+assert.ok(presencePage.includes('data-insights-track="insights_service_interest_click"'), "The tool should offer an optional, clearly labelled route to contact Swayphics.");
+assert.ok(presencePage.includes('id="presence-copy"') && presencePage.includes('id="presence-reset"'), "The tool must allow readers to copy and reset the action plan.");
+assert.doesNotMatch(presenceScript, /fetch\s*\(/, "Raw self-check answers must not be submitted to a server.");
+assert.ok(presenceScript.includes('improvement_areas: gaps.join(",")'), "Only broad improvement categories may be included in the completion event.");
+assert.ok(presenceScript.includes("result_band: band"), "The self-check should measure only the broad result band.");
+
+assert.ok(analyticsScript.includes('var GA_MEASUREMENT_ID = "G-YNVEVHGFTZ"'), "Insights must reuse the existing GA4 property.");
+assert.ok(analyticsScript.includes('var CONSENT_KEY = "swayphics_cookie_consent"'), "Insights must reuse the existing site-wide analytics preference.");
+assert.ok(analyticsScript.includes('window["ga-disable-" + GA_MEASUREMENT_ID] = true'), "Rejecting analytics must disable GA4.");
+assert.ok(analyticsScript.includes('id="insights-cookie-accept"') || analyticsScript.includes('insights-cookie-accept'), "Analytics consent must be opt-in.");
+assert.ok(experienceScript.includes("insights_article_engaged"), "Article engagement should be measured.");
+assert.ok(experienceScript.includes("insights_read_progress"), "Article reading progress should be measured.");
+assert.ok(experienceScript.includes("insights_video_open"), "YouTube resource opens should be measured after consent.");
+assert.ok(experienceScript.includes("insights_article_share"), "Article sharing should be measured after consent.");
+
+for (const [articlePath] of articles) {
+  const article = fs.readFileSync(articlePath, "utf8");
+  assert.ok(article.includes('data-article-slug='), "Article needs a stable analytics slug: " + articlePath);
+  assert.ok(article.includes('data-insights-share'), "Article needs a share control: " + articlePath);
+  assert.ok(article.includes('/insights/analytics.js'), "Article must use the Insights consent-aware Analytics loader: " + articlePath);
+  assert.ok(article.includes('id="insights-cookie-banner"'), "Article must provide the shared consent choice: " + articlePath);
+  assert.ok(article.includes('id="insights-cookie-preferences"'), "Article footer must allow preference changes: " + articlePath);
+}
+for (const articlePath of [
+  "insights/google-business-profile-local-visibility/index.html",
+  "insights/website-checklist-for-small-business/index.html",
+  "insights/how-to-ask-customers-for-google-reviews/index.html"
+]) {
+  const article = fs.readFileSync(articlePath, "utf8");
+  assert.match(article, /class="article-video-resource"/, "Relevant article needs a supporting YouTube resource: " + articlePath);
+  assert.match(article, /data-insights-video=/, "Video link needs an analytics event marker: " + articlePath);
+  assert.match(article, /youtube\.com\/watch\?v=/, "Video must link to the cited YouTube destination: " + articlePath);
+}
+assert.ok(cookiePolicy.includes("Swayphics Insights pages"), "Cookie Policy must cover Insights analytics.");
+assert.ok(cookiePolicy.includes("question-by-question Analytics values"), "Cookie Policy must explain the limited tool analytics.");
+assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy must disclose the self-check analytics.");
+assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
+assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
+assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");

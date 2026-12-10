@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/insights/insights.css?v=20261210-2">
+  <link rel="stylesheet" href="/insights/insights.css?v=20261210-5">
 </head>
-<body class="insights-site">
+<body class="insights-site" data-article-slug="[ARTICLE-SLUG]">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="insights-header">
     <a class="brand insights-brand" href="/insights/" aria-label="Swayphics Insights home">
@@ -32,6 +32,7 @@
     <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
       <a href="/insights/#latest">Latest articles</a>
       <a href="/insights/#topics">Topics</a>
+      <a href="/insights/business-presence-check/" data-insights-track="insights_presence_check_open">Business Presence Check</a>
       <a class="studio-link" href="/">Swayphics Studio</a>
     </nav>
   </header>
@@ -45,6 +46,10 @@
           <span class="article-category">[CATEGORY]</span>
           <span>Updated [DATE]</span>
           <span>[READING TIME] min read</span>
+        </div>
+        <div class="article-tools">
+          <button type="button" data-insights-share>Share this guide</button>
+          <span data-insights-share-status role="status" aria-live="polite"></span>
         </div>
       </header>
       <div class="article-content">
@@ -71,6 +76,16 @@
       </section>
     </article>
   </main>
+  <aside class="insights-cookie-banner" id="insights-cookie-banner" aria-label="Cookie preferences" aria-hidden="true" hidden>
+    <div class="insights-cookie-copy">
+      <h2>Cookies on Swayphics Insights</h2>
+      <p>Essential storage keeps this resource working. With your permission, analytics helps us understand which guides and tools are useful. Read our <a href="/cookie-policy/">Cookie Policy</a>.</p>
+    </div>
+    <div class="insights-cookie-actions">
+      <button type="button" id="insights-cookie-reject">Only necessary</button>
+      <button type="button" id="insights-cookie-accept">Allow analytics</button>
+    </div>
+  </aside>
   <footer class="insights-footer">
     <div class="footer-main">
       <a class="footer-brand" href="/insights/">Swayphics Insights</a>
@@ -79,6 +94,8 @@
     <nav class="footer-links" aria-label="Publication links">
       <a href="/insights/">Insights home</a>
       <a href="/privacy-policy/">Privacy policy</a>
+      <a href="/cookie-policy/">Cookie policy</a>
+      <button type="button" id="insights-cookie-preferences">Cookie preferences</button>
       <a href="/terms-and-conditions/">Terms and conditions</a>
       <a href="/data-deletion/">Data deletion</a>
       <a href="/">Swayphics Studio</a>
@@ -105,5 +122,7 @@
       document.addEventListener("click", event => { if (!header.contains(event.target)) closeMenu(); });
     })();
   </script>
+  <script src="/insights/analytics.js?v=20261210-1" defer></script>
+  <script src="/insights/experience.js?v=20261210-1" defer></script>
 </body>
 </html>
