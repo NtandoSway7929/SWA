@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 const analyticsSource = fs.readFileSync("insights/analytics.js", "utf8");
 const presenceSource = fs.readFileSync("insights/business-presence-check.js", "utf8");
+const experienceSource = fs.readFileSync("insights/experience.js", "utf8");
 
 function makeStorage(initial) {
   const values = new Map(Object.entries(initial || {}));
@@ -232,6 +233,70 @@ async function run() {
     assert.equal(form.wasReset, true);
     assert.equal(result.hidden, true);
     assert.equal(status.textContent, "Your answers have been cleared.");
+  }
+
+  // Internal article search only sends broad topic categories, never the raw search text.
+  {
+    const listeners = {};
+    const search = {
+      value: "",
+      addEventListener(type, handler) { listeners[type] = handler; }
+    };
+    const cards = [
+      { hidden: false, textContent: "Google Business Profile", getAttribute() { return "google business profile maps visibility"; } },
+      { hidden: false, textContent: "Small business website", getAttribute() { return "website web pages mobile"; } }
+    ];
+    const resultCount = { textContent: "" };
+    const emptyState = { hidden: true };
+    const nodes = {
+      "insights-search": search,
+      "insights-search-count": resultCount,
+      "insights-search-empty": emptyState
+    };
+    const document = {
+      body: { getAttribute() { return null; } },
+      getElementById(id) { return nodes[id] || null; },
+      querySelectorAll(selector) { return selector === "[data-insights-card]" ? cards : []; },
+      querySelector() { return null; },
+      addEventListener() {}
+    };
+    const events = [];
+    const window = {
+      swayphicsInsightsTrack(name, params) { events.push({ name, params }); },
+      addEventListener() {},
+      setInterval() { return 1; },
+      requestAnimationFrame(callback) { callback(); },
+      location: { href: "https://swayphics.co.za/insights/" }
+    };
+    vm.runInNewContext(experienceSource, { window, document, navigator: {} });
+
+    search.value = "Google";
+    listeners.input();
+    assert.equal(cards[0].hidden, false);
+    assert.equal(cards[1].hidden, true);
+    assert.equal(resultCount.textContent, "1 result");
+    assert.equal(emptyState.hidden, true);
+    listeners.change();
+    assert.equal(events.length, 1);
+    assert.equal(events[0].name, "insights_internal_search");
+    assert.deepEqual({ ...events[0].params }, {
+      topic_category: "google_visibility",
+      result_count: 1,
+      results_found: true
+    });
+    assert.equal(Object.values(events[0].params).includes("Google"), false);
+
+    search.value = "marketing plan price";
+    listeners.input();
+    assert.equal(resultCount.textContent, "0 results");
+    assert.equal(emptyState.hidden, false);
+    listeners.change();
+    assert.equal(events.length, 2);
+    assert.deepEqual({ ...events[1].params }, {
+      topic_category: "marketing_growth",
+      result_count: 0,
+      results_found: false
+    });
   }
 
   assert.doesNotMatch(presenceSource, /fetch\s*\(/, "the self-check must not submit individual answers");
