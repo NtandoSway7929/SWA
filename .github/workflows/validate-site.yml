@@ -28,6 +28,9 @@ jobs:
           node --check admin-dashboard/admin-manual-payments.js
           node --check admin-dashboard/innerme-provider-usage.js
           node --check insights/community.js
+          node --check insights/analytics.js
+          node --check insights/experience.js
+          node --check insights/business-presence-check.js
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
@@ -130,6 +133,9 @@ jobs:
 
       - name: Test Swayphics Insights resource centre
         run: node scripts/swayphics-insights.test.cjs
+
+      - name: Test Insights analytics and interactive tools
+        run: node scripts/swayphics-insights-interactive.test.cjs
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
