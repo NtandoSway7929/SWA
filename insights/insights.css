@@ -271,3 +271,5 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--insights-violet);ou
  .presence-options{gap:9px 17px}
  .presence-form-actions{align-items:flex-start;flex-direction:column}
 }
+
+[data-insights-card][hidden]{display:none!important}
