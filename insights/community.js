@@ -60,6 +60,16 @@
     if (!state.user) return;
     var result = await client.from("insights_profiles").select("user_id,display_name").eq("user_id", state.user.id).maybeSingle();
     if (!result.error) state.profile = result.data;
+    if (!state.profile) {
+      var fallbackName = state.user.user_metadata && state.user.user_metadata.display_name
+        ? String(state.user.user_metadata.display_name).trim()
+        : (state.user.email ? state.user.email.split("@")[0] : "Reader");
+      if (fallbackName.length < 2) fallbackName = "Reader";
+      var createdProfile = await client.from("insights_profiles")
+        .upsert({ user_id: state.user.id, display_name: fallbackName.slice(0, 40) }, { onConflict: "user_id" })
+        .select("user_id,display_name").single();
+      if (!createdProfile.error) state.profile = createdProfile.data;
+    }
     var admin = await client.rpc("is_swayphics_admin");
     state.isAdmin = !admin.error && admin.data === true;
   }
