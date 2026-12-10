@@ -15,7 +15,7 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  var state = { user: null, profile: null, requestedDisplayName: "", isAdmin: false, comments: [], reviews: [], sort: "newest", replyTo: null };
+  var state = { user: null, profile: null, isAdmin: false, comments: [], reviews: [], sort: "newest", replyTo: null };
   var authPanel = root.querySelector("[data-auth-panel]");
   var reviewComposer = root.querySelector("[data-review-composer]");
   var reviewList = root.querySelector("[data-review-list]");
@@ -69,10 +69,6 @@
     if (authPanel) authPanel.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  function pendingNameKey(email) {
-    return "swayphics-insights-display-name:" + String(email || "").trim().toLowerCase();
-  }
-
   async function saveDisplayName(displayName) {
     var cleanName = String(displayName || "").trim();
     if (cleanName.length < 2 || cleanName.length > 40) {
@@ -105,30 +101,17 @@
     if (!state.user) return;
 
     var email = state.user.email || "";
-    var storedName = "";
-    try {
-      storedName = email ? (window.localStorage.getItem(pendingNameKey(email)) || "") : "";
-    } catch (_storageError) {}
-    var requestedName = state.requestedDisplayName || storedName;
-    if (requestedName && requestedName.trim().length >= 2) {
-      var saved = await saveDisplayName(requestedName);
-      if (saved) {
-        try { window.localStorage.removeItem(pendingNameKey(email)); } catch (_storageError) {}
-      }
-      state.requestedDisplayName = "";
-    } else {
-      var result = await client.from("insights_profiles")
-        .select("user_id,display_name").eq("user_id", state.user.id).maybeSingle();
-      if (!result.error) state.profile = result.data;
-      if (!state.profile) {
-        var metadataName = state.user.user_metadata && state.user.user_metadata.display_name
-          ? String(state.user.user_metadata.display_name).trim() : "";
-        var fallbackName = metadataName.length >= 2 ? metadataName : (email ? email.split("@")[0] : "Reader");
-        var createdProfile = await client.from("insights_profiles")
-          .upsert({ user_id: state.user.id, display_name: fallbackName.slice(0, 40) }, { onConflict: "user_id" })
-          .select("user_id,display_name").single();
-        if (!createdProfile.error) state.profile = createdProfile.data;
-      }
+    var result = await client.from("insights_profiles")
+      .select("user_id,display_name").eq("user_id", state.user.id).maybeSingle();
+    if (!result.error) state.profile = result.data;
+    if (!state.profile) {
+      var metadataName = state.user.user_metadata && state.user.user_metadata.display_name
+        ? String(state.user.user_metadata.display_name).trim() : "";
+      var fallbackName = metadataName.length >= 2 ? metadataName : (email ? email.split("@")[0] : "Reader");
+      var createdProfile = await client.from("insights_profiles")
+        .upsert({ user_id: state.user.id, display_name: fallbackName.slice(0, 40) }, { onConflict: "user_id" })
+        .select("user_id,display_name").single();
+      if (!createdProfile.error) state.profile = createdProfile.data;
     }
     var admin = await client.rpc("is_swayphics_admin");
     state.isAdmin = !admin.error && admin.data === true;
@@ -178,15 +161,7 @@
     }
 
     var form = el("form", "community-auth-form");
-    form.appendChild(el("div", "community-auth-copy", "Choose the display name other readers will see. Sign in securely with your email."));
-    var name = el("input");
-    name.type = "text";
-    name.name = "display_name";
-    name.autocomplete = "nickname";
-    name.maxLength = 40;
-    name.required = true;
-    name.placeholder = "Display name";
-    name.setAttribute("aria-label", "Display name");
+    form.appendChild(el("div", "community-auth-copy", "Enter your email to receive a secure sign-in link. Your display name and community contributions are saved to your account."));
     var email = el("input");
     email.type = "email";
     email.name = "email";
@@ -196,33 +171,31 @@
     email.setAttribute("aria-label", "Email address");
     var submit = el("button", "community-primary-button", "Email me a sign-in link");
     submit.type = "submit";
-    form.append(name, email, submit);
+    form.append(email, submit);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      var displayName = name.value.trim();
-      if (displayName.length < 2 || displayName.length > 40) {
-        message("Your display name must contain between 2 and 40 characters.", true);
-        return;
-      }
-      state.requestedDisplayName = displayName;
-      try { window.localStorage.setItem(pendingNameKey(email.value), displayName); } catch (_storageError) {}
+      var address = email.value.trim();
+      if (!address) return;
       submit.disabled = true;
       submit.textContent = "Sending link...";
-      var result = await client.auth.signInWithOtp({
-        email: email.value.trim(),
-        options: {
-          shouldCreateUser: true,
-          data: displayName ? { display_name: displayName } : {},
-          emailRedirectTo: window.location.href.split("#")[0]
+      try {
+        var result = await client.auth.signInWithOtp({
+          email: address,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: window.location.href.split("#")[0]
+          }
+        });
+        if (result.error) {
+          message(result.error.message, true);
+        } else {
+          message("Check your inbox for a secure sign-in link. Your saved display name will be restored when you confirm it.");
         }
-      });
-      submit.disabled = false;
-      submit.textContent = "Email me a sign-in link";
-      if (result.error) {
-        try { window.localStorage.removeItem(pendingNameKey(email.value)); } catch (_storageError) {}
-        message(result.error.message, true);
-      } else {
-        message("Check your inbox for a secure sign-in link. Your chosen display name will be applied when you return after confirming.");
+      } catch (error) {
+        message(error && error.message ? error.message : "We couldn't send your sign-in link. Please try again.", true);
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Email me a sign-in link";
       }
     });
     authPanel.appendChild(form);
