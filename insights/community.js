@@ -254,7 +254,6 @@
     form.append(ratingControl, rating, title, body, submit);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      event.preventDefault();
       if (Number(rating.value) < 1 || Number(rating.value) > 5) {
         message("Choose a star rating before publishing your review.", true);
         return;
