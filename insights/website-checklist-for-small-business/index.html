@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/insights/insights.css?v=20261210-4">
+  <link rel="stylesheet" href="/insights/insights.css?v=20261210-5">
   <link rel="stylesheet" href="/insights/community.css?v=20261210-2">
   <script type="application/ld+json">
   {
@@ -38,7 +38,7 @@
   }
   </script>
 </head>
-<body class="insights-site">
+<body class="insights-site" data-article-slug="website-checklist-for-small-business">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="insights-header">
     <a class="brand insights-brand" href="/insights/" aria-label="Swayphics Insights home">
@@ -50,6 +50,7 @@
     <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
       <a href="/insights/#latest">Latest articles</a>
       <a href="/insights/#topics">Topics</a>
+      <a href="/insights/business-presence-check/" data-insights-track="insights_presence_check_open">Business Presence Check</a>
       <a class="studio-link" href="/">Swayphics Studio</a>
     </nav>
   </header>
@@ -63,6 +64,10 @@
           <span class="article-category">Websites & digital presence</span>
           <span>9 December 2026</span>
           <span>7 min read</span>
+        </div>
+        <div class="article-tools">
+          <button type="button" data-insights-share>Share this guide</button>
+          <span data-insights-share-status role="status" aria-live="polite"></span>
         </div>
       </header>
       <figure class="article-feature-image">
@@ -96,6 +101,14 @@
 <h2>When is a redesign worth considering?</h2>
 <p>A full redesign may be worth exploring when the website no longer reflects the business, when important information is difficult to find, when the mobile experience is frustrating or when the site cannot support the way customers need to contact you. Smaller problems do not always require a rebuild. Clearer copy, a better page structure or a repaired contact route may be enough.</p>
 <p>List the problems that matter most and address the ones that make it difficult for people to understand the offer or take the next step first. A strong website is not the one with the most effects or sections. It is the one that helps the right visitor find the information they need.</p></div>
+      <section class="article-video-resource" aria-labelledby="video-resource-title">
+        <div>
+          <h2 id="video-resource-title">Watch a practical walkthrough</h2>
+          <p>A general guide to planning the core pages of a business website. Use it alongside the article's visitor-first checklist.</p>
+          <p class="video-provider">YouTube · ProfileTree · 17 September 2026. External video, not produced by Swayphics.</p>
+        </div>
+        <a href="https://www.youtube.com/watch?v=ESuG4mSaZOU" data-insights-video="ESuG4mSaZOU" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+      </section>
       <section class="article-sources" aria-labelledby="sources-title">
         <h2 id="sources-title">Sources &amp; further reading</h2>
         <p>Official resources used in this article. Check the source pages for current guidance.</p>
@@ -147,6 +160,16 @@
     </section>
     </article>
   </main>
+  <aside class="insights-cookie-banner" id="insights-cookie-banner" aria-label="Cookie preferences" aria-hidden="true" hidden>
+    <div class="insights-cookie-copy">
+      <h2>Cookies on Swayphics Insights</h2>
+      <p>Essential storage keeps this resource working. With your permission, analytics helps us understand which guides and tools are useful. Read our <a href="/cookie-policy/">Cookie Policy</a>.</p>
+    </div>
+    <div class="insights-cookie-actions">
+      <button type="button" id="insights-cookie-reject">Only necessary</button>
+      <button type="button" id="insights-cookie-accept">Allow analytics</button>
+    </div>
+  </aside>
   <footer class="insights-footer">
     <div class="footer-main">
       <a class="footer-brand" href="/insights/">Swayphics Insights</a>
@@ -155,6 +178,8 @@
     <nav class="footer-links" aria-label="Publication links">
       <a href="/insights/">Insights home</a>
       <a href="/privacy-policy/">Privacy policy</a>
+      <a href="/cookie-policy/">Cookie policy</a>
+      <button type="button" id="insights-cookie-preferences">Cookie preferences</button>
       <a href="/terms-and-conditions/">Terms and conditions</a>
       <a href="/data-deletion/">Data deletion</a>
       <a href="/">Swayphics Studio</a>
@@ -187,6 +212,8 @@
       });
     })();
   </script>
+  <script src="/insights/analytics.js?v=20261210-1" defer></script>
+  <script src="/insights/experience.js?v=20261210-1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" defer></script>
   <script src="/insights/community.js?v=20261210-6" defer></script>
 </body>
