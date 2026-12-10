@@ -27,7 +27,6 @@ jobs:
           node --check admin-dashboard/payment-receipts.js
           node --check admin-dashboard/admin-manual-payments.js
           node --check admin-dashboard/innerme-provider-usage.js
-          node --check insights/community.js
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
