@@ -146,7 +146,8 @@
       who.appendChild(el("span", "community-muted", "Signed in"));
       identity.appendChild(who);
       signed.appendChild(identity);
-      signed.appendChild(button("Change display name", "community-text-button", function () {
+      var actions = el("div", "community-profile-actions");
+      actions.appendChild(button("Change display name", "community-text-button", function () {
         var editForm = el("form", "community-auth-form");
         var editName = el("input");
         editName.type = "text";
@@ -167,10 +168,11 @@
         authPanel.replaceChildren(signed, editForm);
         editName.focus();
       }));
-      signed.appendChild(button("Sign out", "community-text-button", async function () {
+      actions.appendChild(button("Sign out", "community-text-button", async function () {
         var result = await client.auth.signOut();
         if (result.error) message(result.error.message, true);
       }));
+      signed.appendChild(actions);
       authPanel.appendChild(signed);
       return;
     }
