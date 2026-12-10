@@ -5,3 +5,7 @@ create policy "Members create their own Insights profile"
   for insert
   to authenticated
   with check ((select auth.uid()) = user_id);
+
+-- The RLS policy above is not sufficient by itself; Postgres also requires
+-- an explicit table privilege for authenticated profile creation.
+grant insert on table public.insights_profiles to authenticated;
