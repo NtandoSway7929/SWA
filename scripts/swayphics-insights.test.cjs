@@ -15,6 +15,11 @@ const editorialFiles = [
   "insights/why-branding-is-more-than-a-logo/index.html",
   "insights/google-business-profile-local-visibility/index.html",
   "insights/how-to-ask-customers-for-google-reviews/index.html",
+  "insights/business-presence-check/index.html",
+  "insights/analytics.js",
+  "insights/experience.js",
+  "insights/business-presence-check.js",
+  "scripts/swayphics-insights-interactive.test.cjs",
   "scripts/swayphics-insights.test.cjs",
   ".github/workflows/validate-site.yml",
   "sitemap.xml"
