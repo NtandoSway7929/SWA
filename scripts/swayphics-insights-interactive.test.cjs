@@ -222,7 +222,7 @@ async function run() {
     assert.equal(events[0].params.result_band, "improve");
     assert.equal(events[0].params.improvement_areas, "website_clarity,contact_path,customer_reviews,enquiry_response");
     assert.ok(status.textContent.includes("Your answers stay in this browser"));
-    assert.equal(form.wasScrolled, true);
+    assert.equal(result.wasScrolled, true);
 
     await copyButton.click();
     assert.equal(copied.length, 1);
