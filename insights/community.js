@@ -160,8 +160,41 @@
       return;
     }
 
+    var authOptions = el("div", "community-auth-options");
+    authOptions.appendChild(el("div", "community-auth-copy", "Sign in or create an account to join the conversation. Your display name and community contributions are saved to your account."));
+
+    async function startSocialSignIn(provider, socialButton) {
+      socialButton.disabled = true;
+      var originalLabel = socialButton.getAttribute("data-label") || socialButton.textContent;
+      socialButton.textContent = "Connecting...";
+      try {
+        var result = await client.auth.signInWithOAuth({
+          provider: provider,
+          options: {
+            redirectTo: window.location.href.split("#")[0]
+          }
+        });
+        if (result.error) message("We couldn't start " + (provider === "google" ? "Google" : "Facebook") + " sign-in. " + result.error.message, true);
+      } catch (error) {
+        message(error && error.message ? error.message : "Social sign-in is temporarily unavailable. Please try again.", true);
+      } finally {
+        socialButton.disabled = false;
+        socialButton.textContent = originalLabel;
+      }
+    }
+
+    var googleButton = el("button", "community-social-button community-social-google", "Continue with Google");
+    googleButton.type = "button";
+    googleButton.setAttribute("data-label", "Continue with Google");
+    googleButton.addEventListener("click", function () { startSocialSignIn("google", googleButton); });
+    var facebookButton = el("button", "community-social-button community-social-facebook", "Continue with Facebook");
+    facebookButton.type = "button";
+    facebookButton.setAttribute("data-label", "Continue with Facebook");
+    facebookButton.addEventListener("click", function () { startSocialSignIn("facebook", facebookButton); });
+    authOptions.append(googleButton, facebookButton);
+    authOptions.appendChild(el("div", "community-auth-divider", "Or continue with email"));
+
     var form = el("form", "community-auth-form");
-    form.appendChild(el("div", "community-auth-copy", "Enter your email to receive a secure sign-in link. Your display name and community contributions are saved to your account."));
     var email = el("input");
     email.type = "email";
     email.name = "email";
@@ -198,7 +231,7 @@
         submit.textContent = "Email me a sign-in link";
       }
     });
-    authPanel.appendChild(form);
+    authPanel.append(authOptions, form);
   }
 
   function renderSummary() {
