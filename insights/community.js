@@ -4,7 +4,12 @@
   var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
   var SUPABASE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   var root = document.querySelector(".insights-community");
-  if (!root || !window.supabase || !window.supabase.createClient) return;
+  if (!root) return;
+  if (!window.supabase || !window.supabase.createClient) {
+    var unavailable = root.querySelector("[data-community-status]");
+    if (unavailable) unavailable.textContent = "The community is temporarily unavailable. Please try again later.";
+    return;
+  }
 
   var articleSlug = root.getAttribute("data-article-slug") || "";
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
