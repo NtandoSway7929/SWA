@@ -97,10 +97,10 @@ console.log("Swayphics Insights resource-centre checks passed.");
 
 // Editorial image coverage: each resource and article must have relevant, accessible photography.
 const imageCases = [
-  ["website-checklist-for-small-business", "business owner viewing a business website"],
+  ["website-checklist-for-small-business", "laptop displaying low-fidelity website wireframes"],
   ["why-branding-is-more-than-a-logo", "business stationery"],
   ["google-business-profile-local-visibility", "smartphone to view a local business"],
-  ["how-to-ask-customers-for-google-reviews", "smartphone displaying a Google search screen"]
+  ["how-to-ask-customers-for-google-reviews", "barista speaking with a customer across a coffee shop counter"]
 ];
 for (const [slug, altFragment] of imageCases) {
   const article = fs.readFileSync("insights/" + slug + "/index.html", "utf8");
@@ -111,6 +111,28 @@ for (const [slug, altFragment] of imageCases) {
 }
 const insightsIndex = fs.readFileSync("insights/index.html", "utf8");
 for (const [slug] of imageCases) assert.match(insightsIndex, new RegExp("/insights/" + slug + "/"));
+
+const articleHeroImageIds = articles.map(([path]) => {
+  const article = fs.readFileSync(path, "utf8");
+  const match = article.match(/<img[^>]+src="https:\/\/images\.unsplash\.com\/(photo-[^?]+)\?[^"]+"/);
+  assert.ok(match, "Article must have a unique Unsplash feature image: " + path);
+  return match[1];
+});
+assert.equal(new Set(articleHeroImageIds).size, articleHeroImageIds.length,
+  "Every article must use a different hero photograph.");
+
+const listingImageIds = [...insightsIndex.matchAll(/<img[^>]+src="https:\/\/images\.unsplash\.com\/(photo-[^?]+)\?[^"]+"/g)]
+  .map(match => match[1]);
+assert.equal(listingImageIds.length, 4, "Each of the four published articles must have a listing thumbnail.");
+assert.equal(new Set(listingImageIds).size, listingImageIds.length,
+  "Every article listing thumbnail must be a different photograph.");
+for (const id of listingImageIds) {
+  assert.ok(!articleHeroImageIds.includes(id),
+    "Listing thumbnails must not reuse the full-size hero image inside an article.");
+}
+assert.equal(new Set([...listingImageIds, ...articleHeroImageIds]).size,
+  listingImageIds.length + articleHeroImageIds.length,
+  "All article thumbnails and hero images must be unique across the publication.");
 
 
 const communityJs = fs.readFileSync("insights/community.js", "utf8");
