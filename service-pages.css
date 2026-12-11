@@ -2533,3 +2533,187 @@ body.sp-website-page .sp-bottom-cta > .sp-shell > a.sp-button.sp-button--light:f
     -webkit-text-fill-color: #0152F4 !important;
     transform: translateY(-1px);
 }
+
+
+/* =========================================================
+   SWAYPHICS SIGNATURE GRADIENT — SERVICE PAGE SYSTEM
+   Shared treatment across every public service detail page.
+   Restrained blue transitions; preserve the existing layouts.
+   ========================================================= */
+:root {
+    --sp-navy: #040F2E;
+    --sp-deep: #002096;
+    --sp-blue: #0031C5;
+    --sp-accent: #0152F4;
+    --sp-sky: #2C91FC;
+    --sp-pale: #77C1FC;
+    --sp-line: rgba(0, 32, 150, .12);
+    --sp-signature-gradient: linear-gradient(125deg, #002096 0%, #003FCB 52%, #0152F4 100%);
+    --sp-soft-gradient: linear-gradient(125deg, #F7F9FD 0%, #FFFFFF 54%, #EEF5FF 100%);
+}
+
+/* Navigation: a cool, glass-like reflection rather than a solid blue bar. */
+body.sp-page .sp-header {
+    background: linear-gradient(110deg, rgba(255,255,255,.96) 0%, rgba(249,251,255,.94) 62%, rgba(232,242,255,.92) 100%) !important;
+    border-bottom-color: rgba(0,32,150,.09) !important;
+    box-shadow: 0 8px 28px rgba(0,32,150,.055);
+}
+body.sp-page .sp-header.is-scrolled {
+    background: linear-gradient(110deg, rgba(255,255,255,.97) 0%, rgba(247,250,255,.96) 62%, rgba(226,239,255,.94) 100%) !important;
+    box-shadow: 0 12px 32px rgba(0,32,150,.09);
+}
+body.sp-page .sp-nav a:not(.sp-button):hover,
+body.sp-page .sp-nav a[aria-current="page"] {
+    color: #0031C5 !important;
+}
+
+/* The hero carries a faint signature-blue wash with a stronger edge of light. */
+body.sp-page .sp-hero {
+    background:
+        radial-gradient(ellipse at 88% 8%, rgba(44,145,252,.14) 0%, rgba(44,145,252,0) 38%),
+        radial-gradient(ellipse at 4% 100%, rgba(0,32,150,.055) 0%, rgba(0,32,150,0) 42%),
+        linear-gradient(125deg, #F7F9FD 0%, #FFFFFF 54%, #EEF5FF 100%) !important;
+}
+body.sp-page .sp-hero::before {
+    border-color: rgba(1,82,244,.12) !important;
+    box-shadow: 0 0 0 50px rgba(1,82,244,.035), 0 0 0 100px rgba(44,145,252,.022) !important;
+}
+body.sp-page .sp-hero h1 {
+    color: #040F2E !important;
+}
+body.sp-page .sp-hero h1 span {
+    color: #0152F4 !important;
+}
+body.sp-page .sp-breadcrumb a,
+body.sp-page .sp-eyebrow,
+body.sp-page .sp-kicker {
+    color: #0031C5 !important;
+}
+body.sp-page .sp-eyebrow::before {
+    background: linear-gradient(90deg, #002096 0%, #0152F4 68%, #77C1FC 100%) !important;
+}
+
+/* Primary actions use the full signature gradient; secondary actions stay light. */
+body.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light) {
+    background: var(--sp-signature-gradient) !important;
+    border-color: transparent !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    box-shadow: 0 9px 22px rgba(0,32,150,.19) !important;
+}
+body.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light):hover,
+body.sp-page .sp-button:not(.sp-button--outline):not(.sp-button--light):focus-visible {
+    background: linear-gradient(125deg, #001A78 0%, #002FAE 52%, #0048D8 100%) !important;
+    box-shadow: 0 12px 26px rgba(0,32,150,.25) !important;
+}
+body.sp-page .sp-button--outline {
+    background: rgba(255,255,255,.88) !important;
+    border-color: rgba(0,32,150,.19) !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+body.sp-page .sp-button--outline:hover,
+body.sp-page .sp-button--outline:focus-visible {
+    background: #F1F6FF !important;
+    border-color: rgba(1,82,244,.42) !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+
+/* Small service-preview details echo the palette without competing with content. */
+body.sp-page .sp-art {
+    background:
+        radial-gradient(circle at 78% 14%, rgba(119,193,252,.28), transparent 35%),
+        linear-gradient(140deg, #EDF4FF 0%, #FFFFFF 56%, #F3F7FD 100%) !important;
+    box-shadow: 0 28px 76px rgba(0,32,150,.095), inset 0 1px 0 #FFFFFF !important;
+}
+body.sp-page .sp-art::before,
+body.sp-page .sp-art::after {
+    border-color: rgba(1,82,244,.13) !important;
+}
+body.sp-page .sp-art-window {
+    border-color: rgba(0,32,150,.12) !important;
+    box-shadow: 0 22px 58px rgba(0,32,150,.14) !important;
+}
+body.sp-page .sp-window-cta {
+    background: var(--sp-signature-gradient) !important;
+}
+body.sp-page .sp-price-note strong,
+body.sp-page .sp-price-value,
+body.sp-page .sp-price-label {
+    color: #002096 !important;
+}
+body.sp-page .sp-price-note strong {
+    background: linear-gradient(100deg, #002096 0%, #0152F4 75%, #2C91FC 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Soft content bands and card details use quiet blue undertones. */
+body.sp-page .sp-section--soft {
+    background: linear-gradient(125deg, #F7F9FD 0%, #FFFFFF 58%, #F0F6FF 100%) !important;
+}
+body.sp-page .sp-section h2 {
+    color: #040F2E !important;
+}
+body.sp-page .sp-card {
+    border-color: rgba(0,32,150,.085) !important;
+    box-shadow: 0 12px 34px rgba(0,32,150,.045) !important;
+}
+body.sp-page .sp-card:hover {
+    border-color: rgba(1,82,244,.24) !important;
+    box-shadow: 0 18px 42px rgba(0,32,150,.085) !important;
+}
+body.sp-page .sp-card-number {
+    background: linear-gradient(135deg, rgba(0,32,150,.10) 0%, rgba(44,145,252,.12) 100%) !important;
+    color: #002096 !important;
+}
+
+/* Dark process, pricing and closing sections share one coherent brand gradient. */
+body.sp-page .sp-section--navy,
+body.sp-page .sp-bottom-cta,
+body.sp-page .sp-pricing {
+    background: var(--sp-signature-gradient) !important;
+}
+body.sp-page .sp-section--navy {
+    background-image:
+        radial-gradient(ellipse at 88% 0%, rgba(119,193,252,.18) 0%, rgba(119,193,252,0) 42%),
+        linear-gradient(125deg, #002096 0%, #0031C5 54%, #0152F4 100%) !important;
+}
+body.sp-page .sp-bottom-cta {
+    background-image:
+        radial-gradient(ellipse at 92% 10%, rgba(119,193,252,.20) 0%, rgba(119,193,252,0) 42%),
+        linear-gradient(125deg, #002096 0%, #0031C5 54%, #0152F4 100%) !important;
+}
+body.sp-page .sp-section--navy .sp-kicker,
+body.sp-page .sp-bottom-cta .sp-kicker,
+body.sp-page .sp-pricing .sp-price-label {
+    color: #B8DCFF !important;
+}
+body.sp-page .sp-pricing {
+    background: linear-gradient(125deg, rgba(0,20,94,.30) 0%, rgba(0,20,94,.16) 55%, rgba(0,20,94,.08) 100%) !important;
+    border-color: rgba(255,255,255,.20) !important;
+}
+body.sp-page .sp-footer {
+    background: linear-gradient(125deg, #040F2E 0%, #071B52 58%, #002096 100%) !important;
+}
+body.sp-page .sp-footer-legal-links a:hover,
+body.sp-page .sp-footer-links a:hover,
+body.sp-page .sp-footer button:hover {
+    color: #B8DCFF !important;
+}
+
+@media (max-width: 700px) {
+    body.sp-page .sp-hero {
+        background:
+            radial-gradient(ellipse at 90% 4%, rgba(44,145,252,.12) 0%, rgba(44,145,252,0) 42%),
+            linear-gradient(135deg, #F7F9FD 0%, #FFFFFF 68%, #F0F6FF 100%) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.sp-page .sp-button {
+        transition: none !important;
+    }
+}
