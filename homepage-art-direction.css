@@ -1150,77 +1150,48 @@ body .why-swayphics .why-principle p {
 }
 
 
+
+
 /* -------------------------------------------------------------------------
-   HUMAN BUSINESS PHOTOGRAPHY — editorial, people-first interlude
+   INTEGRATED HUMAN PHOTOGRAPHY — placed inside existing homepage sections
    ------------------------------------------------------------------------- */
-.business-people {
-    padding: clamp(68px, 8vw, 112px) 7% clamp(62px, 7vw, 92px) !important;
-    background: #FFFFFF !important;
-    color: #081533 !important;
-    overflow: hidden !important;
-}
 
-.business-people-inner {
+/* About: photography shares the existing section with the studio introduction. */
+body .about {
     display: grid !important;
-    grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr) !important;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) !important;
     align-items: center !important;
-    gap: clamp(34px, 6vw, 88px) !important;
+    column-gap: clamp(34px, 6vw, 86px) !important;
+    row-gap: 0 !important;
+}
+
+body .about > .section-edge-fade,
+body .about > .section-label {
+    display: none !important;
+}
+
+body .about .about-content {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
     width: 100% !important;
-    max-width: 1380px !important;
-    margin: 0 auto !important;
-}
-
-.business-people-copy {
-    width: 100% !important;
-    max-width: 480px !important;
+    max-width: 650px !important;
     margin: 0 !important;
-    text-align: left !important;
 }
 
-.business-people-kicker {
-    display: block !important;
-    margin: 0 0 18px !important;
-    color: #0031C5 !important;
-    font-family: "Plus Jakarta Sans", sans-serif !important;
-    font-size: 0.68rem !important;
-    font-weight: 800 !important;
-    line-height: 1.4 !important;
-    letter-spacing: 0.15em !important;
-    text-transform: uppercase !important;
-}
-
-.business-people-copy h2 {
-    max-width: 480px !important;
-    margin: 0 !important;
-    color: #081533 !important;
-    font-family: "Raleway", sans-serif !important;
-    font-size: clamp(2.5rem, 4.1vw, 4.25rem) !important;
-    font-weight: 700 !important;
-    line-height: 1.04 !important;
-    letter-spacing: -0.055em !important;
-    text-transform: none !important;
-}
-
-.business-people-copy p {
-    max-width: 440px !important;
-    margin: 22px 0 0 !important;
-    color: #536078 !important;
-    font-family: "Plus Jakarta Sans", sans-serif !important;
-    font-size: 0.96rem !important;
-    font-weight: 400 !important;
-    line-height: 1.85 !important;
-}
-
-.business-people-gallery {
+body .about .about-photo-gallery {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
     display: grid !important;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) !important;
-    gap: 12px !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
     width: 100% !important;
     min-width: 0 !important;
-    align-items: stretch !important;
+    margin: 0 !important;
 }
 
-.business-people-photo {
+body .about .about-photo,
+body .why-swayphics .why-human-context {
     position: relative !important;
     display: block !important;
     min-width: 0 !important;
@@ -1234,24 +1205,25 @@ body .why-swayphics .why-principle p {
     box-shadow: none !important;
 }
 
-.business-people-photo--lead {
+body .about .about-photo--lead {
     min-height: 440px !important;
-    aspect-ratio: 0.88 !important;
+    aspect-ratio: 0.78 !important;
 }
 
-.business-people-supporting {
+body .about .about-photo-supporting {
     display: grid !important;
     grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 10px !important;
     min-width: 0 !important;
 }
 
-.business-people-supporting .business-people-photo {
+body .about .about-photo-supporting .about-photo {
     min-height: 0 !important;
-    aspect-ratio: 1.35 !important;
+    aspect-ratio: 1.1 !important;
 }
 
-.business-people-photo img {
+body .about .about-photo img,
+body .why-swayphics .why-human-context img {
     position: absolute !important;
     inset: 0 !important;
     display: block !important;
@@ -1261,209 +1233,181 @@ body .why-swayphics .why-principle p {
     margin: 0 !important;
     object-fit: cover !important;
     object-position: center !important;
-    filter: saturate(0.92) contrast(1.02) !important;
-    transform: scale(1.001) !important;
-    transition: transform 500ms cubic-bezier(0.2, 0.65, 0.3, 1), filter 500ms ease !important;
+    filter: saturate(0.94) contrast(1.02) !important;
 }
 
-.business-people-photo--lead img {
-    object-position: 50% 42% !important;
+body .about .about-photo--lead img {
+    object-position: 50% 40% !important;
 }
 
-.business-people-supporting .business-people-photo:first-child img {
-    object-position: 52% center !important;
+body .about .about-photo-supporting .about-photo:first-child img {
+    object-position: 52% 42% !important;
 }
 
-.business-people-supporting .business-people-photo:last-child img {
-    object-position: 50% center !important;
+body .about .about-photo-supporting .about-photo:last-child img {
+    object-position: 50% 34% !important;
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .business-people-gallery:hover .business-people-photo img {
-        filter: saturate(1) contrast(1.02) !important;
-    }
-
-    .business-people-photo:hover img {
-        transform: scale(1.035) !important;
-    }
-}
-
-.business-people-credit {
-    width: 100% !important;
-    max-width: 1380px !important;
-    margin: 13px auto 0 !important;
+body .about .about-photo-credit {
+    grid-column: 1 / -1 !important;
+    margin: 2px 0 0 !important;
     color: #68748A !important;
     font-family: "Plus Jakarta Sans", sans-serif !important;
-    font-size: 0.67rem !important;
-    line-height: 1.6 !important;
+    font-size: 0.62rem !important;
+    line-height: 1.55 !important;
     text-align: right !important;
 }
 
-.business-people-credit a {
-    color: #536078 !important;
+body .about .about-photo-credit a,
+body .why-swayphics .why-human-context figcaption a {
+    color: inherit !important;
     text-decoration: underline !important;
     text-decoration-color: #B8C4D5 !important;
-    text-underline-offset: 3px !important;
+    text-underline-offset: 2px !important;
 }
 
-.business-people-credit a:hover,
-.business-people-credit a:focus-visible {
+body .about .about-photo-credit a:hover,
+body .about .about-photo-credit a:focus-visible,
+body .why-swayphics .why-human-context figcaption a:hover,
+body .why-swayphics .why-human-context figcaption a:focus-visible {
     color: #0031C5 !important;
-    text-decoration-color: currentColor !important;
 }
 
+/* Preserve the existing belief statement as the full-width close to About. */
+body .about .about-belief {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    margin-top: clamp(48px, 6vw, 78px) !important;
+}
+
+/* Approach: a small human context image lives within its existing navy panel. */
+body .why-swayphics .why-human-context {
+    display: grid !important;
+    grid-template-columns: 104px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 380px !important;
+    min-height: 104px !important;
+    margin: 28px 0 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+}
+
+body .why-swayphics .why-human-context img {
+    position: relative !important;
+    inset: auto !important;
+    width: 104px !important;
+    height: 104px !important;
+    object-fit: cover !important;
+    object-position: center 42% !important;
+}
+
+body .why-swayphics .why-human-context figcaption {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    color: #FFFFFF !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    text-align: left !important;
+}
+
+body .why-swayphics .why-human-context figcaption strong {
+    display: block !important;
+    color: #FFFFFF !important;
+    font-size: 0.79rem !important;
+    font-weight: 700 !important;
+    line-height: 1.45 !important;
+}
+
+body .why-swayphics .why-human-context figcaption span {
+    display: block !important;
+    color: rgba(255, 255, 255, 0.68) !important;
+    font-size: 0.59rem !important;
+    line-height: 1.5 !important;
+}
+
+/* Tablet: keep About copy and its image group in a clear two-column balance. */
 @media (max-width: 980px) {
-    .business-people {
-        padding: 68px 6% 62px !important;
+    body .about {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        column-gap: 30px !important;
     }
 
-    .business-people-inner {
-        grid-template-columns: 1fr !important;
-        gap: 32px !important;
+    body .about .about-photo--lead {
+        min-height: 360px !important;
     }
 
-    .business-people-copy {
-        max-width: 700px !important;
+    body .about .about-photo-supporting {
+        gap: 8px !important;
     }
 
-    .business-people-copy h2 {
-        max-width: 640px !important;
-    }
-
-    .business-people-copy p {
-        max-width: 650px !important;
-    }
-
-    .business-people-gallery {
-        max-width: 900px !important;
-        margin: 0 auto !important;
-    }
-
-    .business-people-photo--lead {
-        min-height: 400px !important;
+    body .why-swayphics .why-human-context {
+        max-width: 420px !important;
     }
 }
 
-@media (max-width: 600px) {
-    .business-people {
-        padding: 58px 20px 54px !important;
+/* Mobile: stack About content before the supporting imagery. */
+@media (max-width: 700px) {
+    body .about {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        row-gap: 28px !important;
     }
 
-    .business-people-inner {
-        gap: 24px !important;
+    body .about .about-content {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
     }
 
-    .business-people-kicker {
-        margin-bottom: 14px !important;
-    }
-
-    .business-people-copy h2 {
-        font-size: clamp(2.45rem, 11.5vw, 3.55rem) !important;
-        line-height: 1.04 !important;
-    }
-
-    .business-people-copy p {
-        margin-top: 16px !important;
-        font-size: 0.9rem !important;
-        line-height: 1.78 !important;
-    }
-
-    .business-people-gallery {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+    body .about .about-photo-gallery {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr) !important;
         gap: 8px !important;
     }
 
-    .business-people-photo--lead {
-        min-height: 310px !important;
-        aspect-ratio: 0.78 !important;
+    body .about .about-photo--lead {
+        min-height: 300px !important;
+        aspect-ratio: 0.82 !important;
     }
 
-    .business-people-supporting {
+    body .about .about-photo-supporting {
         gap: 8px !important;
     }
 
-    .business-people-supporting .business-people-photo {
-        aspect-ratio: 1.05 !important;
+    body .about .about-photo-supporting .about-photo {
+        aspect-ratio: 1.08 !important;
     }
 
-    .business-people-credit {
-        margin-top: 10px !important;
-        font-size: 0.61rem !important;
-        line-height: 1.5 !important;
+    body .about .about-photo-credit {
+        margin-top: 0 !important;
+        font-size: 0.56rem !important;
+        line-height: 1.45 !important;
         text-align: left !important;
+    }
+
+    body .about .about-belief {
+        grid-row: 3 !important;
+        margin-top: 24px !important;
+    }
+
+    body .why-swayphics .why-human-context {
+        grid-template-columns: 84px minmax(0, 1fr) !important;
+        gap: 12px !important;
+        margin-top: 24px !important;
+    }
+
+    body .why-swayphics .why-human-context img {
+        width: 84px !important;
+        height: 84px !important;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .business-people-photo img {
+    body .about .about-photo img {
         transition: none !important;
-    }
-}
-
-
-/* Human imagery refinement 02: broader business representation. */
-.business-people-copy h2 {
-    max-width: 520px !important;
-    font-size: clamp(2.45rem, 3.8vw, 3.9rem) !important;
-    line-height: 1.06 !important;
-}
-
-.business-people-gallery {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
-    align-items: stretch !important;
-}
-
-.business-people-photo--lead {
-    min-height: 555px !important;
-    aspect-ratio: 0.76 !important;
-}
-
-.business-people-supporting {
-    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-}
-
-.business-people-supporting .business-people-photo {
-    min-height: 0 !important;
-    aspect-ratio: 1.42 !important;
-}
-
-.business-people-supporting .business-people-photo:first-child img {
-    object-position: 55% 42% !important;
-}
-
-.business-people-supporting .business-people-photo:nth-child(2) img {
-    object-position: 50% 34% !important;
-}
-
-.business-people-supporting .business-people-photo:last-child img {
-    object-position: 50% 46% !important;
-}
-
-@media (max-width: 980px) {
-    .business-people-photo--lead {
-        min-height: 500px !important;
-    }
-}
-
-@media (max-width: 600px) {
-    .business-people-gallery {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
-        gap: 8px !important;
-    }
-
-    .business-people-photo--lead {
-        min-height: 220px !important;
-        aspect-ratio: 1.04 !important;
-    }
-
-    .business-people-supporting {
-        display: contents !important;
-    }
-
-    .business-people-supporting .business-people-photo {
-        min-height: 170px !important;
-        aspect-ratio: 1.04 !important;
     }
 }
