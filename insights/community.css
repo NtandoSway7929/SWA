@@ -9,7 +9,6 @@
 }
 .insights-community h2,.insights-community h3,.insights-community h4{margin:0;color:#252a34}
 .community-heading{margin-bottom:24px}
-.community-eyebrow{margin:0 0 8px;color:#6841bd;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .insights-community .community-heading h2{font-family:var(--insights-reading);font-size:2rem;font-weight:500;line-height:1.2}
 .community-heading>p:last-child{max-width:620px;margin:9px 0 0;color:#68707b;font-size:.88rem;line-height:1.65}
 .community-auth-panel{margin:24px 0 32px;padding:16px 18px;border:1px solid var(--insights-line);background:#fff}
@@ -19,25 +18,25 @@
   width:100%;min-width:0;padding:11px 12px;border:1px solid #d9dce2;border-radius:0;background:#fff;color:#252a34;font:inherit;font-size:.84rem;
 }
 .insights-community textarea{resize:vertical;line-height:1.55}
-.insights-community input:focus,.insights-community select:focus,.insights-community textarea:focus{outline:2px solid #8c52ff;outline-offset:2px}
+.insights-community input:focus,.insights-community select:focus,.insights-community textarea:focus{outline:2px solid #0152F4;outline-offset:2px}
 .community-primary-button,.community-outline-button{
-  min-height:42px;padding:10px 15px;border:1px solid #343943;border-radius:0;background:#343943;color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;
+  min-height:42px;padding:10px 15px;border:1px solid #343943;border-radius:0;background:#002096;color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;
 }
 .community-outline-button{background:#fff;color:#343943}
-.community-primary-button:hover{background:#6841bd;border-color:#6841bd}
+.community-primary-button:hover{background:#0031C5;border-color:#0031C5}
 .community-primary-button:disabled{opacity:.55;cursor:wait}
 .community-signed-in,.community-review-top,.community-comment-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .community-identity{display:flex;align-items:center;gap:10px;min-width:0}
 .community-identity>div{display:grid;gap:2px}
 .community-identity strong,.community-review-top strong{font-size:.82rem;font-weight:700}
-.community-avatar{display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border:1px solid #ddd3f3;background:#f4f0fb;color:#6841bd;font-size:.72rem;font-weight:700}
+.community-avatar{display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border:1px solid #d9e5ff;background:#f2f6ff;color:#0031C5;font-size:.72rem;font-weight:700}
 .community-muted{color:#7a818c;font-size:.73rem}
-.community-text-button,.community-action-button{padding:5px 0;border:0;background:transparent;color:#6b4bb0;font:inherit;font-size:.75rem;cursor:pointer}
+.community-text-button,.community-action-button{padding:5px 0;border:0;background:transparent;color:#0031C5;font:inherit;font-size:.75rem;cursor:pointer}
 .community-text-button:hover,.community-action-button:hover{text-decoration:underline;text-underline-offset:3px}
 .community-rating-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 28px;padding:16px 18px;background:#f8f7fa}
 .community-rating-score{display:flex;align-items:center;gap:12px}
 .community-rating-score strong{font-family:var(--insights-reading);font-size:1.8rem;font-weight:500}
-.community-rating-stars,.community-review-stars{color:#8c52ff;letter-spacing:.08em;font-size:.86rem}
+.community-rating-stars,.community-review-stars{color:#0152F4;letter-spacing:.08em;font-size:.86rem}
 .community-review-panel,.community-comments-panel{margin-top:34px}
 .insights-community h3{margin-bottom:14px;font-family:var(--insights-reading);font-size:1.45rem;font-weight:500}
 .community-review-form{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;margin:0 0 22px}
@@ -59,8 +58,8 @@
 .community-comment-body{margin:11px 0;color:#444b56;font-family:var(--insights-reading);font-size:1.02rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .community-comment-actions{display:flex;flex-wrap:wrap;gap:16px}
 .community-action-button{color:#6e7480}
-.community-action-button.is-active{color:#6841bd;font-weight:700}
-.community-replies{margin:16px 0 0 28px;padding-left:18px;border-left:1px solid #dcd4eb}
+.community-action-button.is-active{color:#0031C5;font-weight:700}
+.community-replies{margin:16px 0 0 28px;padding-left:18px;border-left:1px solid #d4e0f4}
 .community-replies .community-comment{padding:12px 0;border-bottom:0}
 .community-reply-form{display:grid;gap:8px;margin:13px 0}
 .community-reply-form button{justify-self:start}
@@ -137,9 +136,9 @@
   place-items:center;
   border:0;
   background:transparent;
-  color:#b9b4c2;
+  color:#aeb8c7;
   cursor:pointer;
-  transition:color 160ms ease, transform 160ms ease;
+  transition:color 160ms ease;
 }
 .community-star-button svg{
   display:block;
@@ -149,32 +148,18 @@
   stroke:currentColor;
   stroke-width:1.65;
   stroke-linejoin:round;
-  transition:fill 180ms ease,stroke 180ms ease,transform 180ms cubic-bezier(.16,1,.3,1);
+  transition:fill 160ms ease,stroke 160ms ease;
 }
-.community-star-button.is-filled{color:#8c52ff}
-.community-star-button.is-filled svg{fill:#8c52ff}
-.community-star-button:hover svg,.community-star-button:focus-visible svg{transform:scale(1.12)}
-.community-star-button:focus-visible{outline:2px solid #8c52ff;outline-offset:2px}
-.community-star-rating.has-selection .community-star-button.is-filled svg{
-  animation:community-star-select 420ms cubic-bezier(.16,1,.3,1) both;
-}
-.community-star-rating.has-selection .community-star-button:nth-child(2) svg{animation-delay:35ms}
-.community-star-rating.has-selection .community-star-button:nth-child(3) svg{animation-delay:70ms}
-.community-star-rating.has-selection .community-star-button:nth-child(4) svg{animation-delay:105ms}
-.community-star-rating.has-selection .community-star-button:nth-child(5) svg{animation-delay:140ms}
+.community-star-button.is-filled{color:#0152F4}
+.community-star-button.is-filled svg{fill:#0152F4}
+.community-star-button:focus-visible{outline:2px solid #0152F4;outline-offset:2px}
 .community-rating-feedback{
   margin-left:9px;
   color:#68707b;
   font-size:.76rem;
 }
-@keyframes community-star-select{
-  0%{transform:scale(.72) rotate(-12deg)}
-  58%{transform:scale(1.2) rotate(5deg)}
-  100%{transform:scale(1) rotate(0)}
-}
 @media(prefers-reduced-motion:reduce){
   .community-star-button,.community-star-button svg{transition:none}
-  .community-star-rating.has-selection .community-star-button.is-filled svg{animation:none}
 }
 
 /* Signed-in profile layout */
