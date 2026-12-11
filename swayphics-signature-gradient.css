@@ -313,3 +313,23 @@ nav.scrolled {
     transition: none !important;
   }
 }
+
+
+/* Keep the Start a project submit label legible.
+   The global primary-button treatment uses white text-fill, while this form
+   deliberately uses a light button with Swayphics-blue text. */
+.cta .project-form .btn.btn-primary,
+.cta .project-form .btn.btn-primary:hover,
+.cta .project-form .btn.btn-primary:focus-visible,
+.cta .project-form .btn.btn-primary:disabled {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border-color: rgba(1, 82, 244, 0.18) !important;
+  color: #0152F4 !important;
+  -webkit-text-fill-color: #0152F4 !important;
+}
+
+.cta .project-form .btn.btn-primary:hover,
+.cta .project-form .btn.btn-primary:focus-visible {
+  border-color: rgba(1, 82, 244, 0.35) !important;
+}
