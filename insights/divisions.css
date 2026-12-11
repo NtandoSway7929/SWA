@@ -65,3 +65,7 @@ a:focus-visible,button:focus-visible{outline-color:#0152F4}
  .division-page-header>p{margin-top:13px;font-size:.9rem}
  .division-page-content{padding-top:26px}
 }
+
+/* Keep the expanded editorial navigation stable at intermediate desktop widths. */
+.primary-navigation{flex-wrap:wrap;gap:10px 17px}
+@media(min-width:681px) and (max-width:1050px){.insights-header{align-items:flex-start}.primary-navigation{max-width:680px;justify-content:flex-end}}
