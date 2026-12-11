@@ -22,21 +22,23 @@
   display: block;
 }
 
-/* A restrained diagonal signature stroke introduces the gradient in the hero. */
+/* The hero headline remains clean: no decorative rule above it. */
 .hero-intro::before {
-  content: "";
-  display: block;
-  width: 58px;
-  height: 4px;
-  margin: 0 0 24px;
-  background: var(--brand-gradient);
+  content: none !important;
+  display: none !important;
 }
 
-/* Rebalance the monochrome hero image with the approved deep-to-electric blue. */
+/* Make the approved gradient visibly present in the hero image while
+   preserving detail in the underlying monochrome footage. */
 .hero-showcase-image::before {
-  background: var(--brand-gradient) !important;
-  mix-blend-mode: color !important;
-  opacity: 0.82 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 32, 150, 0.72) 0%,
+    rgba(1, 82, 244, 0.52) 58%,
+    rgba(44, 145, 252, 0.30) 100%
+  ) !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
 }
 
 /* The capabilities strip is the strongest recurring brand-gradient application. */
@@ -113,4 +115,25 @@
   .hero-showcase-image::before {
     transition: none !important;
   }
+}
+
+/* The Stories banner uses the same diagonal signature gradient as the
+   capabilities strip, so the homepage has one consistent blue identity. */
+.testimonials-header {
+  background: var(--brand-gradient) !important;
+  color: #FFFFFF !important;
+}
+
+.testimonials-header .section-title,
+.testimonials-header .section-title span,
+.testimonials-header .testimonials-kicker,
+.testimonials-header .testimonials-intro {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+/* Keep the capability strip and Stories banner on the same brand treatment. */
+.brand-strip {
+  background: var(--brand-gradient) !important;
+  background-color: #002096 !important;
 }
