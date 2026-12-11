@@ -789,8 +789,10 @@ body .contact-social-link.contact-social-whatsapp {
   -webkit-text-fill-color: #0152F4 !important;
 }
 
-body .contact-social-link svg,
-body .contact-social-link .contact-icon-fill {
+/* The email symbol remains a Swayphics-blue utility icon. Do not flatten
+   official social-brand SVGs into solid blue blocks. */
+body .contact-social-link svg:not(.contact-brand-icon),
+body .contact-social-link svg:not(.contact-brand-icon) .contact-icon-fill {
   color: #0152F4 !important;
   stroke: #0152F4 !important;
   fill: #0152F4 !important;
@@ -805,10 +807,62 @@ body .contact-social-link.contact-social-whatsapp:hover {
   color: #0031C5 !important;
   -webkit-text-fill-color: #0031C5 !important;
 }
-body .contact-social-link:hover svg,
-body .contact-social-link:focus-visible svg,
-body .contact-social-link.contact-social-whatsapp:hover svg {
+body .contact-social-link:hover svg:not(.contact-brand-icon),
+body .contact-social-link:focus-visible svg:not(.contact-brand-icon),
+body .contact-social-link.contact-social-whatsapp:hover svg:not(.contact-brand-icon) {
   color: #0031C5 !important;
   stroke: #0031C5 !important;
   fill: #0031C5 !important;
+}
+
+/* Official Simple Icons brand marks, kept in their recognisable platform colours.
+   The SVG paths are monochrome brand silhouettes; each link supplies its brand hue. */
+body .contact-social-link svg.contact-brand-icon {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  flex: 0 0 20px !important;
+  fill: currentColor !important;
+  stroke: none !important;
+  stroke-width: 0 !important;
+}
+
+body .contact-social-link svg.contact-brand-icon path {
+  fill: inherit !important;
+  stroke: none !important;
+}
+
+body .contact-social-link svg.contact-brand-icon--instagram,
+body .contact-social-link:hover svg.contact-brand-icon--instagram,
+body .contact-social-link:focus-visible svg.contact-brand-icon--instagram {
+  color: #E4405F !important;
+  fill: #E4405F !important;
+}
+
+body .contact-social-link svg.contact-brand-icon--tiktok,
+body .contact-social-link:hover svg.contact-brand-icon--tiktok,
+body .contact-social-link:focus-visible svg.contact-brand-icon--tiktok {
+  color: #000000 !important;
+  fill: #000000 !important;
+}
+
+body .contact-social-link svg.contact-brand-icon--facebook,
+body .contact-social-link:hover svg.contact-brand-icon--facebook,
+body .contact-social-link:focus-visible svg.contact-brand-icon--facebook {
+  color: #0866FF !important;
+  fill: #0866FF !important;
+}
+
+body .contact-social-link svg.contact-brand-icon--youtube,
+body .contact-social-link:hover svg.contact-brand-icon--youtube,
+body .contact-social-link:focus-visible svg.contact-brand-icon--youtube {
+  color: #FF0033 !important;
+  fill: #FF0033 !important;
+}
+
+body .contact-social-link svg.contact-brand-icon--whatsapp,
+body .contact-social-link:hover svg.contact-brand-icon--whatsapp,
+body .contact-social-link:focus-visible svg.contact-brand-icon--whatsapp {
+  color: #25D366 !important;
+  fill: #25D366 !important;
 }
