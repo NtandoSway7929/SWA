@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A practical 13-week cash flow forecasting and monitoring template for small businesses, with weekly inflow, outflow and closing cash calculations.">
+  <meta name="author" content="Swayphics Insights">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Swayphics Insights">
+  <meta property="og:title" content="Business Cash Flow Forecasting & Monitoring Template | The Executive Toolkit">
+  <meta property="og:description" content="Plan expected cash receipts and payments, monitor the cash position and identify pressure points before they become urgent.">
+  <meta property="og:url" content="https://swayphics.co.za/insights/executive-toolkit/cash-flow-forecast-template/">
+  <title>Business Cash Flow Forecasting &amp; Monitoring Template | The Executive Toolkit</title>
+  <link rel="canonical" href="https://swayphics.co.za/insights/executive-toolkit/cash-flow-forecast-template/">
+  <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp?v=20260926">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/insights/insights.css?v=20261210-6">
+  <link rel="stylesheet" href="/insights/divisions.css?v=20261211-1">
+  <link rel="stylesheet" href="/insights/executive-toolkit/cash-flow-forecast-template.css?v=20261211-1">
+</head>
+<body class="insights-site">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="insights-header">
+    <a class="brand insights-brand" href="/insights/" aria-label="Swayphics Insights home"><img src="/insights/assets/swayphics-insights-logo.webp" alt="Swayphics Insights" width="460" height="158"></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation"><span></span><span></span></button>
+    <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
+      <a href="/insights/business-briefing/">Business Briefing</a><a href="/insights/executive-toolkit/" aria-current="page">Executive Toolkit</a><a href="/insights/expert-perspectives/">Expert Perspectives</a><a href="/insights/#latest">All publications</a><a class="studio-link" href="/">Swayphics Studio</a>
+    </nav>
+  </header>
+  <main id="main-content" class="division-page-shell cashflow-shell">
+    <p class="division-breadcrumb"><a href="/insights/">Swayphics Insights</a> / <a href="/insights/executive-toolkit/">The Executive Toolkit</a> / Cash flow forecast</p>
+    <header class="cashflow-header">
+      <h1>Business Cash Flow Forecasting &amp; Monitoring Template</h1>
+      <p class="cashflow-deck">A practical 13-week view of expected cash receipts and payments, designed to help business owners anticipate pressure points, plan commitments and make decisions with better visibility.</p>
+      <div class="cashflow-meta"><span>For small-business owners and managers</span><span>Version 1.0</span><span>Updated 11 December 2026</span></div>
+      <div class="cashflow-actions"><button type="button" onclick="window.print()">Print or save as PDF</button><span>Enter figures in the forecast below. Calculations happen in this browser only.</span></div>
+    </header>
+
+    <section class="cashflow-intro">
+      <h2>Cash visibility is different from profitability</h2>
+      <p>A business can record sales and still experience a cash shortage if customers pay later than expected, stock or suppliers must be paid upfront, or several large commitments fall due at once. Profit and cash flow are related, but they are not interchangeable.</p>
+      <p>A cash flow forecast estimates when money is expected to enter and leave the business. It is a planning tool, not a guarantee. Its usefulness depends on realistic assumptions and regular updates with actual results.</p>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>Before you begin</h2>
+      <div class="cashflow-guidance-grid">
+        <div><h3>Choose a cash basis</h3><p>Record money when it is expected to be received or paid, not merely when an invoice is issued or an expense is incurred.</p></div>
+        <div><h3>Use realistic dates</h3><p>Estimate receipt dates from customer payment behaviour and agreed terms. Use actual supplier due dates and known debit orders where possible.</p></div>
+        <div><h3>Separate certainty levels</h3><p>Distinguish confirmed receipts from hoped-for sales, and committed payments from discretionary spending.</p></div>
+        <div><h3>Update the forecast</h3><p>Replace estimates with actual cash movements as they happen, then revise the remaining weeks using the latest information.</p></div>
+      </div>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>Prepare your opening position</h2>
+      <p>Use cash that is genuinely available to the business at the start of the forecast. Reconcile the figure to bank and cash records, and identify restricted funds or amounts that cannot be used for ordinary operating payments.</p>
+      <div class="cashflow-setup">
+        <label>Business / trading name<input type="text" placeholder="Enter business name"></label>
+        <label>Forecast start date<input type="date" id="forecast-start"></label>
+        <label>Opening available cash (R)<input type="number" id="opening-cash" min="0" step="0.01" value="0" inputmode="decimal"></label>
+      </div>
+      <p class="cashflow-note"><strong>Opening cash:</strong> exclude unused credit facilities from cash on hand. If an overdraft or loan is available, show any expected drawdown as a separate financing inflow and record the related repayments and charges as outflows.</p>
+    </section>
+
+    <section class="cashflow-forecast-section" aria-labelledby="forecast-title">
+      <div class="cashflow-forecast-heading">
+        <div><h2 id="forecast-title">Your rolling 13-week forecast</h2><p>Enter total expected cash inflows and outflows for each week. The closing cash position rolls forward automatically.</p></div>
+        <p class="cashflow-currency">All figures in South African rand (R)</p>
+      </div>
+      <div class="cashflow-table-wrap">
+        <table class="cashflow-table">
+          <thead><tr><th scope="col">Period</th><th scope="col">Week commencing</th><th scope="col">Opening cash</th><th scope="col">Expected inflows</th><th scope="col">Expected outflows</th><th scope="col">Net movement</th><th scope="col">Closing cash</th></tr></thead>
+          <tbody id="forecast-rows"></tbody>
+          <tfoot><tr><th scope="row" colspan="3">13-week totals / final position</th><td id="total-inflows">R0.00</td><td id="total-outflows">R0.00</td><td id="total-net">R0.00</td><td id="final-cash">R0.00</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="cashflow-calculator-note" id="forecast-status" aria-live="polite">Enter your opening cash and weekly estimates. Closing cash is calculated from the opening position plus inflows less outflows.</p>
+      <div class="cashflow-legend"><span class="cashflow-positive">Positive closing cash</span><span class="cashflow-negative">Negative closing cash / funding gap</span></div>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>What should you include?</h2>
+      <div class="cashflow-category-columns">
+        <div>
+          <h3>Potential cash inflows</h3>
+          <ul>
+            <li>Customer invoices expected to be paid, using likely receipt dates.</li>
+            <li>Point-of-sale, card and cash sales, net of fees where appropriate.</li>
+            <li>Deposits, retainers and milestone payments.</li>
+            <li>Owner contributions or confirmed funding, shown separately from trading receipts.</li>
+            <li>Asset disposals, refunds and other non-routine receipts.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Potential cash outflows</h3>
+          <ul>
+            <li>Supplier invoices, stock purchases and materials.</li>
+            <li>Payroll, contractor payments and related obligations.</li>
+            <li>Rent, utilities, insurance, software and recurring subscriptions.</li>
+            <li>Tax and statutory payments based on confirmed obligations and due dates.</li>
+            <li>Loan repayments, interest, equipment purchases and owner drawings.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="cashflow-note">Avoid double counting. For example, do not record a card sale as a cash receipt on the transaction date if the settlement only reaches the bank later. Record the expected settlement date and account for fees consistently.</p>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>Turn the forecast into a monitoring routine</h2>
+      <div class="cashflow-routine">
+        <p><strong>At the start of each review</strong><span>Reconcile the current cash position to bank records. Note any restricted balances, uncleared payments or receipts in transit.</span></p>
+        <p><strong>During the week</strong><span>Update significant receipts and payments when they occur. Follow up overdue customer balances and confirm material supplier dates.</span></p>
+        <p><strong>At the end of the week</strong><span>Compare forecast with actual cash movements. Record why material differences occurred and revise the remaining forecast.</span></p>
+        <p><strong>When a shortfall appears</strong><span>Identify when it occurs, how large it may be, what caused it and which options are realistic before commitments become due.</span></p>
+      </div>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>Investigate a projected cash shortfall</h2>
+      <p>A negative forecast balance is an early warning to investigate, not a decision in itself. Consider the timing, certainty and consequences of each possible response.</p>
+      <ul class="cashflow-checklist">
+        <li><label><input type="checkbox"><span>Confirm the opening bank and cash position, including payments not yet cleared.</span></label></li>
+        <li><label><input type="checkbox"><span>Check whether expected customer receipts are realistic and follow up overdue amounts professionally.</span></label></li>
+        <li><label><input type="checkbox"><span>Confirm supplier due dates, payroll commitments and tax obligations rather than assuming they can be delayed.</span></label></li>
+        <li><label><input type="checkbox"><span>Review discretionary expenditure and purchases that can legitimately be rescheduled.</span></label></li>
+        <li><label><input type="checkbox"><span>Assess whether deposits, revised payment terms or other operational changes are appropriate and agreed.</span></label></li>
+        <li><label><input type="checkbox"><span>Discuss financing options with an appropriately qualified provider where necessary, considering total cost and repayment capacity.</span></label></li>
+        <li><label><input type="checkbox"><span>Seek accounting, tax or legal guidance before changing the timing of statutory or contractual payments.</span></label></li>
+      </ul>
+      <div class="cashflow-write-lines">
+        <p><strong>First projected shortfall date and amount</strong><span></span></p>
+        <p><strong>Most important causes</strong><span></span><span></span></p>
+        <p><strong>Actions, responsible person and due date</strong><span></span><span></span></p>
+        <p><strong>Next review date</strong><span></span></p>
+      </div>
+    </section>
+
+    <section class="cashflow-section">
+      <h2>Improve forecast quality over time</h2>
+      <ul class="cashflow-checklist">
+        <li><label><input type="checkbox"><span>Use actual historical payment timing, not only the invoice due date, to estimate customer receipts.</span></label></li>
+        <li><label><input type="checkbox"><span>Separate recurring payments from irregular, seasonal and one-off costs.</span></label></li>
+        <li><label><input type="checkbox"><span>Flag uncertain receipts and create a conservative scenario if they are delayed.</span></label></li>
+        <li><label><input type="checkbox"><span>Record VAT and other tax cash flows on their expected payment or refund dates, using confirmed obligations.</span></label></li>
+        <li><label><input type="checkbox"><span>Compare forecast and actual results to identify recurring estimation errors.</span></label></li>
+        <li><label><input type="checkbox"><span>Keep a documented minimum cash buffer appropriate to the business's risk and operating commitments.</span></label></li>
+      </ul>
+    </section>
+
+    <aside class="cashflow-caveat">
+      <h2>Scope and professional guidance</h2>
+      <p>This is a general cash-planning resource, not accounting, tax, legal or financial advice. The simplified weekly model aggregates all receipts and payments into one figure per week; it does not replace a detailed cashbook, budget, bank reconciliation or accounting system. VAT, payroll, tax and financing obligations should be forecast using the business's actual circumstances and confirmed due dates. Consult a qualified professional when the treatment or consequences are uncertain.</p>
+    </aside>
+    <footer class="cashflow-resource-footer">
+      <p><strong>Swayphics Insights · The Executive Toolkit</strong></p>
+      <p>Business knowledge. Professional perspectives. Practical resources.</p>
+      <p><a href="/insights/executive-toolkit/">Explore more Executive Toolkit resources</a> · <a href="/insights/">Swayphics Insights</a></p>
+    </footer>
+  </main>
+  <footer class="insights-footer cashflow-screen-footer">
+    <div class="footer-main"><a class="footer-brand" href="/insights/">Swayphics Insights</a><p>Business knowledge. Professional perspectives. Practical resources.</p></div>
+    <nav class="footer-links" aria-label="Publication links"><a href="/insights/">Insights home</a><a href="/privacy-policy/">Privacy policy</a><a href="/cookie-policy/">Cookie policy</a><a href="/terms-and-conditions/">Terms and conditions</a><a href="/">Swayphics Studio</a></nav>
+  </footer>
+  <script>
+    (function(){
+      const header=document.querySelector(".insights-header"),toggle=document.querySelector(".menu-toggle"),nav=document.querySelector(".primary-navigation");
+      if(header&&toggle&&nav){
+        function closeMenu(){header.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}
+        toggle.addEventListener("click",function(){const open=header.classList.toggle("menu-open");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");});
+        nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeMenu));
+        document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
+        document.addEventListener("click",event=>{if(!header.contains(event.target))closeMenu();});
+      }
+      const rows=document.getElementById("forecast-rows"),opening=document.getElementById("opening-cash"),start=document.getElementById("forecast-start");
+      if(!rows||!opening||!start)return;
+      const money=value=>"R"+value.toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
+      const today=new Date();today.setHours(12,0,0,0);
+      const day=today.getDay();today.setDate(today.getDate()-((day+6)%7));
+      const iso=date=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+      start.value=iso(today);
+      for(let i=0;i<13;i++){
+        const tr=document.createElement("tr");
+        tr.innerHTML='<th scope="row">Week '+(i+1)+'</th><td><input class="week-date" type="date" aria-label="Week '+(i+1)+' commencing"></td><td class="opening-cell">R0.00</td><td><label class="visually-hidden" for="inflow-'+i+'">Expected inflows week '+(i+1)+'</label><input class="cash-number inflow-input" id="inflow-'+i+'" type="number" min="0" step="0.01" value="0" inputmode="decimal"></td><td><label class="visually-hidden" for="outflow-'+i+'">Expected outflows week '+(i+1)+'</label><input class="cash-number outflow-input" id="outflow-'+i+'" type="number" min="0" step="0.01" value="0" inputmode="decimal"></td><td class="net-cell">R0.00</td><td class="closing-cell">R0.00</td>';
+        rows.appendChild(tr);
+      }
+      function updateDates(){
+        const first=new Date(start.value+"T12:00:00");
+        if(Number.isNaN(first.getTime()))return;
+        rows.querySelectorAll(".week-date").forEach((input,index)=>{const date=new Date(first);date.setDate(date.getDate()+index*7);input.value=iso(date);});
+      }
+      function calculate(){
+        let balance=Math.max(0,Number(opening.value)||0),sumIn=0,sumOut=0,lowest=balance,firstNegative=null;
+        const trs=[...rows.querySelectorAll("tr")];
+        trs.forEach((tr,index)=>{
+          const inflow=Math.max(0,Number(tr.querySelector(".inflow-input").value)||0);
+          const outflow=Math.max(0,Number(tr.querySelector(".outflow-input").value)||0);
+          const net=inflow-outflow,open=balance;
+          balance=open+net;sumIn+=inflow;sumOut+=outflow;lowest=Math.min(lowest,balance);
+          if(balance<0&&firstNegative===null)firstNegative=index+1;
+          tr.querySelector(".opening-cell").textContent=money(open);
+          tr.querySelector(".net-cell").textContent=money(net);
+          const closing=tr.querySelector(".closing-cell");closing.textContent=money(balance);closing.classList.toggle("is-negative",balance<0);closing.classList.toggle("is-positive",balance>=0);
+        });
+        document.getElementById("total-inflows").textContent=money(sumIn);
+        document.getElementById("total-outflows").textContent=money(sumOut);
+        document.getElementById("total-net").textContent=money(sumIn-sumOut);
+        const final=document.getElementById("final-cash");final.textContent=money(balance);final.classList.toggle("is-negative",balance<0);final.classList.toggle("is-positive",balance>=0);
+        const status=document.getElementById("forecast-status");
+        if(firstNegative!==null)status.textContent="Attention: the forecast shows a negative closing cash position in week "+firstNegative+". Review the timing and assumptions behind the projected receipts and payments.";
+        else status.textContent="No negative weekly closing balance is shown in the current forecast. This depends on the figures entered and does not guarantee that all obligations or timing risks have been captured.";
+      }
+      [opening,...rows.querySelectorAll(".cash-number")].forEach(input=>input.addEventListener("input",calculate));
+      start.addEventListener("change",updateDates);
+      updateDates();calculate();
+    })();
+  </script>
+</body>
+</html>
