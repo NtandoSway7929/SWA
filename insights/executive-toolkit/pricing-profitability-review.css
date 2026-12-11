@@ -1,0 +1,72 @@
+/* Executive Toolkit: Pricing & Profitability Review */
+.pricing-review-shell{max-width:1040px}
+.pricing-review-header{max-width:850px;margin:0 auto 3.5rem;padding:clamp(2rem,5vw,4.5rem) 0 2rem;border-bottom:1px solid #dce3ef}
+.pricing-resource-type{margin:0 0 1rem;color:#0031C5;font:700 .76rem/1.4 "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.pricing-review-header h1{max-width:780px;margin:0;color:#101a30;font:500 clamp(2.5rem,6vw,4.6rem)/1.04 "Newsreader",Georgia,serif;letter-spacing:-.035em}
+.pricing-review-deck{max-width:720px;margin:1.4rem 0 1.6rem;color:#44516a;font-size:clamp(1.05rem,2vw,1.24rem);line-height:1.7}
+.pricing-resource-meta{display:flex;flex-wrap:wrap;gap:.55rem 1.2rem;color:#58657a;font-size:.82rem}
+.pricing-review-actions{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:1.8rem}
+.pricing-review-actions button{border:0;border-radius:2px;padding:.85rem 1.15rem;background:#002096;color:#fff;font:700 .9rem "Manrope",sans-serif;cursor:pointer}
+.pricing-review-actions button:hover{background:#0031C5}
+.pricing-review-shell a:focus-visible,.pricing-review-shell button:focus-visible,.pricing-review-shell input:focus-visible{outline:3px solid #2C91FC;outline-offset:3px}
+.pricing-review-actions span{color:#657087;font-size:.82rem}
+.pricing-intro,.pricing-section,.pricing-caveat{max-width:850px;margin:0 auto 3.4rem}
+.pricing-review-shell h2{margin:0 0 1rem;color:#101a30;font:500 clamp(1.8rem,3.5vw,2.55rem)/1.15 "Newsreader",Georgia,serif}
+.pricing-review-shell h3{margin:1.8rem 0 .8rem;color:#162444;font:700 1rem/1.4 "Manrope",sans-serif}
+.pricing-review-shell p,.pricing-review-shell li{color:#3e4b61;font-size:.97rem;line-height:1.8}
+.pricing-intro p{max-width:74ch}
+.pricing-section{padding-bottom:2.7rem;border-bottom:1px solid #e0e5ed}
+.pricing-section>p{max-width:74ch}
+.pricing-write-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3rem 2rem;margin:1.5rem 0}
+.pricing-write-grid p{display:flex;flex-direction:column;gap:.55rem;margin:0}
+.pricing-write-grid strong{color:#25344f;font:700 .82rem "Manrope",sans-serif}
+.pricing-write-grid span{display:block;min-height:1.8rem;border-bottom:1px solid #aeb9c9}
+.pricing-write-grid-wide p:nth-child(odd):last-child{grid-column:1/-1}
+.pricing-cost-table,.pricing-scenario-table{overflow-x:auto;margin:1.3rem 0}
+.pricing-review-shell table{width:100%;border-collapse:collapse;text-align:left}
+.pricing-review-shell th,.pricing-review-shell td{min-width:135px;padding:.85rem .75rem;border-bottom:1px solid #dce3ec;vertical-align:top;color:#46536a;font-size:.83rem;line-height:1.6}
+.pricing-review-shell thead th{color:#002096;font-weight:700;background:#f4f7fc}
+.pricing-review-shell tbody th{color:#172746;font-weight:700}
+.pricing-review-shell td:nth-child(2){min-width:115px}
+.pricing-review-shell .pricing-total-row{background:#f4f7fc}
+.pricing-review-shell .pricing-total-row th{color:#002096}
+.pricing-note{margin:1.5rem 0;padding:1rem 1.2rem;border-left:3px solid #2C91FC;background:#f5f8fd;font-size:.9rem!important}
+.pricing-formula-list{display:grid;gap:0;margin:1.5rem 0}
+.pricing-formula-list>div{display:grid;grid-template-columns:minmax(190px,.8fr) 1.3fr;gap:.35rem 1.2rem;padding:1.2rem 0;border-bottom:1px solid #e0e5ed}
+.pricing-formula-list strong{color:#162444;font:700 .9rem "Manrope",sans-serif}
+.pricing-formula-list span{color:#0031C5;font-size:.91rem;font-weight:700}
+.pricing-formula-list p{grid-column:2;margin:0;color:#566279;font-size:.88rem}
+.pricing-calculator{max-width:850px;margin:0 auto 3.5rem;padding:clamp(1.3rem,3vw,2rem);background:#f4f7fc;border-top:3px solid #0152F4}
+.pricing-calculator-heading p{max-width:68ch;margin:.5rem 0 1.5rem}
+.pricing-input-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.pricing-input-grid label{display:flex;flex-direction:column;gap:.55rem;color:#25344f;font:700 .82rem/1.4 "Manrope",sans-serif}
+.pricing-input-grid input{width:100%;min-width:0;padding:.8rem;border:1px solid #bdc9da;border-radius:2px;background:#fff;color:#172746;font:500 1rem "Manrope",sans-serif}
+.pricing-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.5rem 0}
+.pricing-results div{padding:1rem;background:#fff;border-bottom:2px solid #2C91FC}
+.pricing-results span{display:block;color:#59667b;font-size:.78rem;line-height:1.45}
+.pricing-results strong{display:block;margin-top:.45rem;color:#002096;font:700 clamp(1.05rem,2vw,1.4rem) "Manrope",sans-serif;font-variant-numeric:tabular-nums}
+.pricing-calculator-caveat{margin-bottom:0;font-size:.82rem!important}
+.pricing-checklist{display:grid;gap:.85rem;margin:1.3rem 0;padding:0;list-style:none}
+.pricing-checklist label{display:flex;align-items:flex-start;gap:.8rem;color:#3e4b61;font-size:.93rem;line-height:1.65;cursor:pointer}
+.pricing-checklist input{flex:0 0 auto;width:1.05rem;height:1.05rem;margin:.25rem 0 0;accent-color:#0031C5}
+.pricing-decision-list{display:grid;gap:.8rem;margin:1.4rem 0}
+.pricing-decision-list p{display:grid;grid-template-columns:minmax(180px,.8fr) 1.5fr;gap:1rem;margin:0;padding:1rem 0;border-bottom:1px solid #e1e6ee}
+.pricing-decision-list strong{color:#162444;font:700 .9rem "Manrope",sans-serif}
+.pricing-decision-list span{color:#4b5870;font-size:.9rem;line-height:1.65}
+.pricing-caveat{padding:1.5rem;background:#f5f7fa}
+.pricing-caveat h2{font-size:1.65rem}
+.pricing-caveat p{margin-bottom:0;font-size:.88rem}
+.pricing-resource-footer{max-width:850px;margin:0 auto 2.5rem;padding-top:1.5rem;border-top:1px solid #dce3ed}
+.pricing-resource-footer p{margin:.35rem 0;font-size:.85rem}
+.pricing-resource-footer a{color:#0031C5;text-decoration-thickness:1px;text-underline-offset:3px}
+@media(max-width:760px){.pricing-input-grid{grid-template-columns:1fr}.pricing-results{grid-template-columns:1fr}.pricing-formula-list>div,.pricing-decision-list p{grid-template-columns:1fr;gap:.4rem}.pricing-formula-list p{grid-column:1}}
+@media(max-width:520px){.pricing-write-grid{grid-template-columns:1fr}.pricing-resource-meta{flex-direction:column;gap:.35rem}.pricing-review-actions{align-items:flex-start;flex-direction:column}}
+@media print{
+ .insights-header,.insights-footer,.pricing-review-actions,.division-breadcrumb{display:none!important}
+ .pricing-review-shell{max-width:none;padding:0}
+ .pricing-review-header{margin-top:0;padding-top:0}
+ .pricing-review-shell p,.pricing-review-shell li,.pricing-review-shell td{color:#202020!important}
+ .pricing-calculator,.pricing-note,.pricing-caveat{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .pricing-section,.pricing-calculator,.pricing-formula-list>div{break-inside:avoid}
+ .pricing-review-shell a{color:#202020;text-decoration:none}
+}
