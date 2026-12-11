@@ -1,0 +1,81 @@
+/* Executive Toolkit: Cash Flow Forecasting & Monitoring */
+.cashflow-shell{max-width:1120px}
+.cashflow-header{max-width:880px;margin:0 auto 3.2rem;padding:clamp(2rem,5vw,4.5rem) 0 2rem;border-bottom:1px solid #dce3ef}
+.cashflow-header h1{max-width:820px;margin:0;color:#101a30;font:500 clamp(2.4rem,5.8vw,4.4rem)/1.05 "Newsreader",Georgia,serif;letter-spacing:-.03em}
+.cashflow-deck{max-width:740px;margin:1.35rem 0 1.6rem;color:#44516a;font-size:clamp(1.05rem,2vw,1.22rem);line-height:1.7}
+.cashflow-meta{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;color:#59667b;font-size:.82rem}
+.cashflow-actions{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:1.8rem}
+.cashflow-actions button{border:0;border-radius:2px;padding:.85rem 1.15rem;background:#002096;color:#fff;font:700 .9rem "Manrope",sans-serif;cursor:pointer}
+.cashflow-actions button:hover{background:#0031C5}
+.cashflow-actions span{color:#657087;font-size:.82rem}
+.cashflow-shell a:focus-visible,.cashflow-shell button:focus-visible,.cashflow-shell input:focus-visible{outline:3px solid #2C91FC;outline-offset:3px}
+.cashflow-shell h2{margin:0 0 1rem;color:#101a30;font:500 clamp(1.8rem,3.5vw,2.5rem)/1.15 "Newsreader",Georgia,serif}
+.cashflow-shell h3{margin:0 0 .55rem;color:#172746;font:700 .95rem/1.45 "Manrope",sans-serif}
+.cashflow-shell p,.cashflow-shell li{color:#414e64;font-size:.94rem;line-height:1.8}
+.cashflow-intro,.cashflow-section,.cashflow-caveat{max-width:880px;margin:0 auto 3.2rem}
+.cashflow-intro p{max-width:74ch}
+.cashflow-section{padding-bottom:2.6rem;border-bottom:1px solid #e0e5ed}
+.cashflow-guidance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2.4rem;margin-top:1.5rem}
+.cashflow-guidance-grid p{margin:0;font-size:.9rem}
+.cashflow-setup{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1rem;margin:1.5rem 0}
+.cashflow-setup label{display:flex;flex-direction:column;gap:.55rem;color:#25344f;font:700 .82rem/1.4 "Manrope",sans-serif}
+.cashflow-setup input,.cashflow-table input{width:100%;min-width:0;padding:.7rem;border:1px solid #bdc9da;border-radius:2px;background:#fff;color:#172746;font:500 .9rem "Manrope",sans-serif}
+.cashflow-note{margin:1.3rem 0;padding:1rem 1.2rem;background:#f4f7fc;font-size:.88rem!important}
+.cashflow-forecast-section{margin:0 auto 3.5rem;padding:clamp(1.3rem,3vw,2rem);background:#f7f9fc}
+.cashflow-forecast-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;margin-bottom:1.2rem}
+.cashflow-forecast-heading h2{margin-bottom:.5rem}
+.cashflow-forecast-heading p{margin:0;font-size:.88rem}
+.cashflow-currency{white-space:nowrap;color:#0031C5!important;font-weight:700}
+.cashflow-table-wrap{overflow-x:auto;background:#fff}
+.cashflow-table{width:100%;min-width:900px;border-collapse:collapse;text-align:right}
+.cashflow-table th,.cashflow-table td{padding:.65rem .55rem;border-bottom:1px solid #e0e6ee;color:#34435b;font-size:.77rem;font-variant-numeric:tabular-nums}
+.cashflow-table thead th{background:#edf2fa;color:#19315f;font:700 .72rem/1.4 "Manrope",sans-serif;vertical-align:bottom}
+.cashflow-table thead th:first-child,.cashflow-table thead th:nth-child(2),.cashflow-table tbody th{text-align:left}
+.cashflow-table tbody th{white-space:nowrap;color:#25344f;font-weight:700}
+.cashflow-table .week-date{min-width:125px;font-size:.75rem}
+.cashflow-table .cash-number{min-width:105px;text-align:right}
+.cashflow-table .opening-cell,.cashflow-table .net-cell,.cashflow-table .closing-cell{white-space:nowrap}
+.cashflow-table .closing-cell{font-weight:700}
+.cashflow-table .is-negative{color:#a52b2b!important;background:#fff0f0}
+.cashflow-table .is-positive{color:#174c37}
+.cashflow-table tfoot th,.cashflow-table tfoot td{background:#edf2fa;color:#172746;font-weight:700}
+.cashflow-calculator-note{margin:1rem 0 0;font-size:.83rem!important}
+.cashflow-legend{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem;color:#5a667a;font-size:.75rem}
+.cashflow-positive:before,.cashflow-negative:before{content:"";display:inline-block;width:.55rem;height:.55rem;margin-right:.4rem;background:#174c37}
+.cashflow-negative:before{background:#a52b2b}
+.cashflow-category-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}
+.cashflow-category-columns ul{padding-left:1.2rem}
+.cashflow-category-columns li{margin:.5rem 0;font-size:.9rem}
+.cashflow-routine{display:grid;gap:0;margin:1.4rem 0}
+.cashflow-routine p{display:grid;grid-template-columns:minmax(190px,.8fr) 1.5fr;gap:1rem;margin:0;padding:1rem 0;border-bottom:1px solid #e1e6ee}
+.cashflow-routine strong{color:#172746;font:700 .88rem "Manrope",sans-serif}
+.cashflow-routine span{font-size:.9rem}
+.cashflow-checklist{display:grid;gap:.8rem;margin:1.3rem 0;padding:0;list-style:none}
+.cashflow-checklist label{display:flex;align-items:flex-start;gap:.8rem;color:#414e64;font-size:.9rem;line-height:1.65;cursor:pointer}
+.cashflow-checklist input{flex:0 0 auto;width:1.05rem;height:1.05rem;margin:.25rem 0 0;accent-color:#0031C5}
+.cashflow-write-lines{display:grid;gap:1rem;margin:1.5rem 0}
+.cashflow-write-lines p{display:flex;flex-direction:column;gap:.55rem;margin:0}
+.cashflow-write-lines strong{color:#25344f;font:700 .82rem "Manrope",sans-serif}
+.cashflow-write-lines span{min-height:1.8rem;border-bottom:1px solid #aeb9c9}
+.cashflow-caveat{padding:1.5rem;background:#f5f7fa}
+.cashflow-caveat h2{font-size:1.65rem}
+.cashflow-caveat p{margin-bottom:0;font-size:.88rem}
+.cashflow-resource-footer{max-width:880px;margin:0 auto 2.5rem;padding-top:1.5rem;border-top:1px solid #dce3ed}
+.cashflow-resource-footer p{margin:.35rem 0;font-size:.85rem}
+.cashflow-resource-footer a{color:#0031C5;text-decoration-thickness:1px;text-underline-offset:3px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){.cashflow-setup,.cashflow-guidance-grid,.cashflow-category-columns{grid-template-columns:1fr}.cashflow-forecast-heading{align-items:flex-start;flex-direction:column}.cashflow-currency{white-space:normal}.cashflow-routine p{grid-template-columns:1fr;gap:.4rem}}
+@media(max-width:520px){.cashflow-meta{flex-direction:column;gap:.35rem}.cashflow-actions{align-items:flex-start;flex-direction:column}}
+@media print{
+ .insights-header,.insights-footer,.cashflow-actions,.division-breadcrumb{display:none!important}
+ .cashflow-shell{max-width:none;padding:0}
+ .cashflow-header{margin-top:0;padding-top:0}
+ .cashflow-shell p,.cashflow-shell li,.cashflow-shell td{color:#202020!important}
+ .cashflow-forecast-section,.cashflow-note,.cashflow-caveat{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .cashflow-section,.cashflow-forecast-section,.cashflow-guidance-grid>div{break-inside:avoid}
+ .cashflow-table-wrap{overflow:visible}
+ .cashflow-table{min-width:0;font-size:8pt}
+ .cashflow-table th,.cashflow-table td{padding:4px;font-size:7pt}
+ .cashflow-table input{border:0;padding:2px;font-size:7pt}
+ .cashflow-shell a{color:#202020;text-decoration:none}
+}
