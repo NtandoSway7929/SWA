@@ -12,10 +12,10 @@ const pages = [
   "services/booking-systems/index.html"
 ];
 const versions = new Map([
-  ["services/website-design/index.html", "20261209-website-cta-contrast-3"],
-  ["services/brand-identity/index.html", "20261203-contrast-1"],
-  ["services/google-business-profile/index.html", "20261209-website-cta-contrast-3"],
-  ["services/booking-systems/index.html", "20261203-contrast-1"]
+  ["services/website-design/index.html", "20261211-signature-gradient-1"],
+  ["services/brand-identity/index.html", "20261211-signature-gradient-1"],
+  ["services/google-business-profile/index.html", "20261211-signature-gradient-1"],
+  ["services/booking-systems/index.html", "20261211-signature-gradient-1"]
 ]);
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
