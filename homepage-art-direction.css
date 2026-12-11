@@ -1599,3 +1599,14 @@ body .why-swayphics .why-human-context figcaption span {
     letter-spacing: -0.045em !important;
   }
 }
+
+
+/* Remove the two unnecessary decorative separators requested for the homepage. */
+.testimonial-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+.custom-services-header {
+  border-bottom: 0 !important;
+}
