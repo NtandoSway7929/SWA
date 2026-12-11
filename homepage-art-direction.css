@@ -866,3 +866,28 @@ body .contact-social-link:focus-visible svg.contact-brand-icon--whatsapp {
   color: #25D366 !important;
   fill: #25D366 !important;
 }
+
+
+/* Restore the Connect section email symbol as an outlined envelope.
+   The broad utility SVG rule must not fill the envelope body. */
+body .contact-social-link svg.contact-email-icon:not(.contact-brand-icon) {
+  fill: none !important;
+  stroke: #0152F4 !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+body .contact-social-link svg.contact-email-icon:not(.contact-brand-icon) rect,
+body .contact-social-link svg.contact-email-icon:not(.contact-brand-icon) path {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+body .contact-social-link:hover svg.contact-email-icon:not(.contact-brand-icon),
+body .contact-social-link:focus-visible svg.contact-email-icon:not(.contact-brand-icon) {
+  stroke: #0031C5 !important;
+}
