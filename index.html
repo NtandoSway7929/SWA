@@ -17142,7 +17142,7 @@ section[id] {
 
 </head>
 
-<body>
+<body id="top">
 
     </script>
 
@@ -18946,7 +18946,6 @@ if ("IntersectionObserver" in window) {
         <div class="portfolio-lightbox-image-wrap">
 
             <img
-                src=""
                 alt=""
                 id="portfolio-lightbox-image"
                 class="portfolio-lightbox-image"
@@ -19651,7 +19650,6 @@ function buildSelectedWorkCard(project, index) {
             <video
                 class="card"
                 src="${mediaURL}"
-                alt="${title}"
                 style="--i: ${index};"
                 muted
                 autoplay
@@ -20195,10 +20193,11 @@ function openPortfolioLightbox(project, cardElement = null) {
     portfolioLightboxVideo.hidden =
         !isVideo;
 
-    portfolioLightboxImage.src =
-        isVideo
-            ? ""
-            : mediaURL;
+    if (isVideo || !mediaURL) {
+        portfolioLightboxImage.removeAttribute("src");
+    } else {
+        portfolioLightboxImage.src = mediaURL;
+    }
 
     portfolioLightboxImage.alt =
         project.title || "Swayphics project";
@@ -20266,7 +20265,7 @@ function closePortfolioLightbox() {
 
     setTimeout(() => {
         if (portfolioLightboxImage) {
-            portfolioLightboxImage.src = "";
+            portfolioLightboxImage.removeAttribute("src");
         }
 
         if (portfolioLightboxVideo) {
