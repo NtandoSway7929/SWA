@@ -60,8 +60,8 @@ test("the homepage publishes the revised launch bundle prices and defined scope"
   assert.ok(growthCard.includes("<span>R</span>15,499"));
   assert.ok(launchCard.includes("Launch Page website (one page, up to six sections)"));
   assert.ok(growthCard.includes("1 month Basic Website Care"));
-  assert.ok(home.includes("ongoing care after that month is optional and quoted separately"));
-  assert.ok(home.includes("Additional pages, features, integrations"));
+  assert.equal(home.includes("All package prices are once-off."), false);
+  assert.equal(home.includes("Additional pages, features, integrations"), false);
 });
 
 test("the homepage contains no em-dash characters", () => {
