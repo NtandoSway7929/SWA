@@ -137,3 +137,179 @@
   background: var(--brand-gradient) !important;
   background-color: #002096 !important;
 }
+
+
+/* =========================================================
+   SIGNATURE GRADIENT — NAVIGATION + START A PROJECT
+   ========================================================= */
+
+/* Retain the floating glass navigation, with a restrained cool-blue
+   reflection that connects it to the approved diagonal identity. */
+nav:not(.scrolled) {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(249, 251, 255, 0.87) 58%,
+    rgba(230, 241, 255, 0.83) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 10px 35px rgba(0, 32, 150, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
+
+nav.scrolled {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(248, 251, 255, 0.91) 56%,
+    rgba(225, 239, 255, 0.88) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.76) !important;
+  box-shadow:
+    0 13px 36px rgba(0, 32, 150, 0.12),
+    0 2px 8px rgba(1, 82, 244, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(1, 82, 244, 0.06) !important;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: #002096 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 32, 150, 0.075) 0%,
+    rgba(1, 82, 244, 0.035) 100%
+  ) !important;
+}
+
+.nav-links li:last-child a,
+.nav-links li:last-child a:link,
+.nav-links li:last-child a:visited,
+.nav-links li:last-child a.active {
+  background: var(--brand-gradient) !important;
+  background-color: #002096 !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  box-shadow: 0 7px 20px rgba(0, 32, 150, 0.20) !important;
+}
+
+.nav-links li:last-child a:hover,
+.nav-links li:last-child a:focus-visible {
+  background: linear-gradient(135deg, #001A78 0%, #003FCB 100%) !important;
+  background-color: #001A78 !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  box-shadow: 0 9px 24px rgba(0, 32, 150, 0.26) !important;
+  transform: translateY(-1px);
+}
+
+.nav-links a:focus-visible {
+  outline: 2px solid #77C1FC !important;
+  outline-offset: 3px !important;
+}
+
+.mobile-menu {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(245, 249, 255, 0.97) 100%
+  ) !important;
+  border-color: rgba(0, 32, 150, 0.11) !important;
+  box-shadow: 0 22px 54px rgba(0, 32, 150, 0.16) !important;
+}
+
+.mobile-menu-toggle {
+  background: linear-gradient(
+    135deg,
+    rgba(0, 32, 150, 0.11) 0%,
+    rgba(1, 82, 244, 0.07) 100%
+  ) !important;
+  border: 1px solid rgba(0, 32, 150, 0.08) !important;
+}
+
+.mobile-menu-toggle span {
+  background: #002096 !important;
+}
+
+.mobile-menu li:last-child a {
+  margin-top: 4px;
+  justify-content: center;
+  border-radius: 999px !important;
+  background: var(--brand-gradient) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 7px 20px rgba(0, 32, 150, 0.18);
+}
+
+.mobile-menu li:last-child a:hover,
+.mobile-menu li:last-child a:focus-visible {
+  background: linear-gradient(135deg, #001A78 0%, #003FCB 100%) !important;
+  color: #FFFFFF !important;
+}
+
+.mobile-menu li:last-child a:focus-visible {
+  outline: 2px solid #77C1FC !important;
+  outline-offset: 3px !important;
+}
+
+/* Give the project invitation the same signature gradient used across
+   the homepage, with the existing background video kept atmospheric. */
+.cta {
+  background: var(--brand-gradient) !important;
+  background-color: #002096 !important;
+}
+
+.cta::before {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(0, 32, 150, 0.46) 0%,
+      rgba(1, 82, 244, 0.22) 100%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(119, 193, 252, 0.17) 0%,
+      rgba(119, 193, 252, 0) 68%
+    ) !important;
+}
+
+.cta .section-label {
+  color: #FFFFFF !important;
+}
+
+.cta h2 {
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 20px rgba(0, 20, 90, 0.12);
+}
+
+.cta > p {
+  color: rgba(255, 255, 255, 0.84) !important;
+}
+
+.cta .project-form {
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 28px 72px rgba(0, 20, 90, 0.20),
+    0 8px 22px rgba(0, 32, 150, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Preserve the light, accessible form controls and solid-blue submit action. */
+.cta .project-form input:focus,
+.cta .project-form select:focus,
+.cta .project-form textarea:focus,
+.cta .project-form input:focus-visible,
+.cta .project-form select:focus-visible,
+.cta .project-form textarea:focus-visible {
+  border-color: #0152F4 !important;
+  box-shadow: 0 0 0 3px rgba(1, 82, 244, 0.12) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links li:last-child a,
+  .mobile-menu li:last-child a {
+    transition: none !important;
+  }
+}
