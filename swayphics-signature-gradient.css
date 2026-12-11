@@ -1,0 +1,116 @@
+/* Swayphics signature-gradient identity
+   Homepage-only application. The Insights publication remains independent. */
+
+:root {
+  --sway-dark: #040F2E;
+  --sway-deep: #002096;
+  --sway-blue: #002096;
+  --sway-accent: #002096;
+  --sway-light: #2C91FC;
+  --sway-highlight: #77C1FC;
+
+  --gradient-main: linear-gradient(135deg, #002096 0%, #0152F4 100%);
+  --brand-gradient: linear-gradient(135deg, #002096 0%, #0152F4 100%);
+
+  --home-accent: #002096;
+  --home-deep: #002096;
+}
+
+/* Keep the wordmark asset untouched and solid. The gradient belongs to the
+   surrounding identity system, not to the logo lettering. */
+.logo img {
+  display: block;
+}
+
+/* A restrained diagonal signature stroke introduces the gradient in the hero. */
+.hero-intro::before {
+  content: "";
+  display: block;
+  width: 58px;
+  height: 4px;
+  margin: 0 0 24px;
+  background: var(--brand-gradient);
+}
+
+/* Rebalance the monochrome hero image with the approved deep-to-electric blue. */
+.hero-showcase-image::before {
+  background: var(--brand-gradient) !important;
+  mix-blend-mode: color !important;
+  opacity: 0.82 !important;
+}
+
+/* The capabilities strip is the strongest recurring brand-gradient application. */
+.brand-strip {
+  background: var(--brand-gradient) !important;
+  border-top-color: rgba(119, 193, 252, 0.24) !important;
+  border-bottom-color: rgba(119, 193, 252, 0.24) !important;
+  box-shadow: 0 10px 26px rgba(0, 32, 150, 0.12) !important;
+}
+
+/* Solid brand blue remains the default for readable text and actions. */
+.hero-intro h1 span,
+.sway-journey-copy h2 span,
+.services .section-title span,
+.why-header .section-title span,
+.testimonials-header .section-title span,
+.about-content .section-title span,
+.innerme-intro .section-title span,
+.section-label,
+.service-learn-more {
+  color: var(--brand-deep, #002096) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.btn-primary,
+.btn-primary:link,
+.btn-primary:visited,
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.testimonials-cta-button,
+.testimonials-cta-button:hover,
+.testimonials-empty-action,
+.testimonials-empty-action:hover,
+.nav-links li:last-child a:hover {
+  background: #002096 !important;
+  background-color: #002096 !important;
+  border-color: #002096 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.testimonials-cta-button:hover,
+.nav-links li:last-child a:hover {
+  background: #0031C5 !important;
+  background-color: #0031C5 !important;
+  border-color: #0031C5 !important;
+}
+
+/* Keep secondary actions and contact links light, with a solid blue treatment. */
+.btn-secondary:hover,
+.contact-social-link:hover,
+.contact-social-link:focus-visible {
+  border-color: #002096 !important;
+  color: #002096 !important;
+}
+
+/* Small brand rules use the same gradient without turning headings into effects. */
+.brand-gradient-rule {
+  height: 3px;
+  width: 100%;
+  background: var(--brand-gradient);
+}
+
+@media (max-width: 700px) {
+  .hero-intro::before {
+    width: 48px;
+    margin-bottom: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-showcase-image::before {
+    transition: none !important;
+  }
+}
