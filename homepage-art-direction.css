@@ -891,3 +891,260 @@ body .contact-social-link:hover svg.contact-email-icon:not(.contact-brand-icon),
 body .contact-social-link:focus-visible svg.contact-email-icon:not(.contact-brand-icon) {
   stroke: #0031C5 !important;
 }
+
+
+/* -------------------------------------------------------------------------
+   THE SWAYPHICS APPROACH — editorial split layout
+   ------------------------------------------------------------------------- */
+body .why-swayphics {
+    padding: clamp(64px, 7vw, 104px) clamp(20px, 6vw, 88px) !important;
+    background: #F4F6F8 !important;
+    color: #081533 !important;
+}
+
+body .why-swayphics .why-layout {
+    display: grid !important;
+    grid-template-columns: minmax(320px, 0.88fr) minmax(0, 1.12fr) !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100% !important;
+    max-width: 1380px !important;
+    margin: 0 auto !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E1E6EE !important;
+    overflow: hidden !important;
+}
+
+body .why-swayphics .why-header {
+    position: relative !important;
+    top: auto !important;
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 560px !important;
+    margin: 0 !important;
+    padding: clamp(36px, 4.8vw, 68px) !important;
+    background: #040F2E !important;
+    color: #FFFFFF !important;
+    text-align: left !important;
+}
+
+body .why-swayphics .why-kicker {
+    display: block !important;
+    margin: 0 0 24px !important;
+    color: #9BCBFF !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.7rem !important;
+    font-weight: 800 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.15em !important;
+    text-transform: uppercase !important;
+}
+
+body .why-swayphics .why-header h2 {
+    max-width: 560px !important;
+    margin: 0 !important;
+    color: #FFFFFF !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(2.8rem, 4.8vw, 5rem) !important;
+    font-weight: 650 !important;
+    line-height: 1.02 !important;
+    letter-spacing: -0.06em !important;
+    text-transform: none !important;
+}
+
+body .why-swayphics .why-header h2 span {
+    color: #77C1FC !important;
+    -webkit-text-fill-color: #77C1FC !important;
+}
+
+body .why-swayphics .why-intro {
+    max-width: 470px !important;
+    margin: 26px 0 0 !important;
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.98rem !important;
+    font-weight: 400 !important;
+    line-height: 1.85 !important;
+    letter-spacing: normal !important;
+}
+
+body .why-swayphics .why-link {
+    display: inline-flex !important;
+    align-self: flex-start !important;
+    width: fit-content !important;
+    margin: 34px 0 0 !important;
+    padding: 0 0 9px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.58) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    text-decoration: none !important;
+    transition: color 180ms ease, border-color 180ms ease !important;
+}
+
+body .why-swayphics .why-link:hover,
+body .why-swayphics .why-link:focus-visible {
+    border-bottom-color: #77C1FC !important;
+    color: #9BCBFF !important;
+    -webkit-text-fill-color: #9BCBFF !important;
+}
+
+body .why-swayphics .why-principles {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-content: stretch !important;
+    gap: 0 34px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: clamp(34px, 4.4vw, 60px) clamp(28px, 4.2vw, 58px) !important;
+    border: 0 !important;
+    background: #FFFFFF !important;
+}
+
+body .why-swayphics .why-principle {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    min-width: 0 !important;
+    min-height: 205px !important;
+    margin: 0 !important;
+    padding: 26px 0 28px !important;
+    border: 0 !important;
+    border-top: 1px solid #DCE3ED !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    transform: none !important;
+}
+
+body .why-swayphics .why-principle-type {
+    display: block !important;
+    margin: 0 0 18px !important;
+    padding: 0 !important;
+    color: #0031C5 !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.67rem !important;
+    font-weight: 800 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+}
+
+body .why-swayphics .why-principle h3 {
+    display: block !important;
+    max-width: 300px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #081533 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(1.2rem, 1.65vw, 1.55rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.24 !important;
+    letter-spacing: -0.035em !important;
+    text-transform: none !important;
+}
+
+body .why-swayphics .why-principle p {
+    display: block !important;
+    max-width: 360px !important;
+    margin: 11px 0 0 !important;
+    padding: 0 !important;
+    color: #536078 !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.88rem !important;
+    font-weight: 400 !important;
+    line-height: 1.8 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+}
+
+@media (max-width: 980px) {
+    body .why-swayphics .why-layout {
+        grid-template-columns: 1fr !important;
+    }
+
+    body .why-swayphics .why-header {
+        min-height: 0 !important;
+        padding: 48px !important;
+    }
+
+    body .why-swayphics .why-principles {
+        padding: 20px 48px 42px !important;
+    }
+
+    body .why-swayphics .why-principle {
+        min-height: 185px !important;
+    }
+}
+
+@media (max-width: 620px) {
+    body .why-swayphics {
+        padding: 52px 16px !important;
+    }
+
+    body .why-swayphics .why-header {
+        padding: 36px 26px 40px !important;
+    }
+
+    body .why-swayphics .why-kicker {
+        margin-bottom: 18px !important;
+    }
+
+    body .why-swayphics .why-header h2 {
+        font-size: clamp(2.65rem, 12vw, 3.65rem) !important;
+        line-height: 1.03 !important;
+    }
+
+    body .why-swayphics .why-intro {
+        margin-top: 20px !important;
+        font-size: 0.92rem !important;
+        line-height: 1.8 !important;
+    }
+
+    body .why-swayphics .why-link {
+        margin-top: 27px !important;
+    }
+
+    body .why-swayphics .why-principles {
+        grid-template-columns: 1fr !important;
+        gap: 0 !important;
+        padding: 10px 26px 28px !important;
+    }
+
+    body .why-swayphics .why-principle {
+        min-height: 0 !important;
+        padding: 24px 0 26px !important;
+    }
+
+    body .why-swayphics .why-principle-type {
+        margin-bottom: 12px !important;
+    }
+
+    body .why-swayphics .why-principle h3 {
+        max-width: none !important;
+        font-size: 1.32rem !important;
+    }
+
+    body .why-swayphics .why-principle p {
+        max-width: none !important;
+        margin-top: 8px !important;
+        font-size: 0.86rem !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .why-swayphics .why-link {
+        transition: none !important;
+    }
+}
