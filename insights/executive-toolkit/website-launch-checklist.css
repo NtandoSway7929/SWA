@@ -58,3 +58,16 @@
   .toolkit-resource-footer{font-size:8pt}
   a{color:#20232c!important;text-decoration:none!important}
 }
+
+/* Executive Toolkit resource index */
+.toolkit-resource-entry{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;padding:24px 0;border-top:1px solid var(--insights-line);border-bottom:1px solid var(--insights-line)}
+.toolkit-resource-entry>div{max-width:620px}
+.toolkit-resource-category{margin:0 0 8px;color:#0031C5;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.toolkit-resource-entry h3{margin:0 0 8px;font-family:var(--insights-reading);font-size:1.55rem;font-weight:500;line-height:1.25}
+.toolkit-resource-entry h3 a{color:#252a34;text-decoration-color:#77C1FC;text-underline-offset:4px}
+.toolkit-resource-entry h3 a:hover{color:#0031C5}
+.toolkit-resource-entry>div>p:not(.toolkit-resource-category){margin:0;color:#555c67;font-size:.85rem;line-height:1.75}
+.toolkit-resource-entry .toolkit-resource-detail{margin-top:12px!important;color:#727985!important;font-size:.72rem!important}
+.toolkit-resource-detail span{padding:0 5px;color:#a0a6b0}
+.toolkit-resource-link{flex:0 0 auto;margin-top:26px;color:#0031C5;font-size:.8rem;font-weight:700;text-decoration:underline;text-decoration-color:#77C1FC;text-underline-offset:4px}
+@media(max-width:680px){.toolkit-resource-entry{display:block}.toolkit-resource-link{display:inline-block;margin-top:16px}}
