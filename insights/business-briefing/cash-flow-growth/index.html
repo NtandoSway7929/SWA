@@ -175,12 +175,50 @@
         </ul>
       </section>
       <p class="article-disclaimer">This article is for general business education and is not a substitute for advice based on an individual business's financial records. Xero is a commercial accounting software provider; its survey findings are attributed to the organisation and should be read in that context.</p>
+<section class="insights-community" id="community" data-article-slug="cash-flow-growth" aria-labelledby="community-title">
+      <header class="community-heading">
+        <p class="community-eyebrow">Reader community</p>
+        <h2 id="community-title">Join the discussion</h2>
+        <p>Share your perspective, leave an article review and learn from other readers. Keep the conversation constructive and respectful.</p>
+      </header>
+      <div class="community-auth-panel" data-auth-panel aria-label="Community account"></div>
+      <div class="community-rating-panel" data-community-summary aria-live="polite"></div>
+      <section class="community-review-panel" aria-labelledby="community-reviews-title">
+        <h3 id="community-reviews-title">Article reviews</h3>
+        <div data-review-composer></div>
+        <div class="community-review-list" data-review-list></div>
+      </section>
+      <section class="community-comments-panel" aria-labelledby="community-comments-title">
+        <h3 id="community-comments-title">Comments and replies</h3>
+        <div data-comment-composer></div>
+        <div class="community-sort-row">
+          <label for="community-sort-cash-flow-growth">Sort comments</label>
+          <select id="community-sort-cash-flow-growth" data-comment-sort aria-label="Sort comments">
+            <option value="newest">Newest first</option>
+            <option value="popular">Most liked</option>
+          </select>
+          <button type="button" class="community-text-button" data-community-refresh>Refresh</button>
+        </div>
+        <div class="community-comment-list" data-comment-list></div>
+      </section>
+      <p class="community-status" data-community-status role="status" aria-live="polite"></p>
+    </section>
     </article>
   </main>
+  <aside class="insights-cookie-banner" id="insights-cookie-banner" aria-label="Cookie preferences" aria-hidden="true" hidden>
+    <div class="insights-cookie-copy">
+      <h2>Cookies on Swayphics Insights</h2>
+      <p>Essential storage keeps this resource working. With your permission, analytics helps us understand which guides and tools are useful. Read our <a href="/cookie-policy/">Cookie Policy</a>.</p>
+    </div>
+    <div class="insights-cookie-actions">
+      <button type="button" id="insights-cookie-reject">Only necessary</button>
+      <button type="button" id="insights-cookie-accept">Allow analytics</button>
+    </div>
+  </aside>
   <footer class="insights-footer">
     <div class="footer-main"><a class="footer-brand" href="/insights/">Swayphics Insights</a><p>Business knowledge. Professional perspectives. Practical resources.</p></div>
     <nav class="footer-links" aria-label="Publication links">
-      <a href="/insights/">Insights home</a><a href="/privacy-policy/">Privacy policy</a><a href="/cookie-policy/">Cookie policy</a><a href="/terms-and-conditions/">Terms and conditions</a><a href="/">Swayphics Studio</a>
+      <a href="/insights/">Insights home</a><a href="/privacy-policy/">Privacy policy</a><a href="/cookie-policy/">Cookie policy</a><button type="button" id="insights-cookie-preferences">Cookie preferences</button><a href="/data-deletion/">Data deletion</a><a href="/terms-and-conditions/">Terms and conditions</a><a href="/">Swayphics Studio</a>
     </nav>
   </footer>
   <script>
@@ -196,5 +234,7 @@
   </script>
   <script src="/insights/analytics.js?v=20261210-1" defer></script>
   <script src="/insights/experience.js?v=20261210-2" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" defer></script>
+  <script src="/insights/community.js?v=20261210-6" defer></script>
 </body>
 </html>
