@@ -260,20 +260,14 @@
         seg.classList.toggle("is-current", segIndex === current);
       });
 
-      var title = panels[current].getAttribute("data-step-title") || "Journey stage";
+      var title = panels[current].getAttribute("data-step-title") || "Journey overview";
 
       if (mobileLabel) {
-        mobileLabel.textContent =
-          "Stage " + (current + 1) + " of " + panels.length + " · " + title;
+        mobileLabel.textContent = title;
       }
 
       if (status) {
-        status.textContent =
-          String(current + 1).padStart(2, "0") +
-          " / " +
-          String(panels.length).padStart(2, "0") +
-          " · " +
-          title;
+        status.textContent = title;
       }
 
       if (options && options.focusTab && stepButtons[current]) {
