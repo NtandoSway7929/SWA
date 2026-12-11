@@ -2638,10 +2638,14 @@ body.sp-page .sp-art-window {
 body.sp-page .sp-window-cta {
     background: var(--sp-signature-gradient) !important;
 }
-body.sp-page .sp-price-note strong,
-body.sp-page .sp-price-value,
-body.sp-page .sp-price-label {
+body.sp-page .sp-price-note strong {
     color: #002096 !important;
+}
+body.sp-page .sp-pricing .sp-price-value {
+    color: #FFFFFF !important;
+}
+body.sp-page .sp-pricing .sp-price-label {
+    color: #B8DCFF !important;
 }
 body.sp-page .sp-price-note strong {
     background: linear-gradient(100deg, #002096 0%, #0152F4 75%, #2C91FC 100%);
