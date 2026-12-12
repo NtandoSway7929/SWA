@@ -2721,3 +2721,20 @@ body.sp-page .sp-footer button:hover {
         transition: none !important;
     }
 }
+
+
+/* 2026-12-13 service-page audit corrections. */
+/* The two custom-header service pages no longer reserve fixed-header space. */
+body.sp-website-page .sp-hero {
+    padding-top: 76px !important;
+}
+
+/* Give Website Design package prices the same restrained signature gradient. */
+body.sp-website-page .sp-package-price strong {
+    background: linear-gradient(100deg, #002096 0%, #0031C5 52%, #0152F4 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+body.sp-website-page .sp-package-action { color: #0031C5 !important; }
+body.sp-website-page .sp-package-action:hover { color: #0152F4 !important; }
