@@ -48,25 +48,25 @@ test("all 16 service pages load the current motion and service stylesheets", () 
     assert.notEqual(serviceIndex, -1, relativePath + " must load service CSS");
     assert.ok(serviceIndex > motionIndex, relativePath + " must load service CSS after motion CSS");
     assert.ok(html.includes("service-pages.css?v=" + cacheKey), relativePath + " must use the current service stylesheet cache key");
-    assert.match(html, /<body[^>]*class=["'][^"']*\\bsp-page\\b/i, relativePath + " must retain the shared service-page body class");
+    assert.match(html, /<body[^>]*class=["'][^"']*\bsp-page\b/i, relativePath + " must retain the shared service-page body class");
   }
 });
 
 test("service pages contain no desktop or mobile navigation bar", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.doesNotMatch(html, /<nav\\b/i, relativePath + " must not render a navigation element");
+    assert.doesNotMatch(html, /<nav\b/i, relativePath + " must not render a navigation element");
     assert.doesNotMatch(html, /aria-label=["']Main navigation["']/i, relativePath + " must not retain navigation landmark metadata");
-    assert.doesNotMatch(html, /\\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\\b/, relativePath + " must not retain desktop or mobile navigation markup");
+    assert.doesNotMatch(html, /\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\b/, relativePath + " must not retain desktop or mobile navigation markup");
   }
 });
 
 test("all 16 service pages retain the shared hero, bottom enquiry section and legal footer", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class=["'][^"']*\\bsp-hero\\b/, relativePath + " must retain its hero");
-    assert.match(html, /class=["'][^"']*\\bsp-bottom-cta\\b/, relativePath + " must retain its bottom enquiry section");
-    assert.match(html, /class=["'][^"']*\\bsp-footer\\b/, relativePath + " must retain its legal footer");
+    assert.match(html, /class=["'][^"']*\bsp-hero\b/, relativePath + " must retain its hero");
+    assert.match(html, /class=["'][^"']*\bsp-bottom-cta\b/, relativePath + " must retain its bottom enquiry section");
+    assert.match(html, /class=["'][^"']*\bsp-footer\b/, relativePath + " must retain its legal footer");
   }
 });
 
