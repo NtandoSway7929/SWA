@@ -31,7 +31,7 @@ for (const path of editorialFiles) {
   assert.doesNotMatch(fs.readFileSync(path, "utf8"), prohibitedEditorialCharacters, `Editorial code must not contain em dashes or emoji: ${path}`);
 }
 
-assert.ok(homepage.split('href="/insights/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to Insights.");
+assert.ok(homepage.split('href="https://insights.swayphics.co.za/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to the standalone Insights subdomain.");
 assert.ok(page.includes("<title>Swayphics Insights | Clearer thinking for the business"), "Insights page needs a descriptive title.");
 assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
 assert.ok(page.includes("<h1 id=\"page-title\">Clearer thinking for the business you're building.</h1>"), "Insights page needs one clear primary heading.");
