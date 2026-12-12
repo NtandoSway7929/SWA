@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
-    <link rel="stylesheet" href="../../service-pages.css?v=20261211-signature-gradient-1">
+    <link rel="stylesheet" href="../../service-pages.css?v=20261213-signature-gradient-navless-1">
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -41,16 +41,8 @@
     </script>
 </head>
 <body class="sp-page sp-website-page">
-<nav aria-label="Main navigation">
-    <a href="../../#top" class="logo" aria-label="Swayphics home"><img src="../../swayphics-logo.png" alt="Swayphics - Empowering through design" width="200" height="48" decoding="async" fetchpriority="high"></a>
-    <ul class="nav-links">
-        <li><a href="../../#services">Services</a></li><li><a href="../../#why-swayphics">Why Swayphics</a></li><li><a href="../../#selected-work">Our Work</a></li><li><a href="../../#about">About</a></li><li><a href="../../#contact">Let's Talk</a></li>
-    </ul>
-    <button class="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation"><span></span><span></span><span></span></button>
-</nav>
-<div class="mobile-menu" id="mobile-navigation"><ul>
-    <li><a href="../../#services">Services</a></li><li><a href="../../#why-swayphics">Why Swayphics</a></li><li><a href="../../#selected-work">Our Work</a></li><li><a href="../../#about">About</a></li><li><a href="../../#contact">Let's Talk</a></li>
-</ul></div>
+
+
 <main>
     <section class="sp-hero">
         <div class="sp-shell sp-hero-grid">
@@ -219,31 +211,6 @@
 </div>
 <script src="../../service-pages.js"></script>
 <script src="/swayphics-motion.js?v=20261121-motion-system-1" defer></script>
-<script>
-(() => {
-    const toggle = document.querySelector(".mobile-menu-toggle");
-    const menu = document.querySelector(".mobile-menu");
-    if (!toggle || !menu) return;
-    const closeMenu = () => {
-        menu.classList.remove("open");
-        toggle.classList.remove("open");
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.setAttribute("aria-label", "Open navigation");
-    };
-    toggle.addEventListener("click", () => {
-        const open = menu.classList.toggle("open");
-        toggle.classList.toggle("open", open);
-        toggle.setAttribute("aria-expanded", String(open));
-        toggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-    });
-    menu.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
-    document.addEventListener("click", event => {
-        if (menu.classList.contains("open") && !menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
-    });
-    window.addEventListener("resize", () => {
-        if (window.innerWidth > 700) closeMenu();
-    });
-})();
-</script>
+
 </body>
 </html>

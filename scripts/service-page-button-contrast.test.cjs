@@ -6,17 +6,24 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const css = fs.readFileSync(path.join(root, "service-pages.css"), "utf8");
 const pages = [
-  "services/website-design/index.html",
+  "services/ai-customer-replies/index.html",
+  "services/apparel-design/index.html",
+  "services/booking-systems/index.html",
   "services/brand-identity/index.html",
+  "services/business-card-design/index.html",
+  "services/company-registration/index.html",
+  "services/digital-business-card/index.html",
+  "services/flyer-design/index.html",
   "services/google-business-profile/index.html",
-  "services/booking-systems/index.html"
+  "services/letterhead-design/index.html",
+  "services/packaging-design/index.html",
+  "services/poster-design/index.html",
+  "services/professional-email-setup/index.html",
+  "services/review-collection/index.html",
+  "services/website-design/index.html",
+  "services/website-maintenance/index.html"
 ];
-const versions = new Map([
-  ["services/website-design/index.html", "20261211-signature-gradient-1"],
-  ["services/brand-identity/index.html", "20261211-signature-gradient-1"],
-  ["services/google-business-profile/index.html", "20261211-signature-gradient-1"],
-  ["services/booking-systems/index.html", "20261211-signature-gradient-1"]
-]);
+const cacheKey = "20261213-signature-gradient-navless-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -32,16 +39,47 @@ function contrastRatio(first, second) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-test("all service pages load motion CSS before cache-busted service component CSS", () => {
+test("all 16 service pages load the current motion and service stylesheets", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     const motionIndex = html.indexOf("swayphics-motion.css");
     const serviceIndex = html.indexOf("service-pages.css");
     assert.notEqual(motionIndex, -1, relativePath + " must load motion CSS");
     assert.notEqual(serviceIndex, -1, relativePath + " must load service CSS");
-    assert.ok(serviceIndex > motionIndex, relativePath + " must load service CSS last");
-    assert.ok(html.includes("service-pages.css?v=" + versions.get(relativePath)), relativePath + " must use its current service stylesheet cache key");
+    assert.ok(serviceIndex > motionIndex, relativePath + " must load service CSS after motion CSS");
+    assert.ok(html.includes("service-pages.css?v=" + cacheKey), relativePath + " must use the current service stylesheet cache key");
+    assert.match(html, /<body[^>]*class=["'][^"']*\bsp-page\b/i, relativePath + " must retain the shared service-page body class");
   }
+});
+
+test("service pages contain no desktop or mobile navigation bar", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.doesNotMatch(html, /<nav\b/i, relativePath + " must not render a navigation element");
+    assert.doesNotMatch(html, /aria-label=["']Main navigation["']/i, relativePath + " must not retain navigation landmark metadata");
+    assert.doesNotMatch(html, /\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\b/, relativePath + " must not retain desktop or mobile navigation markup");
+  }
+});
+
+test("all 16 service pages retain the shared hero, bottom enquiry section and legal footer", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class=["'][^"']*\bsp-hero\b/, relativePath + " must retain its hero");
+    assert.match(html, /class=["'][^"']*\bsp-bottom-cta\b/, relativePath + " must retain its bottom enquiry section");
+    assert.match(html, /class=["'][^"']*\bsp-footer\b/, relativePath + " must retain its legal footer");
+  }
+});
+
+test("signature gradient treatment and custom-page spacing corrections are present", () => {
+  for (const selector of [
+    "body.sp-page .sp-hero",
+    "body.sp-page .sp-bottom-cta",
+    "body.sp-page .sp-footer",
+    "body.sp-website-page .sp-hero",
+    "body.sp-website-page .sp-package-price strong"
+  ]) assert.ok(css.includes(selector), "missing service-page treatment: " + selector);
+  assert.ok(css.includes("--sp-signature-gradient"));
+  assert.ok(css.includes("linear-gradient(100deg, #002096 0%, #0031C5 52%, #0152F4 100%)"));
 });
 
 test("filled blue CTAs force white text in every interaction state", () => {
@@ -68,47 +106,12 @@ test("light and outline CTAs retain readable text/background combinations", () =
   assert.ok(contrastRatio("#FFFFFF", "#343A40") >= 4.5, "white text on charcoal hover must meet WCAG AA");
 });
 
-test("all four service pages retain primary, outline, pricing and bottom CTAs", () => {
-  for (const relativePath of pages) {
-    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class="sp-button"/, relativePath + " must retain a primary CTA");
-    assert.match(html, /class="sp-button sp-button--outline"/, relativePath + " must retain an outline CTA");
-    if (relativePath === "services/website-design/index.html") {
-      assert.match(html, /class="sp-package-action"/, "website design must provide package-specific enquiry CTAs");
-      assert.match(html, /class="sp-ecommerce-offer"/, "website design must present e-commerce as a separate offer");
-      assert.match(html, /Packages from R4,500/, "website design must use the approved starting price");
-    } else {
-      assert.match(html, /class="sp-button sp-button--light"/, relativePath + " must retain a light pricing CTA");
-    }
-    assert.match(html, /class="sp-bottom-cta"/, relativePath + " must retain its bottom CTA section");
-  }
-});
-
-
-test("dark service sections use a distinct surface and contact CTAs invert to white", () => {
-  assert.ok(css.includes(".sp-page .sp-section--navy,"));
-  assert.ok(css.includes("background: #002096 !important;"));
-  assert.ok(css.includes(".sp-page .sp-bottom-cta .sp-button,"));
-  assert.ok(css.includes("background-color: #FFFFFF !important;"));
-  assert.ok(css.includes("fill: #0152F4 !important;"));
-  assert.ok(contrastRatio("#FFFFFF", "#002096") >= 4.5, "white text on deep navy must meet WCAG AA");
-});
-
-test("service legal footer uses charcoal with white links", () => {
-  assert.ok(css.includes(".sp-page .sp-footer {"));
-  assert.ok(css.includes("background: #343A40 !important;"));
-  assert.ok(css.includes(".sp-page .sp-footer-legal-links a,"));
-  assert.ok(css.includes("color: #FFFFFF !important;"));
-  assert.ok(contrastRatio("#FFFFFF", "#343A40") >= 4.5, "white footer text on charcoal must meet WCAG AA");
-});
-
-
-test("website-design hero and bottom enquiry CTAs keep their requested contrast", () => {
+test("website-design page retains its package CTAs and separate e-commerce offer", () => {
   const html = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
-  assert.match(html, /class="sp-button sp-button--outline" href="#what-you-get">View deliverables/);
+  assert.match(html, /class=["']sp-package-action["']/);
+  assert.match(html, /class=["']sp-ecommerce-offer["']/);
+  assert.match(html, /Packages from R4,500/);
+  assert.match(html, /class=["']sp-button sp-button--outline["'] href="#what-you-get">View deliverables/);
   assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));
-  assert.ok(css.includes("body.sp-website-page .sp-hero-actions > a.sp-button.sp-button--outline:hover"));
-  assert.ok(css.includes("body.sp-website-page .sp-bottom-cta > .sp-shell > a.sp-button.sp-button--light:hover"));
-  assert.ok(css.includes("color: #002096 !important;"));
-  assert.ok(css.includes("color: #0152F4 !important;"));
+  assert.ok(css.includes("body.sp-website-page .sp-package-price strong"));
 });
