@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-hero-copy-contrast-3";
+const cacheKey = "20261213-service-breadcrumb-contrast-4";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -196,7 +196,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-hero-copy-contrast-3/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-breadcrumb-contrast-4/);
   }
 });
 test("service-specific hero artwork uses the new restrained editorial system", () => {
@@ -225,4 +225,19 @@ test("service-specific hero artwork uses the new restrained editorial system", (
     "body.sp-page .sp-art-editorial-title",
     "body.sp-page .sp-art-editorial-row"
   ]) assert.ok(css.includes(selector), "missing bespoke artwork rule: " + selector);
+});
+
+
+test("service breadcrumbs use readable dark text on the pale hero", () => {
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb,"));
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb .sp-crumb-sep"));
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb a"));
+  assert.ok(css.includes("color: #59636E !important;"));
+  assert.ok(css.includes("color: #0031C5 !important;"));
+  assert.ok(contrastRatio("#59636E", "#FFFFFF") >= 4.5, "breadcrumb text must meet WCAG AA on white");
+  assert.ok(contrastRatio("#0031C5", "#FFFFFF") >= 4.5, "breadcrumb links must meet WCAG AA on white");
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.ok(html.includes('class="sp-breadcrumb"'), relativePath + " must contain its breadcrumb");
+  }
 });
