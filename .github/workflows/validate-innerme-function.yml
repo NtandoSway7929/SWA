@@ -93,6 +93,12 @@ jobs:
       - name: Type-check checked-in Edge Function source
         run: deno check --no-lock supabase/functions/swayphics-ai/index.ts
 
+      - name: Test authenticated Cloudflare gateway client without provider calls
+        run: deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
+
+      - name: Test isolated Cloudflare Worker without provider calls
+        run: node --test innerme-ai-gateway/tests/worker.test.js
+
       - name: Type-check isolated semantic retrieval smoke endpoint
         run: deno check --no-lock supabase/functions/innerme-retrieval-smoke-test/index.ts
 
