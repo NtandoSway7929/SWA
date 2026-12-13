@@ -9,6 +9,10 @@ const migration = fs.readFileSync(
     path.join(root, "supabase", "migrations", "20261126181839_business_assessment_lead_conversion.sql"),
     "utf8"
 );
+const sqlTest = fs.readFileSync(
+    path.join(root, "supabase", "tests", "business-assessment-conversion.test.sql"),
+    "utf8"
+);
 const adminScript = fs.readFileSync(
     path.join(root, "admin-dashboard", "business-assessments.js"),
     "utf8"
@@ -37,6 +41,10 @@ assert.match(migration, /'new'/,
     "New leads must start at the New stage");
 assert.match(migration, /'converted'/,
     "The linked website enquiry must use its supported converted status");
+assert.match(migration, /p_confirmed_match_ids uuid\[\] default null/i,
+    "Separate-lead creation must include the administrator-reviewed match snapshot");
+assert.match(migration, /'status', 'review_required'/,
+    "A changed match set must block creation and require a fresh review");
 assert.match(migration, /p_confirm_create_new is not true/,
     "Creating a separate lead must require an explicit confirmation");
 assert.match(migration, /p_existing_lead_id/,
@@ -81,6 +89,10 @@ assert.match(adminScript, /p_action: "preview"/,
     "The viewer must check for matches before conversion");
 assert.match(adminScript, /p_action: "link_existing"/,
     "The viewer must support explicit linking to an existing lead");
+assert.match(adminScript, /p_confirmed_match_ids: reviewedMatchIds/,
+    "The UI must send the exact match identifiers shown in the reviewed preview");
+assert.match(adminScript, /result\.status === "review_required"/,
+    "The UI must surface stale-match review responses");
 assert.match(adminScript, /p_action: "create_new"/,
     "The viewer must support explicit new-lead creation");
 assert.match(adminScript, /window\.confirm/,
@@ -94,5 +106,10 @@ assert.match(integrityMigration, /Respondent-provided business name \(before adm
     "The original respondent-provided name must be retained when corrected");
 assert.match(adminScript, /businessNameInput\.value = businessName/,
     "The CRM business-name field must be prefilled but editable for correction");
+
+assert.match(sqlTest, /plan\(26\)/,
+    "Database integration plan must include stale-preview assertions");
+assert.match(sqlTest, /'review_required'/,
+    "Database integration tests must cover a newly appeared match");
 
 console.log("Business Opportunity Finder lead conversion contract tests passed.");
