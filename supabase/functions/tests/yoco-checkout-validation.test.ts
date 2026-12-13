@@ -194,7 +194,9 @@ Deno.test("portal token resolver hashes the raw token and enforces active and ex
   updated = false;
   ignoreActiveFilter = true;
   if (await resolvePortalToken(admin, token)) {
-    throw new Error("An inactive row was accepted despite the defensive state check.");
+    throw new Error(
+      "An inactive row was accepted despite the defensive state check.",
+    );
   }
   if (updated) {
     throw new Error("A revoked token's last-used timestamp was updated.");
