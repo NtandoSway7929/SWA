@@ -115,6 +115,8 @@ commit;
 SQL
 
 grep -qx "0" "$PURGE_OUT"
+hold_lock_still_open="$(psql "$DB_URL" -X -q -Atc "select count(*) from pg_stat_activity where application_name='bof-retention-hold-first' and wait_event_type='Timeout' and wait_event='PgSleep';")"
+test "$hold_lock_still_open" = "1"
 wait "$HOLD_PID"
 
 held_count="$(psql "$DB_URL" -X -q -Atc "select count(*) from public.business_assessment_manual_evidence where id='$EVIDENCE_HOLD_FIRST' and expires_at <= now() and retention_hold_until > now();")"
@@ -188,8 +190,8 @@ if [ "$waiting" -eq 0 ]; then
   exit 1
 fi
 
-grep -qx "1" "$PURGE_OUT"
 wait "$PURGE_PID"
+grep -qx "1" "$PURGE_OUT"
 
 set +e
 wait "$HOLD_AFTER_PURGE_PID"
