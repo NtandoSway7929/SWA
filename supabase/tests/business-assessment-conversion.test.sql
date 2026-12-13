@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(48);
+select extensions.plan(62);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -257,6 +257,134 @@ select extensions.throws_ok(
  'new row violates row-level security policy for table "admin_users"',
  'an active team administrator cannot create or promote administrator accounts'
 );
+reset role;
+
+-- The public assessment endpoint's rate-limit state is server-only and its
+-- bucket increment must reject malformed arguments before touching the table.
+select extensions.ok(
+    (select relrowsecurity
+       from pg_catalog.pg_class
+      where oid = 'public.business_assessment_rate_limits'::regclass),
+    'the rate-limit bucket table has row-level security enabled'
+);
+
+select extensions.ok(
+    not has_table_privilege('anon', 'public.business_assessment_rate_limits', 'SELECT')
+    and not has_table_privilege('anon', 'public.business_assessment_rate_limits', 'INSERT')
+    and not has_table_privilege('authenticated', 'public.business_assessment_rate_limits', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.business_assessment_rate_limits', 'INSERT'),
+    'anonymous and authenticated browser roles cannot inspect or write rate-limit buckets'
+);
+
+select extensions.ok(
+    has_table_privilege('service_role', 'public.business_assessment_rate_limits', 'SELECT')
+    and has_table_privilege('service_role', 'public.business_assessment_rate_limits', 'INSERT')
+    and has_table_privilege('service_role', 'public.business_assessment_rate_limits', 'UPDATE')
+    and has_table_privilege('service_role', 'public.business_assessment_rate_limits', 'DELETE'),
+    'the server-side service role has the bucket privileges required by the rate-limit RPC'
+);
+
+select extensions.ok(
+    has_function_privilege(
+        'service_role',
+        'public.take_business_assessment_rate_limit(text,text,integer,integer)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'public.take_business_assessment_rate_limit(text,text,integer,integer)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'authenticated',
+        'public.take_business_assessment_rate_limit(text,text,integer,integer)',
+        'EXECUTE'
+    ),
+    'only service_role can execute the rate-limit RPC'
+);
+
+select extensions.ok(
+    (select not p.prosecdef
+        and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+       from pg_catalog.pg_proc as p
+      where p.oid = 'public.take_business_assessment_rate_limit(text,text,integer,integer)'::regprocedure),
+    'the rate-limit RPC remains SECURITY INVOKER with an empty search_path'
+);
+
+set local role service_role;
+
+select extensions.throws_ok(
+    $bof_rate_null_scope$ select * from public.take_business_assessment_rate_limit(
+        null, repeat('a', 64), 10, 3600
+    ) $bof_rate_null_scope$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects a NULL scope'
+);
+
+select extensions.throws_ok(
+    $bof_rate_null_hash$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', null, 10, 3600
+    ) $bof_rate_null_hash$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects a NULL identifier hash'
+);
+
+select extensions.throws_ok(
+    $bof_rate_null_attempts$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', repeat('a', 64), null, 3600
+    ) $bof_rate_null_attempts$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects NULL max-attempt values'
+);
+
+select extensions.throws_ok(
+    $bof_rate_null_window$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', repeat('a', 64), 10, null
+    ) $bof_rate_null_window$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects NULL rate-limit windows'
+);
+
+select extensions.throws_ok(
+    $bof_rate_bad_scope$ select * from public.take_business_assessment_rate_limit(
+        'unknown_scope', repeat('a', 64), 10, 3600
+    ) $bof_rate_bad_scope$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects an unsupported scope'
+);
+
+select extensions.throws_ok(
+    $bof_rate_bad_hash$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', 'not-a-valid-hash', 10, 3600
+    ) $bof_rate_bad_hash$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects malformed HMAC identifier hashes'
+);
+
+select extensions.throws_ok(
+    $bof_rate_bad_attempts$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', repeat('a', 64), 0, 3600
+    ) $bof_rate_bad_attempts$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects max-attempt values outside 1–100'
+);
+
+select extensions.throws_ok(
+    $bof_rate_short_window$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', repeat('a', 64), 10, 59
+    ) $bof_rate_short_window$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects windows shorter than 60 seconds'
+);
+
+select extensions.throws_ok(
+    $bof_rate_long_window$ select * from public.take_business_assessment_rate_limit(
+        'assessment_ip', repeat('a', 64), 10, 604801
+    ) $bof_rate_long_window$,
+    '22023', 'Invalid rate limit parameters.',
+    'the rate-limit RPC rejects windows longer than seven days'
+);
+
 reset role;
 
 select * from extensions.finish();
