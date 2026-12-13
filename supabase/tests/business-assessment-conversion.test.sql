@@ -110,11 +110,11 @@ select extensions.is((select result ->> 'status' from conversion_results where c
 create or replace function public.bof_test_fail_enquiry_conversion()
 returns trigger
 language plpgsql
-as $
+as $$
 begin
     raise exception 'forced BOF enquiry update failure';
 end;
-$;
+$$;
 create trigger bof_test_fail_enquiry_conversion
 before update of converted_lead_id on public.website_enquiries
 for each row
@@ -122,7 +122,7 @@ when (old.converted_lead_id is null and new.converted_lead_id is not null)
 execute function public.bof_test_fail_enquiry_conversion();
 
 create temporary table rollback_probe (caught boolean not null);
-do $
+do $$
 begin
     perform public.convert_business_assessment_to_lead(
         'cccccccc-cccc-4ccc-8ccc-ccccccccccc8', 'create_new', null, null, true, array[]::uuid[]
@@ -131,7 +131,7 @@ begin
 exception when others then
     insert into rollback_probe values (sqlerrm = 'forced BOF enquiry update failure');
 end;
-$;
+$$;
 select extensions.is((select caught from rollback_probe), true, 'injected downstream failure is raised and caught');
 select extensions.is((select count(*) from public.leads where email='rollback@example.test'), 0::bigint, 'failed conversion rolls back the newly inserted CRM lead');
 select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc8'), null::uuid, 'failed conversion rolls back the assessment relationship');
