@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(44);
+select extensions.plan(47);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -225,6 +225,30 @@ select extensions.ok(
     and cmd='DELETE' and qual like '%is_swayphics_owner%'),
  'admin_users DELETE policy is owner-only'
 );
+
+
+-- Exercise the admin_users RLS boundary as real authenticated sessions.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select extensions.lives_ok(
+ $ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $,
+ 'an active owner can create an administrator allowlist row'
+);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
+select extensions.is(
+ (select count(*)::integer from public.admin_users),
+ 4,
+ 'an active team administrator can read the admin allowlist'
+);
+select extensions.throws_ok(
+ $ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae', 'Unauthorized QA Admin', 'owner', true) $,
+ '42501',
+ 'new row violates row-level security policy for table "admin_users"',
+ 'an active team administrator cannot create or promote administrator accounts'
+);
+reset role;
 
 select * from extensions.finish();
 rollback;
