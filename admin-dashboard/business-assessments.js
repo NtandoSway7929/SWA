@@ -380,7 +380,8 @@
             return;
         }
 
-        if (result.status === "review_required") {
+        const isStaleReview = result.status === "review_required";
+        if (isStaleReview) {
             status.textContent = result.message || "The possible matches changed. Review the refreshed list before proceeding.";
         } else if (result.status !== "possible_matches" && result.status !== "ready_to_create") {
             status.textContent = result.message || "This assessment is not ready for lead conversion.";
@@ -392,7 +393,7 @@
             ? result.match_ids.filter((id) => typeof id === "string")
             : matches.map((match) => match.id).filter((id) => typeof id === "string");
         if (matches.length) {
-            status.textContent = matches.length + " possible existing lead" +
+            if (!isStaleReview) status.textContent = matches.length + " possible existing lead" +
                 (matches.length === 1 ? " was" : "s were") +
                 " found. Review the details before deciding what to do.";
             matches.forEach((match) => {
@@ -419,7 +420,7 @@
                 card.appendChild(linkButton);
                 resultArea.appendChild(card);
             });
-        } else {
+        } else if (!isStaleReview) {
             status.textContent = "No exact email, phone or business-name matches were found.";
         }
 
