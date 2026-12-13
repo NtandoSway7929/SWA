@@ -6,14 +6,15 @@ This Worker is an isolated staging proof of concept. The feature branch routes e
 
 - Cloudflare script: `innerme-ai-gateway-staging`
 - Runtime: Cloudflare Workers with native `AI` binding
-- Model allowlist: `@cf/meta/llama-3.1-8b-instruct-fp8`
+- Model allowlist: `@cf/google/gemma-4-26b-a4b-it` (Cloudflare's recommended smaller-model replacement for the deprecated Llama 3.1 FP8 model)
 - Worker observability and Logpush: disabled at upload
 - workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
 - Gateway secret: not configured; the Worker fails closed with HTTP 503 when absent
+- Cost boundary: Cloudflare Workers AI Free includes up to 10,000 Neurons per day; on the Free plan, operations beyond the free allocation fail rather than incur overage charges. Keep this POC within the free allocation and do not enable a paid plan
 - Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is integrated into the feature-branch restricted writing route
 - Existing Supabase quota reservation and Gemini copywriting fallback: preserved
 - Broader workspace fallback: unchanged and still uses its existing direct Cloudflare path
-- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed. The workflow's separate remote health check failed because the configured isolated test hostname did not resolve
+- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed; authenticated runtime smoke test passed on 13 Dec 2026 (run #266), including a read-only health check of all 13 operational collections
 - Production traffic: unchanged
 
 ## Local tests
@@ -51,7 +52,7 @@ Successful response:
 ```json
 {
   "ok": true,
-  "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
+  "model": "@cf/google/gemma-4-26b-a4b-it",
   "content": "...",
   "usage": null
 }
