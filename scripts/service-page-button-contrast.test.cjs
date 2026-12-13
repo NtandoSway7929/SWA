@@ -156,10 +156,10 @@ test("shared editorial components have responsive styling", () => {
 test("every service page follows the GBP editorial structure for deliverables and process", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class=["'][^"']*\\bsp-delivery-list\\b/, relativePath + " must use shared deliverables rows");
-    assert.match(html, /class=["'][^"']*\\bsp-process\\b/, relativePath + " must use shared process layout");
-    assert.match(html, /class=["'][^"']*\\bsp-faq\\b/, relativePath + " must retain shared FAQ");
-    assert.match(html, /class=["'][^"']*\\bsp-related\\b/, relativePath + " must retain related-service links");
+    assert.match(html, /class=["'][^"']*\bsp-delivery-list\b/, relativePath + " must use shared deliverables rows");
+    assert.match(html, /class=["'][^"']*\bsp-process\b/, relativePath + " must use shared process layout");
+    assert.match(html, /class=["'][^"']*\bsp-faq\b/, relativePath + " must retain shared FAQ");
+    assert.match(html, /class=["'][^"']*\bsp-related\b/, relativePath + " must retain related-service links");
   }
 });
 test("FAQ and related-service components use flat editorial rows rather than boxed cards", () => {
