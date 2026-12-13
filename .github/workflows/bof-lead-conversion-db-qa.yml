@@ -8,9 +8,11 @@ on:
       - "supabase/migrations/20261126181839_business_assessment_lead_conversion.sql"
       - "supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql"
       - "supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql"
+      - "supabase/migrations/20261213180000_harden_business_assessment_rate_limit_arguments.sql"
       - "supabase/tests/business-assessment-conversion-baseline.sql"
       - "supabase/tests/business-assessment-conversion.test.sql"
       - "scripts/bof-lead-conversion-concurrency.test.sh"
+      - "scripts/bof-assessment-rate-limit-concurrency.test.sh"
       - ".github/workflows/bof-lead-conversion-db-qa.yml"
   workflow_dispatch:
 
@@ -59,7 +61,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126162735_business_opportunity_assessments.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126181839_business_assessment_lead_conversion.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213180000_harden_business_assessment_rate_limit_arguments.sql"
       - name: Execute database integration assertions
         working-directory: /tmp/bof-lead-conversion-supabase
         run: supabase test db supabase/tests/business-assessment-conversion.test.sql
@@ -72,6 +75,16 @@ jobs:
           test -n "$DB_URL"
           export DB_URL
           bash "$GITHUB_WORKSPACE/scripts/bof-lead-conversion-concurrency.test.sh"
+      - name: Run concurrent BOF rate-limit bucket test
+        working-directory: /tmp/bof-lead-conversion-supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"$/\\1/p')"
+          test -n "$DB_URL"
+          export DB_URL
+          bash "$GITHUB_WORKSPACE/scripts/bof-assessment-rate-limit-concurrency.test.sh"
+
       - name: Stop disposable Supabase
         if: always()
         working-directory: /tmp/bof-lead-conversion-supabase
