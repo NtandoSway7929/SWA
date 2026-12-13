@@ -255,7 +255,7 @@ values (
 );
 
 select extensions.throws_ok(
-    $
+$$
         insert into public.business_assessment_privacy_request_events (
             request_id, assessment_id, event_type, previous_status, new_status,
             reason, performed_by
