@@ -3120,8 +3120,11 @@ body.sp-page .sp-service-image-hero::after {
     z-index: -1;
     inset: 0;
     background:
+        linear-gradient(to right, #F5F8FD 0%, rgba(245,248,253,.82) 7%, rgba(245,248,253,0) 31%, rgba(245,248,253,0) 69%, rgba(245,248,253,.82) 93%, #F5F8FD 100%),
+        linear-gradient(to bottom, #F5F8FD 0%, rgba(245,248,253,.78) 9%, rgba(245,248,253,0) 38%, rgba(245,248,253,0) 62%, rgba(245,248,253,.82) 91%, #F5F8FD 100%),
         linear-gradient(105deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.68) 48%, rgba(255,255,255,.76) 100%),
         linear-gradient(120deg, rgba(0,32,150,.07) 0%, rgba(1,82,244,.08) 54%, rgba(119,193,252,.17) 100%);
+    pointer-events: none;
 }
 body.sp-page .sp-service-image-hero__title {
     width: min(1100px, 100%);
