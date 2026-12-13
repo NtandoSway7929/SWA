@@ -3308,7 +3308,7 @@ body.sp-page .sp-service-image-hero {
     isolation: isolate;
 }
 body.sp-page .sp-service-image-hero::before {
-    opacity: .38 !important;
+    opacity: .32 !important;
     filter: grayscale(1) saturate(.18) !important;
     transform: scale(1.035) !important;
 }
@@ -3340,7 +3340,7 @@ body.sp-page .sp-service-image-hero__title {
 }
 @media (max-width: 700px) {
     body.sp-page .sp-service-image-hero::before {
-        opacity: .34 !important;
+        opacity: .29 !important;
     }
     body.sp-page .sp-service-image-hero::after {
         background:
