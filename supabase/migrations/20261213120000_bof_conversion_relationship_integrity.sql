@@ -17,6 +17,7 @@ declare
     v_assessment public.business_assessments%rowtype;
     v_enquiry public.website_enquiries%rowtype;
     v_business_name text;
+    v_original_business_name text;
     v_business_key text;
     v_email text;
     v_phone text;
@@ -289,9 +290,13 @@ begin
             );
         end if;
 
-        v_business_name := coalesce(
+        v_original_business_name := coalesce(
             nullif(btrim(coalesce(v_assessment.business_name, '')), ''),
-            nullif(btrim(coalesce(p_business_name_override, '')), '')
+            nullif(btrim(coalesce(v_enquiry.business_name, '')), '')
+        );
+        v_business_name := coalesce(
+            nullif(btrim(coalesce(p_business_name_override, '')), ''),
+            v_original_business_name
         );
 
         if v_business_name is null or length(v_business_name) < 2 then
@@ -347,6 +352,11 @@ begin
             'Created from a Business Opportunity Finder contact request.',
             'Assessment reference: ' || v_assessment.id::text,
             'Assessment version: ' || v_assessment.assessment_version,
+            case
+                when v_original_business_name is not null
+                 and v_original_business_name is distinct from v_business_name
+                then 'Respondent-provided business name (before administrator correction): ' || v_original_business_name
+            end,
             case when v_priority is not null then 'Respondent priority: ' || v_priority end,
             case when v_website_status is not null then 'Website status: ' || v_website_status end,
             case when v_finding_titles is not null then 'Self-reported opportunities: ' || v_finding_titles end,
