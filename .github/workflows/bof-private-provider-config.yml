@@ -1,0 +1,72 @@
+name: BOF private provider configuration
+
+on:
+  push:
+    branches:
+      - poc/bof-phase4-clean-integration
+    paths:
+      - "scripts/bof-open-source-provider-poc/private-gateway/**"
+      - ".github/workflows/bof-private-provider-config.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/bof-open-source-provider-poc/private-gateway/**"
+      - ".github/workflows/bof-private-provider-config.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-private-provider-config-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-config:
+    name: Static gateway configuration checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check gateway configuration invariants
+        run: node scripts/bof-open-source-provider-poc/private-gateway/config.test.cjs
+
+      - name: Run synthetic host-audit and validator regression tests
+        run: |
+          set -euo pipefail
+          node scripts/bof-open-source-provider-poc/private-gateway/audit-host-apparmor.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/host-readiness.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-resources.test.cjs
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-runtime-tmpfs.test.cjs
+
+      - name: Run static AppArmor and Chromium seccomp validators
+        run: |
+          set -euo pipefail
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-apparmor-profile.py
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-chromium-seccomp.py
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-host-egress-policy.cjs
+
+      - name: Validate Compose syntax without starting services
+        shell: bash
+        run: |
+          set -euo pipefail
+          token_file="$(mktemp)"
+          trap 'rm -f "$token_file"' EXIT
+          : > "$token_file"
+          export SEARXNG_SECRET=ci-placeholder-only
+          export CRAWL4AI_API_TOKEN=ci-placeholder-only
+          export BOF_GATEWAY_PUBLIC_URL=https://bof-inspect.swayphics.co.za
+          export CLOUDFLARED_TUNNEL_TOKEN_FILE="$token_file"
+          export COMPOSE_PROFILES=tunnel
+          docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --quiet
+          docker compose --file scripts/bof-open-source-provider-poc/private-gateway/compose.yml config --format json > compose-rendered.json
+          python3 scripts/bof-open-source-provider-poc/private-gateway/validate-compose-resources.py < compose-rendered.json
+          node scripts/bof-open-source-provider-poc/private-gateway/validate-host-egress-policy.cjs --compose compose-rendered.json

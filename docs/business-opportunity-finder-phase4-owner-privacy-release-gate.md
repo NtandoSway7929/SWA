@@ -1,0 +1,127 @@
+# Business Opportunity Finder Phase 4 — owner and privacy release gate
+
+**Status:** Open. This is a release checklist for Swayphics owner review and, where appropriate, qualified South African privacy/legal advice. It is not a legal opinion or evidence of legal approval.
+
+**Candidate:** `poc/bof-phase4-open-source-reconciled-main`  
+**Current manual-review consent:** `bof-public-presence-manual-v2`  
+**Production status:** Not merged, not deployed, and not active. The production default branch remains `main`.
+
+## Current technical design
+
+Phase 4 uses a provider-free manual evidence workflow. It does not send assessment names, locations or supplied public URLs to SearXNG, Crawl4AI, TinyFish, external search engines, crawlers, scrapers, browser-automation services or AI services.
+
+An authenticated Swayphics administrator can open public URLs supplied by the respondent and record limited, manually authored observations in a separate evidence ledger. Missing URLs are recorded as `not_supplied`; they are not searched for automatically. Consent to this review is optional and separate from a request for Swayphics to contact the respondent.
+
+The reviewer must use a dedicated browser profile signed out of destination platforms. Opening a page still sends ordinary requests to the destination and resources it loads. Those destinations may receive the reviewer’s IP address and browser/device metadata, and a browser may send cookies or session identifiers already stored for those domains. `noopener,noreferrer` does not isolate the browser profile or remove cookies.
+
+The current consent version is `bof-public-presence-manual-v2`. Earlier versions are not accepted by the candidate manual-review panel or current evidence-write policy.
+
+## Release blockers requiring an owner decision
+
+### 1. Confirm the implemented manual-evidence retention rule
+
+The candidate now implements a **90-day fixed-duration retention period (2,160 hours) for manual evidence rows only**, measured from the database-generated `created_at` timestamp. A database trigger stamps `created_at` and `expires_at` together, exactly 90 days apart; the browser cannot backdate the capture or supply/extend the expiry. A `pg_cron` job runs daily at 02:15 UTC and deletes eligible records in batches of up to 1,000.
+
+The purge applies only to `business_assessment_manual_evidence`. It does not delete the linked assessment, submitted answers, contact request, CRM lead, proposal or transaction record. Those categories require separate retention decisions and are outside this change.
+
+A temporary exception is available for a documented legal obligation, dispute or other specific lawful need. The record's hold fields require an end timestamp and a reason of 20–500 characters. A hold prevents deletion only until its recorded end time; the next scheduled purge can then delete the row if its 90-day expiry has passed. Only a privileged database role can set or clear hold fields; authenticated browser users retain no UPDATE or DELETE permission. Do not use a hold merely to keep interesting sales evidence.
+
+The 90-day period is an engineering/operational policy decision, not a period prescribed by POPIA and not legal approval. A qualified South African privacy/legal reviewer must still assess whether it affords a reasonable access opportunity where section 14(3) applies, and whether any actual processing purpose or exception justifies a different rule. The active-database purge does not prove immediate erasure from provider-managed backups or logs; their lifecycle must be confirmed separately.
+
+The isolated database tests check database-stamped review/expiry timestamps, privileged purge access, the scheduled job, deletion after expiry, preservation of recent and held evidence, verified withdrawal controls, and same-assessment correction lineage.
+
+### 2. Confirm the responsible party’s legal identity and contact details
+
+Review the Privacy Policy to confirm it states the correct legal name of the responsible party and an appropriate physical or postal address, as well as a working privacy contact route. The public policy currently identifies “Swayphics” and gives an email address; the owner must verify whether that is sufficient for the actual legal entity and contact details.
+
+### 3. Approve the final notice and consent wording
+
+A qualified reviewer should confirm that the public notice is understandable, optional, sufficiently specific and informed, and consistent with the actual processing. Confirm the distinction between:
+- assessment answers and generated report;
+- optional manual public-presence review;
+- a separate request for Swayphics to contact the respondent.
+
+The candidate public notice now identifies info@swayphics.co.za as the withdrawal route and explains that a verified withdrawal blocks further manual review for that assessment, but does not itself erase historical evidence. The generated report displays a `BOF-` reference derived from the saved assessment ID so the respondent can identify the correct assessment in a privacy request. This reference is a locator, not an authentication credential or access token. The admin panel records the request channel, verification method, optional internal case reference, administrator and database timestamp. A new assessment and fresh consent are required before a later review can be considered.
+
+The reviewer must still approve the identity/authority verification steps, response timing, who handles the request, and the lawful basis and retention of historical evidence after withdrawal. They must also confirm how a respondent can query or challenge a manual observation.
+
+### 4. Approve the manual reviewer operating procedure
+
+Before the first real review:
+- create and document a dedicated browser profile for Swayphics review;
+- keep destination platforms and business sites signed out;
+- do not complete CAPTCHA, log in, bypass paywalls or access private/restricted material;
+- do not paste full page text, social posts, customer reviews, private messages or unrelated third-party personal information into notes;
+- record only observable facts and clearly distinguish identity confirmation from ambiguity;
+- record the review date and administrator identity;
+- stop when the page is unavailable, identity is ambiguous, or the source requires authentication.
+
+The complete candidate procedure, including permitted activity, source/platform/domain mapping, evidence classifications, correction handling, withdrawal handling and close-out checklist, is recorded in [Phase 4 manual reviewer operating procedure](business-opportunity-finder-phase4-manual-reviewer-operating-procedure.md). Business owner, privacy/legal and reviewer-training approval remain pending.
+
+A normal browser request may load assets and third-party resources. This destination-side processing is not eliminated by avoiding a search/crawl provider.
+
+### 5. Confirm data-subject request and evidence-correction handling
+
+The candidate admin interface now supports a verified consent-withdrawal record. The database blocks new manual evidence inserts after withdrawal. The admin viewer checks the withdrawal ledger before evaluating the current consent snapshot, so a changed/expired consent flag cannot hide a recorded withdrawal. When current consent is absent or outdated, any previous evidence is shown read-only for authorised request handling with source links hidden; new review and capture remain disabled. The interface also supports an append-only correction row linked to the earlier evidence entry, with a reason and same-assessment validation. These are technical controls, not a complete data-subject request-management programme.
+
+The owner/privacy reviewer must still define who handles access, correction, objection and deletion requests, how identity/authority is checked, how a disputed observation is reviewed, how a request is acknowledged and resolved, and when historical evidence should be deleted sooner than its routine expiry. A correction row is an audit record; it does not by itself fulfil a data subject's request to correct or erase personal information. Browser clients cannot update/delete evidence rows; this must not be mistaken for an exemption from applicable rights or retention duties.
+
+### 6. Confirm the security and operational controls
+
+Before release, verify administrator access, evidence RLS, append-only browser permissions, safe URL handling, the compile-time provider block, logging, backup/retention scope and the staging verification plan. A code-level test does not replace a signed-in browser walkthrough or a production change review.
+
+## Official legal reference points for the reviewer
+
+- [Protection of Personal Information Act 4 of 2013 — official text](https://www.justice.gov.za/legislation/acts/2013-004.pdf). In particular, review the definition of consent, section 14 (retention and restriction/deletion), section 18 (notification to data subjects) and section 19 (security safeguards).
+- [Information Regulator of South Africa](https://inforegulator.org.za/popia/).
+
+These references are provided for the owner/legal reviewer to check against the facts and applicable law. They do not establish that the current design is compliant.
+
+## Change-control boundary
+
+Until the owner/privacy gate is signed off:
+- keep the manual review workflow candidate-only;
+- keep the automated inspection worker disabled;
+- do not create a production migration or deploy the manual evidence function;
+- do not treat prior automated-provider consent as permission for manual review;
+- do not merge, close or retarget PR #302 without a separate explicit decision.
+
+## 7. Signed-in staging browser verification
+
+**Status as checked on 2 December 2026: staging browser blocked / not run.**
+
+The candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` passed the open-source bridge and Edge Function type-check ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)) and the disposable Supabase database QA ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). The database workflow applied the Phase 4 evidence migrations and client-document ownership/Storage SQL to a disposable local Supabase stack and passed 122 pgTAP assertions. These automated checks do not prove that the authenticated admin experience works in a real browser.
+
+The repository workflows do not publish a BOF preview for this candidate branch, and the repository configuration does not identify a separate staging Supabase environment or staging administrator. The connected Supabase project list includes `Swayphics Web` and `Swayphics Payments Test`, but neither is designated as the BOF staging environment; neither was used. The connected-browser integration was unavailable because this session had no originating browser context. This does not rule out an external staging environment, but none could be verified.
+
+Do not use the production Swayphics site, production Supabase project, or real assessment records to fill this gap. Before release, provide an isolated preview serving the exact candidate commit, a separate non-production Supabase environment, dedicated admin and non-admin test identities, synthetic assessment records, and an accessible browser session. Do not put passwords, tokens or service-role keys in chat or repository files. Obtain approval before creating any Supabase branch or project that could incur charges.
+
+The required test sequence and pass criteria are recorded in [Phase 4 staging browser verification](business-opportunity-finder-phase4-staging-browser-verification.md). The walkthrough must cover authentication and role boundaries, current/old/missing consent, source handling, evidence capture, server-owned timestamps, correction lineage, withdrawal, post-withdrawal RLS, provider isolation and responsive behaviour.
+
+### Staging backend isolation hardening
+
+The assessment admin page now resolves its backend by origin. Only `https://swayphics.co.za` and `https://www.swayphics.co.za` may use the existing production Supabase configuration. A non-production origin must provide `window.SWAYPHICS_SUPABASE_CONFIG` with an HTTPS Supabase project URL and publishable key; the production project is explicitly rejected on preview origins. When no valid staging configuration exists, the page stops before making assessment requests. This guard is code-tested, but the actual staging bootstrap and separate project remain unconfigured and must be verified in the signed-in walkthrough.
+
+## 8. Security and operational code review
+
+The candidate's code-level security review is documented in [Phase 4 security and operational code review](business-opportunity-finder-phase4-security-review.md), with the dashboard token-handling details in [Admin session security review](admin-session-security-review.md). The review verified the admin/RLS predicates, browser privilege boundaries, correction and withdrawal controls, database-owned evidence timestamps, 90-day evidence-only purge, provider fail-closed gate, URL canonicalisation and non-production backend isolation. The URL root-dot bypass and preview-to-production backend risk were corrected on the candidate branch and contract-tested.
+
+The candidate's database-level URL boundary now enforces alignment between the source group, platform value and destination URL, rejects canonical and alternate numeric IP literal forms, and limits Google Maps/Profile matching to supported Google-domain hostname/path patterns. These controls can no longer be bypassed by a direct PostgREST write. The expanded disposable-database QA passed on 1 December 2026 (run 46722892037): inspection evidence 32, manual evidence RLS 17, retention 11 and governance 37, for 97 assertions in total. The URL/browser contract bridge passed on the final URL test commit (run 46722903115), including Google-host lookalikes and decimal/hex/octal IP normalisation. The subsequent consent-history admin viewer refactor and its read-only/no-link contract checks passed bridge run 46723835077. The database workflow stopped its disposable Supabase stack successfully.
+
+A separate targeted DOM review found stored-XSS sinks in the admin portfolio/testimonial renderers and an unescaped backend error message in the public enquiry form. The candidate now escapes admin portfolio/testimonial database-backed text and attributes, escapes the public enquiry error output, validates admin/public media URLs as HTTP(S), rejects credential-bearing URLs, hardens bank-reconciliation candidate option IDs and pagination count, and tightens the client-portal signed-storage URL origin/path/userinfo/fragment checks. Regression coverage for these paths was added to the open-source bridge workflow. Uploaded onboarding, client document and bank-transfer proof previews now check MIME and leading file signatures; SVG and extension-only PDF claims are excluded from previews. The full file-handling scope and limitations are documented in [Admin and client uploaded-file security review](admin-uploaded-file-security-review.md). The open-source bridge and disposable database workflows passed on candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` (runs 46844545535 and 46844545581), including the administrator document-upload tests and 122 database assertions. The signed-in browser walkthrough remains outstanding. This was not a full dashboard XSS dataflow audit; other sinks remain unverified.
+
+This work is not a penetration test or production audit. The existing localStorage token-exposure risk remains, although cross-tab logout/rotation synchronisation is now implemented and contract-tested. Provider backup/log lifecycle, staging bootstrap and signed-in browser experience remain unverified. Production migrations and Edge Function deployment remain prohibited until all release gates are signed off.
+## 9. Provider backup and log retention verification
+
+The candidate's database purge covers only active manual-evidence rows. Supabase-managed database backups, optional PITR recovery points, platform logs, external log drains and administrator-created exports have separate lifecycles. Supabase's published retention periods are plan-dependent and are recorded in [Phase 4 provider backup and log retention verification](business-opportunity-finder-phase4-provider-retention-verification.md). The Swayphics project's actual plan and settings were not accessed; they remain unknown. The 90-day active-table purge must not be described as complete erasure from all recovery copies or logs.
+
+Before release, an authorised project owner must verify the exact project plan, daily backup window, PITR setting/window, API/database log retention, external log drains, log content, backup/export access and restore procedure. Do not enable additional retention, PITR, log drains or paid features without an owner decision and cost/privacy review.
+
+## Sign-off record
+
+- Business owner approval: Pending
+- Privacy/legal review: Pending
+- Retention schedule: 90-day manual-evidence policy implemented on the candidate branch; owner/privacy confirmation pending
+- Reviewer browser-profile procedure approved: Pending
+- Disposable database verification: Passed on candidate code commit `b767e6f3` (122 pgTAP assertions); signed-in staging browser verification: Pending
+- Production release approval: Pending
