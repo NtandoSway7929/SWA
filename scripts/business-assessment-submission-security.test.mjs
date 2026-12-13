@@ -106,12 +106,14 @@ assert.doesNotMatch(contactHandler, /if\s*\(clientIp\)\s*\{/,
 
 assert.match(contactHandler, /Business assessment contact rate limiting failed\.[\s\S]*?temporarily unavailable[\s\S]*?503/,
     "contact rate-limit infrastructure failures must return 503, not a validation error");
-assert.doesNotMatch(endpoint, /getClientIp|headers\\.get\\(["'](?:x-forwarded-for|x-real-ip)["']\\)/,
+assert.ok(!endpoint.includes('headers.get("x-forwarded-for")') &&
+    !endpoint.includes('headers.get("x-real-ip")'),
     "the endpoint must not read caller-controlled forwarding headers");
 const helperSource = readFileSync(helperPath, "utf8");
-assert.match(helperSource, /headers\\.get\\("cf-connecting-ip"\\)/,
+assert.ok(helperSource.includes('request.headers.get("cf-connecting-ip")'),
     "the IP helper must read the Supabase platform-controlled header");
-assert.doesNotMatch(helperSource, /headers\\.get\\(["'](?:x-forwarded-for|x-real-ip)["']\\)/,
+assert.ok(!helperSource.includes('headers.get("x-forwarded-for")') &&
+    !helperSource.includes('headers.get("x-real-ip")'),
     "the IP helper must not read caller-controlled forwarding headers");
 
 console.log("Business assessment submission IP/rate-limit security tests passed.");
