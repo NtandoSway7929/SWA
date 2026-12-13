@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-page-cta-contrast-v2";
+const cacheKey = "20261213-service-page-price-note-contrast-v3";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-cta-contrast-v2/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-price-note-contrast-v3/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -251,4 +251,29 @@ test("all 16 service pages have a unique photo-backed title hero with photograph
     "background-clip: text",
     "filter: grayscale(1) saturate(.18)"
   ]) assert.ok(css.includes(selector), "missing image hero styling: " + selector);
+});
+
+
+test("shared service price-note amount and supporting copy use readable separated styles", () => {
+  const priceNoteStart = css.lastIndexOf("PRICE NOTE CONTRAST V1");
+  assert.notEqual(priceNoteStart, -1, "the final price-note contrast correction must exist");
+  const priceStyles = css.slice(priceNoteStart);
+  for (const token of [
+    "body.sp-page .sp-service-actions .sp-price-note {",
+    "flex-direction: column !important;",
+    "gap: 6px !important;",
+    "body.sp-page .sp-service-actions .sp-price-note strong {",
+    "-webkit-text-fill-color: #002096 !important;",
+    "body.sp-page .sp-service-actions .sp-price-note span {",
+    "-webkit-text-fill-color: #364152 !important;",
+    "font-size: .875rem !important;",
+    "text-align: left !important;"
+  ]) assert.ok(priceStyles.includes(token), "missing price-note correction: " + token);
+  assert.ok(contrastRatio("#364152", "#F8FAFE") >= 4.5, "supporting price copy must meet WCAG AA on the pale action strip");
+  assert.ok(contrastRatio("#002096", "#F8FAFE") >= 4.5, "price amount must meet WCAG AA on the pale action strip");
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-price-note-contrast-v3/, relativePath + " must load the corrected stylesheet");
+  }
 });
