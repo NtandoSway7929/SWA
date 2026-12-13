@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(29);
+select extensions.plan(30);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -135,6 +135,7 @@ $$;
 select extensions.is((select caught from rollback_probe), true, 'injected downstream failure is raised and caught');
 select extensions.is((select count(*) from public.leads where email='rollback@example.test'), 0::bigint, 'failed conversion rolls back the newly inserted CRM lead');
 select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc8'), null::uuid, 'failed conversion rolls back the assessment relationship');
+select extensions.is((select converted_lead_id from public.website_enquiries where assessment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc8'), null::uuid, 'failed conversion rolls back the enquiry relationship');
 
 drop trigger bof_test_fail_enquiry_conversion on public.website_enquiries;
 drop function public.bof_test_fail_enquiry_conversion();
