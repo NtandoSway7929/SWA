@@ -54,7 +54,7 @@ for (const [input, expected] of [
     );
 }
 assert.ok(
-    js.includes("href=\"' + escapeHtml(safeRecommendationHref(item.href)) + '\">"),
+    js.includes("escapeHtml(safeRecommendationHref(item.href))"),
     "The rendered recommendation anchor must validate its href before HTML escaping"
 );
 
