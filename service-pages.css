@@ -3627,3 +3627,94 @@ body.sp-page .sp-service-image-hero__title {
     line-height: 1.75 !important;
   }
 }
+
+/* SERVICE PAGE BUTTON CONTRAST V3
+   Final closing-section correction: the CTA uses a pale surface, so every
+   heading, label and paragraph is explicitly dark. Never inherit white type. */
+body.sp-page .sp-bottom-cta {
+    background: linear-gradient(105deg, #FFFFFF 0%, #F5F8FD 55%, #FFFFFF 100%) !important;
+    color: #252D3A !important;
+    border-top: 1px solid rgba(0,49,197,.10) !important;
+}
+body.sp-page .sp-bottom-cta .sp-kicker {
+    color: #0031C5 !important;
+    -webkit-text-fill-color: #0031C5 !important;
+    opacity: 1 !important;
+}
+body.sp-page .sp-bottom-cta h2 {
+    color: #002096 !important;
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    -webkit-text-fill-color: #002096 !important;
+    text-shadow: none !important;
+}
+body.sp-page .sp-bottom-cta p {
+    color: #364152 !important;
+    -webkit-text-fill-color: #364152 !important;
+    opacity: 1 !important;
+}
+body.sp-page .sp-bottom-cta .sp-button,
+body.sp-page .sp-bottom-cta .sp-button:link,
+body.sp-page .sp-bottom-cta .sp-button:visited,
+body.sp-page .sp-bottom-cta .sp-button:focus,
+body.sp-page .sp-bottom-cta .sp-button:focus-visible,
+body.sp-page .sp-bottom-cta .sp-button:active {
+    background: #0152F4 !important;
+    background-color: #0152F4 !important;
+    background-image: none !important;
+    border: 1px solid #0152F4 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+body.sp-page .sp-bottom-cta .sp-button:hover {
+    background: #343A40 !important;
+    background-color: #343A40 !important;
+    border-color: #343A40 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-bottom-cta .sp-button *,
+body.sp-page .sp-bottom-cta .sp-button:visited *,
+body.sp-page .sp-bottom-cta .sp-button:focus-visible * {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    fill: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+body.sp-page .sp-bottom-cta .sp-button:hover * {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    fill: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+
+/* Shared light and outline actions: dark text on white, with a clear
+   charcoal inverse hover treatment. */
+body.sp-page .sp-button--light,
+body.sp-page .sp-button--light:link,
+body.sp-page .sp-button--light:visited {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: #0152F4 !important;
+    color: #0152F4 !important;
+    -webkit-text-fill-color: #0152F4 !important;
+}
+body.sp-page .sp-button--outline,
+body.sp-page .sp-button--outline:link,
+body.sp-page .sp-button--outline:visited {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border-color: #343A40 !important;
+    color: #343A40 !important;
+    -webkit-text-fill-color: #343A40 !important;
+}
+body.sp-page .sp-button--outline:hover,
+body.sp-page .sp-button--outline:focus-visible {
+    background: #343A40 !important;
+    background-color: #343A40 !important;
+    border-color: #343A40 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
