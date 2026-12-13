@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(47);
+select extensions.plan(48);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -193,6 +193,15 @@ select extensions.ok(
     join pg_catalog.pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and p.proname='is_swayphics_admin'),
  'administrator allowlist helper is SECURITY DEFINER with an empty search_path'
+);
+
+select extensions.ok(
+ (select p.prosecdef
+    and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+   where n.nspname='public' and p.proname='is_swayphics_owner'),
+ 'owner allowlist helper is SECURITY DEFINER with an empty search_path'
 );
 
 -- Verify admin_users RLS separates administrator visibility from owner management.
