@@ -1,0 +1,54 @@
+# InnerMe AI Gateway (staging)
+
+This Worker is an isolated proof of concept. It is not connected to the live InnerMe provider router.
+
+## Current deployment state
+
+- Cloudflare script: `innerme-ai-gateway-staging`
+- Runtime: Cloudflare Workers with native `AI` binding
+- Model allowlist: `@cf/meta/llama-3.1-8b-instruct-fp8`
+- Worker observability and Logpush: disabled at upload
+- workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
+- Gateway secret: not configured yet; the Worker fails closed with HTTP 503 when absent
+- Supabase caller: not configured
+- Production traffic: unchanged
+
+## Local tests
+
+Run `npm test`. Tests mock the AI binding and do not make billable inference requests.
+
+## Enable staging access safely
+
+1. Generate a high-entropy random secret (at least 32 random bytes).
+2. Store it as the Cloudflare Worker secret `INNERME_GATEWAY_SECRET`.
+3. Store the exact same value as a Supabase Edge Function secret named `INNERME_GATEWAY_SECRET`.
+4. Only then enable the Worker on workers.dev and record its HTTPS URL in the Supabase function configuration.
+5. Test the gateway with a single non-sensitive request from a controlled server-side caller.
+6. Do not add the gateway URL or secret to browser code.
+
+The current Supabase `swayphics-ai` function has not been modified. Gemini routing and quota reservation remain unchanged. Do not route user traffic to this Worker until the caller integration, response compatibility, and provider quota policy have been reviewed and tested.
+
+## Request contract
+
+POST JSON with `x-innerme-gateway-key`:
+
+```json
+{
+  "messages": [
+    { "role": "user", "content": "A non-sensitive test prompt" }
+  ],
+  "max_tokens": 128
+}
+```
+
+Successful response:
+
+```json
+{
+  "ok": true,
+  "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
+  "content": "..."
+}
+```
+
+Only `system`, `user`, and `assistant` roles are accepted. Model selection is fixed in the Worker. Prompt and completion content are not logged or persisted by Worker code.
