@@ -13,6 +13,10 @@ const sqlTest = fs.readFileSync(
     path.join(root, "supabase", "tests", "business-assessment-conversion.test.sql"),
     "utf8"
 );
+const concurrencyTest = fs.readFileSync(
+    path.join(root, "scripts", "bof-lead-conversion-concurrency.test.sh"),
+    "utf8"
+);
 const integrityMigration = fs.readFileSync(
     path.join(root, "supabase", "migrations", "20261213120000_bof_conversion_relationship_integrity.sql"),
     "utf8"
@@ -107,9 +111,17 @@ assert.match(integrityMigration, /Respondent-provided business name \(before adm
 assert.match(adminScript, /businessNameInput\.value = businessName/,
     "The CRM business-name field must be prefilled but editable for correction");
 
-assert.match(sqlTest, /plan\(26\)/,
+assert.match(sqlTest, /plan\(29\)/,
     "Database integration plan must include stale-preview assertions");
 assert.match(sqlTest, /'review_required'/,
     "Database integration tests must cover a newly appeared match");
+assert.match(sqlTest, /forced BOF enquiry update failure/,
+    "Database integration tests must inject a downstream failure and verify rollback");
+assert.match(concurrencyTest, /PGAPPNAME=bof-concurrency-b/,
+    "Concurrency coverage must use a separate PostgreSQL session");
+assert.match(concurrencyTest, /wait_event='advisory'/,
+    "Concurrency coverage must prove that the second session waits on the advisory lock");
+assert.match(concurrencyTest, /review_required/,
+    "A concurrent stale preview must be rejected after the first conversion commits");
 
 console.log("Business Opportunity Finder lead conversion contract tests passed.");
