@@ -1,0 +1,103 @@
+import { requestInnerMeGateway } from "./innerme-gateway-client.ts";
+
+const base = {
+  endpoint: "https://innerme-ai-gateway-staging.example.workers.dev",
+  secret: "a".repeat(64),
+  messages: [{ role: "user" as const, content: "A non-sensitive test prompt" }],
+};
+
+Deno.test("gateway client rejects non-HTTPS endpoints before fetch", async () => {
+  let called = false;
+  let caught = "";
+  try {
+    await requestInnerMeGateway({
+      ...base,
+      endpoint: "http://gateway.example",
+      fetchImpl: async () => { called = true; return new Response("{}"); },
+    });
+  } catch (error) {
+    caught = error instanceof Error ? error.message : "";
+  }
+  if (caught !== "gateway_endpoint_must_use_https" || called) {
+    throw new Error("Expected HTTPS validation before network access.");
+  }
+});
+
+Deno.test("gateway client rejects short secrets before fetch", async () => {
+  let called = false;
+  let caught = "";
+  try {
+    await requestInnerMeGateway({
+      ...base,
+      secret: "short",
+      fetchImpl: async () => { called = true; return new Response("{}"); },
+    });
+  } catch (error) {
+    caught = error instanceof Error ? error.message : "";
+  }
+  if (caught !== "gateway_secret_missing_or_invalid" || called) {
+    throw new Error("Expected secret validation before network access.");
+  }
+});
+
+Deno.test("gateway client sends authenticated minimal payload and adapts the response", async () => {
+  let captured: { url: string; init: RequestInit } | null = null;
+  const result = await requestInnerMeGateway({
+    ...base,
+    maxTokens: 700,
+    temperature: 0.5,
+    fetchImpl: async (input, init) => {
+      captured = { url: String(input), init: init ?? {} };
+      return new Response(JSON.stringify({
+        ok: true,
+        model: "@cf/meta/llama-3.1-8b-instruct-fp8",
+        content: "Generated copy",
+        usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
+      }), { status: 200 });
+    },
+  });
+  if (!captured) throw new Error("Gateway fetch was not called.");
+  const requestBody = JSON.parse(String(captured.init.body));
+  if (captured.init.method !== "POST" ||
+      (captured.init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
+      requestBody.max_tokens !== 700 ||
+      requestBody.temperature !== 0.5 ||
+      "model" in requestBody) {
+    throw new Error("Gateway request contract did not match the expected minimal authenticated payload.");
+  }
+  if (result.candidates[0].content.parts[0].text !== "Generated copy" ||
+      result.usage?.total_tokens !== 30 ||
+      result.http_status !== 200) {
+    throw new Error("Gateway response was not normalized as expected.");
+  }
+});
+
+Deno.test("gateway client does not expose upstream error response bodies", async () => {
+  let caught = "";
+  try {
+    await requestInnerMeGateway({
+      ...base,
+      fetchImpl: async () => new Response("sensitive upstream details", { status: 502 }),
+    });
+  } catch (error) {
+    caught = error instanceof Error ? error.message : "";
+  }
+  if (caught !== "gateway_http_502" || caught.includes("sensitive")) {
+    throw new Error("Expected a bounded status-only upstream error.");
+  }
+});
+
+Deno.test("gateway client rejects malformed successful responses", async () => {
+  let caught = "";
+  try {
+    await requestInnerMeGateway({
+      ...base,
+      fetchImpl: async () => new Response(JSON.stringify({ ok: true, content: "" }), { status: 200 }),
+    });
+  } catch (error) {
+    caught = error instanceof Error ? error.message : "";
+  }
+  if (caught !== "gateway_response_invalid") {
+    throw new Error("Expected malformed response rejection.");
+  }
+});
