@@ -9,6 +9,7 @@ on:
       - "supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql"
       - "supabase/tests/business-assessment-conversion-baseline.sql"
       - "supabase/tests/business-assessment-conversion.test.sql"
+      - "scripts/bof-lead-conversion-concurrency.test.sh"
       - ".github/workflows/bof-lead-conversion-db-qa.yml"
   workflow_dispatch:
 
@@ -60,6 +61,15 @@ jobs:
       - name: Execute database integration assertions
         working-directory: /tmp/bof-lead-conversion-supabase
         run: supabase test db supabase/tests/business-assessment-conversion.test.sql
+      - name: Run two-session conversion concurrency test
+        working-directory: /tmp/bof-lead-conversion-supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=\"\\(.*\\)\"$/\\1/p')"
+          test -n "$DB_URL"
+          export DB_URL
+          bash "$GITHUB_WORKSPACE/scripts/bof-lead-conversion-concurrency.test.sh"
       - name: Stop disposable Supabase
         if: always()
         working-directory: /tmp/bof-lead-conversion-supabase
