@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-image-heroes-1";
+const cacheKey = "20261213-service-page-image-system-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -61,10 +61,12 @@ test("service pages contain no desktop or mobile navigation bar", () => {
   }
 });
 
-test("all 16 service pages retain the shared hero, bottom enquiry section and legal footer", () => {
+test("all 16 service pages use the image hero and compact service actions", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class=["'][^"']*\bsp-hero\b/, relativePath + " must retain its hero");
+    assert.match(html, /class="sp-service-image-hero"/, relativePath + " must retain the image-led hero");
+    assert.match(html, /class="sp-service-actions"/, relativePath + " must retain the compact enquiry and pricing strip");
+    assert.doesNotMatch(html, /<section class="sp-hero">/, relativePath + " must not render the redundant secondary hero");
     assert.match(html, /class=["'][^"']*\bsp-bottom-cta\b/, relativePath + " must retain its bottom enquiry section");
     assert.match(html, /class=["'][^"']*\bsp-footer\b/, relativePath + " must retain its legal footer");
   }
@@ -196,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-image-heroes-1/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-image-system-1/);
   }
 });
 test("service-specific hero artwork uses the new restrained editorial system", () => {
@@ -228,17 +230,13 @@ test("service-specific hero artwork uses the new restrained editorial system", (
 });
 
 
-test("service breadcrumbs use readable dark text on the pale hero", () => {
-  assert.ok(css.includes("body.sp-page .sp-breadcrumb,"));
-  assert.ok(css.includes("body.sp-page .sp-breadcrumb .sp-crumb-sep"));
-  assert.ok(css.includes("body.sp-page .sp-breadcrumb a"));
-  assert.ok(css.includes("color: #59636E !important;"));
-  assert.ok(css.includes("color: #0031C5 !important;"));
-  assert.ok(contrastRatio("#59636E", "#FFFFFF") >= 4.5, "breadcrumb text must meet WCAG AA on white");
-  assert.ok(contrastRatio("#0031C5", "#FFFFFF") >= 4.5, "breadcrumb links must meet WCAG AA on white");
+test("the image hero is the only page introduction on every service page", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.ok(html.includes('class="sp-breadcrumb"'), relativePath + " must contain its breadcrumb");
+    assert.doesNotMatch(html, /class="sp-breadcrumb"/, relativePath + " must not show the old breadcrumb row");
+    assert.doesNotMatch(html, /<h1\b/, relativePath + " must not show a second headline below the image hero");
+    assert.doesNotMatch(html, /class="sp-hero-copy"/, relativePath + " must not show the old introductory paragraph");
+    assert.match(html, /class="sp-service-image-hero__title"/, relativePath + " must show the service name in the image hero");
   }
 });
 
