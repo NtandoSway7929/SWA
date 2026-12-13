@@ -33,7 +33,7 @@ values
 
 create temporary table conversion_results (case_name text primary key, result jsonb);
 insert into conversion_results select 'create', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'create_new', null, null, true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'create_new', null, null, true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='create'), 'created', 'new conversion creates a CRM lead');
 select extensions.ok((select result ->> 'lead_id' is not null from conversion_results where case_name='create'), 'new conversion returns a lead identifier');
@@ -44,25 +44,25 @@ select extensions.is((select l.assigned_to from public.leads l join conversion_r
 select extensions.is((select result ->> 'last_contacted_at' from conversion_results where case_name='create'), null::text, 'conversion does not fabricate a contacted timestamp');
 
 insert into conversion_results select 'repeat', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'create_new', null, null, true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'create_new', null, null, true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='repeat'), 'already_converted', 'repeated conversion is idempotent');
 select extensions.is((select result ->> 'lead_id' from conversion_results where case_name='repeat'), (select result ->> 'lead_id' from conversion_results where case_name='create'), 'repeat conversion returns the original lead');
 
 insert into conversion_results select 'mismatch', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'create_new', null, null, true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'create_new', null, null, true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='mismatch'), 'relationship_conflict', 'conflicting assessment and enquiry links are rejected');
 select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc2'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'::uuid, 'conflict does not overwrite assessment lead reference');
 select extensions.is((select converted_lead_id from public.website_enquiries where assessment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc2'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'::uuid, 'conflict does not overwrite enquiry lead reference');
 
 insert into conversion_results select 'missing', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'create_new', null, null, true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'create_new', null, null, true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='missing'), 'relationship_conflict', 'assessment lead without its contact request is rejected');
 
 insert into conversion_results select 'recovery', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'create_new', null, null, true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'create_new', null, null, true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='recovery'), 'already_converted', 'existing enquiry lead link is recognized');
 select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc4'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'::uuid, 'existing enquiry link is reconciled onto assessment');
@@ -76,7 +76,7 @@ select extensions.is((select converted_lead_id from public.website_enquiries whe
 select extensions.is((select jsonb_build_object('business_name',business_name,'contact_name',contact_name,'email',email,'phone',phone,'source',source,'status',status,'notes',notes) from public.leads where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3'), '{"business_name":"Existing Match Co","contact_name":"Existing Contact","email":"match@example.test","phone":"0823333333","source":"Manual CRM","status":"qualified","notes":"Preserve this note"}'::jsonb, 'linking an existing lead preserves populated CRM fields');
 
 insert into conversion_results select 'corrected_name', public.convert_business_assessment_to_lead(
- 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'create_new', null, 'Corrected Name Ltd', true
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'create_new', null, 'Corrected Name Ltd', true, array[]::uuid[]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='corrected_name'), 'created', 'administrator correction is accepted when creating a new lead');
 select extensions.is((select l.business_name from public.leads l join conversion_results r on l.id=(r.result ->> 'lead_id')::uuid where r.case_name='corrected_name'), 'Corrected Name Ltd', 'verified corrected name takes precedence in the CRM');
