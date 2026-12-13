@@ -37,6 +37,31 @@ assert.equal(
 
 assert.equal(
     getTrustedClientIp(requestWithHeaders({
+        "cf-connecting-ip": "2001:db8::1"
+    })),
+    "2001:db8::1",
+    "a valid IPv6 client address is accepted"
+);
+
+for (const invalidAddress of [
+    "not-an-ip",
+    "256.1.1.1",
+    "203.0.113.999",
+    "203.0.113.19:443",
+    "01.2.3.4",
+    "2001:db8:::1"
+]) {
+    assert.equal(
+        getTrustedClientIp(requestWithHeaders({
+            "cf-connecting-ip": invalidAddress
+        })),
+        null,
+        `an invalid IP address is rejected: ${invalidAddress}`
+    );
+}
+
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
         "cf-connecting-ip": " "
     })),
     null,
