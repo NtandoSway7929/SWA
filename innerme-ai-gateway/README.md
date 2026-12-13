@@ -1,6 +1,6 @@
 # InnerMe AI Gateway (staging)
 
-This Worker is an isolated proof of concept. It is not connected to the live InnerMe provider router.
+This Worker is an isolated staging proof of concept. The feature branch now contains a server-side adapter integration in the restricted copywriting route, but that branch has not been deployed to Supabase production.
 
 ## Current deployment state
 
@@ -10,7 +10,7 @@ This Worker is an isolated proof of concept. It is not connected to the live Inn
 - Worker observability and Logpush: disabled at upload
 - workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
 - Gateway secret: not configured yet; the Worker fails closed with HTTP 503 when absent
-- Supabase caller: adapter implemented in `src/client.js`, but not wired into `swayphics-ai` yet
+- Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is imported by the feature-branch Edge Function; the change is not deployed
 - Production traffic: unchanged
 
 ## Local tests
@@ -26,7 +26,7 @@ Run `npm test`. Worker tests mock the AI binding; client-adapter tests mock `fet
 5. Test the gateway with a single non-sensitive request from a controlled server-side caller.
 6. Do not add the gateway URL or secret to browser code.
 
-The current Supabase `swayphics-ai` function has not been modified. A server-side client adapter exists in this directory, but it is not yet imported or called by the live function. Gemini routing and quota reservation remain unchanged. Do not route user traffic to this Worker until the caller integration, response compatibility, and provider quota policy have been reviewed and tested.
+The feature branch routes only eligible standalone copywriting requests through the gateway after the existing Supabase quota reservation. The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its existing direct Cloudflare path and has not been modified. The production Supabase function has not been changed.
 
 ## Request contract
 
@@ -37,7 +37,8 @@ POST JSON with `x-innerme-gateway-key`:
   "messages": [
     { "role": "user", "content": "A non-sensitive test prompt" }
   ],
-  "max_tokens": 128
+  "max_tokens": 700,
+  "temperature": 0.5
 }
 ```
 
