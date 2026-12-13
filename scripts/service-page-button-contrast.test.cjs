@@ -196,7 +196,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-accessibility-layout-2/);
+    assert.match(html, /service-pages\.css\?v=20261213-hero-copy-contrast-3/);
   }
 });
 test("service-specific hero artwork uses the new restrained editorial system", () => {
