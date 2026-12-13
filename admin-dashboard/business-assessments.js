@@ -380,12 +380,17 @@
             return;
         }
 
-        if (result.status !== "possible_matches" && result.status !== "ready_to_create") {
+        if (result.status === "review_required") {
+            status.textContent = result.message || "The possible matches changed. Review the refreshed list before proceeding.";
+        } else if (result.status !== "possible_matches" && result.status !== "ready_to_create") {
             status.textContent = result.message || "This assessment is not ready for lead conversion.";
             return;
         }
 
         const matches = Array.isArray(result.matches) ? result.matches : [];
+        const reviewedMatchIds = Array.isArray(result.match_ids)
+            ? result.match_ids.filter((id) => typeof id === "string")
+            : matches.map((match) => match.id).filter((id) => typeof id === "string");
         if (matches.length) {
             status.textContent = matches.length + " possible existing lead" +
                 (matches.length === 1 ? " was" : "s were") +
@@ -476,7 +481,8 @@
                         p_assessment_id: item.id,
                         p_action: "create_new",
                         p_business_name_override: override || null,
-                        p_confirm_create_new: true
+                        p_confirm_create_new: true,
+                        p_confirmed_match_ids: reviewedMatchIds
                     })
                 });
                 handleConversionResult(converted, item, status, resultArea);
