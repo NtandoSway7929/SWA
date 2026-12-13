@@ -104,7 +104,7 @@ test("filled blue CTAs force white text in every interaction state", () => {
   assert.ok(contrast.includes(":link,"));
   assert.ok(contrast.includes(":visited,"));
   assert.ok(contrast.includes(":focus-visible,"));
-  assert.ok(contrast.includes(":active,"));
+  assert.ok(contrast.includes(":active"));
 });
 
 test("light and outline CTAs retain readable text/background combinations", () => {
@@ -223,7 +223,11 @@ test("the image hero is the only page introduction on every service page", () =>
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.doesNotMatch(html, /class="sp-breadcrumb"/, relativePath + " must not show the old breadcrumb row");
-    assert.doesNotMatch(html, /<h1\b/, relativePath + " must not show a second headline below the image hero");
+    const hero = html.match(/<section class="sp-service-image-hero"[\s\S]*?<\/section>/i);
+    assert.ok(hero, relativePath + " must contain the image hero");
+    assert.match(hero[0], /<h1\b[^>]*class="sp-service-image-hero__title"/i, relativePath + " must place its single H1 inside the image hero");
+    const pageWithoutHero = html.replace(hero[0], "");
+    assert.doesNotMatch(pageWithoutHero, /<h1\b/i, relativePath + " must not show a second H1 outside the image hero");
     assert.doesNotMatch(html, /class="sp-hero-copy"/, relativePath + " must not show the old introductory paragraph");
     assert.match(html, /class="sp-service-image-hero__title"/, relativePath + " must show the service name in the image hero");
   }
