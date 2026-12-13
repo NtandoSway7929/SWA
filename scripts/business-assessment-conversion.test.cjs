@@ -54,11 +54,11 @@ const integrityMigration = fs.readFileSync(
 );
 assert.match(integrityMigration, /'relationship_conflict'/,
     "An inconsistent assessment/enquiry lead relationship must be surfaced as a conflict");
-assert.match(integrityMigration, /v_enquiry\\.converted_lead_id is distinct from v_assessment\\.lead_id/i,
+assert.match(integrityMigration, /v_enquiry\.converted_lead_id is distinct from v_assessment\.lead_id/i,
     "An already-linked assessment must verify that its enquiry points to the same lead");
-assert.match(integrityMigration, /if v_assessment\\.lead_id is not null then[\\s\\S]*?if v_enquiry\\.converted_lead_id is distinct from v_assessment\\.lead_id/i,
+assert.match(integrityMigration, /if v_assessment\\.lead_id is not null then[\\s\\S]*?if v_enquiry\.converted_lead_id is distinct from v_assessment\.lead_id/i,
     "Relationship consistency must be checked before returning already_converted");
-assert.match(integrityMigration, /assessment_lead_id[\\s\\S]*enquiry_lead_id/,
+assert.match(integrityMigration, /assessment_lead_id[\s\S]*enquiry_lead_id/,
     "Conflict responses must expose both lead references for administrator investigation");
 
 const insertBlock = migration.match(/insert into public\.leads\s*\(([\s\S]*?)\)\s*values/i);
