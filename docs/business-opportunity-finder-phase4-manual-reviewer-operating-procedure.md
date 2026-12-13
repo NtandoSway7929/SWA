@@ -13,10 +13,10 @@ Before opening any destination:
 1. Confirm that the assessment has the current optional manual-review consent version, `bof-public-presence-manual-v2`. Old consent wording for automated provider inspection is not sufficient.
 2. Confirm that the assessment is the record being reviewed. Use the BOF assessment reference only to locate the record; it is not proof of identity and is not an access credential.
 3. Use only a public URL supplied in the assessment or a public URL the reviewer already knows independently. Do not search for a missing URL. Select `not_supplied` when no link is available.
-4. Use the dedicated Swayphics review browser profile. Sign in only to the Swayphics admin workspace in that profile. Ensure that destination platforms and business websites are signed out.
+4. Use the dedicated Swayphics review browser profile. Sign in only to the Swayphics admin workspace in that profile. Ensure that destination platforms and business websites are signed out. This profile limits cookie/session exposure but is not a network sandbox; it does not stop a public-looking hostname from resolving to or redirecting into a private/local network. For uncertain destinations, use a separate review environment with no access to private networks, and stop on any unexpected redirect.
 5. Stop if consent is absent/outdated, a withdrawal is recorded, the identity of the business is unclear, or the supplied destination appears unsafe, private or restricted. In the admin viewer, historical evidence may remain visible for authorised audit/request handling when consent is no longer current, but source links are hidden and no new capture is available. A verified withdrawal is shown from its separate ledger even if the consent snapshot later changes.
 
-The reviewer must understand that opening a public link sends an ordinary browser request to the destination and any resources it loads. The destination may receive the reviewer's IP address and browser/device request metadata. Cookies or session identifiers may also be sent if the profile contains them. The application does not route the URL through a search, crawl, scrape or AI provider, but it cannot isolate the reviewer's browser or suppress destination-side processing.
+The reviewer must understand that opening a public link sends an ordinary browser request to the destination and any resources it loads. The destination may receive the reviewer's IP address and browser/device request metadata. Cookies or session identifiers may also be sent if the profile contains them. The application does not route the URL through a search, crawl, scrape or AI provider, but it cannot isolate the reviewer's browser, enforce network boundaries, prevent DNS rebinding or stop a public-looking hostname from redirecting to private/local resources, or suppress destination-side processing.
 
 ## 2. Permitted review activity
 
@@ -100,7 +100,7 @@ Before saving each entry, confirm:
 
 - [ ] The current manual consent is present and no withdrawal exists.
 - [ ] The source was supplied or independently known; no automatic search was used.
-- [ ] The dedicated reviewer profile was signed out of the destination platform.
+- [ ] The dedicated reviewer profile was signed out of the destination platform, and any uncertain destination was reviewed only from an environment isolated from private networks.
 - [ ] The source group, platform and public URL correspond.
 - [ ] Only public, directly observed facts are recorded.
 - [ ] Identity confidence is explicit and supported by the stated basis.
