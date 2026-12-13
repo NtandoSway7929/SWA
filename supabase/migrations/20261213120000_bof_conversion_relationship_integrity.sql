@@ -1,11 +1,14 @@
--- Refuse to silently accept a split assessment/enquiry CRM lead relationship.
--- The conversion RPC locks both records before comparing their lead references.
-create or replace function public.convert_business_assessment_to_lead(
+-- Refuse split CRM relationships and stale duplicate-review decisions.
+-- The conversion RPC locks both records and rechecks the reviewed match set.
+drop function if exists public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[]);
+
+create function public.convert_business_assessment_to_lead(
     p_assessment_id uuid,
     p_action text,
     p_existing_lead_id uuid default null,
     p_business_name_override text default null,
-    p_confirm_create_new boolean default false
+    p_confirm_create_new boolean default false,
+    p_confirmed_match_ids uuid[] default null
 )
 returns jsonb
 language plpgsql
@@ -216,15 +219,15 @@ begin
             and lower(regexp_replace(btrim(coalesce(l.business_name, '')), '\s+', ' ', 'g')) = v_business_key
         )
         order by l.created_at desc
-        limit 10
-    ) as candidate;
+) as candidate;
 
     if p_action = 'preview' then
         return jsonb_build_object(
             'status', case when jsonb_array_length(v_matches) > 0 then 'possible_matches' else 'ready_to_create' end,
             'assessment_id', v_assessment.id,
             'business_name_required', nullif(btrim(coalesce(v_assessment.business_name, '')), '') is null,
-            'matches', v_matches
+            'matches', v_matches,
+            'match_ids', coalesce((select jsonb_agg((match ->> 'id')::uuid order by (match ->> 'id')::uuid) from jsonb_array_elements(v_matches) as match), '[]'::jsonb)
         );
     end if;
 
@@ -287,6 +290,15 @@ begin
                 'status', 'confirmation_required',
                 'matches', v_matches,
                 'message', 'Confirm that a separate new lead should be created.'
+            );
+        end if;
+
+        if coalesce((select array_agg(supplied.id order by supplied.id) from unnest(coalesce(p_confirmed_match_ids, array[]::uuid[])) as supplied(id)), array[]::uuid[]) is distinct from coalesce((select array_agg((match ->> 'id')::uuid order by (match ->> 'id')::uuid) from jsonb_array_elements(v_matches) as match), array[]::uuid[]) then
+            return jsonb_build_object(
+                'status', 'review_required',
+                'matches', v_matches,
+                'match_ids', coalesce((select jsonb_agg((match ->> 'id')::uuid order by (match ->> 'id')::uuid) from jsonb_array_elements(v_matches) as match), '[]'::jsonb),
+                'message', 'The possible lead matches changed after the last review. Review the refreshed list before creating a separate lead.'
             );
         end if;
 
@@ -415,7 +427,7 @@ end;
 $function$;
 
 
-revoke all on function public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean)
+revoke all on function public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[])
     from public, anon, authenticated;
-grant execute on function public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean)
+grant execute on function public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[])
     to authenticated;
