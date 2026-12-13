@@ -950,7 +950,7 @@
             sourceLinks.appendChild(element("p", "", "No website or profile URL was supplied. This workflow does not search for missing links."));
         }
         sourceLinks.appendChild(element("p", "bfa-inspection-meta",
-            "Opening a link uses this browser profile. Before opening, use a dedicated profile signed out of the destination platform. The destination and resources it loads may receive the administrator's IP address and normal browser/device request metadata. Any cookies or session identifiers already stored for those domains may also be sent. The URL is not routed through a separate search, crawl, scrape or AI service."));
+            "Opening a link uses this browser profile. Before opening, use a dedicated profile signed out of the destination platform. This profile is not a network sandbox and does not stop a public-looking host from resolving to or redirecting into a private/local network. Stop if the destination or redirect is unexpected; use an environment isolated from private networks when a destination is uncertain. The destination and resources it loads may receive the administrator's IP address and normal browser/device request metadata. Any cookies or session identifiers already stored for those domains may also be sent. The URL is not routed through a separate search, crawl, scrape or AI service."));
         section.appendChild(sourceLinks);
 
         const evidenceRows = await readEvidenceHistory();
@@ -1031,7 +1031,7 @@
         const formHeading = element("h4", "", "Add a manual evidence record");
         form.appendChild(formHeading);
         form.appendChild(element("p", "bfa-inspection-meta",
-            "Use only a public page you can review directly. Open it from a dedicated browser profile signed out of the destination platform; this link opens in the current profile and does not isolate its cookies or sign-in state. Do not sign in, complete a CAPTCHA, bypass a paywall, or paste page contents, private messages, customer details or information about unrelated individuals."));
+            "Use only a public page you can review directly. Open it from a dedicated browser profile signed out of the destination platform; this link opens in the current profile and does not isolate its cookies or sign-in state. The profile is not a network sandbox: a public-looking host can still resolve to or redirect into a private/local network. Stop if the destination or redirect is unexpected; use an environment isolated from private networks when uncertain. Do not sign in, complete a CAPTCHA, bypass a paywall, or paste page contents, private messages, customer details or information about unrelated individuals."));
 
         const sourceType = appendManualSelect(form, "Source group", [
             ["website", "Business website"],
