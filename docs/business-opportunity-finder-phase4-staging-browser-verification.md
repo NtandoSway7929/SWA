@@ -1,9 +1,9 @@
 # Business Opportunity Finder Phase 4 — staging browser verification
 
 **Status:** Blocked; no signed-in staging walkthrough has been completed.  
-**Checked:** 2 December 2026
-**Latest code commit with completed CI:** `b767e6f348ac7d4871414c1faada1ebd5f287f11`  
-**Candidate branch:** `poc/bof-phase4-open-source-reconciled-main`  
+**Checked:** 13 December 2026
+**Current integration candidate:** PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), head `b286f793a01aa516f556b9b8742c4d22be80beeb` (14/14 recorded CI workflows successful). The earlier standalone candidate commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` is retained below as historical test evidence.  
+**Candidate branch:** `poc/bof-phase4-mainline-reconciliation`  
 **Production boundary:** `main` and the live Swayphics site remain out of scope.
 
 ## What was verified during the environment check
@@ -65,7 +65,7 @@ Delete synthetic assessment/evidence fixtures after verification, then stop or r
 
 ## Current decision
 
-**Automated candidate code/database verification: PASSED.** The bridge workflow and all 122 disposable-database assertions passed on the stated candidate commit.
+**Automated candidate code/database verification: PASSED.** The earlier bridge workflow and all 122 disposable-database assertions passed on the historical candidate commit stated above. The current integration PR #447 head has 14/14 recorded CI workflows successful.
 
 **Signed-in staging verification: BLOCKED / NOT RUN.**
 
