@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(19);
 
 select extensions.ok(
     has_function_privilege(
@@ -45,6 +45,43 @@ select extensions.ok(
            and coalesce(array_to_string(proconfig, ','), '') like '%search_path=%'
     ),
     'both retention RPCs are SECURITY DEFINER functions with a fixed search path'
+);
+
+select extensions.ok(
+    (select p.prosecdef
+        and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+       from pg_proc as p
+      where p.oid = 'public.purge_expired_business_assessment_manual_evidence(integer)'::regprocedure)
+    and has_function_privilege(
+        'service_role',
+        'public.purge_expired_business_assessment_manual_evidence(integer)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'authenticated',
+        'public.purge_expired_business_assessment_manual_evidence(integer)',
+        'EXECUTE'
+    )
+    and not has_function_privilege(
+        'anon',
+        'public.purge_expired_business_assessment_manual_evidence(integer)',
+        'EXECUTE'
+    ),
+    'the purge function is SECURITY DEFINER with an empty search_path and is executable only by service_role'
+);
+
+select extensions.ok(
+    pg_get_functiondef(
+        'public.set_business_assessment_manual_evidence_retention_hold(uuid,timestamp with time zone,text)'::regprocedure
+    ) ilike '%for update%',
+    'setting a retention hold locks the evidence row before updating its retention state'
+);
+
+select extensions.ok(
+    pg_get_functiondef(
+        'public.purge_expired_business_assessment_manual_evidence(integer)'::regprocedure
+    ) ilike '%for update skip locked%',
+    'the batch purge skips evidence rows that are locked by a concurrent retention-hold operation'
 );
 
 insert into auth.users (
