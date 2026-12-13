@@ -35,6 +35,9 @@ jobs:
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
+      - name: Test admin portfolio and testimonial content rendering
+        run: node scripts/admin-portfolio-rendering-security.test.cjs
+
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
 
