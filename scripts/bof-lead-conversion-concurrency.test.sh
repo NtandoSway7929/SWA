@@ -41,7 +41,7 @@ PGAPPNAME=bof-concurrency-a psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At >"$A_OUT" <
 begin;
 select set_config('request.jwt.claim.sub', '$ADMIN_A', false);
 select public.convert_business_assessment_to_lead('$ASSESSMENT_A', 'create_new', null, null, true, array[]::uuid[])->>'status';
-select pg_sleep(10);
+select pg_sleep(15);
 commit;
 SQL
 A_PID=$!
@@ -55,8 +55,8 @@ B_PID=$!
 
 # Do not accept a merely sequential run: prove session B is waiting on A's advisory lock.
 waiting=0
-for attempt in $(seq 1 40); do
-  waiting="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_stat_activity where application_name='bof-concurrency-b' and wait_event='advisory';")"
+for attempt in $(seq 1 60); do
+  waiting="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select count(*) from pg_stat_activity where application_name='bof-concurrency-b' and wait_event_type='Lock' and wait_event='advisory';")"
   if [ "$waiting" -gt 0 ]; then
     break
   fi
