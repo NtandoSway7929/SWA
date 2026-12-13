@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const endpointPath = resolve(root, "supabase/functions/submit-business-assessment/index.ts");
+const helperPath = resolve(root, "supabase/functions/submit-business-assessment/request-security.mjs");
+const endpoint = readFileSync(endpointPath, "utf8");
+const { getTrustedClientIp } = await import(pathToFileURL(helperPath).href);
+
+function requestWithHeaders(headers) {
+    return new Request("https://example.supabase.co/functions/v1/submit-business-assessment", {
+        headers
+    });
+}
+
+// Only the Supabase platform-controlled cf-connecting-ip value is accepted.
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
+        "cf-connecting-ip": "203.0.113.19",
+        "x-forwarded-for": "198.51.100.42",
+        "x-real-ip": "192.0.2.5"
+    })),
+    "203.0.113.19",
+    "the platform client IP wins even when other forwarding headers are present"
+);
+
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
+        "x-forwarded-for": "198.51.100.42",
+        "x-real-ip": "192.0.2.5"
+    })),
+    null,
+    "caller-controlled forwarding headers cannot supply the rate-limit identity"
+);
+
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
+        "cf-connecting-ip": " "
+    })),
+    null,
+    "an empty platform IP is treated as unavailable"
+);
+
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
+        "cf-connecting-ip": "203.0.113.19, 198.51.100.42"
+    })),
+    null,
+    "a multi-value IP header is rejected rather than ambiguously keyed"
+);
+
+assert.equal(
+    getTrustedClientIp(requestWithHeaders({
+        "cf-connecting-ip": "x".repeat(81)
+    })),
+    null,
+    "oversized IP header values are rejected"
+);
+
+assert.equal(getTrustedClientIp(null), null, "missing request objects fail closed");
+
+const completeStart = endpoint.indexOf("async function completeAssessment(");
+const contactStart = endpoint.indexOf("async function requestContact(", completeStart);
+const serveStart = endpoint.indexOf("Deno.serve(", contactStart);
+assert.ok(completeStart >= 0 && contactStart > completeStart && serveStart > contactStart,
+    "the endpoint must retain the expected handler boundaries");
+
+const completeHandler = endpoint.slice(completeStart, contactStart);
+const completeNormalize = completeHandler.indexOf("normalizeAssessmentPayload(body)");
+const completeIp = completeHandler.indexOf("getTrustedClientIp(request)");
+const completeMissingIp = completeHandler.indexOf("if (!clientIp)");
+const completeLimit = completeHandler.indexOf('enforceRateLimit(supabase, "assessment_ip"');
+const idempotencyLookup = completeHandler.indexOf('const existingResult = await supabase');
+
+assert.ok(
+    completeNormalize >= 0 &&
+    completeNormalize < completeIp &&
+    completeIp < completeMissingIp &&
+    completeMissingIp < completeLimit &&
+    completeLimit < idempotencyLookup,
+    "assessment IP rate limiting must fail closed and run before idempotency replay lookup"
+);
+assert.doesNotMatch(completeHandler, /if\s*\(clientIp\)\s*\{/,
+    "assessment rate limiting must never be skipped when the IP is absent");
+
+const contactHandler = endpoint.slice(contactStart, serveStart);
+const contactIp = contactHandler.indexOf("getTrustedClientIp(request)");
+const contactMissingIp = contactHandler.indexOf("if (!clientIp)");
+const contactIpLimit = contactHandler.indexOf('enforceRateLimit(supabase, "contact_ip"');
+const contactEmailLimit = contactHandler.indexOf('enforceRateLimit(supabase, "contact_email"');
+const contactRpc = contactHandler.indexOf('supabase.rpc("request_business_assessment_contact"');
+
+assert.ok(
+    contactIp >= 0 &&
+    contactIp < contactMissingIp &&
+    contactMissingIp < contactIpLimit &&
+    contactIpLimit < contactRpc &&
+    contactEmailLimit > contactIpLimit &&
+    contactEmailLimit < contactRpc,
+    "contact requests must require and enforce the trusted IP limit before the contact RPC"
+);
+assert.doesNotMatch(contactHandler, /if\s*\(clientIp\)\s*\{/,
+    "contact IP rate limiting must never be optional");
+
+assert.match(contactHandler, /Business assessment contact rate limiting failed\.[\s\S]*?temporarily unavailable[\s\S]*?503/,
+    "contact rate-limit infrastructure failures must return 503, not a validation error");
+assert.doesNotMatch(endpoint, /getClientIp|x-forwarded-for|x-real-ip/,
+    "the endpoint must not fall back to caller-controlled forwarding headers");
+
+console.log("Business assessment submission IP/rate-limit security tests passed.");
