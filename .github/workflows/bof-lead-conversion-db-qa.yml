@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/20261126162735_business_opportunity_assessments.sql"
       - "supabase/migrations/20261126181839_business_assessment_lead_conversion.sql"
       - "supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql"
+      - "supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql"
       - "supabase/tests/business-assessment-conversion-baseline.sql"
       - "supabase/tests/business-assessment-conversion.test.sql"
       - "scripts/bof-lead-conversion-concurrency.test.sh"
@@ -57,7 +58,8 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-conversion-baseline.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126162735_business_opportunity_assessments.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261126181839_business_assessment_lead_conversion.sql" \
-            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql"
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql" \\
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql"
       - name: Execute database integration assertions
         working-directory: /tmp/bof-lead-conversion-supabase
         run: supabase test db supabase/tests/business-assessment-conversion.test.sql
