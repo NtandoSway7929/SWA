@@ -77,10 +77,10 @@ assert.equal(
     "the request stream is cancelled immediately when it exceeds the byte limit"
 );
 
-const declaredOversizedRequest = new Request(
-    "https://example.supabase.co/functions/v1/submit-business-assessment",
-    { method: "POST", headers: { "content-length": "16001" }, body: "{}" }
-);
+const declaredOversizedRequest = {
+    headers: new Headers({ "content-length": "16001" }),
+    body: null
+};
 await assert.rejects(
     () => readBoundedRequestText(declaredOversizedRequest, 16000),
     (error) => error.status === 413,
