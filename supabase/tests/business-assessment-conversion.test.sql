@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(34);
+select extensions.plan(43);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -173,6 +173,48 @@ select extensions.ok(
       where n.nspname = 'public'
         and p.proname = 'convert_business_assessment_to_lead'),
     'the conversion RPC is SECURITY DEFINER with an empty search_path'
+);
+
+
+-- Verify the production administrator allowlist semantics in the disposable fixture.
+select extensions.ok(public.is_swayphics_admin(), 'active owner is recognized as an administrator');
+select extensions.ok(public.is_swayphics_owner(), 'active owner is recognized as the owner');
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
+select extensions.ok(public.is_swayphics_admin(), 'active team member is recognized as an administrator');
+select extensions.ok(not public.is_swayphics_owner(), 'active team member is not recognized as the owner');
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac', true);
+select extensions.ok(not public.is_swayphics_admin(), 'inactive owner is denied administrator status');
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+
+-- Verify admin_users RLS separates administrator visibility from owner management.
+select extensions.ok(
+ exists (select 1 from pg_catalog.pg_policies
+  where schemaname='public' and tablename='admin_users'
+    and policyname='Swayphics admins can view admin users'
+    and cmd='SELECT' and qual like '%is_swayphics_admin%'),
+ 'admin_users SELECT policy is limited to active administrators'
+);
+select extensions.ok(
+ exists (select 1 from pg_catalog.pg_policies
+  where schemaname='public' and tablename='admin_users'
+    and policyname='Swayphics owners can create admin users'
+    and cmd='INSERT' and with_check like '%is_swayphics_owner%'),
+ 'admin_users INSERT policy is owner-only'
+);
+select extensions.ok(
+ exists (select 1 from pg_catalog.pg_policies
+  where schemaname='public' and tablename='admin_users'
+    and policyname='Swayphics owners can update admin users'
+    and cmd='UPDATE' and qual like '%is_swayphics_owner%'
+    and with_check like '%is_swayphics_owner%'),
+ 'admin_users UPDATE policy is owner-only for existing and new row values'
+);
+select extensions.ok(
+ exists (select 1 from pg_catalog.pg_policies
+  where schemaname='public' and tablename='admin_users'
+    and policyname='Swayphics owners can delete admin users'
+    and cmd='DELETE' and qual like '%is_swayphics_owner%'),
+ 'admin_users DELETE policy is owner-only'
 );
 
 select * from extensions.finish();
