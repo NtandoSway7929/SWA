@@ -415,7 +415,7 @@
 
                 const linkButton = element("button", "bfa-conversion-secondary", "Link this assessment to this lead");
                 linkButton.type = "button";
-                linkButton.addEventListener("click", () => linkToExistingLead(match, item, status, resultArea, linkButton));
+                linkButton.addEventListener("click", () => linkToExistingLead(match, item, report, status, resultArea, linkButton));
                 card.appendChild(linkButton);
                 resultArea.appendChild(card);
             });
@@ -485,7 +485,7 @@
                         p_confirmed_match_ids: reviewedMatchIds
                     })
                 });
-                handleConversionResult(converted, item, status, resultArea);
+                handleConversionResult(converted, item, status, resultArea, report);
             } catch (error) {
                 status.textContent = error.message || "The new lead could not be created.";
             } finally {
@@ -497,7 +497,7 @@
         resultArea.appendChild(createPanel);
     }
 
-    async function linkToExistingLead(match, item, status, resultArea, button) {
+    async function linkToExistingLead(match, item, report, status, resultArea, button) {
         if (!match || !match.id) return;
         if (!window.confirm(
             "Link this assessment to " + (match.business_name || "the selected lead") +
@@ -516,7 +516,7 @@
                     p_existing_lead_id: match.id
                 })
             });
-            handleConversionResult(result, item, status, resultArea);
+            handleConversionResult(result, item, status, resultArea, report);
         } catch (error) {
             status.textContent = error.message || "The assessment could not be linked.";
             button.disabled = false;
@@ -524,7 +524,7 @@
         }
     }
 
-    function handleConversionResult(result, item, status, resultArea) {
+    function handleConversionResult(result, item, status, resultArea, report) {
         if (!result || typeof result !== "object") {
             status.textContent = "The conversion service returned an unexpected response.";
             return;
@@ -540,6 +540,10 @@
             resultArea.replaceChildren(element("p", "bfa-conversion-success",
                 "Lead reference: " + result.lead_id));
             renderList();
+            return;
+        }
+        if (result.status === "review_required") {
+            renderConversionPreview(result, item, report, status, resultArea);
             return;
         }
         if (result.status === "business_name_required") {
