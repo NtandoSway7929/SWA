@@ -213,3 +213,11 @@ test("service-specific hero artwork uses the new restrained editorial system", (
     "body.sp-page .sp-art-editorial-row"
   ]) assert.ok(css.includes(selector), "missing bespoke artwork rule: " + selector);
 });
+
+test("service-page deliverable and pricing introductions are not generic placeholders", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.doesNotMatch(html, /The exact scope is confirmed with you before work begins/);
+    assert.doesNotMatch(html, /This is the listed starting price or range for the service/);
+  }
+});
