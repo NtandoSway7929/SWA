@@ -255,7 +255,7 @@ values (
 );
 
 select extensions.throws_ok(
-$$
+$privacy_event_mismatch$
         insert into public.business_assessment_privacy_request_events (
             request_id, assessment_id, event_type, previous_status, new_status,
             reason, performed_by
@@ -267,7 +267,7 @@ $$
             'Synthetic mismatched assessment linkage must be rejected.',
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
-    $,
+$privacy_event_mismatch$,
     '23503', null,
     'a privacy audit event cannot reference an assessment different from its parent request'
 );
