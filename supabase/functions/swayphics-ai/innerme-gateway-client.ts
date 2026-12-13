@@ -19,10 +19,12 @@ export async function requestInnerMeGateway(options: {
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
   maxTokens?: number;
   temperature?: number;
+  fetchImpl?: typeof fetch;
 }): Promise<InnerMeGatewayPayload> {
   const { endpoint, secret, messages } = options;
   const maxTokens = options.maxTokens ?? 256;
   const temperature = options.temperature ?? 0.5;
+  const fetchImpl = options.fetchImpl ?? fetch;
 
   let parsed: URL;
   try {
@@ -42,7 +44,7 @@ export async function requestInnerMeGateway(options: {
     throw new Error("gateway_temperature_invalid");
   }
 
-  const response = await fetch(parsed.toString(), {
+  const response = await fetchImpl(parsed.toString(), {
     method: "POST",
     headers: {
       "content-type": "application/json",
