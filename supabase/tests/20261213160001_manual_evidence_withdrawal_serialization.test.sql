@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(4);
+select extensions.plan(5);
 
 select extensions.has_function(
     'public',
@@ -13,7 +13,7 @@ select extensions.has_function(
 );
 
 select extensions.ok(
-    (select p.prosecdef
+    (select p.prosecdef and p.provolatile = 'v'
        from pg_proc as p
       where p.oid = 'public.guard_bof_manual_evidence_consent_write()'::regprocedure)
     and exists (
@@ -24,6 +24,13 @@ select extensions.ok(
            and coalesce(array_to_string(p.proconfig, ','), '') ilike '%""%'
     ),
     'the shared guard is SECURITY DEFINER with an explicitly empty search path'
+);
+
+select extensions.ok(
+    (select p.provolatile = 'v'
+       from pg_proc as p
+      where p.oid = 'public.guard_bof_manual_evidence_consent_write()'::regprocedure),
+    'the trigger guard remains VOLATILE so post-lock checks use a fresh READ COMMITTED snapshot'
 );
 
 select extensions.ok(
