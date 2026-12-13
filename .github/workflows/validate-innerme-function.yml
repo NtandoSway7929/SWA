@@ -99,6 +99,31 @@ jobs:
       - name: Test isolated Cloudflare Worker without provider calls
         run: node --test innerme-ai-gateway/tests/worker.test.js
 
+      - name: Verify deployed staging gateway rejects unauthenticated requests before inference
+        env:
+          INNERME_GATEWAY_URL: https://innerme-ai-gateway-staging.225048853.workers.dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --max-time 20 -o /tmp/innerme-gateway-auth.json -w '%{http_code}' \
+            -X POST \
+            -H 'Content-Type: application/json' \
+            --data '{}' \
+            "$INNERME_GATEWAY_URL")"
+          if [[ "$status" != "401" ]]; then
+            cat /tmp/innerme-gateway-auth.json
+            echo "Expected the staging gateway to reject a request without its shared secret before inference with HTTP 401; got $status."
+            exit 1
+          fi
+          python3 -c '
+          import json
+          with open("/tmp/innerme-gateway-auth.json", encoding="utf-8") as handle:
+              payload = json.load(handle)
+          if payload.get("error") != "unauthorized":
+              raise SystemExit(f"Unexpected staging gateway rejection: {payload!r}")
+          print("Staging gateway rejected unauthenticated request before inference.")
+          '
+
       - name: Type-check isolated semantic retrieval smoke endpoint
         run: deno check --no-lock supabase/functions/innerme-retrieval-smoke-test/index.ts
 
