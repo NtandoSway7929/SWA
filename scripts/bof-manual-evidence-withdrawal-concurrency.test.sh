@@ -62,7 +62,7 @@ insert into public.business_assessment_manual_evidence (
     source_title, consent_version, captured_by
 ) values (
     '$EVIDENCE_ID', '$ASSESSMENT_EVIDENCE_FIRST',
-    'website', 'website', 'observed', 'https://evidence-first.example.test/',
+    'website', 'website', 'observed', 'https://evidence-first.example.com/',
     'Evidence-first concurrency fixture', 'bof-public-presence-manual-v2',
     '$ADMIN_ID'
 );
@@ -140,7 +140,7 @@ insert into public.business_assessment_manual_evidence (
     source_title, consent_version, captured_by
 ) values (
     '$EVIDENCE_AFTER_WITHDRAWAL_ID', '$ASSESSMENT_WITHDRAWAL_FIRST',
-    'website', 'website', 'observed', 'https://withdrawal-first.example.test/',
+    'website', 'website', 'observed', 'https://withdrawal-first.example.com/',
     'Withdrawal-first concurrency fixture', 'bof-public-presence-manual-v2',
     '$ADMIN_ID'
 );
