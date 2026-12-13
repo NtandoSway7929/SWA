@@ -53,7 +53,7 @@ test("invokes the fixed model and normalizes the response", async () => {
   });
   assert.equal(response.status, 200);
   assert.equal(calledModel, "@cf/meta/llama-3.1-8b-instruct-fp8");
-  assert.deepEqual(await response.json(), { ok: true, model: calledModel, content: "hello back" });
+  assert.deepEqual(await response.json(), { ok: true, model: calledModel, content: "hello back", usage: null });
 });
 
 test("rejects oversized declared bodies", async () => {
