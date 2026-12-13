@@ -18,12 +18,29 @@ assert.deepEqual(
 );
 assert.ok(!endpoint.includes(".vercel.app"),
     "retired Vercel preview origins must not remain in the public endpoint allowlist");
-const { getTrustedClientIp, readBoundedRequestText } = await import(pathToFileURL(helperPath).href);
+const { getTrustedClientIp, readBoundedRequestText, isJsonContentType } = await import(pathToFileURL(helperPath).href);
 
 function requestWithHeaders(headers) {
     return new Request("https://example.supabase.co/functions/v1/submit-business-assessment", {
         headers
     });
+}
+
+for (const validType of ["application/json", "Application/JSON", "application/json; charset=utf-8"]) {
+    assert.equal(isJsonContentType(validType), true,
+        "a JSON media type with optional parameters must be accepted");
+}
+for (const invalidType of [
+    "",
+    "text/plain",
+    "text/plain; application/json",
+    "application/jsonp",
+    "application/x-www-form-urlencoded",
+    null,
+    42
+]) {
+    assert.equal(isJsonContentType(invalidType), false,
+        "non-JSON media types must be rejected");
 }
 
 const boundedRequest = new Request(
@@ -149,6 +166,9 @@ assert.ok(
     bodyParser.indexOf("readBoundedRequestText") < bodyParser.indexOf("JSON.parse"),
     "the endpoint must enforce its byte limit in the stream reader before parsing JSON"
 );
+assert.match(endpoint, /isJsonContentType\(contentType\)/,
+    "the public endpoint must use an exact JSON media type check");
+
 assert.ok(!endpoint.includes("request.text()"),
     "the endpoint must not buffer the entire request body before enforcing the byte limit");
 
