@@ -1,6 +1,6 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-Status: isolated staging Worker code has been uploaded to Cloudflare. The workers.dev route remains disabled, no gateway secret is configured, Supabase `swayphics-ai` is unchanged, and no live inference has been run. The repository includes a server-side caller adapter integrated into the feature-branch Edge Function and mocked Worker/client tests; the branch has not been deployed to the live Edge Function.
+Status: the isolated Worker is deployed to Cloudflare staging, but its public endpoint remains disabled and no gateway secret is configured. The feature branch now routes eligible standalone copywriting requests through the authenticated Worker adapter. Production Supabase `swayphics-ai` is unchanged; no production deployment or live inference has occurred.
 
 ## Objective
 
@@ -14,7 +14,7 @@ This is a provider-integration change, not a migration of InnerMe's application 
 2. Supabase performs its existing authentication, authorization, request validation, context selection, and database-backed quota reservation.
 3. For a request explicitly routed to Workers AI, Supabase sends a compact inference payload to a dedicated Cloudflare Worker over HTTPS.
 4. The Worker authenticates the server-to-server request using a dedicated shared secret stored only as a Cloudflare Worker secret and a Supabase Edge Function secret.
-5. The Worker validates the method, content type, body size, message roles, message count, model allowlist, and generation limits.
+5. The Worker validates the method, content type, body size, message roles, message count, fixed model, and generation limits.
 6. The Worker invokes the configured model using its native `env.AI.run(model, input)` binding. No Cloudflare account API token is required in the application code for this binding.
 7. The Worker returns a normalized response to Supabase. Supabase remains responsible for InnerMe's existing response handling, telemetry, quota accounting, and client response.
 
@@ -85,7 +85,7 @@ Do not assume that all Workers AI models support identical message roles, tool c
 ### Static validation (safe without Cloudflare credentials)
 
 - Type-check Worker request/response contracts.
-- Unit-test authentication rejection, body-size limits, malformed JSON, role validation, model allowlisting, generation bounds, error mapping, and response normalization.
+- Unit-test authentication rejection, body-size limits, malformed JSON, role validation, fixed-model enforcement, generation bounds, error mapping, and response normalization.
 - Confirm the Supabase caller sends only the minimal inference payload and never forwards service-role credentials or unrelated workspace context.
 - Confirm the existing Gemini copywriting fallback and existing Supabase quota guard remain unchanged; keep the broader workspace fallback untouched.
 - Confirm the Worker has no browser-facing CORS policy and no public unauthenticated inference route.
@@ -94,6 +94,8 @@ Do not assume that all Workers AI models support identical message roles, tool c
 
 - [x] Upload the Worker to the non-production name `innerme-ai-gateway-staging` with the native AI binding.
 - [x] Keep the `workers.dev` endpoint disabled by default.
+- [x] Integrate the authenticated gateway client into the feature-branch restricted writing route; preserve quota reservation and Gemini fallback.
+- [x] Run CI mocked gateway-client and Worker tests successfully.
 - [ ] Configure a dedicated temporary gateway secret.
 - [ ] Enable the endpoint only after authentication is configured.
 - Make a small, explicitly approved number of test inferences using the current Cloudflare model.
@@ -115,9 +117,9 @@ The proof of concept is successful only if:
 
 ## Current validation status and caveats
 
-Cloudflare's current documentation confirms the Workers AI binding is configured in Worker configuration and exposed as `env.AI`. It also explicitly states that local development with a remote AI binding still sends inference to Cloudflare and incurs normal usage. Therefore, ordinary local unit tests must mock the binding; they must not call live inference.
+Cloudflare's current documentation confirms the Workers AI binding is configured in Worker configuration and exposed as `env.AI`. Local development with a remote AI binding would still send inference to Cloudflare and incur normal usage, so CI tests mock the binding and do not call live inference.
 
-The Worker upload has been confirmed through the Cloudflare API, and its script currently has no configured secrets and no enabled workers.dev route. The AI binding is configured, but live inference has not been tested. The feature branch now integrates the gateway client into the restricted standalone copywriting route while preserving the Supabase quota reservation and Gemini fallback. The broader workspace fallback remains on its existing direct Cloudflare route. Production Supabase remains unchanged. Automated test files are authored; the first CI type-check exposed a message-role typing issue, which has been corrected. A clean post-fix CI result is still pending.
+The staging Worker was uploaded and then updated through the Cloudflare API with the current 700-token contract, temperature support, and optional provider usage metadata. Worker observability and Logpush remain disabled. The Worker has no configured secret, no routes, and the account's workers.dev hostname is not enabled for this script. CI successfully completed the mocked gateway-client and Worker tests and type-checked the checked-in Edge Function source. The overall Edge Function workflow subsequently failed only at its separate remote health-check step because the configured isolated test hostname `ofqofhnlzbouclvvrmzd.supabase.co` did not resolve in the runner; this is not a gateway test failure. The separate authenticated runtime smoke test failed for the same DNS resolution problem before reaching the test endpoint. The feature branch integrates the gateway client into the restricted standalone copywriting route, preserving the existing Supabase quota reservation and bounded Gemini fallback. The broader workspace fallback remains on its existing direct Cloudflare route. Production Supabase remains unchanged. No gateway secret has been configured and no live inference has been run.
 
 ## References
 
