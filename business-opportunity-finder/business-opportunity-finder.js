@@ -262,6 +262,17 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 
+    function safeRecommendationHref(value) {
+        const fallback = "../#services";
+        if (typeof value !== "string") return fallback;
+
+        const candidate = value.trim();
+        if (candidate === fallback) return fallback;
+        if (!/^\.\.\/services\/[a-z0-9-]+\/$/.test(candidate)) return fallback;
+
+        return candidate;
+    }
+
     const getOptionLabel = (list, value) => {
         const option = list.find((item) => item.value === value);
         return option ? option.label : value;
@@ -767,7 +778,7 @@
 
         const recommendationMarkup = recommendations.length
             ? '<div class="bof-service-list">' + recommendations.map((item) =>
-                '<a class="bof-service-link" href="' + escapeHtml(item.href || "../#services") + '">' +
+                '<a class="bof-service-link" href="' + escapeHtml(safeRecommendationHref(item.href)) + '">' +
                     '<span><strong>' + escapeHtml(item.title || "Suggested service") + '</strong><br><small>' +
                         escapeHtml(item.recommended_action || item.description || "") +
                     '</small></span>' +
