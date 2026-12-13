@@ -50,8 +50,10 @@ for (const [input, expected] of [
         "Recommendation hrefs must be limited to safe internal service routes"
     );
 }
-assert.match(js, /href="\\' \+ escapeHtml\(safeRecommendationHref\(item\.href\)\) \+ \\'"/,
-    "The rendered recommendation anchor must validate its href before HTML escaping");
+assert.ok(
+    js.includes("href=\"' + escapeHtml(safeRecommendationHref(item.href)) + '\">"),
+    "The rendered recommendation anchor must validate its href before HTML escaping"
+);
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML IDs must be unique");
