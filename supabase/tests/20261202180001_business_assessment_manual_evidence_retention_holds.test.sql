@@ -42,9 +42,9 @@ select extensions.ok(
              'public.release_business_assessment_manual_evidence_retention_hold(uuid,text)'::regprocedure
          )
            and prosecdef
-           and coalesce(array_to_string(proconfig, ','), '') like '%search_path=%'
+           and coalesce(proconfig, array[]::text[]) @> array['search_path=""']
     ),
-    'both retention RPCs are SECURITY DEFINER functions with a fixed search path'
+    'both retention RPCs are SECURITY DEFINER functions with explicitly empty search_path values'
 );
 
 select extensions.ok(
