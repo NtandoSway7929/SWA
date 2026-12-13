@@ -131,10 +131,13 @@ test("all generic pricing panels use the light editorial surface", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     if (html.includes('class="sp-pricing')) {
-      const match = html.match(/<section\b[^>]*>[\s\S]*?class="sp-pricing[\s\S]*?<\/section>/i);
-      assert.ok(match, relativePath + " must contain its pricing section");
-      assert.match(match[0], /sp-section--soft/, relativePath + " pricing must use the light editorial surface");
-      assert.doesNotMatch(match[0], /sp-section--navy/, relativePath + " pricing must not use the dark process surface");
+      const pricingIndex = html.indexOf('class="sp-pricing');
+      const sectionStart = html.lastIndexOf("<section", pricingIndex);
+      const sectionEnd = html.indexOf("</section>", pricingIndex) + "</section>".length;
+      const pricingSection = html.slice(sectionStart, sectionEnd);
+      assert.ok(sectionStart >= 0 && sectionEnd > sectionStart, relativePath + " must contain its pricing section");
+      assert.match(pricingSection, /sp-section--soft/, relativePath + " pricing must use the light editorial surface");
+      assert.doesNotMatch(pricingSection, /sp-section--navy/, relativePath + " pricing must not use the dark process surface");
     }
   }
 });
