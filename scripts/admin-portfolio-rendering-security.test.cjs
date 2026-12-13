@@ -115,11 +115,11 @@ const adminWorkspace = fs.readFileSync(
     "utf8"
 );
 const reportStart = adminWorkspace.indexOf("    function exportLeadAssessment(leadId) {");
-const reportEnd = adminWorkspace.indexOf("\\n    async function draftLeadProposal", reportStart);
+const reportEnd = adminWorkspace.indexOf("\n    async function draftLeadProposal", reportStart);
 assert.ok(reportStart >= 0 && reportEnd > reportStart,
     "The lead assessment export renderer must be present");
 const reportRenderer = adminWorkspace.slice(reportStart, reportEnd);
-assert.match(reportRenderer, /esc\\(formatDisplayText\\(item\\.from_status\\)\\)/,
+assert.match(reportRenderer, /esc\(formatDisplayText\(item\.from_status\)\)/,
     "Lead-history source statuses must be escaped before the exported report is written as HTML");
 
 console.log("Admin portfolio and testimonial content-rendering security tests passed.");
