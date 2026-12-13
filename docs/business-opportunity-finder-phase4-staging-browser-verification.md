@@ -2,7 +2,7 @@
 
 **Status:** Blocked; no signed-in staging walkthrough has been completed.  
 **Checked:** 13 December 2026
-**Current integration candidate:** PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), head `b286f793a01aa516f556b9b8742c4d22be80beeb` (14/14 recorded CI workflows successful). The earlier standalone candidate commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` is retained below as historical test evidence.  
+**Current integration candidate:** PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), code-tested head `aaeeb81eac2aa96baebbc20c05010b2e467e7576`. Site-validation run [49153813710](https://github.com/NtandoSway7929/SWA/actions/runs/49153813710) passed, including DOM-rendering regression and inline JavaScript validation. Evidence database QA [49153813797](https://github.com/NtandoSway7929/SWA/actions/runs/49153813797) and lead-conversion QA [49153813749](https://github.com/NtandoSway7929/SWA/actions/runs/49153813749) were still running at this update. Earlier standalone candidate commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` remains historical test evidence.  
 **Candidate branch:** `poc/bof-phase4-mainline-reconciliation`  
 **Production boundary:** `main` and the live Swayphics site remain out of scope.
 
@@ -65,7 +65,7 @@ Delete synthetic assessment/evidence fixtures after verification, then stop or r
 
 ## Current decision
 
-**Automated candidate code/database verification: PASSED.** The earlier bridge workflow and all 122 disposable-database assertions passed on the historical candidate commit stated above. The current integration PR #447 head has 14/14 recorded CI workflows successful.
+**Automated candidate verification: PARTIALLY PASSED / IN PROGRESS.** Site-validation run 49153813710 passed on code-tested head `aaeeb81`, including the targeted DOM-rendering regression tests and inline JavaScript validation. The latest BOF evidence and lead-conversion disposable database workflows (49153813797 and 49153813749) were still in progress when this record was updated. Historical bridge and database evidence remains recorded above, but is not substituted for these current-head runs.
 
 **Signed-in staging verification: BLOCKED / NOT RUN.**
 
