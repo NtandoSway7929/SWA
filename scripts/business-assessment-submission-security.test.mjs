@@ -8,7 +8,7 @@ const endpointPath = resolve(root, "supabase/functions/submit-business-assessmen
 const helperPath = resolve(root, "supabase/functions/submit-business-assessment/request-security.mjs");
 const endpoint = readFileSync(endpointPath, "utf8");
 
-const originBlock = endpoint.match(/const ALLOWED_ORIGINS = new Set\\(\\[([\\s\\S]*?)\\]\\);/);
+const originBlock = endpoint.match(/const ALLOWED_ORIGINS = new Set\(\[([\s\S]*?)\]\);/);
 assert.ok(originBlock, "the public endpoint must define an explicit CORS origin allowlist");
 const allowedOrigins = [...originBlock[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 assert.deepEqual(
