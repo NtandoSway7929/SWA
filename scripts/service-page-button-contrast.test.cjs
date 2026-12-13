@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-page-price-note-contrast-v3";
+const cacheKey = "20261213-service-page-no-divider-lines-v4";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-price-note-contrast-v3/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-no-divider-lines-v4/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -278,6 +278,31 @@ test("shared service price-note amount and supporting copy use readable separate
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-price-note-contrast-v3/, relativePath + " must load the corrected stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-no-divider-lines-v4/, relativePath + " must load the corrected stylesheet");
+  }
+});
+
+
+test("service pages have no decorative divider lines or link underlines", () => {
+  const removalStart = css.lastIndexOf("SERVICE PAGE DECORATIVE LINE REMOVAL V1");
+  assert.notEqual(removalStart, -1, "the shared decorative-line removal rules must exist");
+  const removal = css.slice(removalStart);
+  for (const token of [
+    "body.sp-page .sp-delivery-list,",
+    "body.sp-page .sp-delivery-row,",
+    "body.sp-page .sp-process > .sp-step,",
+    "body.sp-page .sp-faq details,",
+    "body.sp-page .sp-related a,",
+    "body.sp-page .sp-package-row,",
+    "body.sp-page .sp-service-actions,",
+    "body.sp-page .sp-bottom-cta,",
+    "border-top: 0 !important;",
+    "border-bottom: 0 !important;",
+    "text-decoration-line: none !important;"
+  ]) assert.ok(removal.includes(token), "missing decorative line removal rule: " + token);
+  assert.ok(removal.includes("body.sp-page a:focus-visible"), "links retain a focus-visible selector");
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-no-divider-lines-v4/, relativePath + " must load the no-divider stylesheet");
   }
 });
