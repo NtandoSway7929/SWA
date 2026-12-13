@@ -29,8 +29,10 @@ begin
         raise exception 'Invalid rate limit parameters.' using errcode = '22023';
     end if;
 
+    -- The largest accepted rate-limit window is seven days. Keep a full extra day
+    -- before housekeeping removes a bucket, so no active supported window is reset.
     delete from public.business_assessment_rate_limits
-     where window_started_at < pg_catalog.now() - interval '2 days';
+     where window_started_at < pg_catalog.now() - interval '8 days';
 
     insert into public.business_assessment_rate_limits as current_limit
         (scope, identifier_hash, attempts, window_started_at)
