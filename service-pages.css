@@ -2875,3 +2875,197 @@ body.sp-page .sp-art-editorial-row strong{display:block;color:#002096;font-famil
 body.sp-page .sp-art-editorial-row small{display:block;margin-top:4px;color:#667282;font-size:.72rem;line-height:1.5}
 body.sp-page .sp-art-editorial-foot{display:block;margin-top:22px;color:#8994A3;font-size:.55rem;font-weight:800;letter-spacing:.13em}
 @media(max-width:700px){body.sp-page .sp-art--editorial{min-height:0;padding:18px}body.sp-page .sp-art-editorial{padding:24px}body.sp-page .sp-art-editorial-title{font-size:1.85rem}body.sp-page .sp-art-editorial-row{grid-template-columns:62px minmax(0,1fr);gap:10px}}
+
+
+/* 2026-12-13 accessibility and responsive-layout correction.
+   Keep text and controls legible on every service-page surface. */
+body.sp-page .sp-section--navy {
+    background:
+        radial-gradient(ellipse at 88% 0%, rgba(119,193,252,.13) 0%, rgba(119,193,252,0) 42%),
+        linear-gradient(125deg, #040F2E 0%, #002096 58%, #0031C5 100%) !important;
+    color: #FFFFFF !important;
+}
+body.sp-page .sp-section--navy .sp-section-head h2,
+body.sp-page .sp-section--navy .sp-section-head p,
+body.sp-page .sp-section--navy .sp-step h3,
+body.sp-page .sp-section--navy .sp-step p {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-section--navy .sp-kicker,
+body.sp-page .sp-section--navy .sp-step::before {
+    color: #B8DCFF !important;
+    -webkit-text-fill-color: #B8DCFF !important;
+}
+body.sp-page .sp-section--navy .sp-button,
+body.sp-page .sp-section--navy .sp-button:hover,
+body.sp-page .sp-section--navy .sp-button:focus-visible,
+body.sp-page .sp-bottom-cta .sp-button,
+body.sp-page .sp-bottom-cta .sp-button:hover,
+body.sp-page .sp-bottom-cta .sp-button:focus-visible {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid #FFFFFF !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    box-shadow: 0 8px 22px rgba(0,0,0,.14) !important;
+}
+body.sp-page .sp-section--navy .sp-button:hover,
+body.sp-page .sp-bottom-cta .sp-button:hover {
+    background: #EAF2FF !important;
+    border-color: #EAF2FF !important;
+}
+body.sp-page .sp-bottom-cta {
+    background:
+        radial-gradient(ellipse at 92% 10%, rgba(119,193,252,.13) 0%, rgba(119,193,252,0) 42%),
+        linear-gradient(125deg, #040F2E 0%, #002096 58%, #0031C5 100%) !important;
+}
+body.sp-page .sp-bottom-cta h2,
+body.sp-page .sp-bottom-cta p {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-bottom-cta .sp-kicker {
+    color: #B8DCFF !important;
+    -webkit-text-fill-color: #B8DCFF !important;
+}
+
+/* Pricing blocks must never inherit white type onto a white section. */
+body.sp-page .sp-section:not(.sp-section--soft):not(.sp-section--navy) .sp-pricing {
+    background: linear-gradient(125deg, #040F2E 0%, #002096 58%, #0031C5 100%) !important;
+    border-color: rgba(255,255,255,.18) !important;
+}
+body.sp-page .sp-section:not(.sp-section--soft):not(.sp-section--navy) .sp-pricing .sp-price-value,
+body.sp-page .sp-section:not(.sp-section--soft):not(.sp-section--navy) .sp-pricing .sp-price-description,
+body.sp-page .sp-section:not(.sp-section--soft):not(.sp-section--navy) .sp-pricing .sp-price-fineprint {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-section:not(.sp-section--soft):not(.sp-section--navy) .sp-pricing .sp-price-label {
+    color: #B8DCFF !important;
+    -webkit-text-fill-color: #B8DCFF !important;
+}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-value {
+    color: #002096 !important;
+    background: none !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+
+/* Prevent button variants from inheriting conflicting text-fill or backgrounds. */
+body.sp-page .sp-button--outline,
+body.sp-page .sp-button--outline:hover,
+body.sp-page .sp-button--outline:focus-visible {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light {
+    background: #002096 !important;
+    background-image: none !important;
+    border-color: #002096 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light:hover,
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light:focus-visible {
+    background: #040F2E !important;
+    border-color: #040F2E !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+/* Allow long service names and copy to wrap without colliding or clipping. */
+body.sp-page .sp-section-head,
+body.sp-page .sp-section-head h2,
+body.sp-page .sp-section-head p,
+body.sp-page .sp-delivery-row,
+body.sp-page .sp-delivery-row h3,
+body.sp-page .sp-delivery-row p,
+body.sp-page .sp-pricing,
+body.sp-page .sp-pricing > div,
+body.sp-page .sp-pricing-principle,
+body.sp-page .sp-package-row,
+body.sp-page .sp-package-row > *,
+body.sp-page .sp-faq,
+body.sp-page .sp-related,
+body.sp-page .sp-related a {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+body.sp-page .sp-section-head h2,
+body.sp-page .sp-website-section-head h2 {
+    letter-spacing: -.035em !important;
+    line-height: 1.16 !important;
+    hyphens: auto;
+}
+body.sp-page .sp-delivery-row h3,
+body.sp-page .sp-pricing-principle h3,
+body.sp-page .sp-package-summary h3 {
+    letter-spacing: -.02em !important;
+    line-height: 1.42 !important;
+}
+body.sp-page .sp-delivery-row p,
+body.sp-page .sp-pricing-principle p,
+body.sp-page .sp-package-detail,
+body.sp-page .sp-package-boundary,
+body.sp-page .sp-package-purpose {
+    line-height: 1.78 !important;
+}
+
+/* Tablet layouts collapse editorial rows before their columns become cramped. */
+@media (max-width: 900px) {
+    body.sp-page .sp-delivery-row,
+    body.sp-page .sp-delivery-row:has(ul),
+    body.sp-page .sp-pricing-principle,
+    body.sp-page .sp-section--soft .sp-pricing,
+    body.sp-page .sp-pricing--options .sp-brand-price-option,
+    body.sp-page .sp-package-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+    }
+    body.sp-page .sp-delivery-row p,
+    body.sp-page .sp-delivery-row:has(ul) ul,
+    body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-description {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+    body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-value {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-hero h1 {
+        font-size: clamp(2.25rem, 10vw, 3.2rem) !important;
+        letter-spacing: -.04em !important;
+        line-height: 1.04 !important;
+        overflow-wrap: normal;
+    }
+    body.sp-page .sp-section-head h2,
+    body.sp-page .sp-website-section-head h2,
+    body.sp-page .sp-bottom-cta h2 {
+        font-size: clamp(1.9rem, 8vw, 2.55rem) !important;
+        letter-spacing: -.035em !important;
+        line-height: 1.16 !important;
+    }
+    body.sp-page .sp-process {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0 !important;
+    }
+    body.sp-page .sp-step,
+    body.sp-page .sp-step + .sp-step,
+    body.sp-page .sp-step:nth-child(3) {
+        padding: 20px 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid rgba(255,255,255,.2) !important;
+    }
+    body.sp-page .sp-step:last-child { border-bottom: 0 !important; }
+    body.sp-page .sp-section--navy .sp-button,
+    body.sp-page .sp-bottom-cta .sp-button {
+        width: 100%;
+        max-width: 100%;
+    }
+}
