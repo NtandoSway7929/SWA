@@ -10,12 +10,12 @@ This Worker is an isolated proof of concept. It is not connected to the live Inn
 - Worker observability and Logpush: disabled at upload
 - workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
 - Gateway secret: not configured yet; the Worker fails closed with HTTP 503 when absent
-- Supabase caller: not configured
+- Supabase caller: adapter implemented in `src/client.js`, but not wired into `swayphics-ai` yet
 - Production traffic: unchanged
 
 ## Local tests
 
-Run `npm test`. Tests mock the AI binding and do not make billable inference requests.
+Run `npm test`. Worker tests mock the AI binding; client-adapter tests mock `fetch`. These tests do not make billable inference requests. The test files are authored but have not yet been executed in this environment.
 
 ## Enable staging access safely
 
@@ -26,7 +26,7 @@ Run `npm test`. Tests mock the AI binding and do not make billable inference req
 5. Test the gateway with a single non-sensitive request from a controlled server-side caller.
 6. Do not add the gateway URL or secret to browser code.
 
-The current Supabase `swayphics-ai` function has not been modified. Gemini routing and quota reservation remain unchanged. Do not route user traffic to this Worker until the caller integration, response compatibility, and provider quota policy have been reviewed and tested.
+The current Supabase `swayphics-ai` function has not been modified. A server-side client adapter exists in this directory, but it is not yet imported or called by the live function. Gemini routing and quota reservation remain unchanged. Do not route user traffic to this Worker until the caller integration, response compatibility, and provider quota policy have been reviewed and tested.
 
 ## Request contract
 
