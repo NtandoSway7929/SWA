@@ -101,7 +101,7 @@ update public.business_assessment_rate_limits
 SQL
 
 reset_result="$(PGAPPNAME=bof-rate-limit-window-reset psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -Atc "set role service_role; select allowed::text || ':' || retry_after_seconds::text from public.take_business_assessment_rate_limit('$SCOPE', '$IDENTIFIER_HASH', $MAX_ATTEMPTS, 60);")"
-test "$reset_result" = "t:0"
+test "$reset_result" = "true:0"
 
 reset_attempts="$(psql "$DB_URL" -X -q -Atc "select attempts from public.business_assessment_rate_limits where scope='$SCOPE' and identifier_hash='$IDENTIFIER_HASH';")"
 test "$reset_attempts" = "1"
