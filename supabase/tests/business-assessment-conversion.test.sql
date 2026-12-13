@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(62);
+select extensions.plan(64);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -383,6 +383,32 @@ select extensions.throws_ok(
     ) $bof_rate_long_window$,
     '22023', 'Invalid rate limit parameters.',
     'the rate-limit RPC rejects windows longer than seven days'
+);
+
+-- A bucket is still active at day three for the maximum supported seven-day
+-- window. Housekeeping must not delete it and reset its attempt counter.
+insert into public.business_assessment_rate_limits
+    (scope, identifier_hash, attempts, window_started_at)
+values
+    ('assessment_ip', repeat('b', 64), 2, pg_catalog.now() - interval '3 days'),
+    ('assessment_ip', repeat('c', 64), 4, pg_catalog.now() - interval '9 days');
+
+select * from public.take_business_assessment_rate_limit(
+    'assessment_ip', repeat('b', 64), 10, 604800
+);
+
+select extensions.is(
+    (select attempts from public.business_assessment_rate_limits
+      where scope = 'assessment_ip' and identifier_hash = repeat('b', 64)),
+    3,
+    'a three-day-old seven-day bucket is preserved and incremented instead of reset'
+);
+
+select extensions.is(
+    (select count(*)::integer from public.business_assessment_rate_limits
+      where scope = 'assessment_ip' and identifier_hash = repeat('c', 64)),
+    0,
+    'housekeeping removes buckets only after the maximum supported window has expired'
 );
 
 reset role;
