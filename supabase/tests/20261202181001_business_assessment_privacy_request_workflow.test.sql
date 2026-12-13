@@ -96,25 +96,25 @@ select extensions.throws_ok(
 
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 select extensions.throws_ok(
-    $select public.record_business_assessment_privacy_request(
+    $privacy_rpc_null_1$select public.record_business_assessment_privacy_request(
       'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','invalid','email',null,'Synthetic test request'
-    )$,
+    )$privacy_rpc_null_1$,
     '22023', null,
     'invalid request types are rejected'
 );
 
 select extensions.throws_ok(
-    $select public.record_business_assessment_privacy_request(
+    $privacy_rpc_null_2$select public.record_business_assessment_privacy_request(
       'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',null,'email',null,'Synthetic test request'
-    )$,
+    )$privacy_rpc_null_2$,
     '22023', null,
     'a NULL privacy request type is rejected as invalid input'
 );
 
 select extensions.throws_ok(
-    $select public.record_business_assessment_privacy_request(
+    $privacy_rpc_null_3$select public.record_business_assessment_privacy_request(
       'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','access',null,null,'Synthetic test request'
-    )$,
+    )$privacy_rpc_null_3$,
     '22023', null,
     'a NULL privacy request channel is rejected as invalid input'
 );
@@ -144,19 +144,19 @@ select extensions.ok(
 );
 
 select extensions.throws_ok(
-    $select public.update_business_assessment_privacy_request_status(
+    $privacy_rpc_null_4$select public.update_business_assessment_privacy_request_status(
       (select request_id from bof_privacy_request_result),'in_progress',
       'Synthetic attempt to process before identity verification.'
-    )$,
+    )$privacy_rpc_null_4$,
     '42501', null,
     'a request cannot enter processing before identity and authority are verified'
 );
 
 select extensions.throws_ok(
-    $select public.update_business_assessment_privacy_request_status(
+    $privacy_rpc_null_5$select public.update_business_assessment_privacy_request_status(
       (select request_id from bof_privacy_request_result),null,
       'Synthetic status update with a NULL target state.'
-    )$,
+    )$privacy_rpc_null_5$,
     '22023', null,
     'a NULL privacy request status is rejected as invalid input'
 );
