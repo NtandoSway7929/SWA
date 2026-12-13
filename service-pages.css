@@ -3826,3 +3826,56 @@ body.sp-page hr {
     display: none !important;
     border: 0 !important;
 }
+
+
+/* SERVICE PAGE NEXT-STEP IMAGE V1
+   Each closing CTA receives its own service-relevant photograph.
+   The image uses the same subdued monochrome treatment as the title hero,
+   with a pale fade to retain the established dark-copy contrast. */
+body.sp-page .sp-bottom-cta--image {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: #F5F8FD !important;
+    background-image: none !important;
+}
+body.sp-page .sp-bottom-cta--image::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background-image: var(--sp-next-image);
+    background-size: cover;
+    background-position: center 48%;
+    background-repeat: no-repeat;
+    filter: grayscale(1) saturate(.18);
+    opacity: .38;
+    transform: scale(1.015);
+    pointer-events: none;
+}
+body.sp-page .sp-bottom-cta--image::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(245,248,253,.70) 0%,
+        rgba(245,248,253,.82) 68%,
+        #F5F8FD 100%
+    );
+    pointer-events: none;
+}
+body.sp-page .sp-bottom-cta--image > .sp-shell {
+    position: relative;
+    z-index: 1;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-bottom-cta--image::before {
+        background-position: center;
+        opacity: .34;
+    }
+    body.sp-page .sp-bottom-cta--image::after {
+        background: rgba(245,248,253,.80);
+    }
+}
