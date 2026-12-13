@@ -3999,3 +3999,146 @@ body.sp-page .sp-bottom-cta--image .sp-button {
         max-width: 100% !important;
     }
 }
+
+
+/* SERVICE PAGE NEXT-STEP IMAGE V3
+   Render the photograph as a real image element, not a CSS background.
+   This avoids background-layer stacking and image-variable resolution issues. */
+body.sp-page .sp-bottom-cta--image {
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #F5F8FD !important;
+    background-color: #F5F8FD !important;
+    background-image: none !important;
+    text-align: left !important;
+}
+body.sp-page .sp-bottom-cta--image::before,
+body.sp-page .sp-bottom-cta--image::after {
+    display: none !important;
+    content: none !important;
+}
+body.sp-page .sp-bottom-cta__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(380px, .96fr);
+    align-items: stretch;
+    width: min(1160px, calc(100% - 48px));
+    margin-inline: auto;
+}
+body.sp-page .sp-bottom-cta__copy {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: clamp(48px, 6vw, 78px) clamp(30px, 4.5vw, 66px) !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left !important;
+}
+body.sp-page .sp-bottom-cta__copy .sp-kicker {
+    margin-bottom: 13px !important;
+    color: #0031C5 !important;
+    -webkit-text-fill-color: #0031C5 !important;
+}
+body.sp-page .sp-bottom-cta__copy h2 {
+    max-width: 560px !important;
+    margin: 0 0 16px !important;
+    color: #002096 !important;
+    background: none !important;
+    -webkit-text-fill-color: #002096 !important;
+}
+body.sp-page .sp-bottom-cta__copy p {
+    max-width: 540px !important;
+    margin: 0 !important;
+    color: #364152 !important;
+    -webkit-text-fill-color: #364152 !important;
+}
+body.sp-page .sp-bottom-cta__copy .sp-button {
+    align-self: flex-start;
+    margin-top: 25px !important;
+}
+body.sp-page .sp-bottom-cta__visual {
+    position: relative;
+    min-width: 0;
+    min-height: 390px;
+    overflow: hidden;
+    background: #E9EFF7;
+}
+body.sp-page .sp-bottom-cta__visual img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: grayscale(1) saturate(.18);
+    opacity: 1;
+}
+body.sp-page .sp-bottom-cta__visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to right,
+        #F5F8FD 0%,
+        rgba(245,248,253,.76) 7%,
+        rgba(245,248,253,.20) 25%,
+        rgba(245,248,253,0) 48%
+    );
+    pointer-events: none;
+}
+body.sp-page .sp-bottom-cta__credit {
+    position: absolute;
+    z-index: 2;
+    right: 12px;
+    bottom: 12px;
+    max-width: calc(100% - 24px);
+    padding: 5px 8px;
+    border-radius: 3px;
+    background: rgba(245,248,253,.90);
+    color: #364152;
+    font-size: .58rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: right;
+}
+body.sp-page .sp-bottom-cta__credit a {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    text-decoration: none !important;
+}
+@media (max-width: 760px) {
+    body.sp-page .sp-bottom-cta__layout {
+        width: min(100% - 36px, 560px);
+        grid-template-columns: minmax(0, 1fr);
+    }
+    body.sp-page .sp-bottom-cta__copy {
+        padding: 48px 0 34px !important;
+    }
+    body.sp-page .sp-bottom-cta__copy h2 {
+        font-size: clamp(2rem, 9vw, 3rem) !important;
+        line-height: 1.08 !important;
+    }
+    body.sp-page .sp-bottom-cta__visual {
+        min-height: 230px;
+        height: 230px;
+    }
+    body.sp-page .sp-bottom-cta__visual img {
+        min-height: 230px;
+    }
+    body.sp-page .sp-bottom-cta__visual::after {
+        background: linear-gradient(
+            to bottom,
+            #F5F8FD 0%,
+            rgba(245,248,253,.28) 18%,
+            rgba(245,248,253,0) 45%
+        );
+    }
+    body.sp-page .sp-bottom-cta__credit {
+        right: 10px;
+        bottom: 10px;
+        font-size: .55rem;
+    }
+}
