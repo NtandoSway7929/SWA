@@ -6,7 +6,8 @@ This Worker is an isolated staging proof of concept. The feature branch routes e
 
 - Cloudflare script: `innerme-ai-gateway-staging`
 - Runtime: Cloudflare Workers with native `AI` binding
-- Model allowlist: `@cf/google/gemma-4-26b-a4b-it` (Cloudflare's recommended smaller-model replacement for the deprecated Llama 3.1 FP8 model)
+- Feature-branch model allowlist: `@cf/google/gemma-4-26b-a4b-it` (Cloudflare's recommended smaller-model replacement for the deprecated Llama 3.1 FP8 model)
+- Deployed Worker script: not yet refreshed to the new model; keep it unexposed and update the script before activation
 - Worker observability and Logpush: disabled at upload
 - workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
 - Gateway secret: not configured; the Worker fails closed with HTTP 503 when absent
@@ -14,7 +15,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes e
 - Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is integrated into the feature-branch restricted writing route
 - Existing Supabase quota reservation and Gemini copywriting fallback: preserved
 - Broader workspace fallback: unchanged and still uses its existing direct Cloudflare path
-- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed; authenticated runtime smoke test passed on 13 Dec 2026 (run #266), including a read-only health check of all 13 operational collections
+- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed; authenticated runtime smoke test passed on 13 Dec 2026 (run #267), including a read-only health check of all 13 operational collections
 - Production traffic: unchanged
 
 ## Local tests
