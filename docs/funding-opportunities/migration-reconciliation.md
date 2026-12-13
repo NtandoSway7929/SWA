@@ -182,3 +182,116 @@ Official references:
 **Repository:** report only committed on `feat/funding-business-opportunities`.  
 **Deployments:** none.  
 **Funding & Business Opportunities schema:** not yet created or applied.
+
+
+## 8. Anonymous bearer-token RPC and portal-token audit
+
+**Audit scope:** source-level, read-only inspection of the seven public token-based SECURITY DEFINER RPCs, the admin portal-token issuer, the table RLS/ACL, and the Edge Function token resolvers. No RPC, Edge Function or database object was changed. No live exploit or runtime security test was performed.
+
+### 8.1 Common access model
+
+The seven functions with explicit `anon` execution grants are:
+
+| Function | Purpose |
+|---|---|
+| `get_client_portal(text)` | Read the client portal's contact, project, quote, invoice and payment view. |
+| `get_client_onboarding(text)` | Read the onboarding record for the token's client. |
+| `get_client_onboarding_assets(text)` | Read the onboarding asset metadata for the token's client. |
+| `save_client_onboarding(text,jsonb,boolean)` | Save or submit the token owner's onboarding record. |
+| `submit_client_portal_request(text,text,text)` | Submit a request/message against the token's client. |
+| `get_swayphics_quote_review(text)` | Read the exact proposal/quote revision for a recipient. |
+| `respond_swayphics_quote_review(text,text,text,text,boolean)` | Record the recipient's accept/reject response to that proposal. |
+
+Each of the seven RPCs explicitly revokes execution from `PUBLIC` and grants it to `anon` and `authenticated`. This is intentional bearer-token access: the raw token is the credential, not a signed-in client identity. The functions are `SECURITY DEFINER` and use an empty search path. All referenced application relations and extension functions are schema-qualified in the reviewed definitions.
+
+The quote-review issuance RPC `admin_issue_swayphics_quote_review(uuid)` is separate: its ACL revokes `PUBLIC` and grants `authenticated` only, and its body checks both `auth.uid()` and `public.is_swayphics_admin()`.
+
+### 8.2 Client portal token generation and storage
+
+The admin workspace creates client portal tokens as follows:
+
+1. `window.crypto.getRandomValues(new Uint8Array(32))` generates 32 random bytes.
+2. The bytes are hex-encoded into a 64-character raw token.
+3. Web Crypto calculates the SHA-256 digest.
+4. Only the digest is inserted into `public.client_portal_tokens.token_hash`; the raw token is placed in the canonical `https://swayphics.co.za/client-portal/` URL and shown to the authenticated administrator in the portal-link modal.
+5. The admin UI sets expiry to 90 days and records the creating user.
+6. A separate admin action revokes active links for a client by setting `active=false`.
+
+The table has RLS enabled. Its authenticated policy permits all operations only where `public.is_swayphics_admin()` is true. The exported table ACL gives `anon` no row `SELECT`, `INSERT`, `UPDATE` or `DELETE`; it does show ancillary `REFERENCES`, `TRIGGER`, `TRUNCATE` and `MAINTAIN` privileges. These ancillary privileges are unnecessary for a public client role and should be removed in a separately reviewed least-privilege hardening change. They are not equivalent to a PostgREST row-read grant, but `TRUNCATE` is a powerful database privilege and should not remain on the anonymous role without an explicit reason.
+
+The `service_role` ACL is restricted to table `SELECT` plus column-level `UPDATE(last_used_at)`; it does not have table-wide `UPDATE` on portal tokens. This matches the server-side validators' need to check tokens and record usage without being able to reactivate or revoke them.
+
+If a new token row is inserted without `expires_at`, the database trigger sets expiry to `created_at + 90 days`. The admin issuer explicitly supplies a 90-day expiry. A valid bearer token therefore grants access until expiry or administrator revocation; anyone who obtains the full URL can act as that client within the portal's permitted operations.
+
+### 8.3 Client portal RPC validation
+
+| RPC | Hash check | Active + expiry check | Explicit input-length bound | Additional control |
+|---|---|---|---|---|
+| `get_client_portal` | SHA-256 | Yes | Minimum 32 only; no maximum | Updates last-used timestamp. Returns client contact details, projects, quotes, invoice balances/payment settings, paid payments, receipt snapshot and successful refund details. |
+| `get_client_onboarding` | SHA-256 | Yes | None | Returns onboarding record scoped to token client. |
+| `get_client_onboarding_assets` | SHA-256 | Yes | None | Returns metadata only; document access is separately validated by an Edge Function. |
+| `save_client_onboarding` | SHA-256 | Yes; token row locked | None | Validates service array and required fields on submission; upserts only the token client's onboarding row; updates last-used timestamp. |
+| `submit_client_portal_request` | SHA-256 | Yes; token row locked | None | Limits successful requests to five per token per ten-minute window; stores subject/message; updates last-used timestamp. |
+
+The admin issuer produces 64-character tokens, so the generated links satisfy the 32–512 bounds used by the quote-review RPCs and the Edge Function validators. The inconsistency concerns the anonymous SQL RPC boundary, which accepts token strings without a uniform upper/lower bound (and `get_client_portal` only enforces a lower bound).
+
+The request cap is per valid token and covers the request-submission RPC. It does not provide a common rate limit for the portal read RPCs or a shared rate limit for invalid-token attempts.
+
+### 8.4 Quote-review token controls
+
+The quote-review issuer uses `extensions.gen_random_bytes(32)`, hex-encodes the result, computes SHA-256 and stores only the hash in `quote_review_links`. The raw token is returned only to an authenticated administrator who passes `public.is_swayphics_admin()`.
+
+Before issuing a link, the function checks the quote is an unissued draft, the current proposal revision is approved and exactly matches the quote, the recipient identity/email is resolvable, required lead email consent is granted, and quote validity has not elapsed. It expires a link at the earlier of 14 days or the quote-validity boundary and revokes earlier pending links for that quote.
+
+Both quote-review recipient RPCs require a 32–512 character token, compare its SHA-256 hash, and reject revoked links. The read RPC allows an already-responded link to display its recorded response after nominal expiry. The response RPC locks the review link and quote, accepts only `accepted` or `rejected`, validates respondent name/message, requires explicit authority/terms confirmation on acceptance, records one response and revokes other pending links for that quote. A replay of an already-submitted response returns the existing response rather than inserting a duplicate.
+
+This is a stronger and more consistent token-boundary implementation than the client-portal SQL RPC set.
+
+### 8.5 High-priority adjacent finding: payment Edge Function revocation check
+
+**Severity: High (source-level finding; runtime confirmation pending).**
+
+The shared helper `supabase/functions/_shared/yoco.ts::resolvePortalToken`:
+- rejects token lengths outside 32–512;
+- SHA-256 hashes the raw token;
+- selects `active` and `expires_at`;
+- filters by `token_hash`;
+- checks expiry;
+- updates `last_used_at`.
+
+However, it does **not** filter on `active = true`, and it does not reject a returned row where `data.active !== true`. The helper is imported by four live Edge Function entrypoints:
+
+- `create-payment-checkout`
+- `get-payment-status`
+- `create-paystack-payment-checkout`
+- `get-paystack-payment-status`
+
+Consequently, a token that an administrator has revoked (`active=false`) may still pass the shared payment-token resolver until its expiry time. This is a likely revocation bypass for payment checkout/status operations. This conclusion is based on the current source code path; a live request using a revoked token has not been made.
+
+The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/index.ts` do enforce active state. The shared payment resolver is therefore inconsistent with the other portal-token consumers.
+
+An existing Deno test, `supabase/functions/tests/yoco-checkout-validation.test.ts`, explicitly expects an inactive token to be rejected. Its mock only returns no row when the helper calls `.eq("active", true)`; the current helper does not make that call, so the inactive-token test is expected to fail when executed against this source. The workflow's Deno test command includes `supabase/functions/tests/yoco-*.test.ts`, but the workflow is configured to push-trigger only on `feature/yoco-client-payments` (plus manual dispatch and limited pull-request paths). No current run of that workflow against this feature branch was observed in this audit.
+
+**Recommended code correction, not applied:** add an explicit active-state filter or an explicit `data.active === true` check in the shared resolver. Prefer applying both the database filter and a defensive returned-row check. Retain the existing 32–512 bound and expiry check. Add or keep regression tests for active, inactive, expired, missing, malformed and revoked tokens across all four endpoints. Validate the behavior in isolated tests before any Edge Function deployment.
+
+### 8.6 Overall RPC risk classification
+
+| Area | Assessment | Required action |
+|---|---|---|
+| Token entropy/storage for client portal | Strong source design: 32 random bytes; SHA-256 hash stored; raw token only in admin modal. | Preserve. Do not log raw tokens. |
+| Client token revocation | Admin RLS policy and admin UI revoke path exist. | Preserve and test revocation propagation across every dependent endpoint. |
+| Client portal SQL RPC length checks | Inconsistent; four functions lack explicit bounds and one has only a minimum. | Standardise input bounds and add negative tests in a separately reviewed change. |
+| Client portal read exposure | Valid token returns client contact and financial details. | Treat portal URL as a high-sensitivity bearer credential; review retention/expiry and distribution controls. |
+| Request spam | Five per valid token per ten minutes for portal request submissions only. | Consider additional shared abuse controls for public reads and invalid-token attempts; do not claim current limit covers those. |
+| Quote-review issuance | Admin-only; random 256-bit token; hash stored; quote/revision/consent checks; bounded expiry and supersession. | Preserve. |
+| Quote-review response | Bounded token; row locks; one response; acceptance confirmation and immutable terms identifiers. | Preserve and keep replay tests. |
+| Shared Yoco/Paystack resolver | Does not enforce token active state, unlike sibling resolvers. | High-priority fix before relying on revocation for payment endpoints. |
+| Anonymous ancillary privileges on token table | No anon row DML/read, but ancillary TRUNCATE/TRIGGER/REFERENCES/MAINTAIN ACL exists. | Remove unnecessary ancillary anon grants in a separately reviewed migration. |
+
+### 8.7 Scope and release decision
+
+- No production SQL or Edge Function code was changed.
+- No token was issued, revoked or used for a live security test.
+- Existing seven token RPCs and all current grants remain unchanged.
+- The shared payment resolver issue should be fixed on the backend feature branch with tests before deploying any change to the four payment functions.
+- Do not bundle the token-RPC hardening or unrelated table ACL cleanup into the Funding & Business Opportunities schema migrations.
