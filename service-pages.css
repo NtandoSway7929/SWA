@@ -3364,3 +3364,11 @@ body.sp-page .sp-service-image-hero__title {
 }
 
 /* Publish trigger: service hero Insights fade rollout, 2026-12-13. */
+
+
+/* 2026-12-13: correct service hero stacking. */
+body.sp-page .sp-service-image-hero { background: #FFFFFF !important; }
+body.sp-page .sp-service-image-hero::before { z-index: 0 !important; }
+body.sp-page .sp-service-image-hero::after { z-index: 1 !important; }
+body.sp-page .sp-service-image-hero__title,
+body.sp-page .sp-service-image-hero__credit { position: relative; z-index: 2 !important; }
