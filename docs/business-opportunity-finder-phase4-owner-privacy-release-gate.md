@@ -66,6 +66,15 @@ The candidate admin interface now supports a verified consent-withdrawal record.
 
 The owner/privacy reviewer must still define who handles access, correction, objection and deletion requests, how identity/authority is checked, how a disputed observation is reviewed, how a request is acknowledged and resolved, and when historical evidence should be deleted sooner than its routine expiry. A correction row is an audit record; it does not by itself fulfil a data subject's request to correct or erase personal information. Browser clients cannot update/delete evidence rows; this must not be mistaken for an exemption from applicable rights or retention duties.
 
+#### Additional integration-audit findings for the privacy-request register
+
+A static review of the candidate migration `20261202181000_business_assessment_privacy_request_workflow.sql` identified two scope decisions that must be resolved before this register is treated as a complete operational process:
+
+- The database currently accepts only `access`, `correction` and `deletion` request types. It does not have a distinct `objection` request type, although objection handling is included in the owner/privacy checklist above. The owner and qualified reviewer must decide whether objections should be recorded in this register or handled through a separately documented process. Do not represent the current schema as covering all data-subject request categories.
+- Both the request and event tables reference the assessment with `ON DELETE CASCADE`. Deleting an assessment therefore also deletes its associated request history and request events. The owner/privacy reviewer must decide whether this is appropriate for the approved records-retention and audit requirements, or whether request records need a separately governed retention path. No change to this relationship is made by this documentation note.
+
+These are code/schema observations, not a legal conclusion. They require an explicit design and retention decision before production migration approval.
+
 ### 6. Confirm the security and operational controls
 
 Before release, verify administrator access, evidence RLS, append-only browser permissions, safe URL handling, the compile-time provider block, logging, backup/retention scope and the staging verification plan. A code-level test does not replace a signed-in browser walkthrough or a production change review.
