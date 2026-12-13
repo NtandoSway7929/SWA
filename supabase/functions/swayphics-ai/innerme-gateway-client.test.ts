@@ -41,13 +41,13 @@ Deno.test("gateway client rejects short secrets before fetch", async () => {
 });
 
 Deno.test("gateway client sends authenticated minimal payload and adapts the response", async () => {
-  let captured: { url: string; init: RequestInit } | null = null;
+  const captured: { value?: { url: string; init: RequestInit } } = {};
   const result = await requestInnerMeGateway({
     ...base,
     maxTokens: 700,
     temperature: 0.5,
     fetchImpl: async (input, init) => {
-      captured = { url: String(input), init: init ?? {} };
+      captured.value = { url: String(input), init: init ?? {} };
       return new Response(JSON.stringify({
         ok: true,
         model: "@cf/meta/llama-3.1-8b-instruct-fp8",
@@ -56,10 +56,11 @@ Deno.test("gateway client sends authenticated minimal payload and adapts the res
       }), { status: 200 });
     },
   });
-  if (!captured) throw new Error("Gateway fetch was not called.");
-  const requestBody = JSON.parse(String(captured.init.body));
-  if (captured.init.method !== "POST" ||
-      (captured.init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
+  const sent = captured.value;
+  if (!sent) throw new Error("Gateway fetch was not called.");
+  const requestBody = JSON.parse(String(sent.init.body));
+  if (sent.init.method !== "POST" ||
+      (sent.init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
       requestBody.max_tokens !== 700 ||
       requestBody.temperature !== 0.5 ||
       "model" in requestBody) {
