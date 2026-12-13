@@ -2,7 +2,7 @@
 
 **Status:** Open. This is a release checklist for Swayphics owner review and, where appropriate, qualified South African privacy/legal advice. It is not a legal opinion or evidence of legal approval.
 
-**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447; current head `8d5a1dd9be9bd48a15297a2fd3ab55f475e332d9`)  
+**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447; current head `ad3827fa1b0a87730c5e63e79646217efc572349`)  
 **Current manual-review consent:** `bof-public-presence-manual-v2`  
 **Production status:** Not merged, not deployed, and not active. The production default branch remains `main`.
 
@@ -111,7 +111,7 @@ Until the owner/privacy gate is signed off:
 
 **Status as checked on 13 December 2026: staging browser blocked / not run.**
 
-The current integration candidate is PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), branch `poc/bof-phase4-mainline-reconciliation`, head `8d5a1dd9be9bd48a15297a2fd3ab55f475e332d9`. The PR remains open and draft. The preceding candidate head `b286f793a01aa516f556b9b8742c4d22be80beeb` had 14/14 successful workflow runs. No workflow runs were returned for the current documentation-only head `8d5a1dd9be9bd48a15297a2fd3ab55f475e332d9` when checked, so CI status for that exact head is not confirmed. This does not replace the signed-in staging walkthrough or owner/privacy approvals. No production migration, Edge Function deployment or production release has been performed.
+The current integration candidate is PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), branch `poc/bof-phase4-mainline-reconciliation`, head `ad3827fa1b0a87730c5e63e79646217efc572349`. The PR remains open and draft. The preceding candidate head `b286f793a01aa516f556b9b8742c4d22be80beeb` had 14/14 successful workflow runs. No workflow runs were returned for the current documentation-only head `ad3827fa1b0a87730c5e63e79646217efc572349` when checked, so CI status for that exact head is not confirmed. This does not replace the signed-in staging walkthrough or owner/privacy approvals. No production migration, Edge Function deployment or production release has been performed.
 
 The earlier candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` passed the open-source bridge and Edge Function type-check ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)) and the disposable Supabase database QA ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). The database workflow applied the Phase 4 evidence migrations and client-document ownership/Storage SQL to a disposable local Supabase stack and passed 122 pgTAP assertions. These automated checks do not prove that the authenticated admin experience works in a real browser.
 
