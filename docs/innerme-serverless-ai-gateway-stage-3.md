@@ -1,6 +1,6 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-Status: design and static compatibility review only. No production code, secrets, Supabase configuration, Cloudflare resources, or live inference have been changed.
+Status: isolated staging Worker code has been uploaded to Cloudflare. The workers.dev route remains disabled, no gateway secret is configured, Supabase `swayphics-ai` is unchanged, and no live inference has been run. The repository includes a server-side caller adapter and mocked tests, but the adapter is not yet wired into the live Edge Function.
 
 ## Objective
 
@@ -92,7 +92,10 @@ Do not assume that all Workers AI models support identical message roles, tool c
 
 ### Remote validation (requires explicit account access and may consume Neurons)
 
-- Deploy only to a non-production Worker name and environment.
+- [x] Upload the Worker to the non-production name `innerme-ai-gateway-staging` with the native AI binding.
+- [x] Keep the `workers.dev` endpoint disabled by default.
+- [ ] Configure a dedicated temporary gateway secret.
+- [ ] Enable the endpoint only after authentication is configured.
 - Configure a dedicated temporary gateway secret.
 - Make a small, explicitly approved number of test inferences using the current Cloudflare model.
 - Measure response quality against representative InnerMe requests, latency, error rate, and Neuron consumption.
@@ -115,7 +118,7 @@ The proof of concept is successful only if:
 
 Cloudflare's current documentation confirms the Workers AI binding is configured in Worker configuration and exposed as `env.AI`. It also explicitly states that local development with a remote AI binding still sends inference to Cloudflare and incurs normal usage. Therefore, ordinary local unit tests must mock the binding; they must not call live inference.
 
-This stage has only been checked against repository source and current public Cloudflare documentation. It has not been deployed or tested against a live Cloudflare account. No claim of runtime compatibility, latency, model quality, or actual free-tier sufficiency is made yet.
+The Worker upload has been confirmed through the Cloudflare API, and its script currently has no configured secrets and no enabled workers.dev route. The AI binding is configured, but live inference has not been tested. The automated test files are authored but have not yet been executed in this environment. No claim of runtime compatibility, latency, model quality, or actual free-tier sufficiency is made yet.
 
 ## References
 
