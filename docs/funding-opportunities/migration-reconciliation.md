@@ -269,7 +269,7 @@ The current source therefore already rejects database rows marked inactive throu
 
 The existing Deno test `supabase/functions/tests/yoco-checkout-validation.test.ts` checks the query's active filter and tests short, expired and inactive tokens. It is included in the workflow's `yoco-*.test.ts` test glob.
 
-A separate defence-in-depth improvement is still reasonable: explicitly reject a returned row unless `data.active === true`, even when the database query filter is present. This protects against an unexpected/mocked resolver response that ignores a query predicate. The isolated branch `fix/portal-token-revocation-hardening` adds that guard and extends the regression test to verify the explicit query predicate, the returned-row guard, and the maximum token length. This is hardening, not a confirmed production vulnerability. CI verification is pending; nothing has been deployed.
+A separate defence-in-depth improvement is still reasonable: explicitly reject a returned row unless `data.active === true`, even when the database query filter is present. This protects against an unexpected/mocked resolver response that ignores a query predicate. The isolated branch `fix/portal-token-revocation-hardening` adds that guard and extends the regression test to verify the explicit query predicate, the returned-row guard, and the maximum token length. This is hardening, not a confirmed production vulnerability. Pull request [#453](https://github.com/NtandoSway7929/SWA/pull/453) passed all six GitHub Actions checks on head commit `f0111139bb4b6d8f09da072432bb0ad74c27ad67` on 13 December 2026. The PR remains open and in draft; it has not been merged, and nothing has been deployed.
 
 The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/index.ts` also enforce active state.
 
@@ -344,3 +344,26 @@ Before applying any production migration, the owner should:
 5. Record backup timestamp, tool/client version, size, SHA-256, storage locations, retention and restore-test results.
 
 Do not attach a full production data backup to GitHub or this conversation. Do not include it in repository fixtures. Do not use a destructive production restore as a test. No full database backup, Storage export or restore was performed during this audit.
+
+
+## 10. Defence-in-depth branch verification (13 December 2026)
+
+Pull request [#453](https://github.com/NtandoSway7929/SWA/pull/453) proposes the returned-row active-state check and expanded regression coverage.
+
+- Branch: `fix/portal-token-revocation-hardening`
+- Head commit: `f0111139bb4b6d8f09da072432bb0ad74c27ad67`
+- Base: `main` at `2f70153bdae65980c02c8c5ed2c8f9c001498688`
+- PR state: open, draft, not merged.
+
+All six checks on the PR head passed:
+
+1. Deno formatting, type checks and tests.
+2. Disposable Supabase migrations and SQL tests.
+3. Paystack live integration validation tests.
+4. PostgreSQL grammar check for Yoco SQL.
+5. PostgreSQL provider-isolation regression.
+6. Full Swayphics repository validation suite.
+
+The disposable Supabase workflow created and used an isolated local Supabase stack, applied its dedicated Yoco test baseline and 23 selected payment migrations, passed the read-only migration preflight, database invariants, webhook lease transaction tests, payment/refund transaction scenarios and all 20 two-worker lease race repetitions, then stopped the disposable stack successfully.
+
+These checks did not connect to, migrate, or deploy to the hosted Swayphics Web project. They do not replace the production backup/restore gate in section 9. The PR remains draft and requires owner review before merge.
