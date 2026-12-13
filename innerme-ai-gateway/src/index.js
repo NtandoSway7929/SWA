@@ -3,7 +3,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_TOTAL_CHARS = 12000;
-const MAX_OUTPUT_TOKENS = 512;
+const MAX_OUTPUT_TOKENS = 700;
 const ALLOWED_ROLES = new Set(["system", "user", "assistant"]);
 
 function json(body, status = 200) {
@@ -34,6 +34,7 @@ function validatePayload(value) {
     if (total > MAX_TOTAL_CHARS) return "Request content is too large.";
   }
   if (value.max_tokens !== undefined && (!Number.isInteger(value.max_tokens) || value.max_tokens < 1 || value.max_tokens > MAX_OUTPUT_TOKENS)) return "Invalid output token limit.";
+  if (value.temperature !== undefined && (!Number.isFinite(value.temperature) || value.temperature < 0 || value.temperature > 2)) return "Invalid temperature.";
   if (value.model !== undefined) return "Caller-supplied model selection is not supported.";
   return null;
 }
@@ -70,6 +71,7 @@ export async function handleRequest(request, env) {
     const result = await env.AI.run(MODEL, {
       messages: payload.messages,
       max_tokens: payload.max_tokens ?? 256,
+      temperature: payload.temperature ?? 0.5,
     });
     const content = typeof result?.response === "string"
       ? result.response
@@ -77,7 +79,8 @@ export async function handleRequest(request, env) {
         ? result.choices[0].message.content
         : null;
     if (content === null) return json({ error: "invalid_provider_response" }, 502);
-    return json({ ok: true, model: MODEL, content });
+    const usage = result?.usage && typeof result.usage === "object" ? result.usage : null;
+    return json({ ok: true, model: MODEL, content, usage });
   } catch {
     // Never log provider errors: they may contain request metadata.
     return json({ error: "inference_failed" }, 502);
