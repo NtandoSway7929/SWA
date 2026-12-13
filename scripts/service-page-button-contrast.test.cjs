@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-page-image-system-1";
+const cacheKey = "20261213-service-page-cta-contrast-v2";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-image-system-1/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-cta-contrast-v2/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
