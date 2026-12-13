@@ -12633,267 +12633,125 @@ html.dark-mode .sway-ai-revenue-opportunity {
         }
     );
 
+    function escapeAdminHtml(value) {
+        return String(value == null ? "" : value)
+            .replace(/[&<>"']/g, function (character) {
+                return {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                }[character];
+            });
+    }
+
+    function safeAdminMediaUrl(value) {
+        const candidate = String(value || "").trim();
+        if (!candidate) return "";
+
+        try {
+            const parsed = new URL(candidate, window.location.origin);
+            if (parsed.username || parsed.password) return "";
+            if (!["https:", "http:"].includes(parsed.protocol)) return "";
+            if (parsed.protocol !== "https:" && parsed.origin !== window.location.origin) return "";
+            return parsed.href;
+        } catch (error) {
+            return "";
+        }
+    }
+
     function isAdminPortfolioVideo(url) {
-        return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(
-            String(url || "")
-        );
+        return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(String(url || ""));
     }
 
     async function loadAdminPortfolio() {
+        const portfolioList = document.getElementById("portfolio-admin-list");
+        if (!portfolioList) return;
 
-    const portfolioList =
-        document.getElementById(
-            "portfolio-admin-list"
-        );
+        const accessToken = localStorage.getItem("swayphics_admin_access_token");
+        if (!accessToken) {
+            window.location.href = "../admin/";
+            return;
+        }
 
-    if (!portfolioList) return;
+        portfolioList.innerHTML =
+            '<div class="portfolio-admin-loading">' +
+                '<div class="sway-favicon-loader" aria-hidden="true">' +
+                    '<img src="../FIST.webp" alt="" width="34" height="34">' +
+                    '<span class="sway-favicon-loader-mark"></span>' +
+                    '<span class="sway-favicon-loader-dot"></span>' +
+                '</div><strong>Loading portfolio</strong>' +
+            '</div>';
 
-
-    const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
-        );
-
-
-    if (!accessToken) {
-
-        window.location.href =
-            "../admin/";
-
-        return;
-
-    }
-
-
-    portfolioList.innerHTML = `
-        <div class="portfolio-admin-loading">
-            <div class="sway-favicon-loader" aria-hidden="true">
-                <img src="../FIST.webp" alt="" width="34" height="34">
-                <span class="sway-favicon-loader-mark"></span>
-                <span class="sway-favicon-loader-dot"></span>
-            </div>
-            <strong>Loading portfolio</strong>
-        </div>
-    `;
-
-
-    try {
-
-        const response =
-            await fetch(
-                `${SUPABASE_URL}/rest/v1/portfolio_projects?select=id,title,category,description,image_url,project_url,year,published,created_at&order=created_at.desc`,
+        try {
+            const response = await fetch(
+                SUPABASE_URL + "/rest/v1/portfolio_projects?select=id,title,category,description,image_url,project_url,year,published,created_at&order=created_at.desc",
                 {
-
-                    method:
-                        "GET",
-
+                    method: "GET",
                     headers: {
-
-                        "apikey":
-                            SUPABASE_PUBLISHABLE_KEY,
-
-                        "Authorization":
-                            `Bearer ${accessToken}`
-
+                        "apikey": SUPABASE_PUBLISHABLE_KEY,
+                        "Authorization": "Bearer " + accessToken
                     }
-
                 }
             );
 
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error("Admin portfolio request failed:", response.status, errorText);
+                throw new Error("Portfolio projects could not be loaded.");
+            }
 
-        if (!response.ok) {
+            const projects = await response.json();
+            if (!Array.isArray(projects) || projects.length === 0) {
+                portfolioList.innerHTML =
+                    '<div class="portfolio-admin-loading">No portfolio projects found.</div>';
+                return;
+            }
 
-            const errorText =
-                await response.text();
+            portfolioList.innerHTML = projects.map(function (project) {
+                const projectId = escapeAdminHtml(project.id);
+                const titleValue = String(project.title || "Untitled project");
+                const title = escapeAdminHtml(titleValue);
+                const category = escapeAdminHtml(project.category || "Uncategorized");
+                const yearMarkup = project.year
+                    ? '<span>· ' + escapeAdminHtml(project.year) + '</span>'
+                    : "";
+                const mediaUrl = safeAdminMediaUrl(project.image_url);
+                const mediaHtml = mediaUrl
+                    ? (
+                        isAdminPortfolioVideo(mediaUrl)
+                            ? '<video src="' + escapeAdminHtml(mediaUrl) +
+                                '" class="portfolio-admin-media" muted playsinline loop preload="metadata" aria-label="' +
+                                escapeAdminHtml(titleValue) + ' video preview"></video>'
+                            : '<img src="' + escapeAdminHtml(mediaUrl) +
+                                '" alt="' + escapeAdminHtml(titleValue) + '" loading="lazy">'
+                    )
+                    : "";
+                const statusClass = project.published ? "" : " unpublished";
+                const statusLabel = project.published ? "Published" : "Unpublished";
+                const publishAction = project.published ? "Unpublish" : "Publish";
 
-            console.error(
-                "Admin portfolio request failed:",
-                errorText
-            );
-
-            throw new Error(
-    `Supabase returned ${response.status}: ${errorText}`
-);
-
+                return '<article class="portfolio-admin-item" data-project-id="' + projectId + '">' +
+                    '<div class="portfolio-admin-image">' + mediaHtml + '</div>' +
+                    '<div class="portfolio-admin-info">' +
+                        '<div class="portfolio-admin-meta"><span>' + category + '</span>' + yearMarkup + '</div>' +
+                        '<h3>' + title + '</h3>' +
+                        '<span class="portfolio-admin-status' + statusClass + '">' + statusLabel + '</span>' +
+                    '</div>' +
+                    '<div class="portfolio-admin-actions">' +
+                        '<button type="button" class="portfolio-admin-action" data-portfolio-action="edit" data-project-id="' + projectId + '">Edit</button>' +
+                        '<button type="button" class="portfolio-admin-action" data-portfolio-action="toggle-published" data-project-id="' + projectId + '">' + publishAction + '</button>' +
+                        '<button type="button" class="portfolio-admin-action delete" data-portfolio-action="delete" data-project-id="' + projectId + '">Delete</button>' +
+                    '</div>' +
+                '</article>';
+            }).join("");
+        } catch (error) {
+            console.error("Unable to load admin portfolio:", error);
+            portfolioList.innerHTML =
+                '<div class="portfolio-admin-loading">Portfolio projects could not be loaded. Please refresh and try again.</div>';
         }
-
-
-        const projects =
-            await response.json();
-
-
-        if (
-            !Array.isArray(projects) ||
-            projects.length === 0
-        ) {
-
-            portfolioList.innerHTML = `
-                <div class="portfolio-admin-loading">
-                    No portfolio projects found.
-                </div>
-            `;
-
-            return;
-
-        }
-
-
-        portfolioList.innerHTML =
-            projects.map(
-                project => `
-
-                    <article
-                        class="portfolio-admin-item"
-                        data-project-id="${project.id}"
-                    >
-
-                        <div
-                            class="portfolio-admin-image"
-                        >
-
-                            ${
-                                project.image_url
-                                    ? (
-                                        isAdminPortfolioVideo(project.image_url)
-                                            ? `
-                                                <video
-                                                    src="${project.image_url}"
-                                                    class="portfolio-admin-media"
-                                                    muted
-                                                    playsinline
-                                                    loop
-                                                    preload="metadata"
-                                                    aria-label="${project.title || "Portfolio project"} video preview"
-                                                ></video>
-                                            `
-                                            : `
-                                                <img
-                                                    src="${project.image_url}"
-                                                    alt="${project.title || "Portfolio project"}"
-                                                    loading="lazy"
-                                                >
-                                            `
-                                    )
-                                    : ""
-                            }
-
-                        </div>
-
-
-                        <div
-                            class="portfolio-admin-info"
-                        >
-
-                            <div
-                                class="portfolio-admin-meta"
-                            >
-
-                                <span>
-                                    ${project.category || "Uncategorized"}
-                                </span>
-
-                                ${
-                                    project.year
-                                        ? `
-                                            <span>
-                                                · ${project.year}
-                                            </span>
-                                        `
-                                        : ""
-                                }
-
-                            </div>
-
-
-                            <h3>
-                                ${project.title || "Untitled project"}
-                            </h3>
-
-
-                            <span
-                                class="
-                                    portfolio-admin-status
-                                    ${
-                                        project.published
-                                            ? ""
-                                            : "unpublished"
-                                    }
-                                "
-                            >
-
-                                ${
-                                    project.published
-                                        ? "Published"
-                                        : "Unpublished"
-                                }
-
-                            </span>
-
-                        </div>
-
-
-                        <div
-    class="portfolio-admin-actions"
->
-
-    <button
-        type="button"
-        class="portfolio-admin-action"
-        data-portfolio-action="edit"
-        data-project-id="${project.id}"
-    >
-        Edit
-    </button>
-
-
-    <button
-        type="button"
-        class="portfolio-admin-action"
-        data-portfolio-action="toggle-published"
-        data-project-id="${project.id}"
-    >
-        ${
-            project.published
-                ? "Unpublish"
-                : "Publish"
-        }
-    </button>
-
-
-    <button
-        type="button"
-        class="portfolio-admin-action delete"
-        data-portfolio-action="delete"
-        data-project-id="${project.id}"
-    >
-        Delete
-    </button>
-
-</div>
-
-                    </article>
-
-                `
-            ).join("");
-
-
-    } catch (error) {
-
-        console.error(
-            "Unable to load admin portfolio:",
-            error
-        );
-
-
-        portfolioList.innerHTML = `
-    <div class="portfolio-admin-loading">
-        ${error.message}
-    </div>
-`;
-
     }
-
-}
 
     async function loadAdminTestimonials() {
 
@@ -13516,193 +13374,48 @@ if (testimonialsAdminList) {
 }
 
 
-        testimonialsList.innerHTML =
-            testimonials.map(
-                testimonial => {
+        testimonialsList.innerHTML = testimonials.map(function (testimonial) {
+            const testimonialId = escapeAdminHtml(testimonial.id);
+            const nameValue = String(testimonial.name || "Unnamed client");
+            const name = escapeAdminHtml(nameValue);
+            const initials = escapeAdminHtml(
+                nameValue.trim().split(/\s+/).map(function (part) {
+                    return part.charAt(0);
+                }).join("").slice(0, 2).toUpperCase()
+            );
+            const business = escapeAdminHtml(testimonial.business || "Client testimonial");
+            const roleMarkup = testimonial.role
+                ? '<span>· ' + escapeAdminHtml(testimonial.role) + '</span>'
+                : "";
+            const quote = escapeAdminHtml(testimonial.quote || "");
+            const imageUrl = safeAdminMediaUrl(testimonial.image_url);
+            const imageMarkup = imageUrl
+                ? '<img src="' + escapeAdminHtml(imageUrl) + '" alt="' + name + '" loading="lazy">'
+                : initials;
+            const rating = Math.min(5, Math.max(1, Number(testimonial.rating) || 5));
+            const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+            const approved = Boolean(testimonial.approved);
+            const statusClass = approved ? "" : " pending";
+            const statusLabel = approved ? "Approved" : "Pending review";
+            const approvalAction = approved ? "Unapprove" : "Approve";
+            const approvalButtonClass = approved ? "" : " approve";
 
-                    const initials =
-                        (testimonial.name || "S")
-                            .trim()
-                            .split(/\s+/)
-                            .map(
-                                part =>
-                                    part.charAt(0)
-                            )
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-
-
-                    const rating =
-                        Math.min(
-                            5,
-                            Math.max(
-                                1,
-                                Number(
-                                    testimonial.rating
-                                ) || 5
-                            )
-                        );
-
-
-                    const stars =
-                        "★".repeat(rating) +
-                        "☆".repeat(5 - rating);
-
-
-                    return `
-
-                        <article
-                            class="testimonial-admin-card"
-                            data-testimonial-id="${testimonial.id}"
-                        >
-
-                            <div
-                                class="testimonial-admin-avatar"
-                            >
-
-                                ${
-                                    testimonial.image_url
-                                        ? `
-                                            <img
-                                                src="${testimonial.image_url}"
-                                                alt="${testimonial.name || "Client"}"
-                                                loading="lazy"
-                                            >
-                                        `
-                                        : initials
-                                }
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-info"
-                            >
-
-                                <div
-                                    class="testimonial-admin-meta"
-                                >
-
-                                    <span>
-                                        ${
-                                            testimonial.business ||
-                                            "Client testimonial"
-                                        }
-                                    </span>
-
-                                    ${
-                                        testimonial.role
-                                            ? `
-                                                <span>
-                                                    · ${testimonial.role}
-                                                </span>
-                                            `
-                                            : ""
-                                    }
-
-                                </div>
-
-
-                                <h3
-                                    class="testimonial-admin-name"
-                                >
-                                    ${
-                                        testimonial.name ||
-                                        "Unnamed client"
-                                    }
-                                </h3>
-
-
-                                <p
-                                    class="testimonial-admin-quote"
-                                >
-                                    “${testimonial.quote || ""}”
-                                </p>
-
-
-                                <div
-                                    class="testimonial-admin-rating"
-                                    aria-label="${rating} out of 5 stars"
-                                >
-                                    ${stars}
-                                </div>
-
-
-                                <span
-                                    class="
-                                        testimonial-admin-status
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "pending"
-                                        }
-                                    "
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Approved"
-                                            : "Pending review"
-                                    }
-                                </span>
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-actions"
-                            >
-
-                                <button
-                                    type="button"
-                                    class="testimonial-admin-action"
-                                    data-testimonial-action="edit"
-                                    data-testimonial-id="${testimonial.id}"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "approve"
-                                        }
-                                    "
-                                   data-testimonial-action="toggle-approval"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Unapprove"
-                                            : "Approve"
-                                    }
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        delete
-                                    "
-                                   data-testimonial-action="delete"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        </article>
-
-                    `;
-
-                }
-            ).join("");
-
+            return '<article class="testimonial-admin-card" data-testimonial-id="' + testimonialId + '">' +
+                '<div class="testimonial-admin-avatar">' + imageMarkup + '</div>' +
+                '<div class="testimonial-admin-info">' +
+                    '<div class="testimonial-admin-meta"><span>' + business + '</span>' + roleMarkup + '</div>' +
+                    '<h3 class="testimonial-admin-name">' + name + '</h3>' +
+                    '<p class="testimonial-admin-quote">“' + quote + '”</p>' +
+                    '<div class="testimonial-admin-rating" aria-label="' + rating + ' out of 5 stars">' + stars + '</div>' +
+                    '<span class="testimonial-admin-status' + statusClass + '">' + statusLabel + '</span>' +
+                '</div>' +
+                '<div class="testimonial-admin-actions">' +
+                    '<button type="button" class="testimonial-admin-action" data-testimonial-action="edit" data-testimonial-id="' + testimonialId + '">Edit</button>' +
+                    '<button type="button" class="testimonial-admin-action' + approvalButtonClass + '" data-testimonial-action="toggle-approval" data-testimonial-id="' + testimonialId + '">' + approvalAction + '</button>' +
+                    '<button type="button" class="testimonial-admin-action delete" data-testimonial-action="delete" data-testimonial-id="' + testimonialId + '">Delete</button>' +
+                '</div>' +
+            '</article>';
+        }).join("");
 
     } catch (error) {
 
@@ -13712,11 +13425,8 @@ if (testimonialsAdminList) {
         );
 
 
-        testimonialsList.innerHTML = `
-            <div class="testimonials-admin-loading">
-                ${error.message}
-            </div>
-        `;
+        testimonialsList.innerHTML =
+            '<div class="testimonials-admin-loading">Testimonials could not be loaded. Please refresh and try again.</div>';
 
     }
 
