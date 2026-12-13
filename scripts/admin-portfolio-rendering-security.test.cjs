@@ -119,7 +119,7 @@ const reportEnd = adminWorkspace.indexOf("\n    async function draftLeadProposal
 assert.ok(reportStart >= 0 && reportEnd > reportStart,
     "The lead assessment export renderer must be present");
 const reportRenderer = adminWorkspace.slice(reportStart, reportEnd);
-assert.match(reportRenderer, /esc\(formatDisplayText\(item\.from_status\)\)/,
+assert.match(reportRenderer, /esc\(formatDisplayText\(\s*item\.from_status\s*\)\)/,
     "Lead-history source statuses must be escaped before the exported report is written as HTML");
 
 console.log("Admin portfolio and testimonial content-rendering security tests passed.");
