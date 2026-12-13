@@ -68,7 +68,7 @@ assert.ok(portfolioStart >= 0 && testimonialsStart > portfolioStart,
 const portfolioRenderer = adminHtml.slice(portfolioStart, testimonialsStart);
 assert.match(portfolioRenderer, /escapeAdminHtml\(project\.id\)/,
     "Portfolio IDs must be escaped before entering data attributes");
-assert.match(portfolioRenderer, /escapeAdminHtml\(project\.title/,
+assert.match(portfolioRenderer, /const title = escapeAdminHtml\(titleValue\)/,
     "Portfolio titles must be escaped before entering HTML");
 assert.match(portfolioRenderer, /escapeAdminHtml\(project\.category/,
     "Portfolio categories must be escaped before entering HTML");
@@ -109,5 +109,17 @@ assert.doesNotMatch(testimonialMap, /\$\{\s*testimonial\.(?:id|image_url|name|bu
     "Testimonial fields must not be interpolated directly into HTML templates");
 assert.doesNotMatch(testimonialRenderer, /\$\{\s*error\.message\s*\}/,
     "Raw testimonial backend errors must not be rendered as HTML");
+
+const adminWorkspace = fs.readFileSync(
+    path.join(root, "admin-dashboard", "admin-workspace.js"),
+    "utf8"
+);
+const reportStart = adminWorkspace.indexOf("    function exportLeadAssessment(leadId) {");
+const reportEnd = adminWorkspace.indexOf("\\n    async function draftLeadProposal", reportStart);
+assert.ok(reportStart >= 0 && reportEnd > reportStart,
+    "The lead assessment export renderer must be present");
+const reportRenderer = adminWorkspace.slice(reportStart, reportEnd);
+assert.match(reportRenderer, /esc\\(formatDisplayText\\(item\\.from_status\\)\\)/,
+    "Lead-history source statuses must be escaped before the exported report is written as HTML");
 
 console.log("Admin portfolio and testimonial content-rendering security tests passed.");
