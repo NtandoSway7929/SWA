@@ -178,3 +178,39 @@ test("flyer and poster pages use the same deliverables and process structure as 
     assert.equal((html.match(/class="sp-step"/g) || []).length, 4);
   }
 });
+
+test("service-page copy no longer uses the shared generic process template", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.doesNotMatch(html, /How the work moves forward/);
+    assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
+    assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
+    assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
+    assert.match(html, /service-pages\.css\?v=20261213-premium-copy-art-1/);
+  }
+});
+test("service-specific hero artwork uses the new restrained editorial system", () => {
+  const bespokePages = [
+    "services/ai-customer-replies/index.html",
+    "services/apparel-design/index.html",
+    "services/business-card-design/index.html",
+    "services/company-registration/index.html",
+    "services/digital-business-card/index.html",
+    "services/flyer-design/index.html",
+    "services/letterhead-design/index.html",
+    "services/packaging-design/index.html",
+    "services/professional-email-setup/index.html",
+    "services/review-collection/index.html",
+    "services/website-maintenance/index.html"
+  ];
+  for (const relativePath of bespokePages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /sp-art--editorial/, relativePath + " must use service-specific editorial artwork");
+    assert.doesNotMatch(html, /A considered business solution|MADE FOR YOU|by design\./, relativePath + " must not use the repeated faux mockup");
+  }
+  for (const selector of [
+    "body.sp-page .sp-art--editorial",
+    "body.sp-page .sp-art-editorial-title",
+    "body.sp-page .sp-art-editorial-row"
+  ]) assert.ok(css.includes(selector), "missing bespoke artwork rule: " + selector);
+});
