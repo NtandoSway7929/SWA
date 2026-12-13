@@ -16,6 +16,7 @@ on:
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
       - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
       - "supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
+      - "supabase/migrations/20261213200000_harden_privacy_request_rpc_null_arguments.sql"
       - "supabase/migrations/20261213150000_enforce_privacy_event_assessment_consistency.sql"
       - "supabase/migrations/20261213160000_serialize_manual_evidence_withdrawal.sql"
       - "supabase/migrations/20261213170000_enforce_retention_event_assessment_consistency.sql"
@@ -61,6 +62,7 @@ on:
       - "supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql"
       - "supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql"
       - "supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql"
+      - "supabase/migrations/20261213200000_harden_privacy_request_rpc_null_arguments.sql"
       - "supabase/migrations/20261213150000_enforce_privacy_event_assessment_consistency.sql"
       - "supabase/migrations/20261213160000_serialize_manual_evidence_withdrawal.sql"
       - "supabase/migrations/20261213170000_enforce_retention_event_assessment_consistency.sql"
@@ -174,6 +176,7 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261202180000_business_assessment_manual_evidence_retention_holds.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261202181000_business_assessment_privacy_request_workflow.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261203070000_business_assessment_privacy_verification_method_guard.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261213200000_harden_privacy_request_rpc_null_arguments.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261213150000_enforce_privacy_event_assessment_consistency.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261213160000_serialize_manual_evidence_withdrawal.sql" \
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261213170000_enforce_retention_event_assessment_consistency.sql"
