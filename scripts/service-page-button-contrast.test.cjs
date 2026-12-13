@@ -313,7 +313,7 @@ test("all 16 service pages render a distinct service-specific next-step image el
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-bottom-cta sp-bottom-cta--image"/, relativePath + " must use the image-backed next-step section");
-    const hero = html.match(/--sp-service-hero-image:\s*url\\('([^']+)'\\)/);
+    const hero = html.match(/--sp-service-hero-image:\s*url\('([^']+)'\)/);
     const nextStep = html.match(/<img src="([^"]+)" alt="" loading="lazy" decoding="async">/);
     assert.ok(hero, relativePath + " must declare its hero photograph");
     assert.ok(nextStep, relativePath + " must render a real next-step img element");
