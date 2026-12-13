@@ -149,3 +149,11 @@ Before release, an authorised project owner must verify the exact project plan, 
 - Reviewer browser-profile procedure approved: Pending
 - Disposable database verification: Passed on candidate code commit `b767e6f3` (122 pgTAP assertions); signed-in staging browser verification: Pending
 - Production release approval: Pending
+
+
+### Administrator authorization integration audit
+
+- The shared `public.is_swayphics_admin()` helper checks for a matching `public.admin_users.user_id = auth.uid()` row with `active = true`; the owner helper additionally requires `role = 'owner'`. The admin allowlist policies restrict INSERT, UPDATE and DELETE on `admin_users` to active owners, while active admins can read the allowlist. This is the intended authorization path used by the BOF RLS policies and SECURITY DEFINER RPCs.
+- The shared helper is SECURITY DEFINER but declares `SET search_path = public`, rather than an empty search path. Its current SQL body schema-qualifies `public.admin_users` and `auth.uid()`, so this audit did not establish an exploitable object-shadowing path. Nevertheless, the fixed non-empty search path is weaker than the empty-search-path pattern used by the BOF RPCs. Confirm effective CREATE privileges on `public` and function ownership in the actual Supabase project; consider hardening the helper to `SET search_path = ''` in a separately tested migration.
+- The isolated BOF database QA baseline deliberately replaces the production `is_swayphics_admin()` helper with a synthetic UUID comparison and a minimal assessment table. Its tests therefore validate BOF policy/RPC behaviour against a simulated admin decision, not the production `admin_users` allowlist, active-status changes, owner-only allowlist management, or the real helper's effective privileges. Add an integration test that applies the real admin workspace security definitions (or a faithful isolated fixture) before treating production authorization integration as verified.
+- No authorization code or production schema was changed during this audit. The actual production grants, function owner, schema CREATE privileges and current `admin_users` rows were not queried; they remain unverified.
