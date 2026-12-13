@@ -60,10 +60,6 @@ assert.match(migration, /lead_status_preserved/,
 assert.match(migration, /lead_source_preserved/,
     "Linking an existing lead must report that its source is preserved");
 
-const integrityMigration = fs.readFileSync(
-    path.join(root, "supabase", "migrations", "20261213120000_bof_conversion_relationship_integrity.sql"),
-    "utf8"
-);
 assert.match(integrityMigration, /'relationship_conflict'/,
     "An inconsistent assessment/enquiry lead relationship must be surfaced as a conflict");
 assert.match(integrityMigration, /v_enquiry\.converted_lead_id is distinct from v_assessment\.lead_id/i,
