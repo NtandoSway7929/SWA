@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(19);
+select extensions.plan(21);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -18,14 +18,16 @@ insert into public.business_assessments (
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'bof-test-v1', 'converted', 'Mismatch Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'bof-test-v1', 'converted', 'Missing Enquiry Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd3', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'bof-test-v1', 'contact_requested', 'Recovered Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', null),
- ('cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'bof-test-v1', 'contact_requested', 'Existing Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5', null);
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'bof-test-v1', 'contact_requested', 'Existing Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5', null),
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'bof-test-v1', 'contact_requested', 'Respondent Typo Name', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6', null);
 
 insert into public.website_enquiries (id, assessment_id, name, email, phone, business_name, status, converted_lead_id)
 values
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'Fresh Contact', 'fresh@example.test', '0825555555', 'Fresh Co', 'new', null),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'Mismatch Contact', 'a@example.test', '0821111111', 'Mismatch Co', 'converted', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'Recovery Contact', 'recover@example.test', '0824444444', 'Recovered Co', 'converted', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'),
- ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'New Contact', 'match@example.test', '0823333333', 'Existing Match Co', 'new', null);
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'New Contact', 'match@example.test', '0823333333', 'Existing Match Co', 'new', null),
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee6', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'Correction Contact', 'correction@example.test', '0826666666', 'Respondent Typo Name', 'new', null);
 
 create temporary table conversion_results (case_name text primary key, result jsonb);
 insert into conversion_results select 'create', public.convert_business_assessment_to_lead(
@@ -70,5 +72,13 @@ select extensions.is((select result ->> 'status' from conversion_results where c
 select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc5'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3'::uuid, 'existing lead is linked to assessment');
 select extensions.is((select converted_lead_id from public.website_enquiries where assessment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc5'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3'::uuid, 'existing lead is linked to enquiry');
 select extensions.is((select jsonb_build_object('business_name',business_name,'contact_name',contact_name,'email',email,'phone',phone,'source',source,'status',status,'notes',notes) from public.leads where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3'), '{"business_name":"Existing Match Co","contact_name":"Existing Contact","email":"match@example.test","phone":"0823333333","source":"Manual CRM","status":"qualified","notes":"Preserve this note"}'::jsonb, 'linking an existing lead preserves populated CRM fields');
+
+insert into conversion_results select 'corrected_name', public.convert_business_assessment_to_lead(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'create_new', null, 'Corrected Name Ltd', true
+);
+select extensions.is((select result ->> 'status' from conversion_results where case_name='corrected_name'), 'created', 'administrator correction is accepted when creating a new lead');
+select extensions.is((select l.business_name from public.leads l join conversion_results r on l.id=(r.result ->> 'lead_id')::uuid where r.case_name='corrected_name'), 'Corrected Name Ltd', 'verified corrected name takes precedence in the CRM');
+select extensions.ok((select position('Respondent Typo Name' in l.notes) > 0 from public.leads l join conversion_results r on l.id=(r.result ->> 'lead_id')::uuid where r.case_name='corrected_name'), 'original respondent-provided name is retained in lead notes');
+
 select * from extensions.finish();
 rollback;
