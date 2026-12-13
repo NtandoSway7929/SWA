@@ -15,7 +15,7 @@ This Worker is an isolated staging proof of concept. The feature branch now cont
 
 ## Local tests
 
-Run `npm test`. Worker tests mock the AI binding; client-adapter tests mock `fetch`. These tests do not make billable inference requests. The test files are authored but have not yet been executed in this environment.
+Run `npm test` for the isolated Worker/client package tests. The production Supabase adapter is tested with `deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts`. Tests mock the AI binding or fetch. These tests do not make billable inference requests. The feature-branch CI run passed all five Supabase gateway-client tests and all seven Worker tests using mocked fetch/AI bindings; no billable inference was made.
 
 ## Enable staging access safely
 
