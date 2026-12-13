@@ -30,6 +30,7 @@ on:
       - "supabase/tests/20261213170001_retention_event_assessment_integrity.test.sql"
       - "scripts/bof-manual-evidence-withdrawal-concurrency.test.sh"
       - "scripts/bof-manual-evidence-retention-concurrency.test.sh"
+      - "scripts/bof-privacy-request-concurrency.test.sh"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - "scripts/business-assessment-admin.test.cjs"
       - "scripts/business-assessment-query-privacy.test.cjs"
@@ -76,6 +77,7 @@ on:
       - "supabase/tests/20261213170001_retention_event_assessment_integrity.test.sql"
       - "scripts/bof-manual-evidence-withdrawal-concurrency.test.sh"
       - "scripts/bof-manual-evidence-retention-concurrency.test.sh"
+      - "scripts/bof-privacy-request-concurrency.test.sh"
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - "scripts/business-assessment-admin.test.cjs"
       - "scripts/business-opportunity-finder.test.cjs"
@@ -212,6 +214,16 @@ jobs:
           test -n "$DB_URL"
           export DB_URL
           bash "$GITHUB_WORKSPACE/scripts/bof-manual-evidence-retention-concurrency.test.sh"
+
+      - name: Run two-session privacy request concurrency test
+        working-directory: /tmp/bof-evidence-supabase-project
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"$/\\1/p')"
+          test -n "$DB_URL"
+          export DB_URL
+          bash "$GITHUB_WORKSPACE/scripts/bof-privacy-request-concurrency.test.sh"
 
       - name: Stop disposable Supabase
         if: always()
