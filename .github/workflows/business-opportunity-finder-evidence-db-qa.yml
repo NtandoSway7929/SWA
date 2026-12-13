@@ -31,6 +31,9 @@ on:
       - "supabase/tests/business-assessment-evidence-baseline.sql"
       - "scripts/business-assessment-admin.test.cjs"
       - "scripts/business-assessment-query-privacy.test.cjs"
+      - "scripts/business-assessment-submission-security.test.mjs"
+      - "supabase/functions/submit-business-assessment/index.ts"
+      - "supabase/functions/submit-business-assessment/request-security.mjs"
       - "scripts/business-assessment-open-source-bridge.test.cjs"
       - "scripts/business-assessment-inspection.test.cjs"
       - "scripts/business-assessment-inspection-provider.test.cjs"
@@ -79,6 +82,9 @@ on:
       - "scripts/business-assessment-inspection.test.cjs"
       - "scripts/business-assessment-open-source-bridge.test.cjs"
       - "scripts/business-assessment-query-privacy.test.cjs"
+      - "scripts/business-assessment-submission-security.test.mjs"
+      - "supabase/functions/submit-business-assessment/index.ts"
+      - "supabase/functions/submit-business-assessment/request-security.mjs"
       - "scripts/business-assessment-proposal-snapshot.test.cjs"
       - "admin-dashboard/index.html"
       - "admin-dashboard/business-assessments.html"
@@ -144,6 +150,7 @@ jobs:
           node scripts/business-assessment-inspection.test.cjs
           node scripts/business-assessment-open-source-bridge.test.cjs
           node scripts/business-assessment-query-privacy.test.cjs
+          node scripts/business-assessment-submission-security.test.mjs
 
       - name: Start disposable Supabase
         working-directory: /tmp/bof-evidence-supabase-project
