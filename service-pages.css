@@ -3251,3 +3251,49 @@ body.sp-page .sp-bottom-cta {
         text-align: left;
     }
 }
+
+
+/* 2026-12-13: make the service-hero edge fade visibly blend into the page. */
+body.sp-page .sp-service-image-hero {
+    background: #FFFFFF !important;
+    border-bottom: 0;
+}
+body.sp-page .sp-service-image-hero::before {
+    opacity: .52 !important;
+    transform: scale(1.04);
+}
+body.sp-page .sp-service-image-hero::after {
+    background:
+        linear-gradient(to right,
+            #FFFFFF 0%,
+            rgba(255,255,255,.94) 4%,
+            rgba(255,255,255,.58) 16%,
+            rgba(255,255,255,.12) 35%,
+            rgba(255,255,255,.12) 65%,
+            rgba(255,255,255,.58) 84%,
+            rgba(255,255,255,.94) 96%,
+            #FFFFFF 100%),
+        linear-gradient(to bottom,
+            #FFFFFF 0%,
+            rgba(255,255,255,.88) 7%,
+            rgba(255,255,255,.20) 30%,
+            rgba(255,255,255,0) 44%,
+            rgba(255,255,255,0) 56%,
+            rgba(255,255,255,.20) 70%,
+            rgba(255,255,255,.88) 93%,
+            #FFFFFF 100%),
+        linear-gradient(110deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.16) 100%),
+        linear-gradient(120deg, rgba(0,32,150,.045) 0%, rgba(1,82,244,.065) 54%, rgba(119,193,252,.12) 100%) !important;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-service-image-hero::before {
+        opacity: .46 !important;
+    }
+    body.sp-page .sp-service-image-hero::after {
+        background:
+            linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,.78) 10%, rgba(255,255,255,.16) 34%, rgba(255,255,255,.16) 66%, rgba(255,255,255,.78) 90%, #FFFFFF 100%),
+            linear-gradient(to bottom, #FFFFFF 0%, rgba(255,255,255,.76) 9%, rgba(255,255,255,.14) 32%, rgba(255,255,255,0) 48%, rgba(255,255,255,0) 58%, rgba(255,255,255,.22) 78%, #FFFFFF 100%),
+            linear-gradient(110deg, rgba(255,255,255,.20), rgba(255,255,255,.14)),
+            linear-gradient(120deg, rgba(0,32,150,.04), rgba(1,82,244,.06), rgba(119,193,252,.10)) !important;
+    }
+}
