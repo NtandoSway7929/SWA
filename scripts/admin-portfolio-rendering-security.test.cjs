@@ -78,9 +78,9 @@ assert.match(portfolioRenderer, /safeAdminMediaUrl\(project\.image_url\)/,
     "Portfolio image and video sources must pass the media URL validator");
 assert.match(portfolioRenderer, /escapeAdminHtml\(mediaUrl\)/,
     "Validated portfolio media URLs must still be HTML-escaped");
-assert.doesNotMatch(portfolioRenderer, /\$\{\s*project\.(?:id|title|category|year|image_url)\s*\\}/,
+assert.doesNotMatch(portfolioRenderer, /\$\{\s*project\.(?:id|title|category|year|image_url)\s*\}/,
     "Portfolio fields must not be interpolated directly into HTML templates");
-assert.doesNotMatch(portfolioRenderer, /\$\{\s*error\.message\s*\\}/,
+assert.doesNotMatch(portfolioRenderer, /\$\{\s*error\.message\s*\}/,
     "Raw portfolio backend errors must not be rendered as HTML");
 
 const testimonialEnd = adminHtml.indexOf("loadAdminPortfolio();", testimonialsStart);
@@ -105,9 +105,9 @@ assert.match(testimonialMap, /escapeAdminHtml\(testimonial\.quote/,
     "Testimonial quotes must be escaped before entering HTML");
 assert.match(testimonialMap, /safeAdminMediaUrl\(testimonial\.image_url\)/,
     "Testimonial image sources must pass the media URL validator");
-assert.doesNotMatch(testimonialMap, /\$\{\s*testimonial\.(?:id|image_url|name|business|role|quote)\s*\\}/,
+assert.doesNotMatch(testimonialMap, /\$\{\s*testimonial\.(?:id|image_url|name|business|role|quote)\s*\}/,
     "Testimonial fields must not be interpolated directly into HTML templates");
-assert.doesNotMatch(testimonialRenderer, /\$\{\s*error\.message\s*\\}/,
+assert.doesNotMatch(testimonialRenderer, /\$\{\s*error\.message\s*\}/,
     "Raw testimonial backend errors must not be rendered as HTML");
 
 console.log("Admin portfolio and testimonial content-rendering security tests passed.");
