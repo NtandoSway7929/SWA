@@ -3567,3 +3567,63 @@ body.sp-page .sp-section--navy .sp-section-head p {
     line-height: 1.75 !important;
   }
 }
+
+
+/* 2026-12-13: final service-page contrast audit corrections.
+   The How we work surface is deep navy: its introduction must remain light.
+   Process cards remain white with dark copy. */
+body.sp-page .sp-section--navy {
+  background: #002096 !important;
+  color: #FFFFFF !important;
+}
+body.sp-page .sp-section--navy .sp-section-head,
+body.sp-page .sp-section--navy .sp-section-head .sp-kicker,
+body.sp-page .sp-section--navy .sp-section-head h2,
+body.sp-page .sp-section--navy .sp-section-head p {
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none !important;
+}
+body.sp-page .sp-section--navy .sp-section-head .sp-kicker {
+  color: #77C1FC !important;
+  -webkit-text-fill-color: #77C1FC !important;
+}
+body.sp-page .sp-section--navy .sp-section-head h2 {
+  color: #FFFFFF !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+body.sp-page .sp-section--navy .sp-section-head p {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  opacity: .92 !important;
+}
+body.sp-page .sp-section--navy .sp-process > .sp-step {
+  background: #FFFFFF !important;
+  color: #252D3A !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  border-top: 0 !important;
+}
+body.sp-page .sp-section--navy .sp-process > .sp-step h3 {
+  color: #002096 !important;
+  -webkit-text-fill-color: #002096 !important;
+}
+body.sp-page .sp-section--navy .sp-process > .sp-step p {
+  color: #364152 !important;
+  -webkit-text-fill-color: #364152 !important;
+}
+body.sp-page .sp-service-image-hero__title {
+  background-image: linear-gradient(100deg, #002096 0%, #0031C5 48%, #0152F4 100%) !important;
+}
+@media (max-width: 700px) {
+  body.sp-page .sp-section--navy .sp-section-head h2 {
+    font-size: clamp(1.65rem, 7vw, 2.1rem) !important;
+    line-height: 1.25 !important;
+  }
+  body.sp-page .sp-section--navy .sp-section-head p {
+    font-size: .94rem !important;
+    line-height: 1.75 !important;
+  }
+}
