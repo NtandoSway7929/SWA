@@ -13,6 +13,10 @@ const sqlTest = fs.readFileSync(
     path.join(root, "supabase", "tests", "business-assessment-conversion.test.sql"),
     "utf8"
 );
+const integrityMigration = fs.readFileSync(
+    path.join(root, "supabase", "migrations", "20261213120000_bof_conversion_relationship_integrity.sql"),
+    "utf8"
+);
 const adminScript = fs.readFileSync(
     path.join(root, "admin-dashboard", "business-assessments.js"),
     "utf8"
