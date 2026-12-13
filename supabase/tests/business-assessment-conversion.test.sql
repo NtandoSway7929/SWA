@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(30);
+select extensions.plan(34);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -139,6 +139,41 @@ select extensions.is((select converted_lead_id from public.website_enquiries whe
 
 drop trigger bof_test_fail_enquiry_conversion on public.website_enquiries;
 drop function public.bof_test_fail_enquiry_conversion();
+
+-- Verify the candidate RPC has one unambiguous, least-privilege signature.
+select extensions.ok(
+    has_function_privilege(
+        'authenticated',
+        'public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[])',
+        'EXECUTE'
+    ),
+    'authenticated administrators can execute the conversion RPC'
+);
+select extensions.ok(
+    not has_function_privilege(
+        'anon',
+        'public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[])',
+        'EXECUTE'
+    ),
+    'anonymous users cannot execute the conversion RPC'
+);
+select extensions.is(
+    (select count(*)::integer from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname = 'convert_business_assessment_to_lead'),
+    1,
+    'the old RPC overload is removed and only one signature remains'
+);
+select extensions.ok(
+    (select p.prosecdef
+       and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+       from pg_catalog.pg_proc p
+       join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+        and p.proname = 'convert_business_assessment_to_lead'),
+    'the conversion RPC is SECURITY DEFINER with an empty search_path'
+);
 
 select * from extensions.finish();
 rollback;
