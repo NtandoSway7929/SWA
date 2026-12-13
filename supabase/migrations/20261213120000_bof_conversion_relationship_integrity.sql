@@ -1,6 +1,6 @@
 -- Refuse split CRM relationships and stale duplicate-review decisions.
 -- The conversion RPC locks both records and rechecks the reviewed match set.
-drop function if exists public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean, uuid[]);
+drop function if exists public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean);
 
 create function public.convert_business_assessment_to_lead(
     p_assessment_id uuid,
