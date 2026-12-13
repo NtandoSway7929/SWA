@@ -3463,3 +3463,48 @@ body.sp-page .sp-footer-legal-links a:hover,body.sp-page .sp-footer-legal-links 
  body.sp-page .sp-process>.sp-step::before{margin-bottom:12px!important}
  body.sp-page .sp-related{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* 2026-12-13: accessible, unnumbered How we work cards. */
+body.sp-page .sp-process > .sp-step,
+body.sp-page .sp-section--navy .sp-process > .sp-step,
+body.sp-page .sp-process > .sp-step + .sp-step,
+body.sp-page .sp-process > .sp-step:nth-child(3) {
+  border: 1px solid rgba(0,32,150,.12) !important;
+  border-top: 0 !important;
+  background: #FFFFFF !important;
+  color: #252D3A !important;
+}
+body.sp-page .sp-process > .sp-step::before,
+body.sp-page .sp-section--navy .sp-process > .sp-step::before {
+  display: none !important;
+  content: none !important;
+  counter-increment: none !important;
+}
+body.sp-page .sp-process > .sp-step h3,
+body.sp-page .sp-section--navy .sp-process > .sp-step h3 {
+  margin: 0 0 12px !important;
+  color: #002096 !important;
+  -webkit-text-fill-color: #002096 !important;
+  font-family: "Raleway", sans-serif !important;
+  font-size: 1.06rem !important;
+  font-weight: 800 !important;
+  line-height: 1.42 !important;
+}
+body.sp-page .sp-process > .sp-step p,
+body.sp-page .sp-section--navy .sp-process > .sp-step p {
+  margin: 0 !important;
+  color: #364152 !important;
+  -webkit-text-fill-color: #364152 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: .91rem !important;
+  font-weight: 500 !important;
+  line-height: 1.8 !important;
+}
+@media (max-width:700px) {
+  body.sp-page .sp-process > .sp-step,
+  body.sp-page .sp-process > .sp-step + .sp-step,
+  body.sp-page .sp-process > .sp-step:nth-child(3) { padding:22px 20px !important; }
+  body.sp-page .sp-process > .sp-step h3 { font-size:1.02rem !important; }
+  body.sp-page .sp-process > .sp-step p { font-size:.9rem !important; }
+}
