@@ -56,7 +56,7 @@ Deno.test("gateway client sends authenticated minimal payload and adapts the res
       }), { status: 200 });
     },
   });
-  const sent = captured.value;
+  const sent = captured.value as { url: string; init: RequestInit } | undefined;
   if (!sent) throw new Error("Gateway fetch was not called.");
   const requestBody = JSON.parse(String(sent.init.body));
   if (sent.init.method !== "POST" ||
