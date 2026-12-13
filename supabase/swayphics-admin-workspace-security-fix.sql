@@ -23,7 +23,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
     select exists (
         select 1
@@ -34,8 +34,8 @@ as $$
     );
 $$;
 
-revoke all on function public.is_swayphics_admin() from public;
-revoke all on function public.is_swayphics_owner() from public;
+revoke all on function public.is_swayphics_admin() from public, anon;
+revoke all on function public.is_swayphics_owner() from public, anon;
 
 grant execute on function public.is_swayphics_admin() to authenticated;
 grant execute on function public.is_swayphics_owner() to authenticated;
