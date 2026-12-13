@@ -113,8 +113,9 @@ assert.match(integrityMigration, /Respondent-provided business name \(before adm
 assert.match(adminScript, /businessNameInput\.value = businessName/,
     "The CRM business-name field must be prefilled but editable for correction");
 
-assert.match(sqlTest, /plan\(30\)/,
-    "Database integration plan must include stale-preview assertions");
+const databasePlan = sqlTest.match(/plan\((\d+)\)/);
+assert.ok(databasePlan && Number(databasePlan[1]) >= 30,
+    "Database integration plan must include stale-preview and subsequent security assertions");
 assert.match(sqlTest, /'review_required'/,
     "Database integration tests must cover a newly appeared match");
 assert.match(sqlTest, /forced BOF enquiry update failure/,
