@@ -2,7 +2,7 @@
 
 **Status:** Open. This is a release checklist for Swayphics owner review and, where appropriate, qualified South African privacy/legal advice. It is not a legal opinion or evidence of legal approval.
 
-**Candidate:** `poc/bof-phase4-open-source-reconciled-main`  
+**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447; current head `b286f793a01aa516f556b9b8742c4d22be80beeb`)  
 **Current manual-review consent:** `bof-public-presence-manual-v2`  
 **Production status:** Not merged, not deployed, and not active. The production default branch remains `main`.
 
@@ -88,9 +88,11 @@ Until the owner/privacy gate is signed off:
 
 ## 7. Signed-in staging browser verification
 
-**Status as checked on 2 December 2026: staging browser blocked / not run.**
+**Status as checked on 13 December 2026: staging browser blocked / not run.**
 
-The candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` passed the open-source bridge and Edge Function type-check ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)) and the disposable Supabase database QA ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). The database workflow applied the Phase 4 evidence migrations and client-document ownership/Storage SQL to a disposable local Supabase stack and passed 122 pgTAP assertions. These automated checks do not prove that the authenticated admin experience works in a real browser.
+The current integration candidate is PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), branch `poc/bof-phase4-mainline-reconciliation`, head `b286f793a01aa516f556b9b8742c4d22be80beeb`. The PR remains open and draft. Its latest recorded CI check completed successfully across all 14 workflows. This does not replace the signed-in staging walkthrough or owner/privacy approvals. No production migration, Edge Function deployment or production release has been performed.
+
+The earlier candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` passed the open-source bridge and Edge Function type-check ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)) and the disposable Supabase database QA ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). The database workflow applied the Phase 4 evidence migrations and client-document ownership/Storage SQL to a disposable local Supabase stack and passed 122 pgTAP assertions. These automated checks do not prove that the authenticated admin experience works in a real browser.
 
 The repository workflows do not publish a BOF preview for this candidate branch, and the repository configuration does not identify a separate staging Supabase environment or staging administrator. The connected Supabase project list includes `Swayphics Web` and `Swayphics Payments Test`, but neither is designated as the BOF staging environment; neither was used. The connected-browser integration was unavailable because this session had no originating browser context. This does not rule out an external staging environment, but none could be verified.
 
