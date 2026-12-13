@@ -424,19 +424,25 @@
             ? "Create a separate new lead"
             : "Create a new lead"));
 
-        if (result.business_name_required || !businessName) {
-            const label = element("label", "bfa-business-name-field", "Business name for the new lead");
-            const input = element("input");
-            input.type = "text";
-            input.id = "bfa-business-name-override";
-            input.maxLength = 150;
-            input.autocomplete = "organization";
-            input.placeholder = "Enter the verified business name";
-            label.appendChild(input);
-            createPanel.appendChild(label);
-        } else {
-            createPanel.appendChild(element("p", "", "Business name: " + businessName));
-        }
+        const businessNameLabel = element(
+            "label",
+            "bfa-business-name-field",
+            "Confirm or correct the business name for the new lead"
+        );
+        const businessNameInput = element("input");
+        businessNameInput.type = "text";
+        businessNameInput.id = "bfa-business-name-override";
+        businessNameInput.maxLength = 150;
+        businessNameInput.autocomplete = "organization";
+        businessNameInput.placeholder = "Enter the verified business name";
+        businessNameInput.value = businessName;
+        businessNameLabel.appendChild(businessNameInput);
+        createPanel.appendChild(businessNameLabel);
+        createPanel.appendChild(element(
+            "p",
+            "bfa-business-name-help",
+            "This value will be used for the CRM lead. If corrected, the respondent-provided name will remain in the lead notes for reference."
+        ));
 
         if (matches.length) {
             createPanel.appendChild(element("p", "bfa-match-warning",
