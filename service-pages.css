@@ -3404,3 +3404,9 @@ body.sp-page h2.sp-service-image-hero__title {
     -webkit-text-fill-color: transparent !important;
     text-shadow: none !important;
 }
+
+
+/* Hide photographer credit labels on service hero photography. */
+body.sp-page .sp-service-image-hero__credit {
+    display: none !important;
+}
