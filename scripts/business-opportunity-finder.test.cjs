@@ -16,6 +16,43 @@ const serverRules = fs.readFileSync(
 
 new Function(js);
 
+const safeHrefStart = js.indexOf("    function safeRecommendationHref(value) {");
+const safeHrefEnd = js.indexOf("\n    const getOptionLabel", safeHrefStart);
+assert.ok(safeHrefStart >= 0 && safeHrefEnd > safeHrefStart,
+    "The report recommendation URL validator must be present");
+const safeHrefSource = js.slice(safeHrefStart, safeHrefEnd);
+const safeRecommendationHref = new Function(
+    safeHrefSource + "\nreturn safeRecommendationHref;"
+)();
+
+for (const [input, expected] of [
+    ["../#services", "../#services"],
+    ["../services/website-design/", "../services/website-design/"],
+    ["../services/booking-systems/", "../services/booking-systems/"],
+    [" ../services/review-collection/ ", "../services/review-collection/"],
+    ["javascript:alert(1)", "../#services"],
+    ["data:text/html,<script>alert(1)</script>", "../#services"],
+    ["https://evil.example/", "../#services"],
+    ["//evil.example/path", "../#services"],
+    ["\\\\evil.example\\path", "../#services"],
+    ["../../admin/", "../#services"],
+    ["../services/../admin/", "../#services"],
+    ["../services/%2e%2e/admin/", "../#services"],
+    ["../services/website-design/?next=https://evil.example", "../#services"],
+    ["../services/website-design/#fragment", "../#services"],
+    ["../services/UPPERCASE/", "../#services"],
+    [null, "../#services"],
+    [{ toString: () => "../services/website-design/" }, "../#services"]
+]) {
+    assert.equal(
+        safeRecommendationHref(input),
+        expected,
+        "Recommendation hrefs must be limited to safe internal service routes"
+    );
+}
+assert.match(js, /href="\\' \+ escapeHtml\(safeRecommendationHref\(item\.href\)\) \+ \\'"/,
+    "The rendered recommendation anchor must validate its href before HTML escaping");
+
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML IDs must be unique");
 
