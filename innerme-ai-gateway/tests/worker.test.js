@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleRequest } from "../src/index.js";
+
+const secret = "test-only-secret";
+
+function request(body, headers = {}, method = "POST") {
+  return new Request("https://worker.test/infer", {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    body: method === "GET" ? undefined : body,
+  });
+}
+
+test("rejects requests without the gateway secret", async () => {
+  const response = await handleRequest(request(JSON.stringify({ messages: [{ role: "user", content: "hi" }] })), { INNERME_GATEWAY_SECRET: secret });
+  assert.equal(response.status, 401);
+});
+
+test("fails closed when the gateway secret is not configured", async () => {
+  const response = await handleRequest(request("{}"), {});
+  assert.equal(response.status, 503);
+});
+
+test("rejects non-POST methods", async () => {
+  const response = await handleRequest(request(undefined, {}, "GET"), { INNERME_GATEWAY_SECRET: secret });
+  assert.equal(response.status, 405);
+});
+
+test("rejects invalid message roles without invoking inference", async () => {
+  let called = false;
+  const response = await handleRequest(request(JSON.stringify({ messages: [{ role: "tool", content: "x" }] }), { "x-innerme-gateway-key": secret }), {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async () => { called = true; return { response: "unexpected" }; } },
+  });
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
+
+test("rejects caller-selected models", async () => {
+  const response = await handleRequest(request(JSON.stringify({ model: "unapproved", messages: [{ role: "user", content: "hi" }] }), { "x-innerme-gateway-key": secret }), {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async () => ({ response: "unexpected" }) },
+  });
+  assert.equal(response.status, 400);
+});
+
+test("invokes the fixed model and normalizes the response", async () => {
+  let calledModel;
+  const response = await handleRequest(request(JSON.stringify({ messages: [{ role: "user", content: "hello" }], max_tokens: 64 }), { "x-innerme-gateway-key": secret }), {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async (model, input) => { calledModel = model; assert.equal(input.max_tokens, 64); return { response: "hello back" }; } },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(calledModel, "@cf/meta/llama-3.1-8b-instruct-fp8");
+  assert.deepEqual(await response.json(), { ok: true, model: calledModel, content: "hello back" });
+});
+
+test("rejects oversized declared bodies", async () => {
+  const response = await handleRequest(request("{}", { "x-innerme-gateway-key": secret, "content-length": "9000" }), {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async () => ({ response: "unexpected" }) },
+  });
+  assert.equal(response.status, 413);
+});
