@@ -48,6 +48,19 @@ assert.match(migration, /lead_status_preserved/,
 assert.match(migration, /lead_source_preserved/,
     "Linking an existing lead must report that its source is preserved");
 
+const integrityMigration = fs.readFileSync(
+    path.join(root, "supabase", "migrations", "20261213120000_bof_conversion_relationship_integrity.sql"),
+    "utf8"
+);
+assert.match(integrityMigration, /'relationship_conflict'/,
+    "An inconsistent assessment/enquiry lead relationship must be surfaced as a conflict");
+assert.match(integrityMigration, /v_enquiry\\.converted_lead_id is distinct from v_assessment\\.lead_id/i,
+    "An already-linked assessment must verify that its enquiry points to the same lead");
+assert.match(integrityMigration, /if v_assessment\\.lead_id is not null then[\\s\\S]*?if v_enquiry\\.converted_lead_id is distinct from v_assessment\\.lead_id/i,
+    "Relationship consistency must be checked before returning already_converted");
+assert.match(integrityMigration, /assessment_lead_id[\\s\\S]*enquiry_lead_id/,
+    "Conflict responses must expose both lead references for administrator investigation");
+
 const insertBlock = migration.match(/insert into public\.leads\s*\(([\s\S]*?)\)\s*values/i);
 assert.ok(insertBlock, "The migration must contain a dedicated new-lead insert");
 assert.doesNotMatch(insertBlock[1], /last_contacted_at|contacted_manually_at/i,
