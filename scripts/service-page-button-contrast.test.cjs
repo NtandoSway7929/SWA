@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-page-next-step-images-v5";
+const cacheKey = "20261213-service-page-next-step-images-v6";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v5/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v6/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -278,7 +278,7 @@ test("shared service price-note amount and supporting copy use readable separate
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v5/, relativePath + " must load the corrected stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v6/, relativePath + " must load the corrected stylesheet");
   }
 });
 
@@ -303,7 +303,7 @@ test("service pages have no decorative divider lines or link underlines", () => 
   assert.ok(removal.includes("body.sp-page a:focus-visible"), "links retain a focus-visible selector");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v5/, relativePath + " must load the no-divider stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v6/, relativePath + " must load the no-divider stylesheet");
   }
 });
 
@@ -321,14 +321,21 @@ test("all 16 service pages have unique service-specific next-step images distinc
     nextStepImages.push(nextStep[1]);
   }
   assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step photograph");
-  for (const selector of [
-    "body.sp-page .sp-bottom-cta--image",
+  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V2"));
+  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V2"), -1, "visible next-step image layout must exist");
+  for (const token of [
     "body.sp-page .sp-bottom-cta--image::before",
     "body.sp-page .sp-bottom-cta--image::after",
     "background-image: var(--sp-next-image)",
     "filter: grayscale(1) saturate(.18)",
-    "rgba(245,248,253,.70)"
-  ]) assert.ok(css.includes(selector), "missing next-step image treatment: " + selector);
+    "z-index: 0;",
+    "z-index: 1;",
+    "z-index: 2 !important;",
+    "width: 53%;",
+    "padding-right: 53% !important;",
+    "height: 230px;",
+    "background-position: center"
+  ]) assert.ok(imageStyles.includes(token), "missing visible next-step image rule: " + token);
   assert.ok(contrastRatio("#002096", "#F5F8FD") >= 4.5, "next-step heading must meet WCAG AA");
   assert.ok(contrastRatio("#364152", "#F5F8FD") >= 4.5, "next-step supporting copy must meet WCAG AA");
 });
