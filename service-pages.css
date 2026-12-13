@@ -2861,3 +2861,17 @@ body.sp-page .sp-scope-column ul{color:#4F5B68;line-height:1.8}
  body.sp-page .sp-section--soft .sp-pricing{gap:20px}
  body.sp-page .sp-package-row--featured{padding:26px 0}
 }
+
+/* Service-specific editorial artwork replaces repeated faux product-window mockups. */
+body.sp-page .sp-art--editorial{min-height:420px;display:flex;align-items:center;justify-content:center;padding:clamp(24px,4vw,48px);border:1px solid rgba(0,32,150,.10);border-radius:4px;background:linear-gradient(145deg,#F5F8FD 0%,#FFFFFF 56%,#EAF2FF 100%);box-shadow:none;overflow:hidden}
+body.sp-page .sp-art-editorial{width:100%;max-width:480px;padding:clamp(24px,3.5vw,40px);background:rgba(255,255,255,.82);border:1px solid rgba(0,32,150,.10);box-shadow:0 22px 55px rgba(0,32,150,.055)}
+body.sp-page .sp-art-editorial-kicker{display:block;margin:0 0 24px;color:#0152F4;font-size:.62rem;font-weight:800;letter-spacing:.17em}
+body.sp-page .sp-art-editorial-title{color:#040F2E;font-family:"Raleway",sans-serif;font-size:clamp(1.7rem,3vw,2.55rem);font-weight:800;letter-spacing:-.055em;line-height:1.08}
+body.sp-page .sp-art-editorial>p{max-width:40ch;margin:15px 0 26px;color:#566273;font-size:.84rem;line-height:1.75}
+body.sp-page .sp-art-editorial-rows{border-top:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-art-editorial-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid rgba(0,32,150,.12)}
+body.sp-page .sp-art-editorial-row>span{padding-top:2px;color:#0152F4;font-size:.59rem;font-weight:800;letter-spacing:.08em}
+body.sp-page .sp-art-editorial-row strong{display:block;color:#002096;font-family:"Raleway",sans-serif;font-size:.83rem;font-weight:800}
+body.sp-page .sp-art-editorial-row small{display:block;margin-top:4px;color:#667282;font-size:.72rem;line-height:1.5}
+body.sp-page .sp-art-editorial-foot{display:block;margin-top:22px;color:#8994A3;font-size:.55rem;font-weight:800;letter-spacing:.13em}
+@media(max-width:700px){body.sp-page .sp-art--editorial{min-height:0;padding:18px}body.sp-page .sp-art-editorial{padding:24px}body.sp-page .sp-art-editorial-title{font-size:1.85rem}body.sp-page .sp-art-editorial-row{grid-template-columns:62px minmax(0,1fr);gap:10px}}
