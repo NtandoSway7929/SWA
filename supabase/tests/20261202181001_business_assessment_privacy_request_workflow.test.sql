@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(19);
+select extensions.plan(20);
 
 select extensions.ok(
     (select relrowsecurity from pg_class where oid = 'public.business_assessment_privacy_requests'::regclass),
@@ -242,6 +242,34 @@ select extensions.throws_ok(
     )$$,
     'P0001', null,
     'a completed privacy request is terminal'
+);
+
+
+-- A privacy event must not be able to pair a valid request with a different
+-- valid assessment, even when both independent foreign keys would pass.
+reset role;
+insert into public.business_assessments (id, business_profile)
+values (
+    'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    jsonb_build_object('business_name','Synthetic mismatched assessment QA')
+);
+
+select extensions.throws_ok(
+    $
+        insert into public.business_assessment_privacy_request_events (
+            request_id, assessment_id, event_type, previous_status, new_status,
+            reason, performed_by
+        )
+        values (
+            (select request_id from bof_privacy_request_result),
+            'ffffffff-ffff-4fff-8fff-ffffffffffff',
+            'status_changed', 'verification_pending', 'verified',
+            'Synthetic mismatched assessment linkage must be rejected.',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+        )
+    $,
+    '23503', null,
+    'a privacy audit event cannot reference an assessment different from its parent request'
 );
 
 select * from extensions.finish();
