@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-accessibility-layout-2";
+const cacheKey = "20261213-hero-copy-contrast-3";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -80,6 +80,16 @@ test("signature gradient treatment and custom-page spacing corrections are prese
   ]) assert.ok(css.includes(selector), "missing service-page treatment: " + selector);
   assert.ok(css.includes("--sp-signature-gradient"));
   assert.ok(css.includes("linear-gradient(100deg, #002096 0%, #0031C5 52%, #0152F4 100%)"));
+});
+
+
+test("service hero supporting copy uses dark text on the pale hero surface", () => {
+  assert.match(css, /body\.sp-page \.sp-hero-copy\s*\{[^}]*color:\s*#4F5B68\s*!important;[^}]*-webkit-text-fill-color:\s*#4F5B68\s*!important;/s);
+  assert.ok(contrastRatio("#4F5B68", "#FFFFFF") >= 4.5, "hero supporting copy must meet WCAG AA on white");
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class=["'][^"']*\bsp-page\b/, relativePath + " must receive the shared hero-copy correction");
+  }
 });
 
 test("filled blue CTAs force white text in every interaction state", () => {
@@ -186,7 +196,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-accessibility-layout-2/);
+    assert.match(html, /service-pages\.css\?v=20261213-hero-copy-contrast-3/);
   }
 });
 test("service-specific hero artwork uses the new restrained editorial system", () => {
