@@ -78,7 +78,7 @@ Do not assume that all Workers AI models support identical message roles, tool c
 - Unsupported model or input: reject without inference.
 - Provider quota exhaustion: return a retryable, explicit quota error.
 - Provider timeout or service error: return a bounded, non-sensitive error to Supabase.
-- No automatic Gemini fallback in the first proof of concept. Fallback policy remains controlled by the existing Supabase router and must be separately approved.
+- The Worker itself does not implement provider fallback. For eligible copywriting, the existing Supabase-controlled bounded Gemini fallback remains in place after a gateway failure or unavailable gateway. The broader workspace fallback is unchanged.
 
 ## Validation plan
 
@@ -87,7 +87,7 @@ Do not assume that all Workers AI models support identical message roles, tool c
 - Type-check Worker request/response contracts.
 - Unit-test authentication rejection, body-size limits, malformed JSON, role validation, model allowlisting, generation bounds, error mapping, and response normalization.
 - Confirm the Supabase caller sends only the minimal inference payload and never forwards service-role credentials or unrelated workspace context.
-- Confirm the existing Gemini path and existing quota guard remain unchanged.
+- Confirm the existing Gemini copywriting fallback and existing Supabase quota guard remain unchanged; keep the broader workspace fallback untouched.
 - Confirm the Worker has no browser-facing CORS policy and no public unauthenticated inference route.
 
 ### Remote validation (requires explicit account access and may consume Neurons)
@@ -111,7 +111,7 @@ The proof of concept is successful only if:
 4. Unauthorized, malformed, oversized, and quota-exhausted requests do not trigger inference.
 5. Response quality is acceptable for InnerMe's actual use cases.
 6. Cost and usage are observable without collecting prompt or response content.
-7. Gemini remains available as an unchanged, separately controlled provider until a later migration decision.
+7. The existing bounded Gemini copywriting fallback remains controlled by Supabase; the broader workspace fallback is not changed.
 
 ## Current validation status and caveats
 
