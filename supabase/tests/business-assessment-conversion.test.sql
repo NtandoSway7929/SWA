@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(26);
+select extensions.plan(29);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -20,7 +20,8 @@ insert into public.business_assessments (
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'bof-test-v1', 'contact_requested', 'Recovered Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', null),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'bof-test-v1', 'contact_requested', 'Existing Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5', null),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'bof-test-v1', 'contact_requested', 'Respondent Typo Name', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6', null),
- ('cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'bof-test-v1', 'contact_requested', 'Late Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd7', null);
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'bof-test-v1', 'contact_requested', 'Late Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd7', null),
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc8', 'bof-test-v1', 'contact_requested', 'Rollback Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd8', null);
 
 insert into public.website_enquiries (id, assessment_id, name, email, phone, business_name, status, converted_lead_id)
 values
@@ -29,7 +30,8 @@ values
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'Recovery Contact', 'recover@example.test', '0824444444', 'Recovered Co', 'converted', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'New Contact', 'match@example.test', '0823333333', 'Existing Match Co', 'new', null),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee6', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'Correction Contact', 'correction@example.test', '0826666666', 'Respondent Typo Name', 'new', null),
- ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee7', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'Late Match Contact', 'late-match@example.test', '0827777777', 'Late Match Co', 'new', null);
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee7', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'Late Match Contact', 'late-match@example.test', '0827777777', 'Late Match Co', 'new', null),
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee8', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc8', 'Rollback Contact', 'rollback@example.test', '0828888888', 'Rollback Co', 'new', null);
 
 create temporary table conversion_results (case_name text primary key, result jsonb);
 insert into conversion_results select 'create', public.convert_business_assessment_to_lead(
@@ -102,6 +104,40 @@ insert into conversion_results select 'reviewed_separate', public.convert_busine
  array['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5'::uuid]
 );
 select extensions.is((select result ->> 'status' from conversion_results where case_name='reviewed_separate'), 'created', 'a separately reviewed and explicitly confirmed match set permits creation');
+
+
+-- Inject a failure after the CRM lead and assessment update to verify transaction atomicity.
+create or replace function public.bof_test_fail_enquiry_conversion()
+returns trigger
+language plpgsql
+as $
+begin
+    raise exception 'forced BOF enquiry update failure';
+end;
+$;
+create trigger bof_test_fail_enquiry_conversion
+before update of converted_lead_id on public.website_enquiries
+for each row
+when (old.converted_lead_id is null and new.converted_lead_id is not null)
+execute function public.bof_test_fail_enquiry_conversion();
+
+create temporary table rollback_probe (caught boolean not null);
+do $
+begin
+    perform public.convert_business_assessment_to_lead(
+        'cccccccc-cccc-4ccc-8ccc-ccccccccccc8', 'create_new', null, null, true, array[]::uuid[]
+    );
+    insert into rollback_probe values (false);
+exception when others then
+    insert into rollback_probe values (sqlerrm = 'forced BOF enquiry update failure');
+end;
+$;
+select extensions.is((select caught from rollback_probe), true, 'injected downstream failure is raised and caught');
+select extensions.is((select count(*) from public.leads where email='rollback@example.test'), 0::bigint, 'failed conversion rolls back the newly inserted CRM lead');
+select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc8'), null::uuid, 'failed conversion rolls back the assessment relationship');
+
+drop trigger bof_test_fail_enquiry_conversion on public.website_enquiries;
+drop function public.bof_test_fail_enquiry_conversion();
 
 select * from extensions.finish();
 rollback;
