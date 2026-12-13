@@ -89,3 +89,10 @@ assert.match(adminScript, /last-contacted timestamp/,
     "The conversion interface must explain the no-false-contact rule");
 
 console.log("Business Opportunity Finder lead conversion contract tests passed.");
+
+assert.match(integrityMigration, /v_business_name := coalesce\([\s\S]*?p_business_name_override[\s\S]*?v_original_business_name/i,
+    "An explicit administrator correction must take precedence over the submitted business name");
+assert.match(integrityMigration, /Respondent-provided business name \(before administrator correction\)/,
+    "The original respondent-provided name must be retained when corrected");
+assert.match(adminScript, /businessNameInput\.value = businessName/,
+    "The CRM business-name field must be prefilled but editable for correction");
