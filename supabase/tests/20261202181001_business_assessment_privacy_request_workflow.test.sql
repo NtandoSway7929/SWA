@@ -44,8 +44,8 @@ select extensions.ok(
         'public.update_business_assessment_privacy_request_status(uuid,text,text)'::regprocedure
       )
       and prosecdef
-      and coalesce(array_to_string(proconfig, ','), '') like '%search_path=%'),
-    'all privacy request RPCs are SECURITY DEFINER with a fixed search path'
+      and coalesce(proconfig, array[]::text[]) @> array['search_path=""']),
+    'all privacy request RPCs are SECURITY DEFINER with an explicitly empty search_path'
 );
 
 insert into auth.users (
