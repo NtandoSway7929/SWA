@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=\"\\(.*\\)\"$/\\1/p')"
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
           test -n "$DB_URL"
           export DB_URL
           bash "$GITHUB_WORKSPACE/scripts/bof-lead-conversion-concurrency.test.sh"
