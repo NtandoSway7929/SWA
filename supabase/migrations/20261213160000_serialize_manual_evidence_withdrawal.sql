@@ -6,6 +6,7 @@
 create or replace function public.guard_bof_manual_evidence_consent_write()
 returns trigger
 language plpgsql
+volatile
 security definer
 set search_path = ''
 as $bof_consent_guard$
@@ -13,6 +14,7 @@ declare
     v_business_profile jsonb;
 begin
     -- Serialize evidence and withdrawal writes through one stable parent-row lock.
+    -- VOLATILE is intentional: the post-lock SELECT must take a fresh READ COMMITTED snapshot.
     select assessment.business_profile
       into v_business_profile
       from public.business_assessments as assessment
