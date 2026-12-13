@@ -3297,3 +3297,68 @@ body.sp-page .sp-service-image-hero::after {
             linear-gradient(120deg, rgba(0,32,150,.04), rgba(1,82,244,.06), rgba(119,193,252,.10)) !important;
     }
 }
+
+
+/* 2026-12-13: match the Insights photographic hero treatment.
+   A softly desaturated photograph sits beneath a broad white wash,
+   then dissolves into the white page at every edge. */
+body.sp-page .sp-service-image-hero {
+    background: #FFFFFF !important;
+    border: 0 !important;
+    isolation: isolate;
+}
+body.sp-page .sp-service-image-hero::before {
+    opacity: .38 !important;
+    filter: grayscale(1) saturate(.18) !important;
+    transform: scale(1.035) !important;
+}
+body.sp-page .sp-service-image-hero::after {
+    background:
+        linear-gradient(to right,
+            #FFFFFF 0%,
+            rgba(255,255,255,.92) 5%,
+            rgba(255,255,255,.56) 19%,
+            rgba(255,255,255,.22) 36%,
+            rgba(255,255,255,.22) 64%,
+            rgba(255,255,255,.56) 81%,
+            rgba(255,255,255,.92) 95%,
+            #FFFFFF 100%),
+        linear-gradient(to bottom,
+            #FFFFFF 0%,
+            rgba(255,255,255,.90) 8%,
+            rgba(255,255,255,.56) 22%,
+            rgba(255,255,255,.18) 43%,
+            rgba(255,255,255,.18) 57%,
+            rgba(255,255,255,.56) 78%,
+            rgba(255,255,255,.90) 92%,
+            #FFFFFF 100%),
+        linear-gradient(rgba(255,255,255,.48), rgba(255,255,255,.48)) !important;
+    pointer-events: none;
+}
+body.sp-page .sp-service-image-hero__title {
+    text-shadow: 0 1px 0 rgba(255,255,255,.72) !important;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-service-image-hero::before {
+        opacity: .34 !important;
+    }
+    body.sp-page .sp-service-image-hero::after {
+        background:
+            linear-gradient(to right,
+                #FFFFFF 0%,
+                rgba(255,255,255,.82) 9%,
+                rgba(255,255,255,.34) 27%,
+                rgba(255,255,255,.34) 73%,
+                rgba(255,255,255,.82) 91%,
+                #FFFFFF 100%),
+            linear-gradient(to bottom,
+                #FFFFFF 0%,
+                rgba(255,255,255,.88) 9%,
+                rgba(255,255,255,.48) 25%,
+                rgba(255,255,255,.18) 44%,
+                rgba(255,255,255,.18) 56%,
+                rgba(255,255,255,.62) 82%,
+                #FFFFFF 100%),
+            linear-gradient(rgba(255,255,255,.52), rgba(255,255,255,.52)) !important;
+    }
+}
