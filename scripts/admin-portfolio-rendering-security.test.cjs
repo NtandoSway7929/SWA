@@ -95,7 +95,7 @@ assert.ok(testimonialMapStart >= 0 && testimonialCatchStart > testimonialMapStar
 const testimonialMap = testimonialRenderer.slice(testimonialMapStart, testimonialCatchStart);
 assert.match(testimonialMap, /escapeAdminHtml\(testimonial\.id\)/,
     "Testimonial IDs must be escaped before entering data attributes");
-assert.match(testimonialMap, /escapeAdminHtml\(testimonial\.name/,
+assert.match(testimonialMap, /const name = escapeAdminHtml\(nameValue\)/,
     "Testimonial names must be escaped before entering HTML");
 assert.match(testimonialMap, /escapeAdminHtml\(testimonial\.business/,
     "Testimonial business names must be escaped before entering HTML");
