@@ -241,7 +241,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 select extensions.lives_ok(
  $bof$ insert into public.admin_users (user_id, full_name, role, active)
-    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $,
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $bof$,
  'an active owner can create an administrator allowlist row'
 );
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
