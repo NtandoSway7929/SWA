@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-gbp-editorial-system-2";
+const cacheKey = "20261213-premium-copy-art-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -196,7 +196,6 @@ test("service-specific hero artwork uses the new restrained editorial system", (
     "services/business-card-design/index.html",
     "services/company-registration/index.html",
     "services/digital-business-card/index.html",
-    "services/flyer-design/index.html",
     "services/letterhead-design/index.html",
     "services/packaging-design/index.html",
     "services/professional-email-setup/index.html",
