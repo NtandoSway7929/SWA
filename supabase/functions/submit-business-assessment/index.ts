@@ -5,6 +5,7 @@ import {
     normalizeAssessmentPayload,
     buildBusinessOpportunityReport
 } from "./rules.mjs";
+import { getTrustedClientIp } from "./request-security.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -55,13 +56,6 @@ function validUuid(value) {
 
 function validEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function getClientIp(request) {
-    const direct = request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip");
-    if (direct) return direct.trim().slice(0, 80);
-    const forwarded = request.headers.get("x-forwarded-for") || "";
-    return forwarded.split(",")[0].trim().slice(0, 80) || null;
 }
 
 async function hmacIdentifier(value) {
@@ -135,6 +129,23 @@ async function completeAssessment(supabase, body, request, origin) {
         return jsonResponse({ error: error.message }, 400, origin);
     }
 
+    // Rate-limit every valid completion attempt, including idempotent replays.
+    // Supabase sets cf-connecting-ip at its hosted edge; never fall back to
+    // caller-controlled x-forwarded-for or x-real-ip values.
+    const clientIp = getTrustedClientIp(request);
+    if (!clientIp) {
+        console.error("Business assessment request has no trusted client IP.");
+        return jsonResponse({ error: "Assessment submission is temporarily unavailable. Please try again." }, 503, origin);
+    }
+
+    try {
+        const limit = await enforceRateLimit(supabase, "assessment_ip", clientIp, 10, 3600);
+        if (!limit.allowed) return rateLimitedResponse(limit.retry_after_seconds, origin);
+    } catch {
+        console.error("Business assessment rate limiting failed.");
+        return jsonResponse({ error: "Assessment submission is temporarily unavailable. Please try again." }, 503, origin);
+    }
+
     const existingResult = await supabase
         .from("business_assessments")
         .select("id, assessment_version, business_profile, responses, report")
@@ -161,17 +172,6 @@ async function completeAssessment(supabase, body, request, origin) {
             report: existing.report,
             idempotent_replay: true
         }, 200, origin);
-    }
-
-    const clientIp = getClientIp(request);
-    if (clientIp) {
-        try {
-            const limit = await enforceRateLimit(supabase, "assessment_ip", clientIp, 10, 3600);
-            if (!limit.allowed) return rateLimitedResponse(limit.retry_after_seconds, origin);
-        } catch (error) {
-            console.error("Business assessment rate limiting failed.");
-            return jsonResponse({ error: "Assessment submission is temporarily unavailable. Please try again." }, 503, origin);
-        }
     }
 
     const report = buildBusinessOpportunityReport(normalized.businessProfile, normalized.answers);
@@ -254,14 +254,22 @@ async function requestContact(supabase, body, request, origin) {
             throw new Error("Enter a phone number for the selected contact method.");
         }
 
-        const clientIp = getClientIp(request);
-        if (clientIp) {
+        const clientIp = getTrustedClientIp(request);
+        if (!clientIp) {
+            console.error("Business assessment contact request has no trusted client IP.");
+            return jsonResponse({ error: "Contact requests are temporarily unavailable. Please try again." }, 503, origin);
+        }
+
+        try {
             const ipLimit = await enforceRateLimit(supabase, "contact_ip", clientIp, 5, 3600);
             if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retry_after_seconds, origin);
-        }
-        if (email) {
-            const emailLimit = await enforceRateLimit(supabase, "contact_email", email, 3, 3600);
-            if (!emailLimit.allowed) return rateLimitedResponse(emailLimit.retry_after_seconds, origin);
+            if (email) {
+                const emailLimit = await enforceRateLimit(supabase, "contact_email", email, 3, 3600);
+                if (!emailLimit.allowed) return rateLimitedResponse(emailLimit.retry_after_seconds, origin);
+            }
+        } catch {
+            console.error("Business assessment contact rate limiting failed.");
+            return jsonResponse({ error: "Contact requests are temporarily unavailable. Please try again." }, 503, origin);
         }
 
         const { data, error } = await supabase.rpc("request_business_assessment_contact", {
