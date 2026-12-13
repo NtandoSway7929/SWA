@@ -52,7 +52,7 @@ test("invokes the fixed model and normalizes the response", async () => {
     AI: { run: async (model, input) => { calledModel = model; assert.equal(input.max_tokens, 64); return { response: "hello back" }; } },
   });
   assert.equal(response.status, 200);
-  assert.equal(calledModel, "@cf/meta/llama-3.1-8b-instruct-fp8");
+  assert.equal(calledModel, "@cf/google/gemma-4-26b-a4b-it");
   assert.deepEqual(await response.json(), { ok: true, model: calledModel, content: "hello back", usage: null });
 });
 
