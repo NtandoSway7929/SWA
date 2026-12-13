@@ -3441,3 +3441,25 @@ body.sp-page .sp-service-image-hero::after {
             linear-gradient(rgba(255,255,255,.30), rgba(255,255,255,.30)) !important;
     }
 }
+
+
+/* 2026-12-13: service-page section layout corrections. */
+body.sp-page .sp-process{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:1fr;align-items:stretch;gap:16px!important;counter-reset:sp-step}
+body.sp-page .sp-process>.sp-step,body.sp-page .sp-process>.sp-step+.sp-step,body.sp-page .sp-process>.sp-step:nth-child(3){display:flex!important;min-width:0;min-height:224px;flex-direction:column;padding:24px 22px!important;border:1px solid rgba(0,32,150,.13)!important;border-top:3px solid #0152F4!important;border-radius:8px!important;background:#FFFFFF!important;box-shadow:0 10px 28px rgba(0,32,150,.045)!important}
+body.sp-page .sp-process>.sp-step::before{display:block!important;counter-increment:sp-step;content:counter(sp-step,decimal-leading-zero)!important;margin:0 0 18px!important;color:#0152F4!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.74rem;font-weight:800;letter-spacing:.12em}
+body.sp-page .sp-process>.sp-step h3{margin:0 0 9px!important;color:#002096!important;font-family:"Raleway",sans-serif;font-size:1rem!important;font-weight:800;line-height:1.4!important}
+body.sp-page .sp-process>.sp-step p{margin:0!important;color:#4F5B68!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.86rem!important;line-height:1.75!important}
+body.sp-page .sp-related{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body.sp-page .sp-footer{background:#252D3A!important}
+body.sp-page .sp-footer-legal-links a:hover,body.sp-page .sp-footer-legal-links button:hover{color:#77C1FC!important}
+@media(max-width:980px){
+ body.sp-page .sp-process{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto;gap:14px!important}
+ body.sp-page .sp-process>.sp-step,body.sp-page .sp-process>.sp-step+.sp-step,body.sp-page .sp-process>.sp-step:nth-child(3){min-height:205px;padding:22px 20px!important}
+ body.sp-page .sp-related{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+ body.sp-page .sp-process{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ body.sp-page .sp-process>.sp-step,body.sp-page .sp-process>.sp-step+.sp-step,body.sp-page .sp-process>.sp-step:nth-child(3){min-height:0;padding:21px 20px!important}
+ body.sp-page .sp-process>.sp-step::before{margin-bottom:12px!important}
+ body.sp-page .sp-related{grid-template-columns:minmax(0,1fr)!important}
+}
