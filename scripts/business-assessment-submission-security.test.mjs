@@ -18,13 +18,57 @@ assert.deepEqual(
 );
 assert.ok(!endpoint.includes(".vercel.app"),
     "retired Vercel preview origins must not remain in the public endpoint allowlist");
-const { getTrustedClientIp } = await import(pathToFileURL(helperPath).href);
+const { getTrustedClientIp, readBoundedRequestText } = await import(pathToFileURL(helperPath).href);
 
 function requestWithHeaders(headers) {
     return new Request("https://example.supabase.co/functions/v1/submit-business-assessment", {
         headers
     });
 }
+
+const boundedRequest = new Request(
+    "https://example.supabase.co/functions/v1/submit-business-assessment",
+    { method: "POST", body: '{"ok":true}' }
+);
+assert.equal(
+    await readBoundedRequestText(boundedRequest, 32),
+    '{"ok":true}',
+    "a body within the byte limit is read successfully"
+);
+
+let oversizedStreamCancelled = false;
+const oversizedStream = new ReadableStream({
+    start(controller) {
+        controller.enqueue(new TextEncoder().encode("x".repeat(32)));
+    },
+    cancel() {
+        oversizedStreamCancelled = true;
+    }
+});
+const oversizedRequest = new Request(
+    "https://example.supabase.co/functions/v1/submit-business-assessment",
+    { method: "POST", body: oversizedStream, duplex: "half" }
+);
+await assert.rejects(
+    () => readBoundedRequestText(oversizedRequest, 16),
+    (error) => error.status === 413,
+    "an oversized streamed body is rejected while it is being read"
+);
+assert.equal(
+    oversizedStreamCancelled,
+    true,
+    "the request stream is cancelled immediately when it exceeds the byte limit"
+);
+
+const declaredOversizedRequest = new Request(
+    "https://example.supabase.co/functions/v1/submit-business-assessment",
+    { method: "POST", headers: { "content-length": "16001" }, body: "{}" }
+);
+await assert.rejects(
+    () => readBoundedRequestText(declaredOversizedRequest, 16000),
+    (error) => error.status === 413,
+    "an oversized declared content length is rejected before reading the body"
+);
 
 // Only the Supabase platform-controlled cf-connecting-ip value is accepted.
 assert.equal(
@@ -96,6 +140,17 @@ assert.equal(
 );
 
 assert.equal(getTrustedClientIp(null), null, "missing request objects fail closed");
+
+const bodyParserStart = endpoint.indexOf("async function parseRequestBody(");
+const bodyParserEnd = endpoint.indexOf("\n}", bodyParserStart);
+const bodyParser = endpoint.slice(bodyParserStart, bodyParserEnd);
+assert.ok(
+    bodyParser.includes("readBoundedRequestText(request, MAX_BODY_BYTES)") &&
+    bodyParser.indexOf("readBoundedRequestText") < bodyParser.indexOf("JSON.parse"),
+    "the endpoint must enforce its byte limit in the stream reader before parsing JSON"
+);
+assert.ok(!endpoint.includes("request.text()"),
+    "the endpoint must not buffer the entire request body before enforcing the byte limit");
 
 const completeStart = endpoint.indexOf("async function completeAssessment(");
 const contactStart = endpoint.indexOf("async function requestContact(", completeStart);
