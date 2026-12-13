@@ -5,7 +5,7 @@ create table public.leads (
 );
 create table public.website_enquiries (
  id uuid primary key default gen_random_uuid(), name text, email text, phone text,
- business_name text, status text not null default 'new', created_at timestamptz not null default now()
+ business_name text, service text, message text, converted_lead_id uuid references public.leads(id), status text not null default 'new', created_at timestamptz not null default now()
 );
 create or replace function public.is_swayphics_admin()
 returns boolean language sql stable set search_path = ''
