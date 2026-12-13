@@ -1,6 +1,6 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-Status: isolated staging Worker code has been uploaded to Cloudflare. The workers.dev route remains disabled, no gateway secret is configured, Supabase `swayphics-ai` is unchanged, and no live inference has been run. The repository includes a server-side caller adapter and mocked tests, but the adapter is not yet wired into the live Edge Function.
+Status: isolated staging Worker code has been uploaded to Cloudflare. The workers.dev route remains disabled, no gateway secret is configured, Supabase `swayphics-ai` is unchanged, and no live inference has been run. The repository includes a server-side caller adapter integrated into the feature-branch Edge Function and mocked Worker/client tests; the branch has not been deployed to the live Edge Function.
 
 ## Objective
 
@@ -96,7 +96,6 @@ Do not assume that all Workers AI models support identical message roles, tool c
 - [x] Keep the `workers.dev` endpoint disabled by default.
 - [ ] Configure a dedicated temporary gateway secret.
 - [ ] Enable the endpoint only after authentication is configured.
-- Configure a dedicated temporary gateway secret.
 - Make a small, explicitly approved number of test inferences using the current Cloudflare model.
 - Measure response quality against representative InnerMe requests, latency, error rate, and Neuron consumption.
 - Verify no prompts or completions appear in Worker logs, AI Gateway logs, or telemetry.
@@ -118,7 +117,7 @@ The proof of concept is successful only if:
 
 Cloudflare's current documentation confirms the Workers AI binding is configured in Worker configuration and exposed as `env.AI`. It also explicitly states that local development with a remote AI binding still sends inference to Cloudflare and incurs normal usage. Therefore, ordinary local unit tests must mock the binding; they must not call live inference.
 
-The Worker upload has been confirmed through the Cloudflare API, and its script currently has no configured secrets and no enabled workers.dev route. The AI binding is configured, but live inference has not been tested. The automated test files are authored but have not yet been executed in this environment. No claim of runtime compatibility, latency, model quality, or actual free-tier sufficiency is made yet.
+The Worker upload has been confirmed through the Cloudflare API, and its script currently has no configured secrets and no enabled workers.dev route. The AI binding is configured, but live inference has not been tested. The feature branch now integrates the gateway client into the restricted standalone copywriting route while preserving the Supabase quota reservation and Gemini fallback. The broader workspace fallback remains on its existing direct Cloudflare route. Production Supabase remains unchanged. Automated test files are authored; the first CI type-check exposed a message-role typing issue, which has been corrected. A clean post-fix CI result is still pending.
 
 ## References
 
