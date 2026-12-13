@@ -84,11 +84,11 @@ test("signature gradient treatment and custom-page spacing corrections are prese
 
 
 test("service hero supporting copy uses dark text on the pale hero surface", () => {
-  assert.match(css, /body\\.sp-page \\.sp-hero-copy\\s*\\{[^}]*color:\\s*#4F5B68\\s*!important;[^}]*-webkit-text-fill-color:\\s*#4F5B68\\s*!important;/s);
+  assert.match(css, /body\.sp-page \.sp-hero-copy\s*\{[^}]*color:\s*#4F5B68\s*!important;[^}]*-webkit-text-fill-color:\s*#4F5B68\s*!important;/s);
   assert.ok(contrastRatio("#4F5B68", "#FFFFFF") >= 4.5, "hero supporting copy must meet WCAG AA on white");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class=["'][^"']*\\bsp-page\\b/, relativePath + " must receive the shared hero-copy correction");
+    assert.match(html, /class=["'][^"']*\bsp-page\b/, relativePath + " must receive the shared hero-copy correction");
   }
 });
 
