@@ -3069,3 +3069,11 @@ body.sp-page .sp-package-purpose {
         max-width: 100%;
     }
 }
+
+
+/* Service hero copy sits on the pale editorial hero surface.
+   Override the legacy white-copy rule so it remains readable on every service page. */
+body.sp-page .sp-hero-copy {
+    color: #4F5B68 !important;
+    -webkit-text-fill-color: #4F5B68 !important;
+}
