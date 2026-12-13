@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(22);
+select extensions.plan(26);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
@@ -19,7 +19,8 @@ insert into public.business_assessments (
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3', 'bof-test-v1', 'converted', 'Missing Enquiry Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd3', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'bof-test-v1', 'contact_requested', 'Recovered Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', null),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'bof-test-v1', 'contact_requested', 'Existing Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5', null),
- ('cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'bof-test-v1', 'contact_requested', 'Respondent Typo Name', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6', null);
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'bof-test-v1', 'contact_requested', 'Respondent Typo Name', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6', null),
+ ('cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'bof-test-v1', 'contact_requested', 'Late Match Co', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd7', null);
 
 insert into public.website_enquiries (id, assessment_id, name, email, phone, business_name, status, converted_lead_id)
 values
@@ -27,7 +28,8 @@ values
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 'Mismatch Contact', 'a@example.test', '0821111111', 'Mismatch Co', 'converted', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4', 'Recovery Contact', 'recover@example.test', '0824444444', 'Recovered Co', 'converted', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4'),
  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc5', 'New Contact', 'match@example.test', '0823333333', 'Existing Match Co', 'new', null),
- ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee6', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'Correction Contact', 'correction@example.test', '0826666666', 'Respondent Typo Name', 'new', null);
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee6', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6', 'Correction Contact', 'correction@example.test', '0826666666', 'Respondent Typo Name', 'new', null),
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee7', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'Late Match Contact', 'late-match@example.test', '0827777777', 'Late Match Co', 'new', null);
 
 create temporary table conversion_results (case_name text primary key, result jsonb);
 insert into conversion_results select 'create', public.convert_business_assessment_to_lead(
@@ -79,6 +81,27 @@ insert into conversion_results select 'corrected_name', public.convert_business_
 select extensions.is((select result ->> 'status' from conversion_results where case_name='corrected_name'), 'created', 'administrator correction is accepted when creating a new lead');
 select extensions.is((select l.business_name from public.leads l join conversion_results r on l.id=(r.result ->> 'lead_id')::uuid where r.case_name='corrected_name'), 'Corrected Name Ltd', 'verified corrected name takes precedence in the CRM');
 select extensions.ok((select position('Respondent Typo Name' in l.notes) > 0 from public.leads l join conversion_results r on l.id=(r.result ->> 'lead_id')::uuid where r.case_name='corrected_name'), 'original respondent-provided name is retained in lead notes');
+
+
+-- A match created after preview invalidates the administrator's empty match snapshot.
+create temporary table stale_preview (result jsonb);
+insert into stale_preview select public.convert_business_assessment_to_lead(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'preview'
+);
+insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5', 'Late Match Co', 'Late Match Contact', 'late-match@example.test', '0827777777', 'Manual', 'new', 'Created after preview');
+insert into conversion_results select 'stale_snapshot', public.convert_business_assessment_to_lead(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'create_new', null, null, true,
+ (select array(select jsonb_array_elements_text(result -> 'match_ids')::uuid) from stale_preview)
+);
+select extensions.is((select result ->> 'status' from conversion_results where case_name='stale_snapshot'), 'review_required', 'a newly appeared match invalidates the stale preview');
+select extensions.is((select lead_id from public.business_assessments where id='cccccccc-cccc-4ccc-8ccc-ccccccccccc7'), null::uuid, 'stale review cannot create or link a lead');
+select extensions.ok((select (result -> 'match_ids') @> jsonb_build_array('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5'::uuid) from conversion_results where case_name='stale_snapshot'), 'stale-review response returns the refreshed match identifiers');
+insert into conversion_results select 'reviewed_separate', public.convert_business_assessment_to_lead(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7', 'create_new', null, null, true,
+ array['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5'::uuid]
+);
+select extensions.is((select result ->> 'status' from conversion_results where case_name='reviewed_separate'), 'created', 'a separately reviewed and explicitly confirmed match set permits creation');
 
 select * from extensions.finish();
 rollback;
