@@ -2738,3 +2738,95 @@ body.sp-website-page .sp-package-price strong {
 }
 body.sp-website-page .sp-package-action { color: #0031C5 !important; }
 body.sp-website-page .sp-package-action:hover { color: #0152F4 !important; }
+
+
+/* 2026-12-13 shared editorial system, using Google Business Profile as the reference. */
+body.sp-page .sp-section-head,
+body.sp-page .sp-website-section-head{width:100%;max-width:760px;margin:0 0 38px}
+body.sp-page .sp-section-head h2,
+body.sp-page .sp-website-section-head h2{margin:0 0 14px;color:#040F2E;font-family:"Raleway",sans-serif;font-size:clamp(2rem,3.8vw,3.15rem);font-weight:800;letter-spacing:-.05em;line-height:1.12}
+body.sp-page .sp-section-head p,
+body.sp-page .sp-website-section-head p{max-width:70ch;margin:0;color:#4F5B68;font-family:"Plus Jakarta Sans",sans-serif;font-size:.96rem;line-height:1.8}
+body.sp-page .sp-section--navy .sp-section-head h2,
+body.sp-page .sp-section--navy .sp-section-head p{color:#fff!important}
+
+/* Deliverables follow GBP's open, two-column editorial rows instead of inconsistent cards. */
+body.sp-page .sp-delivery-list{display:grid;grid-template-columns:1fr;gap:0;width:100%;max-width:1080px;margin:0;padding:0;border-top:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-delivery-row,
+body.sp-page .sp-delivery-row:hover{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);align-items:start;gap:clamp(22px,4.5vw,68px);min-height:0;margin:0;padding:24px 0;border:0;border-bottom:1px solid rgba(0,32,150,.14);border-radius:0;background:transparent;box-shadow:none;transform:none}
+body.sp-page .sp-delivery-row h3{grid-column:1;margin:0;color:#002096;font-family:"Raleway",sans-serif;font-size:1.08rem;font-weight:800;letter-spacing:-.025em;line-height:1.4}
+body.sp-page .sp-delivery-row p{grid-column:2;margin:0;color:#4F5B68;font-family:"Plus Jakarta Sans",sans-serif;font-size:.92rem;line-height:1.8}
+body.sp-page .sp-delivery-row:has(ul){grid-template-rows:auto 1fr}
+body.sp-page .sp-delivery-row:has(ul) h3,
+body.sp-page .sp-delivery-row:has(ul)>p{grid-column:1}
+body.sp-page .sp-delivery-row:has(ul) ul{grid-column:2;grid-row:1/span 2;margin:0;padding:0 0 0 18px;color:#4F5B68;font-family:"Plus Jakarta Sans",sans-serif;font-size:.9rem;line-height:1.8}
+body.sp-page .sp-delivery-row:has(ul) li{padding:0 0 8px 4px}
+body.sp-page .sp-delivery-row:has(ul) li:last-child{padding-bottom:0}
+
+/* Process steps use one consistent numbered editorial treatment. */
+body.sp-page .sp-process{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:sp-step}
+body.sp-page .sp-step,
+body.sp-page .sp-step:hover{min-width:0;padding:0 24px 0 0;border:0;border-right:1px solid rgba(255,255,255,.2);border-radius:0;background:transparent;box-shadow:none;transform:none}
+body.sp-page .sp-step+.sp-step{padding-left:24px}
+body.sp-page .sp-step:last-child{border-right:0}
+body.sp-page .sp-step::before{display:block!important;content:counter(sp-step,decimal-leading-zero);margin:0 0 22px;color:#77C1FC!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.76rem;font-weight:800;letter-spacing:.12em}
+body.sp-page .sp-step h3{margin:0 0 10px;color:#fff!important;font-family:"Raleway",sans-serif;font-size:1.04rem;font-weight:800;line-height:1.4}
+body.sp-page .sp-step p{margin:0;color:rgba(255,255,255,.82)!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.88rem;line-height:1.78}
+
+/* Pricing is an open explanation on a light surface, consistent with GBP. */
+body.sp-page .sp-section--soft .sp-pricing{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);align-items:center;gap:clamp(24px,5vw,68px);margin:0;padding:26px 0 0;border:0;border-top:1px solid rgba(0,32,150,.14);border-radius:0;background:transparent!important;box-shadow:none!important}
+body.sp-page .sp-section--soft .sp-pricing>div:first-child{min-width:0}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-label{margin:0 0 10px;color:#0031C5!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.72rem;font-weight:800;letter-spacing:.12em}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-value{display:block;color:#002096!important;background:linear-gradient(100deg,#002096 0%,#0031C5 58%,#0152F4 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(2.1rem,4vw,3.35rem);line-height:1.12}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-description{max-width:72ch;margin:13px 0 0;color:#4F5B68!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.92rem;line-height:1.8}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action{display:flex;flex-direction:column;align-items:flex-start;gap:13px}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light{min-height:48px;padding:13px 22px;border:1px solid #0152F4!important;border-radius:999px;background:#0152F4!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light:hover,
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action .sp-button--light:focus-visible{border-color:#002096!important;background:#002096!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-fineprint{max-width:48ch;color:#59636E!important;font-family:"Plus Jakarta Sans",sans-serif;font-size:.82rem;line-height:1.65}
+
+/* Brand identity pricing options are aligned rows rather than unstyled blocks. */
+body.sp-page .sp-pricing--options{grid-template-columns:1fr!important}
+body.sp-page .sp-pricing--options .sp-brand-price-options{display:grid;grid-template-columns:1fr;border-top:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-pricing--options .sp-brand-price-option{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);align-items:center;gap:8px clamp(22px,4.5vw,68px);padding:22px 0;border-bottom:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-label{grid-column:1;margin:0;color:#0031C5!important}
+body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-value{grid-column:1;grid-row:2;font-size:clamp(1.8rem,3vw,2.55rem)}
+body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-description{grid-column:2;grid-row:1/span 2;margin:0}
+body.sp-page .sp-pricing--options .sp-price-action{padding-top:22px}
+
+/* GBP and Website Design pricing principles share the same row rhythm. */
+body.sp-page .sp-pricing-principle{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);align-items:start;gap:clamp(22px,4.5vw,68px);margin:0;padding:22px 0;border:0;border-bottom:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-pricing-principle h3{margin:0;color:#002096;font-family:"Raleway",sans-serif;font-size:1.08rem;font-weight:800;line-height:1.4}
+body.sp-page .sp-pricing-principle p{max-width:72ch;margin:0;color:#4F5B68;font-family:"Plus Jakarta Sans",sans-serif;font-size:.92rem;line-height:1.8}
+
+/* Website packages use the same divider and two-column rhythm. */
+body.sp-page .sp-package-list{display:grid;gap:0;border-top:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-package-row{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(0,1.28fr);align-items:start;gap:clamp(24px,5vw,68px);padding:30px 0;border:0;border-bottom:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-package-row--featured{padding:30px 22px;background:linear-gradient(115deg,rgba(0,32,150,.045),rgba(44,145,252,.055))}
+body.sp-page .sp-package-summary h3{margin:0 0 10px;color:#002096;font-family:"Raleway",sans-serif;font-size:1.2rem;font-weight:800}
+body.sp-page .sp-package-summary .sp-package-purpose,
+body.sp-page .sp-package-detail,
+body.sp-page .sp-package-boundary{color:#4F5B68;font-family:"Plus Jakarta Sans",sans-serif;line-height:1.78}
+body.sp-page .sp-package-price strong{color:#002096;background:linear-gradient(100deg,#002096 0%,#0031C5 58%,#0152F4 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body.sp-page .sp-package-action{color:#0031C5;font-weight:800;text-decoration-color:rgba(1,82,244,.35);text-underline-offset:4px}
+body.sp-page .sp-package-action:hover{color:#0152F4}
+
+@media(max-width:980px){
+ body.sp-page .sp-process{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 0}
+ body.sp-page .sp-step:nth-child(2),body.sp-page .sp-step:nth-child(4){border-right:0}
+ body.sp-page .sp-step:nth-child(3){padding-left:0}
+}
+@media(max-width:700px){
+ body.sp-page .sp-section-head,body.sp-page .sp-website-section-head{margin-bottom:28px}
+ body.sp-page .sp-delivery-row,body.sp-page .sp-delivery-row:has(ul),
+ body.sp-page .sp-pricing-principle,body.sp-page .sp-section--soft .sp-pricing,
+ body.sp-page .sp-pricing--options .sp-brand-price-option,body.sp-page .sp-package-row{grid-template-columns:1fr;gap:10px}
+ body.sp-page .sp-delivery-row p,body.sp-page .sp-delivery-row:has(ul) ul,
+ body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-description{grid-column:1;grid-row:auto}
+ body.sp-page .sp-pricing--options .sp-brand-price-option .sp-price-value{grid-column:1;grid-row:auto}
+ body.sp-page .sp-process{grid-template-columns:1fr;gap:0}
+ body.sp-page .sp-step,body.sp-page .sp-step+.sp-step,body.sp-page .sp-step:nth-child(3){padding:20px 0;border-right:0;border-bottom:1px solid rgba(255,255,255,.2)}
+ body.sp-page .sp-step:last-child{border-bottom:0}
+ body.sp-page .sp-step::before{margin-bottom:12px}
+ body.sp-page .sp-package-row--featured{padding:24px 16px}
+}
