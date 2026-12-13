@@ -247,32 +247,31 @@ Both quote-review recipient RPCs require a 32–512 character token, compare its
 
 This is a stronger and more consistent token-boundary implementation than the client-portal SQL RPC set.
 
-### 8.5 High-priority adjacent finding: payment Edge Function revocation check
+### 8.5 Follow-up verification: shared payment resolver active-state enforcement
 
-**Severity: High (source-level finding; runtime confirmation pending).**
+**Audit correction:** a direct fetch of the current `SWA/main` file at main commit `2f70153bdae65980c02c8c5ed2c8f9c001498688` shows that the shared helper `supabase/functions/_shared/yoco.ts::resolvePortalToken` already applies both token-hash and active-state filters:
 
-The shared helper `supabase/functions/_shared/yoco.ts::resolvePortalToken`:
 - rejects token lengths outside 32–512;
-- SHA-256 hashes the raw token;
-- selects `active` and `expires_at`;
-- filters by `token_hash`;
+- hashes the raw token with SHA-256;
+- selects `id,client_id,active,expires_at`;
+- applies `.eq("token_hash", tokenHash)` and `.eq("active", true)`;
 - checks expiry;
 - updates `last_used_at`.
 
-However, it does **not** filter on `active = true`, and it does not reject a returned row where `data.active !== true`. The helper is imported by four live Edge Function entrypoints:
+The helper remains imported by four payment endpoints:
 
 - `create-payment-checkout`
 - `get-payment-status`
 - `create-paystack-payment-checkout`
 - `get-paystack-payment-status`
 
-Consequently, a token that an administrator has revoked (`active=false`) may still pass the shared payment-token resolver until its expiry time. This is a likely revocation bypass for payment checkout/status operations. This conclusion is based on the current source code path; a live request using a revoked token has not been made.
+The current source therefore already rejects database rows marked inactive through the active-state query filter. The earlier claim that this helper omitted the active-state filter, and that the existing inactive-token test was expected to fail for that reason, was incorrect. It was based on stale code-search content rather than the current branch file. **No confirmed revoked-token bypass was established.**
 
-The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/index.ts` do enforce active state. The shared payment resolver is therefore inconsistent with the other portal-token consumers.
+The existing Deno test `supabase/functions/tests/yoco-checkout-validation.test.ts` checks the query's active filter and tests short, expired and inactive tokens. It is included in the workflow's `yoco-*.test.ts` test glob.
 
-An existing Deno test, `supabase/functions/tests/yoco-checkout-validation.test.ts`, explicitly expects an inactive token to be rejected. Its mock only returns no row when the helper calls `.eq("active", true)`; the current helper does not make that call, so the inactive-token test is expected to fail when executed against this source. The workflow's Deno test command includes `supabase/functions/tests/yoco-*.test.ts`, but the workflow is configured to push-trigger only on `feature/yoco-client-payments` (plus manual dispatch and limited pull-request paths). No current run of that workflow against this feature branch was observed in this audit.
+A separate defence-in-depth improvement is still reasonable: explicitly reject a returned row unless `data.active === true`, even when the database query filter is present. This protects against an unexpected/mocked resolver response that ignores a query predicate. The isolated branch `fix/portal-token-revocation-hardening` adds that guard and extends the regression test to verify the explicit query predicate, the returned-row guard, and the maximum token length. This is hardening, not a confirmed production vulnerability. CI verification is pending; nothing has been deployed.
 
-**Recommended code correction, not applied:** add an explicit active-state filter or an explicit `data.active === true` check in the shared resolver. Prefer applying both the database filter and a defensive returned-row check. Retain the existing 32–512 bound and expiry check. Add or keep regression tests for active, inactive, expired, missing, malformed and revoked tokens across all four endpoints. Validate the behavior in isolated tests before any Edge Function deployment.
+The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/index.ts` also enforce active state.
 
 ### 8.6 Overall RPC risk classification
 
@@ -285,7 +284,7 @@ An existing Deno test, `supabase/functions/tests/yoco-checkout-validation.test.t
 | Request spam | Five per valid token per ten minutes for portal request submissions only. | Consider additional shared abuse controls for public reads and invalid-token attempts; do not claim current limit covers those. |
 | Quote-review issuance | Admin-only; random 256-bit token; hash stored; quote/revision/consent checks; bounded expiry and supersession. | Preserve. |
 | Quote-review response | Bounded token; row locks; one response; acceptance confirmation and immutable terms identifiers. | Preserve and keep replay tests. |
-| Shared Yoco/Paystack resolver | Does not enforce token active state, unlike sibling resolvers. | High-priority fix before relying on revocation for payment endpoints. |
+| Shared Yoco/Paystack resolver | Current `main` filters on `active = true`; the isolated hotfix adds a defensive returned-row check. | Run isolated CI and review before merging; no active-state bypass confirmed. |
 | Anonymous ancillary privileges on token table | No anon row DML/read, but ancillary TRUNCATE/TRIGGER/REFERENCES/MAINTAIN ACL exists. | Remove unnecessary ancillary anon grants in a separately reviewed migration. |
 
 ### 8.7 Scope and release decision
@@ -293,5 +292,5 @@ An existing Deno test, `supabase/functions/tests/yoco-checkout-validation.test.t
 - No production SQL or Edge Function code was changed.
 - No token was issued, revoked or used for a live security test.
 - Existing seven token RPCs and all current grants remain unchanged.
-- The shared payment resolver issue should be fixed on the backend feature branch with tests before deploying any change to the four payment functions.
+- The current payment resolver already filters for active tokens. The separate defence-in-depth guard and expanded negative tests are on `fix/portal-token-revocation-hardening`; await CI and review before any merge or deployment.
 - Do not bundle the token-RPC hardening or unrelated table ACL cleanup into the Funding & Business Opportunities schema migrations.
