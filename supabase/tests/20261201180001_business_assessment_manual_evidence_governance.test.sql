@@ -596,9 +596,9 @@ select extensions.throws_ok(
             'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
         )
     $$,
-    '42501',
-    'new row violates row-level security policy for table "business_assessment_manual_evidence"',
-    'a verified withdrawal blocks subsequent manual evidence inserts at the database policy'
+    'P0001',
+    'Manual evidence is blocked because consent was withdrawn.',
+    'the database consent guard blocks subsequent manual evidence inserts after a verified withdrawal'
 );
 
 reset role;
