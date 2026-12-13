@@ -2,7 +2,7 @@
 
 **Status:** Open. This is a release checklist for Swayphics owner review and, where appropriate, qualified South African privacy/legal advice. It is not a legal opinion or evidence of legal approval.
 
-**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447; current head `b286f793a01aa516f556b9b8742c4d22be80beeb`)  
+**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447; current head `c212565629a0226fb4e7d2dda7240cfde0970fb5`)  
 **Current manual-review consent:** `bof-public-presence-manual-v2`  
 **Production status:** Not merged, not deployed, and not active. The production default branch remains `main`.
 
@@ -75,6 +75,18 @@ A static review of the candidate migration `20261202181000_business_assessment_p
 
 These are code/schema observations, not a legal conclusion. They require an explicit design and retention decision before production migration approval.
 
+
+#### Additional integration-audit finding for the evidence-retention audit trail
+
+A static review of `20261202180000_business_assessment_manual_evidence_retention_holds.sql` identified a lifecycle dependency that needs an explicit owner/privacy decision:
+
+- `business_assessment_manual_evidence_retention_events.evidence_id` references the evidence row with `ON DELETE CASCADE`, and `assessment_id` also references the assessment with `ON DELETE CASCADE`. When the routine 90-day purge deletes an evidence row, its associated hold-set and hold-release audit events are deleted with it. Deleting the assessment also deletes those events. The retention-event table therefore does not preserve an independent audit history after evidence or assessment deletion.
+- Authenticated browser users have SELECT-only access to the event table, but `service_role` has ALL table privileges. The append-only property is therefore enforced against browser roles, not against the privileged service role/database owner.
+
+The owner and qualified privacy/legal reviewer must decide whether retaining hold-event history after evidence expiry is necessary, and if so define a separate, minimised retention period and deletion rule for that audit metadata. If the intended policy is to erase all linked evidence and hold history together, document that choice explicitly. No schema change is made by this documentation note.
+
+These are code/schema observations, not legal conclusions.
+
 ### 6. Confirm the security and operational controls
 
 Before release, verify administrator access, evidence RLS, append-only browser permissions, safe URL handling, the compile-time provider block, logging, backup/retention scope and the staging verification plan. A code-level test does not replace a signed-in browser walkthrough or a production change review.
@@ -99,7 +111,7 @@ Until the owner/privacy gate is signed off:
 
 **Status as checked on 13 December 2026: staging browser blocked / not run.**
 
-The current integration candidate is PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), branch `poc/bof-phase4-mainline-reconciliation`, head `b286f793a01aa516f556b9b8742c4d22be80beeb`. The PR remains open and draft. Its latest recorded CI check completed successfully across all 14 workflows. This does not replace the signed-in staging walkthrough or owner/privacy approvals. No production migration, Edge Function deployment or production release has been performed.
+The current integration candidate is PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), branch `poc/bof-phase4-mainline-reconciliation`, head `c212565629a0226fb4e7d2dda7240cfde0970fb5`. The PR remains open and draft. Its latest recorded CI check completed successfully across all 14 workflows. This does not replace the signed-in staging walkthrough or owner/privacy approvals. No production migration, Edge Function deployment or production release has been performed.
 
 The earlier candidate code commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` passed the open-source bridge and Edge Function type-check ([run 46844545535](https://github.com/NtandoSway7929/SWA/actions/runs/46844545535)) and the disposable Supabase database QA ([run 46844545581](https://github.com/NtandoSway7929/SWA/actions/runs/46844545581)). The database workflow applied the Phase 4 evidence migrations and client-document ownership/Storage SQL to a disposable local Supabase stack and passed 122 pgTAP assertions. These automated checks do not prove that the authenticated admin experience works in a real browser.
 
