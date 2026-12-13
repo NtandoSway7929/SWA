@@ -36,7 +36,7 @@ test("decorative glowing dots and icon glyphs are removed from the homepage", ()
     assert.equal(home.includes(removed), false, "homepage must not include " + removed);
   }
   assert.equal(motionCss.includes(".sway-journey-proofline span::before"), false);
-  assert.ok(home.includes('typing.textContent = "InnerMe is thinking"'));
+  assert.equal(/innerme/i.test(home), false, "public homepage must not expose InnerMe before launch");
   assert.ok(home.includes('const ratingText = rating + "/5";'));
   assert.equal(home.includes('class="form-status-icon"'), false);
   assert.equal(home.includes("Enquiry Sent ✓"), false);
