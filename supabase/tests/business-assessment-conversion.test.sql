@@ -240,8 +240,8 @@ select extensions.ok(
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 select extensions.lives_ok(
- $bof$ insert into public.admin_users (user_id, full_name, role, active)
-    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $bof$,
+ $ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $,
  'an active owner can create an administrator allowlist row'
 );
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
@@ -251,8 +251,8 @@ select extensions.is(
  'an active team administrator can read the admin allowlist'
 );
 select extensions.throws_ok(
- $bof$ insert into public.admin_users (user_id, full_name, role, active)
-    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae', 'Unauthorized QA Admin', 'owner', true) $bof$,
+ $ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae', 'Unauthorized QA Admin', 'owner', true) $,
  '42501',
  'new row violates row-level security policy for table "admin_users"',
  'an active team administrator cannot create or promote administrator accounts'
