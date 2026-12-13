@@ -3508,3 +3508,62 @@ body.sp-page .sp-section--navy .sp-process > .sp-step p {
   body.sp-page .sp-process > .sp-step h3 { font-size:1.02rem !important; }
   body.sp-page .sp-process > .sp-step p { font-size:.9rem !important; }
 }
+
+
+/* 2026-12-13: restore clear contrast and visibility for How we work introductions. */
+body.sp-page .sp-section--navy .sp-section-head,
+body.sp-page .sp-section--navy .sp-section-head .sp-kicker,
+body.sp-page .sp-section--navy .sp-section-head h2,
+body.sp-page .sp-section--navy .sp-section-head p {
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none !important;
+}
+body.sp-page .sp-section--navy .sp-section-head .sp-kicker {
+  display: inline-block !important;
+  margin: 0 0 12px !important;
+  color: #0031C5 !important;
+  -webkit-text-fill-color: #0031C5 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: .78rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .12em !important;
+  line-height: 1.5 !important;
+  text-transform: uppercase !important;
+}
+body.sp-page .sp-section--navy .sp-section-head h2 {
+  display: block !important;
+  max-width: 900px !important;
+  margin: 0 0 16px !important;
+  color: #002096 !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: #002096 !important;
+  font-family: "Raleway", sans-serif !important;
+  font-size: clamp(1.8rem, 3.2vw, 2.65rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.025em !important;
+}
+body.sp-page .sp-section--navy .sp-section-head p {
+  display: block !important;
+  max-width: 760px !important;
+  margin: 0 !important;
+  color: #364152 !important;
+  -webkit-text-fill-color: #364152 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 1rem !important;
+  font-weight: 500 !important;
+  line-height: 1.85 !important;
+}
+@media (max-width: 700px) {
+  body.sp-page .sp-section--navy .sp-section-head h2 {
+    font-size: clamp(1.65rem, 7vw, 2.1rem) !important;
+    line-height: 1.25 !important;
+  }
+  body.sp-page .sp-section--navy .sp-section-head p {
+    font-size: .94rem !important;
+    line-height: 1.75 !important;
+  }
+}
