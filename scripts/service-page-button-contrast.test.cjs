@@ -201,32 +201,21 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.match(html, /service-pages\.css\?v=20261213-service-page-image-system-1/);
   }
 });
-test("service-specific hero artwork uses the new restrained editorial system", () => {
-  const bespokePages = [
-    "services/ai-customer-replies/index.html",
-    "services/apparel-design/index.html",
-    "services/booking-systems/index.html",
-    "services/brand-identity/index.html",
-    "services/business-card-design/index.html",
-    "services/company-registration/index.html",
-    "services/digital-business-card/index.html",
-    "services/letterhead-design/index.html",
-    "services/packaging-design/index.html",
-    "services/professional-email-setup/index.html",
-    "services/review-collection/index.html",
-    "services/website-maintenance/index.html",
-    "services/google-business-profile/index.html"
-  ];
-  for (const relativePath of bespokePages) {
+test("the image banner replaces the former illustrative secondary hero", () => {
+  for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /sp-art--editorial/, relativePath + " must use service-specific editorial artwork");
-    assert.doesNotMatch(html, /A considered business solution|MADE FOR YOU|by design\./, relativePath + " must not use the repeated faux mockup");
+    assert.match(html, /class="sp-service-image-hero"/, relativePath + " must use the service image banner");
+    assert.doesNotMatch(html, /class="sp-art(?:\\s|["'])/, relativePath + " must not retain the duplicate illustrative hero artwork");
   }
   for (const selector of [
-    "body.sp-page .sp-art--editorial",
-    "body.sp-page .sp-art-editorial-title",
-    "body.sp-page .sp-art-editorial-row"
-  ]) assert.ok(css.includes(selector), "missing bespoke artwork rule: " + selector);
+    "body.sp-page .sp-service-image-hero",
+    "body.sp-page .sp-service-image-hero::before",
+    "body.sp-page .sp-service-image-hero::after",
+    "body.sp-page .sp-service-image-hero__title",
+    "body.sp-page .sp-service-image-hero__credit",
+    "background-clip: text",
+    "filter: grayscale(1) saturate(.18)"
+  ]) assert.ok(css.includes(selector), "missing image hero styling: " + selector);
 });
 
 
