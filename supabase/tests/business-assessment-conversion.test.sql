@@ -251,8 +251,8 @@ select extensions.is(
  'an active team administrator can read the admin allowlist'
 );
 select extensions.throws_ok(
- $ insert into public.admin_users (user_id, full_name, role, active)
-    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae', 'Unauthorized QA Admin', 'owner', true) $,
+ $bof$ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae', 'Unauthorized QA Admin', 'owner', true) $bof$,
  '42501',
  'new row violates row-level security policy for table "admin_users"',
  'an active team administrator cannot create or promote administrator accounts'
