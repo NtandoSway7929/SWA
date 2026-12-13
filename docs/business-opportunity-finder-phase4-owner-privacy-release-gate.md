@@ -12,7 +12,7 @@
 - Evidence/privacy QA [49154019254](https://github.com/NtandoSway7929/SWA/actions/runs/49154019254) passed 147 pgTAP assertions across eight suites and all three two-session lifecycle tests (evidence/withdrawal, retention-hold/purge and privacy-request concurrency). Disposable Supabase shutdown succeeded.
 - Lead-conversion/rate-limit QA [49154019279](https://github.com/NtandoSway7929/SWA/actions/runs/49154019279) passed 64 database assertions, duplicate-conversion concurrency and the 12-session shared-rate-limit test (10 allowed, 2 denied); disposable Supabase shutdown succeeded.
 - Site validation [49154019324](https://github.com/NtandoSway7929/SWA/actions/runs/49154019324) and the isolated admin browser workflow [49154019298](https://github.com/NtandoSway7929/SWA/actions/runs/49154019298) passed. The latter covers desktop/mobile admin browser behaviour and authenticated persistence against disposable local Supabase; it is not a BOF staging walkthrough.
-- The Yoco disposable-database job in current-head workflow [49154019288](https://github.com/NtandoSway7929/SWA/actions/runs/49154019288) initially failed before migrations because Docker could not bind port `56322`. Its failed job was retried; the retry was still running at this record update. SQL grammar and Deno tests for that workflow passed.
+- The Yoco disposable-database job in current-head workflow [49154019288](https://github.com/NtandoSway7929/SWA/actions/runs/49154019288) passed on retry after the initial Docker port-bind collision on port `56322`. Its migration, invariant, webhook-lease, payment/refund and repeated two-worker race tests passed, and disposable Supabase shutdown succeeded. SQL grammar and Deno checks also passed. All 15 of 15 workflows associated with the tested PR head completed successfully.
 - These results are isolated candidate verification only. They do not verify production grants, live administrator membership, actual hosted `cf-connecting-ip` ingress, owner/privacy approvals, backup/log settings or signed-in BOF staging.
 
 ## Current technical design
@@ -170,7 +170,7 @@ Before release, an authorised project owner must verify the exact project plan, 
 - Privacy/legal review: Pending
 - Retention schedule: 90-day manual-evidence policy implemented on the candidate branch; owner/privacy confirmation pending
 - Reviewer browser-profile procedure approved: Pending
-- Disposable database verification: Passed on current PR head `cca0ad` (147 evidence/privacy pgTAP assertions plus 64 lead-conversion/rate-limit assertions, three evidence/privacy lifecycle concurrency tests, duplicate-conversion concurrency and the 12-session rate-limit concurrency test); signed-in BOF staging browser verification: Pending. Site validation and the isolated admin browser workflow passed; one unrelated Yoco disposable-database job is undergoing retry after a Docker port-bind collision.
+- Disposable database verification: Passed on current PR head `cca0ad` (147 evidence/privacy pgTAP assertions plus 64 lead-conversion/rate-limit assertions, three evidence/privacy lifecycle concurrency tests, duplicate-conversion concurrency and the 12-session rate-limit concurrency test); signed-in BOF staging browser verification: Pending. Site validation and the isolated admin browser workflow passed; all 15 workflows associated with the tested PR head completed successfully, including the Yoco database retry.
 - Production release approval: Pending
 
 
