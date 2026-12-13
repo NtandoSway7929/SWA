@@ -308,34 +308,32 @@ test("service pages have no decorative divider lines or link underlines", () => 
 });
 
 
-test("all 16 service pages have unique service-specific next-step images distinct from their hero images", () => {
+test("all 16 service pages render a distinct service-specific next-step image element", () => {
   const nextStepImages = [];
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-bottom-cta sp-bottom-cta--image"/, relativePath + " must use the image-backed next-step section");
-    const hero = html.match(/--sp-service-hero-image:\s*url\('([^']+)'\)/);
-    const nextStep = html.match(/--sp-next-image:\s*url\('([^']+)'\)/);
+    const hero = html.match(/--sp-service-hero-image:\\s*url\\('([^']+)'\\)/);
+    const nextStep = html.match(/<img src="([^"]+)" alt="" loading="lazy" decoding="async">/);
     assert.ok(hero, relativePath + " must declare its hero photograph");
-    assert.ok(nextStep, relativePath + " must declare a next-step photograph");
+    assert.ok(nextStep, relativePath + " must render a real next-step img element");
     assert.notEqual(nextStep[1], hero[1], relativePath + " must use a different photograph in the next-step section");
+    assert.match(html, /class="sp-bottom-cta__credit"/, relativePath + " must credit the next-step photograph");
     nextStepImages.push(nextStep[1]);
   }
   assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step photograph");
-  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V2"));
-  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V2"), -1, "visible next-step image layout must exist");
+  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V3"));
+  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V3"), -1, "real next-step image layout must exist");
   for (const token of [
-    "body.sp-page .sp-bottom-cta--image::before",
-    "body.sp-page .sp-bottom-cta--image::after",
-    "background-image: var(--sp-next-image)",
+    "body.sp-page .sp-bottom-cta__layout",
+    "body.sp-page .sp-bottom-cta__visual img",
+    "object-fit: cover;",
     "filter: grayscale(1) saturate(.18)",
-    "z-index: 0;",
-    "z-index: 1;",
-    "z-index: 2 !important;",
-    "width: 53%;",
-    "padding-right: 53% !important;",
-    "height: 230px;",
-    "background-position: center"
-  ]) assert.ok(imageStyles.includes(token), "missing visible next-step image rule: " + token);
+    "body.sp-page .sp-bottom-cta--image::before,",
+    "display: none !important;",
+    "grid-template-columns: minmax(0, 1.04fr) minmax(380px, .96fr)",
+    "min-height: 230px;"
+  ]) assert.ok(imageStyles.includes(token), "missing real next-step image rule: " + token);
   assert.ok(contrastRatio("#002096", "#F5F8FD") >= 4.5, "next-step heading must meet WCAG AA");
   assert.ok(contrastRatio("#364152", "#F5F8FD") >= 4.5, "next-step supporting copy must meet WCAG AA");
 });
