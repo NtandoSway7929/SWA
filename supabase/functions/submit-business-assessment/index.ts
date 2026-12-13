@@ -5,7 +5,7 @@ import {
     normalizeAssessmentPayload,
     buildBusinessOpportunityReport
 } from "./rules.mjs";
-import { getTrustedClientIp, readBoundedRequestText } from "./request-security.mjs";
+import { getTrustedClientIp, readBoundedRequestText, isJsonContentType } from "./request-security.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -95,7 +95,7 @@ function rateLimitedResponse(retryAfter, origin) {
 
 async function parseRequestBody(request) {
     const contentType = request.headers.get("content-type") || "";
-    if (!contentType.toLowerCase().includes("application/json")) {
+    if (!isJsonContentType(contentType)) {
         throw Object.assign(new Error("Send the assessment as JSON."), { status: 415 });
     }
     const raw = await readBoundedRequestText(request, MAX_BODY_BYTES);
