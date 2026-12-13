@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-gbp-editorial-system-1";
+const cacheKey = "20261213-gbp-editorial-system-2";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -151,4 +151,30 @@ test("shared editorial components have responsive styling", () => {
     "body.sp-page .sp-section--soft .sp-pricing",
     "@media(max-width:700px)"
   ]) assert.ok(css.includes(selector), "missing shared editorial rule: " + selector);
+});
+
+test("every service page follows the GBP editorial structure for deliverables and process", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class=["'][^"']*\bsp-delivery-list\b/, relativePath + " must use shared deliverables rows");
+    assert.match(html, /class=["'][^"']*\bsp-process\b/, relativePath + " must use shared process layout");
+    assert.match(html, /class=["'][^"']*\bsp-faq\b/, relativePath + " must retain shared FAQ");
+    assert.match(html, /class=["'][^"']*\bsp-related\b/, relativePath + " must retain related-service links");
+  }
+});
+test("FAQ and related-service components use flat editorial rows rather than boxed cards", () => {
+  for (const selector of [
+    "body.sp-page .sp-faq details{margin:0;border:0;border-bottom:",
+    "body.sp-page .sp-related a{min-height:0;display:flex",
+    "body.sp-page .sp-package-row--featured{padding:30px 0;background:transparent!important"
+  ]) assert.ok(css.includes(selector), "missing editorial card refinement: " + selector);
+});
+test("flyer and poster pages use the same deliverables and process structure as GBP", () => {
+  for (const relativePath of ["services/flyer-design/index.html", "services/poster-design/index.html"]) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class="sp-delivery-list"/);
+    assert.match(html, /class="sp-process"/);
+    assert.equal((html.match(/class="sp-delivery-row"/g) || []).length, 4);
+    assert.equal((html.match(/class="sp-step"/g) || []).length, 4);
+  }
 });

@@ -2830,3 +2830,34 @@ body.sp-page .sp-package-action:hover{color:#0152F4}
  body.sp-page .sp-step::before{margin-bottom:12px}
  body.sp-page .sp-package-row--featured{padding:24px 16px}
 }
+
+
+/* Shared service-page finish: GBP editorial reference. */
+body.sp-page .sp-faq{width:100%;max-width:980px;display:grid;gap:0;border-top:1px solid rgba(0,32,150,.15)}
+body.sp-page .sp-faq details{margin:0;border:0;border-bottom:1px solid rgba(0,32,150,.15);border-radius:0;background:transparent;box-shadow:none}
+body.sp-page .sp-faq summary{padding:21px 52px 21px 0;color:#002096;font-family:"Raleway",sans-serif;font-size:1rem;font-weight:800;line-height:1.45}
+body.sp-page .sp-faq summary::after{right:4px;width:25px;height:25px;border-radius:50%;background:rgba(1,82,244,.08);color:#0031C5;font-size:1rem}
+body.sp-page .sp-faq details[open] summary{padding-bottom:10px}
+body.sp-page .sp-faq details p{max-width:78ch;padding:0 48px 22px 0;color:#4F5B68;font-size:.9rem;line-height:1.8}
+body.sp-page .sp-related{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid rgba(0,32,150,.14)}
+body.sp-page .sp-related a{min-height:0;display:flex;align-items:center;padding:19px 18px 19px 0;border:0;border-bottom:1px solid rgba(0,32,150,.14);border-radius:0;background:transparent;color:#002096;font-family:"Raleway",sans-serif;font-size:.96rem;font-weight:800;line-height:1.4;transition:color .2s ease,background .2s ease}
+body.sp-page .sp-related a:hover{transform:none;border-color:rgba(0,32,150,.14);background:rgba(1,82,244,.035);color:#0152F4}
+body.sp-page .sp-package-row--featured{padding:30px 0;background:transparent!important}
+body.sp-page .sp-package-detail h4{margin:0 0 14px;color:#002096;font-family:"Raleway",sans-serif;font-size:.9rem;font-weight:800}
+body.sp-page .sp-package-points{gap:14px 30px}
+body.sp-page .sp-package-points li{padding-left:14px;color:#4F5B68;font-size:.86rem;line-height:1.72}
+body.sp-page .sp-package-points li::before{width:5px;height:5px;background:#0152F4}
+body.sp-page .sp-section--soft .sp-pricing{grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);gap:clamp(24px,5vw,68px)}
+body.sp-page .sp-section--soft .sp-pricing .sp-price-action{min-width:0}
+body.sp-page .sp-pricing-principle:last-child,body.sp-page .sp-package-row:last-child{border-bottom:0}
+body.sp-page .sp-scope-grid{gap:clamp(24px,5vw,68px)}
+body.sp-page .sp-scope-column h3{color:#002096;font-family:"Raleway",sans-serif}
+body.sp-page .sp-scope-column ul{color:#4F5B68;line-height:1.8}
+@media(max-width:700px){
+ body.sp-page .sp-faq summary{padding:18px 42px 18px 0;font-size:.94rem}
+ body.sp-page .sp-faq details p{padding:0 32px 19px 0}
+ body.sp-page .sp-related{grid-template-columns:1fr}
+ body.sp-page .sp-related a{padding:16px 0}
+ body.sp-page .sp-section--soft .sp-pricing{gap:20px}
+ body.sp-page .sp-package-row--featured{padding:26px 0}
+}
