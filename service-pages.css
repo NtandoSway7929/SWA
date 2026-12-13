@@ -3879,3 +3879,123 @@ body.sp-page .sp-bottom-cta--image > .sp-shell {
         background: rgba(245,248,253,.80);
     }
 }
+
+
+/* SERVICE PAGE NEXT-STEP IMAGE V2
+   Keep the copy on a light surface and give the photograph a visible,
+   dedicated area. Positive stacking levels ensure the image is painted
+   above the section background and below the copy. */
+body.sp-page .sp-bottom-cta--image {
+    position: relative !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+    min-height: 390px !important;
+    padding: clamp(64px, 7vw, 90px) 0 !important;
+    background: #F5F8FD !important;
+    background-color: #F5F8FD !important;
+    background-image: none !important;
+    text-align: left !important;
+}
+body.sp-page .sp-bottom-cta--image::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 53%;
+    background-image: var(--sp-next-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: grayscale(1) saturate(.18);
+    opacity: 1;
+    transform: none;
+    pointer-events: none;
+}
+body.sp-page .sp-bottom-cta--image::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+        linear-gradient(
+            to right,
+            #F5F8FD 0%,
+            #F5F8FD 42%,
+            rgba(245,248,253,.92) 51%,
+            rgba(245,248,253,.48) 62%,
+            rgba(245,248,253,.08) 76%,
+            rgba(245,248,253,.04) 100%
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(245,248,253,.32) 0%,
+            rgba(245,248,253,0) 18%,
+            rgba(245,248,253,0) 82%,
+            rgba(245,248,253,.24) 100%
+        );
+    pointer-events: none;
+}
+body.sp-page .sp-bottom-cta--image > .sp-shell {
+    position: relative !important;
+    z-index: 2 !important;
+    width: min(1160px, calc(100% - 48px)) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+    padding-right: 53% !important;
+    text-align: left !important;
+}
+body.sp-page .sp-bottom-cta--image h2 {
+    max-width: 560px !important;
+    margin: 0 0 16px !important;
+}
+body.sp-page .sp-bottom-cta--image p {
+    max-width: 540px !important;
+    margin: 0 !important;
+}
+body.sp-page .sp-bottom-cta--image .sp-kicker {
+    margin-bottom: 13px !important;
+}
+body.sp-page .sp-bottom-cta--image .sp-button {
+    margin-top: 25px !important;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-bottom-cta--image {
+        min-height: 0 !important;
+        padding: 52px 0 0 !important;
+    }
+    body.sp-page .sp-bottom-cta--image::before {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 230px;
+        background-position: center;
+        opacity: 1;
+    }
+    body.sp-page .sp-bottom-cta--image::after {
+        background:
+            linear-gradient(
+                to bottom,
+                #F5F8FD 0%,
+                #F5F8FD 49%,
+                rgba(245,248,253,.80) 59%,
+                rgba(245,248,253,.12) 76%,
+                rgba(245,248,253,.04) 100%
+            );
+    }
+    body.sp-page .sp-bottom-cta--image > .sp-shell {
+        width: min(100% - 36px, 560px) !important;
+        padding: 0 0 248px !important;
+    }
+    body.sp-page .sp-bottom-cta--image h2 {
+        max-width: 100% !important;
+        font-size: clamp(2rem, 9vw, 3rem) !important;
+        line-height: 1.08 !important;
+    }
+    body.sp-page .sp-bottom-cta--image p {
+        max-width: 100% !important;
+    }
+}
