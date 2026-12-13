@@ -7,6 +7,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const endpointPath = resolve(root, "supabase/functions/submit-business-assessment/index.ts");
 const helperPath = resolve(root, "supabase/functions/submit-business-assessment/request-security.mjs");
 const endpoint = readFileSync(endpointPath, "utf8");
+
+const originBlock = endpoint.match(/const ALLOWED_ORIGINS = new Set\\(\\[([\\s\\S]*?)\\]\\);/);
+assert.ok(originBlock, "the public endpoint must define an explicit CORS origin allowlist");
+const allowedOrigins = [...originBlock[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+assert.deepEqual(
+    allowedOrigins,
+    ["https://swayphics.co.za", "https://www.swayphics.co.za"],
+    "only the current Swayphics production domains may receive browser CORS access"
+);
+assert.ok(!endpoint.includes(".vercel.app"),
+    "retired Vercel preview origins must not remain in the public endpoint allowlist");
 const { getTrustedClientIp } = await import(pathToFileURL(helperPath).href);
 
 function requestWithHeaders(headers) {
