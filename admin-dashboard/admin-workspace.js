@@ -22346,9 +22346,9 @@ function simpleBars(items, color) {
                                       (
                                         item.from_status
                                             ? "From " +
-                                              formatDisplayText(
+                                              esc(formatDisplayText(
                                                   item.from_status
-                                              ) +
+                                              )) +
                                               (
                                                 item.note
                                                     ? " · " +
