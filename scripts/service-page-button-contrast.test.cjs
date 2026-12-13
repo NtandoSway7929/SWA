@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-signature-gradient-navless-1";
+const cacheKey = "20261213-gbp-editorial-system-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -114,4 +114,38 @@ test("website-design page retains its package CTAs and separate e-commerce offer
   assert.match(html, /class=["']sp-button sp-button--outline["'] href="#what-you-get">View deliverables/);
   assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));
   assert.ok(css.includes("body.sp-website-page .sp-package-price strong"));
+});
+
+
+test("all service pages use the shared editorial deliverable layout", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.doesNotMatch(html, /sp-card-grid|sp-card-number/, relativePath + " must not use the retired deliverable-card grid");
+    assert.doesNotMatch(html, /class=["'][^"']*\bsp-card\b/, relativePath + " must not use the retired generic card component");
+    assert.doesNotMatch(html, /sp-website-section-head/, relativePath + " must use the shared section-heading component");
+    assert.ok(html.includes("class=\"sp-section-head\""), relativePath + " must use the shared section-heading treatment");
+  }
+});
+
+test("all generic pricing panels use the light editorial surface", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    if (html.includes('class="sp-pricing')) {
+      const match = html.match(/<section\b[^>]*>[\s\S]*?class="sp-pricing[\s\S]*?<\/section>/i);
+      assert.ok(match, relativePath + " must contain its pricing section");
+      assert.match(match[0], /sp-section--soft/, relativePath + " pricing must use the light editorial surface");
+      assert.doesNotMatch(match[0], /sp-section--navy/, relativePath + " pricing must not use the dark process surface");
+    }
+  }
+});
+
+test("shared editorial components have responsive styling", () => {
+  for (const selector of [
+    "body.sp-page .sp-delivery-list",
+    "body.sp-page .sp-delivery-row",
+    "body.sp-page .sp-process",
+    "body.sp-page .sp-pricing-principle",
+    "body.sp-page .sp-section--soft .sp-pricing",
+    "@media(max-width:700px)"
+  ]) assert.ok(css.includes(selector), "missing shared editorial rule: " + selector);
 });
