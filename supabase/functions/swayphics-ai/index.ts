@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requestInnerMeGateway } from "./innerme-gateway-client.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
   formatInnerMeKnowledgeEvidence,
@@ -11941,12 +11942,17 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
   let result: any = null;
   const cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
   const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
+  const innerMeGatewayEndpoint = Deno.env.get("INNERME_GATEWAY_URL") || "";
+  const innerMeGatewaySecret = Deno.env.get("INNERME_GATEWAY_SECRET") || "";
   const cloudflareWritingEligible = isCloudflareEligibleWritingRequest(
     message,
     conversationHistory,
     safeContext.focused_record,
   );
+  // Workspace fallback retains its existing direct Cloudflare credentials.
   const cloudflareCredentialsConfigured = Boolean(cloudflareToken && cloudflareAccountId);
+  // Restricted standalone copywriting uses only the isolated authenticated gateway.
+  const cloudflareWritingGatewayConfigured = Boolean(innerMeGatewayEndpoint && innerMeGatewaySecret);
   const providerRequestId = requestId;
   const providerTaskCategory = cloudflareWritingEligible ? "copywriting" : "assistant_chat";
   const innerMeChatRoute = providerTaskCategory === "assistant_chat"
@@ -12217,8 +12223,8 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
 
   let providerAttemptNumber = 0;
   let providerFallbackReason: string | null =
-    cloudflareWritingEligible && !cloudflareCredentialsConfigured
-      ? "cloudflare_credentials_missing"
+    cloudflareWritingEligible && !cloudflareWritingGatewayConfigured
+      ? "cloudflare_gateway_not_configured"
       : null;
   let pendingGeminiUsage: {
     attemptNumber: number;
@@ -12228,25 +12234,29 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     latencyMs: number;
   } | null = null;
 
-  if (cloudflareWritingEligible && !cloudflareCredentialsConfigured) {
+  if (cloudflareWritingEligible && !cloudflareWritingGatewayConfigured) {
     console.warn(
-      "Cloudflare Workers AI route skipped: required credentials are not configured.",
+      "Cloudflare copywriting gateway skipped: endpoint or server-side secret is not configured.",
+      {
+        endpoint_configured: Boolean(innerMeGatewayEndpoint),
+        secret_configured: Boolean(innerMeGatewaySecret),
+      },
     );
   }
 
-  if (cloudflareWritingEligible && cloudflareCredentialsConfigured) {
+  if (cloudflareWritingEligible && cloudflareWritingGatewayConfigured) {
     console.info(
-      "InnerMe provider routing: Cloudflare Workers AI selected for an eligible writing request.",
+      "InnerMe provider routing: authenticated Cloudflare staging gateway selected for an eligible writing request.",
     );
+    const cloudflareWritingMessages = [
+      {
+        role: "system",
+        content: "You are a polished commercial copywriter for Swayphics, a South African creative and design business. Write naturally, clearly and specifically. Avoid generic AI phrasing, invented proof, fake urgency, excessive emojis and em dashes. Use a premium, human, confident tone. Return only the requested deliverable.",
+      },
+      { role: "user", content: message },
+    ];
     const cloudflareRequestBody = JSON.stringify({
-      model: CLOUDFLARE_MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "You are a polished commercial copywriter for Swayphics, a South African creative and design business. Write naturally, clearly and specifically. Avoid generic AI phrasing, invented proof, fake urgency, excessive emojis and em dashes. Use a premium, human, confident tone. Return only the requested deliverable.",
-        },
-        { role: "user", content: message },
-      ],
+      messages: cloudflareWritingMessages,
       max_tokens: 700,
       temperature: 0.5,
     });
@@ -12267,95 +12277,48 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     } else {
       const attemptNumber = ++providerAttemptNumber;
       const attemptStartedAt = performance.now();
-      let cloudflareStatus: number | null = null;
       let cloudflareAttemptRecorded = false;
 
       try {
-        const cloudflareResponse = await fetch(
-          "https://api.cloudflare.com/client/v4/accounts/" +
-            encodeURIComponent(cloudflareAccountId) +
-            "/ai/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + cloudflareToken,
-            },
-            body: cloudflareRequestBody,
-            signal: AbortSignal.timeout(8000),
-          },
-        );
-        cloudflareStatus = cloudflareResponse.status;
-
-        if (cloudflareResponse.ok) {
-          const payload = await cloudflareResponse.json();
-          const generatedText = payload?.choices?.[0]?.message?.content;
-          const latencyMs = Math.max(0, Math.round(performance.now() - attemptStartedAt));
-
-          if (typeof generatedText === "string" && generatedText.trim()) {
-            activeProvider = "cloudflare";
-            activeModel = typeof payload?.model === "string" ? payload.model : CLOUDFLARE_MODEL;
-            result = { candidates: [{ content: { parts: [{ text: generatedText.trim() }] } }] };
-            await recordInnerMeProviderUsage({
-              request_id: providerRequestId,
-              attempt_number: attemptNumber,
-              task_category: providerTaskCategory,
-              provider: "cloudflare",
-              model: activeModel,
-              outcome: "success",
-              http_status: cloudflareResponse.status,
-              latency_ms: latencyMs,
-              ...readProviderTokenMetrics(payload, "cloudflare"),
-              error_code: null,
-              fallback_reason: null,
-            });
-            cloudflareAttemptRecorded = true;
-            console.info("InnerMe provider success: Cloudflare Workers AI.", {
-              model: activeModel,
-            });
-          } else {
-            providerFallbackReason = "cloudflare_empty_response";
-            await recordInnerMeProviderUsage({
-              request_id: providerRequestId,
-              attempt_number: attemptNumber,
-              task_category: providerTaskCategory,
-              provider: "cloudflare",
-              model: CLOUDFLARE_MODEL,
-              outcome: "error",
-              http_status: cloudflareResponse.status,
-              latency_ms: latencyMs,
-              ...readProviderTokenMetrics(payload, "cloudflare"),
-              error_code: "empty_response",
-              fallback_reason: null,
-            });
-            cloudflareAttemptRecorded = true;
-            console.warn("Cloudflare Workers AI returned no usable text.");
-          }
-        } else {
-          providerFallbackReason = "cloudflare_http_" + cloudflareResponse.status;
-          await cloudflareResponse.text().catch(() => "");
-          await recordInnerMeProviderUsage({
-            request_id: providerRequestId,
-            attempt_number: attemptNumber,
-            task_category: providerTaskCategory,
-            provider: "cloudflare",
-            model: CLOUDFLARE_MODEL,
-            outcome: "error",
-            http_status: cloudflareResponse.status,
-            latency_ms: Math.max(0, Math.round(performance.now() - attemptStartedAt)),
-            input_tokens: null,
-            output_tokens: null,
-            total_tokens: null,
-            error_code: "http_" + cloudflareResponse.status,
-            fallback_reason: null,
-          });
-          cloudflareAttemptRecorded = true;
-          console.warn("Cloudflare Workers AI returned an error.", cloudflareResponse.status);
-        }
+        const payload = await requestInnerMeGateway({
+          endpoint: innerMeGatewayEndpoint,
+          secret: innerMeGatewaySecret,
+          messages: cloudflareWritingMessages,
+          maxTokens: 700,
+          temperature: 0.5,
+        });
+        const latencyMs = Math.max(0, Math.round(performance.now() - attemptStartedAt));
+        activeProvider = "cloudflare";
+        activeModel = typeof payload?.model === "string" ? payload.model : CLOUDFLARE_MODEL;
+        result = payload;
+        await recordInnerMeProviderUsage({
+          request_id: providerRequestId,
+          attempt_number: attemptNumber,
+          task_category: providerTaskCategory,
+          provider: "cloudflare",
+          model: activeModel,
+          outcome: "success",
+          http_status: payload.http_status ?? 200,
+          latency_ms: latencyMs,
+          ...readProviderTokenMetrics(payload, "cloudflare"),
+          error_code: null,
+          fallback_reason: null,
+        });
+        cloudflareAttemptRecorded = true;
+        console.info("InnerMe provider success: authenticated Cloudflare gateway.", {
+          model: activeModel,
+        });
       } catch (error) {
         const isTimeout = error instanceof Error &&
           (error.name === "TimeoutError" || error.name === "AbortError");
-        const errorCode = isTimeout ? "timeout" : "network_or_response_error";
+        const errorMessage = error instanceof Error ? error.message : "";
+        const errorCode = isTimeout
+          ? "timeout"
+          : /^gateway_http_\d+$/.test(errorMessage)
+            ? errorMessage.replace("gateway_", "")
+            : errorMessage.startsWith("gateway_")
+              ? errorMessage
+              : "gateway_network_or_response_error";
         providerFallbackReason = "cloudflare_" + errorCode;
         if (!cloudflareAttemptRecorded) {
           await recordInnerMeProviderUsage({
@@ -12365,7 +12328,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
             provider: "cloudflare",
             model: CLOUDFLARE_MODEL,
             outcome: "error",
-            http_status: cloudflareStatus,
+            http_status: null,
             latency_ms: Math.max(0, Math.round(performance.now() - attemptStartedAt)),
             input_tokens: null,
             output_tokens: null,
@@ -12374,7 +12337,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
             fallback_reason: null,
           });
         }
-        console.warn("Cloudflare Workers AI request failed.", errorCode);
+        console.warn("InnerMe Cloudflare gateway request failed.", errorCode);
       }
     }
   }
