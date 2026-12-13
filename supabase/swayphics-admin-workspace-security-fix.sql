@@ -9,14 +9,14 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $admin_helper$
     select exists (
         select 1
         from public.admin_users
         where user_id = auth.uid()
           and active = true
     );
-$$;
+$admin_helper$;
 
 create or replace function public.is_swayphics_owner()
 returns boolean
