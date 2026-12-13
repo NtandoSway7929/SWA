@@ -12248,7 +12248,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     console.info(
       "InnerMe provider routing: authenticated Cloudflare staging gateway selected for an eligible writing request.",
     );
-    const cloudflareWritingMessages = [
+    const cloudflareWritingMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
       {
         role: "system",
         content: "You are a polished commercial copywriter for Swayphics, a South African creative and design business. Write naturally, clearly and specifically. Avoid generic AI phrasing, invented proof, fake urgency, excessive emojis and em dashes. Use a premium, human, confident tone. Return only the requested deliverable.",
