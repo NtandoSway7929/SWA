@@ -5,7 +5,7 @@ import {
     normalizeAssessmentPayload,
     buildBusinessOpportunityReport
 } from "./rules.mjs";
-import { getTrustedClientIp } from "./request-security.mjs";
+import { getTrustedClientIp, readBoundedRequestText } from "./request-security.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -98,14 +98,7 @@ async function parseRequestBody(request) {
     if (!contentType.toLowerCase().includes("application/json")) {
         throw Object.assign(new Error("Send the assessment as JSON."), { status: 415 });
     }
-    const declaredLength = Number(request.headers.get("content-length") || 0);
-    if (declaredLength > MAX_BODY_BYTES) {
-        throw Object.assign(new Error("The request is too large."), { status: 413 });
-    }
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-        throw Object.assign(new Error("The request is too large."), { status: 413 });
-    }
+    const raw = await readBoundedRequestText(request, MAX_BODY_BYTES);
     try {
         return JSON.parse(raw);
     } catch {
