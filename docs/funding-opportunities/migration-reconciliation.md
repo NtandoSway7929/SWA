@@ -294,3 +294,53 @@ The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/
 - Existing seven token RPCs and all current grants remain unchanged.
 - The current payment resolver already filters for active tokens. The separate defence-in-depth guard and expanded negative tests are on `fix/portal-token-revocation-hardening`; await CI and review before any merge or deployment.
 - Do not bundle the token-RPC hardening or unrelated table ACL cleanup into the Funding & Business Opportunities schema migrations.
+
+
+## 9. Backup and recovery assurance (13 December 2026)
+
+### Plan-level backup position
+
+The Supabase organization and project are on the **Free** plan. Current Supabase documentation states that automatic daily database backups are provided for Pro, Team and Enterprise projects, while Free-tier projects should regularly export their data with the Supabase CLI `db dump` command and maintain off-site backups.
+
+Official source: [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
+
+The supplied export in this audit is a schema-only dump. It deliberately contains no production table rows and is suitable for schema inspection only. It is **not** a disaster-recovery backup and cannot restore the current business, finance, community or client data.
+
+### Storage recovery is a separate requirement
+
+Supabase's database backup documentation explicitly states that database backups do not contain the actual objects stored through the Storage API; the database holds only their metadata. A database restore therefore cannot restore deleted file objects.
+
+The current project has these six known Storage buckets:
+
+- `portfolio` (public)
+- `swayphics-client-files` (private)
+- `swayphics-email-attachments` (private)
+- `swayphics-payment-proofs` (private)
+- `swayphics-budget-receipts` (private)
+- `swayphics-payment-receipts` (private)
+
+The contents of these buckets have not been independently backed up or restore-tested as part of this audit. Do not assume their files are covered by the schema export.
+
+### Current recovery readiness
+
+| Control | Current evidence | Status |
+|---|---|---|
+| Schema snapshot | Schema-only PostgreSQL 17.12 export supplied and inspected; no data included. | Complete for inspection only |
+| Full logical database backup | No full data-bearing `pg_dump`/`supabase db dump` artifact supplied or verified. | **Not confirmed** |
+| Off-site copy | No encrypted off-site backup copy or retention schedule confirmed. | **Not confirmed** |
+| Storage objects | Six buckets identified; object export/copy not confirmed. | **Not confirmed** |
+| Restore drill | No isolated full database restore or Storage object restore performed. | **Not confirmed** |
+| Recovery procedures | No approved RPO/RTO, encryption/storage location, retention or restore checklist verified. | **Not confirmed** |
+
+### Release decision
+
+**Backup and restore assurance remains a production-migration blocker.**
+
+Before applying any production migration, the owner should:
+1. Generate a full, data-bearing logical database backup using the Supabase-recommended CLI `db dump` workflow or an appropriately configured PostgreSQL logical backup, keeping the archive private and encrypted.
+2. Store a second encrypted copy outside the development computer.
+3. Back up Storage objects separately, preserving bucket configuration, object paths, metadata and access policies as appropriate.
+4. Perform an isolated restore test and verify critical application data, relationships, RLS policies, functions, triggers, Auth dependencies and required Storage objects.
+5. Record backup timestamp, tool/client version, size, SHA-256, storage locations, retention and restore-test results.
+
+Do not attach a full production data backup to GitHub or this conversation. Do not include it in repository fixtures. Do not use a destructive production restore as a test. No full database backup, Storage export or restore was performed during this audit.
