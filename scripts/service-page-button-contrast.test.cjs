@@ -193,6 +193,8 @@ test("service-specific hero artwork uses the new restrained editorial system", (
   const bespokePages = [
     "services/ai-customer-replies/index.html",
     "services/apparel-design/index.html",
+    "services/booking-systems/index.html",
+    "services/brand-identity/index.html",
     "services/business-card-design/index.html",
     "services/company-registration/index.html",
     "services/digital-business-card/index.html",
@@ -200,7 +202,8 @@ test("service-specific hero artwork uses the new restrained editorial system", (
     "services/packaging-design/index.html",
     "services/professional-email-setup/index.html",
     "services/review-collection/index.html",
-    "services/website-maintenance/index.html"
+    "services/website-maintenance/index.html",
+    "services/google-business-profile/index.html"
   ];
   for (const relativePath of bespokePages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
