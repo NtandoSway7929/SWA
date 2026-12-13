@@ -71,10 +71,10 @@ for output_file in "$OUT_DIR"/request-*.out; do
   while IFS= read -r result; do
     [ -n "$result" ] || continue
     case "$result" in
-      t:0)
+      true:0)
         allowed_count=$((allowed_count + 1))
         ;;
-      f:[1-9]*)
+      false:[1-9]*)
         denied_count=$((denied_count + 1))
         ;;
       *)
