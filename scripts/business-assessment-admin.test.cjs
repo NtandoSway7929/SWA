@@ -17,11 +17,11 @@ new Function(nav);
 for (const [surface, source] of [["assessment viewer", script], ["assessment navigation", nav]]) {
     assert.doesNotMatch(
         source,
-        /\\.(?:innerHTML|outerHTML)\\s*=|insertAdjacentHTML\\s*\\(|document\\.write\\s*\\(/,
+        /\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML\s*\(|document\.write\s*\(/,
         surface + " must not write dynamic values through HTML-string parsing sinks"
     );
 }
-assert.match(script, /node\\.textContent = String\\(text\\)/,
+assert.match(script, /node\.textContent = String\(text\)/,
     "the viewer's shared element helper must render dynamic labels as text");
 
 assert.match(adminHtml, /business-assessments-nav\.js/,
