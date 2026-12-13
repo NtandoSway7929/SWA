@@ -25,7 +25,7 @@ insert into public.business_assessments (
  responses, findings, report, contact_requested, submission_key, lead_id
 ) values
  ('$ASSESSMENT_A', 'bof-test-v1', 'contact_requested', '$BUSINESS', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9', null),
- ('$ASSESSMENT_B', 'bof-test-v1', 'contact_requested', '$BUSINESS', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-ddddddddd10', null);
+ ('$ASSESSMENT_B', 'bof-test-v1', 'contact_requested', '$BUSINESS', 'Retail', '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb, true, 'dddddddd-dddd-4ddd-8ddd-dddddddddd10', null);
 insert into public.website_enquiries (id, assessment_id, name, email, phone, business_name, status, converted_lead_id)
 values
  ('$ENQUIRY_A', '$ASSESSMENT_A', 'Concurrent Contact A', '$EMAIL', '$PHONE', '$BUSINESS', 'new', null),
