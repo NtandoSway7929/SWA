@@ -97,6 +97,8 @@ assert.match(adminScript, /p_confirmed_match_ids: reviewedMatchIds/,
     "The UI must send the exact match identifiers shown in the reviewed preview");
 assert.match(adminScript, /result\.status === "review_required"/,
     "The UI must surface stale-match review responses");
+assert.match(adminScript, /if \(!isStaleReview\) status\.textContent/,
+    "The refreshed match list must not overwrite the stale-review warning");
 assert.match(adminScript, /p_action: "create_new"/,
     "The viewer must support explicit new-lead creation");
 assert.match(adminScript, /window\.confirm/,
