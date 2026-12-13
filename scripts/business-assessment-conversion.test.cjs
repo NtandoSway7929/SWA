@@ -41,9 +41,9 @@ assert.match(migration, /'new'/,
     "New leads must start at the New stage");
 assert.match(migration, /'converted'/,
     "The linked website enquiry must use its supported converted status");
-assert.match(migration, /p_confirmed_match_ids uuid\[\] default null/i,
+assert.match(integrityMigration, /p_confirmed_match_ids uuid\[\] default null/i,
     "Separate-lead creation must include the administrator-reviewed match snapshot");
-assert.match(migration, /'status', 'review_required'/,
+assert.match(integrityMigration, /'status', 'review_required'/,
     "A changed match set must block creation and require a fresh review");
 assert.match(migration, /p_confirm_create_new is not true/,
     "Creating a separate lead must require an explicit confirmation");
