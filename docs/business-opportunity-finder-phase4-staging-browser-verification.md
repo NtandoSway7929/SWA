@@ -2,7 +2,7 @@
 
 **Status:** Blocked; no signed-in staging walkthrough has been completed.  
 **Checked:** 13 December 2026
-**Current integration candidate:** PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), code-tested head `aaeeb81eac2aa96baebbc20c05010b2e467e7576`. Site-validation run [49153813710](https://github.com/NtandoSway7929/SWA/actions/runs/49153813710) passed, including DOM-rendering regression and inline JavaScript validation. Evidence database QA [49153813797](https://github.com/NtandoSway7929/SWA/actions/runs/49153813797) and lead-conversion QA [49153813749](https://github.com/NtandoSway7929/SWA/actions/runs/49153813749) were still running at this update. Earlier standalone candidate commit `b767e6f348ac7d4871414c1faada1ebd5f287f11` remains historical test evidence.  
+**Current integration candidate:** PR [#447](https://github.com/NtandoSway7929/SWA/pull/447), current tested head `cca0ad45206d46e59082e0f356a13aea2e182225` (application code unchanged from `aaeeb81eac2aa96baebbc20c05010b2e467e7576`; later commits are audit-document updates). Current-head site validation [49154019324](https://github.com/NtandoSway7929/SWA/actions/runs/49154019324), evidence database QA [49154019254](https://github.com/NtandoSway7929/SWA/actions/runs/49154019254), lead-conversion QA [49154019279](https://github.com/NtandoSway7929/SWA/actions/runs/49154019279), and the isolated admin browser/persistence workflow [49154019298](https://github.com/NtandoSway7929/SWA/actions/runs/49154019298) passed. The browser workflow uses a local test environment and does not replace the BOF signed-in staging walkthrough. One unrelated Yoco disposable-database job is undergoing retry after a Docker port-bind collision.  
 **Candidate branch:** `poc/bof-phase4-mainline-reconciliation`  
 **Production boundary:** `main` and the live Swayphics site remain out of scope.
 
@@ -65,7 +65,7 @@ Delete synthetic assessment/evidence fixtures after verification, then stop or r
 
 ## Current decision
 
-**Automated candidate verification: PARTIALLY PASSED / IN PROGRESS.** Site-validation run 49153813710 passed on code-tested head `aaeeb81`, including the targeted DOM-rendering regression tests and inline JavaScript validation. The latest BOF evidence and lead-conversion disposable database workflows (49153813797 and 49153813749) were still in progress when this record was updated. Historical bridge and database evidence remains recorded above, but is not substituted for these current-head runs.
+**Automated BOF candidate verification: PASSED on current PR head `cca0ad`.** Evidence/RLS QA [49154019254](https://github.com/NtandoSway7929/SWA/actions/runs/49154019254) passed 147 assertions and all three lifecycle concurrency tests; lead-conversion QA [49154019279](https://github.com/NtandoSway7929/SWA/actions/runs/49154019279) passed 64 assertions, duplicate-conversion concurrency and the 12-session rate-limit test. Site validation [49154019324](https://github.com/NtandoSway7929/SWA/actions/runs/49154019324) passed, including the admin content-rendering regression. The isolated admin browser workflow [49154019298](https://github.com/NtandoSway7929/SWA/actions/runs/49154019298) passed its desktop/mobile and local persistence tests, but it is not a BOF staging walkthrough. An unrelated Yoco disposable-database CI job is under retry after a Docker port-bind collision; overall PR CI is not yet entirely closed.
 
 **Signed-in staging verification: BLOCKED / NOT RUN.**
 
