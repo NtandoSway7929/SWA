@@ -3077,3 +3077,13 @@ body.sp-page .sp-hero-copy {
     color: #4F5B68 !important;
     -webkit-text-fill-color: #4F5B68 !important;
 }
+
+
+/* Breadcrumbs sit on the pale service hero, not the legacy navy surface. */
+body.sp-page .sp-breadcrumb,
+body.sp-page .sp-breadcrumb .sp-crumb-sep {
+    color: #59636E !important;
+}
+body.sp-page .sp-breadcrumb a {
+    color: #0031C5 !important;
+}
