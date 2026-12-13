@@ -16,6 +16,22 @@ const serverRules = fs.readFileSync(
 
 new Function(js);
 
+const escapeHtmlStart = js.indexOf("    const escapeHtml = (value) =>");
+const escapeHtmlEnd = js.indexOf("\n    const getOptionLabel", escapeHtmlStart);
+assert.ok(escapeHtmlStart >= 0 && escapeHtmlEnd > escapeHtmlStart,
+    "The public report HTML-escaping helper must be present");
+const escapeHtmlSource = js.slice(escapeHtmlStart, escapeHtmlEnd);
+const escapeHtml = new Function(
+    escapeHtmlSource + "\nreturn escapeHtml;"
+)();
+assert.equal(
+    escapeHtml('<img src=x onerror="alert(1)">'),
+    '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;',
+    "HTML metacharacters in report values must be encoded before rendering"
+);
+assert.equal(escapeHtml(null), "", "null report values must become empty text");
+assert.equal(escapeHtml("'"), "&#039;", "single quotes must be encoded");
+
 const safeHrefStart = js.indexOf("    function safeRecommendationHref(value) {");
 const safeHrefEnd = js.indexOf("\n    const getOptionLabel", safeHrefStart);
 assert.ok(safeHrefStart >= 0 && safeHrefEnd > safeHrefStart,
