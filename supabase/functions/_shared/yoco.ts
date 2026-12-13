@@ -97,7 +97,9 @@ export async function resolvePortalToken(admin: any, rawToken: string) {
     .eq("active", true)
     .maybeSingle();
 
-  if (error || !data) return null;
+  // Keep the database filter and validate the returned row defensively. This
+  // prevents a stale or unexpected resolver result from reviving a revoked token.
+  if (error || !data || data.active !== true) return null;
   if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) {
     return null;
   }
