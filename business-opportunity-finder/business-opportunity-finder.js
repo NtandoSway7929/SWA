@@ -267,10 +267,16 @@
         if (typeof value !== "string") return fallback;
 
         const candidate = value.trim();
-        if (candidate === fallback) return fallback;
-        if (!/^\.\.\/services\/[a-z0-9-]+\/$/.test(candidate)) return fallback;
+        const allowedRoutes = [
+            "../services/website-design/",
+            "../services/booking-systems/",
+            "../services/ai-customer-replies/",
+            "../services/google-business-profile/",
+            "../services/review-collection/"
+        ];
 
-        return candidate;
+        if (candidate === fallback || allowedRoutes.includes(candidate)) return candidate;
+        return fallback;
     }
 
     const getOptionLabel = (list, value) => {
