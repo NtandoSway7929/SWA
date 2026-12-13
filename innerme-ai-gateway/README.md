@@ -1,6 +1,6 @@
 # InnerMe AI Gateway (staging)
 
-This Worker is an isolated staging proof of concept. The feature branch now contains a server-side adapter integration in the restricted copywriting route, but that branch has not been deployed to Supabase production.
+This Worker is an isolated staging proof of concept. The feature branch routes eligible standalone copywriting requests through the authenticated Worker adapter. Production Supabase has not been deployed or modified.
 
 ## Current deployment state
 
@@ -9,8 +9,11 @@ This Worker is an isolated staging proof of concept. The feature branch now cont
 - Model allowlist: `@cf/meta/llama-3.1-8b-instruct-fp8`
 - Worker observability and Logpush: disabled at upload
 - workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
-- Gateway secret: not configured yet; the Worker fails closed with HTTP 503 when absent
-- Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is imported by the feature-branch Edge Function; the change is not deployed
+- Gateway secret: not configured; the Worker fails closed with HTTP 503 when absent
+- Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is integrated into the feature-branch restricted writing route
+- Existing Supabase quota reservation and Gemini copywriting fallback: preserved
+- Broader workspace fallback: unchanged and still uses its existing direct Cloudflare path
+- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed. The workflow's separate remote health check failed because the configured isolated test hostname did not resolve
 - Production traffic: unchanged
 
 ## Local tests
@@ -19,12 +22,13 @@ Run `npm test` for the isolated Worker/client package tests. The production Supa
 
 ## Enable staging access safely
 
-1. Generate a high-entropy random secret (at least 32 random bytes).
+1. Generate a high-entropy random secret (at least 32 random bytes) locally; never paste it into chat or commit it.
 2. Store it as the Cloudflare Worker secret `INNERME_GATEWAY_SECRET`.
 3. Store the exact same value as a Supabase Edge Function secret named `INNERME_GATEWAY_SECRET`.
 4. Only then enable the Worker on workers.dev and record its HTTPS URL in the Supabase function configuration.
-5. Test the gateway with a single non-sensitive request from a controlled server-side caller.
-6. Do not add the gateway URL or secret to browser code.
+5. Configure `INNERME_GATEWAY_URL` and `INNERME_GATEWAY_SECRET` in the Supabase Edge Function only after the Worker secret is set and the endpoint is enabled.
+6. Test the gateway with a single non-sensitive request from a controlled server-side caller.
+7. Do not add the gateway URL or secret to browser code.
 
 The feature branch routes only eligible standalone copywriting requests through the gateway after the existing Supabase quota reservation. The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its existing direct Cloudflare path and has not been modified. The production Supabase function has not been changed.
 
@@ -48,7 +52,8 @@ Successful response:
 {
   "ok": true,
   "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
-  "content": "..."
+  "content": "...",
+  "usage": null
 }
 ```
 
