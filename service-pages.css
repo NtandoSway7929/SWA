@@ -3718,3 +3718,56 @@ body.sp-page .sp-button--outline:focus-visible {
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
+
+/* PRICE NOTE CONTRAST V1
+   The shared service action strip is pale. Override legacy white price-note
+   text explicitly and keep the amount/supporting line visibly separated. */
+body.sp-page .sp-service-actions .sp-price-note {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    max-width: min(100%, 420px) !important;
+    margin: 0 !important;
+    color: #364152 !important;
+    -webkit-text-fill-color: #364152 !important;
+    font-size: .875rem !important;
+    font-weight: 600 !important;
+    line-height: 1.55 !important;
+    text-align: right !important;
+    opacity: 1 !important;
+}
+body.sp-page .sp-service-actions .sp-price-note strong {
+    display: block !important;
+    margin: 0 !important;
+    color: #002096 !important;
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    -webkit-text-fill-color: #002096 !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+}
+body.sp-page .sp-service-actions .sp-price-note span {
+    display: block !important;
+    max-width: 420px !important;
+    color: #364152 !important;
+    -webkit-text-fill-color: #364152 !important;
+    font-size: .875rem !important;
+    font-weight: 600 !important;
+    line-height: 1.55 !important;
+    white-space: normal !important;
+    opacity: 1 !important;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-service-actions .sp-price-note {
+        align-items: flex-start !important;
+        max-width: 100% !important;
+        text-align: left !important;
+    }
+    body.sp-page .sp-service-actions .sp-price-note span {
+        max-width: 100% !important;
+    }
+}
