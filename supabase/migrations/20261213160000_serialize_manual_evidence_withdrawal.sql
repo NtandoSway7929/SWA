@@ -24,9 +24,9 @@ begin
             using errcode = '23503';
     end if;
 
-    if v_business_profile #>> '{public_presence,inspection_consent}' <> 'true'
+    if v_business_profile #>> '{public_presence,inspection_consent}' is distinct from 'true'
        or v_business_profile #>> '{public_presence,inspection_consent_version}'
-            <> 'bof-public-presence-manual-v2' then
+            is distinct from 'bof-public-presence-manual-v2' then
         raise exception 'Current manual public-presence consent is not available.'
             using errcode = 'P0001';
     end if;
