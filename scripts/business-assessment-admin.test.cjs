@@ -152,6 +152,10 @@ assert.match(manualPanel, /window\.open\(safeUrl, "_blank", "noopener,noreferrer
     "A public page must open directly in the administrator's browser without opener or referrer access");
 assert.match(manualPanel, /dedicated profile signed out of the destination platform/i,
     "The manual review panel must tell reviewers to use a dedicated signed-out browser profile");
+assert.match(manualPanel, /not a network sandbox/i,
+    "The admin reviewer must understand that a signed-out profile is not network isolation");
+assert.match(manualPanel, /private\/local network/i,
+    "The admin reviewer must be warned about public hosts that resolve or redirect to private networks");
 assert.match(manualPanel, /cookies or session identifiers/i,
     "The manual review panel must disclose that normal browser cookies/session state may be sent");
 assert.match(manualPanel, /\/auth\/v1\/user/,
