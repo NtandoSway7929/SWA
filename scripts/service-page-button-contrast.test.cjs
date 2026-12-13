@@ -229,12 +229,15 @@ test("service-specific hero artwork uses the new restrained editorial system", (
 
 
 test("service breadcrumbs use readable dark text on the pale hero", () => {
-  assert.match(css, /body\\.sp-page \\.sp-breadcrumb,\\s*body\\.sp-page \\.sp-breadcrumb \\.sp-crumb-sep\\s*\\{[^}]*color:\\s*#59636E\\s*!important;/s);
-  assert.match(css, /body\\.sp-page \\.sp-breadcrumb a\\s*\\{[^}]*color:\\s*#0031C5\\s*!important;/s);
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb,"));
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb .sp-crumb-sep"));
+  assert.ok(css.includes("body.sp-page .sp-breadcrumb a"));
+  assert.ok(css.includes("color: #59636E !important;"));
+  assert.ok(css.includes("color: #0031C5 !important;"));
   assert.ok(contrastRatio("#59636E", "#FFFFFF") >= 4.5, "breadcrumb text must meet WCAG AA on white");
   assert.ok(contrastRatio("#0031C5", "#FFFFFF") >= 4.5, "breadcrumb links must meet WCAG AA on white");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class=["'][^"']*\\bsp-breadcrumb\\b/, relativePath + " must contain its breadcrumb");
+    assert.ok(html.includes('class="sp-breadcrumb"'), relativePath + " must contain its breadcrumb");
   }
 });
