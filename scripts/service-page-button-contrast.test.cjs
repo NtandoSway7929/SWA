@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-breadcrumb-contrast-4";
+const cacheKey = "20261213-service-image-heroes-1";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -196,7 +196,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-breadcrumb-contrast-4/);
+    assert.match(html, /service-pages\.css\?v=20261213-service-image-heroes-1/);
   }
 });
 test("service-specific hero artwork uses the new restrained editorial system", () => {
@@ -240,4 +240,28 @@ test("service breadcrumbs use readable dark text on the pale hero", () => {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.ok(html.includes('class="sp-breadcrumb"'), relativePath + " must contain its breadcrumb");
   }
+});
+
+
+test("all 16 service pages have a unique photo-backed title hero with photographer credit", () => {
+  const photoUrls = [];
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(html, /class="sp-service-image-hero"/, relativePath + " must have the image-led service hero");
+    assert.match(html, /class="sp-service-image-hero__title"/, relativePath + " must centre the service name");
+    assert.match(html, /class="sp-service-image-hero__credit"/, relativePath + " must credit the photograph");
+    const match = html.match(/--sp-service-hero-image:\s*url\('([^']+)'\)/);
+    assert.ok(match, relativePath + " must declare its own hero photo");
+    photoUrls.push(match[1]);
+  }
+  assert.equal(new Set(photoUrls).size, 16, "each service page must use a distinct photograph");
+  for (const selector of [
+    "body.sp-page .sp-service-image-hero",
+    "body.sp-page .sp-service-image-hero::before",
+    "body.sp-page .sp-service-image-hero::after",
+    "body.sp-page .sp-service-image-hero__title",
+    "body.sp-page .sp-service-image-hero__credit",
+    "background-clip: text",
+    "filter: grayscale(1) saturate(.18)"
+  ]) assert.ok(css.includes(selector), "missing image hero styling: " + selector);
 });
