@@ -118,7 +118,6 @@ do $$
 declare
   v_delete_action "char";
   v_user_id uuid := gen_random_uuid();
-  v_other_user_id uuid := gen_random_uuid();
   v_case_id uuid := gen_random_uuid();
   v_baseline_id uuid;
   v_dependent_id uuid;
@@ -293,9 +292,10 @@ SQL
 
 echo "Testing atomic benchmark claims, renewal, release and stale-worker fencing."
 "${PSQL[@]}" <<'SQL'
-do $$
+do $
 declare
   v_user_id uuid := gen_random_uuid();
+  v_other_user_id uuid := gen_random_uuid();
   v_case_id uuid := gen_random_uuid();
   v_run_id uuid;
   v_contender_run_id uuid;
