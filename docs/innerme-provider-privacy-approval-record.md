@@ -545,3 +545,14 @@ Review found that the benchmark execution catch path could copy raw exception te
 The same failure path no longer returns raw database error messages in `storage_error` fields. Benchmark run/progress/failure-record/aggregation log statements in the reviewed execution path now record generic failure events rather than raw database error strings. Existing scored answers and judge rationales remain persisted for evaluation review, and model judge rationales may still contain content derived from benchmark inputs. This change does not redact those fields or establish a retention period.
 
 No live benchmark execution, inference, database mutation, deployment or production change was performed. CI must validate the exact commit before this code is considered verified. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 30. Benchmark answer and judge-rationale duplication — 14 December 2026
+
+Review of the benchmark result writer found repeated copies of the same content: the primary candidate answer was stored both in the result's `answer` column and under `dimension_scores.primary_model.answer`; per-model aggregate judge rationales repeated the individual judge rationales; and a combined `judge_rationale` field repeated the same judge explanations again.
+
+New scored-result writes now retain the primary answer once in `answer`, the fallback answer once in `dimension_scores.fallback_model.answer`, and the individual judge rationales within each model's `judge_scores` entries. Redundant primary-answer and aggregate/combined rationale copies are no longer written. The dashboard now renders the individual judge breakdowns and no longer fetches or displays the unused combined `judge_rationale` field.
+
+This is a write-path and dashboard minimisation change only. It does not remove duplicated content already stored in historical rows, shorten the retained candidate answers or individual judge rationales, or define a retention period. Benchmark answers and judge rationales may contain content derived from the benchmark prompt and evidence; they remain subject to privacy review and access controls.
+
+No live benchmark execution, inference, database mutation, deployment or production change was performed. Exact-head CI remains pending. Provider privacy approval remains **NOT GRANTED**.
