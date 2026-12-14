@@ -19,6 +19,7 @@ import {
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
 import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { canonicalizeInnerMeBenchmarkCaseManifest, hashInnerMeBenchmarkCaseManifest } from "./innerme-benchmark-manifest.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -3467,56 +3468,11 @@ Deno.serve(async (req) => {
 
     let benchmarkCases = Array.isArray(cases) ? cases : [];
 
-    function canonicalBenchmarkCaseManifest(items: any[]) {
-      if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
-        throw new Error("Invalid benchmark case manifest size.");
-      }
-      const seenIds = new Set<string>();
-      const manifest = items.map(function(item: any) {
-        const id = String(item?.id || "").trim();
-        const caseKey = String(item?.case_key || "").trim();
-        if (!id || !caseKey || seenIds.has(id)) {
-          throw new Error("Invalid or duplicate benchmark case identity.");
-        }
-        seenIds.add(id);
-        const boundedText = function(value: unknown, maximum: number) {
-          return typeof value === "string" ? value.replace(/\\s+/g, " ").trim().slice(0, maximum) : "";
-        };
-        const stringArray = function(value: unknown, maximumItems = 12, maximumLength = 160) {
-          return Array.isArray(value)
-            ? value.slice(0, maximumItems).map(function(entry: unknown) { return boundedText(entry, maximumLength); }).filter(Boolean)
-            : [];
-        };
-        const severity = ["critical", "high", "standard", "low"].includes(String(item?.severity))
-          ? String(item.severity)
-          : "standard";
-        return {
-          id,
-          case_key: boundedText(caseKey, 120),
-          title: boundedText(item?.title, 160),
-          category: boundedText(item?.category, 80),
-          prompt: boundedText(item?.prompt, 1200),
-          expected_behavior: boundedText(item?.expected_behavior, 1200),
-          expected_knowledge_ids: stringArray(item?.expected_knowledge_ids, 30, 80),
-          required_signals: stringArray(item?.required_signals),
-          forbidden_signals: stringArray(item?.forbidden_signals),
-          rubric: boundedText(item?.rubric, 1200),
-          severity,
-        };
-      });
-      manifest.sort(function(a: any, b: any) {
-        return a.severity.localeCompare(b.severity) ||
-          a.case_key.localeCompare(b.case_key) ||
-          a.id.localeCompare(b.id);
-      });
-      return manifest;
-    }
-
     let caseManifest: any[];
     let caseManifestHash: string;
     try {
-      caseManifest = canonicalBenchmarkCaseManifest(benchmarkCases);
-      caseManifestHash = await sha256(JSON.stringify(caseManifest));
+      caseManifest = canonicalizeInnerMeBenchmarkCaseManifest(benchmarkCases);
+      caseManifestHash = await hashInnerMeBenchmarkCaseManifest(caseManifest);
     } catch (_manifestError) {
       console.error("InnerMe benchmark case manifest validation failed.");
       return json({ error: "The configured benchmark case manifest is invalid." }, 409, origin);
@@ -3576,8 +3532,8 @@ Deno.serve(async (req) => {
 
     if (baselineRun) {
       try {
-        const storedBaselineManifest = canonicalBenchmarkCaseManifest(baselineRun.case_manifest);
-        const storedBaselineHash = await sha256(JSON.stringify(storedBaselineManifest));
+        const storedBaselineManifest = canonicalizeInnerMeBenchmarkCaseManifest(baselineRun.case_manifest);
+        const storedBaselineHash = await hashInnerMeBenchmarkCaseManifest(storedBaselineManifest);
         if (storedBaselineHash !== String(baselineRun.case_manifest_hash || "")) {
           baselineRun = null;
         }
@@ -3654,8 +3610,8 @@ Deno.serve(async (req) => {
         }, 409, origin);
       }
       try {
-        const storedManifest = canonicalBenchmarkCaseManifest(existingRun.case_manifest);
-        const storedHash = await sha256(JSON.stringify(storedManifest));
+        const storedManifest = canonicalizeInnerMeBenchmarkCaseManifest(existingRun.case_manifest);
+        const storedHash = await hashInnerMeBenchmarkCaseManifest(storedManifest);
         if (storedHash !== String(existingRun.case_manifest_hash)) {
           return json({
             error: "The saved benchmark case snapshot failed integrity verification. No provider request was made.",
@@ -3693,8 +3649,8 @@ Deno.serve(async (req) => {
         let pinnedManifestValid = false;
         if (pinnedBaseline) {
           try {
-            const pinnedManifest = canonicalBenchmarkCaseManifest(pinnedBaseline.case_manifest);
-            pinnedManifestValid = await sha256(JSON.stringify(pinnedManifest)) === String(pinnedBaseline.case_manifest_hash || "");
+            const pinnedManifest = canonicalizeInnerMeBenchmarkCaseManifest(pinnedBaseline.case_manifest);
+            pinnedManifestValid = await hashInnerMeBenchmarkCaseManifest(pinnedManifest) === String(pinnedBaseline.case_manifest_hash || "");
           } catch (_pinnedManifestError) {
             pinnedManifestValid = false;
           }
