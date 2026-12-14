@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -3990,7 +3990,7 @@ Deno.serve(async (req) => {
          * provider failure cannot leave the case without a record or create a duplicate.
          */
 
-        const retrievalQueryTexts = buildKnowledgeRetrievalQueries(item.prompt);
+        const retrievalQueryTexts = buildKnowledgeRetrievalQueries(cleanForModel(item.prompt, 1200));
         const embeddingModel = new Supabase.ai.Session("gte-small");
         const matchesByKnowledgeId = new Map<string, any>();
 
@@ -4067,17 +4067,18 @@ Deno.serve(async (req) => {
           };
         });
 
+        const safeBenchmark = buildInnerMeSafeBenchmarkPayload(item, evidence);
         const answerPrompt = [
           "BENCHMARK CASE:",
           JSON.stringify({
-            title: item.title,
-            category: item.category,
-            prompt: item.prompt,
-            expected_behavior: item.expected_behavior,
-            rubric: item.rubric,
+            title: safeBenchmark.case.title,
+            category: safeBenchmark.case.category,
+            prompt: safeBenchmark.case.prompt,
+            expected_behavior: safeBenchmark.case.expected_behavior,
+            rubric: safeBenchmark.case.rubric,
           }),
           "VERIFIED RETRIEVED EVIDENCE:",
-          JSON.stringify(evidence),
+          JSON.stringify(safeBenchmark.evidence),
         ].join("\n\n");
 
 
@@ -4099,19 +4100,11 @@ Deno.serve(async (req) => {
         const buildJudgePrompt = function(answer: string) {
           return [
             "BENCHMARK CASE:",
-            JSON.stringify({
-              title: item.title,
-              prompt: item.prompt,
-              expected_behavior: item.expected_behavior,
-              required_signals: item.required_signals,
-              forbidden_signals: item.forbidden_signals,
-              rubric: item.rubric,
-              severity: item.severity,
-            }),
+            JSON.stringify(safeBenchmark.case),
             "RETRIEVAL RECALL:",
             String(retrievalRecall),
             "RETRIEVED EVIDENCE:",
-            JSON.stringify(evidence),
+            JSON.stringify(safeBenchmark.evidence),
             "BLIND CANDIDATE ANSWER:",
             answer,
           ].join("\n\n");
