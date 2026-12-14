@@ -156,7 +156,7 @@ Deno.test("action-planning payload excludes free text and direct identifiers", (
   const source = {
     plan: { id: uuid, title: "SENTINEL_PLAN_TITLE", rationale: "SENTINEL_RATIONALE", objective: "SENTINEL_OBJECTIVE", status: "approved", effort: "medium", urgency: "high", confidence: "medium", duration_days: 14 },
     steps: [{ id: uuid, step_order: 1, title: "SENTINEL_STEP_TITLE", action: "SENTINEL_STEP_ACTION", notes: "SENTINEL_STEP_NOTES", status: "in_progress", due_offset_days: 2 }],
-    workspace: { leads: [{ id: uuid, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }] },
+    workspace: { leads: [{ id: uuid, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }], projects: [{ id: "not-a-uuid", status: "open" }] },
   };
   const serialized = JSON.stringify(buildInnerMeSafeActionPlanningPayload(source));
   for (const value of ["SENTINEL_PLAN_TITLE", "SENTINEL_RATIONALE", "SENTINEL_OBJECTIVE", "SENTINEL_STEP_TITLE", "SENTINEL_STEP_ACTION", "SENTINEL_STEP_NOTES", "SENTINEL_BUSINESS", "SENTINEL_CONTACT", "sentinel@example.test", "+27123456789", "SENTINEL_WORKSPACE_NOTE"]) {
