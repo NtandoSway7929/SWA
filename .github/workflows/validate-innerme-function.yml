@@ -28,7 +28,9 @@ on:
       - "supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql"
       - "supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql"
       - "supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql"
+      - "supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql"
       - "scripts/innerme-benchmark-snapshot-fk.test.mjs"
+      - "scripts/innerme-benchmark-run-claim.test.mjs"
       - "scripts/innerme-benchmark-snapshot-postgres.integration.sh"
       - "scripts/innerme-zero-cost-provider-guard.test.mjs"
       - "supabase/migrations/20261016050000_innerme_trigger_search_path_hardening.sql"
@@ -66,7 +68,9 @@ on:
       - "supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql"
       - "supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql"
       - "supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql"
+      - "supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql"
       - "scripts/innerme-benchmark-snapshot-fk.test.mjs"
+      - "scripts/innerme-benchmark-run-claim.test.mjs"
       - "scripts/innerme-benchmark-snapshot-postgres.integration.sh"
       - "scripts/innerme-zero-cost-provider-guard.test.mjs"
       - "supabase/migrations/20261016050000_innerme_trigger_search_path_hardening.sql"
@@ -215,6 +219,11 @@ jobs:
         run: |
           node --check scripts/innerme-benchmark-snapshot-fk.test.mjs
           node --test scripts/innerme-benchmark-snapshot-fk.test.mjs
+
+      - name: Test benchmark run claims and stale-worker fencing
+        run: |
+          node --check scripts/innerme-benchmark-run-claim.test.mjs
+          node --test scripts/innerme-benchmark-run-claim.test.mjs
 
       - name: Non-mutating isolated test health GET
         env:
