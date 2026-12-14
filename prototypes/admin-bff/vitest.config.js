@@ -112,12 +112,31 @@ function supabaseMock(request) {
       }]);
     }
 
+
+    if (url.pathname === "/rest/v1/business_assessment_manual_evidence" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return new Response(null, { status: 201 });
+    }
+
+    if (url.pathname === "/rest/v1/business_assessment_manual_evidence_withdrawals" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return new Response(null, { status: 201 });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/set_business_assessment_manual_evidence_retention_hold" ||
+        url.pathname === "/rest/v1/rpc/release_business_assessment_manual_evidence_retention_hold") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return json("88888888-8888-4888-8888-888888888888");
+    }
+
     if (url.pathname === "/rest/v1/business_assessment_manual_evidence" &&
         request.method === "GET") {
       if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
         return json({ error: "missing authorization" }, 401);
       }
-      return json([{ id: "runtime-evidence-1", source_type: "website" }]);
+      return json([{ id: "77777777-7777-4777-8777-777777777777", assessment_id: "11111111-1111-4111-8111-111111111111", source_type: "website" }]);
     }
 
     if (url.pathname === "/rest/v1/business_assessment_manual_evidence_withdrawals" &&
