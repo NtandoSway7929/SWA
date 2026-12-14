@@ -36,6 +36,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Verify Workers AI request-cancellation contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime
+          import tomllib
+          from pathlib import Path
+
+          config = tomllib.loads(Path("innerme-ai-gateway/wrangler.toml").read_text(encoding="utf-8"))
+          compatibility_date = datetime.date.fromisoformat(config["compatibility_date"])
+          request_signal_default = datetime.date(2026, 11, 17)
+          if compatibility_date < request_signal_default:
+              raise SystemExit("Worker compatibility date predates default Request.signal support.")
+          source = Path("innerme-ai-gateway/src/index.js").read_text(encoding="utf-8")
+          if "signal: request.signal" not in source:
+              raise SystemExit("Workers AI inference must receive the incoming request cancellation signal.")
+          print("PASS: Workers AI inference receives Request.signal with a compatible Worker date.")
+          PY
+
       - name: Require isolated test-admin credentials
         shell: bash
         env:
