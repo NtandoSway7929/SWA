@@ -31,6 +31,10 @@ const alignedGatewayMigration = readFileSync(
   new URL("../supabase/migrations/20261214104833_innerme_gateway_gemma_model_alignment.sql", import.meta.url),
   "utf8",
 );
+const nullModelGuardMigration = readFileSync(
+  new URL("../supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql", import.meta.url),
+  "utf8",
+);
 const gatewayRoutingSource = readFileSync(
   new URL("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs", import.meta.url),
   "utf8",
@@ -39,6 +43,24 @@ const gatewayWorkerSource = readFileSync(
   new URL("../innerme-ai-gateway/src/index.js", import.meta.url),
   "utf8",
 );
+
+test("provider quota allowlists reject NULL models before reserving requests", () => {
+  assert.match(
+    nullModelGuardMigration,
+    /p_model is distinct from '@cf\\/google\\/gemma-4-26b-a4b-it'/i,
+  );
+  assert.match(
+    nullModelGuardMigration,
+    /p_model is null or p_model not in \\('gemini-3\\.8-flash', 'gemini-3\\.5-flash-lite', 'gemini-3\\.1-flash-lite'/i,
+  );
+  assert.match(nullModelGuardMigration, /security invoker/i);
+  assert.match(nullModelGuardMigration, /set search_path = ''/i);
+  assert.match(
+    nullModelGuardMigration,
+    /grant execute on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) to service_role/i,
+  );
+  assert.doesNotMatch(nullModelGuardMigration, /if p_model <>/i);
+});
 
 test("active Cloudflare quota allowlist matches the fixed gateway model", () => {
   const approvedModel = "@cf/google/gemma-4-26b-a4b-it";
