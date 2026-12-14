@@ -9387,7 +9387,7 @@ Deno.serve(async (req) => {
 
     const knowledge = innermeKnowledgeMatches.map((item: any) => ({
       id: String(item?.id || ""),
-      title: cleanForModel(item?.title || "", 160),
+      
       statement: cleanForModel(item?.statement || "", 800),
       evidence_level: cleanForModel(item?.evidence_level || "", 40),
       constraints: cleanForModel(item?.constraints || "", 400),
@@ -9647,7 +9647,7 @@ Deno.serve(async (req) => {
     const knowledge = innermeKnowledgeMatches.map((item: any) => ({
       id: String(item?.id || ""),
       title: cleanForModel(item?.title || "", 160),
-      statement: cleanForModel(item?.statement || "", 900),
+      
       evidence_level: cleanForModel(item?.evidence_level || "", 40),
       constraints: cleanForModel(item?.constraints || "", 500),
       application: cleanForModel(item?.application || "", 500),
@@ -9687,7 +9687,7 @@ Deno.serve(async (req) => {
       "DECISION EVIDENCE CARRIED FROM PHASE 8:",
       JSON.stringify(decisionEvidence),
       "CURRENT SWAYPHICS WORKSPACE:",
-      JSON.stringify(workspace),
+      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
       "VERIFIED INNERME KNOWLEDGE:",
       JSON.stringify(knowledge),
     ].join("\n\n");
