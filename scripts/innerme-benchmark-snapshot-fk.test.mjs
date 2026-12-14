@@ -60,3 +60,22 @@ test("the migration leaves result-row cascade and case-row restriction relations
   assert.doesNotMatch(migration, /innerme_evaluation_results/i);
   assert.doesNotMatch(migration, /innerme_evaluation_cases/i);
 });
+
+
+test("authenticated administrators cannot delete run history through the table API", () => {
+  assert.match(
+    schema,
+    /grant select, insert, update on public\.innerme_evaluation_runs to authenticated/i,
+    "authenticated run access should remain select/insert/update only",
+  );
+  assert.doesNotMatch(
+    schema,
+    /grant\s+[^;]*delete[^;]*on public\.innerme_evaluation_runs to authenticated/i,
+    "authenticated users must not receive direct run-delete privileges",
+  );
+  assert.doesNotMatch(
+    schema,
+    /create policy[^;]*innerme_evaluation_runs[^;]*for delete to authenticated/i,
+    "there must be no authenticated RLS delete policy for evaluation runs",
+  );
+});
