@@ -106,10 +106,10 @@ export function buildInnerMeSafeFollowupDraftPayload(source) {
   };
 }
 
-const STRATEGIC_METRIC_KEYS = new Set(["total","open","overdue","count","inbound","outbound","linked_to_leads","linked_to_clients","reviewed_outcomes","reviewed_experiments","estimated_pipeline_value","value","estimated_cost","total","paid","outstanding","paid_value"]);
+const STRATEGIC_METRIC_KEYS = new Set(["total","open","overdue","count","inbound","outbound","linked_to_leads","linked_to_clients","reviewed_outcomes","reviewed_experiments","statuses","estimated_pipeline_value","value","estimated_cost","total","paid","outstanding","paid_value"]);
 const STRATEGIC_STATUSES = new Set(["new","open","qualified","contacted","proposal","quoted","won","lost","converted","active","inactive","in_progress","completed","done","blocked","cancelled","paid","overdue","draft","sent","approved","rejected","pending"]);
 function safeUuid(value) {
-  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value) ? value : "";
+  return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value) ? value : "";
 }
 function safeWorkflowStatus(value) {
   const status = typeof value === "string" ? value.trim().toLowerCase().replace(/[ -]+/g, "_") : "";
