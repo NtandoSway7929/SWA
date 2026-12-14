@@ -536,3 +536,12 @@ The benchmark dashboard's PostgREST projections were reviewed against the fields
 The dashboard continues to display the benchmark prompt and scores, and places generated answers and judge rationales behind an explicit expandable disclosure. This is an admin-facing evaluation feature; it is not a content redaction control and does not remove the underlying stored values. The result query still retrieves answer and rationale because the current review workflow uses them. The existing admin-only RLS policy remains the database access boundary.
 
 This reduces unnecessary data transfer to the dashboard but does not change database retention, stored content, admin permissions, provider processing or the possibility that answers/rationales reproduce personal information. No database mutation or live test was performed.
+
+
+## 29. Benchmark run-summary and error-diagnostic minimisation — 14 December 2026
+
+Review found that the benchmark execution catch path could copy raw exception text into the run's `failures` summary and return it in an error response. Exception messages may contain provider, transport or database diagnostic details. The path now uses the fixed generic message `Execution error; retry required.` for persisted failure summaries and client-facing case errors. Raw caught exception text is no longer constructed for this path or included in its logs.
+
+The same failure path no longer returns raw database error messages in `storage_error` fields. Benchmark run/progress/failure-record/aggregation log statements in the reviewed execution path now record generic failure events rather than raw database error strings. Existing scored answers and judge rationales remain persisted for evaluation review, and model judge rationales may still contain content derived from benchmark inputs. This change does not redact those fields or establish a retention period.
+
+No live benchmark execution, inference, database mutation, deployment or production change was performed. CI must validate the exact commit before this code is considered verified. Provider privacy approval remains **NOT GRANTED**.
