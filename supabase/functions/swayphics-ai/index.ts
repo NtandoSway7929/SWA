@@ -18,6 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -8871,7 +8872,7 @@ Deno.serve(async (req) => {
                         "DATE:\n" +
                         businessToday +
                         "\n\nVERIFIED WORKSPACE SNAPSHOT:\n" +
-                        JSON.stringify(briefingSource),
+                        JSON.stringify(buildInnerMeSafeBriefingPayload(briefingSource)),
                     },
                   ],
                 },
@@ -9092,7 +9093,7 @@ Deno.serve(async (req) => {
                   {
                     text:
                       "VERIFIED RECORD CONTEXT:\n" +
-                      JSON.stringify(draftSource),
+                      JSON.stringify(buildInnerMeSafeFollowupDraftPayload(draftSource)),
                   },
                 ],
               },
