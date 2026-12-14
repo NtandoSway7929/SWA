@@ -346,3 +346,29 @@ The inventory also includes specialised evaluation/benchmark and knowledge-maint
 5. Do not make a provider-wide statement that Gemini receives no personal information, or that all workspace data is minimised, until every active request path has been reviewed and tested at the serialized-payload boundary.
 
 **Release status:** Provider-wide privacy approval remains **NOT GRANTED**. The remaining paths must be reviewed before enabling any new provider route or treating the Gemini data flow as comprehensively minimised. No live inference or deployment was performed for this inventory.
+
+
+## 16. Strategic intelligence and controlled-action planning payload minimisation
+
+**Review date:** 14 December 2026  
+**Branch implementation:** commits after `7a969ca`; branch-only and not deployed.
+
+### Strategic intelligence
+
+The strategic-intelligence Gemini request now receives aggregate operational metrics only. The payload builder admits a fixed set of numeric counts and financial aggregates for the reviewed domains, plus the generation date. It does not forward the source record arrays. Business names, contact names, email addresses, telephone numbers, titles, notes, free-text outcomes, experiment narratives, record IDs and custom status labels are omitted. The payload includes an explicit `detail_rows_included: false` marker.
+
+This reduces the model's ability to make record-specific recommendations or cite individual records. It is an intentional privacy/functionality trade-off; the model must not be expected to produce record-level evidence from data it no longer receives.
+
+### Controlled-action planning
+
+The action-proposal Gemini request now receives a task-specific projection of the approved plan, ready steps and workspace records. Free-text plan titles, objectives, rationale, evidence, step titles/actions/purposes/notes, workspace names and notes are omitted. Contact directory entries sent to Gemini contain only record type, opaque record UUID and status; email addresses, phone numbers and contact names remain server-side for subsequent validation and recipient resolution. Workspace rows sent to the model are limited to opaque UUIDs, allowlisted workflow statuses, numeric values and bounded dates. Knowledge statements and titles are no longer included; only the knowledge candidate ID and a constrained evidence-level value are supplied.
+
+The server still retains its local contact map for post-response validation. A model-generated email proposal must resolve to an existing server-side contact record with an email address before it can be persisted. This is not a guarantee that generated email content is appropriate or free of personal information; the generated content remains subject to existing proposal review and explicit execution controls.
+
+### Verification and limitations
+
+New helper tests use sentinel business names, contact names, email addresses, phone numbers, free-text plan/step fields, workspace notes and strategic record details to assert that they are absent from the serialized allowlist outputs. Tests also verify that aggregate metrics, structured workflow metadata and opaque UUID references needed for server-side matching remain.
+
+The allowlists intentionally reduce context and may degrade the usefulness of strategic recommendations and action proposals. The change is not a universal Gemini DLP boundary: free-form administrator prompts, public visitor messages, feedback/learning paths, knowledge drafting, copywriting and other request builders remain separate review items. Opaque record UUIDs are pseudonymous references, not anonymisation.
+
+**Validation status:** CI for the latest implementation commit is running; results must be checked against the exact branch head before this change is treated as validated. No live inference, staging deployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
