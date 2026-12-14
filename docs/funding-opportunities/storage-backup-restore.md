@@ -161,7 +161,12 @@ The required order is:
 
 1. Create a separate, disposable Supabase project for the restore drill. Record its project reference.
 2. Restore the matching full database archive into that project first. This restores the Storage bucket definitions and object metadata. Supabase documents that after database restoration, bucket and file metadata appears in the new project's dashboard, but the underlying files in object storage are still absent.
-3. Download the reviewed [restore-storage.mjs utility](https://github.com/NtandoSway7929/SWA/blob/feat/funding-business-opportunities/docs/funding-opportunities/restore-storage.mjs) into the same private working directory as the export utility. It is a local-only tool and is not deployed.
+3. Download the reviewed [restore-storage.mjs utility](https://github.com/NtandoSway7929/SWA/blob/feat/funding-business-opportunities/docs/funding-opportunities/restore-storage.mjs) into the same private working directory as the export utility. It is a local-only tool and is not deployed:
+
+~~~powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/NtandoSway7929/SWA/feat/funding-business-opportunities/docs/funding-opportunities/restore-storage.mjs" -OutFile ".\\restore-storage.mjs"
+~~~
+
 4. Set the restore environment variables in PowerShell. Use the **target project's** service_role key, never the source project's key:
 
 ~~~powershell
