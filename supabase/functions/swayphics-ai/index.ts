@@ -69,7 +69,8 @@ async function sha256(value: string) {
 const PRIMARY_MODEL: string = "gemini-3.8-flash";
 const FALLBACK_MODEL: string = "gemini-3.5-flash-lite";
 // Optional Cloudflare Workers AI route for isolated, low-risk copy tasks.
-// Keep this on a model available within the Workers Free daily allocation.
+// The application quota limits request volume, not Neuron cost. Verify the
+// account plan and remaining daily allowance before any live model invocation.
 // The benchmark uses a separate, free-tier-friendly model pair. Keep the live
 // InnerMe chat/operations model policy independent from benchmark configuration.
 const INNERME_BENCHMARK_PRIMARY_MODEL: string = "gemini-3.1-flash-lite";
@@ -415,7 +416,7 @@ async function guardedGeminiFetch(
       : INNERME_MAX_GEMINI_OUTPUT_TOKENS;
   parsedBody.generationConfig = generationConfig;
 
-  // Reduce optional context before enforcing the hard zero-cost request cap.
+  // Reduce optional context before enforcing the hard provider request-size cap.
   // This preserves the current question and keeps the final size guard intact.
   const measureRequest = () =>
     new TextEncoder().encode(JSON.stringify(parsedBody)).byteLength;
@@ -433,7 +434,7 @@ async function guardedGeminiFetch(
         if (typeof part?.text === "string" && INNERME_ROADMAP_CONTEXT) {
           part.text = part.text.replace(
             INNERME_ROADMAP_CONTEXT,
-            "[Roadmap detail omitted to fit the zero-cost request limit. Use only roadmap evidence still present in the request.]",
+            "[Roadmap detail omitted to fit the provider request-size limit. Use only roadmap evidence still present in the request.]",
           );
         }
       }
@@ -468,7 +469,7 @@ async function guardedGeminiFetch(
       for (const part of systemParts) {
         if (typeof part?.text === "string" && part.text.length > 10000) {
           part.text = part.text.slice(0, 6500) +
-            "\n\n[Intermediate system-prompt detail omitted to respect the zero-cost request-size limit.]\n\n" +
+            "\n\n[Intermediate system-prompt detail omitted to respect the provider request-size limit.]\n\n" +
             part.text.slice(-3000);
         }
       }
@@ -584,7 +585,7 @@ async function guardedGeminiFetch(
       for (const part of systemParts) {
         if (typeof part?.text === "string") {
           part.text = part.text.slice(0, 6000) +
-            "\\n[System instructions compacted by the zero-cost request guard.]";
+            "\\n[System instructions compacted by the provider request-size guard.]";
         }
       }
     }
@@ -593,7 +594,7 @@ async function guardedGeminiFetch(
       const lastPart = lastTurn?.parts?.[0];
       if (typeof lastPart?.text === "string") {
         lastPart.text = lastPart.text.slice(0, 9000) +
-          "\\n[Request context compacted to fit the zero-cost request limit.]";
+          "\\n[Request context compacted to fit the provider request-size limit.]";
       }
     }
     requestBytes = measureRequest();
@@ -619,7 +620,7 @@ async function guardedGeminiFetch(
 
   const reservation = await reserveInnerMeProviderQuota("gemini", model, requestBytes);
   if (!reservation.allowed) {
-    console.warn("InnerMe Gemini request blocked by zero-cost guard.", {
+    console.warn("InnerMe Gemini request blocked by provider quota guard.", {
       reason: reservation.reason || "quota_blocked",
       used: reservation.used,
       daily_limit: reservation.daily_limit,
@@ -12230,7 +12231,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     });
     const reservation = await reserveInnerMeProviderQuota("cloudflare", CLOUDFLARE_MODEL, new TextEncoder().encode(body).byteLength);
     if (!reservation.allowed) {
-      console.warn("InnerMe Cloudflare workspace failover blocked by zero-cost guard.", reservation.reason || "quota_blocked");
+      console.warn("InnerMe Cloudflare workspace failover blocked by provider quota guard.", reservation.reason || "quota_blocked");
       return null;
     }
     const attempt = ++providerAttemptNumber;
@@ -12312,7 +12313,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
 
     if (!cloudflareReservation.allowed) {
       providerFallbackReason = "cloudflare_" + (cloudflareReservation.reason || "quota_blocked");
-      console.warn("InnerMe Cloudflare request blocked by zero-cost guard.", {
+      console.warn("InnerMe Cloudflare request blocked by provider quota guard.", {
         reason: cloudflareReservation.reason || "quota_blocked",
         used: cloudflareReservation.used,
         daily_limit: cloudflareReservation.daily_limit,
@@ -12437,7 +12438,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
         typeof guardPayload?.error?.code === "string"
           ? guardPayload.error.code
           : "zero_cost_guard";
-      console.warn("InnerMe copywriting fallback blocked by zero-cost guard.", guardReason);
+      console.warn("InnerMe copywriting fallback blocked by provider quota guard.", guardReason);
       const isSizeGuard = guardReason === "request_too_large";
       return json({
         error:
