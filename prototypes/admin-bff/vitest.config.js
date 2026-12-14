@@ -64,6 +64,25 @@ function supabaseMock(request) {
     }
 
 
+
+    if (url.pathname === "/rest/v1/rpc/record_business_assessment_privacy_request" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return json("44444444-4444-4444-8444-444444444444");
+    }
+
+    if (url.pathname === "/rest/v1/rpc/verify_business_assessment_privacy_request" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return json("55555555-5555-4555-8555-555555555555");
+    }
+
+    if (url.pathname === "/rest/v1/rpc/update_business_assessment_privacy_request_status" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      return json("66666666-6666-4666-8666-666666666666");
+    }
+
     if (url.pathname === "/rest/v1/business_assessment_privacy_requests" &&
         request.method === "GET") {
       if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
