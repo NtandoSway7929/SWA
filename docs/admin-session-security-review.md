@@ -1,12 +1,12 @@
 # Swayphics Admin Session Security Review
 
 **Status:** Candidate-branch review and code-level mitigation. Not a penetration test or production security assessment.  
-**Reviewed:** 1 December 2026  
-**Candidate branch:** `poc/bof-phase4-open-source-reconciled-main`
+**Reviewed:** 14 December 2026  
+**Candidate branch:** `poc/bof-phase4-mainline-reconciliation`
 
 ## Scope
 
-This review traces the current static admin login/dashboard session flow and the shared token consumers that are visible in the candidate source. It does not access production Supabase records, inspect live HTTP response headers, review Cloudflare account configuration, or test the dashboard in a signed-in browser.
+This review traces the static admin login/dashboard session flow, refresh-token rotation, cross-tab handling and shared token consumers in the current BOF candidate branch. It does not access production Supabase records, inspect live HTTP response headers, review Cloudflare account configuration, or test the dashboard in a signed-in browser.
 
 Relevant entry points:
 - `admin/index.html` — password sign-in and token persistence.
@@ -74,3 +74,74 @@ These changes are not implemented here. They require a planned authentication ar
 ## Change-control boundary
 
 All changes described in this review remain on the isolated candidate branch. No production migration, deployment, merge, secret change or production Supabase operation was performed. Do not describe the cross-tab guard as a complete fix for localStorage token exposure or as a production security certification.
+
+
+## Update: verified token lifecycle and consumer map (14 December 2026)
+
+The review was repeated against candidate commit `51ec2b1e7421352fddc2465ab0a43b00bf1b3393`. No credentials were read from the browser, no live login was performed, and no production Auth configuration or session was changed.
+
+### End-to-end flow
+
+1. **Login:** `admin/index.html` posts the email/password pair to Supabase Auth `/auth/v1/token?grant_type=password`. It stores the returned `access_token` and `refresh_token` in the two `swayphics_admin_*` localStorage keys. The login page does not establish a server-side session cookie.
+2. **Primary dashboard session manager:** `admin-dashboard/index.html` reads both values at startup into JavaScript variables. It decodes the JWT expiry locally, considers the access token near expiry when fewer than five minutes remain, and refreshes through `/auth/v1/token?grant_type=refresh_token`. Successful rotation writes the new pair back to localStorage. It exposes `window.swayphicsRefreshAdminSession` for shared modules, verifies identity through `/auth/v1/user`, retries verification once after a 401/refresh, and removes the local pair on a non-transient invalid-session result.
+3. **Refresh scheduling:** the primary dashboard checks every two minutes and again when the tab becomes visible. Its `adminSessionRefreshPromise` serialises refresh calls within that dashboard page only.
+4. **Shared dashboard workspace:** `admin-dashboard/admin-workspace.js` reads the access token from localStorage when building authenticated requests. It uses the dashboard's global session manager in relevant workspace flows, but still depends on the browser-readable token being available.
+5. **Cross-tab handling:** `admin-session-guard.js` observes storage events from other same-origin tabs. When the token pair changes it reloads the tab to re-read and verify the current session; when either token is removed it redirects to sign-in. This is session synchronisation, not token isolation or a refresh lock.
+6. **Standalone BOF pages:** `business-assessments.js` keeps its own in-page access/refresh variables and its own single-flight refresh promise. `business-assessments-nav.js` also has a separate refresh-token path when the CRM enquiry lookup receives a 401.
+7. **Logout:** the primary dashboard calls Supabase `/auth/v1/logout`, then removes both localStorage keys and redirects. The expanded Settings sign-out calls logout through its shared request helper, removes the same keys and redirects. The cross-tab storage listener then causes other open admin tabs to return to sign-in.
+
+### Fragmentation confirmed
+
+The candidate has multiple direct consumers of the same browser-readable token pair across the main dashboard, workspace and feature modules. The reviewed consumers include InnerMe health/autonomy/incident/knowledge/trust modules, proposal delivery and sales handoff, payment receipts, manual payments, bank transfer review and reconciliation, Yoco invoice/reconciliation, onboarding assets, budget receipts, tender corporate groups, standard lead email consent, settings, the BOF assessment viewer and its navigation bridge.
+
+At least nine separately implemented refresh code paths were identified across the dashboard shell and standalone feature modules. They are not all routed through one shared lock:
+- The dashboard shell has its own single-flight refresh promise.
+- The BOF assessment viewer and BOF navigation bridge refresh independently.
+- Payment receipts, manual payments, bank transfer review, Yoco invoice settings, Yoco reconciliation and bank-statement import each contain their own refresh logic.
+- InnerMe workspace health contains both a near-expiry refresh and a second refresh attempt after a 401.
+- Other modules read the token and send it as a Bearer credential without owning refresh, or rely on the dashboard's global refresh function.
+
+Consequently, the existing refresh promise is not a project-wide or cross-tab lock. Two tabs or independent modules can attempt to rotate the same refresh token concurrently. This matters because Supabase refresh tokens are generally single-use. Supabase documents a default reuse interval of 10 seconds and reuse-detection behaviour that can terminate a session when reuse is not covered by the documented exceptions. See [Supabase User Sessions](https://supabase.com/docs/guides/auth/sessions). The current cross-tab reload guard responds after a token pair changes; it does not serialise concurrent refresh requests before they are sent.
+
+The dashboard also loads `@supabase/supabase-js@2` from jsDelivr, but the reviewed dashboard shell did not show a `createClient` or `supabase.auth` client being used for this session lifecycle. The operative login, refresh, REST and Edge Function requests are primarily handwritten `fetch` calls. The floating major-version include is therefore not a ready-made central session manager in the current architecture.
+
+### Security assessment
+
+**Primary risk remains high:** access and refresh tokens are accessible to any JavaScript executing on the Swayphics origin. A future stored or DOM-based XSS issue, compromised dependency or other same-origin script compromise could read and exfiltrate the refresh token, allowing an attacker to continue the Supabase session within Auth's refresh/reuse controls.
+
+The cross-tab guard improves state consistency but does not reduce that exposure. Moving the pair to `sessionStorage`, IndexedDB, an obfuscated value, or a JavaScript memory singleton would not make it inaccessible to same-origin JavaScript. It may reduce persistence or change tab/reload behaviour, but it is not an XSS security boundary.
+
+A second reliability concern is refresh-token rotation across separate page/module implementations. Consolidating refresh behind one shared in-memory promise would reduce duplicate refresh attempts within one page, but it would still not protect the tokens from XSS and would not coordinate independent tabs unless the session broker were moved to a server-side boundary.
+
+### Recommended target architecture
+
+**Recommendation: retain the static GitHub Pages frontend, but move the admin authentication session and authenticated Supabase API access behind a server-side backend-for-frontend (BFF).** A same-site Cloudflare Worker/API endpoint is a candidate implementation because it can sit alongside the current static frontend without moving the project to Vercel. This is only an architecture candidate: Cloudflare DNS routing, account limits, session-store choice, operating cost and rollback behaviour must be verified before choosing or deploying it.
+
+Target behaviour:
+
+1. The browser submits credentials to a same-site BFF login endpoint. The BFF exchanges them with Supabase Auth and does not return access or refresh tokens to JavaScript.
+2. The BFF maintains the Supabase session server-side, preferably using an opaque session identifier backed by a durable session store. Refresh operations must be serialised per session so concurrent tabs cannot race a rotating refresh token. A cookie containing raw bearer tokens, even if marked HttpOnly, is not the preferred target where a server-side session store is feasible.
+3. The browser receives only a host-only `Secure; HttpOnly; SameSite=Lax; Path=/` session cookie. Use a `__Host-` cookie name only when the host, Secure and Path requirements are met; do not set a Domain attribute.
+4. Authenticated browser calls go to explicit BFF routes. The BFF forwards the user's Supabase access token to the fixed Supabase project using the publishable key and the user's Bearer token. Keep the existing database RLS and administrator authorization checks. **Do not put a Supabase service-role or secret key in the BFF request path or use it as a substitute for the user's authorization.**
+5. For every cookie-authenticated state-changing request, enforce an exact Origin allowlist and a CSRF strategy in addition to SameSite cookies. Configure credentialed CORS for the exact frontend origin only; never use wildcard origins with credentials.
+6. The BFF performs logout/revocation server-side, deletes its session record and expires the cookie. The browser receives no refresh token to clean up.
+7. Keep the XSS/CSP/dependency work as a separate security layer. HttpOnly cookies reduce token theft and off-device replay, but XSS can still issue authenticated requests from the user's browser while that session is active.
+
+Supabase's current guidance distinguishes its SSR cookie approach from a rich browser application: HttpOnly token storage is suited to a server-only application where the server handles the application logic; browser-side JavaScript cannot read or refresh an HttpOnly session. Supabase's SSR guidance uses cookie-backed sessions and PKCE for SSR frameworks, while the current Swayphics dashboard is a substantial client-rendered static application. See [Supabase User Sessions](https://supabase.com/docs/guides/auth/sessions), [Server-Side Rendering](https://supabase.com/docs/guides/auth/server-side) and [Choosing a server package](https://supabase.com/docs/guides/auth/choosing-a-server-package). For this frontend, an API BFF is more compatible than merely changing the Supabase browser client's storage option.
+
+### Migration sequence and release gates
+
+1. **Architecture and cost decision:** confirm the BFF host/route, Cloudflare account and DNS prerequisites, the session-store technology, expected usage, operational ownership, and any cost. Do not change the current login while this remains unresolved.
+2. **Isolated BFF prototype:** implement login, session lookup, refresh and logout in a non-production environment. Store server-side refresh state with per-session serialisation. Use only a publishable key plus the signed-in user's JWT; no service-role key.
+3. **Contract and security tests:** cover login failures, malformed/expired cookies, access-token refresh, simultaneous calls from multiple tabs, refresh response loss/retry, revoked sessions, logout, CSRF/Origin rejection, CORS, administrator/non-administrator checks, allowed route/method enforcement, and the absence of Supabase tokens in browser storage, page globals, URLs and logs.
+4. **Incremental module migration:** replace direct Supabase fetches and localStorage reads by authenticated BFF routes in controlled groups. Keep the current auth flow available only in the isolated test branch until every module and Edge Function call has a verified replacement.
+5. **Full staging walkthrough:** test the complete dashboard, financial operations, InnerMe, BOF assessment viewer, cross-tab behaviour, mobile layout, session timeout, recovery, logout and account permissions against synthetic staging identities and records.
+6. **Controlled cutover and rollback:** design a safe reauthentication/session-retirement procedure for existing browser sessions, and a rollback that does not silently reintroduce localStorage bearer tokens. Avoid a blanket/global sign-out unless its effect on all users and devices has been explicitly assessed and approved.
+
+### What was and was not changed in this review
+
+- No login, refresh, logout, token-storage, Supabase Auth, database, Worker or DNS code was changed.
+- No tokens or secrets were read from a real browser session.
+- No production Supabase users, sessions, configuration or data were accessed or changed.
+- No session was revoked, no credential was rotated, and no deployment or merge was performed.
+- The assessment is a code-level lifecycle review and migration design, not a penetration test or production security certification.
