@@ -63,6 +63,36 @@ function supabaseMock(request) {
       }]);
     }
 
+
+    if (url.pathname === "/rest/v1/business_assessment_privacy_requests" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([{
+        id: "22222222-2222-4222-8222-222222222222",
+        assessment_id: "11111111-1111-4111-8111-111111111111",
+        request_type: "access",
+        status: "verification_pending",
+        identity_verified: false,
+        received_at: "2026-12-14T10:00:00Z"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessment_privacy_request_events" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([{
+        id: "33333333-3333-4333-8333-333333333333",
+        request_id: "22222222-2222-4222-8222-222222222222",
+        assessment_id: "11111111-1111-4111-8111-111111111111",
+        event_type: "request_recorded",
+        reason: "Request recorded; identity and authority verification is pending."
+      }]);
+    }
+
     if (url.pathname === "/rest/v1/business_assessment_manual_evidence" &&
         request.method === "GET") {
       if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
