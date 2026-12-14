@@ -191,3 +191,17 @@ export const INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED = false;
 
 // Attribution duplicates user prompts and generated answers; keep this secondary provider call off pending review.
 export const INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED = false;
+
+
+const PUBLIC_DIAGNOSTIC_TOPICS = new Set([
+  "business_foundation", "online_presence", "website", "branding", "enquiries",
+  "booking", "customer_response", "reviews", "digital_identity",
+]);
+
+/** Keep only controlled topic labels; never duplicate transcript text in the diagnostic ledger. */
+export function buildInnerMeSafePublicDiagnosticContext(topics) {
+  const safeTopics = Array.isArray(topics)
+    ? Array.from(new Set(topics.filter((topic) => PUBLIC_DIAGNOSTIC_TOPICS.has(topic))))
+    : [];
+  return { covered_topics: safeTopics };
+}
