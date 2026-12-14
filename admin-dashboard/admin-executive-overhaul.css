@@ -9,7 +9,7 @@
   --sway-electric:#0152F4;
   --sway-light-blue:#2C91FC;
   --sway-sky:#77C1FC;
-  --sway-gradient-primary:linear-gradient(135deg,#002096 0%,#0031C5 45%,#0152F4 78%,#2C91FC 100%);
+  --sway-gradient-primary:linear-gradient(135deg,#002096 0%,#0031C5 58%,#0152F4 100%);
   --sway-gradient-vibrant:linear-gradient(135deg,#0031C5 0%,#0152F4 55%,#77C1FC 100%);
   --sway-gradient-subtle:linear-gradient(180deg,rgba(1,82,244,.08),rgba(119,193,252,.02));
   --sway-chart-area-fill:linear-gradient(180deg,rgba(1,82,244,.20),rgba(44,145,252,.01));
@@ -31,7 +31,7 @@
   --status-success-bg:#E8F8F0;
   --status-success-text:#0F7A4A;
   --status-warning-bg:#FFF6E5;
-  --status-warning-text:#A86200;
+  --status-warning-text:#925500;
   --status-danger-bg:#FEECEC;
   --status-danger-text:#C42B2B;
   --status-info-bg:#EAF3FF;
@@ -264,7 +264,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sway-chart-area,.sway-bi-line-area { fill:rgba(1,82,244,.12) !important; }
 .sway-chart-point,.sway-bi-line-point { fill:var(--sway-electric) !important; stroke:#fff !important; }
 .sway-chart-grid-line,.sway-bi-grid-line { stroke:rgba(54,69,79,.10) !important; }
-.sway-chart-axis-label,.sway-chart-y-label,.sway-bi-x-axis { fill:var(--sway-slate-subtle) !important; }
+.sway-chart-axis-label,.sway-chart-y-label,.sway-bi-x-axis { fill:var(--sway-charcoal-muted) !important; }
 .sway-record-card {
   padding:16px !important;
   transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease !important;
@@ -310,6 +310,7 @@ input,select,textarea {
   color:var(--sway-charcoal) !important;
   box-shadow:none !important;
 }
+input::placeholder,textarea::placeholder { color:var(--sway-charcoal-muted) !important; opacity:1; }
 input:focus,select:focus,textarea:focus {
   border-color:var(--sway-electric) !important;
   box-shadow:0 0 0 3px rgba(1,82,244,.08) !important;
@@ -498,7 +499,7 @@ body.sway-dark-mode .sway-ai-v2-briefing.is-error {
   border-color:rgba(1,82,244,.16) !important;
 }
 .sway-workspace-nav-group-label {
-  color:var(--sway-slate-subtle) !important;
+  color:var(--sway-charcoal-muted) !important;
   font-size:9px !important;
   font-weight:800 !important;
   letter-spacing:.11em !important;
