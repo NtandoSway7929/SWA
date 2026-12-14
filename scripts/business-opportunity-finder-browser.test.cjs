@@ -489,8 +489,9 @@ async function testAdminViewerAndRoleBoundary(browser) {
 
         await page.locator("#bfa-search").fill("");
         await page.locator('[data-bfa-filter="contact_requested"]').click();
-        assert.equal(await page.locator(".bfa-record").count(), 1, "Contact-requested filter should return only the matching record.");
-        assert.match(await page.locator(".bfa-record").first().innerText(), /Synthetic Bravo Salon/);
+        assert.equal(await page.locator(".bfa-record").count(), 2, "Contact-requested filter should return only the two matching synthetic records.");
+        assert.equal(await page.locator(".bfa-record").filter({ hasText: "Synthetic Bravo Salon" }).count(), 1);
+        assert.equal(await page.locator(".bfa-record").filter({ hasText: "bofAdminXss" }).count(), 1);
 
         await page.locator('[data-bfa-filter="converted"]').click();
         assert.equal(await page.locator(".bfa-record").count(), 1, "Converted filter should return only the converted synthetic record.");
