@@ -17,7 +17,7 @@ import {
   selectInnerMeEmailBodyIds,
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
-import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory } from "./innerme-context-compaction.mjs";
+import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
 import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
@@ -11646,22 +11646,23 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     const progressiveWorkspaceAssemblyStartedAt = performance.now();
     const modelWorkspace = buildInnerMeWorkspaceContextForModel(safeContext, message);
     const progressiveWorkspace: Record<string, any> = buildInnerMeProgressiveContext(modelWorkspace, message, conversationHistory) as Record<string, any>;
+    const providerWorkspace = omitInnerMeDuplicatedChatHistory(progressiveWorkspace);
     const workspaceForPrompt = {
-      ...progressiveWorkspace,
+      ...providerWorkspace,
       workspace_model_context_record_counts: {
-        tasks: Array.isArray(progressiveWorkspace.tasks) ? progressiveWorkspace.tasks.length : 0,
-        leads: Array.isArray(progressiveWorkspace.leads) ? progressiveWorkspace.leads.length : 0,
-        followups: Array.isArray(progressiveWorkspace.followups) ? progressiveWorkspace.followups.length : 0,
-        clients: Array.isArray(progressiveWorkspace.clients) ? progressiveWorkspace.clients.length : 0,
-        projects: Array.isArray(progressiveWorkspace.projects) ? progressiveWorkspace.projects.length : 0,
-        quotes: Array.isArray(progressiveWorkspace.quotes) ? progressiveWorkspace.quotes.length : 0,
-        payments: Array.isArray(progressiveWorkspace.payments) ? progressiveWorkspace.payments.length : 0,
-        enquiries: Array.isArray(progressiveWorkspace.enquiries) ? progressiveWorkspace.enquiries.length : 0,
-        invoices: Array.isArray(progressiveWorkspace.invoices) ? progressiveWorkspace.invoices.length : 0,
-        portal_requests: Array.isArray(progressiveWorkspace.portal_requests) ? progressiveWorkspace.portal_requests.length : 0,
-        communications: Array.isArray(progressiveWorkspace.communications) ? progressiveWorkspace.communications.length : 0,
-        activities: Array.isArray(progressiveWorkspace.activities) ? progressiveWorkspace.activities.length : 0,
-        email_messages: Array.isArray(progressiveWorkspace.email_messages) ? progressiveWorkspace.email_messages.length : 0,
+        tasks: Array.isArray(providerWorkspace.tasks) ? providerWorkspace.tasks.length : 0,
+        leads: Array.isArray(providerWorkspace.leads) ? providerWorkspace.leads.length : 0,
+        followups: Array.isArray(providerWorkspace.followups) ? providerWorkspace.followups.length : 0,
+        clients: Array.isArray(providerWorkspace.clients) ? providerWorkspace.clients.length : 0,
+        projects: Array.isArray(providerWorkspace.projects) ? providerWorkspace.projects.length : 0,
+        quotes: Array.isArray(providerWorkspace.quotes) ? providerWorkspace.quotes.length : 0,
+        payments: Array.isArray(providerWorkspace.payments) ? providerWorkspace.payments.length : 0,
+        enquiries: Array.isArray(providerWorkspace.enquiries) ? providerWorkspace.enquiries.length : 0,
+        invoices: Array.isArray(providerWorkspace.invoices) ? providerWorkspace.invoices.length : 0,
+        portal_requests: Array.isArray(providerWorkspace.portal_requests) ? providerWorkspace.portal_requests.length : 0,
+        communications: Array.isArray(providerWorkspace.communications) ? providerWorkspace.communications.length : 0,
+        activities: Array.isArray(providerWorkspace.activities) ? providerWorkspace.activities.length : 0,
+        email_messages: Array.isArray(providerWorkspace.email_messages) ? providerWorkspace.email_messages.length : 0,
       },
     };
     progressiveWorkspaceAssemblyLatencyMsForRequest = Math.max(
