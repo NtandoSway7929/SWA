@@ -3543,18 +3543,22 @@ Deno.serve(async (req) => {
       ),
     );
 
-    const { data: baselineRun, error: baselineError } =
+    const { data: latestBaselineRun, error: baselineError } =
       await authSupabase
         .from("innerme_evaluation_runs")
         .select(
-          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at",
+          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,case_manifest_hash",
         )
         .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
         .eq("provider_model", benchmarkProviderLabel)
         .eq("status", "completed")
+        .eq("case_manifest_hash", caseManifestHash)
+        .not("case_manifest", "is", null)
         .order("completed_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+
+    let baselineRun: any = latestBaselineRun || null;
 
     if (baselineError) {
       console.error("InnerMe evaluation baseline query error:", baselineError.message);
@@ -3646,6 +3650,53 @@ Deno.serve(async (req) => {
           run_id: existingRun.id,
           provider_request_skipped: true,
         }, 409, origin);
+      }
+    }
+
+    if (existingRun) {
+      // A resumed run is compared only with the baseline ID pinned at creation.
+      // Never substitute the latest completed baseline during resume.
+      baselineRun = null;
+      baselineResults = new Map();
+      if (existingRun.baseline_run_id) {
+        const { data: pinnedBaseline, error: pinnedBaselineError } = await authSupabase
+          .from("innerme_evaluation_runs")
+          .select("id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,provider_model,case_manifest_hash")
+          .eq("id", existingRun.baseline_run_id)
+          .maybeSingle();
+        if (pinnedBaselineError) {
+          console.error("InnerMe pinned benchmark baseline query failed.");
+          return json({ error: "The original benchmark baseline could not be verified." }, 500, origin);
+        }
+        const pinnedIsCompatible = Boolean(
+          pinnedBaseline &&
+          pinnedBaseline.status === "completed" &&
+          pinnedBaseline.benchmark_version === INNERME_BENCHMARK_VERSION &&
+          pinnedBaseline.provider_model === benchmarkProviderLabel &&
+          pinnedBaseline.case_manifest_hash === caseManifestHash &&
+          Number(pinnedBaseline.total_cases || 0) === benchmarkCases.length
+        );
+        if (pinnedIsCompatible) {
+          const { data: pinnedResults, error: pinnedResultsError } = await authSupabase
+            .from("innerme_evaluation_results")
+            .select("case_id,passed,score,dimension_scores")
+            .eq("run_id", pinnedBaseline.id);
+          if (pinnedResultsError) {
+            console.error("InnerMe pinned benchmark result query failed.");
+            return json({ error: "The original benchmark baseline results could not be verified." }, 500, origin);
+          }
+          const pinnedMap = new Map<string, any>();
+          (Array.isArray(pinnedResults) ? pinnedResults : []).forEach(function(result: any) {
+            const id = String(result?.case_id || "");
+            if (id) pinnedMap.set(id, result);
+          });
+          const pinnedIsComplete = pinnedMap.size === benchmarkCases.length &&
+            benchmarkCases.every(function(item: any) { return pinnedMap.has(String(item.id || "")); });
+          if (pinnedIsComplete) {
+            baselineRun = pinnedBaseline;
+            baselineResults = pinnedMap;
+          }
+        }
       }
     }
 
