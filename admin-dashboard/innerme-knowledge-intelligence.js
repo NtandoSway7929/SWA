@@ -2606,7 +2606,6 @@
                                 '<strong>Primary-answer judge breakdown</strong>' +
                                 (primaryJudgeScores ? renderJudgeBreakdown(primaryJudgeScores) : '<p>'+esc(primaryModel && primaryModel.rationale || "No primary-answer rationale recorded.")+'</p>') +
                                 (fallbackModel ? '<strong>Fallback-answer judge breakdown</strong>' + (fallbackJudgeScores ? renderJudgeBreakdown(fallbackJudgeScores) : '<p>'+esc(fallbackModel.rationale || "No fallback-answer rationale recorded.")+'</p>') : '') +
-                                '<strong>Combined judge record</strong><p>'+esc(result.judge_rationale || "No rationale recorded.")+'</p>' +
                             '</div>' +
                         '</details>' +
                     '</article>';
