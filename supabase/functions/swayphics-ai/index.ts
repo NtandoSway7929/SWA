@@ -4339,7 +4339,7 @@ Deno.serve(async (req) => {
         scoreTotal += score;
         if (passed) passedCases += 1;
         completedCases += 1;
-      } catch (error) {
+      } catch {
         currentCaseExecutionFailed = true;
         const failureFlags = ["execution_error"];
         const failureRecord = {
