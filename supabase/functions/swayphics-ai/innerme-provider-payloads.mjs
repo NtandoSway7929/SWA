@@ -257,3 +257,44 @@ export function compactInnerMePublicChatHistory(history) {
     })
     .filter(Boolean);
 }
+
+/**
+ * Bound administrator-maintained benchmark cases and retrieved knowledge before
+ * external-model use. This is size minimisation, not PII detection or sanitisation.
+ */
+export function buildInnerMeSafeBenchmarkPayload(item, evidence) {
+  const text = (value, max) => typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, max)
+    : "";
+  const list = (value) => Array.isArray(value)
+    ? value.slice(0, 12).map((entry) => text(entry, 160)).filter(Boolean)
+    : [];
+  const safeCase = {
+    title: text(item?.title, 160),
+    category: text(item?.category, 80),
+    prompt: text(item?.prompt, 1200),
+    expected_behavior: text(item?.expected_behavior, 1200),
+    required_signals: list(item?.required_signals),
+    forbidden_signals: list(item?.forbidden_signals),
+    rubric: text(item?.rubric, 1200),
+    severity: ["critical", "high", "standard", "low"].includes(String(item?.severity)) ? item.severity : "standard",
+  };
+  const safeEvidence = Array.isArray(evidence)
+    ? evidence.slice(0, 12).map((match) => ({
+      id: text(match?.id, 80),
+      title: text(match?.title, 160),
+      statement: text(match?.statement, 900),
+      application: text(match?.application, 700),
+      constraints: text(match?.constraints, 450),
+      do_not_use_when: text(match?.do_not_use_when, 450),
+      evidence_level: text(match?.evidence_level, 40),
+      confidence: text(match?.confidence, 40),
+      jurisdiction: text(match?.jurisdiction, 80),
+      similarity: typeof match?.similarity === "number" && Number.isFinite(match.similarity) ? Number(match.similarity.toFixed(3)) : 0,
+      source_name: text(match?.source_name, 140),
+      source_publisher: text(match?.source_publisher, 120),
+      source_url: text(match?.source_url, 500),
+    }))
+    : [];
+  return { case: safeCase, evidence: safeEvidence };
+}
