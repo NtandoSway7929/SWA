@@ -527,3 +527,12 @@ No explicit retention period, scheduled expiry, archival rule or routine deletio
 Decision: do not invent or implement an arbitrary retention period without an approved business, operational and legal requirement. Before provider privacy approval, define a retention schedule for benchmark prompts, generated answers, judge rationales, run summaries and backups; identify the accountable owner; document deletion and backup-expiry behaviour; and verify the deployed database policies/grants against the repository. The privacy review must also consider whether administrators may enter personal information into benchmark cases and whether generated output can reproduce it.
 
 No database query, policy change, deletion, live inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
+
+
+## 28. Benchmark dashboard data minimisation — 14 December 2026
+
+The benchmark dashboard's PostgREST projections were reviewed against the fields actually consumed by its rendering code. The results query previously fetched `run_id`, `id`, `retrieval_matches`, `attributed_knowledge`, `provider_model` and `created_at`, although the current results view does not use those fields. They have been removed from the client-side select projection. The run query no longer fetches unused trigger/provider/model-count/version/baseline/regression-summary fields; it retains the aggregate, status, timing, delta and summary fields used by the latest-run and recent-history views.
+
+The dashboard continues to display the benchmark prompt and scores, and places generated answers and judge rationales behind an explicit expandable disclosure. This is an admin-facing evaluation feature; it is not a content redaction control and does not remove the underlying stored values. The result query still retrieves answer and rationale because the current review workflow uses them. The existing admin-only RLS policy remains the database access boundary.
+
+This reduces unnecessary data transfer to the dashboard but does not change database retention, stored content, admin permissions, provider processing or the possibility that answers/rationales reproduce personal information. No database mutation or live test was performed.
