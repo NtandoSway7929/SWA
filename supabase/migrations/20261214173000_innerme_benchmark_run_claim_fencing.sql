@@ -267,6 +267,7 @@ begin
 
   if v_run_payload_changed then
     if old.execution_claim_token is null
+      or old.execution_claimed_by is distinct from auth.uid()
       or new.execution_claim_token is distinct from old.execution_claim_token
       or old.execution_claim_expires_at is null
       or old.execution_claim_expires_at <= pg_catalog.clock_timestamp()
@@ -306,6 +307,8 @@ declare
   v_run_id uuid;
   v_row_token uuid;
   v_active_token uuid;
+  v_active_claimed_by uuid;
+  v_user_id uuid := auth.uid();
   v_expires_at timestamptz;
 begin
   if tg_op = 'DELETE' then
@@ -316,8 +319,11 @@ begin
     v_row_token := new.execution_claim_token;
   end if;
 
-  select run_row.execution_claim_token, run_row.execution_claim_expires_at
-    into v_active_token, v_expires_at
+  select
+    run_row.execution_claim_token,
+    run_row.execution_claimed_by,
+    run_row.execution_claim_expires_at
+    into v_active_token, v_active_claimed_by, v_expires_at
   from public.innerme_evaluation_runs as run_row
   where run_row.id = v_run_id;
 
@@ -331,7 +337,10 @@ begin
   if tg_op = 'DELETE' then
     if v_active_token is not null
       and v_expires_at > pg_catalog.clock_timestamp()
-      and v_row_token is distinct from v_active_token
+      and (
+        v_row_token is distinct from v_active_token
+        or v_active_claimed_by is distinct from v_user_id
+      )
     then
       raise exception 'InnerMe benchmark run is actively claimed; result deletion rejected';
     end if;
@@ -342,6 +351,7 @@ begin
     or v_expires_at is null
     or v_expires_at <= pg_catalog.clock_timestamp()
     or v_row_token is distinct from v_active_token
+    or v_active_claimed_by is distinct from v_user_id
   then
     raise exception 'InnerMe benchmark claim is stale; result write rejected';
   end if;
