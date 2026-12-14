@@ -3610,6 +3610,9 @@ Deno.serve(async (req) => {
       return json({ error: "InnerMe could not read the saved benchmark progress." }, 500, origin);
     }
 
+    const activeBenchmarkCaseIds = new Set(
+      benchmarkCases.map(function(item: any) { return String(item?.id || ""); }).filter(Boolean),
+    );
     const savedCaseIds = new Set<string>();
     const currentCaseResults = new Map<string, {
       case_key: string;
@@ -3631,7 +3634,9 @@ Deno.serve(async (req) => {
 
     (Array.isArray(savedCaseRows) ? savedCaseRows : []).forEach(function(result: any) {
       const caseId = String(result?.case_id || "");
-      if (!caseId) return;
+      // A resumed run may outlive changes to the active case catalogue.
+      // Historical rows for retired cases must not count toward this run's current denominator.
+      if (!caseId || !activeBenchmarkCaseIds.has(caseId)) return;
       const flags = Array.isArray(result?.failure_flags) ? result.failure_flags : [];
       if (flags.includes("execution_error")) {
         failures.push({
@@ -4472,7 +4477,10 @@ Deno.serve(async (req) => {
     const persistedByCase = new Map<string, any>();
     (Array.isArray(persistedResultRows) ? persistedResultRows : []).forEach(function(result: any) {
       const caseId = String(result?.case_id || "");
-      if (caseId && !persistedByCase.has(caseId)) persistedByCase.set(caseId, result);
+      // Exclude retired cases from resumed-run aggregation as well as initial progress.
+      if (caseId && activeBenchmarkCaseIds.has(caseId) && !persistedByCase.has(caseId)) {
+        persistedByCase.set(caseId, result);
+      }
     });
 
     currentCaseResults.clear();
