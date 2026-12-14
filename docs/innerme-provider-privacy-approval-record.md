@@ -617,3 +617,13 @@ The unique constraint does not provide execution serialization. Two concurrent r
 No automatic concurrency patch was made. A reliable fix needs an atomic database-side claim/lease or per-run lock, explicit lease expiry/recovery semantics, and tests for duplicate resume, success-vs-error races, and competing summary writes. A client-side button disable or preflight read would not close the server-side race. Such a change requires a reviewed migration and isolated database tests; it was not applied or exercised here.
 
 The review was static only. No provider inference, database query/mutation, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
+
+## 36. Benchmark stale-run recovery and finalization review — 14 December 2026
+
+The run lifecycle review found no automatic stale-running timeout, heartbeat, lease expiry, or recovery process. A run left in `running` after an interrupted request can remain resumable indefinitely. Runs marked `inconclusive` are also resumable, but no age-based rule distinguishes a recoverable interruption from an abandoned run. No arbitrary timeout was introduced because the correct threshold depends on request duration, provider cooldowns, and operational recovery policy.
+
+The final benchmark summary update previously ignored its database error result and returned the computed run status anyway. That could report a completed/failed outcome to the caller even though the corresponding run row remained in an earlier state. The Edge Function now checks the final update result and returns an explicit error with the run ID if persistence fails. It does not claim finalization succeeded. The already-persisted case results remain available for a later retry/reconciliation.
+
+Partial-progress update errors were already checked and surfaced. The stale-run problem remains open and needs a database-backed heartbeat/lease with an explicit recovery policy; client-side timeouts alone are insufficient. Concurrency locking and stale-run recovery should be designed together so an expired lease cannot allow an old worker and a new worker to write competing summaries.
+
+This was a source-code change and static review only. No inference, database query/mutation, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
