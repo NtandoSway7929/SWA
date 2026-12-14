@@ -33,6 +33,7 @@ test("sends the authenticated fixed-contract request and adapts the response", a
     },
   });
   assert.equal(captured.init.method, "POST");
+  assert.equal(captured.init.redirect, "error");
   assert.equal(captured.init.headers["x-innerme-gateway-key"], base.secret);
   assert.equal(JSON.parse(captured.init.body).max_tokens, 128);
   assert.deepEqual(result.candidates[0].content.parts, [{ text: "Generated copy" }]);
