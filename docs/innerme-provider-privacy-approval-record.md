@@ -315,3 +315,34 @@ These are field-level controls, not a complete data-loss-prevention system. Free
 ### Follow-up draft allowlist refinement
 
 A final review identified that `service_interest` is not guaranteed to be a controlled vocabulary and may contain arbitrary user-entered text. It has therefore also been removed from the follow-up draft provider payload. The sentinel test now explicitly verifies that this field is excluded. The draft model receives only the approved structured status/value/date and communication metadata fields.
+
+## 15. Wider Gemini request-builder inventory and remaining exposure
+
+**Review date:** 14 December 2026  
+**Scope:** Source-level inventory of Gemini request builders in `supabase/functions/swayphics-ai/index.ts`. This is a review inventory, not a claim that each path has been fully traced or approved.
+
+The Edge Function contains multiple distinct Gemini call sites. The primary chat, daily briefing and follow-up draft paths are not the entire provider data surface. Additional paths identified during the source scan include:
+
+| Request path | Source content observed | Review status |
+|---|---|---|
+| Public assistant | Visitor message and recent visitor transcript | May contain personal information supplied by visitors; requires a separate public-user data-flow and notice review. |
+| Strategic intelligence | A workspace snapshot containing compacted leads, clients, projects, tasks, quotes, invoices, payments, emails, decisions, outcomes and experiments | High-priority review. `compactRows` bounds size but is not, by itself, a privacy allowlist. |
+| Feedback-to-knowledge candidate | Admin feedback message, original assistant answer and correction | Free text may reproduce client or other personal information. |
+| Knowledge-gap analysis | Feedback messages, answers, corrections, retrieval queries, knowledge statements and existing gap text | Free text and derived content need field-level review; verified knowledge is not automatically non-personal. |
+| Knowledge drafting | An administrator-supplied source excerpt | Arbitrary source text; requires explicit user-facing disclosure and content minimisation. |
+| Execution and controlled-action planning | Plans, steps, workspace records and contact-directory data | Must be reviewed before any provider-wide minimisation claim. The action-proposal builder explicitly assembles contact names, email addresses and phone numbers, plus workspace rows. |
+| Closed-loop learning | Source record, learning/result text, source evidence and verified knowledge candidates | Source records and learning narratives may contain client-identifying or other personal information. |
+| Knowledge attribution | Admin question, generated answer and retrieved knowledge candidates | User-provided/generated text can contain personal information even though the knowledge candidate list is structured. |
+| Copywriting | The administrator's free-form message | Free-form text is not reliably made non-personal by keyword checks or length limits. |
+
+The inventory also includes specialised evaluation/benchmark and knowledge-maintenance requests. Each must be traced from the actual source object to the serialized request body before it can be classified as safe. A common HTTP wrapper or quota guard does not perform data minimisation.
+
+### Immediate conclusions
+
+1. The three allowlist controls now in source (primary chat, daily briefing, follow-up drafting) are partial and task-specific.
+2. Strategic intelligence, controlled-action planning and learning/feedback paths remain priority candidates for field-level allowlists or explicit restrictions on source content.
+3. Public visitor messages and administrator-entered free text cannot be assumed to be free of personal information. A field allowlist around workspace records does not redact arbitrary prose.
+4. The presence of a record ID, short excerpt, compact row, or derived summary does not establish anonymisation.
+5. Do not make a provider-wide statement that Gemini receives no personal information, or that all workspace data is minimised, until every active request path has been reviewed and tested at the serialized-payload boundary.
+
+**Release status:** Provider-wide privacy approval remains **NOT GRANTED**. The remaining paths must be reviewed before enabling any new provider route or treating the Gemini data flow as comprehensively minimised. No live inference or deployment was performed for this inventory.
