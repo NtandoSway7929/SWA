@@ -710,3 +710,15 @@ Added `innerme-benchmark-manifest.mjs` and Deno tests for deterministic ordering
 The manifest captures the bounded case-definition fields used by the benchmark. It does not snapshot the full content of every knowledge record; the separate knowledge snapshot hash retains its previously documented metadata-only limitation. Database immutability depends on applying migration `20261214143000_innerme_benchmark_run_snapshot_integrity.sql`; that migration has **not** been applied to any database. Until it is applied to the isolated test environment and verified there, the database trigger protection is present in source only.
 
 This implementation has not been run against a database, and no live benchmark or model inference was performed. Exact-head CI is required before treating the runtime changes as validated. Privacy approval remains **NOT GRANTED**.
+
+
+## 42. Benchmark manifest definition validation — 14 December 2026
+
+A follow-up review tightened the canonical manifest builder before hashing or persistence:
+
+- Reject duplicate case IDs and duplicate case keys.
+- Reject cases missing a non-empty title, category, prompt, expected behaviour, or rubric instead of silently hashing an incomplete definition.
+- Retain deterministic ordering and the existing bounded-field projection.
+- Add regression coverage for duplicate case keys and missing rubric text.
+
+This is a validation hardening change; it does not alter existing run rows. The manifest/runtime implementation remains dependent on applying the snapshot migration before the new insert path can succeed. No database query/mutation, inference, deployment or production change was performed. Exact-head CI is pending. Privacy approval remains **NOT GRANTED**.
