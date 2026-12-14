@@ -722,3 +722,19 @@ A follow-up review tightened the canonical manifest builder before hashing or pe
 - Add regression coverage for duplicate case keys and missing rubric text.
 
 This is a validation hardening change; it does not alter existing run rows. The manifest/runtime implementation remains dependent on applying the snapshot migration before the new insert path can succeed. No database query/mutation, inference, deployment or production change was performed. Exact-head CI is pending. Privacy approval remains **NOT GRANTED**.
+
+
+## 43. Benchmark baseline pinning and legacy-run regression coverage — 14 December 2026
+
+Extracted the run-snapshot and baseline checks into pure helpers in `innerme-benchmark-manifest.mjs`, then wired the Edge Function to use those same helpers.
+
+- Run-manifest verification distinguishes old rows with both snapshot columns null from partially populated or tampered snapshots. Legacy rows cannot be resumed; an explicitly requested, owned legacy run now receives a specific HTTP 409 response with `legacy_run: true` and `provider_request_skipped: true`.
+- Baseline selection distinguishes new runs from resumed runs. A new run may look up the latest eligible baseline. A resumed run can resolve only its stored `baseline_run_id`; a null or missing pin remains null and does not fall back to a newer baseline.
+- Baseline metadata validation requires a valid baseline manifest with the same hash as the current run, completed status, matching benchmark version, matching provider model, and the expected total case count.
+- Baseline result validation requires exactly one row for every manifest case ID. It rejects count mismatches, duplicate IDs, missing IDs, and unexpected IDs instead of allowing a `Map` to conceal duplicate rows.
+
+Added provider-free Deno regression tests for legacy and partial snapshots, manifest tampering, pinned-baseline stability when a newer baseline exists, no-baseline pin preservation, compatible baseline acceptance, mismatched version/provider/hash rejection, and complete/incomplete/duplicate/extra result sets.
+
+The runtime still validates snapshots and the pinned baseline before any benchmark provider request. These tests do not execute inference or contact a model provider. The snapshot migration `20261214143000_innerme_benchmark_run_snapshot_integrity.sql` remains unapplied to every database; database-side immutability is therefore still source-only. Exact-head CI is required before this change is treated as validated.
+
+No database query/mutation, live inference, deployment or production change was performed. Privacy approval remains **NOT GRANTED**.
