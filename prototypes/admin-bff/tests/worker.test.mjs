@@ -111,7 +111,8 @@ function createUpstream(options = {}) {
       return json({ id: "admin-user-1", email: "admin@example.test" });
     }
     if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
-      return json(options.isAdmin === false ? false : true);
+      const adminResult = typeof options.isAdmin === "function" ? options.isAdmin() : options.isAdmin !== false;
+      return json(adminResult === true);
     }
     if (url.pathname === "/rest/v1/business_assessments") {
       return json([{ id: "synthetic-assessment-1", business_name: "Synthetic Test Business" }]);
@@ -266,6 +267,38 @@ test("BOF assessment listing is allowlisted, admin-checked and proxied with the 
   assert.equal(forwarded.headers.get("Authorization"), "Bearer access-token-test");
   assert.equal(forwarded.headers.get("apikey"), "sb_publishable_test_only");
   assert.ok(upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"));
+});
+
+test("a disabled administrator is rejected on the next request and the BFF session is destroyed", async () => {
+  let isAdmin = true;
+  const upstream = createUpstream({ isAdmin: () => isAdmin });
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const cookie = cookiePair(login);
+  const sessionId = cookie.slice(cookie.indexOf("=") + 1);
+
+  isAdmin = false;
+  const response = await worker.fetch(request("/api/admin/session", { cookie }), env);
+  assert.equal(response.status, 403);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(await objects.get(sessionId).state.storage.get("session"), undefined);
+});
+
+test("BOF assessment reads reject missing or invalid cookies before querying Supabase", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const noCookie = await worker.fetch(request("/api/admin/bof/assessments"), env);
+  const badCookie = await worker.fetch(request("/api/admin/bof/assessments", {
+    cookie: COOKIE_NAME + "=not-a-valid-session-id"
+  }), env);
+
+  assert.equal(noCookie.status, 401);
+  assert.equal(badCookie.status, 401);
+  assert.equal(upstream.calls.length, 0);
 });
 
 test("logout deletes the server-side session and expires the browser cookie", async () => {
