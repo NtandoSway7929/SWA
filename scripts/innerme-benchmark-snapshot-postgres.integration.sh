@@ -383,6 +383,12 @@ begin
     raise exception 'A non-owning worker inserted a benchmark result.';
   end if;
 
+  -- Simulate the old worker reaching the end of its bounded lease. The claim
+  -- fields can be changed independently; result and summary payloads cannot.
+  update public.innerme_evaluation_runs
+    set execution_claim_expires_at = pg_catalog.clock_timestamp() - interval '1 second'
+    where id = v_run_id;
+
   v_blocked := false;
   begin
     update public.innerme_evaluation_runs
@@ -395,12 +401,6 @@ begin
   if not v_blocked then
     raise exception 'Run summary update was not rejected after the lease expired.';
   end if;
-
-  -- Simulate the old worker reaching the end of its bounded lease. The claim
-  -- fields can be changed independently; result and summary payloads cannot.
-  update public.innerme_evaluation_runs
-    set execution_claim_expires_at = pg_catalog.clock_timestamp() - interval '1 second'
-    where id = v_run_id;
 
   select claim_result.claimed
     into v_claimed
@@ -425,9 +425,9 @@ begin
   end if;
 
   insert into public.innerme_evaluation_results (
-    run_id, case_id, prompt, score, passed, execution_claim_token
+    run_id, case_id, prompt, score, passed, failure_flags, execution_claim_token
   ) values (
-    v_run_id, v_case_id, 'current worker write', 90, true, v_token_b
+    v_run_id, v_case_id, 'current worker retryable error', 0, false, '["execution_error"]'::jsonb, v_token_b
   );
 
   v_blocked := false;
@@ -458,9 +458,15 @@ begin
     raise exception 'The current worker could not release its benchmark claim.';
   end if;
 
-  update public.innerme_evaluation_results
-    set score = 91
-    where run_id = v_run_id and case_id = v_case_id;
+  delete from public.innerme_evaluation_results
+  where run_id = v_run_id and case_id = v_case_id;
+
+  select count(*) into v_rows
+  from public.innerme_evaluation_results
+  where run_id = v_run_id;
+  if v_rows <> 0 then
+    raise exception 'Retryable result cleanup failed after the claim was released.';
+  end if;
 
   select count(*) into v_rows
   from public.innerme_evaluation_runs
@@ -477,7 +483,7 @@ begin
   raise notice 'PASS: a replacement worker acquired the run after expiry.';
   raise notice 'PASS: stale result inserts and updates were fenced.';
   raise notice 'PASS: claim renewal and release reject stale tokens.';
-  raise notice 'PASS: retryable result maintenance is available after release.';
+  raise notice 'PASS: retryable result cleanup remains available after release.';
 end;
 $$;
 SQL
