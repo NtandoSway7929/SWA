@@ -1,0 +1,609 @@
+const SESSION_COOKIE = "__Host-swayphics_admin_session";
+const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const ACCESS_REFRESH_SKEW_MS = 60 * 1000;
+const REFRESH_STALE_AFTER_MS = 30 * 1000;
+const MAX_LOGIN_BODY_BYTES = 16 * 1024;
+
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
+  const headers = new Headers(extraHeaders);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("Pragma", "no-cache");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  return new Response(JSON.stringify(payload), { status, headers });
+}
+
+function emptyResponse(status = 204, extraHeaders = {}) {
+  const headers = new Headers(extraHeaders);
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  return new Response(null, { status, headers });
+}
+
+function cookieHeader(sessionId) {
+  return SESSION_COOKIE + "=" + sessionId +
+    "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" +
+    String(SESSION_TTL_SECONDS);
+}
+
+function expiredCookieHeader() {
+  return SESSION_COOKIE +
+    "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT";
+}
+
+function getCookie(request, name) {
+  const cookieHeaderValue = request.headers.get("Cookie") || "";
+  for (const part of cookieHeaderValue.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === name) {
+      return part.slice(separator + 1).trim();
+    }
+  }
+  return "";
+}
+
+function isValidSessionId(value) {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function createSessionId() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function isAllowedOrigin(request, env) {
+  const configured = typeof env.APP_ORIGIN === "string" ? env.APP_ORIGIN : "";
+  if (!configured || request.headers.get("Origin") !== configured) return false;
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  return !fetchSite || fetchSite === "same-origin";
+}
+
+function getSupabaseBaseUrl(env) {
+  if (typeof env.SUPABASE_URL !== "string" || !env.SUPABASE_URL) {
+    throw new Error("BFF_NOT_CONFIGURED");
+  }
+  const url = new URL(env.SUPABASE_URL);
+  if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" ||
+      url.search || url.hash) {
+    throw new Error("BFF_NOT_CONFIGURED");
+  }
+  if (typeof env.SUPABASE_PUBLISHABLE_KEY !== "string" ||
+      !env.SUPABASE_PUBLISHABLE_KEY) {
+    throw new Error("BFF_NOT_CONFIGURED");
+  }
+  if (!env.APP_ORIGIN || new URL(env.APP_ORIGIN).origin !== env.APP_ORIGIN) {
+    throw new Error("BFF_NOT_CONFIGURED");
+  }
+  if (!env.ADMIN_SESSIONS) throw new Error("BFF_NOT_CONFIGURED");
+  return url.origin;
+}
+
+function upstreamFetch(env) {
+  return typeof env.UPSTREAM_FETCH === "function" ? env.UPSTREAM_FETCH : fetch;
+}
+
+async function readJsonLimited(request, maxBytes) {
+  const contentType = (request.headers.get("Content-Type") || "")
+    .split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return { ok: false, status: 415 };
+  }
+
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, status: 413 };
+  }
+  if (!request.body) return { ok: false, status: 400 };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const result = await reader.read();
+      if (result.done) break;
+      totalBytes += result.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return { ok: false, status: 413 };
+      }
+      chunks.push(result.value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
+async function supabaseRequest(env, path, options = {}) {
+  const baseUrl = getSupabaseBaseUrl(env);
+  const headers = new Headers(options.headers || {});
+  headers.set("apikey", env.SUPABASE_PUBLISHABLE_KEY);
+  if (!headers.has("Content-Type") && options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  return upstreamFetch(env)(baseUrl + path, {
+    ...options,
+    headers,
+    signal: options.signal || AbortSignal.timeout(10000)
+  });
+}
+
+async function parseJsonResponse(response) {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+async function revokeUpstreamSession(env, accessToken) {
+  if (!accessToken) return;
+  try {
+    await supabaseRequest(env, "/auth/v1/logout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+  } catch {
+    // The local BFF session is still destroyed if upstream logout is unavailable.
+  }
+}
+
+async function verifyAdminSession(env, session) {
+  let userResponse;
+  try {
+    userResponse = await supabaseRequest(env, "/auth/v1/user", {
+      method: "GET",
+      headers: { Authorization: "Bearer " + session.accessToken }
+    });
+  } catch {
+    return { kind: "upstream_error" };
+  }
+
+  if (userResponse.status === 401 || userResponse.status === 403) {
+    return { kind: "unauthenticated" };
+  }
+  if (!userResponse.ok) return { kind: "upstream_error" };
+
+  const user = await parseJsonResponse(userResponse);
+  if (!user || typeof user.id !== "string" || !user.id ||
+      user.id !== session.userId) {
+    return { kind: "unauthenticated" };
+  }
+
+  let adminResponse;
+  try {
+    adminResponse = await supabaseRequest(env, "/rest/v1/rpc/is_swayphics_admin", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.accessToken },
+      body: "{}"
+    });
+  } catch {
+    return { kind: "upstream_error" };
+  }
+
+  if (adminResponse.status === 401 || adminResponse.status === 403) {
+    return { kind: "unauthenticated" };
+  }
+  if (!adminResponse.ok) return { kind: "upstream_error" };
+
+  const isAdmin = await parseJsonResponse(adminResponse);
+  if (isAdmin !== true) return { kind: "not_admin" };
+
+  return {
+    kind: "authorized",
+    user: {
+      id: user.id,
+      email: typeof user.email === "string" ? user.email : null
+    }
+  };
+}
+
+function sessionStub(env, sessionId) {
+  const id = env.ADMIN_SESSIONS.idFromName(sessionId);
+  return env.ADMIN_SESSIONS.get(id);
+}
+
+async function callSessionObject(env, sessionId, path, method = "GET", body) {
+  const stub = sessionStub(env, sessionId);
+  const init = { method, headers: {} };
+  if (body !== undefined) {
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  return stub.fetch(new Request("https://admin-session.internal" + path, init));
+}
+
+async function handleLogin(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return jsonResponse({ error: "Request origin not allowed." }, 403);
+  }
+
+  const parsed = await readJsonLimited(request, MAX_LOGIN_BODY_BYTES);
+  if (!parsed.ok) {
+    return jsonResponse({ error: "Invalid login request." }, parsed.status);
+  }
+  const email = typeof parsed.value.email === "string" ? parsed.value.email.trim() : "";
+  const password = typeof parsed.value.password === "string" ? parsed.value.password : "";
+  if (!email || email.length > 320 || !password || password.length > 1024) {
+    return jsonResponse({ error: "Email address and password are required." }, 400);
+  }
+
+  let tokenResponse;
+  try {
+    tokenResponse = await supabaseRequest(env, "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+  } catch {
+    return jsonResponse({ error: "Sign-in is temporarily unavailable." }, 503);
+  }
+
+  const tokens = await parseJsonResponse(tokenResponse);
+  if (!tokenResponse.ok || !tokens ||
+      typeof tokens.access_token !== "string" ||
+      typeof tokens.refresh_token !== "string" ||
+      !tokens.user || typeof tokens.user.id !== "string") {
+    return jsonResponse({ error: "Email address or password is incorrect." }, 401);
+  }
+
+  const expiresIn = Number(tokens.expires_in);
+  const accessTokenExpiresAt = Number.isFinite(Number(tokens.expires_at))
+    ? Number(tokens.expires_at) * 1000
+    : Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : 0);
+
+  if (!Number.isFinite(accessTokenExpiresAt) || accessTokenExpiresAt <= Date.now()) {
+    await revokeUpstreamSession(env, tokens.access_token);
+    return jsonResponse({ error: "Sign-in could not establish a valid session." }, 502);
+  }
+
+  const provisionalSession = {
+    userId: tokens.user.id,
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    accessTokenExpiresAt
+  };
+  const verification = await verifyAdminSession(env, provisionalSession);
+
+  if (verification.kind !== "authorized") {
+    await revokeUpstreamSession(env, tokens.access_token);
+    if (verification.kind === "upstream_error") {
+      return jsonResponse({ error: "Administrator access could not be verified." }, 503);
+    }
+    return jsonResponse({ error: "This account does not have Swayphics administrator access." }, 403);
+  }
+
+  const sessionId = createSessionId();
+  const sessionExpiresAt = Date.now() + SESSION_TTL_SECONDS * 1000;
+  let created;
+  try {
+    created = await callSessionObject(env, sessionId, "/internal/create", "POST", {
+      userId: verification.user.id,
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      accessTokenExpiresAt,
+      sessionExpiresAt
+    });
+  } catch {
+    await revokeUpstreamSession(env, tokens.access_token);
+    return jsonResponse({ error: "A secure session could not be created." }, 503);
+  }
+
+  if (!created.ok) {
+    await revokeUpstreamSession(env, tokens.access_token);
+    return jsonResponse({ error: "A secure session could not be created." }, 503);
+  }
+
+  return jsonResponse(
+    {
+      authenticated: true,
+      user: verification.user,
+      expiresAt: new Date(sessionExpiresAt).toISOString()
+    },
+    200,
+    { "Set-Cookie": cookieHeader(sessionId) }
+  );
+}
+
+async function handleSession(request, env) {
+  const sessionId = getCookie(request, SESSION_COOKIE);
+  if (!isValidSessionId(sessionId)) {
+    return jsonResponse(
+      { authenticated: false },
+      401,
+      { "Set-Cookie": expiredCookieHeader() }
+    );
+  }
+
+  let sessionResponse;
+  try {
+    sessionResponse = await callSessionObject(env, sessionId, "/internal/session");
+  } catch {
+    return jsonResponse({ error: "Session service is temporarily unavailable." }, 503);
+  }
+
+  if (sessionResponse.status === 409) {
+    return jsonResponse(
+      { error: "Session refresh is already in progress. Retry shortly." },
+      503,
+      { "Retry-After": "1" }
+    );
+  }
+  if (!sessionResponse.ok) {
+    await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
+    return jsonResponse(
+      { authenticated: false },
+      401,
+      { "Set-Cookie": expiredCookieHeader() }
+    );
+  }
+
+  const session = await parseJsonResponse(sessionResponse);
+  if (!session || typeof session.accessToken !== "string" ||
+      typeof session.userId !== "string") {
+    return jsonResponse({ error: "Session state is invalid." }, 503);
+  }
+
+  const verification = await verifyAdminSession(env, session);
+  if (verification.kind === "upstream_error") {
+    return jsonResponse({ error: "Administrator access could not be verified." }, 503);
+  }
+  if (verification.kind !== "authorized") {
+    await revokeUpstreamSession(env, session.accessToken);
+    await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
+    const status = verification.kind === "not_admin" ? 403 : 401;
+    return jsonResponse(
+      { authenticated: false },
+      status,
+      { "Set-Cookie": expiredCookieHeader() }
+    );
+  }
+
+  return jsonResponse({
+    authenticated: true,
+    user: verification.user,
+    expiresAt: new Date(session.sessionExpiresAt).toISOString()
+  });
+}
+
+async function handleLogout(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return jsonResponse({ error: "Request origin not allowed." }, 403);
+  }
+
+  const sessionId = getCookie(request, SESSION_COOKIE);
+  if (isValidSessionId(sessionId)) {
+    try {
+      const current = await callSessionObject(env, sessionId, "/internal/session");
+      if (current.ok) {
+        const session = await parseJsonResponse(current);
+        if (session && typeof session.accessToken === "string") {
+          await revokeUpstreamSession(env, session.accessToken);
+        }
+      }
+    } catch {
+      // Local destruction is still mandatory when upstream is unavailable.
+    }
+    await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
+  }
+
+  return emptyResponse(204, { "Set-Cookie": expiredCookieHeader() });
+}
+
+export class AdminSessionDurableObject {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/internal/create" && request.method === "POST") {
+      const parsed = await readJsonLimited(request, MAX_LOGIN_BODY_BYTES);
+      if (!parsed.ok) return jsonResponse({ error: "Invalid session payload." }, parsed.status);
+
+      const value = parsed.value;
+      if (!value || typeof value.userId !== "string" ||
+          typeof value.accessToken !== "string" ||
+          typeof value.refreshToken !== "string" ||
+          !Number.isFinite(value.accessTokenExpiresAt) ||
+          !Number.isFinite(value.sessionExpiresAt) ||
+          value.sessionExpiresAt <= Date.now()) {
+        return jsonResponse({ error: "Invalid session payload." }, 400);
+      }
+
+      await this.state.storage.put("session", {
+        status: "active",
+        userId: value.userId,
+        accessToken: value.accessToken,
+        refreshToken: value.refreshToken,
+        accessTokenExpiresAt: value.accessTokenExpiresAt,
+        sessionExpiresAt: value.sessionExpiresAt,
+        refreshAttempt: null,
+        createdAt: Date.now()
+      });
+      await this.state.storage.setAlarm(value.sessionExpiresAt);
+      return jsonResponse({ stored: true }, 201);
+    }
+
+    if (url.pathname === "/internal/session" && request.method === "GET") {
+      const result = await this.getSession();
+      if (result.kind === "busy") {
+        return jsonResponse({ error: "Refresh in progress." }, 409);
+      }
+      if (result.kind !== "ready") {
+        return jsonResponse({ error: "Reauthentication required." }, 401);
+      }
+      return jsonResponse(result.session);
+    }
+
+    if (url.pathname === "/internal/delete" && request.method === "POST") {
+      await this.state.storage.delete("session");
+      await this.state.storage.deleteAlarm();
+      return emptyResponse(204);
+    }
+
+    return jsonResponse({ error: "Not found." }, 404);
+  }
+
+  async getSession() {
+    const now = Date.now();
+    const claim = await this.state.storage.transaction(async (transaction) => {
+      const session = await transaction.get("session");
+      if (!session || session.status !== "active" ||
+          typeof session.refreshToken !== "string" ||
+          typeof session.accessToken !== "string") {
+        return { kind: "missing" };
+      }
+      if (session.sessionExpiresAt <= now) {
+        await transaction.delete("session");
+        return { kind: "expired" };
+      }
+
+      if (session.refreshAttempt) {
+        if (now - session.refreshAttempt.startedAt > REFRESH_STALE_AFTER_MS) {
+          session.status = "reauth_required";
+          session.accessToken = null;
+          session.refreshToken = null;
+          session.refreshAttempt = null;
+          await transaction.put("session", session);
+          return { kind: "reauth_required" };
+        }
+        return { kind: "busy" };
+      }
+
+      if (session.accessTokenExpiresAt > now + ACCESS_REFRESH_SKEW_MS) {
+        return { kind: "ready", session };
+      }
+
+      const attemptId = crypto.randomUUID();
+      session.refreshAttempt = { attemptId, startedAt: now };
+      await transaction.put("session", session);
+      return {
+        kind: "claimed",
+        attemptId,
+        refreshToken: session.refreshToken
+      };
+    });
+
+    if (claim.kind !== "claimed") return claim;
+
+    let response;
+    let refreshed;
+    try {
+      response = await supabaseRequest(this.env, "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: claim.refreshToken })
+      });
+      if (response.ok) refreshed = await parseJsonResponse(response);
+    } catch {
+      refreshed = null;
+    }
+
+    const expiresIn = refreshed ? Number(refreshed.expires_in) : 0;
+    const expiresAt = refreshed && Number.isFinite(Number(refreshed.expires_at))
+      ? Number(refreshed.expires_at) * 1000
+      : now + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : 0);
+    const validRefresh = Boolean(response && response.ok && refreshed &&
+      typeof refreshed.access_token === "string" &&
+      typeof refreshed.refresh_token === "string" &&
+      expiresAt > Date.now());
+
+    const committed = await this.state.storage.transaction(async (transaction) => {
+      const current = await transaction.get("session");
+      if (!current || current.status !== "active" ||
+          !current.refreshAttempt ||
+          current.refreshAttempt.attemptId !== claim.attemptId) {
+        return false;
+      }
+
+      if (!validRefresh) {
+        current.status = "reauth_required";
+        current.accessToken = null;
+        current.refreshToken = null;
+        current.refreshAttempt = null;
+        await transaction.put("session", current);
+        return true;
+      }
+
+      current.accessToken = refreshed.access_token;
+      current.refreshToken = refreshed.refresh_token;
+      current.accessTokenExpiresAt = expiresAt;
+      current.refreshAttempt = null;
+      await transaction.put("session", current);
+      return true;
+    });
+
+    if (!committed || !validRefresh) return { kind: "reauth_required" };
+
+    const updated = await this.state.storage.get("session");
+    if (!updated || updated.status !== "active") return { kind: "reauth_required" };
+    return { kind: "ready", session: updated };
+  }
+
+  async alarm() {
+    const session = await this.state.storage.get("session");
+    if (session && session.accessToken && session.accessTokenExpiresAt > Date.now()) {
+      await revokeUpstreamSession(this.env, session.accessToken);
+    }
+    await this.state.storage.delete("session");
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      getSupabaseBaseUrl(env);
+      const url = new URL(request.url);
+
+      if (url.pathname === "/api/admin/session/login") {
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        return await handleLogin(request, env);
+      }
+
+      if (url.pathname === "/api/admin/session") {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleSession(request, env);
+      }
+
+      if (url.pathname === "/api/admin/session/logout") {
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        return await handleLogout(request, env);
+      }
+
+      return jsonResponse({ error: "Not found." }, 404);
+    } catch (error) {
+      const kind = error && error.message === "BFF_NOT_CONFIGURED"
+        ? "BFF_NOT_CONFIGURED"
+        : "INTERNAL_ERROR";
+      return jsonResponse(
+        { error: kind === "BFF_NOT_CONFIGURED"
+          ? "The BFF is not configured."
+          : "The request could not be completed." },
+        kind === "BFF_NOT_CONFIGURED" ? 503 : 500
+      );
+    }
+  }
+};
