@@ -25,6 +25,6 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
 
 test("assessment content is inserted as text, not interpreted as markup", () => {
   assert.match(client, /textContent\s*=/);
-  assert.match(client, /JSON\.stringify\(assessment, null, 2\)/);
+  assert.match(client, /JSON\\.stringify\\(value, null, 2\\)/);
   assert.doesNotMatch(client, /innerHTML|insertAdjacentHTML/);
 });
