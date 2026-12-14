@@ -3547,7 +3547,7 @@ Deno.serve(async (req) => {
       await authSupabase
         .from("innerme_evaluation_runs")
         .select(
-          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,case_manifest_hash",
+          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,case_manifest_hash,case_manifest",
         )
         .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
         .eq("provider_model", benchmarkProviderLabel)
@@ -3564,6 +3564,18 @@ Deno.serve(async (req) => {
     if (baselineError) {
       console.error("InnerMe evaluation baseline query error:", baselineError.message);
       return json({ error: "InnerMe could not load the previous benchmark baseline." }, 500, origin);
+    }
+
+    if (baselineRun) {
+      try {
+        const storedBaselineManifest = canonicalBenchmarkCaseManifest(baselineRun.case_manifest);
+        const storedBaselineHash = await sha256(JSON.stringify(storedBaselineManifest));
+        if (storedBaselineHash !== String(baselineRun.case_manifest_hash || "")) {
+          baselineRun = null;
+        }
+      } catch (_baselineManifestError) {
+        baselineRun = null;
+      }
     }
 
     let baselineResults = new Map<string, any>();
@@ -3663,15 +3675,25 @@ Deno.serve(async (req) => {
       if (existingRun.baseline_run_id) {
         const { data: pinnedBaseline, error: pinnedBaselineError } = await authSupabase
           .from("innerme_evaluation_runs")
-          .select("id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,provider_model,case_manifest_hash")
+          .select("id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,provider_model,case_manifest_hash,case_manifest")
           .eq("id", existingRun.baseline_run_id)
           .maybeSingle();
         if (pinnedBaselineError) {
           console.error("InnerMe pinned benchmark baseline query failed.");
           return json({ error: "The original benchmark baseline could not be verified." }, 500, origin);
         }
+        let pinnedManifestValid = false;
+        if (pinnedBaseline) {
+          try {
+            const pinnedManifest = canonicalBenchmarkCaseManifest(pinnedBaseline.case_manifest);
+            pinnedManifestValid = await sha256(JSON.stringify(pinnedManifest)) === String(pinnedBaseline.case_manifest_hash || "");
+          } catch (_pinnedManifestError) {
+            pinnedManifestValid = false;
+          }
+        }
         const pinnedIsCompatible = Boolean(
           pinnedBaseline &&
+          pinnedManifestValid &&
           pinnedBaseline.status === "completed" &&
           pinnedBaseline.benchmark_version === INNERME_BENCHMARK_VERSION &&
           pinnedBaseline.provider_model === benchmarkProviderLabel &&
