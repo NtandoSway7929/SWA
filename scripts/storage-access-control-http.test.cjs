@@ -121,18 +121,22 @@ async function run() {
   process.stdout.write('PASS: trusted server-side signed URL retrieves a private proof.\n');
 }
 
-try {
-  await run();
-} finally {
-  // The stack is disposable, but remove test objects explicitly as a second safeguard.
-  const cleanup = await Promise.allSettled([
-    remove('portfolio', publicPath),
-    remove('swayphics-payment-proofs', privatePath),
-  ]);
-  const failed = cleanup.filter((item) => item.status === 'rejected');
-  if (failed.length) {
-    throw new Error(`Could not clean up ${failed.length} disposable Storage test objects: ${failed.map((item) => item.reason?.message || 'unknown error').join('; ')}`);
-  }
-}
-
-process.stdout.write('PASS: Storage HTTP access-control integration checks completed on loopback only.\n');
+run()
+  .finally(async () => {
+    // The stack is disposable, but remove test objects explicitly as a second safeguard.
+    const cleanup = await Promise.allSettled([
+      remove('portfolio', publicPath),
+      remove('swayphics-payment-proofs', privatePath),
+    ]);
+    const failed = cleanup.filter((item) => item.status === 'rejected');
+    if (failed.length) {
+      throw new Error(`Could not clean up ${failed.length} disposable Storage test objects: ${failed.map((item) => item.reason?.message || 'unknown error').join('; ')}`);
+    }
+  })
+  .then(() => {
+    process.stdout.write('PASS: Storage HTTP access-control integration checks completed on loopback only.\\n');
+  })
+  .catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
