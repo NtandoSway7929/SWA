@@ -53,6 +53,7 @@ export async function requestInnerMeGateway(options: {
     body: JSON.stringify({ messages, max_tokens: maxTokens, temperature }),
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
+    redirect: "error",
   });
   if (!response.ok) {
     throw new Error("gateway_http_" + response.status);
@@ -122,6 +123,7 @@ export async function checkInnerMeGatewayAuthentication(options: {
     body: "{}",
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
+    redirect: "error",
   });
 
   let payload: any = null;
