@@ -155,22 +155,49 @@ The encrypted archive must be tested before the backup is considered protected. 
 
 The export is not a proven recovery path until it has been restored in an isolated Supabase project. Do not test by overwriting the live project.
 
-The isolated restore must:
+The required order is:
 
-1. Restore the matching database archive and confirm the storage.buckets and storage.objects metadata is present.
-2. Recreate the six buckets with their recorded public/private settings and other applicable bucket constraints.
-3. Upload every object using the exact bucket and objectPath from manifest.json, without changing the file bytes.
-4. Re-download each restored object and compare its SHA-256 with the manifest.
-5. Compare per-bucket object counts and total bytes with the manifest and the source inventory.
+1. Create a separate, disposable Supabase project for the restore drill. Record its project reference.
+2. Restore the matching full database archive into that project first. This restores the Storage bucket definitions and object metadata. Supabase documents that after database restoration, bucket and file metadata appears in the new project's dashboard, but the underlying files in object storage are still absent.
+3. Download the reviewed [restore-storage.mjs utility](https://github.com/NtandoSway7929/SWA/blob/feat/funding-business-opportunities/docs/funding-opportunities/restore-storage.mjs) into the same private working directory as the export utility. It is a local-only tool and is not deployed.
+4. Set the restore environment variables in PowerShell. Use the **target project's** service_role key, never the source project's key:
+
+~~~powershell
+$env:STORAGE_BACKUP_DIR = "C:\Path\To\Your\storage-backup-folder"
+$env:RESTORE_SUPABASE_URL = "https://YOUR-ISOLATED-PROJECT-REF.supabase.co"
+$env:RESTORE_TARGET_PROJECT_REF = "YOUR-ISOLATED-PROJECT-REF"
+
+$secureKey = Read-Host "Enter the isolated restore project's service_role key" -AsSecureString
+$keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+try {
+    $env:RESTORE_SUPABASE_SERVICE_ROLE_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
+}
+finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
+    Remove-Variable secureKey
+}
+
+$env:CONFIRM_ISOLATED_RESTORE = "YES"
+node .\restore-storage.mjs
+
+Remove-Item Env:STORAGE_BACKUP_DIR, Env:RESTORE_SUPABASE_URL, Env:RESTORE_TARGET_PROJECT_REF, Env:RESTORE_SUPABASE_SERVICE_ROLE_KEY, Env:CONFIRM_ISOLATED_RESTORE -ErrorAction SilentlyContinue
+~~~
+
+Replace the example path and project reference with the actual isolated restore details. The script refuses the production source project reference, requires the explicit confirmation variable, validates every local file against the manifest, checks that the restored bucket definitions and object paths exactly match the manifest, and aborts before uploading if they do not. It does not create or alter buckets and will not proceed when the database's Storage metadata has not been restored.
+
+5. The utility uploads the original bytes at the exact bucket and objectPath. It uses upsert because a database restore brings back the Storage metadata rows while the actual object bytes are absent. It then re-downloads every object, compares byte count and SHA-256, and checks final per-bucket object counts.
 6. Test representative access paths: public portfolio retrieval and authenticated/private access to client, email and payment documents. Do not expose private objects just to make a test pass.
 7. Record the target project, restore date, object count, byte total, checksum results, errors and operator.
 
-Do not clear the production backup/recovery gate until the full database restore and this separate Storage-object restore have both passed.
+The restore utility is write-capable. Run it only against the disposable isolated target after checking the project reference and reviewing the script. Its explicit guard is a defence in depth, not a substitute for verifying the target in the dashboard.
+
+Do not clear the production backup/recovery gate until the full database restore, Storage-object checksum checks and access-path tests have all passed.
 
 ## Relevant Supabase documentation
 
 - [JavaScript Storage list](https://supabase.com/docs/reference/javascript/file-buckets-list)
 - [JavaScript Storage download](https://supabase.com/docs/reference/javascript/file-buckets-download)
 - [JavaScript Storage list buckets](https://supabase.com/docs/reference/javascript/file-buckets-listbuckets)
+- [JavaScript Storage upload](https://supabase.com/docs/reference/javascript/file-buckets-upload)
 - [Supabase backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
 - [Supabase platform backups](https://supabase.com/docs/guides/platform/backups)
