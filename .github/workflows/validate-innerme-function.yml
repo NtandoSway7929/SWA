@@ -26,6 +26,8 @@ on:
       - "supabase/migrations/20261016034000_innerme_zero_cost_quota_exhaustion_fix.sql"
       - "supabase/migrations/20261214104833_innerme_gateway_gemma_model_alignment.sql"
       - "supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql"
+      - "supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql"
+      - "scripts/innerme-benchmark-snapshot-fk.test.mjs"
       - "scripts/innerme-zero-cost-provider-guard.test.mjs"
       - "supabase/migrations/20261016050000_innerme_trigger_search_path_hardening.sql"
       - "scripts/innerme-trigger-search-path.test.mjs"
@@ -60,6 +62,8 @@ on:
       - "supabase/migrations/20261016034000_innerme_zero_cost_quota_exhaustion_fix.sql"
       - "supabase/migrations/20261214104833_innerme_gateway_gemma_model_alignment.sql"
       - "supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql"
+      - "supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql"
+      - "scripts/innerme-benchmark-snapshot-fk.test.mjs"
       - "scripts/innerme-zero-cost-provider-guard.test.mjs"
       - "supabase/migrations/20261016050000_innerme_trigger_search_path_hardening.sql"
       - "scripts/innerme-trigger-search-path.test.mjs"
@@ -202,6 +206,11 @@ jobs:
         run: |
           node --check scripts/innerme-trust-definer-search-path.test.mjs
           node --test scripts/innerme-trust-definer-search-path.test.mjs
+
+      - name: Test benchmark snapshot foreign-key and deletion safety
+        run: |
+          node --check scripts/innerme-benchmark-snapshot-fk.test.mjs
+          node --test scripts/innerme-benchmark-snapshot-fk.test.mjs
 
       - name: Non-mutating isolated test health GET
         env:
