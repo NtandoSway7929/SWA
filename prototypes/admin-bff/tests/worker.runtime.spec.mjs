@@ -86,6 +86,21 @@ describe("Cloudflare Workers runtime integration", () => {
     expect(evidenceBody.withdrawals).toEqual([]);
     expect(evidenceBody.retentionEvents).toEqual([]);
 
+    const privacyRequests = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
+      { cookie: cookieValue }
+    ));
+    expect(privacyRequests.status).toBe(200);
+    const privacyBody = await privacyRequests.json();
+    expect(privacyBody.requests[0].id).toBe("22222222-2222-4222-8222-222222222222");
+    expect(privacyBody.events).toHaveLength(1);
+    expect(privacyBody.events[0].request_id).toBe(privacyBody.requests[0].id);
+
+    const privacyWithoutSession = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests"
+    ));
+    expect(privacyWithoutSession.status).toBe(401);
+
     const invalidAssessmentId = await exports.default.fetch(workerRequest(
       "/api/admin/bof/assessments/not-a-uuid",
       { cookie: cookieValue }
