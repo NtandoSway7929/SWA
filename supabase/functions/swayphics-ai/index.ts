@@ -3559,6 +3559,7 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
     let baselineRun: any = latestBaselineRun || null;
+    let baselinePinInvalid = false;
 
     if (baselineError) {
       console.error("InnerMe evaluation baseline query error:", baselineError.message);
@@ -3589,7 +3590,8 @@ Deno.serve(async (req) => {
       });
       if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length) {
         console.error("InnerMe evaluation baseline result set is incomplete.");
-        return json({ error: "The previous benchmark baseline is incomplete. Start a new baseline before comparing results." }, 409, origin);
+        baselineRun = null;
+        baselineResults = new Map();
       }
     }
 
@@ -3676,6 +3678,7 @@ Deno.serve(async (req) => {
           pinnedBaseline.case_manifest_hash === caseManifestHash &&
           Number(pinnedBaseline.total_cases || 0) === benchmarkCases.length
         );
+        if (!pinnedIsCompatible) baselinePinInvalid = true;
         if (pinnedIsCompatible) {
           const { data: pinnedResults, error: pinnedResultsError } = await authSupabase
             .from("innerme_evaluation_results")
@@ -3695,6 +3698,8 @@ Deno.serve(async (req) => {
           if (pinnedIsComplete) {
             baselineRun = pinnedBaseline;
             baselineResults = pinnedMap;
+          } else {
+            baselinePinInvalid = true;
           }
         }
       }
@@ -4765,9 +4770,11 @@ Deno.serve(async (req) => {
         ? Number((passRate - Number(baselineRun.pass_rate || 0)).toFixed(2))
         : null;
 
-    let regressionStatus = "baseline";
+    let regressionStatus = baselinePinInvalid ? "inconclusive" : "baseline";
 
-    if (failures.length && completedCases < benchmarkCases.length) {
+    if (baselinePinInvalid) {
+      regressionStatus = "inconclusive";
+    } else if (failures.length && completedCases < benchmarkCases.length) {
       regressionStatus = baselineRun ? "inconclusive" : "inconclusive";
     } else if (!baselineRun || Number(baselineRun.total_cases || 0) !== benchmarkCases.length) {
       regressionStatus = "baseline";
