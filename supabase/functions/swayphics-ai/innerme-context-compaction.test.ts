@@ -454,7 +454,7 @@ Deno.test("administrator chat transcript is restricted to four valid recent turn
   assert(result[1].content === "follow-up question", "transcript whitespace must be normalised");
   assert(result[3].content === "latest turn", "the latest valid turn must remain");
   assert(!serialized.includes("old turn") && !serialized.includes("must not be forwarded"), "older and non-conversational roles must not reach the provider");
-  assert(source[1].content.length === 804, "transcript compaction must not mutate caller history");
+  assert(source[2].content.length === 804, "transcript compaction must not mutate caller history");
   assert(compactInnerMeChatHistory([{ role: "user", content: { text: "not a string" } }]).length === 0, "non-string transcript values must be discarded");
   assert(compactInnerMeChatHistory([{ role: "system", content: "system prompt" }]).length === 0, "non-conversational roles must be discarded even inside the retained window");
 });
