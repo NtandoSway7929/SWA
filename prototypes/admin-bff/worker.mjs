@@ -9,6 +9,8 @@ const BOF_ENQUIRY_SELECT = "id,name,business_name,email,phone,service,message,st
 const BOF_EVIDENCE_SELECT = "id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,retention_hold_until,retention_hold_reason,retention_hold_set_at,retention_hold_set_by,supersedes_evidence_id,correction_reason";
 const BOF_WITHDRAWAL_SELECT = "id,request_channel,request_reference,recorded_by,recorded_at";
 const BOF_RETENTION_EVENT_SELECT = "evidence_id,action,hold_until,reason,performed_at,performed_by";
+const BOF_PRIVACY_REQUEST_SELECT = "id,request_type,request_channel,verification_method,identity_verified,verified_at,status,case_reference,request_summary,recorded_by,assigned_to,received_at,updated_at,completed_at";
+const BOF_PRIVACY_EVENT_SELECT = "id,request_id,assessment_id,event_type,previous_status,new_status,reason,performed_by,performed_at";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
@@ -514,6 +516,31 @@ async function handleBofLinkedEnquiry(request, env, assessmentId) {
   const result = await readBofRows(env, authorization, path, "Linked enquiry");
   if (!result.ok) return result.response;
   return jsonResponse({ enquiry: result.rows[0] || null });
+}
+
+
+async function handleBofPrivacyRequests(request, env, assessmentId) {
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  const requestPath = "/rest/v1/business_assessment_privacy_requests?select=" +
+    BOF_PRIVACY_REQUEST_SELECT + "&assessment_id=eq." + assessmentId +
+    "&order=received_at.desc&limit=50";
+  const requestResult = await readBofRows(env, authorization, requestPath, "Privacy requests");
+  if (!requestResult.ok) return requestResult.response;
+
+  const eventPath = "/rest/v1/business_assessment_privacy_request_events?select=" +
+    BOF_PRIVACY_EVENT_SELECT + "&assessment_id=eq." + assessmentId +
+    "&order=performed_at.desc&limit=200";
+  const eventResult = await readBofRows(env, authorization, eventPath, "Privacy request events");
+  if (!eventResult.ok) return eventResult.response;
+
+  const requestIds = new Set(requestResult.rows.map((row) => row && row.id).filter(isUuid));
+  const events = eventResult.rows.filter((event) =>
+    event && requestIds.has(event.request_id) && event.assessment_id === assessmentId
+  );
+  return jsonResponse({ requests: requestResult.rows, events });
 }
 
 async function handleBofEvidenceHistory(request, env, assessmentId) {
