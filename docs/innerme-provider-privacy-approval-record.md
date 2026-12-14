@@ -603,3 +603,17 @@ The review identified a baseline-integrity gap: when the baseline run reported t
 The retry path still relies on the database unique constraint on (run_id, case_id) and the RLS policy restricting result updates/deletes to admin-owned execution-error rows. This review did not exercise concurrent duplicate requests, provider timeout races, or live retry behaviour. Those require isolated disposable-database tests and bounded inference approval; no such tests were run.
 
 No inference, database query/mutation, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
+
+## 35. Benchmark concurrent execution and retry race review — 14 December 2026
+
+Static source and SQL review found the following safeguards:
+- The results table has a unique constraint on (run_id, case_id), preventing duplicate persisted result rows for the same case/run.
+- The failure handler re-reads an existing result before recording an execution error and preserves an already-scored row when that row is observed.
+- The retry update policy only permits an administrator to update a row that is currently marked with the execution_error flag. A concurrent update that has already converted the row to a scored result should therefore fail the row-level policy check rather than overwrite the scored result.
+- Explicit resume requests are scoped to the authenticated administrator, active benchmark version, provider model and running/inconclusive statuses.
+
+The unique constraint does not provide execution serialization. Two concurrent requests can both select the same resumable run and begin provider work for the same unresolved cases. The database prevents duplicate rows, but does not prevent duplicate inference/cost, overlapping writes, or competing run-summary updates. The source does not acquire a per-run database lock or use an atomic claim/lease for each case. No stale-running-run recovery lease was identified. This is a verified design limitation from static review, not evidence that a race has occurred.
+
+No automatic concurrency patch was made. A reliable fix needs an atomic database-side claim/lease or per-run lock, explicit lease expiry/recovery semantics, and tests for duplicate resume, success-vs-error races, and competing summary writes. A client-side button disable or preflight read would not close the server-side race. Such a change requires a reviewed migration and isolated database tests; it was not applied or exercised here.
+
+The review was static only. No provider inference, database query/mutation, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
