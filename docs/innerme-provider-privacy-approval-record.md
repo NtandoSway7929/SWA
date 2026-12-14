@@ -627,3 +627,13 @@ The final benchmark summary update previously ignored its database error result 
 Partial-progress update errors were already checked and surfaced. The stale-run problem remains open and needs a database-backed heartbeat/lease with an explicit recovery policy; client-side timeouts alone are insufficient. Concurrency locking and stale-run recovery should be designed together so an expired lease cannot allow an old worker and a new worker to write competing summaries.
 
 This was a source-code change and static review only. No inference, database query/mutation, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
+
+## 37. Benchmark result reconciliation and active-case consistency — 14 December 2026
+
+The resume path loads saved result rows for a run, then compares their count with the currently active benchmark case catalogue. The run stores a benchmark version, but the result aggregation previously did not filter saved rows to the current active case IDs. If a case were retired and another activated without changing the benchmark version, a historical result for the retired case could be counted toward the current run's completion total. In an edge case, that could make the run appear complete while an active case remained unscored.
+
+The resume path now builds the active case-ID set from the current configured cases and excludes rows for retired/inactive cases from both the initial saved-progress map and the post-execution persisted-result aggregation. This prevents stale rows from inflating the current run's completion count. The unique (run_id, case_id) constraint remains the database-level duplicate-row safeguard.
+
+This is a defensive reconciliation fix, not a complete immutable benchmark snapshot. A stronger future design should bind each run to a versioned case-set manifest or persist the exact case IDs and rubric hashes used at run creation. The current active-case filtering also does not delete historical rows for retired cases.
+
+Static source review only. No inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
