@@ -11724,7 +11724,6 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
                             id: safeContext.focused_record.id,
                             name:
                               safeContext.focused_record.record?.business_name ||
-                              safeContext.focused_record.record?.name ||
                               safeContext.focused_record.record?.title ||
                               safeContext.focused_record.record?.invoice_number ||
                               safeContext.focused_record.record?.quote_number ||
