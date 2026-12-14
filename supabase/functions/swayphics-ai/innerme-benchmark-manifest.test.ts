@@ -60,3 +60,20 @@ Deno.test("benchmark manifest bounds stored case fields and excludes unknown fie
   if (result.required_signals.length !== 12) throw new Error("Signal count was not bounded.");
   if ("private_note" in result) throw new Error("Unknown field was retained.");
 });
+
+Deno.test("benchmark manifest rejects duplicate case keys and incomplete definitions", () => {
+  let duplicateKeyRejected = false;
+  try {
+    canonicalizeInnerMeBenchmarkCaseManifest([
+      CASE_A,
+      { ...CASE_B, case_key: CASE_A.case_key },
+    ]);
+  } catch { duplicateKeyRejected = true; }
+  if (!duplicateKeyRejected) throw new Error("Duplicate case keys were accepted.");
+
+  let missingRubricRejected = false;
+  try {
+    canonicalizeInnerMeBenchmarkCaseManifest([{ ...CASE_A, rubric: "   " }]);
+  } catch { missingRubricRejected = true; }
+  if (!missingRubricRejected) throw new Error("A case without a rubric was accepted.");
+});
