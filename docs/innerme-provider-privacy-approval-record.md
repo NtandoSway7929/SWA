@@ -677,3 +677,16 @@ Existing runs have no trustworthy case manifest. Leave their new manifest column
 - Keep the knowledge snapshot separate and label its present limitation: it hashes a bounded set of active knowledge metadata, not the full text/content of every knowledge record.
 
 No schema or runtime implementation was applied in this step. This design is intentionally end-to-end because snapshot creation, resume loading, baseline resolution, database immutability, and regression tests must land together to avoid a misleading partial guarantee. Static review only; no inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
+
+## 40. Snapshot-integrity migration foundation — 14 December 2026
+
+Added migration `20261214143000_innerme_benchmark_run_snapshot_integrity.sql` on the PR branch.
+
+- Adds nullable `case_manifest` JSONB and `case_manifest_hash` columns. Existing rows remain null; no historical snapshot is invented.
+- Constrains a supplied manifest to a JSON array of 1–30 cases and requires a lowercase 64-character SHA-256 value whenever a manifest is present.
+- Adds a database trigger that rejects updates changing the manifest, its hash, or `baseline_run_id`. The baseline pin is immutable from initial insertion, including when its value is null.
+- Leaves all existing run rows and result rows untouched.
+
+The migration has not been applied to any database. It has not yet been wired into benchmark creation/resume logic, and the migration alone does not make current runs reproducible. Runtime canonicalisation, hash verification, pinned-baseline loading, legacy-run exclusion, and automated SQL/runtime tests remain required.
+
+Repository correction note: an initial file-creation call targeted the default branch instead of the PR branch. That file was immediately removed in a follow-up commit on `main`; the migration was then created on the intended PR branch. The default branch has no remaining copy of this migration. No deployment or database operation occurred.
