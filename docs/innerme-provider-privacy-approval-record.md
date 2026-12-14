@@ -157,3 +157,16 @@ A total maximum request cost cannot be certified from the present controls alone
 Public pricing now supports a transparent theoretical estimate, but **billing clearance remains unconfirmed** because the connected account checks did not establish the Workers Free/Paid plan or the account's current daily Neuron usage. The API billing endpoints previously returned HTTP 403 for the available credential.
 
 Do not run inference based solely on this estimate. Before any test, obtain the plan and current usage from the Cloudflare dashboard or an account credential with the required read permission. If the owner wants a hard spend ceiling, first add and test a strict input-token cap and a bounded request-count test plan, then confirm whether the account can enforce the intended limit. No live inference has been performed for this pricing review.
+
+
+## 10. Account AI inference analytics check
+
+A read-only Cloudflare Account Analytics SQL check was performed on 14 December 2026 using the account's available Analytics Read access.
+
+- Cloudflare's dataset catalogue exposes `events.aiInference`, described as requests to Workers AI models, with **adaptive sampling**.
+- Its available columns include `modelId`, `neurons`, `inputTokens`, `outputTokens`, `sampleInterval`, and `timestamp`.
+- A query covering 14 December 2026 from 00:00 UTC returned **zero rows**.
+- A second query covering 7–14 December 2026 also returned **zero rows**.
+- These results do not establish the account's current Neuron balance, daily allowance remaining, subscription plan, or invoice liability. The dataset is adaptively sampled, and analytics is not a billing ledger. Zero returned rows must not be interpreted as proof of zero usage or as billing clearance.
+
+This is an additional telemetry observation only. The billing gate remains open; no inference was run.
