@@ -37,3 +37,11 @@ jobs:
       - name: Run isolated BFF tests
         working-directory: prototypes/admin-bff
         run: npm test
+
+      - name: Install pinned Cloudflare runtime test dependencies
+        working-directory: prototypes/admin-bff
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Run BFF tests in the Cloudflare Workers runtime
+        working-directory: prototypes/admin-bff
+        run: npm run test:runtime
