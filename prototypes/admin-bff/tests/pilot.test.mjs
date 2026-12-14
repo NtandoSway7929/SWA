@@ -27,6 +27,15 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
   assert.match(client, /evidence-retention-hold/);
   assert.match(client, /Set retention hold/);
   assert.match(client, /Release retention hold/);
+  assert.match(client, /identityMatchStatus/);
+  assert.match(client, /supersedesEvidenceId/);
+  assert.match(client, /identityVerified: verified\.checked/);
+  assert.match(client, /requestChannel: channel\.value/);
+  assert.match(client, /holdUntil: holdDate\.toISOString\(\)/);
+  assert.match(client, /action: "release"/);
+  assert.match(client, /No current consent for this manual review is recorded/);
+  assert.match(client, /No contact request was submitted/);
+  assert.match(client, /confirmCreateNew: true/);
   assert.match(client, /basisEntries.length > 10/);
   assert.match(client, /conversionWorkflow/);
   assert.match(client, /action: "preview"/);
