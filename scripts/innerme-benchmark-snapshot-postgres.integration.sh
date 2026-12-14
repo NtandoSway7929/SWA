@@ -95,6 +95,9 @@ SQL
 echo "Applying the snapshot migration to the disposable database."
 "${PSQL[@]}" --file supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql
 
+echo "Reapplying the snapshot migration to verify idempotence."
+"${PSQL[@]}" --file supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql
+
 echo "Testing migrated foreign-key, immutable-trigger, and delete semantics."
 "${PSQL[@]}" <<'SQL'
 do $$
