@@ -7,6 +7,26 @@
  * compacted representation.
  */
 
+// Bound administrator conversation history before it is included in a provider
+// request. The current question is supplied separately by the caller.
+export const INNERME_CHAT_HISTORY_MAX_TURNS = 4;
+export const INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN = 600;
+
+export function compactInnerMeChatHistory(history) {
+  if (!Array.isArray(history)) return [];
+
+  return history.slice(-INNERME_CHAT_HISTORY_MAX_TURNS).flatMap((item) => {
+    const role = item?.role === "assistant" || item?.role === "user"
+      ? item.role
+      : null;
+    if (!role || typeof item?.content !== "string") return [];
+
+    const content = item.content.replace(/\s+/g, " ").trim()
+      .slice(0, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN);
+    return content ? [{ role, content }] : [];
+  });
+}
+
 export const INNERME_WORKSPACE_CONTEXT_MARKER = "\n\nCURRENT SWAYPHICS WORKSPACE DATA (JSON):\n";
 
 const CRITICAL_COLLECTION_LIMITS = Object.freeze({
