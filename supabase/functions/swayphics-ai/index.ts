@@ -3739,6 +3739,48 @@ Deno.serve(async (req) => {
     }
 
     const runId = String(run.id);
+    const runClaimToken = crypto.randomUUID();
+    const { data: runClaimRows, error: runClaimError } = await authSupabase
+      .rpc("innerme_claim_benchmark_run", {
+        p_run_id: runId,
+        p_claim_token: runClaimToken,
+      });
+    const runClaim = Array.isArray(runClaimRows) ? runClaimRows[0] : runClaimRows;
+
+    if (runClaimError) {
+      console.error("InnerMe benchmark execution claim failed.");
+      return json({ error: "InnerMe could not claim this benchmark run safely." }, 500, origin);
+    }
+    if (runClaim?.claimed !== true) {
+      const leaseExpiry = Date.parse(String(runClaim?.lease_expires_at || ""));
+      const retryAfterSeconds = Number.isFinite(leaseExpiry)
+        ? Math.max(1, Math.ceil((leaseExpiry - Date.now()) / 1000))
+        : null;
+      return json({
+        error: "This benchmark run is already being processed by another request. Retry after its active claim is released or expires.",
+        code: "BENCHMARK_RUN_ALREADY_CLAIMED",
+        run_id: runId,
+        provider_request_skipped: true,
+        retry_after_seconds: retryAfterSeconds,
+      }, 409, origin);
+    }
+
+    async function releaseBenchmarkRunClaim() {
+      const { data, error } = await authSupabase.rpc(
+        "innerme_release_benchmark_run_claim",
+        { p_run_id: runId, p_claim_token: runClaimToken },
+      );
+      return !error && data === true;
+    }
+
+    async function renewBenchmarkRunClaim() {
+      const { data, error } = await authSupabase.rpc(
+        "innerme_renew_benchmark_run_claim",
+        { p_run_id: runId, p_claim_token: runClaimToken },
+      );
+      return !error && data === true;
+    }
+
     const { data: savedCaseRows, error: savedCaseRowsError } =
       await authSupabase
         .from("innerme_evaluation_results")
@@ -3746,6 +3788,7 @@ Deno.serve(async (req) => {
         .eq("run_id", runId);
 
     if (savedCaseRowsError) {
+      await releaseBenchmarkRunClaim();
       console.error("InnerMe evaluation progress query failed.");
       return json({ error: "InnerMe could not read the saved benchmark progress." }, 500, origin);
     }
@@ -3828,6 +3871,7 @@ Deno.serve(async (req) => {
       const nextUnresolvedCase = benchmarkCases.find(function(item: any) {
         return !savedCaseIds.has(String(item?.id || ""));
       });
+      await releaseBenchmarkRunClaim();
       return json({
         ok: true,
         run_id: runId,
@@ -4140,6 +4184,16 @@ Deno.serve(async (req) => {
 
     for (const item of (nextCase ? [nextCase] : [])) {
       try {
+        const claimRenewed = await renewBenchmarkRunClaim();
+        if (!claimRenewed) {
+          return json({
+            error: "This benchmark execution claim has expired or been replaced. Resume the run to continue safely.",
+            code: "BENCHMARK_RUN_CLAIM_LOST",
+            run_id: runId,
+            provider_request_skipped: true,
+          }, 409, origin);
+        }
+
         /*
          * Keep a previous execution-error row until this retry scores successfully.
          * The scored-result upsert below replaces only retryable error rows, so a
@@ -4408,6 +4462,7 @@ Deno.serve(async (req) => {
             .upsert({
               run_id: runId,
               case_id: item.id,
+              execution_claim_token: runClaimToken,
               // Persist a bounded case prompt and compact evidence references only.
               // The full retrieved text is used for evaluation above, not copied into result metadata.
               prompt: safeBenchmark.case.prompt,
@@ -4491,6 +4546,7 @@ Deno.serve(async (req) => {
         const failureRecord = {
           run_id: runId,
           case_id: item.id,
+          execution_claim_token: runClaimToken,
           prompt: cleanForModel(item.prompt || "", 1200),
           answer: "",
           retrieval_matches: [],
@@ -4532,6 +4588,7 @@ Deno.serve(async (req) => {
             .maybeSingle();
 
         if (existingCaseResultError) {
+          await releaseBenchmarkRunClaim();
           console.error(
             "InnerMe benchmark failure-record lookup failed.",
             "Original case error details omitted for privacy.",
@@ -4584,6 +4641,7 @@ Deno.serve(async (req) => {
         }
 
         if (failureRecordError) {
+          await releaseBenchmarkRunClaim();
           console.error(
             "InnerMe benchmark failure record write failed.",
             "Original case error details omitted for privacy.",
@@ -4610,6 +4668,7 @@ Deno.serve(async (req) => {
         .eq("run_id", runId);
 
     if (persistedResultRowsError) {
+      await releaseBenchmarkRunClaim();
       console.error("InnerMe benchmark result aggregation failed.");
       return json({ error: "InnerMe could not aggregate the saved benchmark results." }, 500, origin);
     }
@@ -4685,7 +4744,7 @@ Deno.serve(async (req) => {
         regression_status: partialRegressionStatus,
       };
 
-      const { error: partialUpdateError } = await authSupabase
+      const { data: partialUpdatedRun, error: partialUpdateError } = await authSupabase
         .from("innerme_evaluation_runs")
         .update({
           total_cases: benchmarkCases.length,
@@ -4700,9 +4759,13 @@ Deno.serve(async (req) => {
           summary: partialSummary,
           regression_summary: partialSummary,
         })
-        .eq("id", runId);
+        .eq("id", runId)
+        .eq("execution_claim_token", runClaimToken)
+        .select("id")
+        .maybeSingle();
 
-      if (partialUpdateError) {
+      if (partialUpdateError || !partialUpdatedRun) {
+        await releaseBenchmarkRunClaim();
         console.error("InnerMe benchmark partial progress update failed.");
         return json({ error: "InnerMe could not save the current benchmark progress." }, 500, origin);
       }
@@ -4710,6 +4773,7 @@ Deno.serve(async (req) => {
       const nextPendingCase = benchmarkCases.find(function(item: any) {
         return !currentCaseResults.has(String(item?.id || ""));
       });
+      await releaseBenchmarkRunClaim();
 
       return json({
         ok: true,
@@ -4825,7 +4889,7 @@ Deno.serve(async (req) => {
       regressed_cases: regressedCases,
     };
 
-    const { error: finalRunUpdateError } = await authSupabase
+    const { data: finalUpdatedRun, error: finalRunUpdateError } = await authSupabase
       .from("innerme_evaluation_runs")
       .update({
         provider_model: benchmarkProviderLabel,
@@ -4843,9 +4907,13 @@ Deno.serve(async (req) => {
         regression_summary: summary,
         summary,
       })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("execution_claim_token", runClaimToken)
+      .select("id")
+      .maybeSingle();
 
-    if (finalRunUpdateError) {
+    if (finalRunUpdateError || !finalUpdatedRun) {
+      await releaseBenchmarkRunClaim();
       console.error("InnerMe benchmark final run summary update failed.");
       return json({
         error: "Benchmark results were saved, but the final run status could not be updated.",
@@ -4853,6 +4921,8 @@ Deno.serve(async (req) => {
         status: "inconclusive",
       }, 500, origin);
     }
+
+    await releaseBenchmarkRunClaim();
 
     return json(
       {
