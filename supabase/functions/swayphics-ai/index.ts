@@ -3549,7 +3549,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (existingRunError) {
-      console.error("InnerMe evaluation resume query error:", existingRunError.message);
+      console.error("InnerMe evaluation resume query failed.");
       return json({ error: "InnerMe could not resume the evaluation run." }, 500, origin);
     }
 
@@ -3581,7 +3581,7 @@ Deno.serve(async (req) => {
           .single();
 
       if (runError || !createdRun) {
-        console.error("InnerMe evaluation run creation error:", runError?.message || "No run row returned.");
+        console.error("InnerMe evaluation run creation failed.");
         return json({ error: "InnerMe could not start the evaluation run." }, 500, origin);
       }
       run = createdRun;
@@ -3595,7 +3595,7 @@ Deno.serve(async (req) => {
         .eq("run_id", runId);
 
     if (savedCaseRowsError) {
-      console.error("InnerMe evaluation progress query error:", savedCaseRowsError.message);
+      console.error("InnerMe evaluation progress query failed.");
       return json({ error: "InnerMe could not read the saved benchmark progress." }, 500, origin);
     }
 
@@ -4340,11 +4340,6 @@ Deno.serve(async (req) => {
         if (passed) passedCases += 1;
         completedCases += 1;
       } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message.slice(0, 500)
-            : String(error).slice(0, 500);
-
         currentCaseExecutionFailed = true;
         const failureFlags = ["execution_error"];
         const failureRecord = {
@@ -4392,8 +4387,7 @@ Deno.serve(async (req) => {
 
         if (existingCaseResultError) {
           console.error(
-            "InnerMe benchmark failure-record lookup error:",
-            existingCaseResultError.message,
+            "InnerMe benchmark failure-record lookup failed.",
             "Original case error details omitted for privacy.",
           );
           return json({
@@ -4445,8 +4439,7 @@ Deno.serve(async (req) => {
 
         if (failureRecordError) {
           console.error(
-            "InnerMe benchmark failure record write error:",
-            failureRecordError.message,
+            "InnerMe benchmark failure record write failed.",
             "Original case error details omitted for privacy.",
           );
           return json({
@@ -4471,7 +4464,7 @@ Deno.serve(async (req) => {
         .eq("run_id", runId);
 
     if (persistedResultRowsError) {
-      console.error("InnerMe benchmark result aggregation error:", persistedResultRowsError.message);
+      console.error("InnerMe benchmark result aggregation failed.");
       return json({ error: "InnerMe could not aggregate the saved benchmark results." }, 500, origin);
     }
 
@@ -4561,7 +4554,7 @@ Deno.serve(async (req) => {
         .eq("id", runId);
 
       if (partialUpdateError) {
-        console.error("InnerMe benchmark partial progress update error:", partialUpdateError.message);
+        console.error("InnerMe benchmark partial progress update failed.");
         return json({ error: "InnerMe could not save the current benchmark progress." }, 500, origin);
       }
 
