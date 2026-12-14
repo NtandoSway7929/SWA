@@ -378,3 +378,22 @@ All six checks on the PR head passed:
 The disposable Supabase workflow created and used an isolated local Supabase stack, applied its dedicated Yoco test baseline and 23 selected payment migrations, passed the read-only migration preflight, database invariants, webhook lease transaction tests, payment/refund transaction scenarios and all 20 two-worker lease race repetitions, then stopped the disposable stack successfully.
 
 These checks did not connect to, migrate, or deploy to the hosted Swayphics Web project. They do not replace the production backup/restore gate in section 9. The PR remains draft and requires owner review before merge.
+
+## 11. Storage access-control review (14 December 2026)
+
+A read-only review of the hosted Storage schema, bucket inventory, RLS policies, role grants and application code was recorded in [Storage access-control review](../security/storage-access-control-review.md).
+
+Key results:
+
+- All six Storage buckets have the expected public/private flags: `portfolio` is public; client files, email attachments, payment proofs, payment receipts and budget receipts are private.
+- RLS is enabled on both `storage.objects` and `storage.buckets`.
+- Eight `storage.objects` policies were found. All target `authenticated`; no `anon` or `PUBLIC` Storage policies were found.
+- Client files and email attachments use administrator-scoped direct Storage policies; budget receipts use owner-scoped policies.
+- Payment proofs and payment receipts have no direct user Storage policies. Current main-branch Edge Functions use server-side service-role Storage operations. The bank-transfer proof route checks administrator authorization before issuing a 300-second signed URL.
+- The portfolio bucket has 11 publicly retrievable files under `projects/`: 7 JPEGs, 2 PNGs, 1 WebP and 1 QuickTime video. The file contents were not inspected; owner confirmation that all objects are intentionally public is still required.
+- PostgreSQL role grants alone do not establish effective object access; RLS remains enabled. No grants or policies were changed during this review.
+
+The current Supabase Storage documentation confirms that public-bucket retrieval bypasses access controls and that private-bucket access is subject to RLS or time-limited signed URLs. See [Storage bucket access models](https://supabase.com/docs/guides/storage/buckets/fundamentals) and [Storage access control](https://supabase.com/docs/guides/storage/security/access-control).
+
+The review did not include live anonymous HTTP tests or content inspection. These tests are required against an isolated restored project and are listed in the review document. This work does not change the production backup/restore blocker.
+
