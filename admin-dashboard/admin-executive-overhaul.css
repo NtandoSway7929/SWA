@@ -421,3 +421,10 @@ body.sway-dark-mode input,body.sway-dark-mode select,body.sway-dark-mode textare
   html { scroll-behavior:auto; }
   *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+/* Keep the pre-existing InnerMe error state inside the approved charcoal /
+   semantic-danger palette, including the optional dark appearance. */
+body.sway-dark-mode .sway-ai-v2-briefing.is-error {
+  border-color:rgba(196,43,43,.35) !important;
+  background:#2A1B20 !important;
+}
