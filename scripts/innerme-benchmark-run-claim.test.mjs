@@ -28,6 +28,12 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
 });
 
+test("authenticated table updates cannot alter claim metadata directly", () => {
+  assert.match(migration, /revoke update on table public\.innerme_evaluation_runs from authenticated/i);
+  assert.match(migration, /grant update \([\s\S]*?summary[\s\S]*?\) on table public\.innerme_evaluation_runs to authenticated/i);
+  assert.doesNotMatch(migration, /grant update \([\s\S]*?execution_claim_token/);
+});
+
 test("concurrent new-run requests are serialized by owner and benchmark protocol", () => {
   assert.match(migration, /pg_advisory_xact_lock\(/);
   assert.match(migration, /hashtextextended\(/);
