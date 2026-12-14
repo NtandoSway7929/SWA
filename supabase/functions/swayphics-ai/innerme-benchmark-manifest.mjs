@@ -62,3 +62,98 @@ export async function hashInnerMeBenchmarkCaseManifest(manifest) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+
+/**
+ * Validate the immutable manifest attached to a benchmark run.
+ * A legacy row is distinguished from a partially populated or tampered snapshot.
+ */
+export async function verifyInnerMeBenchmarkRunManifest(run) {
+  if (run?.case_manifest == null && run?.case_manifest_hash == null) {
+    return { valid: false, legacy: true, manifest: null, hash: null };
+  }
+  if (!Array.isArray(run?.case_manifest) || typeof run?.case_manifest_hash !== "string" || !run.case_manifest_hash) {
+    return { valid: false, legacy: false, manifest: null, hash: null };
+  }
+  try {
+    const manifest = canonicalizeInnerMeBenchmarkCaseManifest(run.case_manifest);
+    const hash = await hashInnerMeBenchmarkCaseManifest(manifest);
+    if (hash !== run.case_manifest_hash) {
+      return { valid: false, legacy: false, manifest: null, hash: null };
+    }
+    return { valid: true, legacy: false, manifest, hash };
+  } catch (_error) {
+    return { valid: false, legacy: false, manifest: null, hash: null };
+  }
+}
+
+/**
+ * Existing runs are always pinned to their original baseline. The presence of
+ * a newer completed run must never change the baseline selected on resume.
+ */
+export function selectInnerMeBenchmarkBaseline(existingRun, latestBaselineRun = null) {
+  if (existingRun) {
+    const pinnedId = String(existingRun.baseline_run_id || "").trim();
+    return { mode: "pinned", runId: pinnedId || null };
+  }
+  const latestId = String(latestBaselineRun?.id || "").trim();
+  return { mode: "latest", runId: latestId || null };
+}
+
+/**
+ * Validate baseline metadata and its own manifest against the current run.
+ */
+export async function validateInnerMeBenchmarkBaselineMetadata({
+  baselineRun,
+  manifest,
+  benchmarkVersion,
+  providerModel,
+}) {
+  if (!baselineRun) return { valid: false, reason: "missing_baseline" };
+  const baselineSnapshot = await verifyInnerMeBenchmarkRunManifest(baselineRun);
+  if (!baselineSnapshot.valid) return { valid: false, reason: "invalid_baseline_manifest" };
+
+  let expectedHash;
+  try {
+    expectedHash = await hashInnerMeBenchmarkCaseManifest(manifest);
+  } catch (_error) {
+    return { valid: false, reason: "invalid_current_manifest" };
+  }
+  if (baselineSnapshot.hash !== expectedHash) return { valid: false, reason: "manifest_mismatch" };
+  if (baselineRun.status !== "completed") return { valid: false, reason: "baseline_not_completed" };
+  if (baselineRun.benchmark_version !== benchmarkVersion) return { valid: false, reason: "benchmark_version_mismatch" };
+  if (baselineRun.provider_model !== providerModel) return { valid: false, reason: "provider_model_mismatch" };
+  if (Number(baselineRun.total_cases || 0) !== manifest.length) return { valid: false, reason: "case_count_mismatch" };
+  return { valid: true, reason: null };
+}
+
+/**
+ * Require one and only one result row for every case in the immutable manifest.
+ * Row count alone is insufficient: duplicate IDs can hide a missing case.
+ */
+export function validateInnerMeBenchmarkBaselineResults(manifest, results) {
+  let expectedIds;
+  try {
+    expectedIds = new Set(canonicalizeInnerMeBenchmarkCaseManifest(manifest).map((item) => item.id));
+  } catch (_error) {
+    return { valid: false, reason: "invalid_manifest", resultsByCaseId: new Map() };
+  }
+  if (!Array.isArray(results) || results.length !== expectedIds.size) {
+    return { valid: false, reason: "result_count_mismatch", resultsByCaseId: new Map() };
+  }
+  const resultsByCaseId = new Map();
+  for (const result of results) {
+    const caseId = String(result?.case_id || "").trim();
+    if (!caseId || !expectedIds.has(caseId)) {
+      return { valid: false, reason: "unexpected_case_id", resultsByCaseId: new Map() };
+    }
+    if (resultsByCaseId.has(caseId)) {
+      return { valid: false, reason: "duplicate_case_id", resultsByCaseId: new Map() };
+    }
+    resultsByCaseId.set(caseId, result);
+  }
+  if (resultsByCaseId.size !== expectedIds.size) {
+    return { valid: false, reason: "missing_case_id", resultsByCaseId: new Map() };
+  }
+  return { valid: true, reason: null, resultsByCaseId };
+}
