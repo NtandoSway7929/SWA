@@ -9321,7 +9321,7 @@ nav.scrolled {
         6px;
 
     color:
-        #0152F4;
+        #77C1FC;
 
     font-size:
         0.68rem;
@@ -9358,6 +9358,23 @@ nav.scrolled {
 }
 
 
+ .portfolio-lightbox-description {
+    max-width: 760px;
+    margin: 12px 0 0;
+    color: #E8EEF8;
+    font-size: clamp(0.88rem, 1.05vw, 1rem);
+    line-height: 1.65;
+}
+
+.portfolio-lightbox-year {
+    display: block;
+    margin-top: 10px;
+    color: #B8C7E8;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
 /* =========================================================
    MOBILE
    ========================================================= */
@@ -9379,7 +9396,7 @@ nav.scrolled {
 
     .portfolio-lightbox-image-wrap {
         max-height:
-            72vh;
+            60vh;
 
         border-radius:
             14px;
@@ -9387,7 +9404,7 @@ nav.scrolled {
 
     .portfolio-lightbox-image {
         max-height:
-            72vh;
+            60vh;
 
         border-radius:
             14px;
@@ -18232,6 +18249,18 @@ if ("IntersectionObserver" in window) {
                 id="portfolio-lightbox-title"
             ></h3>
 
+            <p
+                id="portfolio-lightbox-description"
+                class="portfolio-lightbox-description"
+                hidden
+            ></p>
+
+            <span
+                id="portfolio-lightbox-year"
+                class="portfolio-lightbox-year"
+                hidden
+            ></span>
+
         </div>
 
     </div>
@@ -19422,6 +19451,12 @@ const portfolioLightboxTitle =
 const portfolioLightboxCategory =
     document.querySelector("#portfolio-lightbox-category");
 
+const portfolioLightboxDescription =
+    document.querySelector("#portfolio-lightbox-description");
+
+const portfolioLightboxYear =
+    document.querySelector("#portfolio-lightbox-year");
+
 const portfolioLightboxClose =
     document.querySelector("#portfolio-lightbox-close");
 
@@ -19486,6 +19521,18 @@ function openPortfolioLightbox(project, cardElement = null) {
 
     if (portfolioLightboxCategory) {
         portfolioLightboxCategory.textContent = project.category || "";
+    }
+
+    if (portfolioLightboxDescription) {
+        const description = String(project.description || "").trim();
+        portfolioLightboxDescription.textContent = description;
+        portfolioLightboxDescription.hidden = !description;
+    }
+
+    if (portfolioLightboxYear) {
+        const year = project.year ? String(project.year) : "";
+        portfolioLightboxYear.textContent = year;
+        portfolioLightboxYear.hidden = !year;
     }
 
     portfolioLightbox.classList.add("is-open");
