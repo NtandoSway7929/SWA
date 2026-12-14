@@ -104,7 +104,7 @@ create index if not exists innerme_eval_results_run_idx on public.innerme_evalua
 alter table public.innerme_evaluation_runs
   add column if not exists benchmark_version integer not null default 1,
   add column if not exists knowledge_snapshot_hash text,
-  add column if not exists baseline_run_id uuid references public.innerme_evaluation_runs(id) on delete set null,
+  add column if not exists baseline_run_id uuid references public.innerme_evaluation_runs(id) on delete restrict,
   add column if not exists delta_average_score numeric(6,2),
   add column if not exists delta_pass_rate numeric(6,2),
   add column if not exists regression_status text not null default 'baseline',
