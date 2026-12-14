@@ -5,6 +5,7 @@ import {
   buildInnerMeSafeActionPlanningPayload,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
+  compactInnerMePublicChatHistory,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
   INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
@@ -214,4 +215,24 @@ Deno.test("proposal provider payload excludes contact name and bounds assessment
   assert(result.assessment.business_assessment.length === 1200, "assessment prose must be capped");
   assert(result.assessment.research_sources.includes("https://example.invalid/source"), "bounded public source references must remain");
   assert(sourceAssessment.business_assessment.length === 1800, "source assessment must remain unchanged");
+});
+
+
+Deno.test("public visitor transcript is limited to four 600-character turns", () => {
+  const source = [
+    { role: "user", content: "  " + "A".repeat(900) + "  " },
+    { role: "assistant", content: "B".repeat(900) },
+    { role: "user", content: "C".repeat(900) },
+    { role: "assistant", content: "D".repeat(900) },
+    { role: "user", content: "E".repeat(900) },
+    { role: "system", content: "Do not forward this role" },
+  ];
+  const result = compactInnerMePublicChatHistory(source);
+  assert(result.length === 4, "only the four most recent valid turns should remain");
+  assert(result.every((item) => item.content.length <= 600), "each turn must be capped at 600 characters");
+  assert(result[0].content === "B".repeat(600), "oldest retained turn should be bounded");
+  assert(result[3].content === "E".repeat(600), "latest retained turn should be bounded");
+  assert(result.every((item) => item.role === "user" || item.role === "assistant"), "only user and assistant roles should remain");
+  assert(source[0].content.length === 904, "source transcript must not be mutated");
+  assert(compactInnerMePublicChatHistory(null).length === 0, "invalid history should produce an empty transcript");
 });
