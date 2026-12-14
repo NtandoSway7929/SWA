@@ -51,6 +51,42 @@ function supabaseMock(request) {
       return json(true);
     }
 
+
+    if (url.pathname === "/rest/v1/website_enquiries" && request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([{
+        id: "runtime-enquiry-1",
+        assessment_id: "11111111-1111-4111-8111-111111111111",
+        name: "Synthetic Contact"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessment_manual_evidence" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([{ id: "runtime-evidence-1", source_type: "website" }]);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessment_manual_evidence_withdrawals" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([]);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessment_manual_evidence_retention_events" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([]);
+    }
+
     if (url.pathname === "/rest/v1/business_assessments" &&
         request.method === "GET") {
       if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
