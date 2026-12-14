@@ -9,7 +9,7 @@
 
 The six Storage bucket access flags match the intended design: the portfolio bucket is public and the other five buckets are private. Row-level security is enabled on both `storage.objects` and `storage.buckets`.
 
-The review found no `anon` or `PUBLIC` Storage object policies. The eight policies currently present target `authenticated` users and are scoped to named buckets or a portfolio folder. Two sensitive payment-document buckets have no direct user policies; current application code uses server-side service-role operations for those buckets instead.
+The review found no `anon` or `PUBLIC` Storage object policies. The ten policies currently present target `authenticated` users and are scoped to named buckets or a portfolio folder. Two sensitive payment-document buckets have no direct user policies; current application code uses server-side service-role operations for those buckets instead.
 
 This is a read-only configuration and source review. It does **not** prove access behavior through a live anonymous HTTP request, inspect the content of the public files, or replace a full application penetration test.
 
@@ -39,7 +39,7 @@ The live project returned:
 - RLS enabled on `storage.objects`.
 - RLS enabled on `storage.buckets`.
 - RLS is not forced on either table.
-- Eight policies on `storage.objects`; all are `PERMISSIVE` policies scoped to the `authenticated` role.
+- Ten policies on `storage.objects`; all are `PERMISSIVE` policies scoped to the `authenticated` role.
 - No policies on `storage.buckets`.
 - No `anon` or `PUBLIC` policies on either Storage table.
 
@@ -53,6 +53,8 @@ The current policies are:
 | Budget receipts | SELECT, INSERT, DELETE | The `swayphics-budget-receipts` bucket and `is_swayphics_owner()` |
 
 The two role-check helper functions were inspected. They are SQL `SECURITY DEFINER` functions with an empty search path; each checks the current `auth.uid()` against an active row in `public.admin_users`. The administrator helper requires an active administrator; the owner helper additionally requires `role = 'owner'`.
+
+**Source-tracking limitation:** the two live portfolio policies (`Admin can view portfolio object metadata` and `Admin can upload portfolio images`) were observed in the hosted policy catalog, but their creation statements were not located in the checked-in SQL migrations or operational SQL files reviewed. The RLS behaviour is therefore recorded from the live catalogue and represented by a synthetic fixture for regression testing. The original portfolio policy definitions should be recovered and version-controlled after the broader migration reconciliation; do not recreate them on production from memory.
 
 The PostgreSQL privilege check reports table-level SELECT, INSERT, UPDATE and DELETE grants for `anon`, `authenticated` and `service_role` on the Storage tables. This must not be interpreted as unrestricted effective access: RLS remains enabled and applies policies to row operations, while public-bucket retrieval intentionally bypasses RLS. The service role is trusted server-side and bypasses RLS. Do not revoke Storage table grants as an ad-hoc remediation without checking Supabase's Storage service requirements and testing uploads, upserts, downloads, deletes and bucket management.
 
@@ -73,6 +75,8 @@ The receipt bucket is private and is not exposed through an anonymous object pol
 ### Email attachments
 
 The `sync-email-inbox` Edge Function uses a service-role client to ingest and store attachment bytes. The dashboard reads private attachment files with the administrator's authenticated session; the Storage RLS policy checks `is_swayphics_admin()`.
+
+**Separate endpoint authorization review required:** the inspected `sync-email-inbox` handler verifies either a valid Supabase user JWT or a Vault-backed cron token before proceeding. The function source inspected for this review does not show a further `is_swayphics_admin()` or active `admin_users` check for the user-JWT path, despite subsequent use of the service-role client. This does not by itself establish data disclosure or an exploitable compromise, and the intended caller model needs confirmation. If only administrators should trigger mailbox ingestion, add an explicit active-admin authorization check before any service-role mailbox or Storage work, and test that non-admin authenticated users are denied. The cron-token path should remain separately restricted to the scheduled server caller.
 
 ### Budget receipts
 
@@ -107,8 +111,28 @@ After the database archive is restored to a disposable project and the Storage b
 
 Record actual HTTP response codes, test identities by role rather than personal identifiers, target project reference, timestamp, and pass/fail results. Do not run these tests against production using guessed or live customer file paths.
 
+## Regression test implementation and current validation
+
+The following tests are being added on the feature branch:
+
+- `scripts/storage-access-control.test.cjs`: nine source-contract checks for the policy and Edge Function definitions.
+- `supabase/tests/storage-access-control-baseline.sql` and `supabase/tests/storage-access-control.test.sql`: a synthetic disposable fixture and 55 pgTAP assertions covering the bucket model and active-admin/owner/user role predicates.
+- `scripts/storage-access-control-http.test.cjs`: loopback-only HTTP checks against a local Supabase Storage API for public retrieval, anonymous private denial and service-role signed-URL retrieval.
+- `.github/workflows/storage-access-control-qa.yml`: a GitHub Actions workflow that provisions and stops its own temporary local Supabase stack.
+
+The CI runner's database connection cannot assume Supabase's internal Storage table-owner role. To avoid changing ownership or granting privileges on Supabase-managed tables, the pgTAP suite applies the observed policy predicates to an owned disposable table with the same `bucket_id`, `name` and `metadata` columns. It therefore tests the RLS expressions and role matrix, not the actual `storage.objects` table policies. The HTTP tests separately exercise actual local Storage bucket visibility and signed downloads. This limitation must remain explicit.
+
+Validation evidence as of this edit:
+
+- Source-contract checks: 9/9 passed in the latest completed static stage.
+- PostgreSQL grammar parsing: both SQL files passed.
+- Disposable RLS suite: 55/55 pgTAP assertions passed in run [49278057879](https://github.com/NtandoSway7929/SWA/actions/runs/49278057879).
+- Local Storage HTTP test in that run: public portfolio download passed; anonymous private payment-proof download was denied with HTTP 400; signed-URL retrieval returned HTTP 404 because the test did not prefix the API-relative signed path. The test script was corrected to normalize both relative and absolute signed URLs. A new isolated run is in progress; the corrected signed-URL check is not yet confirmed.
+
+No tests have been run against the hosted production Storage API or customer files.
+
 ## Conclusion
 
-No Storage policy or bucket setting was changed during this review. The current design separates the public portfolio from five private buckets, uses RLS for user-scoped direct access, and uses service-role functions for the two payment-document buckets. The main unresolved exposure check is manual confirmation that every item in the public portfolio bucket is suitable for public release, followed by the isolated access tests.
+No Storage policy or bucket setting was changed during this review. The current design separates the public portfolio from five private buckets, uses RLS for user-scoped direct access, and uses service-role functions for the two payment-document buckets. The owner must still confirm that every object in the public portfolio bucket is approved for public release, and the separate email-sync endpoint authorization review remains open.
 
 This review does not clear the database/Storage backup and restore release gate. Actual data-bearing backup, independent Storage export, encrypted off-site copies and isolated restore validation remain outstanding.
