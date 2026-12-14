@@ -1,8 +1,6 @@
 /* Swayphics Executive Workspace
    Additive visual layer. Deliberately leaves application markup, selectors,
    event listeners, data contracts and Supabase operations unchanged. */
-@import url('https://fonts.googleapis.com/css2?family=Plus Jakarta Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap');
-
 :root {
   --sway-navy:#002096;
   --sway-royal:#0031C5;
