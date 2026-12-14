@@ -7,6 +7,7 @@ import {
 } from "./innerme-evidence-traceability.mjs";
 import {
   CLOUDFLARE_MODEL,
+  CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED,
   isCloudflareEligibleWritingRequest,
   selectInnerMeChatRoute,
   tryCloudflareFallbackForGeminiQuota,
@@ -11993,8 +11994,10 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
     conversationHistory,
     safeContext.focused_record,
   );
-  // Workspace fallback retains its existing direct Cloudflare credentials.
-  const cloudflareCredentialsConfigured = Boolean(cloudflareToken && cloudflareAccountId);
+  // Direct Cloudflare workspace failover is disabled pending privacy approval.
+  // Keep credentials available for diagnostics, but never invoke this provider path.
+  const cloudflareCredentialsConfigured = CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED &&
+    Boolean(cloudflareToken && cloudflareAccountId);
   // Restricted standalone copywriting uses only the isolated authenticated gateway.
   const cloudflareWritingGatewayConfigured = Boolean(innerMeGatewayEndpoint && innerMeGatewaySecret);
   const providerRequestId = requestId;
