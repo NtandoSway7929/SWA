@@ -56,6 +56,19 @@ test("invokes the fixed model and normalizes the response", async () => {
   assert.deepEqual(await response.json(), { ok: true, model: calledModel, content: "hello back", usage: null });
 });
 
+test("enforces the 700-token output ceiling before invoking inference", async () => {
+  let called = false;
+  const response = await handleRequest(request(JSON.stringify({
+    messages: [{ role: "user", content: "hello" }],
+    max_tokens: 701,
+  }), { "x-innerme-gateway-key": secret }), {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async () => { called = true; return { response: "unexpected" }; } },
+  });
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
+
 test("rejects oversized declared bodies", async () => {
   const response = await handleRequest(request("{}", { "x-innerme-gateway-key": secret, "content-length": "9000" }), {
     INNERME_GATEWAY_SECRET: secret,
