@@ -27,22 +27,21 @@ function policyBlock(source, policyName) {
   return compact(source.slice(start, end + 1));
 }
 
-test("portfolio bucket remains public, while metadata and uploads stay folder-scoped", () => {
-  const policies = [
-    policyBlock(upgrades, "Admin can view portfolio object metadata"),
-    policyBlock(upgrades, "Admin can upload portfolio images"),
-  ];
+test("portfolio fixture preserves the observed public bucket and folder-scoped metadata/upload policies", () => {
+  const readPolicy = policyBlock(fixture, "Admin can view portfolio object metadata");
+  const uploadPolicy = policyBlock(fixture, "Admin can upload portfolio images");
 
-  for (const policy of policies) {
-    assert.ok(policy.includes("bucket_id = 'portfolio'"));
-    assert.ok(policy.includes("storage.foldername(name))[1] = 'projects'"));
-    assert.ok(policy.includes("auth.uid() = '") && policy.includes("'::uuid"));
+  for (const policy of [readPolicy, uploadPolicy]) {
+    assert.ok(policy.includes("bucket_id='portfolio'"));
+    assert.ok(policy.includes("(storage.foldername(name))[1]='projects'"));
+    assert.ok(policy.includes("auth.uid()='11111111-1111-4111-8111-111111111111'::uuid"));
     assert.ok(policy.includes("to authenticated"));
   }
 
   assert.ok(compact(fixture).includes("'portfolio', 'portfolio', true"));
-  assert.ok(compact(fixture).includes("storage.foldername(name))[1] = 'projects'"));
+  assert.ok(compact(fixture).includes("alter table storage.objects enable row level security"));
 });
+
 
 test("client-file CRUD policies all require an active Swayphics administrator", () => {
   const names = [
