@@ -296,7 +296,7 @@ The parallel resolvers in `bank-transfer/index.ts` and `client-portal-documents/
 - Do not bundle the token-RPC hardening or unrelated table ACL cleanup into the Funding & Business Opportunities schema migrations.
 
 
-## 9. Backup and recovery assurance (13 December 2026)
+## 9. Backup and recovery assurance (updated 14 December 2026)
 
 ### Plan-level backup position
 
@@ -306,45 +306,56 @@ Official source: [Supabase Database Backups](https://supabase.com/docs/guides/pl
 
 The supplied export in this audit is a schema-only dump. It deliberately contains no production table rows and is suitable for schema inspection only. It is **not** a disaster-recovery backup and cannot restore the current business, finance, community or client data.
 
-### Storage recovery is a separate requirement
+### Storage inventory and separate object-backup procedure
 
-Supabase's database backup documentation explicitly states that database backups do not contain the actual objects stored through the Storage API; the database holds only their metadata. A database restore therefore cannot restore deleted file objects.
+A read-only query of the hosted project's `storage.buckets` and `storage.objects` metadata on **14 December 2026** returned six buckets and 20 objects, totalling **34,020,013 bytes** (approximately 32.44 MiB):
 
-The current project has these six known Storage buckets:
+| Bucket | Access | Objects | Bytes |
+|---|---|---:|---:|
+| `portfolio` | Public | 11 | 20,773,708 |
+| `swayphics-budget-receipts` | Private | 0 | 0 |
+| `swayphics-client-files` | Private | 2 | 7,874,066 |
+| `swayphics-email-attachments` | Private | 4 | 4,618,613 |
+| `swayphics-payment-proofs` | Private | 1 | 749,671 |
+| `swayphics-payment-receipts` | Private | 2 | 3,955 |
+| **Total** | **6 buckets** | **20** | **34,020,013** |
 
-- `portfolio` (public)
-- `swayphics-client-files` (private)
-- `swayphics-email-attachments` (private)
-- `swayphics-payment-proofs` (private)
-- `swayphics-budget-receipts` (private)
-- `swayphics-payment-receipts` (private)
+Supabase database dumps contain Storage metadata, not the object bytes held by the Storage service. The Storage objects therefore require a separate export and restore.
 
-The contents of these buckets have not been independently backed up or restore-tested as part of this audit. Do not assume their files are covered by the schema export.
+The following local-only procedures have been committed to the `feat/funding-business-opportunities` branch:
+
+- [Storage export utility](storage-backup.mjs): enumerates the six expected buckets, downloads each object, compares actual file size, hashes the bytes, reads the local file back to verify the checksum and writes a manifest with bucket configuration, original object paths, content type, cache-control and checksums.
+- [Storage restore utility](restore-storage.mjs): refuses the source production project, requires explicit isolated-target confirmation, checks the local manifest and file hashes, verifies the restored database's bucket definitions and object-path metadata before any upload, then restores and re-downloads each object to verify its checksum.
+- [Storage backup and restore runbook](storage-backup-restore.md): includes the Windows procedure, private-key handling, inventory reconciliation, encryption/off-site requirements and isolated restore sequence.
+
+Both JavaScript files passed static syntax parsing after the latest edits. This is not a runtime test: the export utility has **not** been run against production Storage, and the restore utility has **not** been run against an isolated target. No object bytes have been exported or restored by this work. These commits change documentation and local-only tooling on the feature branch; they do not deploy or alter the hosted project.
 
 ### Current recovery readiness
 
 | Control | Current evidence | Status |
 |---|---|---|
 | Schema snapshot | Schema-only PostgreSQL 17.12 export supplied and inspected; no data included. | Complete for inspection only |
-| Full logical database backup | No full data-bearing `pg_dump`/`supabase db dump` artifact supplied or verified. | **Not confirmed** |
-| Off-site copy | No encrypted off-site backup copy or retention schedule confirmed. | **Not confirmed** |
-| Storage objects | Six buckets identified; object export/copy not confirmed. | **Not confirmed** |
-| Restore drill | No isolated full database restore or Storage object restore performed. | **Not confirmed** |
-| Recovery procedures | No approved RPO/RTO, encryption/storage location, retention or restore checklist verified. | **Not confirmed** |
+| Full logical database backup | No full data-bearing backup artifact has been supplied or verified. | **Not confirmed** |
+| Off-site copy | No encrypted off-site database or Storage backup copy or retention schedule confirmed. | **Not confirmed** |
+| Storage inventory | Six buckets and 20 objects inventoried; 34,020,013 bytes recorded. | Complete for inventory only |
+| Storage export | Local export utility and manifest procedure committed; utility not yet executed. | **Not confirmed** |
+| Restore drill | Isolated restore utility and procedure committed; no database or Storage restore performed. | **Not confirmed** |
+| Recovery procedures | Export and restore steps documented; RPO/RTO, approved locations and retention still need owner confirmation. | Partially documented |
 
 ### Release decision
 
 **Backup and restore assurance remains a production-migration blocker.**
 
 Before applying any production migration, the owner should:
+
 1. Generate a full, data-bearing logical database backup using the Supabase-recommended CLI `db dump` workflow or an appropriately configured PostgreSQL logical backup, keeping the archive private and encrypted.
 2. Store a second encrypted copy outside the development computer.
-3. Back up Storage objects separately, preserving bucket configuration, object paths, metadata and access policies as appropriate.
-4. Perform an isolated restore test and verify critical application data, relationships, RLS policies, functions, triggers, Auth dependencies and required Storage objects.
-5. Record backup timestamp, tool/client version, size, SHA-256, storage locations, retention and restore-test results.
+3. Execute the Storage object export and verify its inventory against the live project before and after the export.
+4. Store an encrypted off-site copy of the Storage export and its manifest.
+5. Perform an isolated restore of the full database first, followed by the Storage objects; verify critical application data, relationships, RLS policies, functions, triggers, Auth dependencies, bucket configuration and every restored object checksum.
+6. Record backup timestamp, tool/client version, size, SHA-256, storage locations, retention and restore-test results.
 
-Do not attach a full production data backup to GitHub or this conversation. Do not include it in repository fixtures. Do not use a destructive production restore as a test. No full database backup, Storage export or restore was performed during this audit.
-
+Do not attach a full production data backup to GitHub or this conversation. Do not include it in repository fixtures. Do not use a destructive production restore as a test. At the time of this update, no full database backup, Storage object export or restore has been performed.
 
 ## 10. Defence-in-depth branch verification (13 December 2026)
 
