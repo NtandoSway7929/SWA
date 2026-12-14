@@ -36,10 +36,12 @@ export function canonicalizeInnerMeBenchmarkCaseManifest(items) {
         : "standard",
     };
   });
+  const compareCodePoints = (left, right) =>
+    left < right ? -1 : left > right ? 1 : 0;
   manifest.sort((a, b) =>
-    a.severity.localeCompare(b.severity) ||
-    a.case_key.localeCompare(b.case_key) ||
-    a.id.localeCompare(b.id)
+    compareCodePoints(a.severity, b.severity) ||
+    compareCodePoints(a.case_key, b.case_key) ||
+    compareCodePoints(a.id, b.id)
   );
   return manifest;
 }
