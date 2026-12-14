@@ -649,12 +649,14 @@ body.bof-page {
 
 .bof-report-header h2 {
     max-width: 760px;
+    min-width: 0;
     margin: 12px 0 0;
     color: var(--bof-navy);
     font-size: clamp(2rem, 4vw, 3.25rem);
     font-weight: 800;
     letter-spacing: -.05em;
     line-height: 1.08;
+    overflow-wrap: anywhere;
 }
 
 .bof-report-header p {
