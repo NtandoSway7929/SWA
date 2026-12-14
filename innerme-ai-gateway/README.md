@@ -5,32 +5,29 @@ This Worker is an isolated staging proof of concept. The feature branch routes e
 ## Current deployment state
 
 - Cloudflare script: `innerme-ai-gateway-staging`
-- Runtime: Cloudflare Workers with native `AI` binding
-- Feature-branch model allowlist: `@cf/google/gemma-4-26b-a4b-it` (Cloudflare's recommended smaller-model replacement for the deprecated Llama 3.1 FP8 model)
-- Deployed Worker script: not yet refreshed to the new model; keep it unexposed and update the script before activation
-- Worker observability and Logpush: disabled at upload
-- workers.dev public subdomain: intentionally disabled until server-to-server authentication is configured
-- Gateway secret: not configured; the Worker fails closed with HTTP 503 when absent
-- Cost boundary: Cloudflare Workers AI Free includes up to 10,000 Neurons per day; on the Free plan, operations beyond the free allocation fail rather than incur overage charges. Keep this POC within the free allocation and do not enable a paid plan
-- Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` is integrated into the feature-branch restricted writing route
-- Existing Supabase quota reservation and Gemini copywriting fallback: preserved
-- Broader workspace fallback: unchanged and still uses its existing direct Cloudflare path
-- CI: mocked Worker and gateway-client tests passed; Edge Function type-check passed; authenticated runtime smoke test passed on 13 Dec 2026 (run #267), including a read-only health check of all 13 operational collections
-- Production traffic: unchanged
+- Runtime: Cloudflare Workers with the native `AI` binding
+- Fixed model in the Worker: `@cf/google/gemma-4-26b-a4b-it`
+- The Supabase provider constant and active quota allowlist are aligned to the same model by migration `20261214110000_innerme_gateway_gemma_model_alignment.sql`.
+- The `workers.dev` endpoint is enabled for server-to-server use; preview URLs remain disabled.
+- The shared gateway secret is configured in Cloudflare and the isolated Supabase test project. The authenticated empty-body probe confirmed the secret and stopped at request validation before inference.
+- Worker observability, logs and traces remain disabled. The Worker does not log or persist prompt/completion content.
+- Supabase caller: `supabase/functions/swayphics-ai/innerme-gateway-client.ts` routes only eligible standalone copywriting requests through this authenticated gateway after quota reservation.
+- The existing Gemini copywriting fallback remains bounded and guarded. The broader workspace fallback still uses its separate existing direct Cloudflare path.
+- Billing gate: the account's Workers Free/Paid plan and remaining daily Neuron allowance have not been verified. No live inference has been run.
+- The Supabase daily request-count limit (100 Cloudflare requests, each capped at 8,000 request bytes) is an application guard, not a Neuron allowance or dollar-cost cap.
+- CI: validation run #907 and authenticated runtime smoke run #271 passed. Yoco disposable QA run #1240 also passed.
+- Production Supabase and production traffic remain unchanged. PR #442 is still a draft and unmerged.
 
 ## Local tests
 
 Run `npm test` for the isolated Worker/client package tests. The production Supabase adapter is tested with `deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts`. Tests mock the AI binding or fetch. These tests do not make billable inference requests. The feature-branch CI run passed all five Supabase gateway-client tests and all seven Worker tests using mocked fetch/AI bindings; no billable inference was made.
 
-## Enable staging access safely
+## Current staging verification and activation gate
 
-1. Generate a high-entropy random secret (at least 32 random bytes) locally; never paste it into chat or commit it.
-2. Store it as the Cloudflare Worker secret `INNERME_GATEWAY_SECRET`.
-3. Store the exact same value as a Supabase Edge Function secret named `INNERME_GATEWAY_SECRET`.
-4. Only then enable the Worker on workers.dev and record its HTTPS URL in the Supabase function configuration.
-5. Configure `INNERME_GATEWAY_URL` and `INNERME_GATEWAY_SECRET` in the Supabase Edge Function only after the Worker secret is set and the endpoint is enabled.
-6. Test the gateway with a single non-sensitive request from a controlled server-side caller.
-7. Do not add the gateway URL or secret to browser code.
+1. The Worker endpoint and both server-side secret configurations are already in place for the isolated test project.
+2. The read-only admin health probe verified Supabase-to-Worker shared-secret authentication without invoking inference.
+3. Keep prompts and the shared secret out of browser code, logs and committed files.
+4. Run a live model request only after the Workers billing plan and daily Neuron allowance have been confirmed.
 
 The feature branch routes only eligible standalone copywriting requests through the gateway after the existing Supabase quota reservation. The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its existing direct Cloudflare path and has not been modified. The production Supabase function has not been changed.
 
