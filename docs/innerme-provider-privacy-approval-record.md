@@ -801,6 +801,6 @@ The job log confirmed:
 - Deleting a referenced baseline or referenced benchmark case was rejected.
 - Deleting an unreferenced run cascaded to its result rows.
 
-The dedicated PostgreSQL integration job concluded **success** on that exact commit. At the time of this record update, the companion Edge Function type-check/health job on the same commit was still in progress; its outcome is not inferred from the PostgreSQL job.
+The dedicated PostgreSQL integration job and the companion Edge Function type-check/health job both concluded **success** on that exact commit. The authenticated runtime smoke test, site validation, email/push validation and Paystack QA also passed on that commit. The disposable Yoco QA workflow was still running when the result was recorded; no conclusion is inferred for it.
 
 This test used only the temporary GitHub Actions PostgreSQL service. No Supabase database was queried or mutated, no live inference occurred, and no deployment or production change was made. Privacy approval remains **NOT GRANTED**.
