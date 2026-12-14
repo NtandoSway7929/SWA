@@ -3744,6 +3744,7 @@ Deno.serve(async (req) => {
       .rpc("innerme_claim_benchmark_run", {
         p_run_id: runId,
         p_claim_token: runClaimToken,
+        p_discard_if_conflict: !existingRun,
       });
     const runClaim = Array.isArray(runClaimRows) ? runClaimRows[0] : runClaimRows;
 
