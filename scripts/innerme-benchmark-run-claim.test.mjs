@@ -34,8 +34,11 @@ test("authenticated table updates cannot alter claim metadata directly", () => {
     /grant update \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
   );
   assert.ok(writableColumns, "authenticated admins need explicit summary-column update privileges");
-  assert.match(writableColumns[1], /(^|,\\s*)summary(\\s*,|$)/i);
-  assert.doesNotMatch(writableColumns[1], /execution_claim_/i);
+  const writableColumnNames = writableColumns[1]
+    .split(",")
+    .map((column) => column.trim().toLowerCase());
+  assert.ok(writableColumnNames.includes("summary"));
+  assert.ok(!writableColumnNames.some((column) => column.startsWith("execution_claim_")));
 });
 
 test("concurrent new-run requests are serialized by owner and benchmark protocol", () => {
