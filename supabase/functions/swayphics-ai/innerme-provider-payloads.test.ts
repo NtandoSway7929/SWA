@@ -3,6 +3,7 @@ import {
   buildInnerMeSafeFollowupDraftPayload,
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
+  buildInnerMeSafePublicDiagnosticContext,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
   INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
@@ -175,4 +176,15 @@ Deno.test("free-text learning and knowledge-drafting provider paths remain disab
 
 Deno.test("secondary knowledge-attribution provider call remains disabled pending review", () => {
   assert(INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED === false, "knowledge attribution provider gate must remain closed");
+});
+
+
+Deno.test("public diagnostic context retains only controlled topic labels", () => {
+  const payload = buildInnerMeSafePublicDiagnosticContext([
+    "website", "branding", "website", "SENTINEL_VISITOR_TEXT", "business_foundation",
+  ]);
+  const serialized = JSON.stringify(payload);
+  assert(!serialized.includes("SENTINEL_VISITOR_TEXT"), "diagnostic context must not include transcript text");
+  assert(payload.covered_topics.length === 3, "known topics must be deduplicated");
+  assert(payload.covered_topics.includes("website"), "known topic must remain");
 });
