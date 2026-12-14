@@ -59,7 +59,7 @@ alter table public.innerme_evaluation_results enable row level security;
 -- Existing project already contains the seeded benchmark cases.
 -- Keep case seeding in the live migration history that created this system.
 
-revoke all on table public.innerme_evaluation_cases, public.innerme_evaluation_runs, public.innerme_evaluation_results from anon;
+revoke all on table public.innerme_evaluation_cases, public.innerme_evaluation_runs, public.innerme_evaluation_results from public, anon;
 grant select, insert, update, delete on public.innerme_evaluation_cases to authenticated;
 grant select, insert, update on public.innerme_evaluation_runs to authenticated;
 grant select, insert on public.innerme_evaluation_results to authenticated;
