@@ -1074,19 +1074,16 @@ export default {
       }
 
       const evidenceMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence$/);
-      if (evidenceMatch) {
-        if (request.method !== "GET") {
-          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
-        }
+      if (evidenceMatch && request.method === "GET") {
         return await handleBofEvidenceHistory(request, env, evidenceMatch[1]);
       }
-
-
-
-      const evidenceCreateMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence$/);
-      if (evidenceCreateMatch && request.method === "POST") {
-        return await handleBofEvidenceCreate(request, env, evidenceCreateMatch[1]);
+      if (evidenceMatch && request.method === "POST") {
+        return await handleBofEvidenceCreate(request, env, evidenceMatch[1]);
       }
+      if (evidenceMatch) return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET, POST" });
+
+
+
       const evidenceWithdrawalMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence-withdrawals$/);
       if (evidenceWithdrawalMatch && request.method === "POST") {
         return await handleBofEvidenceWithdrawal(request, env, evidenceWithdrawalMatch[1]);
