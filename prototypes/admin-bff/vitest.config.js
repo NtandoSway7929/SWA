@@ -1,6 +1,74 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
+function supabaseMock(request) {
+  return (async () => {
+    const url = new URL(request.url);
+    const auth = request.headers.get("Authorization");
+    const apiKey = request.headers.get("apikey");
+    const bearerPresent = typeof auth === "string" && auth.startsWith("Bearer ");
+    const json = (value, status = 200) => new Response(JSON.stringify(value), {
+      status,
+      headers: { "Content-Type": "application/json" }
+    });
+
+    if (url.pathname === "/auth/v1/token" &&
+        url.searchParams.get("grant_type") === "password" &&
+        request.method === "POST") {
+      const body = await request.json();
+      return json({
+        access_token: "runtime-access-token",
+        refresh_token: "runtime-refresh-token",
+        expires_in: body.email === "refresh-admin@example.test" ? 1 : 3600,
+        user: { id: "runtime-admin-user", email: body.email }
+      });
+    }
+
+    if (url.pathname === "/auth/v1/token" &&
+        url.searchParams.get("grant_type") === "refresh_token" &&
+        request.method === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      return json({
+        access_token: "durable-object-rotated-access-token",
+        refresh_token: "durable-object-rotated-refresh-token",
+        expires_in: 3600
+      });
+    }
+
+    if (url.pathname === "/auth/v1/user" && request.method === "GET") {
+      if (!bearerPresent) return json({ error: "missing bearer" }, 401);
+      return json({
+        id: "runtime-admin-user",
+        email: "runtime-admin@example.test"
+      });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json(true);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessments" &&
+        request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([
+        { id: "runtime-assessment-1", business_name: "Runtime Synthetic Business" }
+      ]);
+    }
+
+    if (url.pathname === "/auth/v1/logout" && request.method === "POST") {
+      return new Response(null, { status: 204 });
+    }
+
+    return json({ error: "unexpected Supabase request" }, 404);
+  })();
+}
+
 export default defineConfig({
   plugins: [
     cloudflareTest({
@@ -13,12 +81,14 @@ export default defineConfig({
           APP_ORIGIN: "https://admin.example.test",
           SUPABASE_URL: "https://project.example.supabase.co",
           SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only"
+        },
+        serviceBindings: {
+          SUPABASE_UPSTREAM: supabaseMock
         }
       }
     })
   ],
   test: {
-    setupFiles: ["./tests/runtime.setup.mjs"],
     include: ["tests/**/*.runtime.spec.mjs"],
     testTimeout: 15000,
     hookTimeout: 15000,
