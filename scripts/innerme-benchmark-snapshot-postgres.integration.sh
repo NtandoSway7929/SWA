@@ -10,6 +10,15 @@ export PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD
 
 PSQL=(psql --no-psqlrc --set=ON_ERROR_STOP=1)
 
+server_version="$("${PSQL[@]}" --tuples-only --no-align --command='show server_version;')"
+case "$server_version" in
+  16.*) echo "Connected to disposable PostgreSQL server $server_version." ;;
+  *)
+    echo "Expected PostgreSQL 16 for the disposable migration test; received $server_version." >&2
+    exit 1
+    ;;
+esac
+
 echo "Preparing an ephemeral PostgreSQL test schema."
 "${PSQL[@]}" <<'SQL'
 create extension if not exists pgcrypto;
