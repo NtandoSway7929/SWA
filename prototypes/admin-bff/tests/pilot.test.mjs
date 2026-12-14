@@ -12,6 +12,11 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
   assert.match(client, /\/api\/admin\/session/);
   assert.match(client, /\/api\/admin\/session\/logout/);
   assert.match(client, /\/api\/admin\/bof\/assessments/);
+  assert.match(client, /\/linked-enquiry/);
+  assert.match(client, /\/evidence/);
+  assert.match(client, /\/privacy-requests/);
+  assert.match(client, /retentionEvents/);
+  assert.match(client, /Privacy audit events/);
   assert.doesNotMatch(client, /localStorage|sessionStorage|SUPABASE_URL|SUPABASE_PUBLISHABLE_KEY|Bearer\s+/i);
   assert.match(client, /will not fall back to browser-stored tokens/i);
   assert.match(page, /noindex,nofollow,noarchive/);
