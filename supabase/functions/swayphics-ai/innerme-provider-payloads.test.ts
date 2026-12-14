@@ -4,6 +4,7 @@ import {
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
+  INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -170,4 +171,8 @@ Deno.test("action-planning payload excludes free text and direct identifiers", (
 
 Deno.test("free-text learning and knowledge-drafting provider paths remain disabled pending review", () => {
   assert(INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED === false, "free-text learning provider gate must remain closed");
+});
+
+Deno.test("secondary knowledge-attribution provider call remains disabled pending review", () => {
+  assert(INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED === false, "knowledge attribution provider gate must remain closed");
 });
