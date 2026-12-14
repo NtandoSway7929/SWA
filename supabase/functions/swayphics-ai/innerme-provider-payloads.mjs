@@ -79,7 +79,6 @@ export function buildInnerMeSafeFollowupDraftPayload(source) {
     channel: input.channel === "Email" ? "Email" : "WhatsApp",
     record_type: cleanEnum(input.record_type, 40),
     record: {
-      service_interest: cleanEnum(record.service_interest, 120),
       status: cleanEnum(record.status, 60),
       estimated_value: finiteNumber(record.estimated_value),
       next_follow_up: safeDate(record.next_follow_up),
