@@ -8,7 +8,7 @@ export function canonicalizeInnerMeBenchmarkCaseManifest(items) {
   }
   const seenIds = new Set();
   const boundedText = (value, maximum) => typeof value === "string"
-    ? value.replace(/\\s+/g, " ").trim().slice(0, maximum)
+    ? value.replace(/\s+/g, " ").trim().slice(0, maximum)
     : "";
   const stringArray = (value, maximumItems = 12, maximumLength = 160) => Array.isArray(value)
     ? value.slice(0, maximumItems).map((entry) => boundedText(entry, maximumLength)).filter(Boolean)
