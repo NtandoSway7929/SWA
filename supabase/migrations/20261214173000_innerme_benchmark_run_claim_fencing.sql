@@ -1,0 +1,287 @@
+-- InnerMe benchmark execution claims and fencing.
+-- The 450-second lease exceeds Supabase's currently documented 400-second
+-- maximum worker wall-clock duration by 50 seconds. Claims are renewed before
+-- each case. A terminated worker cannot keep writing after expiry or takeover.
+
+alter table public.innerme_evaluation_runs
+  add column if not exists execution_claim_token uuid,
+  add column if not exists execution_claimed_by uuid references auth.users(id) on delete restrict,
+  add column if not exists execution_claimed_at timestamptz,
+  add column if not exists execution_claim_expires_at timestamptz;
+
+alter table public.innerme_evaluation_runs
+  drop constraint if exists innerme_evaluation_runs_execution_claim_shape_check;
+alter table public.innerme_evaluation_runs
+  add constraint innerme_evaluation_runs_execution_claim_shape_check
+  check (
+    (
+      execution_claim_token is null
+      and execution_claimed_by is null
+      and execution_claimed_at is null
+      and execution_claim_expires_at is null
+    )
+    or (
+      execution_claim_token is not null
+      and execution_claimed_by is not null
+      and execution_claimed_at is not null
+      and execution_claim_expires_at is not null
+    )
+  );
+
+alter table public.innerme_evaluation_results
+  add column if not exists execution_claim_token uuid;
+
+create index if not exists innerme_eval_runs_active_claim_idx
+  on public.innerme_evaluation_runs (created_by, execution_claim_expires_at)
+  where execution_claim_token is not null;
+
+-- Claiming is a single conditional UPDATE. Concurrent requests for the same
+-- run serialize on its row; only one token can own a live claim.
+create or replace function public.innerme_claim_benchmark_run(
+  p_run_id uuid,
+  p_claim_token uuid
+)
+returns table (
+  claimed boolean,
+  lease_expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_rows integer := 0;
+begin
+  if v_user_id is null or not public.is_swayphics_admin() then
+    raise exception 'InnerMe benchmark administrator access is required'
+      using errcode = '42501';
+  end if;
+
+  if p_run_id is null or p_claim_token is null then
+    raise exception 'A benchmark run ID and claim token are required'
+      using errcode = '22023';
+  end if;
+
+  return query
+  update public.innerme_evaluation_runs as run_row
+  set
+    execution_claim_token = p_claim_token,
+    execution_claimed_by = v_user_id,
+    execution_claimed_at = pg_catalog.clock_timestamp(),
+    execution_claim_expires_at = pg_catalog.clock_timestamp() + interval '450 seconds'
+  where run_row.id = p_run_id
+    and run_row.created_by = v_user_id
+    and run_row.status in ('running', 'inconclusive')
+    and (
+      run_row.execution_claim_token is null
+      or run_row.execution_claim_expires_at <= pg_catalog.clock_timestamp()
+    )
+  returning true, run_row.execution_claim_expires_at;
+
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return query
+    select false, run_row.execution_claim_expires_at
+    from public.innerme_evaluation_runs as run_row
+    where run_row.id = p_run_id
+      and run_row.created_by = v_user_id;
+  end if;
+end;
+$$;
+
+create or replace function public.innerme_renew_benchmark_run_claim(
+  p_run_id uuid,
+  p_claim_token uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_rows integer := 0;
+begin
+  if v_user_id is null or not public.is_swayphics_admin() then
+    raise exception 'InnerMe benchmark administrator access is required'
+      using errcode = '42501';
+  end if;
+
+  update public.innerme_evaluation_runs as run_row
+  set execution_claim_expires_at = pg_catalog.clock_timestamp() + interval '450 seconds'
+  where run_row.id = p_run_id
+    and run_row.created_by = v_user_id
+    and run_row.execution_claim_token = p_claim_token
+    and run_row.execution_claim_expires_at > pg_catalog.clock_timestamp()
+    and run_row.status in ('running', 'inconclusive');
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end;
+$$;
+
+create or replace function public.innerme_release_benchmark_run_claim(
+  p_run_id uuid,
+  p_claim_token uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_rows integer := 0;
+begin
+  if v_user_id is null or not public.is_swayphics_admin() then
+    raise exception 'InnerMe benchmark administrator access is required'
+      using errcode = '42501';
+  end if;
+
+  update public.innerme_evaluation_runs as run_row
+  set
+    execution_claim_token = null,
+    execution_claimed_by = null,
+    execution_claimed_at = null,
+    execution_claim_expires_at = null
+  where run_row.id = p_run_id
+    and run_row.created_by = v_user_id
+    and run_row.execution_claim_token = p_claim_token;
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end;
+$$;
+
+-- Run summaries may be changed only by the current, unexpired owner of a claim.
+-- Claim acquire/renew/release operations modify only claim metadata and remain
+-- possible without changing the run's summary or lifecycle state.
+create or replace function public.innerme_guard_benchmark_run_claim_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_run_payload_changed boolean;
+begin
+  v_run_payload_changed :=
+    (
+      pg_catalog.to_jsonb(new)
+      - array[
+          'execution_claim_token',
+          'execution_claimed_by',
+          'execution_claimed_at',
+          'execution_claim_expires_at'
+        ]::text[]
+    )
+    is distinct from
+    (
+      pg_catalog.to_jsonb(old)
+      - array[
+          'execution_claim_token',
+          'execution_claimed_by',
+          'execution_claimed_at',
+          'execution_claim_expires_at'
+        ]::text[]
+    );
+
+  if old.execution_claim_token is not null and v_run_payload_changed then
+    if new.execution_claim_token is distinct from old.execution_claim_token
+      or old.execution_claim_expires_at is null
+      or old.execution_claim_expires_at <= pg_catalog.clock_timestamp()
+    then
+      raise exception 'InnerMe benchmark run claim is stale; summary update rejected';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.innerme_claim_benchmark_run(uuid, uuid) from public, anon;
+revoke all on function public.innerme_renew_benchmark_run_claim(uuid, uuid) from public, anon;
+revoke all on function public.innerme_release_benchmark_run_claim(uuid, uuid) from public, anon;
+grant execute on function public.innerme_claim_benchmark_run(uuid, uuid) to authenticated;
+grant execute on function public.innerme_renew_benchmark_run_claim(uuid, uuid) to authenticated;
+grant execute on function public.innerme_release_benchmark_run_claim(uuid, uuid) to authenticated;
+
+drop trigger if exists innerme_evaluation_runs_claim_fence
+  on public.innerme_evaluation_runs;
+create trigger innerme_evaluation_runs_claim_fence
+before update on public.innerme_evaluation_runs
+for each row execute function public.innerme_guard_benchmark_run_claim_update();
+
+-- Every new or updated result must carry the active run claim token. DELETE of
+-- retryable errors remains available when no live claim exists; during active
+-- execution it is fenced to the same token. Cascading run deletion is allowed
+-- after the parent row has disappeared.
+create or replace function public.innerme_guard_benchmark_result_claim()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_run_id uuid;
+  v_row_token uuid;
+  v_active_token uuid;
+  v_expires_at timestamptz;
+begin
+  if tg_op = 'DELETE' then
+    v_run_id := old.run_id;
+    v_row_token := old.execution_claim_token;
+  else
+    v_run_id := new.run_id;
+    v_row_token := new.execution_claim_token;
+  end if;
+
+  select run_row.execution_claim_token, run_row.execution_claim_expires_at
+    into v_active_token, v_expires_at
+  from public.innerme_evaluation_runs as run_row
+  where run_row.id = v_run_id;
+
+  if not found then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    raise exception 'InnerMe benchmark run does not exist; result write rejected';
+  end if;
+
+  if tg_op = 'DELETE' then
+    if v_active_token is not null
+      and v_expires_at > pg_catalog.clock_timestamp()
+      and v_row_token is distinct from v_active_token
+    then
+      raise exception 'InnerMe benchmark run is actively claimed; result deletion rejected';
+    end if;
+    return old;
+  end if;
+
+  if v_active_token is null
+    or v_expires_at is null
+    or v_expires_at <= pg_catalog.clock_timestamp()
+    or v_row_token is distinct from v_active_token
+  then
+    raise exception 'InnerMe benchmark claim is stale; result write rejected';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.innerme_guard_benchmark_run_claim_update() from public, anon;
+revoke all on function public.innerme_guard_benchmark_result_claim() from public, anon;
+drop trigger if exists innerme_evaluation_results_claim_fence
+  on public.innerme_evaluation_results;
+create trigger innerme_evaluation_results_claim_fence
+before insert or update or delete on public.innerme_evaluation_results
+for each row execute function public.innerme_guard_benchmark_result_claim();
+
+comment on column public.innerme_evaluation_runs.execution_claim_token is
+  'Fencing token for the current benchmark execution owner; replaced on lease takeover.';
+comment on column public.innerme_evaluation_runs.execution_claim_expires_at is
+  'Benchmark execution claim expiry; 450 seconds, above the currently documented 400-second maximum worker lifetime.';
+comment on column public.innerme_evaluation_results.execution_claim_token is
+  'Fencing token of the worker that wrote this benchmark result.';
