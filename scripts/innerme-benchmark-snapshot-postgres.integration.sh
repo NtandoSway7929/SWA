@@ -422,7 +422,7 @@ begin
       v_blocked := true;
   end;
   if not v_blocked then
-    raise exception 'A different administrator used the claim owner's token to write a result.';
+    raise exception 'A different administrator used the claim owner token to write a result.';
   end if;
 
   perform pg_catalog.set_config('request.jwt.claim.sub', v_user_id::text, true);
