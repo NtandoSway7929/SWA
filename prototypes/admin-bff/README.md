@@ -78,6 +78,10 @@ Do not deploy this Worker or connect it to the live admin pages until a separate
 - [Cloudflare Durable Object class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/)
 
 
+## Browser integration topology
+
+See [BROWSER-INTEGRATION-TOPOLOGY.md](./BROWSER-INTEGRATION-TOPOLOGY.md) for the proposed same-origin Worker Route, cookie boundary, isolated BOF login/page migration sequence, and hosted-staging gates. This is a design document only; it does not configure or deploy a Worker.
+
 ## Dashboard migration coverage
 
 See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of existing admin token consumers, the proposed route contract, and the staged BOF-first migration sequence. This is a bounded source review, not a complete audit of all dashboard files.
