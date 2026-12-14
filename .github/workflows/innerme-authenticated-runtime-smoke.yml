@@ -9,6 +9,8 @@ on:
       - "supabase/functions/swayphics-ai/index.ts"
       - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
       - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.test.ts"
       - "innerme-ai-gateway/**"
   push:
     branches: ["main"]
@@ -17,6 +19,8 @@ on:
       - "supabase/functions/swayphics-ai/index.ts"
       - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
       - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.test.ts"
       - "innerme-ai-gateway/**"
       - "admin-dashboard/index.html"
       - "admin-dashboard/innerme-knowledge-intelligence.js"
