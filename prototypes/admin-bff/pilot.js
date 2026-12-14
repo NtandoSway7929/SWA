@@ -125,6 +125,176 @@
     return section;
   }
 
+  function formField(labelText, control) {
+    const wrapper = document.createElement("label");
+    wrapper.appendChild(textElement("span", labelText));
+    wrapper.appendChild(control);
+    return wrapper;
+  }
+
+  function selectControl(options) {
+    const control = document.createElement("select");
+    for (const option of options) {
+      const item = document.createElement("option");
+      item.value = option.value;
+      item.textContent = option.label;
+      control.appendChild(item);
+    }
+    return control;
+  }
+
+  function textControl(maxLength, required = false) {
+    const control = document.createElement("textarea");
+    control.maxLength = maxLength;
+    control.required = required;
+    control.rows = 3;
+    return control;
+  }
+
+  function privacyWorkflow(base, requests) {
+    const section = document.createElement("section");
+    section.appendChild(textElement("h3", "Privacy request workflow"));
+    section.appendChild(textElement("p",
+      "Recording a request does not itself disclose, correct or delete information. Verify identity and authority before processing.", "meta"));
+
+    const recordForm = document.createElement("form");
+    recordForm.append(
+      formField("Request type", selectControl([
+        { value: "access", label: "Access" },
+        { value: "correction", label: "Correction" },
+        { value: "deletion", label: "Deletion" }
+      ])),
+      formField("Received through", selectControl([
+        { value: "email", label: "Email" },
+        { value: "whatsapp", label: "WhatsApp" },
+        { value: "phone", label: "Phone" },
+        { value: "in_person", label: "In person" },
+        { value: "other", label: "Other" }
+      ]))
+    );
+    const caseReference = document.createElement("input");
+    caseReference.maxLength = 120;
+    caseReference.type = "text";
+    caseReference.autocomplete = "off";
+    recordForm.appendChild(formField("Case reference (optional)", caseReference));
+    const summary = textControl(1000);
+    recordForm.appendChild(formField("Request summary (optional)", summary));
+    const recordButton = textElement("button", "Record privacy request");
+    recordButton.type = "submit";
+    recordForm.appendChild(recordButton);
+    recordForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      recordButton.disabled = true;
+      try {
+        await api(base + "/privacy-requests", {
+          method: "POST",
+          body: {
+            requestType: recordForm.elements[0].value,
+            requestChannel: recordForm.elements[1].value,
+            caseReference: caseReference.value.trim() || null,
+            requestSummary: summary.value.trim() || null
+          }
+        });
+        setStatus("Privacy request recorded. Identity verification remains pending.", "success");
+        await loadDetail(selectedId);
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        recordButton.disabled = false;
+      }
+    });
+    section.appendChild(recordForm);
+
+    if (!requests.length) {
+      section.appendChild(textElement("p", "No privacy requests have been recorded.", "meta"));
+      return section;
+    }
+
+    for (const request of requests) {
+      const card = document.createElement("article");
+      card.append(
+        textElement("h4", (request.request_type || "Request") + " · " + (request.case_reference || "No case reference")),
+        textElement("p", "Status: " + (request.status || "not recorded") +
+          " · Identity verified: " + (request.identity_verified ? "Yes" : "No"), "meta"),
+        textElement("p", request.request_summary || "No request summary recorded.")
+      );
+
+      if (!request.identity_verified && request.status !== "rejected") {
+        const verifyForm = document.createElement("form");
+        const method = selectControl([
+          { value: "reply_to_assessment_email", label: "Reply to assessment email" },
+          { value: "callback_to_assessment_number", label: "Callback to assessment number" },
+          { value: "verified_existing_client_channel", label: "Verified existing client channel" },
+          { value: "other", label: "Other verified method" }
+        ]);
+        const reason = textControl(500, true);
+        reason.minLength = 20;
+        verifyForm.append(
+          formField("Verification method", method),
+          formField("Verification note (20–500 characters)", reason)
+        );
+        const verifyButton = textElement("button", "Record identity verification");
+        verifyButton.type = "submit";
+        verifyForm.appendChild(verifyButton);
+        verifyForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          verifyButton.disabled = true;
+          try {
+            await api("/api/admin/bof/privacy-requests/" + encodeURIComponent(request.id) + "/verify", {
+              method: "POST",
+              body: { verificationMethod: method.value, reason: reason.value.trim() }
+            });
+            setStatus("Identity verification recorded in the audit trail.", "success");
+            await loadDetail(selectedId);
+          } catch (error) {
+            setStatus(error.message, "error");
+          } finally {
+            verifyButton.disabled = false;
+          }
+        });
+        card.appendChild(verifyForm);
+      }
+
+      if (!["completed", "rejected"].includes(request.status)) {
+        const allowedStatuses = request.identity_verified
+          ? (request.status === "in_progress"
+            ? [{ value: "completed", label: "Completed" }, { value: "rejected", label: "Rejected" }]
+            : [{ value: "in_progress", label: "In progress" }, { value: "rejected", label: "Rejected" }])
+          : [{ value: "rejected", label: "Rejected" }];
+        const statusForm = document.createElement("form");
+        const nextStatus = selectControl(allowedStatuses);
+        const reason = textControl(500, true);
+        reason.minLength = 20;
+        statusForm.append(
+          formField("New status", nextStatus),
+          formField("Reason for status change (20–500 characters)", reason)
+        );
+        const statusButton = textElement("button", "Update request status");
+        statusButton.type = "submit";
+        statusForm.appendChild(statusButton);
+        statusForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          statusButton.disabled = true;
+          try {
+            await api("/api/admin/bof/privacy-requests/" + encodeURIComponent(request.id), {
+              method: "PATCH",
+              body: { newStatus: nextStatus.value, reason: reason.value.trim() }
+            });
+            setStatus("Privacy request status and audit event updated.", "success");
+            await loadDetail(selectedId);
+          } catch (error) {
+            setStatus(error.message, "error");
+          } finally {
+            statusButton.disabled = false;
+          }
+        });
+        card.appendChild(statusForm);
+      }
+      section.appendChild(card);
+    }
+    return section;
+  }
+
   async function loadDetail(id) {
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) {
       setStatus("The selected assessment identifier is invalid.", "error");
@@ -157,7 +327,7 @@
         renderReadOnlySection("Evidence history", evidenceResult.evidence),
         renderReadOnlySection("Consent withdrawals", evidenceResult.withdrawals),
         renderReadOnlySection("Retention-hold events", evidenceResult.retentionEvents),
-        renderReadOnlySection("Privacy requests", privacyResult.requests),
+        privacyWorkflow(base, privacyResult.requests),
         renderReadOnlySection("Privacy audit events", privacyResult.events)
       );
       setStatus("Assessment, linked enquiry, evidence and privacy history loaded read-only through the BFF.", "success");
