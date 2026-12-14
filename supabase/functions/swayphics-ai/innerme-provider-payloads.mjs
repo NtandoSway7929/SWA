@@ -205,3 +205,34 @@ export function buildInnerMeSafePublicDiagnosticContext(topics) {
     : [];
   return { covered_topics: safeTopics };
 }
+
+
+/**
+ * Minimise proposal drafting input. A contact name is not required to draft
+ * proposal substance; assessment text remains free-form but is bounded.
+ */
+export function buildInnerMeSafeProposalPayload(lead, assessment) {
+  const text = (value, max) => typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, max)
+    : "";
+  const amount = Number(lead?.estimated_value);
+  return {
+    lead: {
+      business_name: text(lead?.business_name, 160),
+      service_interest: text(lead?.service_interest, 120),
+      estimated_value: Number.isFinite(amount) ? amount : 0,
+    },
+    assessment: {
+      business_assessment: text(assessment?.business_assessment, 1200),
+      research_findings: text(assessment?.research_findings, 1200),
+      swayphics_solution: text(assessment?.swayphics_solution, 1200),
+      recommended_services: text(assessment?.recommended_services, 800),
+      research_sources: text(
+        Array.isArray(assessment?.research_sources)
+          ? assessment.research_sources.join("; ")
+          : assessment?.research_sources,
+        800,
+      ),
+    },
+  };
+}
