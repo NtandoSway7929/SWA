@@ -306,11 +306,15 @@ async function testPublicAssessment(browser) {
 
         await page.setViewportSize({ width: 390, height: 844 });
         const mobileDiagnostics = await page.evaluate(() => {
-            const viewport = document.documentElement.clientWidth;
-            const documentWidth = document.documentElement.scrollWidth;
-            const overflowing = Array.from(document.querySelectorAll("body *")).map((node) => {
+            const root = document.documentElement;
+            const body = document.body;
+            const viewport = root.clientWidth;
+            const nodes = [root, body, ...Array.from(body.querySelectorAll("*"))];
+            const measurements = nodes.map((node) => {
                 const rect = node.getBoundingClientRect();
                 const style = window.getComputedStyle(node);
+                const before = window.getComputedStyle(node, "::before");
+                const after = window.getComputedStyle(node, "::after");
                 return {
                     tag: node.tagName.toLowerCase(),
                     id: node.id || "",
@@ -319,13 +323,28 @@ async function testPublicAssessment(browser) {
                     left: Math.round(rect.left),
                     right: Math.round(rect.right),
                     width: Math.round(rect.width),
+                    clientWidth: node.clientWidth,
+                    scrollWidth: node.scrollWidth,
                     overflowX: style.overflowX,
-                    position: style.position
+                    position: style.position,
+                    minWidth: style.minWidth,
+                    beforeContent: before.content,
+                    afterContent: after.content
                 };
-            }).filter((item) => item.width > 0 && (item.right > viewport + 2 || item.left < -2))
-                .sort((a, b) => b.right - a.right)
-                .slice(0, 20);
-            return { viewport, document: documentWidth, overflowing };
+            });
+            const overflowing = measurements.filter((item) =>
+                item.width > 0 && (item.right > viewport + 2 || item.left < -2 ||
+                    item.scrollWidth > item.clientWidth + 2)
+            ).sort((a, b) => Math.max(b.right, b.scrollWidth) - Math.max(a.right, a.scrollWidth)).slice(0, 40);
+            return {
+                viewport,
+                rootClientWidth: root.clientWidth,
+                rootScrollWidth: root.scrollWidth,
+                bodyClientWidth: body.clientWidth,
+                bodyScrollWidth: body.scrollWidth,
+                bodyOffsetWidth: body.offsetWidth,
+                overflowing
+            };
         });
         await page.screenshot({ path: path.join(ARTIFACT_DIR, "public-report-mobile.png"), fullPage: true });
         assert.ok(mobileDiagnostics.document <= mobileDiagnostics.viewport + 2,
