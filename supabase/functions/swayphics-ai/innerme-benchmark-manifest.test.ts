@@ -149,6 +149,16 @@ Deno.test("a completed baseline is compatible only with the same valid manifest,
   });
   if (!accepted.valid) throw new Error("A complete matching baseline was rejected.");
 
+  const missingBaseline = await validateInnerMeBenchmarkBaselineMetadata({
+    baselineRun: null,
+    manifest,
+    benchmarkVersion: "benchmark-v1",
+    providerModel: "provider-model-v1",
+  });
+  if (missingBaseline.valid || missingBaseline.reason !== "missing_baseline") {
+    throw new Error("A missing pinned baseline was treated as compatible.");
+  }
+
   const wrongVersion = await validateInnerMeBenchmarkBaselineMetadata({
     baselineRun: { ...baselineRun, benchmark_version: "benchmark-v0" },
     manifest,
