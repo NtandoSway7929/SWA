@@ -52,13 +52,13 @@ The GitHub Actions workflow runs these checks on the isolated prototype branch a
 
 ## Verification boundary
 
-The Node suite uses a deterministic in-memory Durable Object storage adapter and mocked Supabase HTTP responses. A second suite now runs the Worker and its SQLite-backed Durable Object inside Cloudflare's local Workers runtime, with outbound Supabase calls mocked. It checks the real DO storage transaction path and concurrent refresh serialization without a Cloudflare account or remote binding. Actual hosted routing, secrets, deployed alarms, cookie behaviour through the live frontend origin, and a protected signed-in staging walkthrough remain separate release gates.
+The Node suite uses a deterministic in-memory Durable Object storage adapter and mocked Supabase HTTP responses. The runtime suite runs the Worker and its SQLite-backed Durable Object in Cloudflare's local Workers runtime. It uses a test-only local `SUPABASE_UPSTREAM` service binding to return synthetic Supabase responses, so the real Durable Object exercises refresh-token rotation and concurrent-request serialization without contacting any Supabase project, requiring Cloudflare credentials, or using remote bindings. Actual hosted routing, secrets, deployed alarms, cookie behaviour through the live frontend origin, and a protected signed-in staging walkthrough remain separate release gates.
 
 ## Deliberate non-goals and release blockers
 
 This is not yet a replacement for the existing login or dashboard API layer.
 
-- No production or staging Supabase project is configured. Tests use synthetic credentials, mocked Supabase HTTP responses and an in-memory storage adapter.
+- No production or staging Supabase project is configured or contacted. The Node tests use synthetic credentials, mocked HTTP and an in-memory storage adapter; the Workers-runtime tests use synthetic credentials and a local service binding with a real local SQLite-backed Durable Object.
 - No Worker route, custom domain, DNS record, Worker deployment, Durable Object namespace deployment, secret, or production environment variable has been created or changed. `workers_dev` is disabled and no route is defined in the Wrangler config.
 - Only the BOF assessment-list read has been allowlisted. BOF detail, evidence, privacy, retention and conversion operations, plus the dashboard's financial, client, InnerMe, proposal and workspace modules, still require a route-by-route API contract and migration plan.
 - The prototype does not establish edge login rate limits or account lockout policy. Before hosted use, the team must decide how IP-based Auth rate limiting works behind a BFF and implement an appropriate abuse-control layer.
