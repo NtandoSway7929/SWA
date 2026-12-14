@@ -3671,7 +3671,7 @@ Deno.serve(async (req) => {
           const { data: pinnedResults, error: pinnedResultsError } = await authSupabase
             .from("innerme_evaluation_results")
             .select("case_id,passed,score,dimension_scores")
-            .eq("run_id", pinnedBaseline.id);
+            .eq("run_id", existingRun.baseline_run_id);
           if (pinnedResultsError) {
             console.error("InnerMe pinned benchmark result query failed.");
             return json({ error: "The original benchmark baseline results could not be verified." }, 500, origin);
@@ -4652,7 +4652,7 @@ Deno.serve(async (req) => {
         : 0;
       const partialFailedCases = Math.max(0, completedCases - passedCases);
       const partialStatus = currentCaseExecutionFailed ? "inconclusive" : "running";
-      const partialRegressionStatus = failures.length ? "inconclusive" : "baseline";
+      const partialRegressionStatus = baselinePinInvalid || failures.length ? "inconclusive" : "baseline";
       const partialSummary = {
         completed_cases: completedCases,
         scored_cases: completedCases,
@@ -4797,10 +4797,7 @@ Deno.serve(async (req) => {
       average_score: averageScore,
       pass_rate: passRate,
       failures,
-      baseline_run_id:
-        baselineRun && Number(baselineRun.total_cases || 0) === benchmarkCases.length
-          ? baselineRun.id
-          : null,
+      baseline_run_id: run.baseline_run_id || null,
       benchmark_version: INNERME_BENCHMARK_VERSION,
       model_protocol: "Both blind candidate answers are scored by the same primary and fallback judge panel.",
       model_metrics: getPairedModelMetrics(),
