@@ -4678,7 +4678,7 @@ Deno.serve(async (req) => {
       regressed_cases: regressedCases,
     };
 
-    await authSupabase
+    const { error: finalRunUpdateError } = await authSupabase
       .from("innerme_evaluation_runs")
       .update({
         provider_model: benchmarkProviderLabel,
@@ -4697,6 +4697,15 @@ Deno.serve(async (req) => {
         summary,
       })
       .eq("id", runId);
+
+    if (finalRunUpdateError) {
+      console.error("InnerMe benchmark final run summary update failed.");
+      return json({
+        error: "Benchmark results were saved, but the final run status could not be updated.",
+        run_id: runId,
+        status: "inconclusive",
+      }, 500, origin);
+    }
 
     return json(
       {
