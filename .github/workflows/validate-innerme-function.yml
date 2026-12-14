@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme-ai-gateway/**"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
@@ -37,6 +38,7 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme-ai-gateway/**"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
