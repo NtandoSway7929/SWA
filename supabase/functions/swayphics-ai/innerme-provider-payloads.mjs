@@ -236,3 +236,24 @@ export function buildInnerMeSafeProposalPayload(lead, assessment) {
     },
   };
 }
+
+
+/**
+ * Bound public visitor transcript content before any provider request.
+ * The current visitor message is sent separately and is not part of this list.
+ */
+export function compactInnerMePublicChatHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .slice(-4)
+    .map((item) => {
+      const role = item?.role === "assistant" || item?.role === "user"
+        ? item.role
+        : "";
+      const content = typeof item?.content === "string"
+        ? item.content.replace(/\s+/g, " ").trim().slice(0, 600)
+        : "";
+      return role && content ? { role, content } : null;
+    })
+    .filter(Boolean);
+}
