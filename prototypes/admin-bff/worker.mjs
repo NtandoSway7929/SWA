@@ -520,7 +520,7 @@ async function handleBofLinkedEnquiry(request, env, assessmentId) {
 
 
 
-async function callBofPrivacyRpc(env, authorization, rpcName, payload) {
+async function callBofRpc(env, authorization, rpcName, payload) {
   let response;
   try {
     response = await supabaseRequest(env, "/rest/v1/rpc/" + rpcName, {
@@ -529,7 +529,7 @@ async function callBofPrivacyRpc(env, authorization, rpcName, payload) {
       body: JSON.stringify(payload)
     });
   } catch {
-    return { ok: false, response: jsonResponse({ error: "The privacy request service is temporarily unavailable." }, 503) };
+    return { ok: false, response: jsonResponse({ error: "The BOF service is temporarily unavailable." }, 503) };
   }
   if (response.status === 401 || response.status === 403) {
     await revokeUpstreamSession(env, authorization.session.accessToken);
@@ -537,7 +537,7 @@ async function callBofPrivacyRpc(env, authorization, rpcName, payload) {
     return { ok: false, response: jsonResponse({ authenticated: false }, 401, { "Set-Cookie": expiredCookieHeader() }) };
   }
   if (!response.ok) {
-    return { ok: false, response: jsonResponse({ error: "The privacy request operation was rejected." }, response.status >= 500 ? 502 : 422) };
+    return { ok: false, response: jsonResponse({ error: "The BOF operation was rejected." }, response.status >= 500 ? 502 : 422) };
   }
   return { ok: true, value: await parseJsonResponse(response) };
 }
@@ -604,7 +604,7 @@ async function handleBofPrivacyMutation(request, env, kind, assessmentId, reques
     payload = { p_request_id: requestId, p_new_status: newStatus, p_reason: reason.trim() };
   }
 
-  const result = await callBofPrivacyRpc(env, authorization, rpcName, payload);
+  const result = await callBofRpc(env, authorization, rpcName, payload);
   if (!result.ok) return result.response;
   return jsonResponse(kind === "record" ? { requestId: result.value } : { eventId: result.value });
 }
@@ -792,9 +792,68 @@ async function handleBofRetentionHold(request, env, assessmentId) {
         p_evidence_id: value.evidenceId,
         p_reason: value.reason.trim()
       };
-  const result = await callBofPrivacyRpc(env, authorization, rpcName, rpcPayload);
+  const result = await callBofRpc(env, authorization, rpcName, rpcPayload);
   if (!result.ok) return result.response;
   return jsonResponse({ eventId: result.value });
+}
+
+
+async function handleBofConversion(request, env, assessmentId) {
+  if (!isAllowedOrigin(request, env)) return jsonResponse({ error: "Request origin not allowed." }, 403);
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  const parsed = await readJsonLimited(request, 8 * 1024);
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return jsonResponse({ error: "Invalid conversion payload." }, parsed.status || 400);
+  }
+  const value = parsed.value;
+  if (!["preview", "link_existing", "create_new"].includes(value.action)) {
+    return jsonResponse({ error: "Choose a valid conversion action." }, 400);
+  }
+
+  let payload;
+  if (value.action === "preview") {
+    if (!hasOnlyKeys(value, ["action"])) return jsonResponse({ error: "Unexpected preview fields." }, 400);
+    payload = {
+      p_assessment_id: assessmentId,
+      p_action: "preview"
+    };
+  } else if (value.action === "link_existing") {
+    if (!hasOnlyKeys(value, ["action", "existingLeadId"]) || !isUuid(value.existingLeadId)) {
+      return jsonResponse({ error: "A valid existing lead ID is required." }, 400);
+    }
+    payload = {
+      p_assessment_id: assessmentId,
+      p_action: "link_existing",
+      p_existing_lead_id: value.existingLeadId
+    };
+  } else {
+    const matchIds = value.confirmedMatchIds === undefined ? [] : value.confirmedMatchIds;
+    if (!hasOnlyKeys(value, ["action", "businessNameOverride", "confirmCreateNew", "confirmedMatchIds"]) ||
+        value.confirmCreateNew !== true ||
+        (value.businessNameOverride !== undefined && value.businessNameOverride !== null &&
+          (typeof value.businessNameOverride !== "string" || value.businessNameOverride.trim().length > 150)) ||
+        !Array.isArray(matchIds) || matchIds.length > 10 ||
+        !matchIds.every(isUuid) || new Set(matchIds).size !== matchIds.length) {
+      return jsonResponse({ error: "New-lead confirmation details are invalid." }, 400);
+    }
+    payload = {
+      p_assessment_id: assessmentId,
+      p_action: "create_new",
+      p_business_name_override: value.businessNameOverride || null,
+      p_confirm_create_new: true,
+      p_confirmed_match_ids: matchIds
+    };
+  }
+
+  const result = await callBofRpc(env, authorization, "convert_business_assessment_to_lead", payload);
+  if (!result.ok) return result.response;
+  if (!result.value || typeof result.value !== "object" || Array.isArray(result.value)) {
+    return jsonResponse({ error: "The conversion service returned an invalid response." }, 502);
+  }
+  return jsonResponse({ result: result.value });
 }
 
 async function handleBofPrivacyRequests(request, env, assessmentId) {
@@ -1091,6 +1150,13 @@ export default {
       const retentionHoldMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence-retention-hold$/);
       if (retentionHoldMatch && request.method === "POST") {
         return await handleBofRetentionHold(request, env, retentionHoldMatch[1]);
+      }
+
+
+      const conversionMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/convert$/);
+      if (conversionMatch) {
+        if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        return await handleBofConversion(request, env, conversionMatch[1]);
       }
 
       const privacyRequestsMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/privacy-requests$/);
