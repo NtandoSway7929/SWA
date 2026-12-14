@@ -473,3 +473,25 @@ Deno.test("administrator chat transcript rejects non-array history", () => {
   assert(compactInnerMeChatHistory(null).length === 0, "null history must produce an empty transcript");
   assert(compactInnerMeChatHistory({ role: "user", content: "not an array" }).length === 0, "non-array history must produce an empty transcript");
 });
+
+
+Deno.test("provider workspace omits transcript duplicated in Gemini conversation contents", () => {
+  const source = {
+    leads: [{ id: "lead-1", business_name: "Example Prospect" }],
+    recent_history: [
+      { role: "user", content: "What about this lead?" },
+      { role: "assistant", content: "The lead is contacted." },
+    ],
+    workspace_source_record_counts: { leads: 1 },
+  };
+  const result = omitInnerMeDuplicatedChatHistory(source);
+  const serialized = JSON.stringify(result);
+
+  assert(!("recent_history" in result), "provider workspace must not repeat transcript turns already supplied as conversation contents");
+  assert(result.leads[0].business_name === "Example Prospect", "workspace business evidence must remain");
+  assert(result.workspace_source_record_counts.leads === 1, "workspace source counts must remain");
+  assert(source.recent_history.length === 2, "the original progressive context must remain unchanged");
+  assert(JSON.stringify(source.recent_history).includes("What about this lead?"), "retrieval context must retain its history for local planning");
+  assert(!serialized.includes("What about this lead?"), "the duplicate transcript text must not be present in provider workspace JSON");
+  assert(omitInnerMeDuplicatedChatHistory(null) === null, "null context must remain null");
+});
