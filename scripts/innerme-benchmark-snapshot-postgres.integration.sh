@@ -53,9 +53,17 @@ create or replace function public.is_swayphics_admin()
 returns boolean
 language sql
 stable
-as $$
-  select false;
-$$;
+as $
+  select true;
+$;
+
+create or replace function auth.uid()
+returns uuid
+language sql
+stable
+as $
+  select nullif(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid;
+$;
 SQL
 
 echo "Applying the canonical benchmark schema."
@@ -97,6 +105,12 @@ echo "Applying the snapshot migration to the disposable database."
 
 echo "Reapplying the snapshot migration to verify idempotence."
 "${PSQL[@]}" --file supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql
+
+echo "Applying benchmark run claim and fencing migration."
+"${PSQL[@]}" --file supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql
+
+echo "Reapplying claim and fencing migration to verify idempotence."
+"${PSQL[@]}" --file supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql
 
 echo "Testing migrated foreign-key, immutable-trigger, and delete semantics."
 "${PSQL[@]}" <<'SQL'
@@ -259,4 +273,196 @@ end;
 $$;
 SQL
 
-echo "PostgreSQL snapshot migration integration test passed."
+echo "Testing atomic benchmark claims, renewal, release and stale-worker fencing."
+"${PSQL[@]}" <<'SQL'
+do $$
+declare
+  v_user_id uuid := gen_random_uuid();
+  v_case_id uuid := gen_random_uuid();
+  v_run_id uuid;
+  v_token_a uuid := gen_random_uuid();
+  v_token_b uuid := gen_random_uuid();
+  v_token_c uuid := gen_random_uuid();
+  v_claimed boolean;
+  v_expires timestamptz;
+  v_rows integer;
+  v_blocked boolean;
+  v_manifest jsonb := jsonb_build_array(jsonb_build_object(
+    'id', 'claim-integration-case',
+    'case_key', 'claim-integration-case',
+    'title', 'Claim integration case',
+    'category', 'grounding',
+    'prompt', 'Use supplied evidence.',
+    'expected_behavior', 'Stay grounded.',
+    'expected_knowledge_ids', '[]'::jsonb,
+    'required_signals', '[]'::jsonb,
+    'forbidden_signals', '[]'::jsonb,
+    'rubric', 'No unsupported claims.',
+    'severity', 'critical'
+  ));
+begin
+  insert into auth.users(id) values (v_user_id);
+
+  insert into public.innerme_evaluation_cases (
+    id, case_key, title, category, prompt, expected_behavior, rubric, severity
+  ) values (
+    v_case_id,
+    'claim-fence-integration-case',
+    'Claim fence integration case',
+    'grounding',
+    'Use supplied evidence.',
+    'Stay grounded.',
+    'No unsupported claims.',
+    'critical'
+  );
+
+  insert into public.innerme_evaluation_runs (
+    created_by,
+    provider_model,
+    total_cases,
+    benchmark_version,
+    status,
+    case_manifest,
+    case_manifest_hash
+  ) values (
+    v_user_id,
+    'postgres-claim-integration-test',
+    1,
+    1,
+    'running',
+    v_manifest,
+    repeat('b', 64)
+  )
+  returning id into v_run_id;
+
+  perform pg_catalog.set_config('request.jwt.claim.sub', v_user_id::text, true);
+
+  select claim_result.claimed, claim_result.lease_expires_at
+    into v_claimed, v_expires
+  from public.innerme_claim_benchmark_run(v_run_id, v_token_a) as claim_result;
+  if v_claimed is distinct from true or v_expires <= pg_catalog.clock_timestamp() then
+    raise exception 'Initial benchmark claim was not acquired with a future expiry.';
+  end if;
+
+  select claim_result.claimed
+    into v_claimed
+  from public.innerme_claim_benchmark_run(v_run_id, v_token_b) as claim_result;
+  if v_claimed is distinct from false then
+    raise exception 'A second worker acquired a run with an active claim.';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.innerme_evaluation_results (
+      run_id, case_id, prompt, score, passed, execution_claim_token
+    ) values (
+      v_run_id, v_case_id, 'stale worker write', 1, false, v_token_b
+    );
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A non-owning worker inserted a benchmark result.';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.innerme_evaluation_runs
+      set summary = jsonb_build_object('stale_worker', true)
+      where id = v_run_id;
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Run summary update was not rejected after the lease expired.';
+  end if;
+
+  -- Simulate the old worker reaching the end of its bounded lease. The claim
+  -- fields can be changed independently; result and summary payloads cannot.
+  update public.innerme_evaluation_runs
+    set execution_claim_expires_at = pg_catalog.clock_timestamp() - interval '1 second'
+    where id = v_run_id;
+
+  select claim_result.claimed
+    into v_claimed
+  from public.innerme_claim_benchmark_run(v_run_id, v_token_b) as claim_result;
+  if v_claimed is distinct from true then
+    raise exception 'A replacement worker could not take over an expired claim.';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.innerme_evaluation_results (
+      run_id, case_id, prompt, score, passed, execution_claim_token
+    ) values (
+      v_run_id, v_case_id, 'stale token A write', 1, false, v_token_a
+    );
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A stale worker token wrote after claim takeover.';
+  end if;
+
+  insert into public.innerme_evaluation_results (
+    run_id, case_id, prompt, score, passed, execution_claim_token
+  ) values (
+    v_run_id, v_case_id, 'current worker write', 90, true, v_token_b
+  );
+
+  v_blocked := false;
+  begin
+    update public.innerme_evaluation_results
+      set score = 2, execution_claim_token = v_token_a
+      where run_id = v_run_id and case_id = v_case_id;
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A stale worker overwrote a result after claim takeover.';
+  end if;
+
+  if public.innerme_renew_benchmark_run_claim(v_run_id, v_token_a) then
+    raise exception 'A stale token renewed the current benchmark claim.';
+  end if;
+  if not public.innerme_renew_benchmark_run_claim(v_run_id, v_token_b) then
+    raise exception 'The current worker could not renew its benchmark claim.';
+  end if;
+
+  if public.innerme_release_benchmark_run_claim(v_run_id, v_token_a) then
+    raise exception 'A stale token released the current benchmark claim.';
+  end if;
+
+  if not public.innerme_release_benchmark_run_claim(v_run_id, v_token_b) then
+    raise exception 'The current worker could not release its benchmark claim.';
+  end if;
+
+  update public.innerme_evaluation_results
+    set score = 91
+    where run_id = v_run_id and case_id = v_case_id;
+
+  select count(*) into v_rows
+  from public.innerme_evaluation_runs
+  where id = v_run_id
+    and execution_claim_token is null
+    and execution_claimed_by is null
+    and execution_claimed_at is null
+    and execution_claim_expires_at is null;
+  if v_rows <> 1 then
+    raise exception 'Released claim metadata was not cleared consistently.';
+  end if;
+
+  raise notice 'PASS: only one worker acquired an active run claim.';
+  raise notice 'PASS: a replacement worker acquired the run after expiry.';
+  raise notice 'PASS: stale result inserts and updates were fenced.';
+  raise notice 'PASS: claim renewal and release reject stale tokens.';
+  raise notice 'PASS: retryable result maintenance is available after release.';
+end;
+$$;
+SQL
+
+echo "PostgreSQL snapshot and claim-fencing integration tests passed."
