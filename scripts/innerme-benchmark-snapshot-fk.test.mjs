@@ -14,8 +14,13 @@ const schema = readFileSync(
 test("the snapshot migration replaces the nullable-on-delete baseline FK with RESTRICT", () => {
   assert.match(
     schema,
+    /baseline_run_id uuid references public\.innerme_evaluation_runs\(id\) on delete restrict/i,
+    "the canonical schema must express immutable baseline retention explicitly",
+  );
+  assert.doesNotMatch(
+    schema,
     /baseline_run_id uuid references public\.innerme_evaluation_runs\(id\) on delete set null/i,
-    "the original schema's SET NULL action must remain visible as the migration's starting point",
+    "fresh schema creation must not reintroduce the old SET NULL conflict",
   );
   assert.match(
     migration,
