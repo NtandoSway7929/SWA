@@ -432,3 +432,16 @@ The free-form Cloudflare copywriting eligibility function returns false for ever
 ### Validation and release boundary
 
 Implementation commits: `cbe376d` (default email-body cap), `83b29d0` (three-message / 800-character limits), `2d780e7` (selection-cap regression test), and `a1cb3c8` (excerpt-budget regression test). Current PR head at this update: `a1cb3c8fd821c2c08f56e5403be3eafa566e5979`. No exact-head workflow runs were returned when queried; the changes are therefore not yet CI-validated. No live inference, staging redeployment or production change was performed. Privacy approval remains NOT GRANTED. These controls do not establish complete DLP, anonymisation, legal compliance or a lawful transfer basis.
+
+
+## 20. Primary administrator chat transcript minimisation — 14 December 2026
+
+The primary administrator chat remains active and continues to send the current administrator message and a bounded recent conversation transcript to Gemini. The current message remains limited to 4,000 characters. This branch reduces the transcript window from six turns at up to 900 characters each to **four turns at up to 600 characters each** (a maximum of 2,400 transcript characters before JSON/request overhead).
+
+The transcript compactor accepts only array input, retains only `user` and `assistant` roles, requires string content, normalises whitespace, drops empty/invalid entries, and applies the per-turn character cap. The current question remains separately supplied to the model; the transcript is retained for follow-up reference resolution. The compactor does not attempt to detect or redact personal information. A user or assistant turn may still contain personal or sensitive information, including information repeated from earlier exchanges.
+
+The same compacted transcript is also used by workspace retrieval planning. This reduces repeated free-form history across the primary chat and retrieval query, but it does not eliminate the current message or all derived contextual text from provider processing. Workspace context and explicitly requested email excerpts remain separately governed by their existing minimisation controls.
+
+Regression tests cover the four-turn window, 600-character cap, whitespace normalisation, allowed roles, invalid/non-string input and non-mutation of caller history. No regex-based PII redaction or complete DLP claim is made.
+
+**Validation and release boundary:** this is a branch-only change. Re-run and inspect all workflows against the exact resulting PR head before calling the change validated. No live inference, staging redeployment or production change was performed. Privacy approval remains NOT GRANTED; the primary administrator chat still processes free-form content and requires privacy review before production approval.
