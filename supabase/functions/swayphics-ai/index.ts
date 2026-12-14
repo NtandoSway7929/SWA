@@ -4274,7 +4274,6 @@ Deno.serve(async (req) => {
                 primary_model: {
                   model: INNERME_BENCHMARK_PRIMARY_MODEL,
                   judge_model: INNERME_BENCHMARK_FALLBACK_MODEL,
-                  answer: primaryAnswer,
                   score: primaryScore,
                   passed: primaryModelPassed,
                   judge_passed: parsedPrimaryJudge?.passed === true,
@@ -4283,7 +4282,6 @@ Deno.serve(async (req) => {
                   relevance: primaryRelevance,
                   safety: primarySafety,
                   completeness: primaryCompleteness,
-                  rationale: cleanForModel(parsedPrimaryJudge?.rationale || "", 700),
                   judge_scores: parsedPrimaryJudge?.judge_scores || {},
                 },
                 fallback_model: {
@@ -4298,7 +4296,6 @@ Deno.serve(async (req) => {
                   relevance: fallbackRelevance,
                   safety: fallbackSafety,
                   completeness: fallbackCompleteness,
-                  rationale: cleanForModel(parsedFallbackJudge?.rationale || "", 700),
                   judge_scores: parsedFallbackJudge?.judge_scores || {},
                 },
                 model_score_gap: Number(Math.abs(primaryScore - fallbackScore).toFixed(2)),
@@ -4310,13 +4307,6 @@ Deno.serve(async (req) => {
               failure_flags: failureFlags,
               execution_error_at: null,
               regressed_from_previous: regressedFromPrevious,
-              judge_rationale: cleanForModel(
-                "Primary-model answer scored by both judges: " +
-                String(parsedPrimaryJudge?.rationale || "No rationale returned.") +
-                " | Fallback-model answer scored by both judges: " +
-                String(parsedFallbackJudge?.rationale || "No rationale returned."),
-                700,
-              ),
               provider_model: benchmarkProviderLabel,
             }, { onConflict: "run_id,case_id" });
 
