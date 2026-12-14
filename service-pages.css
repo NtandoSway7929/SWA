@@ -3999,3 +3999,38 @@ body.sp-page .sp-bottom-cta--image .sp-button {
         line-height: 1.08 !important;
     }
 }
+
+
+/* SERVICE PAGE HOMEPAGE BACK LINK V1
+   Keep a clear return path above the service hero on every service page. */
+body.sp-page .sp-back-link-bar {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 13px 0 8px;
+    background: #FFFFFF;
+}
+body.sp-page .sp-back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: #0031C5 !important;
+    -webkit-text-fill-color: #0031C5 !important;
+    font-family: var(--sp-font);
+    font-size: .84rem;
+    font-weight: 800;
+    line-height: 1.4;
+    text-decoration: none !important;
+    text-underline-offset: 0;
+    transition: color .18s ease, opacity .18s ease;
+}
+body.sp-page .sp-back-link:hover {
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    opacity: .82;
+}
+body.sp-page .sp-back-link:focus-visible {
+    outline: 2px solid #0152F4;
+    outline-offset: 4px;
+    border-radius: 2px;
+}

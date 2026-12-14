@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261214-service-page-next-step-background-v10";
+const cacheKey = "20261214-service-page-next-step-background-v11";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -59,7 +59,28 @@ test("service pages contain no desktop or mobile navigation bar", () => {
     assert.doesNotMatch(html, /aria-label=["']Main navigation["']/i, relativePath + " must not retain navigation landmark metadata");
     assert.doesNotMatch(html, /\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\b/, relativePath + " must not retain desktop or mobile navigation markup");
   }
+})
+
+test("all 16 service pages place a homepage back link at the top-left before the hero", () => {
+  for (const relativePath of pages) {
+    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
+    const bodyIndex = html.indexOf("<body");
+    const mainIndex = html.indexOf("<main>", bodyIndex);
+    const linkIndex = html.indexOf('<a class="sp-back-link" href="../../index.html">Back to Swayphics</a>');
+    assert.ok(bodyIndex >= 0 && linkIndex > bodyIndex && linkIndex < mainIndex, relativePath + " must place the homepage back link above the main service content");
+    assert.equal((html.match(/class="sp-back-link"/g) || []).length, 1, relativePath + " must have exactly one homepage back link");
+  }
+  for (const selector of [
+    "body.sp-page .sp-back-link-bar",
+    "body.sp-page .sp-back-link",
+    "body.sp-page .sp-back-link:hover",
+    "body.sp-page .sp-back-link:focus-visible",
+    "color: #0031C5 !important;",
+    "outline: 2px solid #0152F4;"
+  ]) assert.ok(css.includes(selector), "missing accessible homepage back-link styling: " + selector);
+  assert.ok(contrastRatio("#0031C5", "#FFFFFF") >= 4.5, "back-link text must meet WCAG AA on white");
 });
+;
 
 test("all 16 service pages use the image hero and compact service actions", () => {
   for (const relativePath of pages) {
@@ -198,7 +219,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v10/);
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v11/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -278,7 +299,7 @@ test("shared service price-note amount and supporting copy use readable separate
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v10/, relativePath + " must load the corrected stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v11/, relativePath + " must load the corrected stylesheet");
   }
 });
 
@@ -303,7 +324,7 @@ test("service pages have no decorative divider lines or link underlines", () => 
   assert.ok(removal.includes("body.sp-page a:focus-visible"), "links retain a focus-visible selector");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v10/, relativePath + " must load the no-divider stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v11/, relativePath + " must load the no-divider stylesheet");
   }
 });
 
