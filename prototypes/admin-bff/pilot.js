@@ -151,6 +151,239 @@
     return control;
   }
 
+  function manualEvidenceWorkflow(base, assessment, evidenceResult) {
+    const section = document.createElement("section");
+    section.appendChild(textElement("h3", "Manual public-presence evidence"));
+    const profile = assessment.business_profile && typeof assessment.business_profile === "object"
+      ? assessment.business_profile : {};
+    const presence = profile.public_presence && typeof profile.public_presence === "object"
+      ? profile.public_presence : {};
+    const consentVersion = "bof-public-presence-manual-v2";
+    const hasConsent = presence.inspection_consent === true &&
+      presence.inspection_consent_version === consentVersion;
+    const withdrawals = evidenceResult.withdrawals;
+
+    section.appendChild(textElement("p",
+      "Only review public pages directly in a dedicated browser profile. Do not use search, crawling, scraping or AI services for this workflow. Do not record private information or third-party personal data.", "meta"));
+
+    const supplied = [
+      ["Business website", presence.website_url],
+      ["Google Business Profile", presence.google_business_profile_url],
+      ...(Array.isArray(presence.social_profile_urls)
+        ? presence.social_profile_urls.map((entry) => ["Social profile", entry && entry.url])
+        : [])
+    ].filter((entry) => typeof entry[1] === "string" && entry[1]);
+    if (supplied.length) {
+      const list = document.createElement("ul");
+      for (const [label, url] of supplied) {
+        list.appendChild(textElement("li", label + ": " + url));
+      }
+      section.appendChild(list);
+    } else {
+      section.appendChild(textElement("p", "No public links were supplied. This pilot does not search for missing links.", "meta"));
+    }
+
+    if (withdrawals.length) {
+      section.appendChild(textElement("p",
+        "A verified consent withdrawal is recorded. New manual review is disabled. Historical evidence remains visible for authorised audit and privacy handling.", "meta"));
+      return section;
+    }
+    if (!hasConsent) {
+      section.appendChild(textElement("p",
+        "No current consent for this manual review is recorded. Evidence capture and withdrawal controls are disabled. Earlier automated-provider consent does not authorise this workflow.", "meta"));
+      return section;
+    }
+
+    section.appendChild(textElement("p",
+      "Current manual-review consent is recorded for this assessment. Evidence is append-only; corrections create a new record linked to the earlier entry.", "meta"));
+
+    const form = document.createElement("form");
+    const sourceType = selectControl([
+      { value: "website", label: "Business website" },
+      { value: "google_business_profile", label: "Google Business Profile" },
+      { value: "social_profile", label: "Social profile" }
+    ]);
+    const platform = selectControl([]);
+    const platformOptions = {
+      website: [{ value: "website", label: "Website" }],
+      google_business_profile: [{ value: "google_maps", label: "Google Maps" }],
+      social_profile: [
+        { value: "instagram", label: "Instagram" },
+        { value: "facebook", label: "Facebook" },
+        { value: "tiktok", label: "TikTok" },
+        { value: "linkedin", label: "LinkedIn" }
+      ]
+    };
+    function refreshPlatforms() {
+      platform.replaceChildren();
+      for (const option of platformOptions[sourceType.value]) {
+        const item = document.createElement("option");
+        item.value = option.value;
+        item.textContent = option.label;
+        platform.appendChild(item);
+      }
+    }
+    sourceType.addEventListener("change", refreshPlatforms);
+    refreshPlatforms();
+
+    const sourceStatus = selectControl([
+      { value: "observed", label: "Observed" },
+      { value: "needs_admin_review", label: "Needs administrator review" },
+      { value: "unavailable", label: "Unavailable" },
+      { value: "not_supplied", label: "Not supplied" }
+    ]);
+    const sourceUrl = document.createElement("input");
+    sourceUrl.type = "url";
+    sourceUrl.maxLength = 2048;
+    sourceUrl.placeholder = "https://";
+    const sourceTitle = document.createElement("input");
+    sourceTitle.type = "text";
+    sourceTitle.maxLength = 250;
+    const evidenceNotes = textControl(1000, true);
+    const identityStatus = selectControl([
+      { value: "not_checked", label: "Not checked" },
+      { value: "confirmed", label: "Confirmed" },
+      { value: "ambiguous", label: "Ambiguous" },
+      { value: "rejected", label: "Rejected" }
+    ]);
+    const identityBasis = textControl(2500);
+    const observationKeys = [
+      ["business_name_visible", "Business name visible"],
+      ["location_visible", "Location visible"],
+      ["services_visible", "Services or products visible"],
+      ["pricing_visible", "Pricing visible"],
+      ["contact_route_visible", "Contact route visible"],
+      ["booking_route_visible", "Booking or ordering route visible"]
+    ];
+    const observationControls = observationKeys.map(([key, label]) => {
+      const wrapper = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      wrapper.append(checkbox, document.createTextNode(" " + label));
+      return { key, checkbox, wrapper };
+    });
+    const correctionId = document.createElement("input");
+    correctionId.type = "text";
+    correctionId.maxLength = 36;
+    correctionId.placeholder = "Earlier evidence UUID (optional)";
+    const correctionReason = textControl(500);
+
+    form.append(
+      formField("Source type", sourceType),
+      formField("Platform", platform),
+      formField("Source status", sourceStatus),
+      formField("Public page URL (required unless Not supplied)", sourceUrl),
+      formField("Page title (optional)", sourceTitle),
+      formField("Identity match status", identityStatus),
+      formField("Identity match basis (one reason per line)", identityBasis),
+      formField("Administrator observations", document.createElement("div")),
+      formField("Evidence notes (required)", evidenceNotes),
+      formField("Correction: superseded evidence UUID (optional)", correctionId),
+      formField("Correction reason (required when correcting)", correctionReason)
+    );
+    const observationField = form.elements[7].querySelector("div");
+    for (const item of observationControls) observationField.appendChild(item.wrapper);
+
+    const submit = textElement("button", "Save manual evidence");
+    submit.type = "submit";
+    form.appendChild(submit);
+    sourceStatus.addEventListener("change", () => {
+      const notSupplied = sourceStatus.value === "not_supplied";
+      sourceUrl.disabled = notSupplied;
+      sourceUrl.required = !notSupplied;
+      if (notSupplied) sourceUrl.value = "";
+      if (notSupplied) identityStatus.value = "not_checked";
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      const observations = {};
+      for (const item of observationControls) observations[item.key] = item.checkbox.checked;
+      const correction = correctionId.value.trim();
+      const payload = {
+        sourceType: sourceType.value,
+        platform: platform.value,
+        sourceStatus: sourceStatus.value,
+        sourceUrl: sourceStatus.value === "not_supplied" ? null : sourceUrl.value.trim(),
+        sourceTitle: sourceTitle.value.trim() || null,
+        observations,
+        evidenceNotes: evidenceNotes.value.trim(),
+        identityMatchStatus: identityStatus.value,
+        identityMatchBasis: identityBasis.value.split("\n").map((value) => value.trim()).filter(Boolean),
+        supersedesEvidenceId: correction || null,
+        correctionReason: correction ? correctionReason.value.trim() : null
+      };
+      try {
+        await api(base + "/evidence", { method: "POST", body: payload });
+        setStatus("Manual evidence saved. The record is append-only.", "success");
+        await loadDetail(selectedId);
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    section.appendChild(form);
+
+    const withdrawalForm = document.createElement("form");
+    withdrawalForm.appendChild(textElement("h4", "Record verified consent withdrawal"));
+    withdrawalForm.appendChild(textElement("p",
+      "This permanently disables further manual review for this assessment. It does not delete historical evidence or the assessment. Verify the requester’s identity and authority first.", "meta"));
+    const channel = selectControl([
+      { value: "email", label: "Email" },
+      { value: "whatsapp", label: "WhatsApp" },
+      { value: "phone", label: "Phone" },
+      { value: "in_person", label: "In person" },
+      { value: "other", label: "Other" }
+    ]);
+    const verificationMethod = selectControl([
+      { value: "reply_to_assessment_email", label: "Reply to assessment email" },
+      { value: "callback_to_assessment_number", label: "Callback to assessment number" },
+      { value: "verified_existing_client_channel", label: "Verified existing client channel" },
+      { value: "other", label: "Other documented method" }
+    ]);
+    const reference = document.createElement("input");
+    reference.type = "text";
+    reference.maxLength = 120;
+    const verified = document.createElement("input");
+    verified.type = "checkbox";
+    verified.required = true;
+    const confirmLabel = document.createElement("label");
+    confirmLabel.append(verified, document.createTextNode(" I confirm the requester’s identity and authority have been verified."));
+    withdrawalForm.append(
+      formField("Request channel", channel),
+      formField("Verification method", verificationMethod),
+      formField("Internal reference (optional)", reference),
+      confirmLabel
+    );
+    const withdrawalSubmit = textElement("button", "Record withdrawal and disable review");
+    withdrawalSubmit.type = "submit";
+    withdrawalForm.appendChild(withdrawalSubmit);
+    withdrawalForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      withdrawalSubmit.disabled = true;
+      try {
+        await api(base + "/evidence-withdrawals", {
+          method: "POST",
+          body: {
+            requestChannel: channel.value,
+            verificationMethod: verificationMethod.value,
+            requestReference: reference.value.trim() || null,
+            identityVerified: verified.checked
+          }
+        });
+        setStatus("Consent withdrawal recorded. Further manual review is disabled.", "success");
+        await loadDetail(selectedId);
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        withdrawalSubmit.disabled = false;
+      }
+    });
+    section.appendChild(withdrawalForm);
+    return section;
+  }
+
   function privacyWorkflow(base, requests) {
     const section = document.createElement("section");
     section.appendChild(textElement("h3", "Privacy request workflow"));
@@ -324,6 +557,7 @@
         textElement("p", "All information below is read-only. Record values are rendered as text.", "meta"),
         renderReadOnlySection("Assessment submission", assessment),
         renderReadOnlySection("Linked website enquiry", enquiryResult.enquiry, "No linked website enquiry."),
+        manualEvidenceWorkflow(base, assessment, evidenceResult),
         renderReadOnlySection("Evidence history", evidenceResult.evidence),
         renderReadOnlySection("Consent withdrawals", evidenceResult.withdrawals),
         renderReadOnlySection("Retention-hold events", evidenceResult.retentionEvents),
