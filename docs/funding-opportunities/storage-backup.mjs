@@ -22,6 +22,11 @@ if (!supabaseUrl || !serviceRoleKey) {
   throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in this PowerShell session.');
 }
 
+const parsedUrl = new URL(supabaseUrl);
+if (parsedUrl.hostname.toLowerCase() !== `${projectRef}.supabase.co`) {
+  throw new Error(`SUPABASE_URL does not match the expected project ref ${projectRef}.`);
+}
+
 const supabase = createClient(supabaseUrl, serviceRoleKey, {
   auth: {
     autoRefreshToken: false,
