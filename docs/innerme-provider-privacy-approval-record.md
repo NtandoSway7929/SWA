@@ -556,3 +556,14 @@ New scored-result writes now retain the primary answer once in `answer`, the fal
 This is a write-path and dashboard minimisation change only. It does not remove duplicated content already stored in historical rows, shorten the retained candidate answers or individual judge rationales, or define a retention period. Benchmark answers and judge rationales may contain content derived from the benchmark prompt and evidence; they remain subject to privacy review and access controls.
 
 No live benchmark execution, inference, database mutation, deployment or production change was performed. Exact-head CI remains pending. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 31. Benchmark database privilege boundary review — 14 December 2026
+
+Static review of the repository's benchmark SQL found row-level security enabled on the cases, runs and results tables. Authenticated access policies call `public.is_swayphics_admin()`; anonymous table privileges are revoked. Run rows have admin select/insert/update policies and no authenticated delete policy in the reviewed SQL. Result rows have admin select/insert policies; the separate retry-safety SQL grants authenticated update/delete but limits those operations through RLS to rows already marked with the `execution_error` failure flag. Case records have admin-only management policies. The service role has explicit table privileges and bypasses ordinary RLS enforcement by design.
+
+The SQL now also explicitly revokes table privileges from PostgreSQL `PUBLIC` as well as `anon`, rather than relying only on the anonymous-role revoke. The retry-safety SQL repeats this revocation for the results table, so applying that script independently does not leave inherited PUBLIC table grants in place.
+
+Important verification limits: this was a repository-source review only. No database catalog, effective grants, deployed policy state, function definition/ownership for `public.is_swayphics_admin()`, or live role-access probe was queried. Therefore the effective production or staging privilege boundary cannot be confirmed from this review. The admin helper's implementation and deployment history must be verified before relying on it as a security boundary. SQL changes have not been applied to any database.
+
+No database mutation, inference, deployment or production change occurred. Provider privacy approval remains **NOT GRANTED**.
