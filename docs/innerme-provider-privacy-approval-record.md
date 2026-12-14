@@ -791,4 +791,16 @@ The harness:
 
 The dedicated CI job uses no Supabase URL, service-role key, production credential, provider endpoint or external database. The container is created for the workflow job and discarded when that job ends. This is a database integration test against a disposable PostgreSQL service, not an application to the InnerMe Test or production Supabase project.
 
-The harness has been added to the branch, but no PostgreSQL service has yet been created or migration executed in this step. Exact-head GitHub Actions must pass before recording the migration as integration-tested. No live inference, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
+### Exact-head integration result
+
+The disposable PostgreSQL job passed on PR head `fe894fd3fe27e136e9f78fb1f1f6ab0c47ddffa6`. The job confirmed the server was PostgreSQL **16.16**, applied the canonical schema, recreated the legacy `SET NULL` foreign key with a deliberately nonstandard name, applied the snapshot migration twice, and then exercised the database behaviours described above.
+
+The job log confirmed:
+- The legacy foreign key was replaced by `ON DELETE RESTRICT`.
+- Updating `baseline_run_id` was rejected by the immutable-run trigger.
+- Deleting a referenced baseline or referenced benchmark case was rejected.
+- Deleting an unreferenced run cascaded to its result rows.
+
+The dedicated PostgreSQL integration job concluded **success** on that exact commit. At the time of this record update, the companion Edge Function type-check/health job on the same commit was still in progress; its outcome is not inferred from the PostgreSQL job.
+
+This test used only the temporary GitHub Actions PostgreSQL service. No Supabase database was queried or mutated, no live inference occurred, and no deployment or production change was made. Privacy approval remains **NOT GRANTED**.
