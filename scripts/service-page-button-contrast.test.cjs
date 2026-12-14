@@ -312,8 +312,11 @@ test("all 16 service pages use distinct full-section next-step backgrounds witho
   const nextStepImages = [];
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    const hero = html.match(/--sp-service-hero-image:\\s*url\\('([^']+)'\\)/);
-    const nextStep = html.match(/<section class="sp-bottom-cta sp-bottom-cta--image" style="--sp-next-image: url\\('([^']+)'\\)">/);
+    const hero = html.match(/--sp-service-hero-image: url\\('([^']+)'\\)/);
+    const start = html.indexOf('<section class="sp-bottom-cta sp-bottom-cta--image"');
+    const end = html.indexOf("</section>", start) + "</section>".length;
+    const cta = html.slice(start, end);
+    const nextStep = cta.match(/--sp-next-image: url\\('([^']+)'\\)/);
     assert.ok(hero, relativePath + " must declare its hero photograph");
     assert.ok(nextStep, relativePath + " must declare a full-section CTA background photograph");
     assert.notEqual(nextStep[1], hero[1], relativePath + " must use a different photograph in the next-step section");
