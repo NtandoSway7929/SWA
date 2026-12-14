@@ -1,0 +1,96 @@
+name: BOF Isolated Browser QA
+
+on:
+  push:
+    branches:
+      - poc/bof-phase4-mainline-reconciliation
+    paths:
+      - "business-opportunity-finder/**"
+      - "admin-dashboard/business-assessments.html"
+      - "admin-dashboard/business-assessments.js"
+      - "admin-dashboard/business-assessments.css"
+      - "admin-dashboard/admin-session-guard.js"
+      - "scripts/business-opportunity-finder-browser.test.cjs"
+      - ".github/workflows/bof-browser-preview.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "business-opportunity-finder/**"
+      - "admin-dashboard/business-assessments.html"
+      - "admin-dashboard/business-assessments.js"
+      - "admin-dashboard/business-assessments.css"
+      - "admin-dashboard/admin-session-guard.js"
+      - "scripts/business-opportunity-finder-browser.test.cjs"
+      - ".github/workflows/bof-browser-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-browser-preview
+  cancel-in-progress: true
+
+jobs:
+  isolated-browser:
+    name: Public assessment and private admin browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v4
+
+      - name: Record exact validation revision
+        run: |
+          echo "Validating commit: $GITHUB_SHA"
+          git log -1 --format='%h %s'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install pinned Playwright test dependency
+        run: npm install --no-save --no-package-lock playwright@1.64.1
+
+      - name: Install headless Chromium
+        timeout-minutes: 8
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Start local-only static preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/bof-browser-preview.log 2>&1 &
+          echo $! > /tmp/bof-browser-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/business-opportunity-finder/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/bof-browser-preview.log
+          exit 1
+
+      - name: Run BOF desktop/mobile browser scenarios with synthetic data
+        run: |
+          mkdir -p artifacts
+          node scripts/business-opportunity-finder-browser.test.cjs
+
+      - name: Upload synthetic browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bof-isolated-browser-preview
+          path: artifacts/bof-browser/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Stop local-only preview
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f /tmp/bof-browser-preview.pid ]]; then
+            kill "$(cat /tmp/bof-browser-preview.pid)" || true
+          fi
