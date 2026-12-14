@@ -297,6 +297,7 @@ declare
   v_user_id uuid := gen_random_uuid();
   v_case_id uuid := gen_random_uuid();
   v_run_id uuid;
+  v_contender_run_id uuid;
   v_token_a uuid := gen_random_uuid();
   v_token_b uuid := gen_random_uuid();
   v_token_c uuid := gen_random_uuid();
@@ -366,6 +367,37 @@ begin
   from public.innerme_claim_benchmark_run(v_run_id, v_token_b) as claim_result;
   if v_claimed is distinct from false then
     raise exception 'A second worker acquired a run with an active claim.';
+  end if;
+
+  insert into public.innerme_evaluation_runs (
+    created_by,
+    provider_model,
+    total_cases,
+    benchmark_version,
+    status,
+    case_manifest,
+    case_manifest_hash
+  ) values (
+    v_user_id,
+    'postgres-claim-integration-test',
+    1,
+    1,
+    'running',
+    v_manifest,
+    repeat('c', 64)
+  )
+  returning id into v_contender_run_id;
+
+  select claim_result.claimed
+    into v_claimed
+  from public.innerme_claim_benchmark_run(v_contender_run_id, v_token_c, true) as claim_result;
+  if v_claimed is distinct from false then
+    raise exception 'A concurrent new benchmark start acquired a second active claim.';
+  end if;
+  if exists (
+    select 1 from public.innerme_evaluation_runs where id = v_contender_run_id
+  ) then
+    raise exception 'The unstarted competing run candidate was not discarded.';
   end if;
 
   v_blocked := false;
@@ -480,6 +512,7 @@ begin
   end if;
 
   raise notice 'PASS: only one worker acquired an active run claim.';
+  raise notice 'PASS: concurrent new starts cannot claim a second run.';
   raise notice 'PASS: a replacement worker acquired the run after expiry.';
   raise notice 'PASS: stale result inserts and updates were fenced.';
   raise notice 'PASS: claim renewal and release reject stale tokens.';
