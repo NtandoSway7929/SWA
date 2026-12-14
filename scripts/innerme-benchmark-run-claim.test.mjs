@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql", import.meta.url),
+  "utf8",
+);
+const runtime = readFileSync(
+  new URL("../supabase/functions/swayphics-ai/index.ts", import.meta.url),
+  "utf8",
+);
+const benchmarkStart = runtime.indexOf('if (body.action === "run_innerme_benchmark")');
+assert.notEqual(benchmarkStart, -1, "benchmark action must remain present");
+const benchmarkRuntime = runtime.slice(benchmarkStart);
+
+test("benchmark claim lease exceeds the documented maximum worker lifetime", () => {
+  assert.match(migration, /interval '450 seconds'/);
+  assert.match(migration, /execution_claim_expires_at <= pg_catalog\.clock_timestamp\(\)/);
+  assert.match(migration, /execution_claim_expires_at > pg_catalog\.clock_timestamp\(\)/);
+});
+
+test("claim, renewal and release RPCs are admin-scoped and authenticated-only", () => {
+  assert.match(migration, /v_user_id uuid := auth\.uid\(\)/);
+  assert.match(migration, /not public\.is_swayphics_admin\(\)/);
+  assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid\) to authenticated/i);
+  assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
+  assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
+});
+
+test("the Edge Function acquires a claim before reading saved cases or requesting providers", () => {
+  const claimIndex = benchmarkRuntime.indexOf('.rpc("innerme_claim_benchmark_run"');
+  const savedResultsIndex = benchmarkRuntime.indexOf('from("innerme_evaluation_results")');
+  const providerIndex = benchmarkRuntime.indexOf("guardedGeminiFetch");
+  assert.ok(claimIndex >= 0, "a run claim RPC is required");
+  assert.ok(savedResultsIndex > claimIndex, "saved progress must be read after claiming the run");
+  assert.ok(providerIndex > claimIndex, "provider calls must occur after claiming the run");
+  assert.match(benchmarkRuntime, /provider_request_skipped: true/);
+});
+
+test("result writes carry fencing tokens and run summaries use token-qualified updates", () => {
+  assert.ok((benchmarkRuntime.match(/execution_claim_token: runClaimToken/g) || []).length >= 2);
+  assert.ok((benchmarkRuntime.match(/\.eq\("execution_claim_token", runClaimToken\)/g) || []).length >= 2);
+  assert.match(benchmarkRuntime, /innerme_renew_benchmark_run_claim/);
+  assert.match(migration, /before insert or update or delete on public\.innerme_evaluation_results/i);
+  assert.match(migration, /new\.execution_claim_token is distinct from v_active_token/i);
+});
+
+test("claim takeover does not let expired workers update run summaries", () => {
+  assert.match(migration, /new\.execution_claim_token is distinct from old\.execution_claim_token/i);
+  assert.match(migration, /old\.execution_claim_expires_at <= pg_catalog\.clock_timestamp\(\)/);
+  assert.match(migration, /InnerMe benchmark run claim is stale; summary update rejected/);
+  assert.match(migration, /InnerMe benchmark claim is stale; result write rejected/);
+});
