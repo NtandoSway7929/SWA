@@ -452,3 +452,16 @@ Regression tests cover the four-turn window, 600-character cap, whitespace norma
 The first exact-head Edge Function run executed the new transcript tests and reported 78 passing tests plus one failure. The failure was in the test fixture's source-array index for the non-mutation assertion; it did not indicate that the compactor mutated the input. The assertion now checks the correct fixture entry. The test suite must be rerun on the resulting commit before this control is treated as validated.
 
 Correction commit: `f1a87f3`. The earlier failing run is not evidence of a passing exact-head test suite. No provider inference or deployment occurred.
+
+
+## 21. Primary chat request metadata minimisation — 14 December 2026
+
+The primary administrator chat sends the current administrator message as free text, the bounded four-turn transcript, a system instruction, and compacted workspace context to Gemini. The current message remains capped at 4,000 characters. No reliable PII detector or redaction is applied to the current message or retained transcript; either may contain personal or sensitive information. This remains an explicit privacy risk and requires approval before production use.
+
+The provider-safe workspace compactor already excludes the administrator email address, connected-context root, duplicate focused-record row, contact names, email addresses, phone numbers, email sender/recipient identifiers, email body by default, and the InnerMe business-brain detail block. This change additionally omits redundant request-level diagnostic metadata from the provider payload: generated timestamp, focused-record lookup status, loaded-collection lists, loaded business-brain collection lists, and the duplicate retrieval-plan descriptor.
+
+The provider payload retains operationally relevant information: business date, source record counts, query-failure signals, filtered business records, approved focused-record type/opaque ID, and the bounded current workspace evidence. These fields support date interpretation, evidence-quality disclosure, record joins and grounded answers. The administrator email remains available server-side for filtering self/test enquiries and is not included in the provider-safe root.
+
+Regression tests assert that the redundant metadata is excluded while source counts, business date and query-failure signals remain. No claim is made that free-form user content is anonymised, screened, or safe for unrestricted third-party processing.
+
+No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
