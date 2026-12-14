@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
-import { env, exports } from "cloudflare:workers";
+import { exports } from "cloudflare:workers";
 import { network } from "./network.mjs";
 
 const APP_ORIGIN = "https://admin.example.test";
@@ -42,7 +42,7 @@ function installSupabaseMock(options = {}) {
         return HttpResponse.json({
           access_token: "runtime-access-token",
           refresh_token: "runtime-refresh-token",
-          expires_in: 3600,
+          expires_in: options.loginExpiresIn ?? 3600,
           user: { id: "runtime-admin-user", email: "runtime-admin@example.test" }
         });
       }
@@ -142,7 +142,7 @@ describe("Cloudflare Workers runtime integration", () => {
     expect(calls.some((call) => call.path === "/auth/v1/logout")).toBe(true);
   });
 
-  it("uses real SQLite-backed Durable Object storage to serialize concurrent refresh calls", async () => {
+  it("serializes concurrent refreshes through the SQLite-backed Durable Object", async () => {
     let releaseRefresh;
     let signalRefreshStarted;
     const refreshStarted = new Promise((resolve) => {
@@ -153,12 +153,9 @@ describe("Cloudflare Workers runtime integration", () => {
     });
     let refreshCallCount = 0;
 
-    network.use(
-      http.post("https://project.example.supabase.co/auth/v1/token", async ({ request }) => {
-        const url = new URL(request.url);
-        if (url.searchParams.get("grant_type") !== "refresh_token") {
-          return HttpResponse.json({ error: "unexpected token grant" }, { status: 400 });
-        }
+    installSupabaseMock({
+      loginExpiresIn: 1,
+      onRefresh: async () => {
         refreshCallCount += 1;
         signalRefreshStarted();
         await refreshPending;
@@ -167,41 +164,42 @@ describe("Cloudflare Workers runtime integration", () => {
           refresh_token: "durable-object-rotated-refresh-token",
           expires_in: 3600
         });
-      })
-    );
+      }
+    });
 
-    const id = env.ADMIN_SESSIONS.idFromName("bff-runtime-refresh-concurrency");
-    const stub = env.ADMIN_SESSIONS.get(id);
-    const create = await stub.fetch(new Request("https://session.internal/internal/create", {
+    const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId: "runtime-admin-user",
-        accessToken: "expired-soon-access-token",
-        refreshToken: "single-use-refresh-token",
-        accessTokenExpiresAt: Date.now() + 500,
-        sessionExpiresAt: Date.now() + 60 * 60 * 1000
-      })
+      origin: APP_ORIGIN,
+      body: {
+        email: "runtime-admin@example.test",
+        password: "synthetic-password-only"
+      }
     }));
-    expect(create.status).toBe(201);
+    expect(login.status).toBe(200);
+    const cookie = cookiePair(login);
 
-    const internalSessionRequest = () =>
-      new Request("https://session.internal/internal/session");
+    // Let the intentionally short-lived synthetic access token expire.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
 
-    const firstPromise = stub.fetch(internalSessionRequest());
+    const firstPromise = exports.default.fetch(workerRequest("/api/admin/session", {
+      cookie
+    }));
     await refreshStarted;
 
-    const concurrent = await stub.fetch(internalSessionRequest());
-    expect(concurrent.status).toBe(409);
+    const concurrent = await exports.default.fetch(workerRequest("/api/admin/session", {
+      cookie
+    }));
+    expect(concurrent.status).toBe(503);
+    expect(concurrent.headers.get("Retry-After")).toBe("1");
     expect(refreshCallCount).toBe(1);
 
     releaseRefresh();
     const first = await firstPromise;
     expect(first.status).toBe(200);
-    const refreshedSession = await first.json();
-    expect(refreshedSession.accessToken).toBe("durable-object-rotated-access-token");
-    expect(refreshedSession.refreshToken).toBe("durable-object-rotated-refresh-token");
-    expect(refreshedSession.refreshAttempt).toBeNull();
+    const sessionBody = await first.json();
+    expect(sessionBody.authenticated).toBe(true);
+    expect(sessionBody.user.id).toBe("runtime-admin-user");
+    expect(JSON.stringify(sessionBody)).not.toContain("durable-object-rotated-access-token");
     expect(refreshCallCount).toBe(1);
   });
 });
