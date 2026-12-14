@@ -93,12 +93,13 @@ See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of
 - Signs in through `POST /api/admin/session/login` and checks `GET /api/admin/session`.
 - Loads the assessment list and selected assessment through the fixed BFF read routes.
 - Loads the linked website enquiry, evidence history, consent-withdrawal ledger, retention-hold events, privacy requests and privacy audit events for the selected assessment.
-- Validates the expected response envelopes before rendering related records. All record values are inserted as text; no mutation controls are exposed.
+- Validates the expected response envelopes before rendering related records. All record values are inserted as text.
+- Exposes privacy-request recording, identity-verification and status-change controls through the fixed BFF mutation routes. The interface enforces minimum reason lengths and only offers status transitions consistent with the current verification/status state; database RPCs remain authoritative.
 - Signs out through `POST /api/admin/session/logout`.
 - Uses same-origin fetch credentials, disables caching, and never reads or writes localStorage/sessionStorage or sends Supabase bearer tokens from the browser.
 - Renders assessment data through DOM text nodes; it does not interpret record values as HTML.
 - Fails closed when the BFF is unavailable. There is no legacy Supabase fallback.
 
-This remains a read-only pilot. It now covers assessment details, linked enquiries, evidence history, consent withdrawals, retention-hold events, privacy requests and privacy audit events. It does not yet expose evidence capture, consent-withdrawal recording, retention-hold changes, privacy-request recording/verification/status changes or lead conversion. It is not linked from the live admin navigation and has not been deployed. The page requires a same-origin host with the approved BFF route; the local synthetic Workers tests do not establish real browser cookie or hosted routing behaviour.
+This remains a read-only pilot. It now covers assessment details, linked enquiries, evidence history, consent withdrawals, retention-hold events, privacy requests and privacy audit events. The pilot currently exposes privacy-request recording, identity verification and status changes, in addition to the read-only histories. Evidence capture, consent-withdrawal recording, retention-hold changes and lead conversion are not yet exposed in the pilot UI. It is not linked from the live admin navigation and has not been deployed. The page requires a same-origin host with the approved BFF route; the local synthetic Workers tests do not establish real browser cookie or hosted routing behaviour.
 
 The pilot boundary is checked by `tests/pilot.test.mjs`, which guards against browser token storage, direct Supabase access and unsafe HTML insertion.
