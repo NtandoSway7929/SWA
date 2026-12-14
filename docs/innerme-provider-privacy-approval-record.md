@@ -503,3 +503,14 @@ The branch now builds an explicit provider projection. Benchmark case title/cate
 Regression tests cover field caps, unknown-field exclusion and source immutability. This is input-size minimisation only. It does not detect or redact personal information, establish that curated benchmark cases are non-personal, or prevent personal information embedded within retained free text. Benchmark answers, judge rationales and result records are still stored by the existing evaluation workflow; their retention/access controls remain a separate review item.
 
 No live benchmark inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
+
+
+## 26. Benchmark result persistence minimisation — 14 December 2026
+
+Review of the benchmark result write path found that scored results copied the full evaluation-case prompt and descriptive metadata for every retrieved knowledge match into the result row. Execution-error rows also stored the raw case prompt and provider/execution error text in the rationale and returned failure details.
+
+The branch now persists the already-bounded benchmark prompt (maximum 1,200 characters) and compact retrieval references only: opaque knowledge ID, similarity and bounded evidence-level label. Retrieved titles, source names, publisher names and URLs are no longer duplicated into the result metadata. Execution-error rows use a bounded prompt and a fixed generic retry message instead of storing or returning raw error text. Existing score dimensions and generated candidate answers remain stored because the current benchmark result model and review workflow use them.
+
+Residual risk: generated primary/fallback answers and judge rationales can still reproduce personal information present in evaluation prompts or retrieved knowledge. They remain free-form model output, even where bounded. This change is not PII detection, redaction, anonymisation or a retention-policy change. Database access, retention and deletion controls for evaluation runs/results still require separate review.
+
+No live benchmark inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
