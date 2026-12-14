@@ -50,7 +50,8 @@ The Worker must not receive Supabase service-role credentials, database connecti
 - Never expose the secret to browser code, repository files, build output or logs.
 - Require HTTPS, POST, JSON content type and constant-time secret comparison where supported.
 - Reject missing or invalid authentication before parsing or forwarding inference requests.
-- Apply strict request-body, message-count, per-message length, output-token and execution-time bounds.
+- Enforce the 8 KiB request-body limit while streaming the body; `Content-Length` is only an early-rejection hint and never the sole size check. Cancel the stream as soon as the byte limit is exceeded, before JSON parsing or inference.
+- Apply strict message-count, per-message length, output-token and execution-time bounds.
 - Use an explicit model allowlist; never accept a caller-supplied arbitrary model identifier.
 - Do not enable prompt/response logging, caching or persistence in the Worker.
 - Keep Worker logs, traces, observability and Logpush disabled during the proof of concept.
