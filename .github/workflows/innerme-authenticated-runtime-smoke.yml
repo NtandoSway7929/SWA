@@ -7,12 +7,16 @@ on:
     paths:
       - ".github/workflows/innerme-authenticated-runtime-smoke.yml"
       - "supabase/functions/swayphics-ai/index.ts"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
       - "innerme-ai-gateway/**"
   push:
     branches: ["main"]
     paths:
       - ".github/workflows/innerme-authenticated-runtime-smoke.yml"
       - "supabase/functions/swayphics-ai/index.ts"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
       - "innerme-ai-gateway/**"
       - "admin-dashboard/index.html"
       - "admin-dashboard/innerme-knowledge-intelligence.js"
