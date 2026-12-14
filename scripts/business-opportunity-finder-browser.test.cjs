@@ -347,7 +347,7 @@ async function testPublicAssessment(browser) {
             };
         });
         await page.screenshot({ path: path.join(ARTIFACT_DIR, "public-report-mobile.png"), fullPage: true });
-        assert.ok(mobileDiagnostics.document <= mobileDiagnostics.viewport + 2,
+        assert.ok(mobileDiagnostics.rootScrollWidth <= mobileDiagnostics.rootClientWidth + 2,
             "Public BOF mobile layout must not introduce horizontal overflow: " + JSON.stringify(mobileDiagnostics));
 
         assert.equal(mock.counters.unexpectedSupabaseRequests.length, 0,
