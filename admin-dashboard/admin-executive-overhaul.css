@@ -564,3 +564,40 @@ tr:hover .sway-row-actions,tr:focus-within .sway-row-actions,
 @media (prefers-reduced-motion:reduce) {
   .sway-workspace-loading-grid > * { animation:none !important; }
 }
+
+
+/* Core cards used by the current renderer (not replacement components). */
+.sway-panel,.sway-stat-card,.sway-attention-panel,.sway-insight-panel,
+.sway-insight-note,.sway-table-wrap,.sway-admin-table-tools,
+.sway-cash-flow,.sway-budget-summary,.sway-budget-forecast-card {
+  border:1px solid var(--border-hairline) !important;
+  border-radius:var(--radius-lg) !important;
+  background:var(--surface-card) !important;
+  box-shadow:var(--shadow-card) !important;
+}
+.sway-panel,.sway-attention-panel,.sway-insight-panel,.sway-insight-note,
+.sway-table-wrap,.sway-admin-table-tools { padding:18px !important; }
+.sway-stat-card {
+  padding:16px !important;
+  transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease !important;
+}
+.sway-stat-card:hover {
+  transform:translateY(-2px);
+  border-color:var(--border-blue-subtle) !important;
+  box-shadow:var(--shadow-card-hover) !important;
+}
+.sway-stat-card .label,.sway-stat-card .hint {
+  color:var(--sway-charcoal-muted) !important;
+}
+.sway-stat-card .value {
+  color:var(--sway-charcoal) !important;
+  font-variant-numeric:tabular-nums !important;
+  letter-spacing:-.035em;
+}
+.sway-panel-title,.sway-attention-header {
+  color:var(--sway-charcoal) !important;
+  font-family:var(--font-display) !important;
+  font-weight:700 !important;
+}
+.sway-table-wrap { overflow-x:auto; }
+.sway-table { min-width:100%; }
