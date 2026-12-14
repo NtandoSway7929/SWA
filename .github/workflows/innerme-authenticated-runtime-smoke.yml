@@ -211,6 +211,15 @@ jobs:
               raise SystemExit(f"Health probe missing expected aggregate metric groups: {body!r}")
           if body.get("workspace_query_failure_count") != 0:
               raise SystemExit(f"Health probe recorded workspace query failures: {body!r}")
+          gateway = body.get("gateway_authentication", {})
+          if gateway.get("configured") is not True:
+              raise SystemExit(f"Supabase Edge Function gateway URL/secret are not both configured: {gateway!r}")
+          if gateway.get("authenticated") is not True or gateway.get("http_status") != 400:
+              raise SystemExit(f"Supabase shared secret was not accepted by the staging Worker: {gateway!r}")
+          if gateway.get("inference_started") is not False:
+              raise SystemExit(f"Gateway auth probe must not start inference: {gateway!r}")
+          if gateway.get("error_code") is not None:
+              raise SystemExit(f"Gateway auth probe returned an error: {gateway!r}")
           if body.get("workspace_data_read_call_count") != 14:
               raise SystemExit(f"Expected 14 reads (13 operational collections plus aggregate RPC), got {body!r}")
           workspace_bytes = body.get("progressive_workspace_json_bytes")
@@ -226,6 +235,8 @@ jobs:
           print("PASS: health_probe validates all 13 operational collections and the database aggregate.")
           print("PASS: no workspace query failed; no business-brain collections or business records were returned.")
           print(f"METRIC: workspace reads={body['workspace_data_read_call_count']}; JSON={workspace_bytes} bytes; elapsed={body['server_elapsed_ms']} ms.")
+          print("PASS: Supabase Edge Function shared secret authenticated successfully against the staging Worker.")
+          print("PASS: the Worker rejected the empty probe before inference; no Neurons were consumed.")
           print("PASS: the health probe returns metadata only and exits before any LLM/provider call.")
           PY
 
