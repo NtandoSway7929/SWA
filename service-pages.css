@@ -3827,7 +3827,7 @@ body.sp-page hr {
     border: 0 !important;
 }
 
-/* SERVICE PAGE NEXT-STEP IMAGE V4
+/* SERVICE PAGE NEXT-STEP IMAGE V5
    Full-section background treatment matches the service hero. */
 body.sp-page .sp-bottom-cta--image {
     position: relative !important;
@@ -3854,6 +3854,11 @@ body.sp-page .sp-bottom-cta--image::before {
     opacity: .52;
     transform: scale(1.04);
     pointer-events: none;
+}
+body.sp-page .sp-bottom-cta--image::before,
+body.sp-page .sp-bottom-cta--image::after {
+    /* The base CTA hides its pseudo-elements; re-enable the photo and overlay layers. */
+    display: block !important;
 }
 body.sp-page .sp-bottom-cta--image::after {
     content: "";

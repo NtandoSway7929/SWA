@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261214-service-page-next-step-background-v8";
+const cacheKey = "20261214-service-page-next-step-background-v9";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/);
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v9/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -278,7 +278,7 @@ test("shared service price-note amount and supporting copy use readable separate
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/, relativePath + " must load the corrected stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v9/, relativePath + " must load the corrected stylesheet");
   }
 });
 
@@ -303,7 +303,7 @@ test("service pages have no decorative divider lines or link underlines", () => 
   assert.ok(removal.includes("body.sp-page a:focus-visible"), "links retain a focus-visible selector");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/, relativePath + " must load the no-divider stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v9/, relativePath + " must load the no-divider stylesheet");
   }
 });
 
@@ -334,10 +334,11 @@ test("all 16 service pages use distinct full-section next-step backgrounds witho
     nextStepImages.push(nextStep);
   }
   assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step background photograph");
-  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V4"));
-  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V4"), -1, "full-section next-step background styles must exist");
+  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V5"));
+  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V5"), -1, "full-section next-step background styles must exist");
   for (const token of [
     "body.sp-page .sp-bottom-cta--image::before",
+    "display: block !important;",
     "background-image: var(--sp-next-image)",
     "background-size: cover",
     "filter: grayscale(1) saturate(.18)",
