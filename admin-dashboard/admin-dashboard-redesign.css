@@ -38,7 +38,7 @@
     backdrop-filter: blur(20px) saturate(135%) !important;
     -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
     z-index: 30 !important;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 #sway-admin-workspace .sway-top-nav-heading {
@@ -104,7 +104,7 @@
     background: #F8FAFD !important;
     color: #536078 !important;
     box-shadow: 0 1px 2px rgba(10, 30, 70, 0.025) !important;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
     font-size: 0.66rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.01em !important;
@@ -217,7 +217,7 @@
     border-radius: 10px;
     background: #FFFFFF;
     color: #27344D;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.64rem;
     font-weight: 650;
     text-align: left;
@@ -476,7 +476,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
     gap: 8px;
     margin-bottom: 13px;
     color: #31517F;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.58rem;
     font-weight: 800;
     letter-spacing: 0.16em;
@@ -493,7 +493,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 #sway-admin-workspace .sway-overview-hero-copy h2 {
     margin: 0;
     color: #17243A;
-    font-family: 'Raleway', 'Montserrat', sans-serif;
+    font-family: 'Raleway', 'Plus Jakarta Sans', sans-serif;
     font-size: clamp(1.65rem, 3.1vw, 2.45rem);
     font-weight: 800;
     letter-spacing: -0.055em;
@@ -504,7 +504,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
     max-width: 560px;
     margin: 11px 0 0;
     color: #66738A;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.78rem;
     font-weight: 500;
     line-height: 1.7;
@@ -528,7 +528,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
     padding: 0 15px;
     border: 1px solid transparent;
     border-radius: 11px;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.66rem;
     font-weight: 750;
     cursor: pointer;
@@ -587,7 +587,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 
 #sway-admin-workspace .sway-overview-hero-metric span {
     color: #69768B;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.61rem;
     font-weight: 650;
 }
@@ -595,7 +595,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 #sway-admin-workspace .sway-overview-hero-metric strong {
     overflow-wrap: anywhere;
     color: #1B2A43;
-    font-family: 'Raleway', 'Montserrat', sans-serif;
+    font-family: 'Raleway', 'Plus Jakarta Sans', sans-serif;
     font-size: clamp(1.25rem, 2vw, 1.8rem);
     font-weight: 800;
     letter-spacing: -0.045em;
@@ -605,7 +605,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 
 #sway-admin-workspace .sway-overview-hero-metric small {
     color: #8290A5;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 0.58rem;
     font-weight: 500;
     line-height: 1.5;
