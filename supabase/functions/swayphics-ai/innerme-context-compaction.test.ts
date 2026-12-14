@@ -438,8 +438,8 @@ Deno.test("explicit email-content requests can pass only an 800-character excerp
 Deno.test("administrator chat transcript is restricted to four valid recent turns and 600 characters each", () => {
   const source = [
     { role: "user", content: "old turn" },
-    { role: "assistant", content: "  " + "a".repeat(800) + "  " },
     { role: "system", content: "must not be forwarded" },
+    { role: "assistant", content: "  " + "a".repeat(800) + "  " },
     { role: "user", content: "  follow-up   question  " },
     { role: "assistant", content: "answer" },
     { role: "user", content: "latest turn" },
@@ -456,6 +456,7 @@ Deno.test("administrator chat transcript is restricted to four valid recent turn
   assert(!serialized.includes("old turn") && !serialized.includes("must not be forwarded"), "older and non-conversational roles must not reach the provider");
   assert(source[1].content.length === 804, "transcript compaction must not mutate caller history");
   assert(compactInnerMeChatHistory([{ role: "user", content: { text: "not a string" } }]).length === 0, "non-string transcript values must be discarded");
+  assert(compactInnerMeChatHistory([{ role: "system", content: "system prompt" }]).length === 0, "non-conversational roles must be discarded even inside the retained window");
 });
 
 Deno.test("administrator chat transcript rejects non-array history", () => {
