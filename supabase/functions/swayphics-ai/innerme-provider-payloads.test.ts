@@ -62,7 +62,7 @@ Deno.test("follow-up draft provider payload excludes direct identifiers and free
       contact_name: "SENTINEL_CONTACT_NAME",
       email: "person@example.test",
       phone: "+27123456789",
-      service_interest: "Website design",
+      service_interest: "SENTINEL_SERVICE_INTEREST",
       status: "contacted",
       estimated_value: 4500,
       next_follow_up: "2026-12-16",
@@ -100,6 +100,7 @@ Deno.test("follow-up draft provider payload excludes direct identifiers and free
     "person@example.test",
     "+27123456789",
     "SENTINEL_RECORD_NOTE",
+    "SENTINEL_SERVICE_INTEREST",
     "SENTINEL_COMM_SUBJECT",
     "SENTINEL_COMM_BODY",
     "comm@example.test",
@@ -111,7 +112,6 @@ Deno.test("follow-up draft provider payload excludes direct identifiers and free
   ]) {
     assert(!serialized.includes(sentinel), "follow-up payload leaked " + sentinel);
   }
-  assert(payload.record.service_interest === "Website design", "service interest must remain");
   assert(payload.record.status === "contacted", "record status must remain");
   assert(payload.record.estimated_value === 4500, "estimated value must remain");
   assert(payload.recent_communications[0].channel === "WhatsApp", "communication metadata must remain");
