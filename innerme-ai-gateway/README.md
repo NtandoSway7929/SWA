@@ -20,7 +20,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - The Gemini guard remains capped at 40 requests per UTC day and 24,000 request bytes per request.
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
-- Current PR-head checks on `3327c87`: InnerMe validation #944, authenticated test-admin smoke #289, Paystack #533, site validation #3792 and email/push #1404 passed. Yoco disposable QA #1277 has passed Deno formatting/type-checks/tests and PostgreSQL grammar validation; its disposable Supabase migration/SQL scenario job remains in progress.
+- Gateway code/test commit `3327c87` passed InnerMe validation #944, authenticated test-admin smoke #289, Paystack #533, site validation #3792, email/push #1404 and Yoco disposable QA #1277. Yoco completed all three jobs, including its disposable Supabase migration and SQL scenarios. The later commits on the feature branch only refresh these handover documents.
 - PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
 
 ## Local tests
