@@ -519,6 +519,96 @@ async function handleBofLinkedEnquiry(request, env, assessmentId) {
 }
 
 
+
+async function callBofPrivacyRpc(env, authorization, rpcName, payload) {
+  let response;
+  try {
+    response = await supabaseRequest(env, "/rest/v1/rpc/" + rpcName, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + authorization.session.accessToken },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    return { ok: false, response: jsonResponse({ error: "The privacy request service is temporarily unavailable." }, 503) };
+  }
+  if (response.status === 401 || response.status === 403) {
+    await revokeUpstreamSession(env, authorization.session.accessToken);
+    await callSessionObject(env, authorization.sessionId, "/internal/delete", "POST").catch(() => {});
+    return { ok: false, response: jsonResponse({ authenticated: false }, 401, { "Set-Cookie": expiredCookieHeader() }) };
+  }
+  if (!response.ok) {
+    return { ok: false, response: jsonResponse({ error: "The privacy request operation was rejected." }, response.status >= 500 ? 502 : 422) };
+  }
+  return { ok: true, value: await parseJsonResponse(response) };
+}
+
+function hasOnlyKeys(value, allowedKeys) {
+  return value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).every((key) => allowedKeys.includes(key));
+}
+
+async function handleBofPrivacyMutation(request, env, kind, assessmentId, requestId) {
+  if (!isAllowedOrigin(request, env)) return jsonResponse({ error: "Request origin not allowed." }, 403);
+  if (assessmentId && !isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  if (requestId && !isUuid(requestId)) return jsonResponse({ error: "A valid privacy request ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  const parsed = await readJsonLimited(request, 8 * 1024);
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return jsonResponse({ error: "Invalid privacy request payload." }, parsed.status || 400);
+  }
+
+  let rpcName;
+  let payload;
+  if (kind === "record") {
+    if (!hasOnlyKeys(parsed.value, ["requestType", "requestChannel", "caseReference", "requestSummary"])) {
+      return jsonResponse({ error: "Unexpected privacy request fields." }, 400);
+    }
+    const { requestType, requestChannel, caseReference, requestSummary } = parsed.value;
+    if (!["access", "correction", "deletion"].includes(requestType) ||
+        !["email", "whatsapp", "phone", "in_person", "other"].includes(requestChannel) ||
+        (caseReference !== undefined && caseReference !== null && (typeof caseReference !== "string" || caseReference.length > 120)) ||
+        (requestSummary !== undefined && requestSummary !== null && (typeof requestSummary !== "string" || requestSummary.length > 1000))) {
+      return jsonResponse({ error: "Privacy request details are invalid." }, 400);
+    }
+    rpcName = "record_business_assessment_privacy_request";
+    payload = {
+      p_assessment_id: assessmentId,
+      p_request_type: requestType,
+      p_request_channel: requestChannel,
+      p_case_reference: caseReference || null,
+      p_request_summary: requestSummary || null
+    };
+  } else if (kind === "verify") {
+    if (!hasOnlyKeys(parsed.value, ["verificationMethod", "reason"])) {
+      return jsonResponse({ error: "Unexpected verification fields." }, 400);
+    }
+    const { verificationMethod, reason } = parsed.value;
+    if (!["reply_to_assessment_email", "callback_to_assessment_number", "verified_existing_client_channel", "other"].includes(verificationMethod) ||
+        typeof reason !== "string" || reason.trim().length < 20 || reason.trim().length > 500) {
+      return jsonResponse({ error: "Identity verification details are invalid." }, 400);
+    }
+    rpcName = "verify_business_assessment_privacy_request";
+    payload = { p_request_id: requestId, p_verification_method: verificationMethod, p_reason: reason.trim() };
+  } else {
+    if (!hasOnlyKeys(parsed.value, ["newStatus", "reason"])) {
+      return jsonResponse({ error: "Unexpected status update fields." }, 400);
+    }
+    const { newStatus, reason } = parsed.value;
+    if (!["in_progress", "completed", "rejected"].includes(newStatus) ||
+        typeof reason !== "string" || reason.trim().length < 20 || reason.trim().length > 500) {
+      return jsonResponse({ error: "Privacy request status details are invalid." }, 400);
+    }
+    rpcName = "update_business_assessment_privacy_request_status";
+    payload = { p_request_id: requestId, p_new_status: newStatus, p_reason: reason.trim() };
+  }
+
+  const result = await callBofPrivacyRpc(env, authorization, rpcName, payload);
+  if (!result.ok) return result.response;
+  return jsonResponse(kind === "record" ? { requestId: result.value } : { eventId: result.value });
+}
+
 async function handleBofPrivacyRequests(request, env, assessmentId) {
   if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
   const authorization = await requireAdminSession(request, env);
@@ -801,6 +891,28 @@ export default {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
         return await handleBofEvidenceHistory(request, env, evidenceMatch[1]);
+      }
+
+
+      const privacyRequestsMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/privacy-requests$/);
+      if (privacyRequestsMatch && request.method === "GET") {
+        return await handleBofPrivacyRequests(request, env, privacyRequestsMatch[1]);
+      }
+      if (privacyRequestsMatch && request.method === "POST") {
+        return await handleBofPrivacyMutation(request, env, "record", privacyRequestsMatch[1], null);
+      }
+      if (privacyRequestsMatch) return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET, POST" });
+
+      const privacyVerifyMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/privacy-requests\\/([^/]+)\\/verify$/);
+      if (privacyVerifyMatch) {
+        if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        return await handleBofPrivacyMutation(request, env, "verify", null, privacyVerifyMatch[1]);
+      }
+
+      const privacyStatusMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/privacy-requests\\/([^/]+)$/);
+      if (privacyStatusMatch) {
+        if (request.method !== "PATCH") return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "PATCH" });
+        return await handleBofPrivacyMutation(request, env, "status", null, privacyStatusMatch[1]);
       }
 
       if (url.pathname === "/api/admin/session/logout") {
