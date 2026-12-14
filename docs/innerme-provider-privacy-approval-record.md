@@ -399,3 +399,19 @@ A Deno regression test asserts that the shared provider gate remains disabled. T
 The public visitor conversation, administrator copywriting, knowledge attribution and broader decision/execution-planning requests remain separate review items. This gate does not provide provider-wide DLP or legal approval.
 
 PR #442 remains open, draft and unmerged. No live inference, staging redeployment or production change was performed.
+
+
+## 18. Secondary knowledge-attribution request held
+
+**Review date:** 14 December 2026  
+**Implementation:** branch-only; not deployed.
+
+The Edge Function's post-answer knowledge-attribution helper was called for both streaming and non-streaming responses. It submitted the administrator/visitor question, generated answer and retrieved knowledge candidate statements to a second Gemini request. This duplicated free-form user content and model output in an additional provider call that is not required to deliver the primary answer.
+
+The branch now sets `INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED = false` and returns the existing empty attribution result before constructing or sending the secondary Gemini request. The primary answer path and initial Gemini response remain unchanged. This prevents the additional attribution request; it does not prevent the primary assistant request from processing the user's message and conversation context.
+
+**Functionality trade-off:** automated knowledge attribution is temporarily unavailable, so responses will not receive provider-generated supporting-knowledge attribution. Do not represent related retrieval matches as verified citations. Re-enable only after a reviewed design establishes a minimised attribution method and validates its effect on answer traceability.
+
+A regression test asserts that the attribution provider gate remains closed. The implementation is in `innerme-provider-payloads.mjs`, `innerme-provider-payloads.test.ts` and `index.ts`.
+
+This is an additional task-specific restriction, not a general privacy clearance. Public visitor conversation content, primary Gemini chat context, administrator copywriting and other remaining paths still require review. No live inference, staging redeployment or production change was performed.
