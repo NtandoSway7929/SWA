@@ -133,3 +133,32 @@ Deno.test("task-specific provider payloads reject malformed dates and non-finite
   assert(draft.record.estimated_value === 0, "non-finite amount must not be serialised");
   assert(draft.record.next_follow_up === "", "invalid follow-up date must be omitted");
 });
+
+Deno.test("strategic intelligence payload is aggregate-only", () => {
+  const source = {
+    generated_at: "2026-12-14T10:00:00Z",
+    metrics: { leads: { total: 3, open: 2, estimated_pipeline_value: 9000, statuses: { open: 2, SENTINEL_STATUS: 1 } } },
+    leads: [{ id: "SENTINEL_ID", business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_PERSON", notes: "SENTINEL_NOTE" }],
+  };
+  const serialized = JSON.stringify(buildInnerMeSafeStrategicPayload(source));
+  for (const value of ["SENTINEL_ID", "SENTINEL_BUSINESS", "SENTINEL_PERSON", "SENTINEL_NOTE", "SENTINEL_STATUS"]) {
+    assert(!serialized.includes(value), "strategic payload leaked " + value);
+  }
+  assert(serialized.includes('"total":3'), "aggregate count must remain");
+  assert(serialized.includes('"estimated_pipeline_value":9000'), "aggregate value must remain");
+});
+
+Deno.test("action-planning payload excludes free text and direct identifiers", () => {
+  const uuid = "123e4567-e89b-42d3-a456-426614174000";
+  const source = {
+    plan: { id: uuid, title: "SENTINEL_PLAN_TITLE", rationale: "SENTINEL_RATIONALE", objective: "SENTINEL_OBJECTIVE", status: "approved", effort: "medium", urgency: "high", confidence: "medium", duration_days: 14 },
+    steps: [{ id: uuid, step_order: 1, title: "SENTINEL_STEP_TITLE", action: "SENTINEL_STEP_ACTION", notes: "SENTINEL_STEP_NOTES", status: "in_progress", due_offset_days: 2 }],
+    workspace: { leads: [{ id: uuid, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }] },
+  };
+  const serialized = JSON.stringify(buildInnerMeSafeActionPlanningPayload(source));
+  for (const value of ["SENTINEL_PLAN_TITLE", "SENTINEL_RATIONALE", "SENTINEL_OBJECTIVE", "SENTINEL_STEP_TITLE", "SENTINEL_STEP_ACTION", "SENTINEL_STEP_NOTES", "SENTINEL_BUSINESS", "SENTINEL_CONTACT", "sentinel@example.test", "+27123456789", "SENTINEL_WORKSPACE_NOTE"]) {
+    assert(!serialized.includes(value), "action-planning payload leaked " + value);
+  }
+  assert(serialized.includes(uuid), "opaque record reference must remain for server-side matching");
+  assert(serialized.includes('"value":5000'), "numeric business value must remain");
+});
