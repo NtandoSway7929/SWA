@@ -43,16 +43,16 @@ const gatewayWorkerSource = readFileSync(
 test("active Cloudflare quota allowlist matches the fixed gateway model", () => {
   const approvedModel = "@cf/google/gemma-4-26b-a4b-it";
   assert.ok(alignedGatewayMigration.includes("p_model <> '" + approvedModel + "'"));
-  assert.match(gatewayRoutingSource, /CLOUDFLARE_MODEL = "@cf\\/google\\/gemma-4-26b-a4b-it"/);
-  assert.match(gatewayWorkerSource, /const MODEL = "@cf\\/google\\/gemma-4-26b-a4b-it"/);
-  assert.match(alignedGatewayMigration, /v_daily_limit := 100;/);
-  assert.match(alignedGatewayMigration, /p_request_bytes > 8000/);
-  assert.match(alignedGatewayMigration, /where q\\.request_count < v_daily_limit/);
-  assert.match(alignedGatewayMigration, /security invoker/i);
-  assert.match(alignedGatewayMigration, /set search_path = ''/);
-  assert.match(alignedGatewayMigration, /revoke all on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) from public, anon, authenticated/i);
-  assert.match(alignedGatewayMigration, /grant execute on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) to service_role/i);
-  assert.doesNotMatch(alignedGatewayMigration, /@cf\\/meta\\/llama-3\\.1-8b-instruct-fp8/);
+  assert.ok(gatewayRoutingSource.includes('CLOUDFLARE_MODEL = "' + approvedModel + '"'));
+  assert.ok(gatewayWorkerSource.includes('const MODEL = "' + approvedModel + '"'));
+  assert.ok(alignedGatewayMigration.includes("v_daily_limit := 100;"));
+  assert.ok(alignedGatewayMigration.includes("p_request_bytes > 8000"));
+  assert.ok(alignedGatewayMigration.includes("where q.request_count < v_daily_limit"));
+  assert.ok(alignedGatewayMigration.includes("security invoker"));
+  assert.ok(alignedGatewayMigration.includes("set search_path = ''"));
+  assert.ok(alignedGatewayMigration.includes("revoke all on function public.innerme_reserve_provider_quota(text, text, integer) from public, anon, authenticated"));
+  assert.ok(alignedGatewayMigration.includes("grant execute on function public.innerme_reserve_provider_quota(text, text, integer) to service_role"));
+  assert.ok(!alignedGatewayMigration.includes("@cf/meta/llama-3.1-8b-instruct-fp8"));
 });
 
 const regressionHelper = readFileSync(
