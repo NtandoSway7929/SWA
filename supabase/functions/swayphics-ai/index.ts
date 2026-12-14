@@ -11744,14 +11744,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
                       safeContext.focused_record
                         ? JSON.stringify({
                             type: safeContext.focused_record.type,
-                            id: safeContext.focused_record.id,
-                            name:
-                              safeContext.focused_record.record?.business_name ||
-                              safeContext.focused_record.record?.title ||
-                              safeContext.focused_record.record?.invoice_number ||
-                              safeContext.focused_record.record?.quote_number ||
-                              safeContext.focused_record.record?.subject ||
-                              ""
+                            id: safeContext.focused_record.id
                           })
                         : "none"
                     ) +
