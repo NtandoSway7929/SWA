@@ -17,7 +17,7 @@ import {
   selectInnerMeEmailBodyIds,
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
-import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
+import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory } from "./innerme-context-compaction.mjs";
 import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
@@ -6782,34 +6782,7 @@ Deno.serve(async (req) => {
    */
   // Keep a small, recent transcript window. The current admin question is sent
   // separately, so old turns must not crowd out current workspace evidence.
-  const conversationHistory = Array.isArray(body.history)
-    ? body.history
-        .slice(-6)
-        .map(function (item: any) {
-          const role =
-            item?.role === "assistant"
-              ? "assistant"
-              : item?.role === "user"
-                ? "user"
-                : "";
-
-          const content = cleanForModel(
-            item?.content || "",
-            900,
-          );
-
-          return role && content
-            ? {
-                role,
-                content,
-              }
-            : null;
-        })
-        .filter(Boolean) as Array<{
-          role: "user" | "assistant";
-          content: string;
-        }>
-    : [];
+  const conversationHistory = compactInnerMeChatHistory(body.history);
 
   /*
    * Use the same authenticated admin client that the dashboard uses.
