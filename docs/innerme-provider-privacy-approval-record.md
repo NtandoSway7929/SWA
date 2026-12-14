@@ -690,3 +690,23 @@ Added migration `20261214143000_innerme_benchmark_run_snapshot_integrity.sql` on
 The migration has not been applied to any database. It has not yet been wired into benchmark creation/resume logic, and the migration alone does not make current runs reproducible. Runtime canonicalisation, hash verification, pinned-baseline loading, legacy-run exclusion, and automated SQL/runtime tests remain required.
 
 Repository correction note: an initial file-creation call targeted the default branch instead of the PR branch. That file was immediately removed in a follow-up commit on `main`; the migration was then created on the intended PR branch. The default branch has no remaining copy of this migration. No deployment or database operation occurred.
+
+## 41. Benchmark manifest runtime implementation — 14 December 2026
+
+The benchmark Edge Function now creates and verifies immutable case snapshots:
+
+- New runs canonicalise the configured active cases in deterministic order, retain only the evaluation-definition fields, bound text and signal arrays to the same limits used by the provider-safe benchmark payload, and compute a SHA-256 digest.
+- New run insertion persists the JSONB manifest and digest alongside the original baseline ID.
+- Resume queries exclude legacy rows without manifests. If a requested resumable run has no manifest or its digest does not verify, the function returns a conflict before any benchmark provider request.
+- Valid resumed runs replace the live active-case catalogue with the stored manifest. Saved-result filtering, pending-case selection, denominator and scoring then operate against that run-level snapshot.
+- Baseline selection for new runs requires a matching manifest hash and a valid baseline manifest. On resume, the function resolves only the stored `baseline_run_id`, verifies its completed status, benchmark version, provider protocol, manifest digest and complete case-result set, and never substitutes a newer baseline.
+- If the original pinned baseline is unavailable or invalid, regression comparison is marked inconclusive; no replacement baseline is selected.
+- Legacy runs remain untouched and are excluded from automatic resume and baseline selection.
+
+Added `innerme-benchmark-manifest.mjs` and Deno tests for deterministic ordering, hash stability, rubric-change detection, duplicate/empty-manifest rejection, field bounds and unknown-field exclusion. The InnerMe validation workflow now runs those tests without making provider calls.
+
+### Implementation limitations and validation boundary
+
+The manifest captures the bounded case-definition fields used by the benchmark. It does not snapshot the full content of every knowledge record; the separate knowledge snapshot hash retains its previously documented metadata-only limitation. Database immutability depends on applying migration `20261214143000_innerme_benchmark_run_snapshot_integrity.sql`; that migration has **not** been applied to any database. Until it is applied to the isolated test environment and verified there, the database trigger protection is present in source only.
+
+This implementation has not been run against a database, and no live benchmark or model inference was performed. Exact-head CI is required before treating the runtime changes as validated. Privacy approval remains **NOT GRANTED**.
