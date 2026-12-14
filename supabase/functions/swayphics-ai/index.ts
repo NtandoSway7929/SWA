@@ -3578,7 +3578,9 @@ Deno.serve(async (req) => {
       .eq("created_by", userData.user.id)
       .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
       .in("status", ["running", "inconclusive"])
-      .eq("provider_model", benchmarkProviderLabel);
+      .eq("provider_model", benchmarkProviderLabel)
+      .not("case_manifest", "is", null)
+      .not("case_manifest_hash", "is", null);
 
     if (requestedRunId) {
       runningRunQuery = runningRunQuery.eq("id", requestedRunId);
