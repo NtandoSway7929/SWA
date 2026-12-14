@@ -421,3 +421,15 @@ Deno.test("provider-safe compaction permits only explicitly selected bounded ema
   assert(result.email_messages[0].text_body.length === 1200, "explicitly selected email excerpt must retain its bounded content");
   assert(!("from_email" in result.email_messages[0]), "explicit email-content retrieval must still exclude sender address");
 });
+
+
+Deno.test("explicit email-content requests can pass only an 800-character excerpt budget", () => {
+  const source = { email_messages: [{ id: "email-1", text_body: "x".repeat(1500) }] };
+  const result = compactInnerMeContextForModel(source, {
+    providerSafe: true,
+    allowEmailBodies: true,
+    emailBodyMaxChars: 800,
+  });
+  assert(result.email_messages[0].text_body.length === 800, "explicit email excerpt must respect the tighter 800-character budget");
+  assert(source.email_messages[0].text_body.length === 1500, "source email content must remain unchanged");
+});
