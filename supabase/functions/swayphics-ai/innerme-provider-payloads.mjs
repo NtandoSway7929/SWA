@@ -105,3 +105,83 @@ export function buildInnerMeSafeFollowupDraftPayload(source) {
       : [],
   };
 }
+
+const STRATEGIC_METRIC_KEYS = new Set(["total","open","overdue","count","inbound","outbound","linked_to_leads","linked_to_clients","reviewed_outcomes","reviewed_experiments","estimated_pipeline_value","value","estimated_cost","total","paid","outstanding","paid_value"]);
+const STRATEGIC_STATUSES = new Set(["new","open","qualified","contacted","proposal","quoted","won","lost","converted","active","inactive","in_progress","completed","done","blocked","cancelled","paid","overdue","draft","sent","approved","rejected","pending"]);
+function safeUuid(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(value) ? value : "";
+}
+function safeWorkflowStatus(value) {
+  const status = typeof value === "string" ? value.trim().toLowerCase().replace(/[ -]+/g, "_") : "";
+  return STRATEGIC_STATUSES.has(status) ? status : "unknown";
+}
+function safeWorkflowNumber(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+export function buildInnerMeSafeStrategicPayload(source) {
+  const metrics = source && source.metrics && typeof source.metrics === "object" ? source.metrics : {};
+  const safeMetrics = {};
+  for (const [domain, values] of Object.entries(metrics)) {
+    if (!["leads","clients","projects","tasks","quotes","invoices","payments","communications","intelligence"].includes(domain)) continue;
+    if (!values || typeof values !== "object" || Array.isArray(values)) continue;
+    const safe = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (!STRATEGIC_METRIC_KEYS.has(key)) continue;
+      if (key === "statuses") {
+        if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+        const counts = {};
+        for (const [label, count] of Object.entries(value)) {
+          const status = safeWorkflowStatus(label);
+          if (status !== "unknown" && Number.isSafeInteger(count) && count >= 0) counts[status] = (counts[status] || 0) + count;
+        }
+        safe.statuses = counts;
+      } else if ((key === "total" || key === "open" || key === "overdue" || key === "count" || key === "inbound" || key === "outbound" || key.startsWith("linked_") || key.startsWith("reviewed_")) && Number.isSafeInteger(value) && value >= 0) {
+        safe[key] = value;
+      } else if (typeof value === "number" && Number.isFinite(value)) {
+        safe[key] = value;
+      }
+    }
+    safeMetrics[domain] = safe;
+  }
+  return { generated_at: safeDate(source?.generated_at), metrics: safeMetrics, detail_rows_included: false };
+}
+export function buildInnerMeSafeActionPlanningPayload(source) {
+  const plan = source?.plan && typeof source.plan === "object" ? source.plan : {};
+  const rows = (value, limit) => Array.isArray(value) ? value.slice(0, limit) : [];
+  const cleanRows = (items, limit) => rows(items, limit).map((row) => ({
+    id: safeUuid(row?.id),
+    status: safeWorkflowStatus(row?.status),
+    value: safeWorkflowNumber(row?.value ?? row?.estimated_value ?? row?.amount),
+    due_date: safeDate(row?.due_date ?? row?.next_follow_up),
+  })).filter((row) => row.id);
+  return {
+    plan: {
+      id: safeUuid(plan.id),
+      decision_id: safeUuid(plan.decision_id),
+      duration_days: Number.isSafeInteger(plan.duration_days) ? Math.max(0, Math.min(365, plan.duration_days)) : null,
+      effort: ["low","medium","high"].includes(String(plan.effort)) ? plan.effort : "",
+      urgency: ["low","normal","high","critical"].includes(String(plan.urgency)) ? plan.urgency : "",
+      confidence: ["low","medium","high"].includes(String(plan.confidence)) ? plan.confidence : "",
+      risk: ["low","medium","high","critical"].includes(String(plan.risk)) ? plan.risk : "",
+      status: safeWorkflowStatus(plan.status),
+    },
+    steps: rows(source?.steps, 12).map((step) => ({
+      id: safeUuid(step?.id),
+      step_order: Number.isSafeInteger(step?.step_order) ? step.step_order : null,
+      due_offset_days: Number.isSafeInteger(step?.due_offset_days) ? Math.max(0, Math.min(365, step.due_offset_days)) : null,
+      risk_level: ["low","medium","high","critical"].includes(String(step?.risk_level)) ? step.risk_level : "",
+      status: safeWorkflowStatus(step?.status),
+      linked_task_id: safeUuid(step?.linked_task_id),
+    })).filter((step) => step.id),
+    workspace: {
+      leads: cleanRows(source?.workspace?.leads, 40),
+      clients: cleanRows(source?.workspace?.clients, 40),
+      projects: cleanRows(source?.workspace?.projects, 40),
+      tasks: cleanRows(source?.workspace?.tasks, 50),
+      followups: cleanRows(source?.workspace?.followups, 60),
+      quotes: cleanRows(source?.workspace?.quotes, 40),
+      invoices: cleanRows(source?.workspace?.invoices, 60),
+      enquiries: cleanRows(source?.workspace?.enquiries, 40),
+    },
+  };
+}
