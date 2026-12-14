@@ -148,6 +148,7 @@ Deno.test("strategic intelligence payload is aggregate-only", () => {
   }
   assert(serialized.includes('"total":3'), "aggregate count must remain");
   assert(serialized.includes('"estimated_pipeline_value":9000'), "aggregate value must remain");
+  assert(serialized.includes('"statuses":{"open":2}'), "approved status counts must remain while custom labels are removed");
 });
 
 Deno.test("action-planning payload excludes free text and direct identifiers", () => {
@@ -162,5 +163,6 @@ Deno.test("action-planning payload excludes free text and direct identifiers", (
     assert(!serialized.includes(value), "action-planning payload leaked " + value);
   }
   assert(serialized.includes(uuid), "opaque record reference must remain for server-side matching");
+  assert(!serialized.includes("not-a-uuid"), "malformed record identifiers must be omitted");
   assert(serialized.includes('"value":5000'), "numeric business value must remain");
 });
