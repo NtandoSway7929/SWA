@@ -492,3 +492,14 @@ The public website chat accepted up to eight browser-supplied history entries at
 This is input-size minimisation only. Public visitor text remains free-form and may contain personal information. The current message and retained history are still sent to Gemini. No PII detection, redaction, anonymisation or DLP is provided. The public chat has no workspace access, but this does not eliminate risks arising from visitor-supplied content. Regression tests cover history count, per-turn length, role allowlisting, invalid input and source immutability.
 
 No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
+
+
+## 25. Benchmark provider payload bounds — 14 December 2026
+
+The benchmark runner uses administrator-maintained evaluation cases and retrieved knowledge evidence. Its provider request previously forwarded case prompts, expected behaviour, rubrics, signal lists and retrieved evidence fields without a task-specific projection. Although the benchmark selects a fixed number of cases, those text fields could be long or include personal information if entered into evaluation content or knowledge records.
+
+The branch now builds an explicit provider projection. Benchmark case title/category, prompt, expected behaviour and rubric are individually bounded; required/forbidden signal lists are capped by item count and per-item length; severity is restricted to a known enum. Retrieved evidence is limited to the selected 12 entries and each field has a specific character cap. Unknown fields are excluded. The query text passed to the embedding retrieval step is also bounded to 1,200 characters. Both answer models and both judges receive the same projected case/evidence data.
+
+Regression tests cover field caps, unknown-field exclusion and source immutability. This is input-size minimisation only. It does not detect or redact personal information, establish that curated benchmark cases are non-personal, or prevent personal information embedded within retained free text. Benchmark answers, judge rationales and result records are still stored by the existing evaluation workflow; their retention/access controls remain a separate review item.
+
+No live benchmark inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
