@@ -206,6 +206,7 @@ for (const item of preparedObjects) {
     .upload(item.objectPath, item.bytes, {
       upsert: true,
       contentType: item.contentType ?? 'application/octet-stream',
+      ...(item.cacheControl ? { cacheControl: item.cacheControl } : {}),
     });
 
   if (uploadError) {
