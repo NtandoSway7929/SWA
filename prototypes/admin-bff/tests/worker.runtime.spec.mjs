@@ -159,6 +159,60 @@ describe("Cloudflare Workers runtime integration", () => {
     ));
     expect(evidenceHoldRelease.status).toBe(200);
 
+    const conversionPreview = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/convert",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: { action: "preview" }
+      }
+    ));
+    expect(conversionPreview.status).toBe(200);
+    const conversionPreviewBody = await conversionPreview.json();
+    expect(conversionPreviewBody.result.status).toBe("possible_matches");
+    const matchedLeadId = conversionPreviewBody.result.match_ids[0];
+
+    const conversionLink = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/convert",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: { action: "link_existing", existingLeadId: matchedLeadId }
+      }
+    ));
+    expect(conversionLink.status).toBe(200);
+    expect((await conversionLink.json()).result.status).toBe("linked_existing");
+
+    const conversionCreate = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/convert",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          action: "create_new",
+          businessNameOverride: "Synthetic New Business",
+          confirmCreateNew: true,
+          confirmedMatchIds: [matchedLeadId]
+        }
+      }
+    ));
+    expect(conversionCreate.status).toBe(200);
+    expect((await conversionCreate.json()).result.status).toBe("created");
+
+    const conversionMissingConfirmation = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/convert",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: { action: "create_new", confirmCreateNew: false, confirmedMatchIds: [] }
+      }
+    ));
+    expect(conversionMissingConfirmation.status).toBe(400);
+
     const privacyRequests = await exports.default.fetch(workerRequest(
       "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
       { cookie: cookieValue }
