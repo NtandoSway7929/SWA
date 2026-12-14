@@ -1,15 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
 import { env, exports } from "cloudflare:workers";
+import { network } from "./network.mjs";
 
 const APP_ORIGIN = "https://admin.example.test";
 const COOKIE_NAME = "__Host-swayphics_admin_session";
-
-function jsonResponse(value, status = 200) {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: { "Content-Type": "application/json" }
-  });
-}
 
 function workerRequest(path, options = {}) {
   const method = options.method || "GET";
@@ -29,72 +24,68 @@ function workerRequest(path, options = {}) {
 
 function installSupabaseMock(options = {}) {
   const calls = [];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init = {}) => {
-    const request = input instanceof Request ? input : new Request(input, init);
+  const capture = (request) => {
     const url = new URL(request.url);
-    const path = url.pathname + url.search;
     calls.push({
-      path,
+      path: url.pathname + url.search,
       method: request.method,
       authorization: request.headers.get("Authorization"),
       apikey: request.headers.get("apikey")
     });
+    return url;
+  };
 
-    if (url.pathname === "/auth/v1/token" &&
-        url.searchParams.get("grant_type") === "password") {
-      return jsonResponse({
-        access_token: "runtime-access-token",
-        refresh_token: "runtime-refresh-token",
-        expires_in: 3600,
-        user: { id: "runtime-admin-user", email: "runtime-admin@example.test" }
-      });
-    }
-
-    if (url.pathname === "/auth/v1/user") {
-      return jsonResponse({
+  network.use(
+    http.post("https://project.example.supabase.co/auth/v1/token", async ({ request }) => {
+      const url = capture(request);
+      if (url.searchParams.get("grant_type") === "password") {
+        return HttpResponse.json({
+          access_token: "runtime-access-token",
+          refresh_token: "runtime-refresh-token",
+          expires_in: 3600,
+          user: { id: "runtime-admin-user", email: "runtime-admin@example.test" }
+        });
+      }
+      if (url.searchParams.get("grant_type") === "refresh_token") {
+        if (options.onRefresh) return options.onRefresh(request);
+        return HttpResponse.json({
+          access_token: "runtime-access-token-rotated",
+          refresh_token: "runtime-refresh-token-rotated",
+          expires_in: 3600
+        });
+      }
+      return HttpResponse.json({ error: "unexpected token grant" }, { status: 400 });
+    }),
+    http.get("https://project.example.supabase.co/auth/v1/user", ({ request }) => {
+      capture(request);
+      return HttpResponse.json({
         id: "runtime-admin-user",
         email: "runtime-admin@example.test"
       });
-    }
-
-    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
-      return jsonResponse(options.isAdmin === false ? false : true);
-    }
-
-    if (url.pathname === "/rest/v1/business_assessments") {
-      return jsonResponse([
+    }),
+    http.post("https://project.example.supabase.co/rest/v1/rpc/is_swayphics_admin", ({ request }) => {
+      capture(request);
+      return HttpResponse.json(options.isAdmin === false ? false : true);
+    }),
+    http.get("https://project.example.supabase.co/rest/v1/business_assessments", ({ request }) => {
+      capture(request);
+      return HttpResponse.json([
         { id: "runtime-assessment-1", business_name: "Runtime Synthetic Business" }
       ]);
-    }
-
-    if (url.pathname === "/auth/v1/logout") {
-      return new Response(null, { status: 204 });
-    }
-
-    if (url.pathname === "/auth/v1/token" &&
-        url.searchParams.get("grant_type") === "refresh_token") {
-      if (options.onRefresh) return options.onRefresh(request);
-      return jsonResponse({
-        access_token: "runtime-access-token-rotated",
-        refresh_token: "runtime-refresh-token-rotated",
-        expires_in: 3600
-      });
-    }
-
-    throw new Error("Unexpected outbound request: " + request.method + " " + request.url);
-  });
+    }),
+    http.post("https://project.example.supabase.co/auth/v1/logout", ({ request }) => {
+      capture(request);
+      return new HttpResponse(null, { status: 204 });
+    })
+  );
   return calls;
 }
-
 function cookiePair(response) {
   const cookie = response.headers.get("Set-Cookie");
   expect(cookie).toBeTruthy();
   return cookie.split(";")[0];
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("Cloudflare Workers runtime integration", () => {
   it("runs login, Durable Object session storage, admin verification, BOF read and logout in workerd", async () => {
@@ -162,22 +153,22 @@ describe("Cloudflare Workers runtime integration", () => {
     });
     let refreshCallCount = 0;
 
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init = {}) => {
-      const request = input instanceof Request ? input : new Request(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/auth/v1/token" &&
-          url.searchParams.get("grant_type") === "refresh_token") {
+    network.use(
+      http.post("https://project.example.supabase.co/auth/v1/token", async ({ request }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get("grant_type") !== "refresh_token") {
+          return HttpResponse.json({ error: "unexpected token grant" }, { status: 400 });
+        }
         refreshCallCount += 1;
         signalRefreshStarted();
         await refreshPending;
-        return jsonResponse({
+        return HttpResponse.json({
           access_token: "durable-object-rotated-access-token",
           refresh_token: "durable-object-rotated-refresh-token",
           expires_in: 3600
         });
-      }
-      throw new Error("Unexpected outbound request: " + request.method + " " + request.url);
-    });
+      })
+    );
 
     const id = env.ADMIN_SESSIONS.idFromName("bff-runtime-refresh-concurrency");
     const stub = env.ADMIN_SESSIONS.get(id);
