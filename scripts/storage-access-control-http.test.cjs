@@ -116,7 +116,9 @@ async function run() {
 
   // The Storage REST API returns a relative path without /storage/v1 in some
   // SDK/API versions. Normalize both forms to the local Storage API endpoint.
-  const signedUrl = /^https?:\\/\\//i.test(signedPath)
+  const isAbsoluteSignedUrl = signedPath.startsWith('http://') ||
+    signedPath.startsWith('https://');
+  const signedUrl = isAbsoluteSignedUrl
     ? new URL(signedPath)
     : new URL(
       signedPath.startsWith('/storage/v1/')
