@@ -43,7 +43,7 @@ test("result writes carry fencing tokens and run summaries use token-qualified u
   assert.ok((benchmarkRuntime.match(/\.eq\("execution_claim_token", runClaimToken\)/g) || []).length >= 2);
   assert.match(benchmarkRuntime, /innerme_renew_benchmark_run_claim/);
   assert.match(migration, /before insert or update or delete on public\.innerme_evaluation_results/i);
-  assert.match(migration, /new\.execution_claim_token is distinct from v_active_token/i);
+  assert.match(migration, /v_row_token is distinct from v_active_token/i);
 });
 
 test("claim takeover does not let expired workers update run summaries", () => {
