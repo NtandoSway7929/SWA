@@ -6,6 +6,7 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) =>
   fs.readFileSync(path.join(root, relativePath), "utf8");
+const compact = (value) => value.toLowerCase().replace(/\s+/g, " ");
 
 const upgrades = read("supabase/swayphics-dashboard-upgrades.sql");
 const budgetMigration = read("supabase/migrations/20261118074618_budget_entry_receipts.sql");
@@ -18,28 +19,29 @@ const emailSync = read("supabase/functions/sync-email-inbox/index.ts");
 const fixture = read("supabase/tests/storage-access-control-baseline.sql");
 
 function policyBlock(source, policyName) {
-  const escaped = policyName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp(
-    String.raw`create policy\\s+"${escaped}"[\\s\\S]*?;`,
-    "i",
-  ));
-  assert.ok(match, `Missing production policy: ${policyName}`);
-  return match[0];
+  const marker = `create policy "${policyName}"`.toLowerCase();
+  const start = source.toLowerCase().indexOf(marker);
+  assert.ok(start >= 0, `Missing production policy: ${policyName}`);
+  const end = source.indexOf(";", start);
+  assert.ok(end > start, `Unterminated production policy: ${policyName}`);
+  return compact(source.slice(start, end + 1));
 }
 
 test("portfolio bucket remains public, while metadata and uploads stay folder-scoped", () => {
-  const readPolicy = policyBlock(upgrades, "Admin can view portfolio object metadata");
-  const uploadPolicy = policyBlock(upgrades, "Admin can upload portfolio images");
+  const policies = [
+    policyBlock(upgrades, "Admin can view portfolio object metadata"),
+    policyBlock(upgrades, "Admin can upload portfolio images"),
+  ];
 
-  for (const policy of [readPolicy, uploadPolicy]) {
-    assert.match(policy, /bucket_id\\s*=\\s*'portfolio'/i);
-    assert.match(policy, /storage\\.foldername\\(name\\)\\)\\[1\\]\\s*=\\s*'projects'/i);
-    assert.match(policy, /auth\\.uid\\(\\)\\s*=\\s*'[0-9a-f-]{36}'::uuid/i);
-    assert.match(policy, /to authenticated/i);
+  for (const policy of policies) {
+    assert.ok(policy.includes("bucket_id = 'portfolio'"));
+    assert.ok(policy.includes("storage.foldername(name))[1] = 'projects'"));
+    assert.ok(policy.includes("auth.uid() = '") && policy.includes("'::uuid"));
+    assert.ok(policy.includes("to authenticated"));
   }
 
-  assert.match(fixture, /'portfolio',\\s*'portfolio',\\s*true/i);
-  assert.match(fixture, /storage\\.foldername\\(name\\)\\)\\[1\\]\\s*=\\s*'projects'/i);
+  assert.ok(compact(fixture).includes("'portfolio', 'portfolio', true"));
+  assert.ok(compact(fixture).includes("storage.foldername(name))[1] = 'projects'"));
 });
 
 test("client-file CRUD policies all require an active Swayphics administrator", () => {
@@ -52,19 +54,20 @@ test("client-file CRUD policies all require an active Swayphics administrator", 
 
   for (const name of names) {
     const policy = policyBlock(upgrades, name);
-    assert.match(policy, /bucket_id\\s*=\\s*'swayphics-client-files'/i);
-    assert.match(policy, /public\\.is_swayphics_admin\\(\\)/i);
-    assert.match(policy, /to authenticated/i);
+    assert.ok(policy.includes("bucket_id = 'swayphics-client-files'"));
+    assert.ok(policy.includes("public.is_swayphics_admin()"));
+    assert.ok(policy.includes("to authenticated"));
   }
 });
 
 test("email attachment direct reads are admin-scoped and no user write policy is defined", () => {
   const policy = policyBlock(emailMigration, "Swayphics admins can read email attachments");
-  assert.match(policy, /for select/i);
-  assert.match(policy, /to authenticated/i);
-  assert.match(policy, /bucket_id\\s*=\\s*'swayphics-email-attachments'/i);
-  assert.match(policy, /public\\.is_swayphics_admin\\(\\)/i);
-  assert.doesNotMatch(emailMigration, /create policy[\\s\\S]{0,160}swayphics-email-attachments[\\s\\S]{0,160}for (?:insert|update|delete)/i);
+  assert.ok(policy.includes("for select"));
+  assert.ok(policy.includes("to authenticated"));
+  assert.ok(policy.includes("bucket_id = 'swayphics-email-attachments'"));
+  assert.ok(policy.includes("public.is_swayphics_admin()"));
+  assert.equal(compact(emailMigration).includes("create policy") &&
+    /create policy[\s\S]*?for (insert|update|delete)/i.test(emailMigration), false);
 });
 
 test("budget receipt read, upload and delete remain owner-only", () => {
@@ -76,27 +79,21 @@ test("budget receipt read, upload and delete remain owner-only", () => {
 
   for (const name of names) {
     const policy = policyBlock(budgetMigration, name);
-    assert.match(policy, /bucket_id\\s*=\\s*'swayphics-budget-receipts'/i);
-    assert.match(policy, /public\\.is_swayphics_owner\\(\\)/i);
-    assert.match(policy, /to authenticated/i);
+    assert.ok(policy.includes("bucket_id = 'swayphics-budget-receipts'"));
+    assert.ok(policy.includes("public.is_swayphics_owner()"));
+    assert.ok(policy.includes("to authenticated"));
   }
 
-  assert.doesNotMatch(budgetMigration, /create policy[\\s\\S]{0,180}for update[\\s\\S]{0,180}swayphics-budget-receipts/i);
+  assert.equal(/create policy[\s\S]*?for update[\s\S]*?swayphics-budget-receipts/i.test(budgetMigration), false);
 });
 
 test("payment proof and receipt buckets stay private and have no direct user Storage policies", () => {
-  assert.match(
-    proofMigration,
-    /'swayphics-payment-proofs'[\\s\\S]{0,100}'swayphics-payment-proofs'[\\s\\S]{0,80}false/i,
-  );
-  assert.match(
-    receiptMigration,
-    /values \\('swayphics-payment-receipts','swayphics-payment-receipts',false/i,
-  );
-  assert.doesNotMatch(proofMigration, /create policy[\\s\\S]*?on storage\\.objects/i);
-  assert.doesNotMatch(receiptMigration, /create policy[\\s\\S]*?on storage\\.objects/i);
-  assert.match(fixture, /swayphics-payment-proofs[\\s\\S]*?false/i);
-  assert.match(fixture, /swayphics-payment-receipts[\\s\\S]*?false/i);
+  assert.ok(compact(proofMigration).includes("'swayphics-payment-proofs', 'swayphics-payment-proofs', false"));
+  assert.ok(compact(receiptMigration).includes("values ('swayphics-payment-receipts','swayphics-payment-receipts',false"));
+  assert.equal(proofMigration.toLowerCase().includes("create policy"), false);
+  assert.equal(receiptMigration.toLowerCase().includes("create policy"), false);
+  assert.ok(compact(fixture).includes("'swayphics-payment-proofs', 'swayphics-payment-proofs', false"));
+  assert.ok(compact(fixture).includes("'swayphics-payment-receipts', 'swayphics-payment-receipts', false"));
 });
 
 test("bank-transfer proof uploads require a valid active portal token", () => {
@@ -105,9 +102,9 @@ test("bank-transfer proof uploads require a valid active portal token", () => {
   assert.ok(resolverStart >= 0 && resolverEnd > resolverStart);
   const resolver = bankTransfer.slice(resolverStart, resolverEnd);
 
-  assert.match(resolver, /rawToken\\.length\\s*<\\s*32/);
-  assert.match(resolver, /rawToken\\.length\\s*>\\s*512/);
-  assert.match(resolver, /\\.eq\\("active",\\s*true\\)/);
+  assert.ok(resolver.includes("rawToken.length < 32"));
+  assert.ok(resolver.includes("rawToken.length > 512"));
+  assert.ok(resolver.includes('.eq("active", true)'));
 
   const multipartStart = bankTransfer.indexOf('if (contentType.startsWith("multipart/form-data"))');
   const multipartEnd = bankTransfer.indexOf("const body = await req.json()", multipartStart);
@@ -120,7 +117,7 @@ test("payment-proof signed URL action is behind administrator authorization and 
   const authorization = bankTransfer.indexOf("const authorization = await authorizeAdmin(req, deps)");
   const proofAction = bankTransfer.indexOf('if (action === "proof")');
   assert.ok(authorization >= 0 && proofAction > authorization);
-  assert.match(bankTransfer, /createSignedUrl\\(data\\.proof_storage_path,\\s*300\\)/);
+  assert.ok(bankTransfer.includes("createSignedUrl(data.proof_storage_path, 300)"));
 });
 
 test("payment-receipt delivery authorizes its caller before sending", () => {
@@ -128,13 +125,13 @@ test("payment-receipt delivery authorizes its caller before sending", () => {
   const authorization = receiptFunction.indexOf("const authorization = await authorize(req, admin)", serve);
   const sending = receiptFunction.indexOf("return await sendReceipt(admin", authorization);
   assert.ok(serve >= 0 && authorization > serve && sending > authorization);
-  assert.match(receiptFunction, /admin_users[\\s\\S]*?eq\\("active",\\s*true\\)/);
-  assert.match(receiptFunction, /serviceKey && apiKey === serviceKey/);
+  assert.ok(receiptFunction.includes('.eq("active", true)'));
+  assert.ok(receiptFunction.includes("serviceKey && apiKey === serviceKey"));
 });
 
 test("email sync validates a user JWT or a Vault-backed cron token before mailbox access", () => {
-  assert.match(emailSync, /authSupabase\\.auth\\.getUser\\(accessToken\\)/);
-  assert.match(emailSync, /verify_swayphics_email_sync_cron_token/);
-  assert.match(emailSync, /scheduledResult\\.data !== true/);
-  assert.match(emailMigration, /public\\.is_swayphics_admin\\(\\)/);
+  assert.ok(emailSync.includes("authSupabase.auth.getUser(accessToken)"));
+  assert.ok(emailSync.includes("verify_swayphics_email_sync_cron_token"));
+  assert.ok(emailSync.includes("scheduledResult.data !== true"));
+  assert.ok(emailMigration.includes("public.is_swayphics_admin()"));
 });
