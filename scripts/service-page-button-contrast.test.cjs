@@ -308,24 +308,30 @@ test("service pages have no decorative divider lines or link underlines", () => 
 });
 
 
+function extractCssUrl(source, marker) {
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) return null;
+  const urlStart = source.indexOf("url('", markerIndex);
+  const urlEnd = source.indexOf("')", urlStart + 5);
+  if (urlStart < 0 || urlEnd < 0) return null;
+  return source.slice(urlStart + 5, urlEnd);
+}
+
 test("all 16 service pages use distinct full-section next-step backgrounds without photo credits", () => {
   const nextStepImages = [];
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    const hero = html.match(/--sp-service-hero-image: url\\('([^']+)'\\)/);
+    const hero = extractCssUrl(html, "--sp-service-hero-image:");
     const start = html.indexOf('<section class="sp-bottom-cta sp-bottom-cta--image"');
     const end = html.indexOf("</section>", start) + "</section>".length;
     const cta = html.slice(start, end);
-    const nextStep = cta.match(/--sp-next-image: url\\('([^']+)'\\)/);
+    const nextStep = extractCssUrl(cta, "--sp-next-image:");
     assert.ok(hero, relativePath + " must declare its hero photograph");
     assert.ok(nextStep, relativePath + " must declare a full-section CTA background photograph");
-    assert.notEqual(nextStep[1], hero[1], relativePath + " must use a different photograph in the next-step section");
-    const start = html.indexOf('<section class="sp-bottom-cta sp-bottom-cta--image"');
-    const end = html.indexOf("</section>", start) + "</section>".length;
-    const cta = html.slice(start, end);
+    assert.notEqual(nextStep, hero, relativePath + " must use a different photograph in the next-step section");
     assert.ok(cta.includes('class="sp-bottom-cta__copy"'), relativePath + " must retain the CTA copy");
     assert.doesNotMatch(cta, /<img|<figure|Photo by|sp-bottom-cta__credit/, relativePath + " must not render a side image or photo credit");
-    nextStepImages.push(nextStep[1]);
+    nextStepImages.push(nextStep);
   }
   assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step background photograph");
   const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V4"));
