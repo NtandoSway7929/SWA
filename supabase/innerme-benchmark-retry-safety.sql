@@ -1,4 +1,6 @@
 -- Permit admins to remove only retryable provider-error result rows.
+revoke all on table public.innerme_evaluation_results from public, anon;
+
 -- Scored benchmark results remain immutable through the authenticated Data API.
 grant delete on table public.innerme_evaluation_results to authenticated;
 
