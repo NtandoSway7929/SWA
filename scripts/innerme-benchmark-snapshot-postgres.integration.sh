@@ -53,17 +53,17 @@ create or replace function public.is_swayphics_admin()
 returns boolean
 language sql
 stable
-as $
+as $admin$
   select true;
-$;
+$admin$;
 
 create or replace function auth.uid()
 returns uuid
 language sql
 stable
-as $
+as $auth$
   select nullif(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid;
-$;
+$auth$;
 SQL
 
 echo "Applying the canonical benchmark schema."
