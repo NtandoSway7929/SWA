@@ -27,6 +27,34 @@ test("the corrected guard preserves the approved-model and fail-closed boundarie
 });
 
 
+const alignedGatewayMigration = readFileSync(
+  new URL("../supabase/migrations/20261214110000_innerme_gateway_gemma_model_alignment.sql", import.meta.url),
+  "utf8",
+);
+const gatewayRoutingSource = readFileSync(
+  new URL("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs", import.meta.url),
+  "utf8",
+);
+const gatewayWorkerSource = readFileSync(
+  new URL("../innerme-ai-gateway/src/index.js", import.meta.url),
+  "utf8",
+);
+
+test("active Cloudflare quota allowlist matches the fixed gateway model", () => {
+  const approvedModel = "@cf/google/gemma-4-26b-a4b-it";
+  assert.ok(alignedGatewayMigration.includes("p_model <> '" + approvedModel + "'"));
+  assert.match(gatewayRoutingSource, /CLOUDFLARE_MODEL = "@cf\\/google\\/gemma-4-26b-a4b-it"/);
+  assert.match(gatewayWorkerSource, /const MODEL = "@cf\\/google\\/gemma-4-26b-a4b-it"/);
+  assert.match(alignedGatewayMigration, /v_daily_limit := 100;/);
+  assert.match(alignedGatewayMigration, /p_request_bytes > 8000/);
+  assert.match(alignedGatewayMigration, /where q\\.request_count < v_daily_limit/);
+  assert.match(alignedGatewayMigration, /security invoker/i);
+  assert.match(alignedGatewayMigration, /set search_path = ''/);
+  assert.match(alignedGatewayMigration, /revoke all on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) from public, anon, authenticated/i);
+  assert.match(alignedGatewayMigration, /grant execute on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) to service_role/i);
+  assert.doesNotMatch(alignedGatewayMigration, /@cf\\/meta\\/llama-3\\.1-8b-instruct-fp8/);
+});
+
 const regressionHelper = readFileSync(
   new URL("../supabase/functions/innerme-retrieval-smoke-test/index.ts", import.meta.url),
   "utf8",
