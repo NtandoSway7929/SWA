@@ -618,3 +618,54 @@ tr:hover .sway-row-actions,tr:focus-within .sway-row-actions,
 .sway-overview-accent-dot {
   box-shadow:none !important;
 }
+
+
+/* Homepage alignment and preserved introduction: visual-only overrides. */
+:root {
+  --font-display:'Raleway',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-body:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --sway-navy:#002096;
+  --sway-royal:#0031C5;
+  --sway-electric:#0152F4;
+  --sway-light-blue:#2C91FC;
+  --sway-sky:#77C1FC;
+}
+body, #sway-admin-workspace {
+  font-family:var(--font-body) !important;
+}
+#sway-admin-workspace :is(h1,h2,h3,h4,h5,h6),
+.admin-header :is(.admin-brand-name,.admin-heading),
+.admin-intro h1 {
+  font-family:var(--font-display) !important;
+}
+#sway-admin-workspace :is(p,li,label,button,input,select,textarea,td,th),
+.admin-header :is(button,input) {
+  font-family:var(--font-body) !important;
+}
+.admin-intro {
+  display:block !important;
+  margin:0 0 22px !important;
+  padding:24px 28px !important;
+  border:1px solid var(--border-hairline) !important;
+  border-radius:var(--radius-lg) !important;
+  background:#FFFFFF !important;
+  color:#081533 !important;
+  box-shadow:var(--shadow-card) !important;
+}
+.admin-intro .admin-label {
+  color:#0031C5 !important;
+  font-family:var(--font-body) !important;
+  letter-spacing:.11em !important;
+}
+.admin-intro h1,
+.admin-intro h1 span {
+  color:#081533 !important;
+  font-family:var(--font-display) !important;
+}
+.admin-intro p {
+  color:#536078 !important;
+  font-family:var(--font-body) !important;
+}
+@media(max-width:700px) {
+  .admin-intro { padding:18px !important; }
+}
