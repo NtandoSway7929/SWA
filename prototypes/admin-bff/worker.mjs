@@ -84,7 +84,11 @@ function getSupabaseBaseUrl(env) {
 }
 
 function upstreamFetch(env) {
-  return typeof env.UPSTREAM_FETCH === "function" ? env.UPSTREAM_FETCH : fetch;
+  if (typeof env.UPSTREAM_FETCH === "function") return env.UPSTREAM_FETCH;
+  if (env.SUPABASE_UPSTREAM && typeof env.SUPABASE_UPSTREAM.fetch === "function") {
+    return env.SUPABASE_UPSTREAM.fetch.bind(env.SUPABASE_UPSTREAM);
+  }
+  return fetch;
 }
 
 async function readJsonLimited(request, maxBytes) {
