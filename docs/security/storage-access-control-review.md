@@ -122,12 +122,13 @@ The following tests are being added on the feature branch:
 
 The CI runner's database connection cannot assume Supabase's internal Storage table-owner role. To avoid changing ownership or granting privileges on Supabase-managed tables, the pgTAP suite applies the observed policy predicates to an owned disposable table with the same `bucket_id`, `name` and `metadata` columns. It therefore tests the RLS expressions and role matrix, not the actual `storage.objects` table policies. The HTTP tests separately exercise actual local Storage bucket visibility and signed downloads. This limitation must remain explicit.
 
-Validation evidence as of this edit:
+Validation evidence:
 
-- Source-contract checks: 9/9 passed in the latest completed static stage.
+- Source-contract checks: **9/9 passed**.
 - PostgreSQL grammar parsing: both SQL files passed.
-- Disposable RLS suite: 55/55 pgTAP assertions passed in run [49278057879](https://github.com/NtandoSway7929/SWA/actions/runs/49278057879).
-- Local Storage HTTP test in that run: public portfolio download passed; anonymous private payment-proof download was denied with HTTP 400; signed-URL retrieval returned HTTP 404 because the test did not prefix the API-relative signed path. The test script was corrected to normalize both relative and absolute signed URLs. A new isolated run is in progress; the corrected signed-URL check is not yet confirmed.
+- Disposable RLS suite: **55/55 pgTAP assertions passed**.
+- Actual local Storage HTTP checks: unauthenticated public portfolio retrieval passed; unauthenticated private payment-proof retrieval was denied (HTTP 400); a service-role signed URL successfully retrieved the private test object, with the returned bytes matching the uploaded content.
+- The complete workflow [49278828279](https://github.com/NtandoSway7929/SWA/actions/runs/49278828279) completed successfully, including local stack shutdown. All runtime tests were against a disposable loopback Supabase stack, not the hosted production project.
 
 No tests have been run against the hosted production Storage API or customer files.
 
