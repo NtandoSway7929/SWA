@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -4886,6 +4886,16 @@ Deno.serve(async (req) => {
    * automatically. A later approval step is required.
    */
   if (body.action === "generate_learning_candidate") {
+    if (!INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED) {
+      return json({
+        error: "Learning candidate generation is temporarily paused because its source contains free-text material that has not passed provider privacy review.",
+        code: "PROVIDER_PRIVACY_REVIEW_REQUIRED",
+        provider_request_skipped: true,
+        live_knowledge_changed: false,
+      }, 409, origin);
+    }
+
+
     const feedbackId =
       String(body.feedback_id || "").trim();
 
@@ -5199,6 +5209,16 @@ Deno.serve(async (req) => {
    * that require human review and source acquisition before publication.
    */
   if (body.action === "generate_knowledge_gap_candidates") {
+    if (!INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED) {
+      return json({
+        error: "Knowledge-gap analysis is temporarily paused because its source contains free-text material that has not passed provider privacy review.",
+        code: "PROVIDER_PRIVACY_REVIEW_REQUIRED",
+        provider_request_skipped: true,
+        live_knowledge_changed: false,
+      }, 409, origin);
+    }
+
+
     const { data: feedbackRows, error: feedbackError } =
       await authSupabase
         .from("innerme_feedback")
@@ -5732,6 +5752,16 @@ Deno.serve(async (req) => {
    * source excerpt supplied by an admin. The draft remains unverified/draft.
    */
   if (body.action === "generate_knowledge_draft") {
+    if (!INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED) {
+      return json({
+        error: "Knowledge drafting is temporarily paused because its source contains free-text material that has not passed provider privacy review.",
+        code: "PROVIDER_PRIVACY_REVIEW_REQUIRED",
+        provider_request_skipped: true,
+        live_knowledge_changed: false,
+      }, 409, origin);
+    }
+
+
     const taskId = String(body.acquisition_task_id || "").trim();
 
     if (!taskId) {
@@ -11039,6 +11069,16 @@ Deno.serve(async (req) => {
    * separately; no live knowledge is changed here.
    */
   if (action === "generate_closed_loop_learning_candidate") {
+    if (!INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED) {
+      return json({
+        error: "Closed-loop learning candidate generation is temporarily paused because its source contains free-text material that has not passed provider privacy review.",
+        code: "PROVIDER_PRIVACY_REVIEW_REQUIRED",
+        provider_request_skipped: true,
+        live_knowledge_changed: false,
+      }, 409, origin);
+    }
+
+
     const sourceType = String(body.learning_source_type || "").trim();
     const sourceId = String(body.learning_source_id || "").trim();
 
