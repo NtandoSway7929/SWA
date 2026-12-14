@@ -349,6 +349,14 @@ Deno.test("email body fields keep the ordinary string budget unless content is e
 
 Deno.test("provider-safe compaction removes direct contact fields and unreviewed context", () => {
   const source = {
+    generated_at: "2026-12-14T12:00:00.000Z",
+    workspace_focused_record_lookup_status: "resolved",
+    workspace_loaded_collections: ["leads", "followups"],
+    workspace_loaded_business_brain_collections: ["preferences"],
+    workspace_retrieval_plan: { profile: "routine_chat", reason: "matched lead question" },
+    workspace_source_record_counts: { leads: 1, followups: 2 },
+    query_failures: ["invoices"],
+    business_date_johannesburg: "2026-12-14",
     user_email: "admin-private@example.invalid",
     connected_context: { contact_email: "linked-private@example.invalid" },
     focused_record: {
@@ -396,6 +404,8 @@ Deno.test("provider-safe compaction removes direct contact fields and unreviewed
   assert(!("from_name" in result.email_messages[0]) && !("from_email" in result.email_messages[0]) && !("to_email" in result.email_messages[0]), "email address and sender identifiers must be excluded");
   assert(!("text_body" in result.email_messages[0]), "email bodies must be absent unless explicitly authorised by the caller");
   assert(!("user_email" in result) && !("connected_context" in result) && !("innerme_business_brain" in result), "unreviewed context roots must be excluded");
+  assert(!("generated_at" in result) && !("workspace_focused_record_lookup_status" in result) && !("workspace_loaded_collections" in result) && !("workspace_loaded_business_brain_collections" in result) && !("workspace_retrieval_plan" in result), "redundant internal request diagnostics must be excluded");
+  assert(result.workspace_source_record_counts.leads === 1 && result.business_date_johannesburg === "2026-12-14" && result.query_failures[0] === "invoices", "source counts, business date and query failure signals needed for evidence quality must remain");
   assert(!("record" in result.focused_record), "unfiltered duplicate focused record must be excluded");
   for (const sentinel of ["admin-private@", "linked-private@", "lead-private@", "enquirer-private@", "sender-private@", "recipient-private@", "Private Person", "Private Sender", "Private email body sentinel"]) {
     assert(!serialized.includes(sentinel), "provider payload must not contain sentinel " + sentinel);
