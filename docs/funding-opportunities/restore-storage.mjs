@@ -135,7 +135,7 @@ for (const item of manifest.objects) {
   if (typeof item.objectPath !== 'string' ||
       item.objectPath.length === 0 ||
       item.objectPath.startsWith('/') ||
-      item.objectPath.split('/').some((part) => part === '..' || part.length === 0)) {
+      item.objectPath.split('/').some((part) => part === '.' || part === '..' || part.length === 0)) {
     throw new Error(`Unsafe original Storage path in manifest: ${String(item.objectPath)}`);
   }
 
@@ -156,10 +156,17 @@ for (const item of manifest.objects) {
   totals.totalBytes += bytes.byteLength;
 }
 
-for (const [bucketName, totals] of Object.entries(manifest.bucketTotals ?? {})) {
-  const actual = expectedTotals.get(bucketName);
-  if (!actual || actual.objectCount !== totals.objectCount || actual.totalBytes !== totals.totalBytes) {
-    throw new Error(`Manifest bucket totals do not reconcile for ${bucketName}.`);
+for (const bucket of manifest.bucketDefinitions) {
+  const actual = expectedTotals.get(bucket.name);
+  const recorded = manifest.bucketTotals?.[bucket.name];
+  if (!recorded || actual.objectCount !== recorded.objectCount || actual.totalBytes !== recorded.totalBytes) {
+    throw new Error(`Manifest bucket totals do not reconcile for ${bucket.name}.`);
+  }
+}
+
+for (const bucketName of Object.keys(manifest.bucketTotals ?? {})) {
+  if (!expectedBuckets.has(bucketName)) {
+    throw new Error(`Manifest contains totals for an unknown bucket: ${bucketName}`);
   }
 }
 
