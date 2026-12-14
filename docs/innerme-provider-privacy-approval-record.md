@@ -372,3 +372,30 @@ New helper tests use sentinel business names, contact names, email addresses, ph
 The allowlists intentionally reduce context and may degrade the usefulness of strategic recommendations and action proposals. The change is not a universal Gemini DLP boundary: free-form administrator prompts, public visitor messages, feedback/learning paths, knowledge drafting, copywriting and other request builders remain separate review items. Opaque record UUIDs are pseudonymous references, not anonymisation.
 
 **Validation status:** CI for the latest implementation commit is running; results must be checked against the exact branch head before this change is treated as validated. No live inference, staging deployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
+
+
+## 17. Free-text feedback and learning paths held behind a provider gate
+
+**Review date:** 14 December 2026  
+**Implementation:** branch-only; not deployed.
+
+A further review confirmed that several administrator-triggered learning workflows submit arbitrary prose to Gemini, including the original question, assistant answer, administrator correction, feedback/retrieval text, source excerpts, reviewed outcome/experiment narratives and knowledge statements. Length limits and administrator-only access do not establish that this text is free of personal information.
+
+The branch now uses a single explicit, fail-closed constant, `INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED = false`, to stop Gemini processing for these four actions:
+
+- `generate_learning_candidate`
+- `generate_knowledge_gap_candidates`
+- `generate_knowledge_draft`
+- `generate_closed_loop_learning_candidate`
+
+Each action returns HTTP 409 with code `PROVIDER_PRIVACY_REVIEW_REQUIRED`, states that the provider request was skipped, and confirms that live knowledge was not changed. Existing feedback storage remains available; the gate applies to the subsequent external-model processing actions. This is a temporary functionality restriction, not a deletion of stored feedback or learning records.
+
+A Deno regression test asserts that the shared provider gate remains disabled. The Edge Function checks the gate at the start of each affected action, before loading and serializing source content for Gemini.
+
+**Trade-off:** learning-candidate generation, knowledge-gap generation and knowledge drafting are unavailable until a privacy-reviewed input contract or approved processing basis is established. Do not switch the constant on merely because a prompt is administrator-submitted or because it has been shortened.
+
+**Current validation:** the latest code commit at the time of this record is `9e85e9bb8066ca4ee46c9c738a27b6cf11930331`. The InnerMe Edge Function workflow has passed source type-checking and the initial gateway/runtime test stages; the remaining test stages were still running at the last observation. Site validation, authenticated runtime smoke, and email/push validation passed. Paystack and Yoco disposable QA were still running. Recheck exact-head results before treating the branch as fully validated.
+
+The public visitor conversation, administrator copywriting, knowledge attribution and broader decision/execution-planning requests remain separate review items. This gate does not provide provider-wide DLP or legal approval.
+
+PR #442 remains open, draft and unmerged. No live inference, staging redeployment or production change was performed.
