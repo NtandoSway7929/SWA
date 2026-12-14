@@ -117,9 +117,12 @@ echo "Testing migrated foreign-key, immutable-trigger, and delete semantics."
 do $$
 declare
   v_delete_action "char";
+  v_user_id uuid := gen_random_uuid();
   v_case_id uuid := gen_random_uuid();
   v_baseline_id uuid;
   v_dependent_id uuid;
+  v_claim_token uuid := gen_random_uuid();
+  v_claimed boolean;
   v_blocked boolean := false;
   v_result_count integer;
   v_case_manifest jsonb := jsonb_build_array(jsonb_build_object(
@@ -157,6 +160,8 @@ begin
     raise exception 'The legacy baseline foreign key was not replaced.';
   end if;
 
+  insert into auth.users(id) values (v_user_id);
+
   insert into public.innerme_evaluation_cases (
     id, case_key, title, category, prompt, expected_behavior, rubric, severity
   ) values (
@@ -171,6 +176,7 @@ begin
   );
 
   insert into public.innerme_evaluation_runs (
+    created_by,
     provider_model,
     total_cases,
     benchmark_version,
@@ -178,6 +184,7 @@ begin
     case_manifest,
     case_manifest_hash
   ) values (
+    v_user_id,
     'postgres-integration-test',
     1,
     1,
@@ -188,6 +195,7 @@ begin
   returning id into v_baseline_id;
 
   insert into public.innerme_evaluation_runs (
+    created_by,
     provider_model,
     total_cases,
     benchmark_version,
@@ -196,6 +204,7 @@ begin
     case_manifest_hash,
     baseline_run_id
   ) values (
+    v_user_id,
     'postgres-integration-test',
     1,
     1,
@@ -206,10 +215,18 @@ begin
   )
   returning id into v_dependent_id;
 
+  perform pg_catalog.set_config('request.jwt.claim.sub', v_user_id::text, true);
+  select claim_result.claimed
+    into v_claimed
+  from public.innerme_claim_benchmark_run(v_dependent_id, v_claim_token) as claim_result;
+  if v_claimed is distinct from true then
+    raise exception 'The FK integration run could not acquire its benchmark claim.';
+  end if;
+
   insert into public.innerme_evaluation_results (
-    run_id, case_id, prompt, score, passed
+    run_id, case_id, prompt, score, passed, execution_claim_token
   ) values (
-    v_dependent_id, v_case_id, 'Use supplied evidence.', 90, true
+    v_dependent_id, v_case_id, 'Use supplied evidence.', 90, true, v_claim_token
   );
 
   v_blocked := false;
