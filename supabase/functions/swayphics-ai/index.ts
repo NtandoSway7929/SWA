@@ -3621,7 +3621,9 @@ Deno.serve(async (req) => {
             const id = String(result?.case_id || "");
             if (id) pinnedMap.set(id, result);
           });
-          const pinnedIsComplete = pinnedMap.size === benchmarkCases.length &&
+          const pinnedIsComplete = Array.isArray(pinnedResults) &&
+            pinnedResults.length === benchmarkCases.length &&
+            pinnedMap.size === benchmarkCases.length &&
             benchmarkCases.every(function(item: any) { return pinnedMap.has(String(item.id || "")); });
           if (pinnedIsComplete) {
             baselineRun = pinnedBaseline;
@@ -3691,7 +3693,8 @@ Deno.serve(async (req) => {
       const baselineIsComplete = benchmarkCases.every(function(item: any) {
         return baselineResults.has(String(item?.id || ""));
       });
-      if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length) {
+      if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length ||
+        !Array.isArray(priorResults) || priorResults.length !== benchmarkCases.length) {
         console.error("InnerMe evaluation baseline result set is incomplete.");
         baselineRun = null;
         baselineResults = new Map();
