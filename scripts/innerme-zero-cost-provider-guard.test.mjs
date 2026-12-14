@@ -45,20 +45,11 @@ const gatewayWorkerSource = readFileSync(
 );
 
 test("provider quota allowlists reject NULL models before reserving requests", () => {
-  assert.match(
-    nullModelGuardMigration,
-    /p_model is distinct from '@cf\\/google\\/gemma-4-26b-a4b-it'/i,
-  );
-  assert.match(
-    nullModelGuardMigration,
-    /p_model is null or p_model not in \\('gemini-3\\.8-flash', 'gemini-3\\.5-flash-lite', 'gemini-3\\.1-flash-lite'/i,
-  );
+  assert.ok(nullModelGuardMigration.includes("p_model is distinct from '@cf/google/gemma-4-26b-a4b-it'"));
+  assert.ok(nullModelGuardMigration.includes("if p_model is null or p_model not in ('gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'"));
   assert.match(nullModelGuardMigration, /security invoker/i);
   assert.match(nullModelGuardMigration, /set search_path = ''/i);
-  assert.match(
-    nullModelGuardMigration,
-    /grant execute on function public\\.innerme_reserve_provider_quota\\(text, text, integer\\) to service_role/i,
-  );
+  assert.ok(nullModelGuardMigration.includes("grant execute on function public.innerme_reserve_provider_quota(text, text, integer) to service_role"));
   assert.doesNotMatch(nullModelGuardMigration, /if p_model <>/i);
 });
 
