@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -6463,12 +6463,14 @@ Deno.serve(async (req) => {
       );
     }
 
+    const safeProposalInput = buildInnerMeSafeProposalPayload(lead, assessment);
+    const safeAssessment = safeProposalInput.assessment;
     const assessmentText = [
-      ["Business assessment", assessment.business_assessment],
-      ["Research findings", assessment.research_findings],
-      ["How Swayphics can help", assessment.swayphics_solution],
-      ["Recommended services", assessment.recommended_services],
-      ["Public information / sources", assessment.research_sources],
+      ["Business assessment", safeAssessment.business_assessment],
+      ["Research findings", safeAssessment.research_findings],
+      ["How Swayphics can help", safeAssessment.swayphics_solution],
+      ["Recommended services", safeAssessment.recommended_services],
+      ["Public information / sources", safeAssessment.research_sources],
     ]
       .map(function ([label, value]) {
         return label + ":\n" + String(value || "").trim();
@@ -6515,12 +6517,7 @@ Deno.serve(async (req) => {
 
     const proposalPrompt =
       "LEAD:\n" +
-      JSON.stringify({
-        business_name: lead.business_name,
-        contact_name: lead.contact_name || "",
-        service_interest: lead.service_interest || "",
-        estimated_value: lead.estimated_value || 0,
-      }) +
+      JSON.stringify(safeProposalInput.lead) +
       "\n\nASSESSMENT:\n" +
       assessmentText;
 
