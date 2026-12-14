@@ -391,6 +391,50 @@
         }
 
 
+        .consent-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin: 2px 0 0;
+        }
+
+        .consent-group input {
+            flex: 0 0 18px;
+            width: 18px;
+            height: 18px;
+            margin: 3px 0 0;
+            accent-color: #0152F4;
+            cursor: pointer;
+        }
+
+        .consent-group input:focus-visible {
+            outline: 3px solid rgba(1,82,244,.28);
+            outline-offset: 3px;
+        }
+
+        .consent-group label {
+            display: block;
+            color: #263b61;
+            font-size: .82rem;
+            font-weight: 500;
+            line-height: 1.7;
+            cursor: pointer;
+        }
+
+        .consent-group label strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #081533;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+
+        .consent-group a {
+            color: #0031c5;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
         /* =====================================================
            RATING
            ===================================================== */
@@ -897,6 +941,20 @@ body{background:#fff!important;color:#081533!important}.testimonial-page{display
 
                 </div>
 
+                <div class="consent-group">
+                    <input
+                        type="checkbox"
+                        id="publication-consent"
+                        name="publication_consent"
+                        value="true"
+                        required
+                    >
+                    <label for="publication-consent">
+                        <strong>Publication permission (required)</strong>
+                        I give Swayphics permission to publish my testimonial and the identifying details I provide, including my name, business name and role, on the Swayphics website and official social media channels. I understand that I can request removal by contacting Swayphics. Read our
+                        <a href="https://swayphics.co.za/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                    </label>
+                </div>
 
                 <button
                     type="submit"
@@ -1000,6 +1058,15 @@ body{background:#fff!important;color:#081533!important}.testimonial-page{display
                     Number(
                         formData.get("rating")
                     ),
+
+                publication_consent:
+                    formData.get("publication_consent") === "true",
+
+                publication_consent_source:
+                    "website_form",
+
+                publication_consent_version:
+                    "2026-12-14-v1",
 
                 approved:
                     false
