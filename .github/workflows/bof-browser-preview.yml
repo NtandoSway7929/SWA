@@ -1,17 +1,6 @@
 name: BOF Isolated Browser QA
 
 on:
-  push:
-    branches:
-      - poc/bof-phase4-mainline-reconciliation
-    paths:
-      - "business-opportunity-finder/**"
-      - "admin-dashboard/business-assessments.html"
-      - "admin-dashboard/business-assessments.js"
-      - "admin-dashboard/business-assessments.css"
-      - "admin-dashboard/admin-session-guard.js"
-      - "scripts/business-opportunity-finder-browser.test.cjs"
-      - ".github/workflows/bof-browser-preview.yml"
   pull_request:
     branches:
       - main
