@@ -302,6 +302,17 @@
       const observations = {};
       for (const item of observationControls) observations[item.key] = item.checkbox.checked;
       const correction = correctionId.value.trim();
+      const basisEntries = identityBasis.value.split("\n").map((value) => value.trim()).filter(Boolean);
+      if (basisEntries.length > 10 || basisEntries.some((value) => value.length > 250)) {
+        setStatus("Enter no more than 10 identity-match reasons, each up to 250 characters.", "error");
+        submit.disabled = false;
+        return;
+      }
+      if (correction && correctionReason.value.trim().length < 20) {
+        setStatus("A correction reason of at least 20 characters is required when superseding evidence.", "error");
+        submit.disabled = false;
+        return;
+      }
       const payload = {
         sourceType: sourceType.value,
         platform: platform.value,
