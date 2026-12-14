@@ -3585,7 +3585,9 @@ Deno.serve(async (req) => {
     let run: any = existingRun || null;
 
     if (existingRun) {
-      const verifiedRunSnapshot = await verifyInnerMeBenchmarkRunManifest(existingRun);
+      const verifiedRunSnapshot = await verifyInnerMeBenchmarkRunManifest(existingRun) as
+        | { valid: true; legacy: false; manifest: any[]; hash: string }
+        | { valid: false; legacy: boolean; manifest: null; hash: null };
       if (!verifiedRunSnapshot.valid) {
         return json({
           error: verifiedRunSnapshot.legacy
