@@ -415,3 +415,20 @@ The branch now sets `INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED = false` and
 A regression test asserts that the attribution provider gate remains closed. The implementation is in `innerme-provider-payloads.mjs`, `innerme-provider-payloads.test.ts` and `index.ts`.
 
 This is an additional task-specific restriction, not a general privacy clearance. Public visitor conversation content, primary Gemini chat context, administrator copywriting and other remaining paths still require review. No live inference, staging redeployment or production change was performed.
+
+
+## 19. Explicit email-content and administrator copywriting paths — 14 December 2026
+
+### Explicit email excerpts
+
+The primary administrator-chat path fetches email bodies only when the request matches an explicit email-content intent. The lookup is restricted to selected message IDs linked to the focused or named lead/client; unresolved or differently focused records do not fall back to unrelated inbox messages. This branch further reduces the default selection cap from five to three messages and reduces the per-message excerpt limit from 1,200 to 800 characters. Sender and recipient address fields remain excluded by the provider-safe workspace compactor. The database lookup itself selects only `id,text_body`; the body text remains free-form and can contain personal information, so this is minimisation, not sanitisation or DLP.
+
+Regression coverage now verifies the three-message default cap and the 800-character provider-safe excerpt budget. The administrator can still explicitly request email content; this feature has not been disabled. Do not treat the request-intent matcher as a privacy detector.
+
+### Administrator copywriting
+
+The free-form Cloudflare copywriting eligibility function returns false for every request. The Gemini copywriting fallback is reachable only inside the same `cloudflareWritingEligible` branch, so with eligibility fail-closed it is not invoked either. The primary administrator chat path remains separate and continues to send the current question and bounded recent history to Gemini. This distinction must be preserved in future routing changes; do not re-enable either free-form writing route without a constrained input contract and privacy approval.
+
+### Validation and release boundary
+
+Implementation commits: `cbe376d` (default email-body cap), `83b29d0` (three-message / 800-character limits), `2d780e7` (selection-cap regression test), and `a1cb3c8` (excerpt-budget regression test). Current PR head at this update: `a1cb3c8fd821c2c08f56e5403be3eafa566e5979`. No exact-head workflow runs were returned when queried; the changes are therefore not yet CI-validated. No live inference, staging redeployment or production change was performed. Privacy approval remains NOT GRANTED. These controls do not establish complete DLP, anonymisation, legal compliance or a lawful transfer basis.
