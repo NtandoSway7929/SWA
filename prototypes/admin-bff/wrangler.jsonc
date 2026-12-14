@@ -1,5 +1,4 @@
 {
-  "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "swayphics-admin-bff-poc",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-14",
