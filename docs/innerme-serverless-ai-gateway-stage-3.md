@@ -1,7 +1,7 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
 > **Current status update — 14 December 2026, 15:38 SAST**  
-> The feature branch currently points to `e8fc4bd031a8f0fc207a718358b7882807b47320`. All six GitHub Actions pull-request workflows passed against this exact head: InnerMe #976, Paystack #566, Yoco #1312, site #3843, authenticated runtime smoke #323, and email/push #1443. PR #442 remains open, draft and unmerged. No inference has been run and no production resources or traffic have been changed.  
+> The last fully validated implementation/documentation head before this status-note refresh was `e8fc4bd031a8f0fc207a718358b7882807b47320`. All six GitHub Actions pull-request workflows passed against that exact head: InnerMe #976, Paystack #566, Yoco #1312, site #3843, authenticated runtime smoke #323, and email/push #1443. The subsequent commits in this status-note refresh change documentation only; their exact-head workflow results must be checked separately. PR #442 remains open, draft and unmerged. No inference has been run and no production resources or traffic have been changed.  
 >
 > **Release gates remain open:** Cloudflare billing plan and available Neurons are not confirmed; the connected billing API access returned HTTP 403. Privacy/POPIA approval, DPA applicability/acceptance, current Workers AI subprocessors and processing locations remain unconfirmed. The pattern-based copywriting screen is not a complete PII/DLP control. Do not run inference or enable production routing until the relevant approvals are documented.  
 >
