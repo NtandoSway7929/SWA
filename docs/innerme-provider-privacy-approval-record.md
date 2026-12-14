@@ -474,3 +474,12 @@ The primary Gemini chat request already sends the bounded four-turn transcript a
 A pure projection helper returns a shallow copy and does not mutate the source context. Regression coverage verifies that duplicate transcript text is absent from the provider workspace JSON while business evidence/counts remain and the original context remains intact. This reduces repeated transmission; it does not remove the free-form transcript or current administrator message, either of which may contain personal information. No PII detection or DLP claim is made.
 
 This is a branch-only request minimisation change. Exact-head CI must complete before validation is claimed. No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
+
+
+## 23. Proposal drafting payload minimisation — 14 December 2026
+
+The lead proposal drafting route previously sent the lead contact_name directly to Gemini, although the model can draft proposal substance using the business identity and service context without the contact's personal name. The provider payload now excludes contact_name. It retains business_name, service_interest and a finite numeric estimated_value. Free-form assessment fields remain necessary to produce a grounded proposal, but are now individually bounded: business assessment, research findings and solution to 1,200 characters each; recommended services and public source references to 800 characters each. Whitespace is normalised. Source data is not mutated.
+
+This is data minimisation, not PII detection. Free-form assessment text and even a business name may still identify a natural person or contain personal information. Public source references are retained within a bounded field. The route must not be represented as anonymised or safe for sensitive personal data. Regression tests cover contact-name exclusion, field caps, retained business context and source immutability.
+
+No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
