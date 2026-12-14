@@ -598,3 +598,23 @@ tr:hover .sway-row-actions,tr:focus-within .sway-row-actions,
 }
 .sway-table-wrap { overflow-x:auto; }
 .sway-table { min-width:100%; }
+
+/* Final brand-consistency pass: retain real controls and data, remove decorative UI noise. */
+:root {
+  --font-display:'Raleway',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-body:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --radius-pill:8px;
+}
+.sway-chip::before {
+  content:none !important;
+  display:none !important;
+}
+.sway-ai-send:hover {
+  box-shadow:0 4px 14px rgba(54,69,79,.12) !important;
+}
+.sway-floating-innerme,.sway-ai-orb,.innerme-orb,.sway-ai-launcher {
+  box-shadow:0 4px 14px rgba(54,69,79,.14) !important;
+}
+.sway-overview-accent-dot {
+  box-shadow:none !important;
+}
