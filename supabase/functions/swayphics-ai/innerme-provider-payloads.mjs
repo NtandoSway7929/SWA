@@ -185,3 +185,6 @@ export function buildInnerMeSafeActionPlanningPayload(source) {
     },
   };
 }
+
+// Free-text learning inputs are held from external providers until separately reviewed.
+export const INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED = false;
