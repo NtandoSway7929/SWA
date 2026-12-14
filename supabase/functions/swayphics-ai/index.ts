@@ -4394,14 +4394,13 @@ Deno.serve(async (req) => {
           console.error(
             "InnerMe benchmark failure-record lookup error:",
             existingCaseResultError.message,
-            "Original case error:",
-            errorMessage,
+            "Original case error details omitted for privacy.",
           );
           return json({
             error: "A benchmark case failed, and InnerMe could not check whether its result was already saved.",
             case_key: String(item.case_key || ""),
             case_error: "Execution error; retry required.",
-            storage_error: existingCaseResultError.message,
+            storage_error: "The benchmark failure record could not be checked.",
           }, 500, origin);
         }
 
@@ -4413,7 +4412,6 @@ Deno.serve(async (req) => {
           console.warn(
             "InnerMe benchmark preserved an already-saved scored result after a later request error.",
             String(item.case_key || ""),
-            errorMessage,
           );
           currentCaseExecutionFailed = false;
           continue;
@@ -4449,20 +4447,19 @@ Deno.serve(async (req) => {
           console.error(
             "InnerMe benchmark failure record write error:",
             failureRecordError.message,
-            "Original case error:",
-            errorMessage,
+            "Original case error details omitted for privacy.",
           );
           return json({
             error: "A benchmark case failed, and its failure record could not be saved.",
             case_key: String(item.case_key || ""),
-            case_error: errorMessage,
-            storage_error: failureRecordError.message,
+            case_error: "Execution error; retry required.",
+            storage_error: "The benchmark failure record could not be saved.",
           }, 500, origin);
         }
 
         failures.push({
           case_key: String(item.case_key || ""),
-          error: errorMessage,
+          error: "Execution error; retry required.",
         });
       }
     }
