@@ -355,6 +355,19 @@ begin
 
   perform pg_catalog.set_config('request.jwt.claim.sub', v_user_id::text, true);
 
+  v_blocked := false;
+  begin
+    update public.innerme_evaluation_runs
+      set summary = jsonb_build_object('unclaimed_worker', true)
+      where id = v_run_id;
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'An unclaimed benchmark run accepted a summary update.';
+  end if;
+
   select claim_result.claimed, claim_result.lease_expires_at
     into v_claimed, v_expires
   from public.innerme_claim_benchmark_run(v_run_id, v_token_a) as claim_result;
@@ -439,6 +452,26 @@ begin
   from public.innerme_claim_benchmark_run(v_run_id, v_token_b) as claim_result;
   if v_claimed is distinct from true then
     raise exception 'A replacement worker could not take over an expired claim.';
+  end if;
+
+  update public.innerme_evaluation_runs
+    set summary = jsonb_build_object('current_worker', true)
+    where id = v_run_id
+      and execution_claim_token = v_token_b;
+
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then
+    raise exception 'The current benchmark claim could not update the run summary.';
+  end if;
+
+  update public.innerme_evaluation_runs
+    set summary = jsonb_build_object('stale_worker', true)
+    where id = v_run_id
+      and execution_claim_token = v_token_a;
+
+  get diagnostics v_rows = row_count;
+  if v_rows <> 0 then
+    raise exception 'A stale claim token updated the run summary after takeover.';
   end if;
 
   v_blocked := false;
