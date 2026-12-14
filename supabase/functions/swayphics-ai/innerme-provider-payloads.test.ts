@@ -4,6 +4,7 @@ import {
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
   buildInnerMeSafePublicDiagnosticContext,
+  buildInnerMeSafeProposalPayload,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
   INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
