@@ -386,6 +386,109 @@
     return section;
   }
 
+  function evidenceHistoryWorkflow(base, rows) {
+    const section = document.createElement("section");
+    section.appendChild(textElement("h3", "Evidence history and retention"));
+    if (!rows.length) {
+      section.appendChild(textElement("p", "No manual evidence records have been saved.", "meta"));
+      return section;
+    }
+    for (const evidence of rows) {
+      const card = document.createElement("article");
+      card.append(
+        textElement("h4", evidence.source_title || evidence.platform || "Evidence record"),
+        textElement("p", "Source: " + (evidence.source_type || "not recorded") +
+          " · Status: " + (evidence.source_status || "not recorded") +
+          " · Identity match: " + (evidence.identity_match_status || "not checked"), "meta")
+      );
+      if (evidence.source_url) card.appendChild(textElement("p", "Reviewed public URL: " + evidence.source_url));
+      if (evidence.evidence_notes) card.appendChild(textElement("p", evidence.evidence_notes));
+      if (evidence.correction_reason) card.appendChild(textElement("p", "Correction reason: " + evidence.correction_reason, "meta"));
+      if (evidence.expires_at) card.appendChild(textElement("p", "Scheduled expiry: " + evidence.expires_at, "meta"));
+
+      const holdTime = evidence.retention_hold_until ? new Date(evidence.retention_hold_until).getTime() : 0;
+      const hasHold = Boolean(evidence.retention_hold_until);
+      const activeHold = hasHold && holdTime > Date.now();
+      card.appendChild(textElement("p", activeHold
+        ? "Retention hold active until " + evidence.retention_hold_until
+        : hasHold ? "Previously recorded retention hold has expired: " + evidence.retention_hold_until
+          : "No retention hold is recorded.", "meta"));
+      if (evidence.retention_hold_reason) {
+        card.appendChild(textElement("p", "Hold reason: " + evidence.retention_hold_reason, "meta"));
+      }
+
+      if (activeHold) {
+        const releaseForm = document.createElement("form");
+        const releaseReason = textControl(500, true);
+        releaseReason.minLength = 20;
+        releaseForm.appendChild(formField("Reason for releasing this hold (20–500 characters)", releaseReason));
+        const releaseButton = textElement("button", "Release retention hold");
+        releaseButton.type = "submit";
+        releaseForm.appendChild(releaseButton);
+        releaseForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          releaseButton.disabled = true;
+          try {
+            await api(base + "/evidence-retention-hold", {
+              method: "POST",
+              body: { evidenceId: evidence.id, action: "release", reason: releaseReason.value.trim() }
+            });
+            setStatus("Retention hold release recorded in the audit ledger.", "success");
+            await loadDetail(selectedId);
+          } catch (error) {
+            setStatus(error.message, "error");
+          } finally {
+            releaseButton.disabled = false;
+          }
+        });
+        card.appendChild(releaseForm);
+      } else {
+        const holdForm = document.createElement("form");
+        const holdUntil = document.createElement("input");
+        holdUntil.type = "datetime-local";
+        holdUntil.required = true;
+        const holdReason = textControl(500, true);
+        holdReason.minLength = 20;
+        holdForm.append(
+          formField("Hold until (future date and time)", holdUntil),
+          formField("Reason for retention hold (20–500 characters)", holdReason)
+        );
+        const holdButton = textElement("button", "Set retention hold");
+        holdButton.type = "submit";
+        holdForm.appendChild(holdButton);
+        holdForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const holdDate = new Date(holdUntil.value);
+          if (!Number.isFinite(holdDate.getTime()) || holdDate.getTime() <= Date.now()) {
+            setStatus("Choose a future retention-hold expiry.", "error");
+            return;
+          }
+          holdButton.disabled = true;
+          try {
+            await api(base + "/evidence-retention-hold", {
+              method: "POST",
+              body: {
+                evidenceId: evidence.id,
+                action: "set",
+                holdUntil: holdDate.toISOString(),
+                reason: holdReason.value.trim()
+              }
+            });
+            setStatus("Retention hold set and audit event recorded.", "success");
+            await loadDetail(selectedId);
+          } catch (error) {
+            setStatus(error.message, "error");
+          } finally {
+            holdButton.disabled = false;
+          }
+        });
+        card.appendChild(holdForm);
+      }
+      section.appendChild(card);
+    }
+    return section;
+  }
+
   function privacyWorkflow(base, requests) {
     const section = document.createElement("section");
     section.appendChild(textElement("h3", "Privacy request workflow"));
@@ -560,7 +663,7 @@
         renderReadOnlySection("Assessment submission", assessment),
         renderReadOnlySection("Linked website enquiry", enquiryResult.enquiry, "No linked website enquiry."),
         manualEvidenceWorkflow(base, assessment, evidenceResult),
-        renderReadOnlySection("Evidence history", evidenceResult.evidence),
+        evidenceHistoryWorkflow(base, evidenceResult.evidence),
         renderReadOnlySection("Consent withdrawals", evidenceResult.withdrawals),
         renderReadOnlySection("Retention-hold events", evidenceResult.retentionEvents),
         privacyWorkflow(base, privacyResult.requests),
