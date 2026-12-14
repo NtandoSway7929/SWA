@@ -445,3 +445,10 @@ The same compacted transcript is also used by workspace retrieval planning. This
 Regression tests cover the four-turn window, 600-character cap, whitespace normalisation, allowed roles, invalid/non-string input and non-mutation of caller history. No regex-based PII redaction or complete DLP claim is made.
 
 **Validation and release boundary:** this is a branch-only change. Re-run and inspect all workflows against the exact resulting PR head before calling the change validated. No live inference, staging redeployment or production change was performed. Privacy approval remains NOT GRANTED; the primary administrator chat still processes free-form content and requires privacy review before production approval.
+
+
+### Transcript regression-test correction — 14 December 2026
+
+The first exact-head Edge Function run executed the new transcript tests and reported 78 passing tests plus one failure. The failure was in the test fixture's source-array index for the non-mutation assertion; it did not indicate that the compactor mutated the input. The assertion now checks the correct fixture entry. The test suite must be rerun on the resulting commit before this control is treated as validated.
+
+Correction commit: `f1a87f3`. The earlier failing run is not evidence of a passing exact-head test suite. No provider inference or deployment occurred.
