@@ -133,7 +133,7 @@ test("Gemini copywriting fallback omits deprecated Gemini 3.x sampling controls"
 });
 
 
-test("Cloudflare workspace fallback remains disabled regardless of Gemini guard reason", () => {
+test("Cloudflare workspace fallback remains disabled regardless of Gemini guard reason", async () => {
   const providerRoutingSource = readFileSync(
     new URL("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs", import.meta.url),
     "utf8",
