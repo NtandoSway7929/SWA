@@ -103,6 +103,9 @@ jobs:
       - name: Test isolated Cloudflare Worker without provider calls
         run: node --test innerme-ai-gateway/tests/worker.test.js
 
+      - name: Test isolated Node gateway client without provider calls
+        run: node --test innerme-ai-gateway/tests/client.test.js
+
       - name: Verify deployed staging gateway rejects unauthenticated requests before inference
         env:
           INNERME_GATEWAY_URL: https://innerme-ai-gateway-staging.225048853.workers.dev
