@@ -104,3 +104,51 @@ The BFF should derive the Supabase bearer token only on the server. The browser 
 The prototype establishes a viable session-management foundation, but the production dashboard is not yet BFF-compatible. The migration is a multi-wave application refactor. The first integration target should be the complete BOF workflow, not the entire dashboard and not a blanket proxy.
 
 The inventory above records 19 independently token-consuming feature modules plus the main dashboard, login, shared guard and BOF assessment page. The remaining dashboard files still require review before claiming complete coverage.
+
+
+## Wave 1 detailed route design: Business Opportunity Finder
+
+The current `business-assessments.js` and `business-assessments-nav.js` are not yet BFF-compatible. They independently read/refresh the browser token and call Supabase Auth/PostgREST directly. The migration must cover both the assessment review page and the dashboard's linked-enquiry navigation action.
+
+Proposed same-origin routes (names are a design proposal, not implemented endpoints):
+
+| Route | Operation | Upstream capability to preserve |
+|---|---|---|
+| `GET /api/admin/bof/assessments` | List recent assessments | Existing assessment list query, fixed selected columns and bounded limit |
+| `GET /api/admin/bof/assessments/:id` | Assessment detail/report | Fetch one assessment by validated UUID; never accept arbitrary select/filter expressions |
+| `GET /api/admin/bof/assessments/:id/linked-enquiry` | Linked website enquiry | Return only the enquiry linked to that assessment |
+| `POST /api/admin/bof/assessments/:id/convert` | Convert assessment to a lead or link an existing lead | Existing `convert_business_assessment_to_lead` RPC; idempotency and duplicate prevention remain database-enforced |
+| `GET /api/admin/bof/assessments/:id/evidence` | Evidence, withdrawals and retention-event history | Fixed field projections from the three evidence lifecycle tables |
+| `POST /api/admin/bof/assessments/:id/evidence` | Record or correct manual evidence | Existing evidence table semantics; server validates assessment binding, evidence fields and correction reason |
+| `POST /api/admin/bof/assessments/:id/evidence-withdrawals` | Record evidence withdrawal | Append-only withdrawal semantics and actor attribution |
+| `POST /api/admin/bof/assessments/:id/evidence-retention-hold` | Set or release a retention hold | Existing set/release RPCs; require reason, bounded hold duration and administrator identity |
+| `GET /api/admin/bof/assessments/:id/privacy-requests` | Privacy request and event history | Fixed projections from privacy request and event tables |
+| `POST /api/admin/bof/assessments/:id/privacy-requests` | Record a privacy request | Existing record RPC; identity verification must not be inferred from authentication alone |
+| `POST /api/admin/bof/privacy-requests/:id/verify` | Record verification decision | Existing verification RPC and required verification method/evidence |
+| `PATCH /api/admin/bof/privacy-requests/:id` | Update request status | Existing status-transition RPC; enforce allowed transitions and reason |
+
+### BOF authorization and validation rules
+
+- Require a live BFF session and a server-side administrator check on every route; do not rely on the page having run its own admin check.
+- Validate UUID path identifiers and bind every child record to the assessment in the route.
+- Use fixed upstream operations and column lists. Never accept arbitrary PostgREST paths, query strings, RPC names or table names from the browser.
+- Keep the existing database RLS, RPC checks, audit attribution and concurrency guarantees. The BFF is not a replacement for database authorization.
+- Treat lead conversion, evidence correction/withdrawal, retention holds and privacy-request state changes as audited mutations. Require idempotency where retries could otherwise duplicate effects.
+- Do not let a browser-supplied actor ID override the authenticated administrator identity.
+- Return only the fields required by the UI; do not expose private evidence or contact fields in list endpoints.
+- The nav bridge should call a narrow read-only endpoint that returns assessment IDs linked to enquiries; it should not receive a Supabase JWT.
+
+### BOF cutover test matrix
+
+1. Signed-out user: every route returns 401 and no upstream request occurs.
+2. Signed-in non-admin: every route returns 403 and no assessment/evidence data is read.
+3. Admin: list, detail, linked enquiry and evidence history match the existing UI's required fields.
+4. Invalid UUID, oversized body, unexpected field, unknown route and unsupported method are rejected before upstream access.
+5. Conversion: duplicate submissions and concurrent requests cannot create duplicate leads.
+6. Evidence: create, correction, withdrawal, retention-hold set/release and event history preserve existing lifecycle rules.
+7. Privacy: record, verify and status transitions preserve identity-verification requirements and valid transition rules.
+8. Browser: assessment list/detail, filters, evidence controls, privacy controls, conversion and nav bridge work on desktop and 390px mobile.
+9. Security: browser storage and page JavaScript never receive Supabase access/refresh tokens; all BFF responses are no-store; cross-origin requests are rejected.
+10. Regression: run existing BOF Playwright and database suites against synthetic/local data through the BFF.
+
+Implementation should proceed in two slices: first read-only list/detail/linked-enquiry/evidence-history routes, then mutation routes after their validation, idempotency and audit tests are in place. This avoids combining authentication cutover with all BOF write workflows in one change.
