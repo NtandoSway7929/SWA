@@ -1,4 +1,4 @@
-import { requestInnerMeGateway } from "./innerme-gateway-client.ts";
+import { checkInnerMeGatewayAuthentication, requestInnerMeGateway } from "./innerme-gateway-client.ts";
 
 const base = {
   endpoint: "https://innerme-ai-gateway-staging.example.workers.dev",
@@ -100,5 +100,80 @@ Deno.test("gateway client rejects malformed successful responses", async () => {
   }
   if (caught !== "gateway_response_invalid") {
     throw new Error("Expected malformed response rejection.");
+  }
+});
+
+
+Deno.test("gateway auth probe verifies the shared secret without invoking inference", async () => {
+  const captured: { init?: RequestInit } = {};
+  const result = await checkInnerMeGatewayAuthentication({
+    endpoint: base.endpoint,
+    secret: base.secret,
+    fetchImpl: async (_input, init) => {
+      captured.init = init;
+      return new Response(JSON.stringify({
+        error: "invalid_request",
+        message: "Request body must contain messages.",
+      }), { status: 400 });
+    },
+  });
+
+  const init = captured.init;
+  if (!init) throw new Error("Gateway auth probe did not send a request.");
+  if (
+    init.method !== "POST" ||
+    (init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
+    String(init.body) !== "{}"
+  ) {
+    throw new Error("Gateway auth probe did not send the expected empty authenticated request.");
+  }
+  if (
+    result.authenticated !== true ||
+    result.http_status !== 400 ||
+    result.inference_started !== false
+  ) {
+    throw new Error("Expected the Worker to authenticate the request and reject its payload before inference.");
+  }
+});
+
+Deno.test("gateway auth probe treats an HTTP 401 as a rejected shared secret", async () => {
+  const result = await checkInnerMeGatewayAuthentication({
+    endpoint: base.endpoint,
+    secret: base.secret,
+    fetchImpl: async () => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }),
+  });
+  if (result.authenticated !== false || result.http_status !== 401 || result.inference_started !== false) {
+    throw new Error("Expected an unauthenticated probe result without inference.");
+  }
+});
+
+Deno.test("gateway auth probe rejects non-HTTPS endpoints and short secrets before fetch", async () => {
+  let called = false;
+  let insecureError = "";
+  let shortSecretError = "";
+  try {
+    await checkInnerMeGatewayAuthentication({
+      endpoint: "http://gateway.example",
+      secret: base.secret,
+      fetchImpl: async () => { called = true; return new Response("{}"); },
+    });
+  } catch (error) {
+    insecureError = error instanceof Error ? error.message : "";
+  }
+  try {
+    await checkInnerMeGatewayAuthentication({
+      endpoint: base.endpoint,
+      secret: "short",
+      fetchImpl: async () => { called = true; return new Response("{}"); },
+    });
+  } catch (error) {
+    shortSecretError = error instanceof Error ? error.message : "";
+  }
+  if (
+    insecureError !== "gateway_endpoint_must_use_https" ||
+    shortSecretError !== "gateway_secret_missing_or_invalid" ||
+    called
+  ) {
+    throw new Error("Expected endpoint and secret validation before network access.");
   }
 });
