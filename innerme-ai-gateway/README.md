@@ -22,10 +22,36 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
 - Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression, both gateway-client suites and the live unauthenticated Worker rejection check. Authenticated test-admin smoke #293, Paystack #537, site validation #3798, email/push #1408 and all three Yoco #1281 jobs also passed on that head.
-- On current PR head `865e5c8`, InnerMe validation #950, site validation #3801, email/push #1411 and authenticated runtime smoke #295 passed. Smoke #295 ran after the 12:03:12 UTC Worker deployment and confirmed that the Supabase shared secret authenticated against the deployed Worker, the empty request was rejected before inference, and no Neurons were consumed. Paystack #540 passed its integration checks; Yoco #1284 has passed Deno and PostgreSQL grammar checks and is still running its disposable Supabase SQL scenario job.
+- On code head `865e5c8`, InnerMe validation #950, authenticated runtime smoke #295, site validation #3801 and email/push #1411 passed. Smoke #295 ran after the 12:03:12 UTC Worker deployment and confirmed that the Supabase shared secret authenticated against the deployed Worker, the empty request was rejected before inference, and no Neurons were consumed. Paystack #537 passed its integration checks. Yoco #1281 passed all three disposable QA jobs on the earlier code head, and Yoco #1284 also passed all three jobs on the subsequent documentation/CI head, including its database migration and transaction scenarios.
 - The deployed Worker module was retrieved from Cloudflare and compared with the checked-in `innerme-ai-gateway/src/index.js`; the module contents match exactly.
 - The authenticated runtime smoke workflow now includes `innerme-ai-gateway/**` in its pull-request and main-branch push path filters, so future Worker changes trigger the isolated authenticated smoke.
 - PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
+
+## Data use, privacy and model licence
+
+Cloudflare's Workers AI data-usage documentation, last updated 16 October 2026, states that for standard inference requests that do not invoke stateful features, it does not retain inputs or outputs after they are no longer needed to process the request and return the response. It also states that Workers AI Customer Content is not used to train AI models. This is not a blanket statement that no metadata is retained: Cloudflare may retain account/model identifiers, timestamps, request/response sizes, token or Neuron counts, latency, request source and normalized status/error codes.
+
+The documented exceptions matter. Content may be stored where a customer enables stateful storage, AI Gateway logging/caching, application logs, asynchronous/batch workflows, or other content-retaining features. This staging route calls the native Workers AI binding directly; it does not route through AI Gateway, use an AI Gateway cache, or write prompt/completion content to Worker logs, storage or application telemetry. Worker Logpush is off, preview URLs are disabled, and script observability is off. These configuration checks reduce the identified storage paths but do not replace account-contract review or guarantee that no legally required processing can occur.
+
+Cloudflare's Service-Specific Terms for Workers AI and AI Gateway were last updated 28 September 2026. They treat inputs and outputs as Customer Content, say Cloudflare does not use Customer Content to train generative AI tools unless otherwise agreed, and state that the models offered are third-party products subject to applicable model-provider terms. The same terms also describe use of Customer Content as needed to provide and improve the Services. This should be read alongside the more specific Workers AI data-usage commitments; it is not appropriate to turn the documentation into a broader legal guarantee than it makes.
+
+Cloudflare's published Gemma 4 model card identifies the Gemma 4 26B A4B instruction model as Apache License 2.0. The Worker calls the managed model by identifier and does not bundle or redistribute model weights. Cloudflare's terms nevertheless make the customer responsible for observing applicable third-party model terms and use restrictions.
+
+Cloudflare's Data Processing Addendum version 6.4 is effective 3 April 2026 and says it applies where Cloudflare processes personal data as processor/sub-processor on behalf of a customer, subject to applicable data-protection laws. It also says it becomes effective when the customer signs or otherwise agrees to it. The account's accepted agreement and DPA status have not been independently confirmed.
+
+Cloudflare's published sub-processor list is dated 1 October 2025. At that date it listed CoreWeave (United States) and Nebius BV (England) for Workers AI. The list is too old to establish today's complete provider chain, and it does not show which listed provider, location or processing path would serve this particular model request. Do not infer regional data residency from the Worker being deployed in Cloudflare's network.
+
+**Production privacy gate:** confirm the account's applicable main agreement and accepted DPA; obtain the current Workers AI sub-processor/processing-location information from Cloudflare; determine whether any submitted business or personal information is permitted for this processing; minimise and redact prompts; and document the end-user privacy notice/consent basis where required. Until that review is complete, do not send sensitive personal, financial, payment-card, authentication-secret or health information through the gateway.
+
+Official references:
+
+- Cloudflare Workers AI data usage: https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- Cloudflare Service-Specific Terms: https://www.cloudflare.com/service-specific-terms-developer-platform/
+- Cloudflare Self-Serve Subscription Agreement: https://www.cloudflare.com/terms/
+- Cloudflare Data Processing Addendum: https://www.cloudflare.com/cloudflare-customer-dpa/
+- Cloudflare sub-processors: https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/
+- Google Gemma 4 model card: https://github.com/google-gemma/docs/blob/main/docs/models/gemma-4/model-card.md
+- Google Gemma 4 Apache 2.0 licence: https://gemma.ai/resources/apache-2/
 
 ## Local tests
 
