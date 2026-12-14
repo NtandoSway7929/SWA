@@ -311,3 +311,7 @@ Sentinel regression tests assert that representative direct identifiers and free
 These are field-level controls, not a complete data-loss-prevention system. Free-text fields retained by the primary chat path can still contain personal information; derived labels may themselves be identifying; and every other Gemini call site must remain in the provider-flow inventory. The code change has not been deployed or exercised through live model inference.
 
 **Status:** This closes the two separately identified payload-builder gaps at source level, subject to CI and further review. Privacy approval remains **NOT GRANTED**. Production release remains **NOT APPROVED**.
+
+### Follow-up draft allowlist refinement
+
+A final review identified that `service_interest` is not guaranteed to be a controlled vocabulary and may contain arbitrary user-entered text. It has therefore also been removed from the follow-up draft provider payload. The sentinel test now explicitly verifies that this field is excluded. The draft model receives only the approved structured status/value/date and communication metadata fields.
