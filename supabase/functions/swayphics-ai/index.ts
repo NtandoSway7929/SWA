@@ -3544,6 +3544,41 @@ Deno.serve(async (req) => {
     }
 
     if (requestedRunId && !existingRun) {
+      // Distinguish an owned legacy run from an inaccessible or inactive run.
+      // This read is scoped to the authenticated owner and never resumes the row.
+      const { data: requestedRun, error: requestedRunError } = await authSupabase
+        .from("innerme_evaluation_runs")
+        .select("id,case_manifest,case_manifest_hash")
+        .eq("id", requestedRunId)
+        .eq("created_by", userData.user.id)
+        .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
+        .eq("provider_model", benchmarkProviderLabel)
+        .maybeSingle();
+
+      if (requestedRunError) {
+        console.error("InnerMe requested legacy benchmark lookup failed.");
+        return json({ error: "InnerMe could not verify the requested benchmark run." }, 500, origin);
+      }
+
+      if (requestedRun) {
+        const requestedSnapshot = await verifyInnerMeBenchmarkRunManifest(requestedRun);
+        if (requestedSnapshot.legacy) {
+          return json({
+            error: "This legacy benchmark run has no immutable case snapshot and cannot be resumed reproducibly. Start a new benchmark run.",
+            run_id: requestedRun.id,
+            legacy_run: true,
+            provider_request_skipped: true,
+          }, 409, origin);
+        }
+        if (!requestedSnapshot.valid) {
+          return json({
+            error: "The saved benchmark case snapshot failed integrity verification. No provider request was made.",
+            run_id: requestedRun.id,
+            provider_request_skipped: true,
+          }, 409, origin);
+        }
+      }
+
       return json({ error: "The requested benchmark run is not active or is not accessible to this administrator." }, 409, origin);
     }
 
