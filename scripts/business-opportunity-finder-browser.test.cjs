@@ -49,12 +49,19 @@ function assessmentFixture(id, name, status, contactRequested, priority) {
         business_profile: {
             business_name: name,
             location: "Pretoria",
-            public_presence: { inspection_consent: false }
+            public_presence: name.startsWith("<img")
+                ? {
+                    inspection_consent: true,
+                    inspection_consent_version: "bof-public-presence-manual-v2"
+                }
+                : { inspection_consent: false }
         },
         responses: [],
         findings: [],
         report: {
-            title: "Synthetic business assessment",
+            title: name.startsWith("<img")
+                ? "<img src=x onerror=window.__bofAdminDetailXss=true>"
+                : "Synthetic business assessment",
             business_name: name,
             industry: { label: "Beauty & personal care" },
             location: "Pretoria",
@@ -63,8 +70,16 @@ function assessmentFixture(id, name, status, contactRequested, priority) {
             discovery_channels: ["Instagram"],
             contact_methods: ["WhatsApp"],
             current_starting_point: ["Synthetic test record"],
-            findings: [],
-            recommendations: [],
+            findings: name.startsWith("<img") ? [{
+                id: "synthetic-hostile-finding",
+                title: "<svg onload=window.__bofAdminDetailXss=true>",
+                explanation: "<img src=x onerror=window.__bofAdminDetailXss=true>",
+                confidence_basis: "<script>window.__bofAdminDetailXss=true</script>"
+            }] : [],
+            recommendations: name.startsWith("<img") ? [{
+                title: "<img src=x onerror=window.__bofAdminDetailXss=true>",
+                recommended_action: "<svg onload=window.__bofAdminDetailXss=true>"
+            }] : [],
             disclaimer: "Synthetic browser test data only."
         },
         contact_requested: contactRequested,
@@ -188,13 +203,72 @@ function addNoExternalNetworkGuard(page) {
                 return;
             }
 
+            if (url.pathname === "/rest/v1/website_enquiries" && request.method() === "GET") {
+                const assessmentFilter = url.searchParams.get("assessment_id") || "";
+                await jsonResponse(route, assessmentFilter === "eq.44444444-4444-4444-8444-444444444444" ? [{
+                    id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+                    name: "<img src=x onerror=window.__bofAdminDetailXss=true>",
+                    business_name: "Synthetic hostile contact",
+                    email: "reviewer@example.test",
+                    phone: "+27123456789",
+                    service: "Synthetic review",
+                    message: "<svg onload=window.__bofAdminDetailXss=true>",
+                    status: "new",
+                    created_at: "2026-12-14T08:00:00.000Z",
+                    source: "business_opportunity_finder",
+                    assessment_id: "44444444-4444-4444-8444-444444444444"
+                }] : []);
+                return;
+            }
+
+            if (url.pathname === "/rest/v1/business_assessment_manual_evidence_withdrawals" && request.method() === "GET") {
+                await jsonResponse(route, []);
+                return;
+            }
+
+            if (url.pathname === "/rest/v1/business_assessment_manual_evidence" && request.method() === "GET") {
+                await jsonResponse(route, [{
+                    id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+                    source_type: "website",
+                    platform: null,
+                    source_status: "reviewed",
+                    source_url: "javascript:window.__bofAdminDetailXss=true",
+                    source_title: "<img src=x onerror=window.__bofAdminDetailXss=true>",
+                    observations: {},
+                    evidence_notes: "<svg onload=window.__bofAdminDetailXss=true>",
+                    identity_match_status: "not_checked",
+                    identity_match_basis: [],
+                    captured_by: "synthetic-admin",
+                    observed_at: "2026-12-14T08:00:00.000Z",
+                    created_at: "2026-12-14T08:00:00.000Z",
+                    expires_at: "2027-03-14T08:00:00.000Z",
+                    retention_hold_until: null,
+                    retention_hold_reason: null,
+                    retention_hold_set_at: null,
+                    retention_hold_set_by: null,
+                    supersedes_evidence_id: null,
+                    correction_reason: null
+                }]);
+                return;
+            }
+
+            if (url.pathname === "/rest/v1/business_assessment_manual_evidence_retention_events" && request.method() === "GET") {
+                await jsonResponse(route, []);
+                return;
+            }
+
+            if (url.pathname === "/rest/v1/business_assessment_privacy_requests" && request.method() === "GET") {
+                await jsonResponse(route, []);
+                return;
+            }
+
             if (url.pathname === "/rest/v1/business_assessments" && request.method() === "GET") {
                 counters.adminAssessmentReads += 1;
                 await jsonResponse(route, [
                     assessmentFixture("11111111-1111-4111-8111-111111111111", "Synthetic Alpha Studio", "completed", false, "Improve enquiries"),
                     assessmentFixture("22222222-2222-4222-8222-222222222222", "Synthetic Bravo Salon", "completed", true, "Improve bookings"),
                     assessmentFixture("33333333-3333-4333-8333-333333333333", "Synthetic Charlie Cafe", "converted", false, "Improve visibility"),
-                    assessmentFixture("44444444-4444-4444-8444-444444444444", "<img src=x onerror=window.__bofAdminXss=true>", "completed", false, "Improve enquiries")
+                    assessmentFixture("44444444-4444-4444-8444-444444444444", "<img src=x onerror=window.__bofAdminXss=true>", "completed", true, "Improve enquiries")
                 ]);
                 return;
             }
@@ -426,6 +500,16 @@ async function testAdminViewerAndRoleBoundary(browser) {
         assert.equal(await page.locator(".bfa-record").count(), 4);
         assert.equal(await page.locator(".bfa-record img").count(), 0, "Synthetic business names must be inserted as text, not HTML.");
         assert.equal(await page.evaluate(() => window.__bofAdminXss === true), false, "Admin list rendering must not execute synthetic HTML payloads.");
+
+        await page.locator('[data-assessment-id="44444444-4444-4444-8444-444444444444"]').click();
+        await page.locator("#bfa-detail-content .bfa-contact-card").waitFor();
+        await page.getByText("Manual public-presence review", { exact: true }).waitFor();
+        assert.equal(await page.locator("#bfa-detail-content img, #bfa-detail-content svg, #bfa-detail-content script").count(), 0,
+            "Untrusted report, contact and evidence fields must remain text in the admin detail view.");
+        assert.equal(await page.locator('#bfa-detail-content a[href^="javascript:"]').count(), 0,
+            "Untrusted evidence URLs must not become executable links.");
+        assert.equal(await page.evaluate(() => window.__bofAdminDetailXss === true), false,
+            "Admin detail rendering must not execute hostile report, contact or evidence fields.");
 
         await page.screenshot({ path: path.join(ARTIFACT_DIR, "admin-assessments-desktop.png"), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
