@@ -59,7 +59,7 @@ The folder is under %LOCALAPPDATA%\Swayphics, not inside either Git repository. 
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/NtandoSway7929/SWA/feat/funding-business-opportunities/docs/funding-opportunities/storage-backup.mjs" -OutFile ".\backup-storage.mjs"
 ~~~
 
-Review the script before running it. Its current SHA-256 can be checked against the GitHub file if required. The script contains the project reference and inventory baseline, but no credentials.
+Review the script on GitHub before running it. To record the downloaded copy's SHA-256 locally, run Get-FileHash .\\backup-storage.mjs -Algorithm SHA256. The script contains the project reference and inventory baseline, but no credentials.
 
 ### 3. Supply the server key only to this PowerShell process
 
