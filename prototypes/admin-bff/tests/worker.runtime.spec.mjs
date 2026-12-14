@@ -82,9 +82,82 @@ describe("Cloudflare Workers runtime integration", () => {
     ));
     expect(evidenceHistory.status).toBe(200);
     const evidenceBody = await evidenceHistory.json();
-    expect(evidenceBody.evidence[0].id).toBe("runtime-evidence-1");
+    expect(evidenceBody.evidence[0].id).toBe("77777777-7777-4777-8777-777777777777");
     expect(evidenceBody.withdrawals).toEqual([]);
     expect(evidenceBody.retentionEvents).toEqual([]);
+
+    const evidenceCreate = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/evidence",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          sourceType: "website",
+          platform: "website",
+          sourceStatus: "observed",
+          sourceUrl: "https://example.com/",
+          sourceTitle: "Example business website",
+          observations: { hasContactDetails: true },
+          evidenceNotes: "Synthetic public-page observation for runtime test.",
+          identityMatchStatus: "ambiguous",
+          identityMatchBasis: ["Synthetic test basis"],
+          supersedesEvidenceId: null,
+          correctionReason: null
+        }
+      }
+    ));
+    expect(evidenceCreate.status).toBe(200);
+    expect((await evidenceCreate.json()).saved).toBe(true);
+
+    const evidenceWithdrawal = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/evidence-withdrawals",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          requestChannel: "email",
+          verificationMethod: "reply_to_assessment_email",
+          requestReference: "SYNTHETIC-WITHDRAWAL",
+          identityVerified: true
+        }
+      }
+    ));
+    expect(evidenceWithdrawal.status).toBe(200);
+    expect((await evidenceWithdrawal.json()).recorded).toBe(true);
+
+    const evidenceHold = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/evidence-retention-hold",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          evidenceId: "77777777-7777-4777-8777-777777777777",
+          action: "set",
+          holdUntil: "2099-01-01T00:00:00.000Z",
+          reason: "Synthetic retention hold reason for runtime testing."
+        }
+      }
+    ));
+    expect(evidenceHold.status).toBe(200);
+    expect((await evidenceHold.json()).eventId).toBe("88888888-8888-4888-8888-888888888888");
+
+    const evidenceHoldRelease = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/evidence-retention-hold",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          evidenceId: "77777777-7777-4777-8777-777777777777",
+          action: "release",
+          reason: "Synthetic retention hold release reason for testing."
+        }
+      }
+    ));
+    expect(evidenceHoldRelease.status).toBe(200);
 
     const privacyRequests = await exports.default.fetch(workerRequest(
       "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
