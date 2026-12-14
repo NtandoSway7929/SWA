@@ -3,17 +3,17 @@
 
 **Document status:** Original Phase 1 design baseline. The implementation status below supersedes the original planning-only status.
 
-**Implementation status (26 November 2026):**
+**Implementation status (14 December 2026; verified against the current candidate and a read-only production inventory):**
 - **Phase 1 — design baseline:** complete.
-- **Phase 2 — isolated frontend:** implemented on PR #302's feature branch; not yet merged into `main` or deployed to the public site.
-- **Phase 3 — database/backend:** production schema, submission Edge Function and lead-conversion RPC deployed to the Swayphics Web Supabase project. A positive live HTTP assessment submission is still outstanding.
-- **Phase 4 — evidence inspection:** core implementation is on this feature branch: optional public-source consent and URLs, admin-only TinyFish Search/Fetch Edge Function, versioned inspection/evidence schema migration, and admin evidence viewer. BOF Node tests and Deno type-check pass. It is not deployed; non-production migration/provider integration and browser/live-provider verification remain.
-- **Phase 5 — CRM integration:** assessment viewer, lead history, proposal snapshot and admin conversion work implemented on PR #302's feature branch; not yet merged into `main` or deployed.
-- **Phase 6 — verification and rollout:** pending positive live submission, signed-in admin browser walkthrough, full test review and deployment approval.
+- **Phase 2 — isolated frontend:** implemented in the candidate integration branch; not merged into `main` or deployed to the public site. The public assessment page remains `noindex`.
+- **Phase 3 — database/backend:** the production `Swayphics Web` project contains the `business_opportunity_assessments` and `business_assessment_lead_conversion` migrations. Its `submit-business-assessment` Edge Function is active at version 2. A positive live HTTP assessment submission remains unverified.
+- **Phase 4 — evidence governance and review:** the candidate implements a provider-free manual public-presence review path, its separate consent version, an append-only manual evidence ledger, administrator review UI, correction and withdrawal controls, evidence-only retention and holds, and an administrator privacy-request register. Candidate database QA and lifecycle concurrency tests have passed. The automated inspection/provider worker remains compile-time disabled; no respondent assessment details or supplied URLs are sent to external search, crawl, scrape, browser-automation or AI providers by this candidate. The Phase 4 migrations and interface changes are not deployed to production.
+- **Phase 5 — CRM integration:** the candidate includes the assessment viewer, lead history/proposal snapshot handoff and administrator lead-conversion workflow, with additional relationship-integrity and duplicate-review concurrency hardening. The original conversion RPC migration exists in production; the new candidate hardening migration and admin frontend remain unmerged and undeployed.
+- **Phase 6 — verification and rollout:** pending a positive live submission check, isolated signed-in staging walkthrough, owner/privacy approval, final security/change-control review and release approval. The separate `Swayphics Phase 4 Staging` Supabase project exists but is currently inactive; the organisation's Free plan has two active projects, and no active project will be paused or plan upgraded without separate approval.
 
-Phase 5 work was implemented ahead of Phase 4. The phase numbers describe product capabilities, not a claim that each phase was completed in strict order.
+Phase 5 work was implemented ahead of Phase 4. The phase numbers describe product capabilities, not a claim that each phase was completed in strict order. These statuses distinguish pre-existing Phase 3 production components from the unmerged Phase 4/5 candidate changes.
 
-**Repository baseline:** `main` at `5ef48d7d3720bdaca60411f4515066cae2737807` (22 November 2026).
+**Candidate:** `poc/bof-phase4-mainline-reconciliation` (PR #447), based on `main`. PR #447 remains open, draft and unmerged.
 
 ## 1. Product boundary
 
