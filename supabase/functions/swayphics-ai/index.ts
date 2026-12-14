@@ -9410,7 +9410,7 @@ Deno.serve(async (req) => {
       "CURRENT ADMIN QUESTION:",
       question,
       "CURRENT WORKSPACE:",
-      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
+      JSON.stringify(workspace),
       "VERIFIED KNOWLEDGE:",
       JSON.stringify(knowledge),
       "EXISTING CANDIDATES:",
@@ -9687,7 +9687,7 @@ Deno.serve(async (req) => {
       "DECISION EVIDENCE CARRIED FROM PHASE 8:",
       JSON.stringify(decisionEvidence),
       "CURRENT SWAYPHICS WORKSPACE:",
-      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
+      JSON.stringify(workspace),
       "VERIFIED INNERME KNOWLEDGE:",
       JSON.stringify(knowledge),
     ].join("\n\n");
@@ -10232,14 +10232,14 @@ Deno.serve(async (req) => {
       "CONTACT DIRECTORY:",
       JSON.stringify(contacts.map((item: any) => ({ type: item.type, id: item.id, status: item.status }))),
       "CURRENT WORKSPACE:",
-      JSON.stringify(workspace),
+      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
       "VERIFIED KNOWLEDGE:",
       JSON.stringify(
         innermeKnowledgeMatches.map(function (item: any) {
           return {
             id: String(item?.id || ""),
-            title: cleanForModel(item?.title || "", 160),
-            statement: cleanForModel(item?.statement || "", 900),
+            
+            
             evidence_level: cleanForModel(item?.evidence_level || "", 40),
           };
         }),
