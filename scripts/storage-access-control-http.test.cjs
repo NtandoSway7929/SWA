@@ -114,7 +114,17 @@ async function run() {
   assert.equal(typeof signedPath, 'string', 'Storage should return a signed URL');
   assert.match(signedPath, /token=/i, 'signed URL must contain a token');
 
-  const signedResponse = await fetch(new URL(signedPath, baseUrl));
+  // The Storage REST API returns a relative path without /storage/v1 in some
+  // SDK/API versions. Normalize both forms to the local Storage API endpoint.
+  const signedUrl = /^https?:\\/\\//i.test(signedPath)
+    ? new URL(signedPath)
+    : new URL(
+      signedPath.startsWith('/storage/v1/')
+        ? signedPath
+        : `/storage/v1${signedPath.startsWith('/') ? signedPath : `/${signedPath}`}`,
+      baseUrl,
+    );
+  const signedResponse = await fetch(signedUrl);
   assert.equal(signedResponse.status, 200, 'valid signed URL must retrieve the private test object');
   assert.deepEqual(Buffer.from(await signedResponse.arrayBuffer()), privatePdf,
     'signed URL response must contain the original private object bytes');
