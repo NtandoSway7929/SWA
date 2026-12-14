@@ -90,10 +90,12 @@ jobs:
           supabase init --workdir "$SUPABASE_WORKDIR"
 
       - name: Start isolated local Supabase stack
+        working-directory: ${{ env.SUPABASE_WORKDIR }}
         run: supabase start
 
       - name: Export disposable local connection values
         shell: bash
+        working-directory: ${{ env.SUPABASE_WORKDIR }}
         run: |
           set -euo pipefail
           eval "$(supabase status -o env)"
@@ -112,19 +114,20 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f supabase/tests/storage-access-control-baseline.sql
+            -f "$GITHUB_WORKSPACE/supabase/tests/storage-access-control-baseline.sql"
 
       - name: Execute Storage RLS pgTAP tests
         run: |
           set -euo pipefail
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f supabase/tests/storage-access-control.test.sql
+            -f "$GITHUB_WORKSPACE/supabase/tests/storage-access-control.test.sql"
 
       - name: Verify public, private and signed-URL Storage HTTP paths
         run: node scripts/storage-access-control-http.test.cjs
 
       - name: Stop isolated local Supabase stack
         if: always()
+        working-directory: ${{ env.SUPABASE_WORKDIR }}
         run: |
           if [ -d "$SUPABASE_WORKDIR" ]; then
             supabase stop --no-backup || true
