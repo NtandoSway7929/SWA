@@ -328,3 +328,17 @@ export function compactInnerMeContextToByteBudget(value, maxBytes) {
   }
   return result;
 }
+
+
+/**
+ * Remove the transcript copy embedded in progressive workspace context.
+ * The same bounded turns are already supplied as Gemini conversation contents.
+ * Return a shallow copy so retrieval context and caller-owned objects are unchanged.
+ */
+export function omitInnerMeDuplicatedChatHistory(context) {
+  if (!context || typeof context !== "object" || Array.isArray(context)) {
+    return context;
+  }
+  const { recent_history: _recentHistory, ...providerContext } = context;
+  return providerContext;
+}
