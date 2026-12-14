@@ -172,3 +172,52 @@ A read-only Cloudflare Account Analytics SQL check was performed on 14 December 
 - These results do not establish the account's current Neuron balance, daily allowance remaining, subscription plan, or invoice liability. The dataset is adaptively sampled, and analytics is not a billing ledger. Zero returned rows must not be interpreted as proof of zero usage or as billing clearance.
 
 This is an additional telemetry observation only. The billing gate remains open; no inference was run.
+
+
+## 11. Primary Gemini workspace-chat data-flow review
+
+**Review date:** 14 December 2026  
+**Scope:** Authenticated InnerMe chat path in `supabase/functions/swayphics-ai/index.ts`, plus `innerme-context-manifest.mjs`, `innerme-workspace-intelligence.mjs` and `innerme-context-compaction.mjs`.  
+**Finding:** Gemini remains the active primary provider on this branch. Disabling both Cloudflare routes does not make authenticated workspace chat free of personal information or establish that its payload is minimised sufficiently for release.
+
+### Verified request construction
+
+The primary `requestGemini()` request sends the following to the Google Generative Language API:
+
+1. The server-built system instruction.
+2. Up to the last **six** browser-supplied conversation-history entries, each cleaned and limited to **900 characters**. These are sent as Gemini conversation contents.
+3. The current admin question.
+4. A progressively selected workspace context object, serialised into the current user message. This can include operational summaries, record counts and manifests, plus detailed rows selected by topic, broad-operation intent, or focused-record relationships.
+5. If the user explicitly asks about email/message content, the email-body selector can load message bodies; the Gemini compaction call permits up to **1,200 characters** for each selected email body.
+
+The progressive context builder uses the current message and recent history to choose relevant domains. Broad operational questions can expand core collections. A focused record can expand that record's collection and related collections (for example, a lead can bring follow-ups, communications, quotes, email messages and clients). Topic-focused questions expand matching domains and relevant relationships. This is a relevance filter, not a privacy boundary.
+
+### Data categories and minimisation limits
+
+The workspace collections available to the progressive context path include leads, follow-ups, clients, projects, tasks, quotes, payments, enquiries, invoices, portal requests, communications, activities and email messages. Depending on the selected domain and request, detailed context can therefore contain personal or commercially confidential information.
+
+The normal Gemini compaction path defaults to three rows per array and 220 characters per string, with bounded depth and object-key counts. Those limits reduce payload size but do **not** constitute field-level personal-information redaction. The general compactor preserves arbitrary eligible object keys up to its limits; it does not apply a universal denylist for names, email addresses, telephone numbers or other personal data. The more restrictive ultra-compact allowlist is used by the byte-budget helper, but the primary Gemini request path calls the normal compactor, not that ultra-compact mode.
+
+The workspace intelligence module excludes identified self-owned Swayphics leads and self/test enquiries from broad commercial-priority context. This is a business-relevance rule, not a general personal-information filter. Explicit record requests and focused-record paths may retain relevant record detail.
+
+### Controls present, and what they do not prove
+
+- Authenticated workspace reads use the admin-authenticated Supabase client and existing RLS policies.
+- Retrieval planning selects collections before reads; the progressive manifest distinguishes loaded detail from record indexes.
+- Context is cleaned, progressively selected and bounded before transmission.
+- Email bodies are only loaded for prompts matching the explicit email-content intent rules.
+- The system prompt instructs the model to treat database content as untrusted evidence and not reveal unrelated personal/client data.
+
+These controls reduce access scope and prompt size. They do not prove that all personal information is removed, that user-provided history is safe to send, or that every record field is necessary for the task. Prompt instructions are not a technical access-control or DLP control.
+
+### Release decision and required work
+
+1. Treat the Gemini workspace-chat path as a provider path that **can process personal information**. Do not describe the current Cloudflare fail-closed state as making InnerMe provider traffic non-personal.
+2. Before production approval, produce a field-level allowlist for each collection and task class. Default to excluding direct identifiers and contact details unless the task demonstrably requires them.
+3. Apply the same review to focused records, connected context, email metadata and selected email bodies. Email-body access should be separately authorised and limited to the minimum relevant message excerpts.
+4. Define and test a minimal conversation-history policy. History must not be treated as automatically safe merely because it was supplied by the authenticated admin.
+5. Add regression tests proving excluded fields (including email, phone, mobile, contact-person fields and unrequested email bodies) cannot enter the provider request, while retaining task-required business facts.
+6. Verify the current Google service terms, data-processing terms, retention, model-use settings, processing locations and any applicable international-transfer arrangements for the exact Gemini API account/configuration. The present review did not independently verify those account-specific facts.
+7. Align the public Privacy Policy and PAIA Manual with the actual authenticated and public Gemini data flows, rather than assuming the public-chat description fully describes admin workspace chat.
+
+**Status:** This is a source-code data-flow finding, not a legal determination or proof of a breach. No live inference was performed. No customer records were submitted to a model during this review. Privacy approval remains **NOT GRANTED**; production release remains **NOT APPROVED**.
