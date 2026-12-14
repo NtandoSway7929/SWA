@@ -230,3 +230,20 @@ The current test suites do cover several useful minimisation behaviours: topic/f
 However, the reviewed tests do not establish a universal field-level privacy boundary for the actual serialised Gemini request. The compaction tests include contact fields as representative workspace data and test size/budget behaviour, not systematic exclusion of direct identifiers. The normal compactor's default behaviour is to retain eligible object keys rather than apply a personal-data allowlist. The email-selection tests validate which message bodies are selected, not whether the selected content is appropriate to transmit in every case.
 
 This confirms a concrete test gap: add payload-level tests around the final Gemini request builder, with sentinel email/phone/contact-person values in unrelated and related records, and assert that fields not required by the task are absent before the provider fetch. Also test that explicitly authorised email-content tasks include only the intended linked excerpt. Do not treat the existing retrieval and size-limit tests as proof of PII redaction.
+
+
+## 12. Provider-safe Gemini workspace payload allowlist (branch implementation)
+
+**Branch head at implementation:** `d3b5dada` plus regression alignment commit `4d4ea5d6`. This is a branch-only change; it has not been deployed.
+
+The primary Gemini workspace payload now invokes the compactor with `providerSafe: true`. This mode applies the existing collection-specific operational-field allowlists to normal workspace compaction rather than only to emergency ultra-compaction. It excludes contact-person names, email addresses and phone numbers from the allowlisted lead/client/enquiry/email metadata fields; omits the root `user_email`, `connected_context` and optional business-brain details; omits the duplicated raw focused-record object; and removes the generic `name` fallback from the focused-record directive.
+
+Email message bodies are excluded by default. They may be included only when the existing explicit email-content intent selector requests them; the selector chooses the relevant message IDs, and the compactor retains a bounded excerpt (up to 1,200 characters). Sender and recipient email addresses remain excluded even in that case.
+
+New sentinel tests cover removal of contact names, email addresses, phone numbers, unrequested email bodies and unreviewed context roots, plus the bounded explicit-email excerpt exception. The existing workspace fallback regression was also updated to assert the approved fail-closed behaviour instead of the superseded prior fallback contract.
+
+### Remaining boundaries
+
+This is a field-level allowlist for selected workspace-record payloads, not complete DLP or a guarantee that the entire Gemini request contains no personal information. The current user message and up to six recent conversation-history entries are still sent as conversational content; personal information typed or pasted into those fields is not redacted by this workspace compactor. Explicitly requested email excerpts remain content-bearing. Some derived summaries and metadata require separate field-level review. The allowlist must be reviewed against actual task requirements and schema changes so necessary business functionality is not silently removed and new sensitive fields are not accidentally admitted.
+
+**Validation status:** exact-head CI must pass before this change is treated as validated. No model inference, staging deployment or production change was performed. Privacy approval remains **NOT GRANTED**.
