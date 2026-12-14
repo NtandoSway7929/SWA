@@ -13,14 +13,16 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - Cloudflare confirms the deployed bindings are `AI` and `INNERME_GATEWAY_SECRET` (secret-text binding). The secret value is not stored in the repository.
 - The Worker rejects a missing or shorter-than-32-character configured secret before request parsing. The authenticated server-side clients enforce the same minimum.
 - Worker logs, traces, observability and Logpush remain disabled. Worker source does not log or persist prompt/completion content.
-- The latest staging Worker upload retained both binding types. Authenticated runtime smoke #286 passed after the upload. It confirmed Supabase-to-Worker authentication and invalid-payload rejection before inference. No live model invocation occurred.
+- A content-only staging Worker update was deployed at 12:03:12 UTC as version `344596fc-1a89-4718-bca7-45dfd40517fd` (100% of staging traffic). It adds a streamed 8 KiB body cap: the Worker counts bytes as it reads, cancels an oversized body before JSON parsing, and does not rely on `Content-Length` as the authoritative limit.
+- Post-upload Cloudflare settings inspection confirmed that the `AI` and `INNERME_GATEWAY_SECRET` bindings remain present, `workers.dev` remains enabled, preview URLs remain disabled and Logpush remains off. No model inference was run.
 - Supabase Edge Function `swayphics-ai` is deployed to the isolated test project as version 52. The feature-branch caller routes only eligible standalone copywriting requests through the gateway after the existing quota reservation.
 - The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its separate existing direct Cloudflare path.
 - Supabase's application guard allows at most 100 Cloudflare requests per UTC day and 8,000 request bytes per request. This is not a Cloudflare Neuron allowance or a dollar-cost cap.
 - The Gemini guard remains capped at 40 requests per UTC day and 24,000 request bytes per request.
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
-- Gateway code/test commit `3327c87` passed InnerMe validation #944, authenticated test-admin smoke #289, Paystack #533, site validation #3792, email/push #1404 and Yoco disposable QA #1277. Yoco completed all three jobs, including its disposable Supabase migration and SQL scenarios. The later commits on the feature branch only refresh these handover documents.
+- Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression, both gateway-client suites and the live unauthenticated Worker rejection check. Authenticated test-admin smoke #293, Paystack #537, site validation #3798 and email/push #1408 also passed. Yoco disposable QA #1281 passed all three jobs, including migrations, database invariants and webhook/payment transaction scenarios.
+- The authenticated runtime smoke workflow now includes `innerme-ai-gateway/**` in its pull-request and main-branch push path filters, so future Worker changes trigger the isolated authenticated smoke.
 - PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
 
 ## Local tests
@@ -31,7 +33,7 @@ Run `npm test` from this directory for the isolated Worker and Node-client tests
 deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 ```
 
-The tests mock the AI binding or fetch. They do not make billable inference requests. CI run #944 passed the Supabase gateway-client, Worker and Node-client test steps, including the minimum-secret-length and null-model quota regression tests.
+The tests mock the AI binding or fetch. They do not make billable inference requests. CI run #948 passed the Supabase gateway-client, Worker and Node-client test steps, including the minimum-secret-length, streamed-body-size, and null-model quota regression tests.
 
 ## Staging activation gate
 
@@ -66,4 +68,4 @@ Successful response:
 }
 ```
 
-Only `system`, `user`, and `assistant` roles are accepted. Model selection is fixed in the Worker. Requests are capped at 8 KiB, 12 messages, 4,000 characters per message and 12,000 total message characters. Output is capped at 700 tokens. The Worker returns normalized response content and optional provider usage metadata.
+Only `system`, `user`, and `assistant` roles are accepted. Model selection is fixed in the Worker. The Worker enforces the 8 KiB request-body ceiling during streaming and cancels oversized bodies before parsing, with `Content-Length` used only for early rejection. Requests are also capped at 12 messages, 4,000 characters per message and 12,000 total message characters. Output is capped at 700 tokens. The Worker returns normalized response content and optional provider usage metadata.
