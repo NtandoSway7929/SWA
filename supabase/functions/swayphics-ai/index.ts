@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -2031,7 +2031,7 @@ Deno.serve(async (req) => {
       '{"strategic_posture":"...","executive_summary":"...","strengths":["..."],"constraints":["..."],"risks":["..."],"opportunities":["..."],"cross_domain_signals":[{"signal":"...","evidence":["..."],"confidence":"low|medium|high"}],"recommendations":[{"rank":1,"title":"...","recommendation":"...","rationale":"...","domains":["sales"],"evidence":["leads:<id>"],"impact":"high|medium|low","effort":"high|medium|low","urgency":"critical|high|normal|low","confidence":"high|medium|low","decision_type":"strategic"}]}',
       "Recommendations must be advisory only. They will be stored as candidates and require explicit admin review before becoming decision candidates.",
       "WORKSPACE SNAPSHOT:",
-      JSON.stringify(snapshot),
+      JSON.stringify(buildInnerMeSafeStrategicPayload(snapshot)),
     ].join("\n\n");
 
     async function requestStrategic(model:string){
@@ -9410,7 +9410,7 @@ Deno.serve(async (req) => {
       "CURRENT ADMIN QUESTION:",
       question,
       "CURRENT WORKSPACE:",
-      JSON.stringify(workspace),
+      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
       "VERIFIED KNOWLEDGE:",
       JSON.stringify(knowledge),
       "EXISTING CANDIDATES:",
@@ -10226,11 +10226,11 @@ Deno.serve(async (req) => {
       "send_email payload shape: {\"contact_type\":\"lead|client\",\"contact_id\":\"uuid\",\"subject\":\"...\",\"message\":\"...\",\"proposal_type\":\"improv-website|no-website|not-website-related\"}.",
       "Only return proposals that can be grounded in the supplied plan steps and workspace records.",
       "CURRENT EXECUTION PLAN:",
-      JSON.stringify(plan),
+      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).plan),
       "EXECUTION STEPS:",
-      JSON.stringify(stepRows),
+      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).steps),
       "CONTACT DIRECTORY:",
-      JSON.stringify(contacts),
+      JSON.stringify(contacts.map((item: any) => ({ type: item.type, id: item.id, status: item.status }))),
       "CURRENT WORKSPACE:",
       JSON.stringify(workspace),
       "VERIFIED KNOWLEDGE:",
