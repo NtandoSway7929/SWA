@@ -28,7 +28,7 @@ test("the corrected guard preserves the approved-model and fail-closed boundarie
 
 
 const alignedGatewayMigration = readFileSync(
-  new URL("../supabase/migrations/20261214110000_innerme_gateway_gemma_model_alignment.sql", import.meta.url),
+  new URL("../supabase/migrations/20261214104833_innerme_gateway_gemma_model_alignment.sql", import.meta.url),
   "utf8",
 );
 const gatewayRoutingSource = readFileSync(
