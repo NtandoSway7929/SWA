@@ -1,6 +1,8 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-**Status (14 December 2026):** The isolated Cloudflare Worker is deployed as `innerme-ai-gateway-staging`. Its authenticated `workers.dev` endpoint is enabled, the native AI binding and secret-text binding are present, and preview URLs, logs, traces, observability and Logpush are disabled. The latest Worker upload added a 32-character minimum for the configured gateway secret. Authenticated smoke #285 then passed after the latest Worker upload (started at 11:43:17 UTC, after the 11:41:06 UTC deployment). The probe confirmed the Supabase secret was accepted and the empty payload was rejected before inference; no Neurons were consumed. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains a draft.
+**Status (14 December 2026):** The isolated Cloudflare Worker `innerme-ai-gateway-staging` is deployed with its authenticated `workers.dev` endpoint, native AI binding and secret-text binding. Preview URLs, logs, traces, observability and Logpush are disabled. The Worker enforces a 32-character minimum for its configured gateway secret. Authenticated Worker smoke #286 passed after the latest upload: the Supabase secret was accepted and the intentionally invalid empty JSON body was rejected before inference. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains open and draft.
+
+The model-alignment migration `20261214104833_innerme_gateway_gemma_model_alignment.sql` and follow-up null-model guard `20261214115757_innerme_gateway_quota_null_model_guard.sql` are applied only to the isolated `Swayphics InnerMe Test` project. Read-only SQL probes confirmed null Cloudflare and Gemini model values both return `allowed: false`, `reason: model_not_approved`, and `used: 0`, without reserving quota. Current PR head is `3327c87`; InnerMe validation #944, authenticated test-admin smoke #289, Paystack #533, site validation #3792 and email/push #1404 have passed. Yoco disposable QA #1277 has passed Deno and PostgreSQL grammar checks; its disposable Supabase migration/SQL job remains in progress.
 
 ## Objective
 
@@ -93,9 +95,9 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Test the authenticated Supabase and Node gateway clients without provider calls, including HTTPS, redirect rejection and the shared secret not being forwarded after redirects.
 - [x] Confirm restricted route selection, quota guards and Gemini fallback using mocked tests.
 - [x] Add Worker-only files to the InnerMe CI path filters and explicitly run the Node gateway-client tests.
-- [x] Current InnerMe validation run #938 passed on PR head `de0ab7a`.
-- [x] Authenticated runtime smoke #285, Paystack #527, site validation #3784 and email/push #1398 passed on PR head `de0ab7a`.
-- [ ] Yoco disposable QA #1271: Deno formatting/type/tests and PostgreSQL grammar checks passed; disposable Supabase migration and SQL scenarios are still running.
+- [x] Current InnerMe validation run #944 passed on PR head `3327c87`, including the null-model quota regression assertions.
+- [x] Authenticated test-admin smoke #289, Paystack #533, site validation #3792 and email/push #1404 passed on PR head `3327c87`.
+- [ ] Yoco disposable QA #1277: Deno formatting/type/tests and PostgreSQL grammar checks passed; disposable Supabase migration and SQL scenarios are still running.
 
 ### Remote staging validation
 
@@ -104,9 +106,10 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Configure the dedicated shared secret in Cloudflare and the isolated InnerMe Test Supabase project.
 - [x] Integrate the authenticated gateway client into the feature-branch restricted writing route; preserve quota reservation and Gemini fallback.
 - [x] Apply the forward-only Gemma model-alignment migration only to the isolated InnerMe Test project.
-- [x] Pass the authenticated, read-only, empty-body gateway probe after the latest Worker upload; run #285 confirms authentication and stops before inference.
+- [x] Apply the follow-up null-model quota-guard migration only to InnerMe Test.
+- [x] Probe both Cloudflare and Gemini quota branches with a null model; both fail closed with `used: 0` and do not reserve quota.
+- [x] Pass the authenticated, read-only, empty-body gateway probe after the latest Worker upload; run #286 confirms authentication and stops before inference.
 - [x] Deploy the Worker-side 32-character minimum-secret check and verify Cloudflare retained the AI and secret-text bindings after the upload.
-- [x] Repeat the authenticated, read-only empty-body gateway probe after the latest Worker upload; run #285 passed and verified rejection before inference.
 - [ ] Confirm the Cloudflare account's Workers Free/Paid plan and available Neuron allowance.
 - [ ] Only after the billing check, consider a small, explicitly approved number of non-sensitive staging inferences.
 - [ ] Measure response quality against representative InnerMe requests, latency, error rate and Neuron consumption.
@@ -115,7 +118,7 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 
 ### Important staging facts
 
-- Supabase `swayphics-ai` is deployed to the isolated InnerMe Test project as version 52. The active model-alignment migration is `20261214104833_innerme_gateway_gemma_model_alignment.sql`.
+- Supabase `swayphics-ai` is deployed to the isolated InnerMe Test project as version 52. The active provider quota function includes both `20261214104833_innerme_gateway_gemma_model_alignment.sql` and `20261214115757_innerme_gateway_quota_null_model_guard.sql`.
 - Cloudflare confirms the latest staging Worker version is deployed at 100%, with `AI` and `INNERME_GATEWAY_SECRET` bindings retained and its `workers.dev` endpoint enabled.
 - Cloudflare Logpush, logs, traces, observability and preview URLs are disabled.
 - The connected Cloudflare billable-usage API returned HTTP 403 because the credential lacks Billing Read permission. Analytics is telemetry, not a billing meter.
