@@ -1,6 +1,9 @@
 /** Fixed Cloudflare Workers AI model selected for the isolated copywriting route. */
 export const CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
+/** Existing direct Cloudflare workspace failover remains disabled pending privacy approval. */
+export const CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED = false;
+
 /** Approved Gemini models for the interactive chat routing experiment. */
 export const INNERME_CHAT_ROUTINE_MODEL = "gemini-3.5-flash-lite";
 export const INNERME_CHAT_REASONING_MODEL = "gemini-3.8-flash";
@@ -71,18 +74,15 @@ export function isCloudflareEligibleWritingRequest(_value, _history, _focusedRec
 }
 
 /**
- * Permit the existing guarded Cloudflare workspace fallback only when Gemini's
- * own daily request budget is exhausted. Other guard failures must fail closed.
- *
- * The callback is injected so this decision can be tested without provider
- * credentials or network requests.
+ * Keep the existing direct Cloudflare workspace failover disabled while its
+ * workspace-record payload and provider privacy arrangements remain unapproved.
+ * The callback remains injectable for regression coverage, but is never invoked.
  *
  * @template T
- * @param {string | null | undefined} guardReason
- * @param {(reason: string) => Promise<T | null> | T | null} fallback
- * @returns {Promise<T | null>}
+ * @param {string | null | undefined} _guardReason
+ * @param {(reason: string) => Promise<T | null> | T | null} _fallback
+ * @returns {Promise<null>}
  */
-export async function tryCloudflareFallbackForGeminiQuota(guardReason, fallback) {
-  if (guardReason !== "daily_quota_reached") return null;
-  return await fallback("gemini_daily_quota_reached");
+export async function tryCloudflareFallbackForGeminiQuota(_guardReason, _fallback) {
+  return null;
 }
