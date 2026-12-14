@@ -757,3 +757,21 @@ This makes the retention dependency explicit: dependent runs must be removed bef
 Added a provider-free static migration regression test and wired it into the InnerMe validation workflow. It checks the dynamic FK discovery, explicit RESTRICT action, immutable trigger fields, SQL dollar-quote delimiters, and preservation of result/case FK behavior. It is source-level validation only, not a live PostgreSQL migration test.
 
 The review used checked-in SQL only. No database introspection, query or mutation was performed; the snapshot migration remains unapplied. No inference, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
+
+
+## 44. Benchmark-run foreign-key and deletion interaction review — 14 December 2026
+
+Reviewed the canonical benchmark schema, retry-safety policy, snapshot migration and dashboard query paths.
+
+- The original `baseline_run_id` relationship used `ON DELETE SET NULL`. That delete action would issue an update to the referencing run, conflicting with the snapshot trigger that makes `baseline_run_id` immutable.
+- The snapshot migration now discovers and removes the existing foreign-key constraint by its referencing column, then recreates the relationship with `ON DELETE RESTRICT`. The canonical `supabase/innerme-evaluation.sql` schema uses the same `RESTRICT` rule for fresh schema setup.
+- A baseline run therefore cannot be deleted while another run refers to it. Retention cleanup must remove dependent runs before their baseline runs; it cannot silently clear or replace a historical baseline pin.
+- The existing `innerme_evaluation_results.run_id` foreign key remains `ON DELETE CASCADE`, so deleting an unreferenced run continues to remove its own result rows. The `case_id` relationship remains `ON DELETE RESTRICT`, protecting cases referenced by historical results.
+- Authenticated table privileges on evaluation runs remain limited to SELECT, INSERT and UPDATE; there is no authenticated DELETE policy for runs. The dashboard query path has no run-delete action. The service role retains its existing elevated privileges, subject to the foreign-key restriction.
+- Added a provider-free static regression test for the canonical FK action, migration FK replacement, unchanged result/case relationships, immutable trigger fields, and the absence of authenticated run-delete grants/policies.
+
+### Operational consequence
+
+This is a dependency-protection rule, not a retention schedule. No automatic run-retention or deletion process has been introduced. Any future cleanup routine must explicitly account for baseline dependencies, delete dependent runs first, and retain the existing result/case audit semantics. The static test does not replace applying and executing the migration in an isolated database to verify PostgreSQL behaviour.
+
+No database query/mutation, migration application, live inference, deployment or production change occurred. The migration remains unapplied. Privacy approval remains **NOT GRANTED**.
