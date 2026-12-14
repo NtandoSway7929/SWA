@@ -2433,7 +2433,7 @@
 
             const resultsResponse=await fetch(
                 SUPABASE_URL +
-                    "/rest/v1/innerme_evaluation_results?select=case_id,case_key,severity,prompt,answer,dimension_scores,score,passed,failure_flags,judge_rationale&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
+                    "/rest/v1/innerme_evaluation_results?select=case_id,case_key,severity,prompt,answer,dimension_scores,score,passed,failure_flags&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
                 { method:"GET", headers:authHeaders() }
             );
             const results=await resultsResponse.json().catch(function(){return [];});
