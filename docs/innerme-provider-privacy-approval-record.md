@@ -637,3 +637,13 @@ The resume path now builds the active case-ID set from the current configured ca
 This is a defensive reconciliation fix, not a complete immutable benchmark snapshot. A stronger future design should bind each run to a versioned case-set manifest or persist the exact case IDs and rubric hashes used at run creation. The current active-case filtering also does not delete historical rows for retired cases.
 
 Static source review only. No inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
+
+## 38. Benchmark case/rubric and baseline snapshot integrity — 14 December 2026
+
+The benchmark run records a global `benchmark_version` and a knowledge snapshot hash, but does not persist a per-run manifest of the exact case IDs, case prompts, expected behaviour, rubric, signal lists, severity, or case-set hash. On resume, the function reloads the current active case definitions. The active-case-ID filter added in section 37 prevents retired case rows from inflating the denominator, but it does not detect edits to a still-active case's rubric or prompt, or additions/removals within the same global benchmark version. A resumed run can therefore combine scores produced against different case definitions.
+
+A second baseline consistency gap was identified. The function selects the latest completed baseline before it locates an existing resumable run. When that run is resumed later, it can compare its earlier partial results against a newer completed baseline, even though the run row already stores the original `baseline_run_id`. The final regression summary can consequently describe a different comparison than the one associated with the run at creation.
+
+No automatic patch was made because a safe correction requires treating the run's original baseline and case manifest as immutable. A follow-up schema design should persist a canonical case-set manifest/hash and use the run's stored baseline_run_id on every resume. For legacy runs without a manifest, the system should explicitly mark comparison inconclusive rather than silently asserting reproducibility. This is separate from the knowledge snapshot hash, which currently covers only a bounded set of active knowledge metadata and is not a content hash of every evidence statement.
+
+Static repository review only. No inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
