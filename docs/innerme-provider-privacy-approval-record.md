@@ -828,4 +828,57 @@ The dashboard's local button disable may remain as a usability improvement, but 
 
 ### Current disposition
 
-Concurrency serialization and automatic stale-run recovery remain **OPEN**. No lock/lease schema, new RPC, run-state mutation, database operation, live inference, deployment or production change was performed in this review. Privacy approval remains **NOT GRANTED**.
+The concurrency and stale-run recovery gaps identified in this review have now been addressed in the PR branch by the database-backed claim/fencing implementation recorded in section 47. The implementation remains unmerged and undeployed; it is not active in either Supabase project. Privacy approval remains **NOT GRANTED**.
+
+
+## 47. Benchmark execution claim, concurrency fencing and stale-run recovery implementation — 14 December 2026
+
+Implemented a database-backed execution claim for paired benchmark runs in migration `20261214173000_innerme_benchmark_run_claim_fencing.sql`, wired it into the benchmark Edge Function, and added provider-free static and disposable PostgreSQL regression tests.
+
+### Claim and serialization behaviour
+
+- Each request creates a cryptographically random UUID fencing token and must acquire a claim before reading saved progress or making any benchmark provider call.
+- The claim is an atomic conditional update of the run row. It records the token, authenticated owner, claim time and expiry.
+- Claims expire after **450 seconds**. The currently documented maximum hosted Edge Function wall-clock duration is 400 seconds; the additional 50 seconds is a safety margin. The request processes one unresolved benchmark case at a time and renews the claim immediately before starting that case. The lease is not based on an unverified project plan. Reassess it if Supabase changes its published execution limits or if the benchmark request is changed to process multiple cases per invocation.
+- A database advisory transaction lock serializes claims for the same authenticated owner, benchmark version and provider protocol, including separate run IDs created by overlapping new-run requests.
+- If a competing new run loses that owner/protocol claim race, the claim RPC deletes only its newly created empty candidate row, and only when it has no result rows or dependent runs. A request that is resuming an existing run never deletes the existing run; it receives a conflict and skips provider requests.
+- A request resuming the same run cannot acquire a second live claim. A claim may be taken over only after the previous lease has expired. The new claim replaces the token, so writes from the previous worker are fenced.
+- Authenticated table-level UPDATE on evaluation runs is revoked. Authenticated users receive column-level UPDATE only for the run summary/lifecycle fields required by the Edge Function; claim metadata can be changed only through the claim RPCs.
+
+### Owner-bound fencing
+
+- Claim, renew and release RPCs require an authenticated Swayphics administrator and scope the run to `auth.uid()` and `created_by`.
+- Run-summary and lifecycle updates require the current, unexpired token and the same authenticated user who owns the claim.
+- Every scored-result upsert and execution-error write carries the current claim token. A database trigger rejects inserts/updates when the token is absent, stale, expired, or belongs to a different authenticated user.
+- During an active claim, result deletion is also fenced to that owner/token. Once the claim has been released or expired, the existing retryable execution-error cleanup path remains available.
+- Normal partial/final summary writes are qualified by both run ID and claim token. The runtime checks whether a row was returned and does not report successful persistence when the token has been replaced.
+- The browser button's local disabled state remains a usability measure only; the database is the concurrency boundary.
+
+### Lease and interruption behaviour
+
+The request renews its claim before the provider work for its unresolved case. Normal partial/final paths release the claim after the run state is persisted. If the Edge Function is terminated before release, the lease expires after 450 seconds, after which a new request can atomically take over. An old worker cannot write after expiry or after a new token has replaced its token.
+
+No client-side timer or browser state is relied upon for ownership. The lease value is fixed in the migration and covered by a static regression test against the published 400-second maximum plus a 50-second margin. If the platform maximum changes, this value and the test must be reviewed before further use.
+
+### Integration evidence
+
+The dedicated GitHub Actions PostgreSQL 16.16 service applies the canonical benchmark schema, reconstructs a legacy `ON DELETE SET NULL` baseline relationship, applies the snapshot migration twice, and applies the claim/fencing migration twice. It then verifies:
+
+- Legacy baseline-FK conversion to `ON DELETE RESTRICT`, immutable snapshot fields, case/baseline delete restrictions and result-row cascade.
+- Only one worker acquires a live claim for the same run.
+- A second new-run candidate for the same owner/version/provider cannot claim concurrently and is discarded only while empty.
+- A second administrator cannot use the current owner's token to update the run summary or insert a benchmark result.
+- An unclaimed or expired run cannot accept summary changes.
+- A replacement worker can take over after expiry; the stale token cannot write results or summaries.
+- The current owner can renew/release the claim; a stale owner/token cannot renew or release it.
+- Retryable execution-error cleanup remains possible after claim release.
+
+On PR head `60973350d5711cbb3f73e7ceca0a128b4e9509ce`, both jobs in **Validate InnerMe Edge Function** passed: the Deno source/type-check and static test job, and the PostgreSQL 16.16 migration/claim integration job. The job log includes explicit PASS notices for owner-token enforcement, competing new starts, lease takeover, stale result fencing, renew/release and retry cleanup.
+
+At the time of this record update, site validation, authenticated runtime smoke, email/push validation and Paystack QA also passed on that exact head. The Yoco disposable QA workflow was still in progress; no outcome is inferred for it. Vercel continued to report its independent build-rate-limit failure; it was not changed.
+
+### Deployment and privacy boundary
+
+All PostgreSQL migration execution described here occurred only in a temporary GitHub Actions service container, which is discarded after the job. The claim/fencing migration has **not** been applied to InnerMe Test or production Supabase. The updated Edge Function has **not** been deployed. No live benchmark inference, external provider call, production database query/mutation or production change occurred.
+
+This implementation is a technical concurrency safeguard, not privacy approval. Keep PR #442 open, draft and unmerged pending the outstanding privacy, contractual, billing and release gates. Privacy approval remains **NOT GRANTED**.
