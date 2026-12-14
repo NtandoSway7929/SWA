@@ -647,3 +647,33 @@ A second baseline consistency gap was identified. The function selects the lates
 No automatic patch was made because a safe correction requires treating the run's original baseline and case manifest as immutable. A follow-up schema design should persist a canonical case-set manifest/hash and use the run's stored baseline_run_id on every resume. For legacy runs without a manifest, the system should explicitly mark comparison inconclusive rather than silently asserting reproducibility. This is separate from the knowledge snapshot hash, which currently covers only a bounded set of active knowledge metadata and is not a content hash of every evidence statement.
 
 Static repository review only. No inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
+
+## 39. Immutable benchmark manifest and baseline-pinning design — 14 December 2026
+
+The next corrective change should be delivered as a coordinated schema, Edge Function, and test change. A partial implementation that writes a manifest but continues loading live case definitions on resume would not provide reproducibility.
+
+### Proposed run snapshot
+
+Add nullable run columns:
+- `case_manifest` JSONB: ordered array of the exact case definitions used by the run, including case ID/key, title, category, prompt, expected behaviour, expected knowledge IDs, required/forbidden signals, rubric, and severity.
+- `case_manifest_hash` text: SHA-256 of canonical JSON for that ordered manifest.
+
+Canonicalisation must use a fixed property order, stable case ordering, explicit JSON representations for arrays/nulls, and UTF-8 bytes. Hash only the evaluation definition; do not include volatile timestamps. At run creation, persist the manifest and hash in the same insert as `benchmark_version`, `knowledge_snapshot_hash`, and `baseline_run_id`. At resume, load the manifest from the run row and verify its hash before any provider request. Do not reload current active case definitions as the source of truth for that run. If the manifest is absent or its hash does not match, stop before inference and mark the comparison unavailable; do not silently reconstruct a legacy manifest from today's catalogue.
+
+### Baseline pinning
+
+Select the latest eligible completed baseline only when creating a new run. Persist its ID once. On every resume, resolve only the run's stored `baseline_run_id`; never select a newer baseline. Validate that the pinned baseline is completed, uses the same benchmark version and provider protocol, has a valid manifest with the same hash, and has exactly one scored result for every manifest case ID. If any check fails, preserve the run's existing results but mark regression comparison inconclusive; do not substitute a different baseline.
+
+### Legacy compatibility and migration
+
+Existing runs have no trustworthy case manifest. Leave their new manifest columns null. They may be displayed and their saved results retained, but must not be resumed as reproducible evaluations or used as new regression baselines. A deliberate new run should establish a fresh baseline under the manifest protocol. Do not fabricate historical manifests from the current case catalogue.
+
+### Integrity and testing requirements
+
+- Add database-side protection against changing a non-null manifest/hash or baseline ID after run creation, including through authenticated dashboard/API updates.
+- Ensure manifest size and case count are bounded by the existing maximum of 30 cases; validate every case field against the same provider payload bounds before persistence.
+- Test canonical hash stability, case-order stability, edited rubric/prompt detection, added/removed case detection, malformed/tampered manifest rejection, legacy null-manifest handling, pinned-baseline reuse after a newer baseline exists, missing/incomplete baseline results, and zero provider calls when snapshot validation fails.
+- Ensure partial and final aggregation use only manifest case IDs and preserve the original run's denominator.
+- Keep the knowledge snapshot separate and label its present limitation: it hashes a bounded set of active knowledge metadata, not the full text/content of every knowledge record.
+
+No schema or runtime implementation was applied in this step. This design is intentionally end-to-end because snapshot creation, resume loading, baseline resolution, database immutability, and regression tests must land together to avoid a misleading partial guarantee. Static review only; no inference, database query/mutation, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
