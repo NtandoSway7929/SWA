@@ -7,7 +7,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes e
 - Cloudflare script: `innerme-ai-gateway-staging`
 - Runtime: Cloudflare Workers with the native `AI` binding
 - Fixed model in the Worker: `@cf/google/gemma-4-26b-a4b-it`
-- The Supabase provider constant and active quota allowlist are aligned to the same model by migration `20261214110000_innerme_gateway_gemma_model_alignment.sql`.
+- The Supabase provider constant and active quota allowlist are aligned to the same model by migration `20261214104833_innerme_gateway_gemma_model_alignment.sql`.
 - The `workers.dev` endpoint is enabled for server-to-server use; preview URLs remain disabled.
 - The shared gateway secret is configured in Cloudflare and the isolated Supabase test project. The authenticated empty-body probe confirmed the secret and stopped at request validation before inference.
 - Worker observability, logs and traces remain disabled. The Worker does not log or persist prompt/completion content.
