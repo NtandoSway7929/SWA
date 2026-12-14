@@ -869,7 +869,7 @@ export default {
         return await handleBofAssessments(request, env);
       }
 
-      const detailMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)$/);
+      const detailMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)$/);
       if (detailMatch) {
         if (request.method !== "GET") {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
@@ -877,7 +877,7 @@ export default {
         return await handleBofAssessmentDetail(request, env, detailMatch[1]);
       }
 
-      const enquiryMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/linked-enquiry$/);
+      const enquiryMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/linked-enquiry$/);
       if (enquiryMatch) {
         if (request.method !== "GET") {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
@@ -885,7 +885,7 @@ export default {
         return await handleBofLinkedEnquiry(request, env, enquiryMatch[1]);
       }
 
-      const evidenceMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/evidence$/);
+      const evidenceMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence$/);
       if (evidenceMatch) {
         if (request.method !== "GET") {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
@@ -894,7 +894,7 @@ export default {
       }
 
 
-      const privacyRequestsMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/privacy-requests$/);
+      const privacyRequestsMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/privacy-requests$/);
       if (privacyRequestsMatch && request.method === "GET") {
         return await handleBofPrivacyRequests(request, env, privacyRequestsMatch[1]);
       }
@@ -903,13 +903,13 @@ export default {
       }
       if (privacyRequestsMatch) return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET, POST" });
 
-      const privacyVerifyMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/privacy-requests\\/([^/]+)\\/verify$/);
+      const privacyVerifyMatch = url.pathname.match(/^\/api\/admin\/bof\/privacy-requests\/([^/]+)\/verify$/);
       if (privacyVerifyMatch) {
         if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
         return await handleBofPrivacyMutation(request, env, "verify", null, privacyVerifyMatch[1]);
       }
 
-      const privacyStatusMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/privacy-requests\\/([^/]+)$/);
+      const privacyStatusMatch = url.pathname.match(/^\/api\/admin\/bof\/privacy-requests\/([^/]+)$/);
       if (privacyStatusMatch) {
         if (request.method !== "PATCH") return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "PATCH" });
         return await handleBofPrivacyMutation(request, env, "status", null, privacyStatusMatch[1]);
