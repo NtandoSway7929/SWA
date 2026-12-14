@@ -23,9 +23,17 @@ test("benchmark claim lease exceeds the documented maximum worker lifetime", () 
 test("claim, renewal and release RPCs are admin-scoped and authenticated-only", () => {
   assert.match(migration, /v_user_id uuid := auth\.uid\(\)/);
   assert.match(migration, /not public\.is_swayphics_admin\(\)/);
-  assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid\) to authenticated/i);
+  assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
+});
+
+test("concurrent new-run requests are serialized by owner and benchmark protocol", () => {
+  assert.match(migration, /pg_advisory_xact_lock\(/);
+  assert.match(migration, /hashtextextended\(/);
+  assert.match(migration, /p_discard_if_conflict boolean default false/);
+  assert.match(migration, /not exists \([\s\S]*?innerme_evaluation_results/);
+  assert.match(benchmarkRuntime, /p_discard_if_conflict: !existingRun/);
 });
 
 test("the Edge Function acquires a claim before reading saved cases or requesting providers", () => {
