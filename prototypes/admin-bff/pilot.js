@@ -112,6 +112,19 @@
     }
   }
 
+  function renderReadOnlySection(title, value, emptyMessage) {
+    const section = document.createElement("section");
+    section.appendChild(textElement("h3", title));
+    if (value === null || value === undefined ||
+        (Array.isArray(value) && value.length === 0)) {
+      section.appendChild(textElement("p", emptyMessage || "No records returned.", "meta"));
+      return section;
+    }
+    const pre = textElement("pre", JSON.stringify(value, null, 2));
+    section.appendChild(pre);
+    return section;
+  }
+
   async function loadDetail(id) {
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) {
       setStatus("The selected assessment identifier is invalid.", "error");
@@ -119,18 +132,35 @@
     }
     selectedId = id;
     renderList();
-    detail.replaceChildren(textElement("p", "Loading assessment details…"));
+    detail.replaceChildren(textElement("p", "Loading assessment and related records…"));
+    const base = "/api/admin/bof/assessments/" + encodeURIComponent(id);
     try {
-      const result = await api("/api/admin/bof/assessments/" + encodeURIComponent(id));
-      const assessment = result && result.assessment;
+      const [detailResult, enquiryResult, evidenceResult, privacyResult] = await Promise.all([
+        api(base),
+        api(base + "/linked-enquiry"),
+        api(base + "/evidence"),
+        api(base + "/privacy-requests")
+      ]);
+      const assessment = detailResult && detailResult.assessment;
       if (!assessment || assessment.id !== id) throw new Error("The BFF returned an unexpected assessment record.");
-      const pre = textElement("pre", JSON.stringify(assessment, null, 2));
+      if (!enquiryResult || !Object.prototype.hasOwnProperty.call(enquiryResult, "enquiry") ||
+          !evidenceResult || !Array.isArray(evidenceResult.evidence) ||
+          !Array.isArray(evidenceResult.withdrawals) || !Array.isArray(evidenceResult.retentionEvents) ||
+          !privacyResult || !Array.isArray(privacyResult.requests) || !Array.isArray(privacyResult.events)) {
+        throw new Error("The BFF returned an unexpected related-record response.");
+      }
       detail.replaceChildren(
         textElement("h3", recordSummary(assessment).business),
-        textElement("p", "Read-only detail response from the fixed BFF assessment endpoint.", "meta"),
-        pre
+        textElement("p", "All information below is read-only. Record values are rendered as text.", "meta"),
+        renderReadOnlySection("Assessment submission", assessment),
+        renderReadOnlySection("Linked website enquiry", enquiryResult.enquiry, "No linked website enquiry."),
+        renderReadOnlySection("Evidence history", evidenceResult.evidence),
+        renderReadOnlySection("Consent withdrawals", evidenceResult.withdrawals),
+        renderReadOnlySection("Retention-hold events", evidenceResult.retentionEvents),
+        renderReadOnlySection("Privacy requests", privacyResult.requests),
+        renderReadOnlySection("Privacy audit events", privacyResult.events)
       );
-      setStatus("Assessment details loaded. Records are displayed read-only in this pilot.", "success");
+      setStatus("Assessment, linked enquiry, evidence and privacy history loaded read-only through the BFF.", "success");
     } catch (error) {
       detail.replaceChildren(textElement("p", error.message));
       setStatus(error.message, "error");
