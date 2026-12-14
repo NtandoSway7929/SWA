@@ -285,3 +285,29 @@ This is a distinct, task-specific provider transfer. Some contact context may be
 **Finding:** The primary-chat allowlist is a useful partial control, not a universal Gemini boundary. Daily briefing and follow-up draft requests remain separate data flows requiring their own review and controls.
 
 **Status:** No live inference was performed during this source review. No staging or production deployment was made. Privacy approval remains **NOT GRANTED** and production release remains **NOT APPROVED**.
+
+## 14. Task-specific Gemini payload allowlists
+
+**Review date:** 14 December 2026  
+**Code commit:** `4e59345` and `32d37ba`  
+**Regression tests:** `innerme-provider-payloads.test.ts`
+
+The daily executive briefing and follow-up draft request builders now pass their final source objects through separate provider-payload allowlist functions immediately before JSON serialization.
+
+### Daily briefing
+
+The Gemini payload is limited to approved aggregate numeric metrics, priority categories, approved aggregate revenue metrics/counts, the Johannesburg business date, and a read-only flag. Priority titles/details, focus-record details, top-opportunity rows, arbitrary root fields and non-allowlisted metric keys are excluded.
+
+### Follow-up draft
+
+The Gemini payload retains the requested channel, record type, service-interest label, status, estimated value, follow-up date, communication channel/direction/timestamp metadata, email direction/timestamp metadata, and related quote status/amount/validity date.
+
+The payload excludes business/contact names, email addresses, telephone numbers, record notes, communication subjects and message bodies, email subjects and bodies, quote numbers, and other unallowlisted fields. This reduces the information available for drafting and may result in less individually addressed drafts. It does not prevent personal information from being included in the administrator's free-form prompt or conversation history on other paths.
+
+### Verification and limitations
+
+Sentinel regression tests assert that representative direct identifiers and free-text content do not appear in the serialized output of either allowlist. Tests also verify retention of selected business-operational fields and rejection of malformed dates/non-finite numeric values.
+
+These are field-level controls, not a complete data-loss-prevention system. Free-text fields retained by the primary chat path can still contain personal information; derived labels may themselves be identifying; and every other Gemini call site must remain in the provider-flow inventory. The code change has not been deployed or exercised through live model inference.
+
+**Status:** This closes the two separately identified payload-builder gaps at source level, subject to CI and further review. Privacy approval remains **NOT GRANTED**. Production release remains **NOT APPROVED**.
