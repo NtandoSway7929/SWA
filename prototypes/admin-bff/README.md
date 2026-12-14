@@ -7,20 +7,20 @@ This prototype evaluates a server-managed Supabase session for the Swayphics sta
 ## Scope implemented
 
 - Password login is exchanged server-to-server with the configured Supabase Auth endpoint.
-- The BFF verifies the signed-in user through \`/auth/v1/user\`, then calls the existing \`public.is_swayphics_admin()\` RPC with that user's JWT. It does not make authorization decisions from user-editable JWT metadata or a browser-supplied role.
-- Supabase access and refresh tokens are stored in a per-session SQLite-backed Durable Object. The browser receives only a random 256-bit opaque session identifier in a host-only \`__Host-\` cookie.
-- The cookie is \`Secure; HttpOnly; SameSite=Lax; Path=/\` and has an eight-hour absolute lifetime in this prototype. The eight-hour value is an experimental default, not an approved Swayphics session policy.
+- The BFF verifies the signed-in user through `/auth/v1/user`, then calls the existing `public.is_swayphics_admin()` RPC with that user's JWT. It does not make authorization decisions from user-editable JWT metadata or a browser-supplied role.
+- Supabase access and refresh tokens are stored in a per-session SQLite-backed Durable Object. The browser receives only a random 256-bit opaque session identifier in a host-only `__Host-` cookie.
+- The cookie is `Secure; HttpOnly; SameSite=Lax; Path=/` and has an eight-hour absolute lifetime in this prototype. The eight-hour value is an experimental default, not an approved Swayphics session policy.
 - Session introspection re-checks both the Supabase user and the database admin predicate.
 - Logout deletes the local BFF session and expires the cookie; upstream Supabase logout is attempted on a best-effort basis.
 - One fixed BOF assessment-list endpoint is included as a proof of authenticated request forwarding. The BFF passes the user's JWT and the publishable key to the exact existing PostgREST route. It does not accept a client-supplied URL, table name, RPC name, method or query string.
-- No cross-origin CORS policy is enabled. Login and logout require an exact configured \`Origin\` and reject a contradictory Fetch Metadata site value.
-- Small JSON login payloads are streamed through a bounded reader. Responses are marked \`no-store\`.
+- No cross-origin CORS policy is enabled. Login and logout require an exact configured `Origin` and reject a contradictory Fetch Metadata site value.
+- Small JSON login payloads are streamed through a bounded reader. Responses are marked `no-store`.
 
 ## Refresh-token concurrency model
 
 A SQLite-backed Durable Object is used as the per-session coordination boundary. Each session has a unique object ID derived from the opaque session identifier. Its storage is private to that object and supports transactional, strongly consistent state.
 
-When an access token approaches expiry, the object transactionally persists a refresh-attempt marker before calling Supabase. Concurrent requests for the same session receive a retryable \`409\` while the refresh is active. Only the request holding the current attempt ID can commit the rotated token pair.
+When an access token approaches expiry, the object transactionally persists a refresh-attempt marker before calling Supabase. Concurrent requests for the same session receive a retryable `409` while the refresh is active. Only the request holding the current attempt ID can commit the rotated token pair.
 
 If the refresh request fails ambiguously, the prototype discards the old pair and requires a new interactive login. It does **not** blindly retry the old refresh token. If an in-progress marker survives a restart for more than 30 seconds, the session is also marked for reauthentication. This is intentionally fail-closed: it may interrupt a session after a network failure, but it avoids having two callers race the same rotating credential.
 
@@ -28,32 +28,36 @@ Supabase documents refresh tokens as generally single-use, with a default reuse 
 
 ## Exact BOF route in this prototype
 
-\`GET /api/admin/bof/assessments\`
+`GET /api/admin/bof/assessments`
 
-It forwards only the assessment-list query already used by \`admin-dashboard/business-assessments.js\`:
+It forwards only the assessment-list query already used by `admin-dashboard/business-assessments.js`:
 
-\`GET /rest/v1/business_assessments?select=id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at&order=submitted_at.desc&limit=200\`
+`GET /rest/v1/business_assessments?select=id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at&order=submitted_at.desc&limit=200`
 
-The BFF requires a valid cookie, verifies the current user and checks \`is_swayphics_admin()\` before issuing the read with the user's access token. Existing Supabase RLS remains in force.
+The BFF requires a valid cookie, verifies the current user and checks `is_swayphics_admin()` before issuing the read with the user's access token. Existing Supabase RLS remains in force.
 
 ## Local checks
 
 No package installation is required for the Node tests:
 
-\`\`\`bash
+```bash
 cd prototypes/admin-bff
 npm run check
 npm test
-\`\`\`
+```
 
 The GitHub Actions workflow runs these checks on the isolated prototype branch and on its pull request.
+
+## Verification boundary
+
+The current Node suite uses a deterministic in-memory Durable Object storage adapter and mocked Supabase HTTP responses. It verifies the application logic and concurrency decisions, but it does **not** run inside the Cloudflare Workers runtime. SQLite-backed Durable Object transaction semantics, real alarm scheduling, deployment bindings, cookies through the actual frontend origin, and Cloudflare-specific type/runtime compatibility still require a Workers-runtime test and a later protected hosted-staging test.
 
 ## Deliberate non-goals and release blockers
 
 This is not yet a replacement for the existing login or dashboard API layer.
 
 - No production or staging Supabase project is configured. Tests use synthetic credentials, mocked Supabase HTTP responses and an in-memory storage adapter.
-- No Worker route, custom domain, DNS record, Worker deployment, Durable Object namespace deployment, secret, or production environment variable has been created or changed. \`workers_dev\` is disabled and no route is defined in the Wrangler config.
+- No Worker route, custom domain, DNS record, Worker deployment, Durable Object namespace deployment, secret, or production environment variable has been created or changed. `workers_dev` is disabled and no route is defined in the Wrangler config.
 - Only the BOF assessment-list read has been allowlisted. BOF detail, evidence, privacy, retention and conversion operations, plus the dashboard's financial, client, InnerMe, proposal and workspace modules, still require a route-by-route API contract and migration plan.
 - The prototype does not establish edge login rate limits or account lockout policy. Before hosted use, the team must decide how IP-based Auth rate limiting works behind a BFF and implement an appropriate abuse-control layer.
 - MFA requirements, idle timeout, absolute session lifetime, password recovery, session revocation behaviour, support procedures, incident response, logging retention, data residency and cost have not been approved.
