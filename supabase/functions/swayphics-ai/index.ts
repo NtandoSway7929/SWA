@@ -3507,69 +3507,9 @@ Deno.serve(async (req) => {
       ),
     );
 
-    const { data: latestBaselineRun, error: baselineError } =
-      await authSupabase
-        .from("innerme_evaluation_runs")
-        .select(
-          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,case_manifest_hash,case_manifest",
-        )
-        .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
-        .eq("provider_model", benchmarkProviderLabel)
-        .eq("status", "completed")
-        .eq("case_manifest_hash", caseManifestHash)
-        .not("case_manifest", "is", null)
-        .order("completed_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-    let baselineRun: any = latestBaselineRun || null;
+    let baselineRun: any = null;
     let baselinePinInvalid = false;
-
-    if (baselineError) {
-      console.error("InnerMe evaluation baseline query error:", baselineError.message);
-      return json({ error: "InnerMe could not load the previous benchmark baseline." }, 500, origin);
-    }
-
-    if (baselineRun) {
-      try {
-        const storedBaselineManifest = canonicalizeInnerMeBenchmarkCaseManifest(baselineRun.case_manifest);
-        const storedBaselineHash = await hashInnerMeBenchmarkCaseManifest(storedBaselineManifest);
-        if (storedBaselineHash !== String(baselineRun.case_manifest_hash || "")) {
-          baselineRun = null;
-        }
-      } catch (_baselineManifestError) {
-        baselineRun = null;
-      }
-    }
-
     let baselineResults = new Map<string, any>();
-    if (baselineRun && Number(baselineRun.total_cases || 0) === benchmarkCases.length) {
-      const { data: priorResults, error: priorResultsError } =
-        await authSupabase
-          .from("innerme_evaluation_results")
-          .select("case_id,passed,score,dimension_scores")
-          .eq("run_id", baselineRun.id);
-
-      if (priorResultsError) {
-        console.error("InnerMe evaluation baseline result query failed.");
-        return json({ error: "InnerMe could not verify the previous benchmark baseline results." }, 500, origin);
-      }
-
-      baselineResults = new Map(
-        (Array.isArray(priorResults) ? priorResults : []).map(function(result: any) {
-          return [String(result.case_id || ""), result];
-        }),
-      );
-
-      const baselineIsComplete = benchmarkCases.every(function(item: any) {
-        return baselineResults.has(String(item?.id || ""));
-      });
-      if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length) {
-        console.error("InnerMe evaluation baseline result set is incomplete.");
-        baselineRun = null;
-        baselineResults = new Map();
-      }
-    }
 
     const requestedRunId = String(body.benchmark_run_id || "").trim();
     let runningRunQuery = authSupabase
@@ -3691,6 +3631,73 @@ Deno.serve(async (req) => {
           }
         }
       }
+    }
+
+    if (!existingRun) {
+    const { data: latestBaselineRun, error: baselineError } =
+      await authSupabase
+        .from("innerme_evaluation_runs")
+        .select(
+          "id,average_score,pass_rate,total_cases,benchmark_version,knowledge_snapshot_hash,status,completed_at,case_manifest_hash,case_manifest",
+        )
+        .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
+        .eq("provider_model", benchmarkProviderLabel)
+        .eq("status", "completed")
+        .eq("case_manifest_hash", caseManifestHash)
+        .not("case_manifest", "is", null)
+        .order("completed_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    baselineRun = latestBaselineRun || null;
+    baselinePinInvalid = false;
+
+    if (baselineError) {
+      console.error("InnerMe evaluation baseline query error:", baselineError.message);
+      return json({ error: "InnerMe could not load the previous benchmark baseline." }, 500, origin);
+    }
+
+    if (baselineRun) {
+      try {
+        const storedBaselineManifest = canonicalizeInnerMeBenchmarkCaseManifest(baselineRun.case_manifest);
+        const storedBaselineHash = await hashInnerMeBenchmarkCaseManifest(storedBaselineManifest);
+        if (storedBaselineHash !== String(baselineRun.case_manifest_hash || "")) {
+          baselineRun = null;
+        }
+      } catch (_baselineManifestError) {
+        baselineRun = null;
+      }
+    }
+
+    baselineResults = new Map<string, any>();
+    if (baselineRun && Number(baselineRun.total_cases || 0) === benchmarkCases.length) {
+      const { data: priorResults, error: priorResultsError } =
+        await authSupabase
+          .from("innerme_evaluation_results")
+          .select("case_id,passed,score,dimension_scores")
+          .eq("run_id", baselineRun.id);
+
+      if (priorResultsError) {
+        console.error("InnerMe evaluation baseline result query failed.");
+        return json({ error: "InnerMe could not verify the previous benchmark baseline results." }, 500, origin);
+      }
+
+      baselineResults = new Map(
+        (Array.isArray(priorResults) ? priorResults : []).map(function(result: any) {
+          return [String(result.case_id || ""), result];
+        }),
+      );
+
+      const baselineIsComplete = benchmarkCases.every(function(item: any) {
+        return baselineResults.has(String(item?.id || ""));
+      });
+      if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length) {
+        console.error("InnerMe evaluation baseline result set is incomplete.");
+        baselineRun = null;
+        baselineResults = new Map();
+      }
+    }
+
     }
 
     if (!run) {
