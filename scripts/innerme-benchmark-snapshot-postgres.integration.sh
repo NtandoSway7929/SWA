@@ -319,6 +319,23 @@ declare
     'severity', 'critical'
   ));
 begin
+  if pg_catalog.has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claim_token',
+    'UPDATE'
+  ) then
+    raise exception 'Authenticated role can update the benchmark claim token directly.';
+  end if;
+  if not pg_catalog.has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'summary',
+    'UPDATE'
+  ) then
+    raise exception 'Authenticated role lost the required run-summary update privilege.';
+  end if;
+
   insert into auth.users(id) values (v_user_id);
 
   insert into public.innerme_evaluation_cases (
