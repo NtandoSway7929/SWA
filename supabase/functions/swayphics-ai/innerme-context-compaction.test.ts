@@ -1,4 +1,4 @@
-import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
+import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, INNERME_CHAT_HISTORY_MAX_TURNS, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN } from "./innerme-context-compaction.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -432,4 +432,34 @@ Deno.test("explicit email-content requests can pass only an 800-character excerp
   });
   assert(result.email_messages[0].text_body.length === 800, "explicit email excerpt must respect the tighter 800-character budget");
   assert(source.email_messages[0].text_body.length === 1500, "source email content must remain unchanged");
+});
+
+
+Deno.test("administrator chat transcript is restricted to four valid recent turns and 600 characters each", () => {
+  const source = [
+    { role: "user", content: "old turn" },
+    { role: "assistant", content: "  " + "a".repeat(800) + "  " },
+    { role: "system", content: "must not be forwarded" },
+    { role: "user", content: "  follow-up   question  " },
+    { role: "assistant", content: "answer" },
+    { role: "user", content: "latest turn" },
+    { role: "user", content: { text: "objects are not transcript strings" } },
+  ];
+  const result = compactInnerMeChatHistory(source);
+  const serialized = JSON.stringify(result);
+
+  assert(INNERME_CHAT_HISTORY_MAX_TURNS === 4, "history must retain at most four recent entries");
+  assert(INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN === 600, "each history entry must be capped at 600 characters");
+  assert(result.length === 4, "only the four most recent entries should be considered, with invalid entries discarded");
+  assert(result[0].role === "assistant" && result[0].content.length === 600, "long assistant turns must be truncated to 600 characters");
+  assert(result[1].content === "follow-up question", "transcript whitespace must be normalised");
+  assert(result[3].content === "latest turn", "the latest valid turn must remain");
+  assert(!serialized.includes("old turn") && !serialized.includes("must not be forwarded"), "older and non-conversational roles must not reach the provider");
+  assert(!serialized.includes("[object Object]") && !serialized.includes("objects are not transcript strings"), "non-string transcript values must be discarded");
+  assert(source[1].content.length === 804, "transcript compaction must not mutate caller history");
+});
+
+Deno.test("administrator chat transcript rejects non-array history", () => {
+  assert(compactInnerMeChatHistory(null).length === 0, "null history must produce an empty transcript");
+  assert(compactInnerMeChatHistory({ role: "user", content: "not an array" }).length === 0, "non-array history must produce an empty transcript");
 });
