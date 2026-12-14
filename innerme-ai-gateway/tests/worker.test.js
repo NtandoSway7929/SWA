@@ -55,6 +55,47 @@ test("rejects caller-selected models", async () => {
   assert.equal(response.status, 400);
 });
 
+test("forwards request cancellation to the Workers AI binding", async () => {
+  const controller = new AbortController();
+  const requestWithSignal = new Request("https://worker.test/infer", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-innerme-gateway-key": secret,
+    },
+    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
+    signal: controller.signal,
+  });
+
+  let markStarted;
+  const started = new Promise((resolve) => { markStarted = resolve; });
+  let cancelled = false;
+
+  const responsePromise = handleRequest(requestWithSignal, {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: {
+      run: async (_model, _input, options) => {
+        assert.equal(options.signal, requestWithSignal.signal);
+        markStarted();
+        return await new Promise((_resolve, reject) => {
+          options.signal.addEventListener("abort", () => {
+            cancelled = true;
+            reject(new Error("inference_aborted"));
+          }, { once: true });
+        });
+      },
+    },
+  });
+
+  await started;
+  controller.abort();
+  const response = await responsePromise;
+
+  assert.equal(cancelled, true);
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: "inference_failed" });
+});
+
 test("invokes the fixed model and normalizes the response", async () => {
   let calledModel;
   const response = await handleRequest(request(JSON.stringify({ messages: [{ role: "user", content: "hello" }], max_tokens: 64 }), { "x-innerme-gateway-key": secret }), {
