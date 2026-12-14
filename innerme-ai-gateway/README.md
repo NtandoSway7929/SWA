@@ -15,7 +15,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - Worker logs, traces, observability and Logpush remain disabled. Worker source does not log or persist prompt/completion content.
 - A content-only staging Worker update was deployed at 12:03:12 UTC as version `344596fc-1a89-4718-bca7-45dfd40517fd` (100% of staging traffic). It adds a streamed 8 KiB body cap: the Worker counts bytes as it reads, cancels an oversized body before JSON parsing, and does not rely on `Content-Length` as the authoritative limit.
 - Post-upload Cloudflare settings inspection confirmed that the `AI` and `INNERME_GATEWAY_SECRET` bindings remain present, `workers.dev` remains enabled, preview URLs remain disabled and Logpush remains off. No model inference was run.
-- Supabase Edge Function `swayphics-ai` is deployed to the isolated test project as version 52. The feature-branch caller routes only eligible standalone copywriting requests through the gateway after the existing quota reservation.
+- Supabase Edge Function `swayphics-ai` is deployed to the isolated InnerMe Test project as version 53. Version 53 includes strengthened conservative copywriting-route screening for explicit international phone formats, 13-digit numeric identifiers, payment-card-like sequences and selected sensitive identifier terms. This is not complete PII/DLP detection; personal information remains out of scope.
 - The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its separate existing direct Cloudflare path.
 - Supabase's application guard allows at most 100 Cloudflare requests per UTC day and 8,000 request bytes per request. This is not a Cloudflare Neuron allowance or a dollar-cost cap.
 - The Gemini guard remains capped at 40 requests per UTC day and 24,000 request bytes per request.
@@ -64,7 +64,7 @@ Run `npm test` from this directory for the isolated Worker and Node-client tests
 deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 ```
 
-The tests mock the AI binding or fetch. They do not make billable inference requests. CI run #948 passed the Supabase gateway-client, Worker and Node-client test steps, including the minimum-secret-length, streamed-body-size, and null-model quota regression tests.
+The tests mock the AI binding or fetch. They do not make billable inference requests. InnerMe validation #959 passed on head `edf49a9`, including the new sensitive-identifier route tests, Supabase gateway client, Worker and Node client suites, and remaining regression tests. Authenticated read-only smoke #304 passed after staging function version 53 was deployed; it did not invoke model inference.
 
 ## Staging activation gate
 
