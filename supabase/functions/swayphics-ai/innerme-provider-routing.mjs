@@ -53,42 +53,22 @@ export function selectInnerMeChatRoute(message, history = [], focusedRecord = nu
 
 
 /**
- * Conservative pattern screening for the low-risk copywriting route.
+ * Cloudflare copywriting routing is disabled until the request contract can
+ * distinguish generic instructions from arbitrary pasted source text.
  *
- * This is not a full PII/DLP classifier: it catches selected contact and
- * identifier patterns, but cannot reliably detect names or unstructured
- * personal information. Never treat eligibility as proof that a prompt is
- * free of personal data.
+ * Pattern matching cannot establish that free-form prose is free of personal
+ * information. Reject every request here rather than treating keyword or
+ * contact-pattern screening as a privacy boundary. Re-enable only alongside a
+ * constrained, separately validated input contract and privacy approval.
  *
- * @param {string} value
- * @param {Array<{ role: "user" | "assistant", content: string }>} history
- * @param {unknown} focusedRecord
+ * @param {string} _value
+ * @param {Array<{ role: "user" | "assistant", content: string }>} _history
+ * @param {unknown} _focusedRecord
  * @returns {boolean}
  */
-export function isCloudflareEligibleWritingRequest(value, history, focusedRecord) {
-  if (focusedRecord || history.length > 0 || value.length > 1200) return false;
-
-  const containsEmail = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value);
-  const containsSouthAfricanPhone = /(?:\+?27|0)\s*\d(?:[\s()-]*\d){8,}/.test(value);
-  const containsInternationalPhone = /(?:\+|00)\s?\d{1,3}(?:[\s().-]*\d){6,14}\b/.test(value);
-  const containsNationalId = /\b\d{13}\b/.test(value);
-  const containsPaymentCard = /\b(?:\d[ -]?){12,18}\d\b/.test(value);
-  const containsSensitiveIdentifier = /\b(?:sa id|south african id|identity number|id number|passport|date of birth|dob|bank account|account number|card number|credit card|debit card|medical record|diagnosis|health information|salary|tax number|vat number)\b/i.test(value);
-  const containsBusinessSensitiveTerm = /\b(?:R\s?\d|ZAR|invoice|payment|financial|lead|client|customer record|proposal|follow-up|strategy|analyse|analyze|forecast|calculate|roadmap|workspace|private|confidential)\b/i.test(value);
-
-  if (
-    containsEmail ||
-    containsSouthAfricanPhone ||
-    containsInternationalPhone ||
-    containsNationalId ||
-    containsPaymentCard ||
-    containsSensitiveIdentifier ||
-    containsBusinessSensitiveTerm
-  ) return false;
-
-  return /\b(?:rewrite|rephrase|polish|proofread|fix the grammar|improve the wording|write a caption|caption for|social media caption|tagline|slogan|headline|short bio|product description|meta description|call to action|CTA)\b/i.test(value);
+export function isCloudflareEligibleWritingRequest(_value, _history, _focusedRecord) {
+  return false;
 }
-
 
 /**
  * Permit the existing guarded Cloudflare workspace fallback only when Gemini's
