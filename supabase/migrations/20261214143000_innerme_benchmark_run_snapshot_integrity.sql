@@ -31,6 +31,40 @@ alter table public.innerme_evaluation_runs
     )
   );
 
+-- A pinned baseline is part of the immutable run history. The original
+-- schema used ON DELETE SET NULL, which would attempt an UPDATE that the
+-- immutability trigger correctly rejects. Express the intended retention rule
+-- directly: a baseline cannot be deleted while any run still references it.
+-- Discover the FK by its column rather than relying on PostgreSQL's generated
+-- constraint name, so installations with a renamed constraint are handled too.
+do $
+declare
+  v_constraint_name text;
+begin
+  for v_constraint_name in
+    select constraint_row.conname
+    from pg_catalog.pg_constraint as constraint_row
+    join pg_catalog.pg_attribute as column_row
+      on column_row.attrelid = constraint_row.conrelid
+      and column_row.attnum = any(constraint_row.conkey)
+    where constraint_row.conrelid = 'public.innerme_evaluation_runs'::regclass
+      and constraint_row.contype = 'f'
+      and column_row.attname = 'baseline_run_id'
+  loop
+    execute format(
+      'alter table public.innerme_evaluation_runs drop constraint %I',
+      v_constraint_name
+    );
+  end loop;
+end;
+$;
+
+alter table public.innerme_evaluation_runs
+  add constraint innerme_evaluation_runs_baseline_run_id_fkey
+  foreign key (baseline_run_id)
+  references public.innerme_evaluation_runs(id)
+  on delete restrict;
+
 create or replace function public.innerme_guard_benchmark_run_snapshot()
 returns trigger
 language plpgsql
@@ -64,4 +98,4 @@ comment on column public.innerme_evaluation_runs.case_manifest is
 comment on column public.innerme_evaluation_runs.case_manifest_hash is
   'Lowercase SHA-256 of canonical case_manifest JSON; NULL on legacy runs.';
 comment on column public.innerme_evaluation_runs.baseline_run_id is
-  'Immutable baseline run selected at creation; never replace during resume.';
+  'Immutable baseline run selected at creation; never replace during resume. Deletion is restricted while referenced by another run.';
