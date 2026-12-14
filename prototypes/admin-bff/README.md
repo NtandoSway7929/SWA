@@ -12,7 +12,7 @@ This prototype evaluates a server-managed Supabase session for the Swayphics sta
 - The cookie is `Secure; HttpOnly; SameSite=Lax; Path=/` and has an eight-hour absolute lifetime in this prototype. The eight-hour value is an experimental default, not an approved Swayphics session policy.
 - Session introspection re-checks both the Supabase user and the database admin predicate.
 - Logout deletes the local BFF session and expires the cookie; upstream Supabase logout is attempted on a best-effort basis.
-- One fixed BOF assessment-list endpoint is included as a proof of authenticated request forwarding. The BFF passes the user's JWT and the publishable key to the exact existing PostgREST route. It does not accept a client-supplied URL, table name, RPC name, method or query string.
+- Four fixed BOF read endpoints are included: assessment list, assessment detail, linked enquiry, and combined evidence/withdrawal/retention history. The BFF passes the user's JWT and publishable key only to fixed PostgREST paths and fixed select lists. Assessment IDs are validated as UUIDs; the BFF does not accept a client-supplied URL, table name, RPC name, method, select list or query string.
 - No cross-origin CORS policy is enabled. Login and logout require an exact configured `Origin` and reject a contradictory Fetch Metadata site value.
 - Small JSON login payloads are streamed through a bounded reader. Responses are marked `no-store`.
 
@@ -26,7 +26,7 @@ If the refresh request fails ambiguously, the prototype discards the old pair an
 
 Supabase documents refresh tokens as generally single-use, with a default reuse interval and a parent-token exception for certain network-retry cases. This prototype chooses reauthentication rather than implementing a retry/recovery protocol around those exceptions.
 
-## Exact BOF route in this prototype
+## Exact BOF routes in this prototype
 
 `GET /api/admin/bof/assessments`
 
@@ -34,7 +34,7 @@ It forwards only the assessment-list query already used by `admin-dashboard/busi
 
 `GET /rest/v1/business_assessments?select=id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at&order=submitted_at.desc&limit=200`
 
-The BFF requires a valid cookie, verifies the current user and checks `is_swayphics_admin()` before issuing the read with the user's access token. Existing Supabase RLS remains in force.
+The additional allowlisted reads are `GET /api/admin/bof/assessments/:id`, `GET /api/admin/bof/assessments/:id/linked-enquiry`, and `GET /api/admin/bof/assessments/:id/evidence`. The evidence response groups the fixed evidence, consent-withdrawal and retention-event ledgers. Each route requires a valid cookie, verifies the current user and checks `is_swayphics_admin()` before issuing reads with the user's access token. Existing Supabase RLS remains in force.
 
 ## Local checks
 
@@ -60,7 +60,7 @@ This is not yet a replacement for the existing login or dashboard API layer.
 
 - No production or staging Supabase project is configured or contacted. The Node tests use synthetic credentials, mocked HTTP and an in-memory storage adapter; the Workers-runtime tests use synthetic credentials and a local service binding with a real local SQLite-backed Durable Object.
 - No Worker route, custom domain, DNS record, Worker deployment, Durable Object namespace deployment, secret, or production environment variable has been created or changed. `workers_dev` is disabled and no route is defined in the Wrangler config.
-- Only the BOF assessment-list read has been allowlisted. BOF detail, evidence, privacy, retention and conversion operations, plus the dashboard's financial, client, InnerMe, proposal and workspace modules, still require a route-by-route API contract and migration plan.
+- BOF list, detail, linked-enquiry and evidence/withdrawal/retention history reads are allowlisted. Privacy-request workflows, evidence writes, retention-hold mutations, conversion operations and the dashboard's financial, client, InnerMe, proposal and workspace modules still require route-by-route contracts and implementation.
 - The prototype does not establish edge login rate limits or account lockout policy. Before hosted use, the team must decide how IP-based Auth rate limiting works behind a BFF and implement an appropriate abuse-control layer.
 - MFA requirements, idle timeout, absolute session lifetime, password recovery, session revocation behaviour, support procedures, incident response, logging retention, data residency and cost have not been approved.
 - The eight-hour session lifetime is provisional. No owner/privacy approval is implied.
