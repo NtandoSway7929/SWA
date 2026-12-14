@@ -188,3 +188,6 @@ export function buildInnerMeSafeActionPlanningPayload(source) {
 
 // Free-text learning inputs are held from external providers until separately reviewed.
 export const INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED = false;
+
+// Attribution duplicates user prompts and generated answers; keep this secondary provider call off pending review.
+export const INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED = false;
