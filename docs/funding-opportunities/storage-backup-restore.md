@@ -85,7 +85,7 @@ node .\backup-storage.mjs
 Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY, Env:SUPABASE_URL -ErrorAction SilentlyContinue
 ~~~
 
-The script checks that the URL belongs to the expected project and that the six expected bucket names are present. It downloads each object one at a time, verifies its size against the Storage listing when available, calculates SHA-256, reads the saved file back to verify the local checksum, and writes a JSON manifest. It also checkpoints the manifest during the export.
+The script checks that the URL belongs to the expected project and that the six expected bucket names are present. It downloads each object one at a time, verifies its size against the Storage listing when available, calculates SHA-256, reads the saved file back to verify the local checksum, and writes a JSON manifest. The manifest records available content-type and cache-control details as well as the object paths, and it is checkpointed during the export.
 
 ### 4. Locate and inspect the output
 
@@ -98,7 +98,7 @@ The backup is written under:
 The directory contains:
 
 - objects/<bucket>/<sha256-of-object-path>.blob: the original file bytes. The opaque filename avoids Windows path-character and path-length problems.
-- manifest.json: each bucket’s settings, original object path, local file path, byte count, content type where available, timestamps and SHA-256.
+- manifest.json: each bucket’s settings, original object path, local file path, byte count, content type and cache-control metadata where available, timestamps and SHA-256.
 
 A successful run should report:
 
@@ -142,6 +142,8 @@ order by b.name;
 The before/after bucket names, object counts and total bytes should match. Avoid uploads, replacements and deletions while the export is running. Storage listing and downloading are not a single atomic snapshot; any object changes during the run can make the copy inconsistent. If the pre- and post-export inventories differ, investigate and repeat the export during a quiet period.
 
 ## Protect the backup
+
+Supabase announced Object Versioning and Lifecycle Policies as a public alpha on 1 December 2026. This procedure does not depend on that alpha feature; it maintains an independent, downloadable copy of the original objects.
 
 1. Keep the raw export directory private and outside Git.
 2. Encrypt the complete directory, including manifest.json, using an approved AES-256 backup/archive method before sending it off-device.
