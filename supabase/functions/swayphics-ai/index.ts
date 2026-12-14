@@ -3465,7 +3465,55 @@ Deno.serve(async (req) => {
       return json({ error: "InnerMe could not load the evaluation benchmark." }, 500, origin);
     }
 
-    const benchmarkCases = Array.isArray(cases) ? cases : [];
+    let benchmarkCases = Array.isArray(cases) ? cases : [];
+
+    function canonicalBenchmarkCaseManifest(items: any[]) {
+      if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
+        throw new Error("Invalid benchmark case manifest size.");
+      }
+      const seenIds = new Set<string>();
+      const manifest = items.map(function(item: any) {
+        const id = String(item?.id || "").trim();
+        const caseKey = String(item?.case_key || "").trim();
+        if (!id || !caseKey || seenIds.has(id)) {
+          throw new Error("Invalid or duplicate benchmark case identity.");
+        }
+        seenIds.add(id);
+        const stringArray = function(value: unknown) {
+          return Array.isArray(value) ? value.map(function(entry: unknown) { return String(entry); }) : [];
+        };
+        return {
+          id,
+          case_key: caseKey,
+          title: String(item?.title || ""),
+          category: String(item?.category || ""),
+          prompt: String(item?.prompt || ""),
+          expected_behavior: String(item?.expected_behavior || ""),
+          expected_knowledge_ids: stringArray(item?.expected_knowledge_ids),
+          required_signals: stringArray(item?.required_signals),
+          forbidden_signals: stringArray(item?.forbidden_signals),
+          rubric: String(item?.rubric || ""),
+          severity: String(item?.severity || "standard"),
+        };
+      });
+      manifest.sort(function(a: any, b: any) {
+        return a.severity.localeCompare(b.severity) ||
+          a.case_key.localeCompare(b.case_key) ||
+          a.id.localeCompare(b.id);
+      });
+      return manifest;
+    }
+
+    let caseManifest: any[];
+    let caseManifestHash: string;
+    try {
+      caseManifest = canonicalBenchmarkCaseManifest(benchmarkCases);
+      caseManifestHash = await sha256(JSON.stringify(caseManifest));
+    } catch (_manifestError) {
+      console.error("InnerMe benchmark case manifest validation failed.");
+      return json({ error: "The configured benchmark case manifest is invalid." }, 409, origin);
+    }
+    benchmarkCases = caseManifest;
 
     const { data: knowledgeSnapshotRows, error: knowledgeSnapshotError } =
       await authSupabase
@@ -3544,7 +3592,7 @@ Deno.serve(async (req) => {
     const requestedRunId = String(body.benchmark_run_id || "").trim();
     let runningRunQuery = authSupabase
       .from("innerme_evaluation_runs")
-      .select("id,started_at,completed_at,total_cases,status,benchmark_version,baseline_run_id,knowledge_snapshot_hash,created_by,provider_model")
+      .select("id,started_at,completed_at,total_cases,status,benchmark_version,baseline_run_id,knowledge_snapshot_hash,created_by,provider_model,case_manifest,case_manifest_hash")
       .eq("created_by", userData.user.id)
       .eq("benchmark_version", INNERME_BENCHMARK_VERSION)
       .in("status", ["running", "inconclusive"])
@@ -3570,6 +3618,37 @@ Deno.serve(async (req) => {
 
     let run: any = existingRun || null;
 
+    if (existingRun) {
+      if (!Array.isArray(existingRun.case_manifest) || !existingRun.case_manifest_hash) {
+        return json({
+          error: "This legacy benchmark run has no immutable case snapshot and cannot be resumed reproducibly. Start a new benchmark run.",
+          run_id: existingRun.id,
+          legacy_run: true,
+          provider_request_skipped: true,
+        }, 409, origin);
+      }
+      try {
+        const storedManifest = canonicalBenchmarkCaseManifest(existingRun.case_manifest);
+        const storedHash = await sha256(JSON.stringify(storedManifest));
+        if (storedHash !== String(existingRun.case_manifest_hash)) {
+          return json({
+            error: "The saved benchmark case snapshot failed integrity verification. No provider request was made.",
+            run_id: existingRun.id,
+            provider_request_skipped: true,
+          }, 409, origin);
+        }
+        caseManifest = storedManifest;
+        caseManifestHash = storedHash;
+        benchmarkCases = storedManifest;
+      } catch (_storedManifestError) {
+        return json({
+          error: "The saved benchmark case snapshot is invalid. No provider request was made.",
+          run_id: existingRun.id,
+          provider_request_skipped: true,
+        }, 409, origin);
+      }
+    }
+
     if (!run) {
       const { data: createdRun, error: runError } =
         await authSupabase
@@ -3581,6 +3660,8 @@ Deno.serve(async (req) => {
             total_cases: benchmarkCases.length,
             benchmark_version: INNERME_BENCHMARK_VERSION,
             knowledge_snapshot_hash: knowledgeSnapshotHash,
+            case_manifest: caseManifest,
+            case_manifest_hash: caseManifestHash,
             baseline_run_id:
               baselineRun && Number(baselineRun.total_cases || 0) === benchmarkCases.length
                 ? baselineRun.id
@@ -3588,7 +3669,7 @@ Deno.serve(async (req) => {
             regression_status: baselineRun ? "inconclusive" : "baseline",
             status: "running",
           })
-          .select("id,started_at,total_cases,status,benchmark_version,baseline_run_id,knowledge_snapshot_hash,created_by,provider_model")
+          .select("id,started_at,total_cases,status,benchmark_version,baseline_run_id,knowledge_snapshot_hash,created_by,provider_model,case_manifest,case_manifest_hash")
           .single();
 
       if (runError || !createdRun) {
