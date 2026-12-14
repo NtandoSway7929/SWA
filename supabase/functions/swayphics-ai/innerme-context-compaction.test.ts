@@ -1,4 +1,4 @@
-import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, INNERME_CHAT_HISTORY_MAX_TURNS, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN } from "./innerme-context-compaction.mjs";
+import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, INNERME_CHAT_HISTORY_MAX_TURNS, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
