@@ -4,6 +4,12 @@ const ACCESS_REFRESH_SKEW_MS = 60 * 1000;
 const REFRESH_STALE_AFTER_MS = 30 * 1000;
 const MAX_LOGIN_BODY_BYTES = 16 * 1024;
 const BOF_ASSESSMENT_LIST_PATH = "/rest/v1/business_assessments?select=id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at&order=submitted_at.desc&limit=200";
+const BOF_ASSESSMENT_DETAIL_SELECT = "id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at";
+const BOF_ENQUIRY_SELECT = "id,name,business_name,email,phone,service,message,status,created_at,source,assessment_id";
+const BOF_EVIDENCE_SELECT = "id,source_type,platform,source_status,source_url,source_title,observations,evidence_notes,identity_match_status,identity_match_basis,captured_by,observed_at,created_at,expires_at,retention_hold_until,retention_hold_reason,retention_hold_set_at,retention_hold_set_by,supersedes_evidence_id,correction_reason";
+const BOF_WITHDRAWAL_SELECT = "id,request_channel,request_reference,recorded_by,recorded_at";
+const BOF_RETENTION_EVENT_SELECT = "evidence_id,action,hold_until,reason,performed_at,performed_by";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   const headers = new Headers(extraHeaders);
@@ -453,6 +459,88 @@ async function handleBofAssessments(request, env) {
   }
   return jsonResponse({ assessments });
 }
+
+function isUuid(value) {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+async function readBofRows(env, authorization, path, errorLabel) {
+  let response;
+  try {
+    response = await supabaseRequest(env, path, {
+      method: "GET",
+      headers: { Authorization: "Bearer " + authorization.session.accessToken }
+    });
+  } catch {
+    return { ok: false, response: jsonResponse({ error: errorLabel + " are temporarily unavailable." }, 503) };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    await revokeUpstreamSession(env, authorization.session.accessToken);
+    await callSessionObject(env, authorization.sessionId, "/internal/delete", "POST").catch(() => {});
+    return {
+      ok: false,
+      response: jsonResponse({ authenticated: false }, 401, { "Set-Cookie": expiredCookieHeader() })
+    };
+  }
+  if (!response.ok) {
+    return { ok: false, response: jsonResponse({ error: errorLabel + " could not be loaded." }, 502) };
+  }
+  const rows = await parseJsonResponse(response);
+  if (!Array.isArray(rows)) {
+    return { ok: false, response: jsonResponse({ error: "The assessment service returned an invalid response." }, 502) };
+  }
+  return { ok: true, rows };
+}
+
+async function handleBofAssessmentDetail(request, env, assessmentId) {
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+  const path = "/rest/v1/business_assessments?select=" + BOF_ASSESSMENT_DETAIL_SELECT +
+    "&id=eq." + assessmentId + "&limit=1";
+  const result = await readBofRows(env, authorization, path, "Assessment details");
+  if (!result.ok) return result.response;
+  if (!result.rows.length) return jsonResponse({ error: "Assessment not found." }, 404);
+  return jsonResponse({ assessment: result.rows[0] });
+}
+
+async function handleBofLinkedEnquiry(request, env, assessmentId) {
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+  const path = "/rest/v1/website_enquiries?select=" + BOF_ENQUIRY_SELECT +
+    "&assessment_id=eq." + assessmentId + "&limit=1";
+  const result = await readBofRows(env, authorization, path, "Linked enquiry");
+  if (!result.ok) return result.response;
+  return jsonResponse({ enquiry: result.rows[0] || null });
+}
+
+async function handleBofEvidenceHistory(request, env, assessmentId) {
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  const queries = [
+    ["/rest/v1/business_assessment_manual_evidence?select=" + BOF_EVIDENCE_SELECT +
+      "&assessment_id=eq." + assessmentId + "&order=created_at.desc&limit=50", "Evidence history"],
+    ["/rest/v1/business_assessment_manual_evidence_withdrawals?select=" + BOF_WITHDRAWAL_SELECT +
+      "&assessment_id=eq." + assessmentId + "&limit=1", "Withdrawal history"],
+    ["/rest/v1/business_assessment_manual_evidence_retention_events?select=" + BOF_RETENTION_EVENT_SELECT +
+      "&assessment_id=eq." + assessmentId + "&order=performed_at.desc&limit=100", "Retention history"]
+  ];
+  const results = await Promise.all(queries.map(([path, label]) =>
+    readBofRows(env, authorization, path, label)
+  ));
+  const failed = results.find((result) => !result.ok);
+  if (failed) return failed.response;
+  return jsonResponse({
+    evidence: results[0].rows,
+    withdrawals: results[1].rows,
+    retentionEvents: results[2].rows
+  });
+}
+
 async function handleLogout(request, env) {
   if (!isAllowedOrigin(request, env)) {
     return jsonResponse({ error: "Request origin not allowed." }, 403);
@@ -662,6 +750,30 @@ export default {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
         return await handleBofAssessments(request, env);
+      }
+
+      const detailMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)$/);
+      if (detailMatch) {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleBofAssessmentDetail(request, env, detailMatch[1]);
+      }
+
+      const enquiryMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/linked-enquiry$/);
+      if (enquiryMatch) {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleBofLinkedEnquiry(request, env, enquiryMatch[1]);
+      }
+
+      const evidenceMatch = url.pathname.match(/^\\/api\\/admin\\/bof\\/assessments\\/([^/]+)\\/evidence$/);
+      if (evidenceMatch) {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleBofEvidenceHistory(request, env, evidenceMatch[1]);
       }
 
       if (url.pathname === "/api/admin/session/logout") {
