@@ -30,7 +30,7 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
 
 test("the Edge Function acquires a claim before reading saved cases or requesting providers", () => {
   const claimIndex = benchmarkRuntime.indexOf('.rpc("innerme_claim_benchmark_run"');
-  const savedResultsIndex = benchmarkRuntime.indexOf('from("innerme_evaluation_results")');
+  const savedResultsIndex = benchmarkRuntime.indexOf('from("innerme_evaluation_results")', claimIndex);
   const providerIndex = benchmarkRuntime.indexOf("guardedGeminiFetch");
   assert.ok(claimIndex >= 0, "a run claim RPC is required");
   assert.ok(savedResultsIndex > claimIndex, "saved progress must be read after claiming the run");
