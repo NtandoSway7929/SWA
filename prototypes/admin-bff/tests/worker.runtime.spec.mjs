@@ -62,6 +62,36 @@ describe("Cloudflare Workers runtime integration", () => {
     const assessmentBody = await assessmentList.json();
     expect(assessmentBody.assessments[0].id).toBe("runtime-assessment-1");
 
+    const assessmentId = "11111111-1111-4111-8111-111111111111";
+    const assessmentDetail = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId,
+      { cookie: cookieValue }
+    ));
+    expect(assessmentDetail.status).toBe(200);
+
+    const linkedEnquiry = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/linked-enquiry",
+      { cookie: cookieValue }
+    ));
+    expect(linkedEnquiry.status).toBe(200);
+    expect((await linkedEnquiry.json()).enquiry.id).toBe("runtime-enquiry-1");
+
+    const evidenceHistory = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/evidence",
+      { cookie: cookieValue }
+    ));
+    expect(evidenceHistory.status).toBe(200);
+    const evidenceBody = await evidenceHistory.json();
+    expect(evidenceBody.evidence[0].id).toBe("runtime-evidence-1");
+    expect(evidenceBody.withdrawals).toEqual([]);
+    expect(evidenceBody.retentionEvents).toEqual([]);
+
+    const invalidAssessmentId = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/not-a-uuid",
+      { cookie: cookieValue }
+    ));
+    expect(invalidAssessmentId.status).toBe(400);
+
     const logout = await exports.default.fetch(workerRequest("/api/admin/session/logout", {
       method: "POST",
       origin: APP_ORIGIN,
