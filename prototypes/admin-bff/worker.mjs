@@ -609,6 +609,194 @@ async function handleBofPrivacyMutation(request, env, kind, assessmentId, reques
   return jsonResponse(kind === "record" ? { requestId: result.value } : { eventId: result.value });
 }
 
+
+const BOF_MANUAL_EVIDENCE_CONSENT_VERSION = "bof-public-presence-manual-v2";
+
+function isAllowedEvidenceUrl(value) {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+        url.search || url.hash || !url.hostname || url.port && !/^\d{1,5}$/.test(url.port)) return false;
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".lan") ||
+        host.endsWith(".corp") || host.endsWith(".home") || host.endsWith(".intranet")) return false;
+    if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) return false;
+    if (/^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+))*$/i.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function performBofWrite(env, authorization, path, payload) {
+  let response;
+  try {
+    response = await supabaseRequest(env, path, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + authorization.session.accessToken,
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    return { ok: false, response: jsonResponse({ error: "The BOF operation is temporarily unavailable." }, 503) };
+  }
+  if (response.status === 401 || response.status === 403) {
+    await revokeUpstreamSession(env, authorization.session.accessToken);
+    await callSessionObject(env, authorization.sessionId, "/internal/delete", "POST").catch(() => {});
+    return { ok: false, response: jsonResponse({ authenticated: false }, 401, { "Set-Cookie": expiredCookieHeader() }) };
+  }
+  if (!response.ok) {
+    return { ok: false, response: jsonResponse({ error: "The BOF operation was rejected by its database safeguards." }, response.status >= 500 ? 502 : 422) };
+  }
+  return { ok: true };
+}
+
+async function handleBofEvidenceCreate(request, env, assessmentId) {
+  if (!isAllowedOrigin(request, env)) return jsonResponse({ error: "Request origin not allowed." }, 403);
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+  const parsed = await readJsonLimited(request, 12 * 1024);
+  if (!parsed.ok || !hasOnlyKeys(parsed.value, [
+    "sourceType", "platform", "sourceStatus", "sourceUrl", "sourceTitle",
+    "observations", "evidenceNotes", "identityMatchStatus", "identityMatchBasis",
+    "supersedesEvidenceId", "correctionReason"
+  ])) return jsonResponse({ error: "Invalid evidence payload." }, parsed.status || 400);
+
+  const value = parsed.value;
+  const platformBySource = {
+    website: "website",
+    google_business_profile: "google_maps",
+    social_profile: ["instagram", "facebook", "tiktok", "linkedin"]
+  };
+  const platformValid = value.sourceType === "social_profile"
+    ? platformBySource.social_profile.includes(value.platform)
+    : platformBySource[value.sourceType] === value.platform;
+  const statuses = ["observed", "needs_admin_review", "unavailable", "not_supplied"];
+  const identityStatuses = ["confirmed", "ambiguous", "rejected", "not_checked"];
+  const observationsValid = value.observations && typeof value.observations === "object" &&
+    !Array.isArray(value.observations) &&
+    Object.keys(value.observations).length <= 30 &&
+    Object.values(value.observations).every((entry) => typeof entry === "boolean");
+  const basisValid = Array.isArray(value.identityMatchBasis) &&
+    value.identityMatchBasis.length <= 10 &&
+    value.identityMatchBasis.every((entry) => typeof entry === "string" && entry.length <= 250);
+  const urlValid = value.sourceStatus === "not_supplied"
+    ? value.sourceUrl === null
+    : isAllowedEvidenceUrl(value.sourceUrl);
+  const titleValid = value.sourceTitle === null ||
+    (typeof value.sourceTitle === "string" && value.sourceTitle.length <= 250);
+  const notesValid = typeof value.evidenceNotes === "string" &&
+    value.evidenceNotes.trim().length > 0 && value.evidenceNotes.length <= 1000;
+  const correctionId = value.supersedesEvidenceId || null;
+  const correctionReason = value.correctionReason || null;
+  if (!platformValid || !statuses.includes(value.sourceStatus) ||
+      !identityStatuses.includes(value.identityMatchStatus) ||
+      !observationsValid || !basisValid || !urlValid || !titleValid || !notesValid ||
+      (value.sourceStatus === "not_supplied" && value.identityMatchStatus !== "not_checked") ||
+      (value.identityMatchStatus === "confirmed" && value.sourceStatus !== "observed") ||
+      (correctionId !== null && (!isUuid(correctionId) ||
+        typeof correctionReason !== "string" || correctionReason.trim().length < 20 || correctionReason.trim().length > 500)) ||
+      (correctionId === null && correctionReason !== null)) {
+    return jsonResponse({ error: "Evidence details are invalid." }, 400);
+  }
+
+  const payload = {
+    assessment_id: assessmentId,
+    source_type: value.sourceType,
+    platform: value.platform,
+    source_status: value.sourceStatus,
+    source_url: value.sourceUrl,
+    source_title: value.sourceTitle,
+    observations: value.observations,
+    evidence_notes: value.evidenceNotes.trim(),
+    identity_match_status: value.identityMatchStatus,
+    identity_match_basis: value.identityMatchBasis,
+    consent_version: BOF_MANUAL_EVIDENCE_CONSENT_VERSION,
+    captured_by: authorization.user.id,
+    supersedes_evidence_id: correctionId,
+    correction_reason: correctionReason ? correctionReason.trim() : null
+  };
+  const result = await performBofWrite(env, authorization, "/rest/v1/business_assessment_manual_evidence", payload);
+  if (!result.ok) return result.response;
+  return jsonResponse({ saved: true });
+}
+
+async function handleBofEvidenceWithdrawal(request, env, assessmentId) {
+  if (!isAllowedOrigin(request, env)) return jsonResponse({ error: "Request origin not allowed." }, 403);
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+  const parsed = await readJsonLimited(request, 4 * 1024);
+  if (!parsed.ok || !hasOnlyKeys(parsed.value, [
+    "requestChannel", "verificationMethod", "requestReference", "identityVerified"
+  ])) return jsonResponse({ error: "Invalid withdrawal payload." }, parsed.status || 400);
+  const value = parsed.value;
+  if (!["email", "whatsapp", "phone", "in_person", "other"].includes(value.requestChannel) ||
+      !["reply_to_assessment_email", "callback_to_assessment_number", "verified_existing_client_channel", "other"].includes(value.verificationMethod) ||
+      value.identityVerified !== true ||
+      (value.requestReference !== undefined && value.requestReference !== null &&
+        (typeof value.requestReference !== "string" || value.requestReference.length > 120))) {
+    return jsonResponse({ error: "Withdrawal verification details are invalid." }, 400);
+  }
+  const payload = {
+    assessment_id: assessmentId,
+    consent_version: BOF_MANUAL_EVIDENCE_CONSENT_VERSION,
+    request_channel: value.requestChannel,
+    verification_method: value.verificationMethod,
+    request_reference: value.requestReference || null,
+    identity_verified: true,
+    recorded_by: authorization.user.id
+  };
+  const result = await performBofWrite(env, authorization, "/rest/v1/business_assessment_manual_evidence_withdrawals", payload);
+  if (!result.ok) return result.response;
+  return jsonResponse({ recorded: true });
+}
+
+async function handleBofRetentionHold(request, env, assessmentId) {
+  if (!isAllowedOrigin(request, env)) return jsonResponse({ error: "Request origin not allowed." }, 403);
+  if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+  const parsed = await readJsonLimited(request, 4 * 1024);
+  if (!parsed.ok || !hasOnlyKeys(parsed.value, ["evidenceId", "action", "holdUntil", "reason"])) {
+    return jsonResponse({ error: "Invalid retention-hold payload." }, parsed.status || 400);
+  }
+  const value = parsed.value;
+  if (!isUuid(value.evidenceId) || !["set", "release"].includes(value.action) ||
+      typeof value.reason !== "string" || value.reason.trim().length < 20 || value.reason.trim().length > 500 ||
+      (value.action === "set" && typeof value.holdUntil !== "string") ||
+      (value.action === "release" && value.holdUntil !== undefined)) {
+    return jsonResponse({ error: "Retention-hold details are invalid." }, 400);
+  }
+  const evidencePath = "/rest/v1/business_assessment_manual_evidence?select=id,assessment_id" +
+    "&id=eq." + value.evidenceId + "&assessment_id=eq." + assessmentId + "&limit=1";
+  const evidenceResult = await readBofRows(env, authorization, evidencePath, "Evidence record");
+  if (!evidenceResult.ok) return evidenceResult.response;
+  if (!evidenceResult.rows.length) return jsonResponse({ error: "Evidence record not found for this assessment." }, 404);
+
+  const rpcName = value.action === "set"
+    ? "set_business_assessment_manual_evidence_retention_hold"
+    : "release_business_assessment_manual_evidence_retention_hold";
+  const rpcPayload = value.action === "set"
+    ? {
+        p_evidence_id: value.evidenceId,
+        p_hold_until: value.holdUntil,
+        p_reason: value.reason.trim()
+      }
+    : {
+        p_evidence_id: value.evidenceId,
+        p_reason: value.reason.trim()
+      };
+  const result = await callBofPrivacyRpc(env, authorization, rpcName, rpcPayload);
+  if (!result.ok) return result.response;
+  return jsonResponse({ eventId: result.value });
+}
+
 async function handleBofPrivacyRequests(request, env, assessmentId) {
   if (!isUuid(assessmentId)) return jsonResponse({ error: "A valid assessment ID is required." }, 400);
   const authorization = await requireAdminSession(request, env);
@@ -893,6 +1081,20 @@ export default {
         return await handleBofEvidenceHistory(request, env, evidenceMatch[1]);
       }
 
+
+
+      const evidenceCreateMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence$/);
+      if (evidenceCreateMatch && request.method === "POST") {
+        return await handleBofEvidenceCreate(request, env, evidenceCreateMatch[1]);
+      }
+      const evidenceWithdrawalMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence-withdrawals$/);
+      if (evidenceWithdrawalMatch && request.method === "POST") {
+        return await handleBofEvidenceWithdrawal(request, env, evidenceWithdrawalMatch[1]);
+      }
+      const retentionHoldMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/evidence-retention-hold$/);
+      if (retentionHoldMatch && request.method === "POST") {
+        return await handleBofRetentionHold(request, env, retentionHoldMatch[1]);
+      }
 
       const privacyRequestsMatch = url.pathname.match(/^\/api\/admin\/bof\/assessments\/([^/]+)\/privacy-requests$/);
       if (privacyRequestsMatch && request.method === "GET") {
