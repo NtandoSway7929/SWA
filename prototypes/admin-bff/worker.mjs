@@ -3,6 +3,7 @@ const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const ACCESS_REFRESH_SKEW_MS = 60 * 1000;
 const REFRESH_STALE_AFTER_MS = 30 * 1000;
 const MAX_LOGIN_BODY_BYTES = 16 * 1024;
+const BOF_ASSESSMENT_LIST_PATH = "/rest/v1/business_assessments?select=id,assessment_version,status,business_name,industry,business_profile,responses,findings,report,contact_requested,contact_requested_at,lead_id,submitted_at,created_at,updated_at&order=submitted_at.desc&limit=200";
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   const headers = new Headers(extraHeaders);
@@ -321,67 +322,133 @@ async function handleLogin(request, env) {
   );
 }
 
-async function handleSession(request, env) {
+async function requireAdminSession(request, env) {
   const sessionId = getCookie(request, SESSION_COOKIE);
   if (!isValidSessionId(sessionId)) {
-    return jsonResponse(
-      { authenticated: false },
-      401,
-      { "Set-Cookie": expiredCookieHeader() }
-    );
+    return {
+      ok: false,
+      response: jsonResponse(
+        { authenticated: false },
+        401,
+        { "Set-Cookie": expiredCookieHeader() }
+      )
+    };
   }
 
   let sessionResponse;
   try {
     sessionResponse = await callSessionObject(env, sessionId, "/internal/session");
   } catch {
-    return jsonResponse({ error: "Session service is temporarily unavailable." }, 503);
+    return {
+      ok: false,
+      response: jsonResponse({ error: "Session service is temporarily unavailable." }, 503)
+    };
   }
 
   if (sessionResponse.status === 409) {
-    return jsonResponse(
-      { error: "Session refresh is already in progress. Retry shortly." },
-      503,
-      { "Retry-After": "1" }
-    );
+    return {
+      ok: false,
+      response: jsonResponse(
+        { error: "Session refresh is already in progress. Retry shortly." },
+        503,
+        { "Retry-After": "1" }
+      )
+    };
   }
   if (!sessionResponse.ok) {
     await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
+    return {
+      ok: false,
+      response: jsonResponse(
+        { authenticated: false },
+        401,
+        { "Set-Cookie": expiredCookieHeader() }
+      )
+    };
+  }
+
+  const session = await parseJsonResponse(sessionResponse);
+  if (!session || typeof session.accessToken !== "string" ||
+      typeof session.userId !== "string") {
+    return {
+      ok: false,
+      response: jsonResponse({ error: "Session state is invalid." }, 503)
+    };
+  }
+
+  const verification = await verifyAdminSession(env, session);
+  if (verification.kind === "upstream_error") {
+    return {
+      ok: false,
+      response: jsonResponse({ error: "Administrator access could not be verified." }, 503)
+    };
+  }
+  if (verification.kind !== "authorized") {
+    await revokeUpstreamSession(env, session.accessToken);
+    await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
+    const status = verification.kind === "not_admin" ? 403 : 401;
+    return {
+      ok: false,
+      response: jsonResponse(
+        { authenticated: false },
+        status,
+        { "Set-Cookie": expiredCookieHeader() }
+      )
+    };
+  }
+
+  return {
+    ok: true,
+    sessionId,
+    session,
+    user: verification.user
+  };
+}
+
+async function handleSession(request, env) {
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  return jsonResponse({
+    authenticated: true,
+    user: authorization.user,
+    expiresAt: new Date(authorization.session.sessionExpiresAt).toISOString()
+  });
+}
+
+async function handleBofAssessments(request, env) {
+  const authorization = await requireAdminSession(request, env);
+  if (!authorization.ok) return authorization.response;
+
+  let response;
+  try {
+    response = await supabaseRequest(env, BOF_ASSESSMENT_LIST_PATH, {
+      method: "GET",
+      headers: { Authorization: "Bearer " + authorization.session.accessToken }
+    });
+  } catch {
+    return jsonResponse({ error: "Assessment records are temporarily unavailable." }, 503);
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    await revokeUpstreamSession(env, authorization.session.accessToken);
+    await callSessionObject(env, authorization.sessionId, "/internal/delete", "POST").catch(() => {});
     return jsonResponse(
       { authenticated: false },
       401,
       { "Set-Cookie": expiredCookieHeader() }
     );
   }
-
-  const session = await parseJsonResponse(sessionResponse);
-  if (!session || typeof session.accessToken !== "string" ||
-      typeof session.userId !== "string") {
-    return jsonResponse({ error: "Session state is invalid." }, 503);
+  if (!response.ok) {
+    return jsonResponse({ error: "Assessment records could not be loaded." }, 502);
   }
 
-  const verification = await verifyAdminSession(env, session);
-  if (verification.kind === "upstream_error") {
-    return jsonResponse({ error: "Administrator access could not be verified." }, 503);
+  const assessments = await parseJsonResponse(response);
+  if (!Array.isArray(assessments)) {
+    return jsonResponse({ error: "Assessment service returned an invalid response." }, 502);
   }
-  if (verification.kind !== "authorized") {
-    await revokeUpstreamSession(env, session.accessToken);
-    await callSessionObject(env, sessionId, "/internal/delete", "POST").catch(() => {});
-    const status = verification.kind === "not_admin" ? 403 : 401;
-    return jsonResponse(
-      { authenticated: false },
-      status,
-      { "Set-Cookie": expiredCookieHeader() }
-    );
-  }
-
-  return jsonResponse({
-    authenticated: true,
-    user: verification.user,
-    expiresAt: new Date(session.sessionExpiresAt).toISOString()
-  });
+  return jsonResponse({ assessments });
 }
-
 async function handleLogout(request, env) {
   if (!isAllowedOrigin(request, env)) {
     return jsonResponse({ error: "Request origin not allowed." }, 403);
@@ -584,6 +651,13 @@ export default {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
         return await handleSession(request, env);
+      }
+
+      if (url.pathname === "/api/admin/bof/assessments") {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleBofAssessments(request, env);
       }
 
       if (url.pathname === "/api/admin/session/logout") {
