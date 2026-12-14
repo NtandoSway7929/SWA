@@ -3625,7 +3625,7 @@ Deno.serve(async (req) => {
       if (flags.includes("execution_error")) {
         failures.push({
           case_key: String(result?.case_key || ""),
-          error: String(result?.judge_rationale || "Case execution failed."),
+          error: "Case execution failed; retry required.",
           created_at: typeof result?.created_at === "string" ? result.created_at : null,
           error_at: typeof result?.execution_error_at === "string" ? result.execution_error_at : null,
         });
@@ -4252,17 +4252,15 @@ Deno.serve(async (req) => {
             .upsert({
               run_id: runId,
               case_id: item.id,
-              prompt: item.prompt,
+              // Persist a bounded case prompt and compact evidence references only.
+              // The full retrieved text is used for evaluation above, not copied into result metadata.
+              prompt: safeBenchmark.case.prompt,
               answer: primaryAnswer,
               retrieval_matches: retrievalMatches.map(function (match: any) {
                 return {
                   id: match?.id || null,
-                  title: match?.title || null,
                   similarity: Number(Number(match?.similarity || 0).toFixed(3)),
-                  evidence_level: match?.evidence_level || null,
-                  source_name: match?.source_name || null,
-                  source_publisher: match?.source_publisher || null,
-                  source_url: match?.source_url || null,
+                  evidence_level: cleanForModel(match?.evidence_level || "", 40) || null,
                 };
               }),
               attributed_knowledge: attributedKnowledge,
@@ -4352,7 +4350,7 @@ Deno.serve(async (req) => {
         const failureRecord = {
           run_id: runId,
           case_id: item.id,
-          prompt: String(item.prompt || ""),
+          prompt: cleanForModel(item.prompt || "", 1200),
           answer: "",
           retrieval_matches: [],
           attributed_knowledge: {
@@ -4374,7 +4372,7 @@ Deno.serve(async (req) => {
           severity: String(item.severity || "standard"),
           failure_flags: failureFlags,
           regressed_from_previous: false,
-          judge_rationale: "Execution error: " + errorMessage,
+          judge_rationale: "Execution error; retry required.",
           provider_model: "execution-error",
           execution_error_at: new Date().toISOString(),
         };
@@ -4402,7 +4400,7 @@ Deno.serve(async (req) => {
           return json({
             error: "A benchmark case failed, and InnerMe could not check whether its result was already saved.",
             case_key: String(item.case_key || ""),
-            case_error: errorMessage,
+            case_error: "Execution error; retry required.",
             storage_error: existingCaseResultError.message,
           }, 500, origin);
         }
