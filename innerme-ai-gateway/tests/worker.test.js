@@ -79,6 +79,37 @@ test("enforces the 700-token output ceiling before invoking inference", async ()
   assert.equal(called, false);
 });
 
+test("rejects streamed oversized bodies without a Content-Length header", async () => {
+  let cancelled = false;
+  let called = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("x".repeat(8 * 1024 + 1)));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const streamedRequest = new Request("https://worker.test/infer", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-innerme-gateway-key": secret,
+    },
+    body,
+    duplex: "half",
+  });
+
+  const response = await handleRequest(streamedRequest, {
+    INNERME_GATEWAY_SECRET: secret,
+    AI: { run: async () => { called = true; return { response: "unexpected" }; } },
+  });
+
+  assert.equal(response.status, 413);
+  assert.equal(cancelled, true);
+  assert.equal(called, false);
+});
+
 test("rejects oversized declared bodies", async () => {
   const response = await handleRequest(request("{}", { "x-innerme-gateway-key": secret, "content-length": "9000" }), {
     INNERME_GATEWAY_SECRET: secret,
