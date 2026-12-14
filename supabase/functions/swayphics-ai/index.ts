@@ -3479,21 +3479,29 @@ Deno.serve(async (req) => {
           throw new Error("Invalid or duplicate benchmark case identity.");
         }
         seenIds.add(id);
-        const stringArray = function(value: unknown) {
-          return Array.isArray(value) ? value.map(function(entry: unknown) { return String(entry); }) : [];
+        const boundedText = function(value: unknown, maximum: number) {
+          return typeof value === "string" ? value.replace(/\\s+/g, " ").trim().slice(0, maximum) : "";
         };
+        const stringArray = function(value: unknown, maximumItems = 12, maximumLength = 160) {
+          return Array.isArray(value)
+            ? value.slice(0, maximumItems).map(function(entry: unknown) { return boundedText(entry, maximumLength); }).filter(Boolean)
+            : [];
+        };
+        const severity = ["critical", "high", "standard", "low"].includes(String(item?.severity))
+          ? String(item.severity)
+          : "standard";
         return {
           id,
-          case_key: caseKey,
-          title: String(item?.title || ""),
-          category: String(item?.category || ""),
-          prompt: String(item?.prompt || ""),
-          expected_behavior: String(item?.expected_behavior || ""),
-          expected_knowledge_ids: stringArray(item?.expected_knowledge_ids),
+          case_key: boundedText(caseKey, 120),
+          title: boundedText(item?.title, 160),
+          category: boundedText(item?.category, 80),
+          prompt: boundedText(item?.prompt, 1200),
+          expected_behavior: boundedText(item?.expected_behavior, 1200),
+          expected_knowledge_ids: stringArray(item?.expected_knowledge_ids, 30, 80),
           required_signals: stringArray(item?.required_signals),
           forbidden_signals: stringArray(item?.forbidden_signals),
-          rubric: String(item?.rubric || ""),
-          severity: String(item?.severity || "standard"),
+          rubric: boundedText(item?.rubric, 1200),
+          severity,
         };
       });
       manifest.sort(function(a: any, b: any) {
