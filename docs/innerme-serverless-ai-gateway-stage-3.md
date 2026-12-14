@@ -1,6 +1,6 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-**Status (14 December 2026):** The isolated Cloudflare Worker is deployed as `innerme-ai-gateway-staging`. Its authenticated `workers.dev` endpoint is enabled, the native AI binding and secret-text binding are present, and preview URLs, logs, traces, observability and Logpush are disabled. The latest Worker upload added a 32-character minimum for the configured gateway secret. The authenticated no-inference smoke test passed on the same code branch before that last Worker upload; binding metadata was checked after upload, but the authenticated round-trip still needs repeating against the newly deployed version. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains a draft.
+**Status (14 December 2026):** The isolated Cloudflare Worker is deployed as `innerme-ai-gateway-staging`. Its authenticated `workers.dev` endpoint is enabled, the native AI binding and secret-text binding are present, and preview URLs, logs, traces, observability and Logpush are disabled. The latest Worker upload added a 32-character minimum for the configured gateway secret. Authenticated smoke #285 then passed after the latest Worker upload (started at 11:43:17 UTC, after the 11:41:06 UTC deployment). The probe confirmed the Supabase secret was accepted and the empty payload was rejected before inference; no Neurons were consumed. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains a draft.
 
 ## Objective
 
@@ -93,8 +93,9 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Test the authenticated Supabase and Node gateway clients without provider calls, including HTTPS, redirect rejection and the shared secret not being forwarded after redirects.
 - [x] Confirm restricted route selection, quota guards and Gemini fallback using mocked tests.
 - [x] Add Worker-only files to the InnerMe CI path filters and explicitly run the Node gateway-client tests.
-- [x] Current InnerMe validation run #937 passed on branch commit `45a153f`.
-- [x] Yoco disposable QA #1270, Paystack #526, site validation #3783, email/push #1397 and authenticated runtime smoke #284 passed on that branch commit.
+- [x] Current InnerMe validation run #938 passed on PR head `de0ab7a`.
+- [x] Authenticated runtime smoke #285, Paystack #527, site validation #3784 and email/push #1398 passed on PR head `de0ab7a`.
+- [ ] Yoco disposable QA #1271: Deno formatting/type/tests and PostgreSQL grammar checks passed; disposable Supabase migration and SQL scenarios are still running.
 
 ### Remote staging validation
 
@@ -103,9 +104,9 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Configure the dedicated shared secret in Cloudflare and the isolated InnerMe Test Supabase project.
 - [x] Integrate the authenticated gateway client into the feature-branch restricted writing route; preserve quota reservation and Gemini fallback.
 - [x] Apply the forward-only Gemma model-alignment migration only to the isolated InnerMe Test project.
-- [x] Pass the authenticated, read-only, empty-body gateway probe before the latest Worker upload; the expected validation response confirms authentication and stops before inference.
+- [x] Pass the authenticated, read-only, empty-body gateway probe after the latest Worker upload; run #285 confirms authentication and stops before inference.
 - [x] Deploy the Worker-side 32-character minimum-secret check and verify Cloudflare retained the AI and secret-text bindings after the upload.
-- [ ] Repeat the authenticated, read-only empty-body gateway probe against the latest Worker upload.
+- [x] Repeat the authenticated, read-only empty-body gateway probe after the latest Worker upload; run #285 passed and verified rejection before inference.
 - [ ] Confirm the Cloudflare account's Workers Free/Paid plan and available Neuron allowance.
 - [ ] Only after the billing check, consider a small, explicitly approved number of non-sensitive staging inferences.
 - [ ] Measure response quality against representative InnerMe requests, latency, error rate and Neuron consumption.
