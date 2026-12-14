@@ -30,8 +30,12 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
 
 test("authenticated table updates cannot alter claim metadata directly", () => {
   assert.match(migration, /revoke update on table public\.innerme_evaluation_runs from authenticated/i);
-  assert.match(migration, /grant update \([\s\S]*?summary[\s\S]*?\) on table public\.innerme_evaluation_runs to authenticated/i);
-  assert.doesNotMatch(migration, /grant update \([\s\S]*?execution_claim_token/);
+  const writableColumns = migration.match(
+    /grant update \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
+  );
+  assert.ok(writableColumns, "authenticated admins need explicit summary-column update privileges");
+  assert.match(writableColumns[1], /(^|,\\s*)summary(\\s*,|$)/i);
+  assert.doesNotMatch(writableColumns[1], /execution_claim_/i);
 });
 
 test("concurrent new-run requests are serialized by owner and benchmark protocol", () => {
