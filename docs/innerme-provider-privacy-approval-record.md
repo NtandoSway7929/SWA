@@ -11,16 +11,16 @@
 **Live inference: BLOCKED pending separate billing clearance and explicit test approval.**  
 **Production deployment or traffic routing: NOT APPROVED.**
 
-The feature branch adds a Cloudflare Workers AI provider route for eligible standalone copywriting requests. The published Swayphics Privacy Policy and PAIA Manual reviewed on this branch still identify Google Gemini API as the public InnerMe AI provider and do not identify Cloudflare Workers AI. The documents therefore do not yet describe the proposed provider route accurately enough for release.
+The feature branch contains a proposed Cloudflare Workers AI provider route for standalone copywriting, but the current branch deliberately disables that route fail-closed: `isCloudflareEligibleWritingRequest()` returns `false` for every free-form request. The published Swayphics Privacy Policy and PAIA Manual reviewed on this branch still identify Google Gemini API as the public InnerMe AI provider and do not identify Cloudflare Workers AI. The documents therefore do not yet describe the proposed provider route accurately enough for any future release that enables it.
 
-This is a documentation and governance finding. It does not establish that a POPIA breach has occurred: the route is still a draft feature branch, staging is isolated, and no live inference has been run.
+This is a documentation and governance finding. It does not establish that a POPIA breach has occurred: the PR remains a draft feature branch, the staging deployment is isolated, the latest fail-closed helper has not been redeployed to staging, and no live inference has been run.
 
 ## 2. Evidence reviewed
 
 | Evidence | Observed state | Limitation |
 |---|---|---|
 | PR #442 | Open, draft, unmerged; feature branch `feat/innerme-serverless-ai-gateway-poc` | Not a production release |
-| InnerMe Test Edge Function | Version 54 | Isolated test project only |
+| InnerMe Test Edge Function | Version 54, deployed before the latest branch-only fail-closed helper change | Isolated test project only; current branch code is not yet deployed there |
 | Cloudflare Worker | `innerme-ai-gateway-staging`, version `a8095769-af63-486b-add5-d789e2d254ae` | Staging deployment; no inference run |
 | Worker configuration | Native Workers AI binding; Logpush, preview URLs and observability/traces disabled | These settings do not prove that no provider metadata is processed |
 | Privacy Policy | Last updated 10 December 2026 | Section 05 names Supabase and Google Gemini API; section 06 says public InnerMe messages are sent to Google Gemini API |
@@ -32,7 +32,7 @@ This is a documentation and governance finding. It does not establish that a POP
 
 ## 3. Material disclosure discrepancy
 
-The feature branch routes qualifying copywriting requests through the Swayphics backend to the Cloudflare Worker and then to the Workers AI model `@cf/google/gemma-4-26b-a4b-it`. The published Privacy Policy and PAIA Manual currently describe Google Gemini API as the public InnerMe provider.
+The feature branch contains code for a potential copywriting route from the Swayphics backend through the Cloudflare Worker to `@cf/google/gemma-4-26b-a4b-it`, but the current branch eligibility helper returns `false` for all free-form requests, so that route is not selectable from the current branch. The isolated Supabase Edge Function deployed as version 54 predates this latest fail-closed helper and has not been redeployed. Separately, the existing direct Cloudflare workspace fallback remains in the function and is outside the proposed authenticated gateway change; it can handle workspace context under its existing guarded conditions and must be assessed as a distinct data flow. The published Privacy Policy and PAIA Manual currently describe Google Gemini API as the public InnerMe provider.
 
 Before any release that enables this route for visitors, the responsible owner must decide and document whether the public-facing disclosures need to identify:
 
@@ -55,7 +55,7 @@ The technical path should be documented end-to-end, including:
 5. Response path: where generated output is held, whether it enters browser state, analytics, enquiry handoff or any database record.
 6. Fallback path: conditions under which Gemini is called and whether the same prompt/context is then sent to another provider.
 
-The route's pattern-based screening is not a complete personal-information or sensitive-information detector. Passing the screening check is not proof that a prompt contains no personal information.
+The current branch does not rely on pattern matching as a privacy boundary: copywriting eligibility is fail-closed for every free-form request. The older staging Edge Function version predates that change. This does not establish that other existing provider paths, including the direct Cloudflare workspace fallback, are free of personal information; each path requires its own payload and privacy assessment.
 
 ## 5. POPIA and contractual approval checklist
 
@@ -102,11 +102,11 @@ Obtain and attach:
 ## 7. Release controls while approval is pending
 
 - Keep PR #442 open, draft and unmerged.
-- Keep the Cloudflare Worker and Supabase Edge Function isolated to staging.
+- Keep the Cloudflare Worker and Supabase Edge Function isolated to staging. The deployed Edge Function version 54 predates the current branch's fail-closed copywriting helper; do not treat the staging deployment as having incorporated that branch change.
 - Do not route production/public traffic to the Cloudflare Workers AI path.
 - Do not submit customer personal information, sensitive business records, health information, children's information, authentication secrets or payment-card data.
 - Do not run live inference until billing clearance and a separately approved bounded test are in place.
-- Do not describe the PII screening heuristic as a guarantee or a complete DLP control.
+- Do not describe keyword or pattern screening as a guarantee or a complete DLP control. The current branch's copywriting fail-closed change does not clear other provider paths.
 - Do not infer provider processing locations from the Worker deployment region or from an outdated subprocessor list.
 
 ## 8. Approval record
