@@ -32,7 +32,7 @@ This is a documentation and governance finding. It does not establish that a POP
 
 ## 3. Material disclosure discrepancy
 
-The feature branch contains code for a potential copywriting route from the Swayphics backend through the Cloudflare Worker to `@cf/google/gemma-4-26b-a4b-it`, but the current branch eligibility helper returns `false` for all free-form requests, so that route is not selectable from the current branch. The isolated Supabase Edge Function deployed as version 54 predates this latest fail-closed helper and has not been redeployed. Separately, the existing direct Cloudflare workspace fallback remains in the function and is outside the proposed authenticated gateway change; it can handle workspace context under its existing guarded conditions and must be assessed as a distinct data flow. The published Privacy Policy and PAIA Manual currently describe Google Gemini API as the public InnerMe provider.
+The feature branch contains code for a potential copywriting route from the Swayphics backend through the Cloudflare Worker to `@cf/google/gemma-4-26b-a4b-it`, but the current branch eligibility helper returns `false` for all free-form requests, so that route is not selectable from the current branch. The isolated Supabase Edge Function deployed as version 54 predates this latest fail-closed helper and has not been redeployed. The existing direct Cloudflare workspace fallback was also a separate path capable of sending selected workspace records, recent history and, where requested, contact details. The current feature branch now disables that fallback at its provider gate and quota-fallback helper pending privacy approval; version 54 in staging predates this additional change and has not been redeployed. The published Privacy Policy and PAIA Manual currently describe Google Gemini API as the public InnerMe provider.
 
 Before any release that enables this route for visitors, the responsible owner must decide and document whether the public-facing disclosures need to identify:
 
@@ -55,7 +55,7 @@ The technical path should be documented end-to-end, including:
 5. Response path: where generated output is held, whether it enters browser state, analytics, enquiry handoff or any database record.
 6. Fallback path: conditions under which Gemini is called and whether the same prompt/context is then sent to another provider.
 
-The current branch does not rely on pattern matching as a privacy boundary: copywriting eligibility is fail-closed for every free-form request. The older staging Edge Function version predates that change. This does not establish that other existing provider paths, including the direct Cloudflare workspace fallback, are free of personal information; each path requires its own payload and privacy assessment.
+The current branch does not rely on pattern matching as a privacy boundary: copywriting eligibility is fail-closed for every free-form request. The older staging Edge Function version predates that change. This does not establish that other provider paths are free of personal information; each path requires its own payload and privacy assessment. The current feature branch now also disables the direct Cloudflare workspace fallback pending that review, but the deployed staging Edge Function version 54 predates this branch change.
 
 ## 5. POPIA and contractual approval checklist
 
@@ -104,7 +104,9 @@ Obtain and attach:
 - Keep PR #442 open, draft and unmerged.
 - Keep the Cloudflare Worker and Supabase Edge Function isolated to staging. The deployed Edge Function version 54 predates the current branch's fail-closed copywriting helper; do not treat the staging deployment as having incorporated that branch change.
 - Do not route production/public traffic to the Cloudflare Workers AI path.
+- Keep the current branch's direct Cloudflare workspace fallback disabled. Do not treat the deployed staging Edge Function version 54 as having this disablement; it predates the change.
 - Do not submit customer personal information, sensitive business records, health information, children's information, authentication secrets or payment-card data.
+- Do not use the staging Edge Function version 54 for real workspace data while it still predates the branch's Cloudflare fallback disablement.
 - Do not run live inference until billing clearance and a separately approved bounded test are in place.
 - Do not describe keyword or pattern screening as a guarantee or a complete DLP control. The current branch's copywriting fail-closed change does not clear other provider paths.
 - Do not infer provider processing locations from the Worker deployment region or from an outdated subprocessor list.
