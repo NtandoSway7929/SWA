@@ -12,14 +12,14 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - Cloudflare confirms the deployed bindings are `AI` and `INNERME_GATEWAY_SECRET` (secret-text binding). The secret value is not stored in the repository.
 - The Worker rejects a missing or shorter-than-32-character configured secret before request parsing. The authenticated server-side clients enforce the same minimum.
 - Worker logs, traces, observability and Logpush remain disabled. Worker source does not log or persist prompt/completion content.
-- The latest staging Worker upload on 14 December 2026 retained both binding types. The existing read-only authenticated smoke test passed on PR head `45a153f` before that upload; the bindings were verified after upload, but the authenticated round-trip has not yet been repeated against the newly uploaded version.
+- The latest staging Worker upload retained both binding types. Authenticated runtime smoke #285 passed on PR head `de0ab7a` after the upload (started at 11:43:17 UTC, more than two minutes after deployment). It confirmed Supabase-to-Worker authentication and invalid-payload rejection before inference; no Neurons were consumed.
 - Supabase Edge Function `swayphics-ai` is deployed to the isolated test project as version 52. The feature-branch caller routes only eligible standalone copywriting requests through the gateway after the existing quota reservation.
 - The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its separate existing direct Cloudflare path.
 - Supabase's application guard allows at most 100 Cloudflare requests per UTC day and 8,000 request bytes per request. This is not a Cloudflare Neuron allowance or a dollar-cost cap.
 - The Gemini guard remains capped at 40 requests per UTC day and 24,000 request bytes per request.
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
-- Current PR-head validation on `45a153f`: InnerMe #937, authenticated smoke #284, Yoco #1270, Paystack #526, site #3783 and email/push #1397 passed. The authenticated smoke preceded the most recent Worker upload.
+- Current PR-head checks on `de0ab7a`: InnerMe #938, authenticated smoke #285, Paystack #527, site #3784 and email/push #1398 passed. Yoco disposable QA #1271 has passed its Deno formatting/type/test job and PostgreSQL grammar job; its disposable Supabase migration/SQL job is still running.
 - PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
 
 ## Local tests
@@ -34,10 +34,9 @@ The tests mock the AI binding or fetch. They do not make billable inference requ
 
 ## Staging activation gate
 
-1. Repeat the authenticated, read-only Supabase-to-Worker empty-body probe against the latest Worker upload. It must return the expected validation response before inference.
-2. Confirm the account's Workers billing plan and available daily Neuron allowance/usage in the Cloudflare dashboard.
-3. Only after that billing check, consider a single explicitly approved, non-sensitive staging inference.
-4. Measure quality, latency, failures and Neuron consumption; inspect provider fallback and quota accounting. Do not use production traffic for this test.
+1. Confirm the account's Workers billing plan and available daily Neuron allowance/usage in the Cloudflare dashboard.
+2. Only after that billing check, consider a single explicitly approved, non-sensitive staging inference.
+3. Measure quality, latency, failures and Neuron consumption; inspect provider fallback and quota accounting. Do not use production traffic for this test.
 
 The existing Supabase quota reservation remains authoritative for application requests. The bounded Gemini fallback remains controlled by Supabase. The broader workspace fallback and production Supabase function are unchanged.
 
