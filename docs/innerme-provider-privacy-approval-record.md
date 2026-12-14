@@ -483,3 +483,12 @@ The lead proposal drafting route previously sent the lead contact_name directly 
 This is data minimisation, not PII detection. Free-form assessment text and even a business name may still identify a natural person or contain personal information. Public source references are retained within a bounded field. The route must not be represented as anonymised or safe for sensitive personal data. Regression tests cover contact-name exclusion, field caps, retained business context and source immutability.
 
 No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
+
+
+## 24. Public visitor transcript bounds — 14 December 2026
+
+The public website chat accepted up to eight browser-supplied history entries at 1,800 characters each, in addition to the current visitor message capped at 1,400 characters. The provider transcript projection now keeps only the four most recent valid user/assistant turns and caps each turn at 600 characters, normalising whitespace. This reduces the maximum prior-history allowance from 14,400 to 2,400 characters (83.3%); the current visitor message remains separately capped at 1,400 characters. Invalid roles and non-string content are excluded. The current message de-duplication check and diagnostic topic ledger remain in place.
+
+This is input-size minimisation only. Public visitor text remains free-form and may contain personal information. The current message and retained history are still sent to Gemini. No PII detection, redaction, anonymisation or DLP is provided. The public chat has no workspace access, but this does not eliminate risks arising from visitor-supplied content. Regression tests cover history count, per-turn length, role allowlisting, invalid input and source immutability.
+
+No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
