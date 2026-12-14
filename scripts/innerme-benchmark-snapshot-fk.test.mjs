@@ -12,7 +12,7 @@ const schema = readFileSync(
 );
 
 test("the migration's dynamic foreign-key discovery block is validly dollar-quoted", () => {
-  assert.match(migration, /\\bdo \\$\\$[\\s\\S]*?end;\\s*\\$\\$;/i);
+  assert.match(migration, /\bdo \$\$[\s\S]*?end;\s*\$\$;/i);
 });
 
 test("the snapshot migration replaces the nullable-on-delete baseline FK with RESTRICT", () => {
