@@ -1,6 +1,6 @@
 # InnerMe serverless AI gateway: Stage 3 design
 
-**Status (14 December 2026):** The isolated Cloudflare Worker `innerme-ai-gateway-staging` is deployed at 100% of staging traffic. The isolated Supabase Edge Function `swayphics-ai` is deployed to InnerMe Test as version 54, with strengthened conservative copywriting-route screening. Its latest content-only upload was deployed at 12:03:12 UTC as version `344596fc-1a89-4718-bca7-45dfd40517fd`. It retains the native `AI` binding and server-side secret-text binding, with `workers.dev` enabled, preview URLs disabled and Logpush off. The Worker now enforces the 8 KiB body limit while streaming and cancels oversized streams before parsing; it also enforces the 32-character secret minimum. Authenticated runtime smoke #314 passed after Supabase staging function version 54 was deployed and confirmed the read-only health path. InnerMe validation #967 passed on latest PR head `9918ee8`, including the new privacy-screening route tests and live unauthenticated Worker rejection. Paystack #557, site validation #3824 and email/push #1431 also passed on that head. The latest application source distinguishes request-size limits and application request quotas from actual provider billing; these limits are not a Neuron or monetary cost cap. Yoco disposable QA #1301 also passed all three jobs, including the disposable migration and transaction scenarios. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains open and draft.
+**Status (14 December 2026):** The isolated Cloudflare Worker `innerme-ai-gateway-staging` is deployed at 100% of staging traffic as version `a8095769-af63-486b-add5-d789e2d254ae`, deployed at 12:39:37 UTC. The Worker passes `request.signal` to `env.AI.run()`, allowing caller disconnects and the Supabase gateway client's abort timeout to reach the Workers AI binding. Its 8 KiB streamed body ceiling, 32-character secret minimum and fixed Gemma model remain in place. The isolated Supabase Edge Function `swayphics-ai` remains at version 54. Cloudflare confirms the `AI` and server-side secret bindings are present, `workers.dev` is enabled, preview URLs are disabled and Logpush/observability remain off. InnerMe validation #971 and post-deployment authenticated runtime smoke #318 passed; smoke #318 includes the static cancellation-contract guard and read-only shared-secret probe, and stops before inference. Paystack #561, site validation #3830, email/push #1435 and Yoco #1305 also passed on feature head `cccb8cc`; Yoco completed all three jobs. No live model inference has occurred. Production Supabase `swayphics-ai` and production traffic are unchanged. PR #442 remains open, draft and unmerged.
 
 The model-alignment migration `20261214104833_innerme_gateway_gemma_model_alignment.sql` and follow-up null-model guard `20261214115757_innerme_gateway_quota_null_model_guard.sql` are applied only to the isolated `Swayphics InnerMe Test` project. Read-only SQL probes confirmed null Cloudflare and Gemini model values both return `allowed: false`, `reason: model_not_approved`, and `used: 0`, without reserving quota. Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression. Routing-policy head `4fa33ac` passed InnerMe validation #958 with the expanded pattern-screening regression tests. On latest PR head `9918ee8`, InnerMe validation #967, authenticated smoke #314, Paystack #557, site validation #3824 and email/push #1431 passed. Yoco disposable QA #1301 passed all three jobs. Yoco disposable QA #1281, #1284, #1287 and #1293 all passed all three jobs, including disposable Supabase migrations, database invariants, webhook lease races and payment/refund transaction scenarios.
 
@@ -17,7 +17,7 @@ This is a provider-integration change, not a migration of InnerMe's application 
 3. Only eligible standalone copywriting requests, without conversation history or focused workspace records, may use the isolated gateway.
 4. Supabase sends a compact inference payload to the Worker over HTTPS, using a dedicated shared secret stored only as server-side secrets.
 5. The Worker checks the configured secret is present and at least 32 characters, authenticates the request, and validates method, content type, body size, message roles/count/length, output-token ceiling and temperature.
-6. The Worker invokes the fixed model through its native `env.AI.run(model, input)` binding. It does not accept a caller-selected model.
+6. The Worker invokes the fixed model through its native `env.AI.run(model, input, { signal: request.signal })` binding. The incoming cancellation signal is forwarded to Workers AI; the Worker does not accept a caller-selected model.
 7. The Worker returns normalized text and optional usage metadata to Supabase. Supabase remains responsible for application response handling, telemetry, quota accounting and client response.
 8. If the gateway fails, the bounded, quota-guarded Gemini copywriting fallback remains controlled by Supabase. The broader workspace fallback is still on its separate existing direct Cloudflare route and is outside this change.
 
@@ -118,7 +118,8 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 ## Validation plan and current evidence
 
 - [x] Routing-policy regression head `4fa33ac` passed InnerMe validation #958, including email, South African phone, explicit international phone, numeric identifier, card-like number and sensitive identifier exclusions.
-- [x] The strengthened routing guard and request-size/quota wording were deployed to the isolated InnerMe Test Edge Function as version 54; authenticated read-only smoke #314 passed after deployment without invoking inference.
+- [x] The strengthened routing guard and request-size/quota wording were deployed to the isolated InnerMe Test Edge Function as version 54; authenticated read-only smoke #318 passed after the Worker cancellation deployment without invoking inference.
+- [x] The Worker forwards `request.signal` to `env.AI.run()`; mocked cancellation regression passed in InnerMe validation #971.
 
 ### Static and CI validation
 
@@ -129,7 +130,7 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Add Worker-only files to the InnerMe CI path filters and explicitly run the Node gateway-client tests.
 - [x] Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression.
 - [x] Routing-policy head `4fa33ac` passed InnerMe validation #958, including the expanded sensitive-identifier screening tests.
-- [x] Latest PR head `9918ee8` passed InnerMe validation #967, authenticated smoke #314, Paystack #557, site validation #3824, email/push #1431 and Yoco #1301; Yoco completed all three jobs.
+- [x] Latest feature head `cccb8cc` passed InnerMe validation #971, authenticated smoke #318, Paystack #561, site validation #3830, email/push #1435 and Yoco #1305; Yoco completed all three jobs.
 
 
 ### Remote staging validation
@@ -144,7 +145,7 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Deploy the Worker-side 32-character minimum-secret check and verify Cloudflare retained the AI and secret-text bindings.
 - [x] Deploy the streamed 8 KiB request-body cap using a content-only update that preserved existing bindings.
 - [x] Retrieve the deployed Worker module and compare it byte-for-byte with the checked-in feature-branch Worker source.
-- [x] Pass the authenticated, read-only, empty-body gateway probe after the latest Worker upload; run #295 confirms the Supabase shared secret authenticates and the Worker rejects before inference.
+- [x] Pass the authenticated, read-only, empty-body gateway probe after the cancellation-enabled Worker upload; run #318 confirms the Supabase shared secret authenticates and the Worker rejects before inference.
 - [ ] Confirm the Cloudflare account's actual applicable subscription agreement and whether the DPA is accepted/effective.
 - [ ] Obtain the current Workers AI sub-processor list and confirm the applicable inference processing locations for Gemma 4 26B A4B IT.
 - [ ] Complete the POPIA review, including section 72 cross-border transfer conditions where personal information is transferred outside South Africa, and document the actual data path/recipients.
@@ -159,12 +160,12 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 ### Important staging facts
 
 - Supabase `swayphics-ai` is deployed to the isolated InnerMe Test project as version 54. The active provider quota function includes both `20261214104833_innerme_gateway_gemma_model_alignment.sql` and `20261214115757_innerme_gateway_quota_null_model_guard.sql`.
-- Cloudflare confirms Worker version `344596fc-1a89-4718-bca7-45dfd40517fd` is deployed at 100%, with `AI` and `INNERME_GATEWAY_SECRET` bindings retained, `workers.dev` enabled, preview URLs disabled and Logpush off.
+- Cloudflare confirms Worker version `a8095769-af63-486b-add5-d789e2d254ae` is deployed at 100%, with `AI` and `INNERME_GATEWAY_SECRET` bindings retained, `workers.dev` enabled, preview URLs disabled and Logpush off. It forwards `request.signal` to `env.AI.run()`.
 - Cloudflare Logpush, logs, traces, observability and preview URLs are disabled.
 - The connected Cloudflare billable-usage API returned HTTP 403 because the credential lacks Billing Read permission. Analytics is telemetry, not a billing meter.
 - No Workers AI inference has been run, so no Neuron usage, model quality or live latency result is claimed.
 - Production Supabase, production secrets, production database and production traffic routing have not been changed.
-- The latest PR head `eef4e6d` contains documentation-only updates after the validated code/documentation head `ce6267c`; no application or Worker code changed in those final documentation commits.
+- The latest feature head `cccb8cc` contains the request-cancellation propagation change and the smoke-workflow checkout/contract guard.
 - PR #442 remains open, draft and unmerged.
 
 ## References
