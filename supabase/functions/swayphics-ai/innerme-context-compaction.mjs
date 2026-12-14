@@ -107,6 +107,16 @@ const ULTRA_RECORD_FIELDS = Object.freeze({
 
 const ULTRA_OMITTED_ROOT_DETAILS = new Set(["innerme_business_brain"]);
 
+// Provider-facing chat needs business evidence and source counts, not internal
+// request diagnostics or a duplicate description of the retrieval plan.
+const PROVIDER_OMITTED_ROOT_METADATA = new Set([
+  "generated_at",
+  "workspace_focused_record_lookup_status",
+  "workspace_loaded_collections",
+  "workspace_loaded_business_brain_collections",
+  "workspace_retrieval_plan",
+]);
+
 const RECENT_AGGRESSIVE_LIMITS = Object.freeze({
   communications: 2,
   activities: 2,
@@ -183,6 +193,7 @@ export function compactInnerMeContextForModel(value, options = {}) {
           continue;
         }
         if (providerSafe && depth === 0 && ["connected_context", "user_email"].includes(key)) continue;
+        if (providerSafe && depth === 0 && PROVIDER_OMITTED_ROOT_METADATA.has(key)) continue;
         if (providerSafe && parentKey === "focused_record" && key === "record") continue;
         const allowedFields = (ultraCompact || providerSafe) && depth === 2
           ? ULTRA_RECORD_FIELDS[parentKey]
