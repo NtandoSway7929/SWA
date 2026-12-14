@@ -102,6 +102,9 @@ jobs:
       - name: Test authenticated Cloudflare gateway client without provider calls
         run: deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 
+      - name: Test benchmark manifest canonicalization without provider calls
+        run: deno test --no-lock supabase/functions/swayphics-ai/innerme-benchmark-manifest.test.ts
+
       - name: Test isolated Cloudflare Worker without provider calls
         run: node --test innerme-ai-gateway/tests/worker.test.js
 
