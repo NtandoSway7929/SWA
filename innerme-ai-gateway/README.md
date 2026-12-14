@@ -22,7 +22,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
 - Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression, both gateway-client suites and the live unauthenticated Worker rejection check. Authenticated test-admin smoke #293, Paystack #537, site validation #3798, email/push #1408 and all three Yoco #1281 jobs also passed on that head.
-- On code/CI head `328415a`, InnerMe validation #965, authenticated runtime smoke #312, Paystack #555, site validation #3821, email/push #1429 and Yoco #1299 all passed. This head includes stronger copywriting-route pattern screening and clarified request-size/quota terminology. All Yoco #1281, #1284, #1287, #1293 and #1299 runs completed all three disposable QA jobs successfully.
+- Latest validated PR head `9918ee8`: InnerMe validation #967, authenticated runtime smoke #314, Paystack #557, site validation #3824, email/push #1431 and Yoco #1301 all passed. Yoco #1301 completed Deno formatting/type-checks/tests, PostgreSQL grammar validation, disposable Supabase migrations, database invariants, webhook lease races and payment/refund transaction scenarios.
 - The deployed Worker module was retrieved from Cloudflare and compared with the checked-in `innerme-ai-gateway/src/index.js`; the module contents match exactly.
 - The authenticated runtime smoke workflow now includes `innerme-ai-gateway/**` in its pull-request and main-branch push path filters, so future Worker changes trigger the isolated authenticated smoke.
 - The latest PR head `eef4e6d` contains documentation-only updates after the validated code head `ce6267c`; no application or Worker code changed in those final documentation commits. PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
@@ -64,7 +64,7 @@ Run `npm test` from this directory for the isolated Worker and Node-client tests
 deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 ```
 
-The tests mock the AI binding or fetch. They do not make billable inference requests. InnerMe validation #965 passed on head `328415a`, including the new sensitive-identifier route tests, Supabase gateway client, Worker and Node client suites, and remaining regression tests. Authenticated read-only smoke #312 passed after staging function version 54 was deployed; it did not invoke model inference.
+The tests mock the AI binding or fetch. They do not make billable inference requests. InnerMe validation #967 passed on latest PR head `9918ee8`, including the new sensitive-identifier route tests, Supabase gateway client, Worker and Node client suites, and remaining regression tests. Authenticated read-only smoke #314 passed after staging function version 54 was deployed; it did not invoke model inference.
 
 ## Staging activation gate
 
