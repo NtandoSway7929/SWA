@@ -1,7 +1,7 @@
 /* Swayphics Executive Workspace
    Additive visual layer. Deliberately leaves application markup, selectors,
    event listeners, data contracts and Supabase operations unchanged. */
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus Jakarta Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap');
 
 :root {
   --sway-navy:#002096;
@@ -37,7 +37,7 @@
   --status-info-bg:#EAF3FF;
   --status-info-text:#0031C5;
   --font-display:'Raleway',-apple-system,BlinkMacSystemFont,sans-serif;
-  --font-body:'Montserrat',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-body:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
   --radius-sm:8px;
   --radius-md:12px;
   --radius-lg:16px;
@@ -96,7 +96,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   margin:0 auto !important;
   padding:20px 24px 44px !important;
 }
-.admin-intro { display:none !important; }
 #sway-admin-workspace {
   position:relative;
   width:100%;
