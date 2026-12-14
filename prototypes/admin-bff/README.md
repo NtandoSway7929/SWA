@@ -44,13 +44,15 @@ No package installation is required for the Node tests:
 cd prototypes/admin-bff
 npm run check
 npm test
+npm install --no-package-lock --no-audit --no-fund
+npm run test:runtime
 ```
 
 The GitHub Actions workflow runs these checks on the isolated prototype branch and on its pull request.
 
 ## Verification boundary
 
-The current Node suite uses a deterministic in-memory Durable Object storage adapter and mocked Supabase HTTP responses. It verifies the application logic and concurrency decisions, but it does **not** run inside the Cloudflare Workers runtime. SQLite-backed Durable Object transaction semantics, real alarm scheduling, deployment bindings, cookies through the actual frontend origin, and Cloudflare-specific type/runtime compatibility still require a Workers-runtime test and a later protected hosted-staging test.
+The Node suite uses a deterministic in-memory Durable Object storage adapter and mocked Supabase HTTP responses. A second suite now runs the Worker and its SQLite-backed Durable Object inside Cloudflare's local Workers runtime, with outbound Supabase calls mocked. It checks the real DO storage transaction path and concurrent refresh serialization without a Cloudflare account or remote binding. Actual hosted routing, secrets, deployed alarms, cookie behaviour through the live frontend origin, and a protected signed-in staging walkthrough remain separate release gates.
 
 ## Deliberate non-goals and release blockers
 
