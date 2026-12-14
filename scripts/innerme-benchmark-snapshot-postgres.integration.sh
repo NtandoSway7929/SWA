@@ -118,6 +118,7 @@ do $$
 declare
   v_delete_action "char";
   v_user_id uuid := gen_random_uuid();
+  v_other_user_id uuid := gen_random_uuid();
   v_case_id uuid := gen_random_uuid();
   v_baseline_id uuid;
   v_dependent_id uuid;
@@ -336,7 +337,7 @@ begin
     raise exception 'Authenticated role lost the required run-summary update privilege.';
   end if;
 
-  insert into auth.users(id) values (v_user_id);
+  insert into auth.users(id) values (v_user_id), (v_other_user_id);
 
   insert into public.innerme_evaluation_cases (
     id, case_key, title, category, prompt, expected_behavior, rubric, severity
@@ -391,6 +392,40 @@ begin
   if v_claimed is distinct from true or v_expires <= pg_catalog.clock_timestamp() then
     raise exception 'Initial benchmark claim was not acquired with a future expiry.';
   end if;
+
+  -- A different administrator may pass the admin RLS policy but cannot use
+  -- another administrator's fencing token to alter the run or its results.
+  perform pg_catalog.set_config('request.jwt.claim.sub', v_other_user_id::text, true);
+
+  v_blocked := false;
+  begin
+    update public.innerme_evaluation_runs
+      set summary = jsonb_build_object('other_admin', true)
+      where id = v_run_id;
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A different administrator changed a claimed run summary.';
+  end if;
+
+  v_blocked := false;
+  begin
+    insert into public.innerme_evaluation_results (
+      run_id, case_id, prompt, score, passed, execution_claim_token
+    ) values (
+      v_run_id, v_case_id, 'other admin write', 1, false, v_token_a
+    );
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A different administrator used the claim owner's token to write a result.';
+  end if;
+
+  perform pg_catalog.set_config('request.jwt.claim.sub', v_user_id::text, true);
 
   select claim_result.claimed
     into v_claimed
@@ -562,6 +597,7 @@ begin
   end if;
 
   raise notice 'PASS: only one worker acquired an active run claim.';
+  raise notice 'PASS: a different admin cannot use the claim owner token.';
   raise notice 'PASS: concurrent new starts cannot claim a second run.';
   raise notice 'PASS: a replacement worker acquired the run after expiry.';
   raise notice 'PASS: stale result inserts and updates were fenced.';
