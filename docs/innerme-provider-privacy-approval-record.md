@@ -247,3 +247,41 @@ New sentinel tests cover removal of contact names, email addresses, phone number
 This is a field-level allowlist for selected workspace-record payloads, not complete DLP or a guarantee that the entire Gemini request contains no personal information. The current user message and up to six recent conversation-history entries are still sent as conversational content; personal information typed or pasted into those fields is not redacted by this workspace compactor. Explicitly requested email excerpts remain content-bearing. Some derived summaries and metadata require separate field-level review. The allowlist must be reviewed against actual task requirements and schema changes so necessary business functionality is not silently removed and new sensitive fields are not accidentally admitted.
 
 **Validation status:** exact-head CI must pass before this change is treated as validated. No model inference, staging deployment or production change was performed. Privacy approval remains **NOT GRANTED**.
+
+## 13. Additional Gemini workspace-data paths identified in source review
+
+**Review date:** 14 December 2026  
+**Scope:** Additional Gemini request builders in `supabase/functions/swayphics-ai/index.ts`, beyond the primary authenticated chat request reviewed in sections 11–12.
+
+The provider-safe compaction change in section 12 is applied to the primary chat request builder. It is not a shared boundary for every Gemini request made by this Edge Function. Two additional workspace-related paths were identified:
+
+### Daily executive briefing
+
+The daily briefing request serialises a separately constructed `briefingSource` containing aggregate metrics, priority titles/details, and `revenue_intelligence`. The latter includes a focus item and top-open-opportunity rows. These fields can identify a business or prospect through business names and contextual details, even though the object is smaller than the full workspace snapshot.
+
+The briefing builder does not call `compactInnerMeContextForModel(..., { providerSafe: true })`. Its data shape and any identifying fields therefore require a separate allowlist and payload-level tests. The presence of aggregate counts and totals does not make the entire object anonymous.
+
+### Follow-up draft generation
+
+The follow-up draft request constructs `draftSource` independently and sends it directly to Gemini. The reviewed source explicitly includes:
+- the focused record's business name;
+- contact person's name;
+- email address and telephone number;
+- service interest, status, estimated value and next follow-up date;
+- recent communication subjects and message excerpts (up to 900 characters each);
+- recent email subjects and body excerpts (up to 1,000 characters each);
+- related quote numbers, statuses, amounts and validity dates.
+
+This is a distinct, task-specific provider transfer. Some contact context may be useful for drafting, but the current implementation sends direct contact details and communication/email content without passing through the new provider-safe workspace compactor. It must not be described as covered by section 12. Whether any of these fields are necessary, proportionate and properly disclosed requires a separate review.
+
+### Required controls before any provider-wide privacy claim
+
+1. Inventory every Gemini request builder in the Edge Function, including action-specific and background/briefing paths, and trace each source object to the final serialized request.
+2. Define a task-specific field allowlist for each path. Exclude direct contact details by default; include only the minimum information demonstrably necessary for the requested task.
+3. Review free-text communication and email excerpts separately. Length limits do not remove personal information from their contents.
+4. Add sentinel tests against the final serialized provider payload for each path, including names, email addresses, phone numbers, message-body sentinels and indirect identifiers.
+5. Ensure the public and admin-facing privacy disclosures accurately describe each enabled provider path and its purpose.
+
+**Finding:** The primary-chat allowlist is a useful partial control, not a universal Gemini boundary. Daily briefing and follow-up draft requests remain separate data flows requiring their own review and controls.
+
+**Status:** No live inference was performed during this source review. No staging or production deployment was made. Privacy approval remains **NOT GRANTED** and production release remains **NOT APPROVED**.
