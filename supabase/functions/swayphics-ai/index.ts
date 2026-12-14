@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -1004,31 +1004,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    const publicHistory = Array.isArray(body.history)
-      ? body.history
-          .slice(-8)
-          .map(function (item: any) {
-            const role =
-              item?.role === "assistant"
-                ? "assistant"
-                : item?.role === "user"
-                ? "user"
-                : "";
-
-            const content = cleanForModel(
-              item?.content || "",
-              1800,
-            );
-
-            return role && content
-              ? { role, content }
-              : null;
-          })
-          .filter(Boolean) as Array<{
-            role: "user" | "assistant";
-            content: string;
-          }>
-      : [];
+    const publicHistory = compactInnerMePublicChatHistory(body.history) as Array<{
+      role: "user" | "assistant";
+      content: string;
+    }>;
 
     /*
      * The browser transcript is untrusted conversational context. We now
