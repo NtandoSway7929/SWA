@@ -379,21 +379,38 @@ The disposable Supabase workflow created and used an isolated local Supabase sta
 
 These checks did not connect to, migrate, or deploy to the hosted Swayphics Web project. They do not replace the production backup/restore gate in section 9. The PR remains draft and requires owner review before merge.
 
-## 11. Storage access-control review (14 December 2026)
+## 11. Storage access-control review and regression coverage (14 December 2026)
 
-A read-only review of the hosted Storage schema, bucket inventory, RLS policies, role grants and application code was recorded in [Storage access-control review](../security/storage-access-control-review.md).
+A read-only review of the hosted Storage schema, bucket inventory, RLS policies, role grants and application code is recorded in [Storage access-control review](../security/storage-access-control-review.md).
 
-Key results:
+Key findings:
 
-- All six Storage buckets have the expected public/private flags: `portfolio` is public; client files, email attachments, payment proofs, payment receipts and budget receipts are private.
+- All six Storage buckets have the expected flags: `portfolio` is public; client files, email attachments, payment proofs, payment receipts and budget receipts are private.
 - RLS is enabled on both `storage.objects` and `storage.buckets`.
-- Eight `storage.objects` policies were found. All target `authenticated`; no `anon` or `PUBLIC` Storage policies were found.
-- Client files and email attachments use administrator-scoped direct Storage policies; budget receipts use owner-scoped policies.
-- Payment proofs and payment receipts have no direct user Storage policies. Current main-branch Edge Functions use server-side service-role Storage operations. The bank-transfer proof route checks administrator authorization before issuing a 300-second signed URL.
-- The portfolio bucket has 11 publicly retrievable files under `projects/`: 7 JPEGs, 2 PNGs, 1 WebP and 1 QuickTime video. The file contents were not inspected; owner confirmation that all objects are intentionally public is still required.
-- PostgreSQL role grants alone do not establish effective object access; RLS remains enabled. No grants or policies were changed during this review.
+- The live policy catalogue returned **10** `storage.objects` policies, all scoped to `authenticated`; no `anon` or `PUBLIC` Storage policies were found. This corrects the earlier review draft's policy count of eight.
+- Client files and email attachments use administrator-scoped policies; budget receipts use owner-scoped policies.
+- Payment proofs and payment receipts have no direct user Storage policies. Current Edge Functions use server-side service-role operations. The bank-transfer proof route checks administrator authorization before issuing a 300-second signed URL.
+- The portfolio bucket has 11 publicly retrievable objects under `projects/`: 7 JPEGs, 2 PNGs, 1 WebP and 1 QuickTime video. Contents were not inspected; owner confirmation that they are all intended for public release remains outstanding.
+- The two portfolio policy definitions were visible in the live policy catalogue but not located in the checked-in SQL source files reviewed. Their exact source needs to be recovered and version-controlled after migration reconciliation; do not recreate them in production from memory.
+- The `sync-email-inbox` function validates a user JWT or the Vault-backed scheduled token but no explicit active-admin check was found in the inspected user-JWT path. It uses a service-role client after that check. This requires separate authorization review; if the endpoint is intended for administrators only, add and test an explicit active-admin check.
 
-The current Supabase Storage documentation confirms that public-bucket retrieval bypasses access controls and that private-bucket access is subject to RLS or time-limited signed URLs. See [Storage bucket access models](https://supabase.com/docs/guides/storage/buckets/fundamentals) and [Storage access control](https://supabase.com/docs/guides/storage/security/access-control).
+### Regression test implementation
 
-The review did not include live anonymous HTTP tests or content inspection. These tests are required against an isolated restored project and are listed in the review document. This work does not change the production backup/restore blocker.
+The feature branch contains:
 
+- `scripts/storage-access-control.test.cjs`: nine source-contract tests for the checked-in SQL and Edge Function flows.
+- `supabase/tests/storage-access-control-baseline.sql`: a disposable bucket and authorization fixture.
+- `supabase/tests/storage-access-control.test.sql`: 55 pgTAP assertions covering anonymous denial, non-admin denial, administrator and owner scopes, inactive-admin denial, portfolio prefix scoping, and server-role payment-bucket operations.
+- `scripts/storage-access-control-http.test.cjs`: loopback-only HTTP checks for public portfolio retrieval, unauthenticated private proof denial and time-limited signed URL retrieval.
+- `.github/workflows/storage-access-control-qa.yml`: GitHub-hosted CI that provisions and tears down its own local Supabase stack.
+
+The local runner cannot assume the internal owner role of Supabase-managed `storage.objects`. To avoid changing ownership or grants on Supabase-managed tables, the pgTAP suite applies the observed RLS predicates to an owned disposable table with the same `bucket_id`, `name` and `metadata` columns. The HTTP checks separately exercise actual local Storage API bucket access. Accordingly, the pgTAP results validate the policy expressions and role matrix, not policies installed on the internal Storage table itself. This distinction remains explicit in the test fixture comments.
+
+Validation evidence:
+
+- Source-contract tests: **9/9 passed**.
+- PostgreSQL grammar parsing: both SQL test files passed.
+- Disposable RLS suite: **55/55 pgTAP assertions passed** in run [49278057879](https://github.com/NtandoSway7929/SWA/actions/runs/49278057879).
+- In that same run, unauthenticated public portfolio retrieval passed and unauthenticated private payment-proof retrieval was denied (HTTP 400). The signed-URL download returned HTTP 404 because the test did not prefix the relative Storage path. That normalisation was corrected in commit `216fd21fc4e3fb9f9258d7564c493225ada00400`; the fresh rerun [49278828279](https://github.com/NtandoSway7929/SWA/actions/runs/49278828279) is still in progress at the time of this report update. Do not treat the signed-URL integration test as passed until that run completes successfully.
+
+No live production HTTP probes, production policy changes, database migrations or Edge Function deployments were performed. These tests do not clear the production backup/restore blocker in section 9.
