@@ -51,8 +51,10 @@ set name=excluded.name, public=excluded.public,
     file_size_limit=excluded.file_size_limit,
     allowed_mime_types=excluded.allowed_mime_types;
 
-alter table storage.objects enable row level security;
-alter table storage.buckets enable row level security;
+-- Supabase owns its Storage catalog tables with supabase_storage_admin.
+-- Create the fixture policies as that role, as the local postgres login is not
+-- the owner of storage.objects in the Supabase-managed stack.
+set role supabase_storage_admin;
 
 drop policy if exists "Admin can view portfolio object metadata" on storage.objects;
 create policy "Admin can view portfolio object metadata" on storage.objects
@@ -117,5 +119,7 @@ create policy "Swayphics owners can delete budget receipt files" on storage.obje
 for delete to authenticated using (
   bucket_id='swayphics-budget-receipts' and public.is_swayphics_owner()
 );
+
+reset role;
 
 commit;
