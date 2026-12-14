@@ -23,7 +23,7 @@ const pages = [
   "services/website-design/index.html",
   "services/website-maintenance/index.html"
 ];
-const cacheKey = "20261213-service-page-next-step-images-v7";
+const cacheKey = "20261214-service-page-next-step-background-v8";
 const contrastStart = css.lastIndexOf("SERVICE PAGE BUTTON CONTRAST V3");
 assert.notEqual(contrastStart, -1, "the final CTA contrast rules must exist");
 const contrast = css.slice(contrastStart);
@@ -198,7 +198,7 @@ test("service-page copy no longer uses the shared generic process template", () 
     assert.doesNotMatch(html, /We clarify the outcome and gather the information needed to begin\./);
     assert.doesNotMatch(html, /We agree deliverables, responsibilities and any external costs\./);
     assert.doesNotMatch(html, /Tell us what you need and what you want the service to achieve\./);
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v7/);
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/);
   }
 });
 test("the image banner replaces the former illustrative secondary hero", () => {
@@ -278,7 +278,7 @@ test("shared service price-note amount and supporting copy use readable separate
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(html, /class="sp-price-note"/, relativePath + " must retain its price-note markup");
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v7/, relativePath + " must load the corrected stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/, relativePath + " must load the corrected stylesheet");
   }
 });
 
@@ -303,37 +303,41 @@ test("service pages have no decorative divider lines or link underlines", () => 
   assert.ok(removal.includes("body.sp-page a:focus-visible"), "links retain a focus-visible selector");
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /service-pages\.css\?v=20261213-service-page-next-step-images-v7/, relativePath + " must load the no-divider stylesheet");
+    assert.match(html, /service-pages\.css\?v=20261214-service-page-next-step-background-v8/, relativePath + " must load the no-divider stylesheet");
   }
 });
 
 
-test("all 16 service pages render a distinct service-specific next-step image element", () => {
+test("all 16 service pages use distinct full-section next-step backgrounds without photo credits", () => {
   const nextStepImages = [];
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(html, /class="sp-bottom-cta sp-bottom-cta--image"/, relativePath + " must use the image-backed next-step section");
-    const hero = html.match(/--sp-service-hero-image:\s*url\('([^']+)'\)/);
-    const nextStep = html.match(/<img src="([^"]+)" alt="" loading="lazy" decoding="async">/);
+    const hero = html.match(/--sp-service-hero-image:\\s*url\\('([^']+)'\\)/);
+    const nextStep = html.match(/<section class="sp-bottom-cta sp-bottom-cta--image" style="--sp-next-image: url\\('([^']+)'\\)">/);
     assert.ok(hero, relativePath + " must declare its hero photograph");
-    assert.ok(nextStep, relativePath + " must render a real next-step img element");
+    assert.ok(nextStep, relativePath + " must declare a full-section CTA background photograph");
     assert.notEqual(nextStep[1], hero[1], relativePath + " must use a different photograph in the next-step section");
-    assert.match(html, /class="sp-bottom-cta__credit"/, relativePath + " must credit the next-step photograph");
+    const start = html.indexOf('<section class="sp-bottom-cta sp-bottom-cta--image"');
+    const end = html.indexOf("</section>", start) + "</section>".length;
+    const cta = html.slice(start, end);
+    assert.ok(cta.includes('class="sp-bottom-cta__copy"'), relativePath + " must retain the CTA copy");
+    assert.doesNotMatch(cta, /<img|<figure|Photo by|sp-bottom-cta__credit/, relativePath + " must not render a side image or photo credit");
     nextStepImages.push(nextStep[1]);
   }
-  assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step photograph");
-  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V3"));
-  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V3"), -1, "real next-step image layout must exist");
+  assert.equal(new Set(nextStepImages).size, 16, "every service page must use a distinct next-step background photograph");
+  const imageStyles = css.slice(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V4"));
+  assert.notEqual(css.lastIndexOf("SERVICE PAGE NEXT-STEP IMAGE V4"), -1, "full-section next-step background styles must exist");
   for (const token of [
-    "body.sp-page .sp-bottom-cta__layout",
-    "body.sp-page .sp-bottom-cta__visual img",
-    "object-fit: cover;",
+    "body.sp-page .sp-bottom-cta--image::before",
+    "background-image: var(--sp-next-image)",
+    "background-size: cover",
     "filter: grayscale(1) saturate(.18)",
-    "body.sp-page .sp-bottom-cta--image::before,",
-    "display: none !important;",
-    "grid-template-columns: minmax(0, 1.04fr) minmax(380px, .96fr)",
-    "min-height: 230px;"
-  ]) assert.ok(imageStyles.includes(token), "missing real next-step image rule: " + token);
-  assert.ok(contrastRatio("#002096", "#F5F8FD") >= 4.5, "next-step heading must meet WCAG AA");
-  assert.ok(contrastRatio("#364152", "#F5F8FD") >= 4.5, "next-step supporting copy must meet WCAG AA");
+    "body.sp-page .sp-bottom-cta--image::after",
+    "linear-gradient(to right",
+    "body.sp-page .sp-bottom-cta--image > .sp-bottom-cta__copy",
+    "color: #364152"
+  ]) {
+    assert.ok(imageStyles.includes(token), "next-step background styles must include: " + token);
+  }
+  assert.ok(!imageStyles.includes("grid-template-columns"), "next-step content must not use a side-by-side image layout");
 });
