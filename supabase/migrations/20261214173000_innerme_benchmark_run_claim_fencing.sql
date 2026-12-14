@@ -39,7 +39,8 @@ create index if not exists innerme_eval_runs_active_claim_idx
 -- run serialize on its row; only one token can own a live claim.
 create or replace function public.innerme_claim_benchmark_run(
   p_run_id uuid,
-  p_claim_token uuid
+  p_claim_token uuid,
+  p_discard_if_conflict boolean default false
 )
 returns table (
   claimed boolean,
@@ -52,6 +53,9 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_rows integer := 0;
+  v_benchmark_version integer;
+  v_provider_model text;
+  v_other_lease_expires_at timestamptz;
 begin
   if v_user_id is null or not public.is_swayphics_admin() then
     raise exception 'InnerMe benchmark administrator access is required'
@@ -61,6 +65,60 @@ begin
   if p_run_id is null or p_claim_token is null then
     raise exception 'A benchmark run ID and claim token are required'
       using errcode = '22023';
+  end if;
+
+  select run_row.benchmark_version, run_row.provider_model
+    into v_benchmark_version, v_provider_model
+  from public.innerme_evaluation_runs as run_row
+  where run_row.id = p_run_id
+    and run_row.created_by = v_user_id
+    and run_row.status in ('running', 'inconclusive');
+
+  if not found then
+    return query select false, null::timestamptz;
+    return;
+  end if;
+
+  -- Serialize claims for this admin and benchmark protocol so two simultaneous
+  -- new-run requests cannot both start provider work under different run IDs.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      v_user_id::text || ':' || v_benchmark_version::text || ':' || v_provider_model,
+      0
+    )
+  );
+
+  select max(run_row.execution_claim_expires_at)
+    into v_other_lease_expires_at
+  from public.innerme_evaluation_runs as run_row
+  where run_row.created_by = v_user_id
+    and run_row.benchmark_version = v_benchmark_version
+    and run_row.provider_model = v_provider_model
+    and run_row.status in ('running', 'inconclusive')
+    and run_row.id <> p_run_id
+    and run_row.execution_claim_token is not null
+    and run_row.execution_claim_expires_at > pg_catalog.clock_timestamp();
+
+  if v_other_lease_expires_at is not null then
+    if coalesce(p_discard_if_conflict, false) then
+      delete from public.innerme_evaluation_runs as candidate
+      where candidate.id = p_run_id
+        and candidate.created_by = v_user_id
+        and candidate.execution_claim_token is null
+        and not exists (
+          select 1
+          from public.innerme_evaluation_results as result_row
+          where result_row.run_id = candidate.id
+        )
+        and not exists (
+          select 1
+          from public.innerme_evaluation_runs as dependent_run
+          where dependent_run.baseline_run_id = candidate.id
+        );
+    end if;
+
+    return query select false, v_other_lease_expires_at;
+    return;
   end if;
 
   return query
@@ -200,10 +258,10 @@ begin
 end;
 $$;
 
-revoke all on function public.innerme_claim_benchmark_run(uuid, uuid) from public, anon;
+revoke all on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) from public, anon;
 revoke all on function public.innerme_renew_benchmark_run_claim(uuid, uuid) from public, anon;
 revoke all on function public.innerme_release_benchmark_run_claim(uuid, uuid) from public, anon;
-grant execute on function public.innerme_claim_benchmark_run(uuid, uuid) to authenticated;
+grant execute on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) to authenticated;
 grant execute on function public.innerme_renew_benchmark_run_claim(uuid, uuid) to authenticated;
 grant execute on function public.innerme_release_benchmark_run_claim(uuid, uuid) to authenticated;
 
