@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -1046,29 +1046,17 @@ Deno.serve(async (req) => {
 
     const diagnosticLedger = buildPublicDiagnosticLedger(publicHistory);
 
-    const diagnosticLedgerContext =
-      diagnosticLedger.ledger.length
-        ? [
-            "DIAGNOSTIC LEDGER:",
-            "- The following records show diagnostic topics already covered in this conversation.",
-            "- A covered topic is not an invitation to ask the same question again using different wording.",
-            ...diagnosticLedger.ledger.map(
-              (item) =>
-                "- Question covered [" +
-                item.topics.join(", ") +
-                "]: " +
-                item.question +
-                " | Visitor answer: " +
-                item.answer,
-            ),
-            "- Topics already covered: " +
-              (diagnosticLedger.coveredTopics.join(", ") || "none"),
-            "- Never reopen a covered diagnostic topic unless the visitor explicitly introduces new information that makes the previous answer obsolete.",
-          ].join("\n")
-        : [
-            "DIAGNOSTIC LEDGER:",
-            "- No previous diagnostic question has been answered yet.",
-          ].join("\n");
+    const safeDiagnosticContext = buildInnerMeSafePublicDiagnosticContext(
+      diagnosticLedger.coveredTopics,
+    );
+    const diagnosticLedgerContext = [
+      "DIAGNOSTIC LEDGER:",
+      "- Only controlled topic labels are repeated here; the transcript itself carries the conversational details.",
+      "- A covered topic is not an invitation to ask the same question again using different wording.",
+      "- Topics already covered: " +
+        (safeDiagnosticContext.covered_topics.join(", ") || "none"),
+      "- Never reopen a covered diagnostic topic unless the visitor explicitly introduces new information that makes the previous answer obsolete.",
+    ].join("\\n");
 
     const publicContext = [
       "Swayphics is a South African creative and design lab helping small businesses and entrepreneurs build distinctive brands, digital identities and practical digital business experiences.",
@@ -1446,8 +1434,8 @@ Deno.serve(async (req) => {
         await publicResponse.text();
 
       console.error(
-        "Gemini public InnerMe error:",
-        errorText.slice(0, 2000),
+        "Gemini public InnerMe request failed.",
+        { status: publicResponse.status },
       );
 
       return json(
@@ -1519,10 +1507,7 @@ Deno.serve(async (req) => {
           ready_for_enquiry: false,
         };
       } else {
-        console.error(
-          "Public InnerMe response was not valid JSON:",
-          rawPublic.slice(0, 2000),
-        );
+        console.warn("Public InnerMe response was not valid JSON.");
       }
     }
 
