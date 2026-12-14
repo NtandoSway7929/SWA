@@ -5,6 +5,7 @@ import {
   buildInnerMeSafeActionPlanningPayload,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
+  buildInnerMeSafeBenchmarkPayload,
   compactInnerMePublicChatHistory,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
   INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
@@ -235,4 +236,32 @@ Deno.test("public visitor transcript is limited to four 600-character turns", ()
   assert(result.every((item) => item.role === "user" || item.role === "assistant"), "only user and assistant roles should remain");
   assert(source[0].content.length === 904, "source transcript must not be mutated");
   assert(compactInnerMePublicChatHistory(null).length === 0, "invalid history should produce an empty transcript");
+});
+
+
+Deno.test("benchmark provider payload bounds free-text cases and retrieved evidence", () => {
+  const sourceCase = {
+    title: "SENTINEL_TITLE", category: "evaluation",
+    prompt: "P".repeat(1600), expected_behavior: "E".repeat(1600),
+    required_signals: ["R".repeat(200), "required"], forbidden_signals: ["F".repeat(200)],
+    rubric: "B".repeat(1600), severity: "critical", internal_note: "SENTINEL_INTERNAL_NOTE",
+  };
+  const sourceEvidence = [{
+    title: "Evidence title", statement: "S".repeat(1200), application: "A".repeat(900),
+    constraints: "C".repeat(600), do_not_use_when: "D".repeat(600),
+    source_url: "https://example.invalid/" + "x".repeat(700), private_note: "SENTINEL_EVIDENCE_NOTE",
+  }];
+  const payload = buildInnerMeSafeBenchmarkPayload(sourceCase, sourceEvidence);
+  const serialized = JSON.stringify(payload);
+  assert(!serialized.includes("SENTINEL_INTERNAL_NOTE"), "benchmark case must exclude unknown fields");
+  assert(!serialized.includes("SENTINEL_EVIDENCE_NOTE"), "benchmark evidence must exclude unknown fields");
+  assert(payload.case.prompt.length === 1200, "benchmark prompt must be capped");
+  assert(payload.case.expected_behavior.length === 1200, "expected behaviour must be capped");
+  assert(payload.case.rubric.length === 1200, "rubric must be capped");
+  assert(payload.case.required_signals[0].length === 160, "signal entries must be capped");
+  assert(payload.evidence[0].statement.length === 900, "evidence statement must be capped");
+  assert(payload.evidence[0].application.length === 700, "evidence application must be capped");
+  assert(payload.evidence[0].source_url.length === 500, "source URL must be capped");
+  assert(sourceCase.prompt.length === 1600, "source case must remain unchanged");
+  assert(sourceEvidence[0].statement.length === 1200, "source evidence must remain unchanged");
 });
