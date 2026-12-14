@@ -272,7 +272,7 @@ export function selectInnerMeEmailBodyIds(options = {}) {
     emailRows,
     leads,
     clients,
-    maxRows = 5,
+    maxRows = 3,
   } = options;
   if (!shouldLoadInnerMeEmailBodies(message)) return [];
 
