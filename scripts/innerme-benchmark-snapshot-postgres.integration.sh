@@ -292,7 +292,7 @@ SQL
 
 echo "Testing atomic benchmark claims, renewal, release and stale-worker fencing."
 "${PSQL[@]}" <<'SQL'
-do $
+do $$
 declare
   v_user_id uuid := gen_random_uuid();
   v_other_user_id uuid := gen_random_uuid();
