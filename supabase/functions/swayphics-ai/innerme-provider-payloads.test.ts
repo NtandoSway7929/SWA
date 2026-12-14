@@ -3,6 +3,7 @@ import {
   buildInnerMeSafeFollowupDraftPayload,
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
+  INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -165,4 +166,8 @@ Deno.test("action-planning payload excludes free text and direct identifiers", (
   assert(serialized.includes(uuid), "opaque record reference must remain for server-side matching");
   assert(!serialized.includes("not-a-uuid"), "malformed record identifiers must be omitted");
   assert(serialized.includes('"value":5000'), "numeric business value must remain");
+});
+
+Deno.test("free-text learning and knowledge-drafting provider paths remain disabled pending review", () => {
+  assert(INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED === false, "free-text learning provider gate must remain closed");
 });
