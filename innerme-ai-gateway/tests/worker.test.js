@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRequest } from "../src/index.js";
 
-const secret = "test-only-secret";
+const secret = "test-only-innerme-gateway-secret-0123456789";
 
 function request(body, headers = {}, method = "POST") {
   return new Request("https://worker.test/infer", {
@@ -20,6 +20,16 @@ test("rejects requests without the gateway secret", async () => {
 test("fails closed when the gateway secret is not configured", async () => {
   const response = await handleRequest(request("{}"), {});
   assert.equal(response.status, 503);
+});
+
+test("fails closed when the configured gateway secret is shorter than 32 characters", async () => {
+  let called = false;
+  const response = await handleRequest(request("{}"), {
+    INNERME_GATEWAY_SECRET: "too-short",
+    AI: { run: async () => { called = true; return { response: "unexpected" }; } },
+  });
+  assert.equal(response.status, 503);
+  assert.equal(called, false);
 });
 
 test("rejects non-POST methods", async () => {
