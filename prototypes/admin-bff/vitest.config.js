@@ -18,6 +18,7 @@ export default defineConfig({
     })
   ],
   test: {
+    setupFiles: ["./tests/runtime.setup.mjs"],
     include: ["tests/**/*.runtime.spec.mjs"],
     testTimeout: 15000,
     hookTimeout: 15000,
