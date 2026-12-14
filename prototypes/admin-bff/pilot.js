@@ -267,6 +267,10 @@
     correctionId.maxLength = 36;
     correctionId.placeholder = "Earlier evidence UUID (optional)";
     const correctionReason = textControl(500);
+    const observationField = document.createElement("fieldset");
+    observationField.appendChild(textElement("legend", "Administrator observations"));
+    for (const item of observationControls) observationField.appendChild(item.wrapper);
+    sourceUrl.required = true;
 
     form.append(
       formField("Source type", sourceType),
@@ -276,13 +280,11 @@
       formField("Page title (optional)", sourceTitle),
       formField("Identity match status", identityStatus),
       formField("Identity match basis (one reason per line)", identityBasis),
-      formField("Administrator observations", document.createElement("div")),
+      observationField,
       formField("Evidence notes (required)", evidenceNotes),
       formField("Correction: superseded evidence UUID (optional)", correctionId),
       formField("Correction reason (required when correcting)", correctionReason)
     );
-    const observationField = form.elements[7].querySelector("div");
-    for (const item of observationControls) observationField.appendChild(item.wrapper);
 
     const submit = textElement("button", "Save manual evidence");
     submit.type = "submit";
