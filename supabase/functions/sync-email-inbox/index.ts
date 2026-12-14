@@ -7,6 +7,7 @@ import {
   selectUidBatch,
 } from "./inbox-helpers.mjs";
 import { sanitizeEmailFilename } from "./email-mime-helpers.mjs";
+import { authorizeInboxSync } from "./inbox-auth.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://swayphics.co.za",
@@ -501,46 +502,24 @@ Deno.serve(async (req) => {
       serviceRoleKey
     );
 
-    const looksLikeJwt =
-      accessToken.split(".").length === 3;
+    const syncAuthorization = await authorizeInboxSync({
+      accessToken,
+      authClient: authSupabase,
+      serviceClient: supabase,
+    });
 
-    const userResult = looksLikeJwt
-      ? await authSupabase.auth.getUser(accessToken)
-      : null;
-
-    const isAuthenticatedUser =
-      Boolean(
-        userResult &&
-        !userResult.error &&
-        userResult.data?.user
-      );
-
-    if (!isAuthenticatedUser) {
-      // Scheduled ingestion uses a random token held only in Supabase Vault.
-      // The RPC is executable only by this function's service-role client.
-      const scheduledResult = await supabase.rpc(
-        "verify_swayphics_email_sync_cron_token",
+    if (!syncAuthorization.authorized) {
+      return Response.json(
+        { error: syncAuthorization.error },
         {
-          p_token: accessToken
+          status: syncAuthorization.status,
+          headers: corsHeaders
         }
       );
-
-      if (
-        scheduledResult.error ||
-        scheduledResult.data !== true
-      ) {
-        return Response.json(
-          {
-            error:
-              "Your admin session is invalid or expired."
-          },
-          {
-            status: 401,
-            headers: corsHeaders
-          }
-        );
-      }
     }
+
+    const isAuthenticatedUser =
+      syncAuthorization.isAuthenticatedUser;
 
     const imapHost =
       Deno.env.get(
