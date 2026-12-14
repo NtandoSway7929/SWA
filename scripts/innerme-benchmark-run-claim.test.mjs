@@ -57,6 +57,7 @@ test("result writes carry fencing tokens and run summaries use token-qualified u
 test("claim takeover does not let expired workers update run summaries", () => {
   assert.match(migration, /new\.execution_claim_token is distinct from old\.execution_claim_token/i);
   assert.match(migration, /old\.execution_claim_expires_at <= pg_catalog\.clock_timestamp\(\)/);
-  assert.match(migration, /InnerMe benchmark run claim is stale; summary update rejected/);
+  assert.match(migration, /old\.execution_claim_token is null/);
+  assert.match(migration, /InnerMe benchmark run claim is missing or stale; summary update rejected/);
   assert.match(migration, /InnerMe benchmark claim is stale; result write rejected/);
 });
