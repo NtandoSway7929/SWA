@@ -22,7 +22,7 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
 - Gateway code/test head `796f27f` passed InnerMe validation #948, including the streamed-body Worker regression, both gateway-client suites and the live unauthenticated Worker rejection check. Authenticated test-admin smoke #293, Paystack #537, site validation #3798, email/push #1408 and all three Yoco #1281 jobs also passed on that head.
-- Latest validated PR head `cccb8cc`: InnerMe validation #971, authenticated runtime smoke #318, Paystack #561, site validation #3830, email/push #1435 and Yoco #1305 all passed. Yoco #1305 completed Deno formatting/type-checks/tests, PostgreSQL grammar validation, disposable Supabase migrations, database invariants, webhook lease races and payment/refund transaction scenarios.
+- Latest validated PR head `cccb8cc`: InnerMe validation #972, authenticated runtime smoke #319, Paystack #562, site validation #3831, email/push #1436 and Yoco #1306 all passed. Yoco #1306 completed Deno formatting/type-checks/tests, PostgreSQL grammar validation, disposable Supabase migrations, database invariants, webhook lease races and payment/refund transaction scenarios.
 - The deployed Worker module was retrieved from Cloudflare and compared with the checked-in `innerme-ai-gateway/src/index.js`; the module contents match exactly.
 - The authenticated runtime smoke workflow includes `innerme-ai-gateway/**` in its PR and main-branch push path filters. It also statically checks that the Worker passes `request.signal` to inference and that the compatibility date enables `Request.signal`.
 - PR #442 remains open, draft and unmerged. The latest feature head `cccb8cc` contains the Worker cancellation change and its smoke-workflow checkout/contract guard. Production Supabase and production traffic remain unchanged.
@@ -64,7 +64,7 @@ Run `npm test` from this directory for the isolated Worker and Node-client tests
 deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 ```
 
-The tests mock the AI binding or fetch. They do not make billable inference requests. InnerMe validation #971 passed on feature head `cccb8cc`, including the request-cancellation regression, sensitive-identifier route tests, Supabase gateway client, Worker and Node client suites, and remaining regression tests. Authenticated read-only smoke #318 passed after the cancellation-enabled Worker was deployed; it did not invoke model inference.
+The tests mock the AI binding or fetch. They do not make billable inference requests. InnerMe validation #972 passed on feature head `cccb8cc`, including the request-cancellation regression, sensitive-identifier route tests, Supabase gateway client, Worker and Node client suites, and remaining regression tests. Authenticated read-only smoke #319 passed after the cancellation-enabled Worker was deployed; it did not invoke model inference.
 
 ## Staging activation gate
 
