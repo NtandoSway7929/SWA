@@ -29,7 +29,7 @@ test("sends the authenticated fixed-contract request and adapts the response", a
     maxTokens: 700,
     fetchImpl: async (url, init) => {
       captured = { url, init };
-      return new Response(JSON.stringify({ ok: true, model: "@cf/meta/llama-3.1-8b-instruct-fp8", content: "Generated copy" }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, model: "@cf/google/gemma-4-26b-a4b-it", content: "Generated copy" }), { status: 200 });
     },
   });
   assert.equal(captured.init.method, "POST");
