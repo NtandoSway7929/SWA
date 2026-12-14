@@ -20,6 +20,13 @@ test("benchmark claim lease exceeds the documented maximum worker lifetime", () 
   assert.match(migration, /execution_claim_expires_at > pg_catalog\.clock_timestamp\(\)/);
 });
 
+test("the lease contains the documented 50-second wall-clock safety margin", () => {
+  const leaseSeconds = Number(migration.match(/interval '(\d+) seconds'/)?.[1] || 0);
+  const documentedMaxSeconds = 400;
+  const safetyMarginSeconds = 50;
+  assert.equal(leaseSeconds, documentedMaxSeconds + safetyMarginSeconds);
+});
+
 test("claim, renewal and release RPCs are admin-scoped and authenticated-only", () => {
   assert.match(migration, /v_user_id uuid := auth\.uid\(\)/);
   assert.match(migration, /not public\.is_swayphics_admin\(\)/);
