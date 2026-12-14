@@ -465,3 +465,12 @@ The provider payload retains operationally relevant information: business date, 
 Regression tests assert that the redundant metadata is excluded while source counts, business date and query-failure signals remain. No claim is made that free-form user content is anonymised, screened, or safe for unrestricted third-party processing.
 
 No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
+
+
+## 22. Primary chat duplicate transcript removal — 14 December 2026
+
+The primary Gemini chat request already sends the bounded four-turn transcript as separate conversation contents. The progressive workspace context builder can also attach the same turns under recent_history for follow-up questions. That second copy was redundant in the provider request. The provider-facing workspace projection now omits only the recent_history property before JSON serialization. The original progressive context remains available to local retrieval/planning, and the actual bounded transcript remains in Gemini conversation contents. Current administrator message, system instruction, focused-record directive, workspace evidence and source counts are unchanged.
+
+A pure projection helper returns a shallow copy and does not mutate the source context. Regression coverage verifies that duplicate transcript text is absent from the provider workspace JSON while business evidence/counts remain and the original context remains intact. This reduces repeated transmission; it does not remove the free-form transcript or current administrator message, either of which may contain personal information. No PII detection or DLP claim is made.
+
+This is a branch-only request minimisation change. Exact-head CI must complete before validation is claimed. No live inference, staging redeployment or production change occurred. Privacy approval remains NOT GRANTED.
