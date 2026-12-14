@@ -21,7 +21,7 @@ export async function requestInnerMeGateway({
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) {
     throw new Error("gateway_messages_invalid");
   }
-  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 512) {
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 700) {
     throw new Error("gateway_max_tokens_invalid");
   }
 
