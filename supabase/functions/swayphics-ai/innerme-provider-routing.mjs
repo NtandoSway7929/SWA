@@ -1,5 +1,5 @@
 /** Fixed Cloudflare Workers AI model selected for the zero-cost copywriting route. */
-export const CLOUDFLARE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
+export const CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 /** Approved Gemini models for the interactive chat routing experiment. */
 export const INNERME_CHAT_ROUTINE_MODEL = "gemini-3.5-flash-lite";
