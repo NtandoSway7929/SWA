@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { INNERME_INTELLIGENT_UI_FORMAT_RULES, normalizeInnerMeAnswer } from "./innerme-intelligent-ui-format.mjs";
 import {
   buildInnerMeProgressiveContext,
@@ -11872,6 +11872,10 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
       error: null,
     };
   
+    if (!INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED) {
+      return innermeKnowledgeAttribution;
+    }
+
     if (innermeKnowledgeMatches.length > 0) {
       const attributionCandidates = innermeKnowledgeMatches.map(function (item: any) {
         return {
