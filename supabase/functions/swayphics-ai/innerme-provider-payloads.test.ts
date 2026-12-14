@@ -188,3 +188,29 @@ Deno.test("public diagnostic context retains only controlled topic labels", () =
   assert(payload.covered_topics.length === 3, "known topics must be deduplicated");
   assert(payload.covered_topics.includes("website"), "known topic must remain");
 });
+
+
+Deno.test("proposal provider payload excludes contact name and bounds assessment prose", () => {
+  const sourceLead = {
+    business_name: "Example Business",
+    contact_name: "Private Contact Sentinel",
+    service_interest: "Website design",
+    estimated_value: 2500,
+  };
+  const sourceAssessment = {
+    business_assessment: "x".repeat(1800),
+    research_findings: "Public research",
+    swayphics_solution: "Website support",
+    recommended_services: "Website design",
+    research_sources: ["https://example.invalid/source"],
+  };
+  const result = buildInnerMeSafeProposalPayload(sourceLead, sourceAssessment);
+  const serialized = JSON.stringify(result);
+
+  assert(!serialized.includes("Private Contact Sentinel"), "proposal payload must not include direct contact name");
+  assert(result.lead.business_name === "Example Business", "business name needed for proposal context must remain");
+  assert(result.lead.estimated_value === 2500, "numeric commercial context must remain");
+  assert(result.assessment.business_assessment.length === 1200, "assessment prose must be capped");
+  assert(result.assessment.research_sources.includes("https://example.invalid/source"), "bounded public source references must remain");
+  assert(sourceAssessment.business_assessment.length === 1800, "source assessment must remain unchanged");
+});
