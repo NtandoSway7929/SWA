@@ -19,7 +19,7 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
   await t.step("pins the approved Cloudflare model", () => {
     assertEqual(
       CLOUDFLARE_MODEL,
-      "@cf/meta/llama-3.1-8b-instruct-fp8",
+      "@cf/google/gemma-4-26b-a4b-it",
       "Cloudflare model",
     );
   });
