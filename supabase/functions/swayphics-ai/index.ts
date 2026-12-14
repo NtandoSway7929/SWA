@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { requestInnerMeGateway } from "./innerme-gateway-client.ts";
+import { checkInnerMeGatewayAuthentication, requestInnerMeGateway } from "./innerme-gateway-client.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
   formatInnerMeKnowledgeEvidence,
@@ -8141,6 +8141,48 @@ Deno.serve(async (req) => {
     // A healthy aggregate alone is insufficient: the workspace diagnostic
     // must fail when any bounded collection query failed.
     const healthReady = aggregateReady && queryFailures.length === 0;
+    // Probe the staging gateway authentication using an intentionally invalid
+    // empty payload. A 400 invalid_request response proves that the shared
+    // Supabase secret was accepted; Worker validation happens before AI.run().
+    // This diagnostic is metadata-only and never sends a prompt or invokes inference.
+    const gatewayEndpoint = Deno.env.get("INNERME_GATEWAY_URL") || "";
+    const gatewaySecret = Deno.env.get("INNERME_GATEWAY_SECRET") || "";
+    let gatewayAuthentication: {
+      configured: boolean;
+      authenticated: boolean;
+      http_status: number | null;
+      inference_started: false;
+      error_code: string | null;
+    } = {
+      configured: Boolean(gatewayEndpoint && gatewaySecret),
+      authenticated: false,
+      http_status: null,
+      inference_started: false,
+      error_code: gatewayEndpoint && gatewaySecret ? "gateway_probe_not_completed" : "gateway_configuration_missing",
+    };
+    if (gatewayEndpoint && gatewaySecret) {
+      try {
+        const probe = await checkInnerMeGatewayAuthentication({
+          endpoint: gatewayEndpoint,
+          secret: gatewaySecret,
+        });
+        gatewayAuthentication = {
+          configured: true,
+          authenticated: probe.authenticated,
+          http_status: probe.http_status,
+          inference_started: false,
+          error_code: probe.authenticated ? null : "gateway_authentication_rejected",
+        };
+      } catch {
+        gatewayAuthentication = {
+          configured: true,
+          authenticated: false,
+          http_status: null,
+          inference_started: false,
+          error_code: "gateway_probe_failed",
+        };
+      }
+    }
     const progressiveContextAssemblyStartedAt = performance.now();
     const probeContext: any = buildInnerMeProgressiveContext(safeContext, message);
     const progressiveContextAssemblyLatencyMs = Math.max(
@@ -8174,6 +8216,7 @@ Deno.serve(async (req) => {
         // Configuration status only; never return key material or other secrets.
         gemini_key_configured: Boolean(geminiKey),
       },
+      gateway_authentication: gatewayAuthentication,
       request_id: requestId,
       server_elapsed_ms: Math.max(0, Math.round(performance.now() - requestStartedAt)),
       workspace_retrieval_ms: workspaceRetrievalLatencyMs,
