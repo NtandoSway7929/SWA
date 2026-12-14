@@ -24,24 +24,38 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
     );
   });
 
-  await t.step("routes standalone caption requests as eligible", () => {
+  await t.step("fails closed for standalone caption requests until a constrained input contract exists", () => {
     assertEqual(
       isCloudflareEligibleWritingRequest(
         "Write a social media caption for Swayphics promoting logo design services.",
         noHistory,
         null,
       ),
-      true,
-      "Standalone caption eligibility",
+      false,
+      "Standalone caption exclusion",
     );
   });
 
-  await t.step("recognises common short-form writing instructions case-insensitively", () => {
+  await t.step("fails closed for short-form writing instructions without a constrained input contract", () => {
     assertEqual(
       isCloudflareEligibleWritingRequest("Please POLISH this sentence.", noHistory, null),
-      true,
-      "Polish instruction eligibility",
+      false,
+      "Polish instruction exclusion",
     );
+  });
+  await t.step("fails closed for arbitrary pasted text, even when contact patterns are absent", () => {
+    for (const prompt of [
+      "Please rewrite this: I am worried about the way my manager treats me.",
+      "Write a caption about Jane's appointment tomorrow.",
+      "Polish this sentence: The customer is unhappy with the service.",
+      "Create a tagline for our new product launch.",
+    ]) {
+      assertEqual(
+        isCloudflareEligibleWritingRequest(prompt, noHistory, null),
+        false,
+        `Free-form prompt exclusion for: ${prompt}`,
+      );
+    }
   });
 
   await t.step("keeps requests with conversation history off the Cloudflare route", () => {
