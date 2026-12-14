@@ -24,6 +24,48 @@ function equalSecret(candidate, expected) {
   return diff === 0;
 }
 
+/**
+ * Read no more than MAX_BODY_BYTES into memory. Content-Length is only an
+ * early-rejection hint; the streamed byte count is authoritative.
+ */
+async function readLimitedBody(request) {
+  let reader;
+  try {
+    reader = request.body?.getReader();
+    if (!reader) return { text: "" };
+
+    const chunks = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) {
+        try { await reader.cancel(); } catch { /* Ignore cancellation failures. */ }
+        return { error: true };
+      }
+
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        try { await reader.cancel(); } catch { /* Ignore cancellation failures. */ }
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { error: true };
+  } finally {
+    try { reader?.releaseLock(); } catch { /* The stream may already be cancelled. */ }
+  }
+}
+
 function validatePayload(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "Request body must be a JSON object.";
   if (!Array.isArray(value.messages) || value.messages.length < 1 || value.messages.length > MAX_MESSAGES) return "Invalid message count.";
@@ -51,18 +93,13 @@ export async function handleRequest(request, env) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_BODY_BYTES) return json({ error: "payload_too_large" }, 413);
 
-  let raw;
-  try {
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > MAX_BODY_BYTES) return json({ error: "payload_too_large" }, 413);
-    raw = new TextDecoder().decode(bytes);
-  } catch {
-    return json({ error: "invalid_body" }, 400);
-  }
+  const body = await readLimitedBody(request);
+  if (body.tooLarge) return json({ error: "payload_too_large" }, 413);
+  if (body.error) return json({ error: "invalid_body" }, 400);
 
   let payload;
   try {
-    payload = JSON.parse(raw);
+    payload = JSON.parse(body.text);
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
