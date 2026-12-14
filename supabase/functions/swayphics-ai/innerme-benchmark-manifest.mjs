@@ -68,10 +68,7 @@ export async function hashInnerMeBenchmarkCaseManifest(manifest) {
  * Validate the immutable manifest attached to a benchmark run.
  * A legacy row is distinguished from a partially populated or tampered snapshot.
  */
-export async function verifyInnerMeBenchmarkRunManifest(run): Promise<
-  | { valid: true; legacy: false; manifest: any[]; hash: string }
-  | { valid: false; legacy: boolean; manifest: null; hash: null }
-> {
+export async function verifyInnerMeBenchmarkRunManifest(run) {
   if (run?.case_manifest == null && run?.case_manifest_hash == null) {
     return { valid: false, legacy: true, manifest: null, hash: null };
   }
