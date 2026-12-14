@@ -305,13 +305,31 @@ async function testPublicAssessment(browser) {
         assert.equal(contactPayload.contact_request.inspection_consent, undefined, "Manual-review consent must not be conflated with contact consent.");
 
         await page.setViewportSize({ width: 390, height: 844 });
-        const mobileWidths = await page.evaluate(() => ({
-            viewport: document.documentElement.clientWidth,
-            document: document.documentElement.scrollWidth
-        }));
-        assert.ok(mobileWidths.document <= mobileWidths.viewport + 2,
-            "Public BOF mobile layout must not introduce horizontal overflow: " + JSON.stringify(mobileWidths));
+        const mobileDiagnostics = await page.evaluate(() => {
+            const viewport = document.documentElement.clientWidth;
+            const documentWidth = document.documentElement.scrollWidth;
+            const overflowing = Array.from(document.querySelectorAll("body *")).map((node) => {
+                const rect = node.getBoundingClientRect();
+                const style = window.getComputedStyle(node);
+                return {
+                    tag: node.tagName.toLowerCase(),
+                    id: node.id || "",
+                    className: typeof node.className === "string" ? node.className : "",
+                    text: (node.textContent || "").trim().slice(0, 90),
+                    left: Math.round(rect.left),
+                    right: Math.round(rect.right),
+                    width: Math.round(rect.width),
+                    overflowX: style.overflowX,
+                    position: style.position
+                };
+            }).filter((item) => item.width > 0 && (item.right > viewport + 2 || item.left < -2))
+                .sort((a, b) => b.right - a.right)
+                .slice(0, 20);
+            return { viewport, document: documentWidth, overflowing };
+        });
         await page.screenshot({ path: path.join(ARTIFACT_DIR, "public-report-mobile.png"), fullPage: true });
+        assert.ok(mobileDiagnostics.document <= mobileDiagnostics.viewport + 2,
+            "Public BOF mobile layout must not introduce horizontal overflow: " + JSON.stringify(mobileDiagnostics));
 
         assert.equal(mock.counters.unexpectedSupabaseRequests.length, 0,
             "The public BOF page made an unexpected Supabase request: " + mock.counters.unexpectedSupabaseRequests.join(", "));
