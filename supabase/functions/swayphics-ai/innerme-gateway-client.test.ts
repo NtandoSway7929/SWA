@@ -50,7 +50,7 @@ Deno.test("gateway client sends authenticated minimal payload and adapts the res
       captured.value = { url: String(input), init: init ?? {} };
       return new Response(JSON.stringify({
         ok: true,
-        model: "@cf/meta/llama-3.1-8b-instruct-fp8",
+        model: "@cf/google/gemma-4-26b-a4b-it",
         content: "Generated copy",
         usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
       }), { status: 200 });
@@ -123,6 +123,7 @@ Deno.test("gateway auth probe verifies the shared secret without invoking infere
   if (!init) throw new Error("Gateway auth probe did not send a request.");
   if (
     init.method !== "POST" ||
+    init.redirect !== "error" ||
     (init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
     String(init.body) !== "{}"
   ) {
