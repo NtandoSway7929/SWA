@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { authorizeInboxSync } from "../supabase/functions/sync-email-inbox/inbox-auth.mjs";
 
 const syncFunctionSource = readFileSync(
   new URL("../supabase/functions/sync-email-inbox/index.ts", import.meta.url),
@@ -198,4 +199,184 @@ test("failed full-source retrieval leaves inbound media pending for retry", () =
   assert.ok(syncFunctionSource.includes("media_processed_at: null"));
   assert.ok(syncFunctionSource.includes('.is("media_processed_at", null)'));
   assert.ok(syncFunctionSource.includes("Unable to backfill existing inbound email media:"));
+});
+
+
+function mockInboxAuthClients({ userResult, adminResult, cronResult }) {
+  const calls = [];
+  const authClient = {
+    auth: {
+      async getUser(token) {
+        calls.push(["getUser", token]);
+        return userResult;
+      },
+    },
+  };
+  const serviceClient = {
+    from(table) {
+      calls.push(["from", table]);
+      const query = {
+        select(columns) {
+          calls.push(["select", columns]);
+          return query;
+        },
+        eq(column, value) {
+          calls.push(["eq", column, value]);
+          return query;
+        },
+        async maybeSingle() {
+          calls.push(["maybeSingle"]);
+          return adminResult;
+        },
+      };
+      return query;
+    },
+    async rpc(name, args) {
+      calls.push(["rpc", name, args]);
+      return cronResult;
+    },
+  };
+  return { authClient, serviceClient, calls };
+}
+
+test("inbox sync accepts only active owner and team_member accounts for dashboard requests", async () => {
+  for (const role of ["owner", "team_member"]) {
+    const clients = mockInboxAuthClients({
+      userResult: { data: { user: { id: "admin-user-1" } }, error: null },
+      adminResult: {
+        data: { user_id: "admin-user-1", role, active: true },
+        error: null,
+      },
+      cronResult: { data: false, error: null },
+    });
+
+    const result = await authorizeInboxSync({
+      accessToken: "header.payload.signature",
+      ...clients,
+    });
+
+    assert.deepEqual(result, {
+      authorized: true,
+      isAuthenticatedUser: true,
+      userId: "admin-user-1",
+    });
+    assert.ok(clients.calls.some((call) =>
+      call[0] === "eq" && call[1] === "user_id" && call[2] === "admin-user-1"
+    ));
+    assert.ok(clients.calls.some((call) =>
+      call[0] === "eq" && call[1] === "active" && call[2] === true
+    ));
+    assert.ok(!clients.calls.some((call) => call[0] === "rpc"));
+  }
+});
+
+test("inbox sync denies a valid non-admin user before trying the cron credential", async () => {
+  const clients = mockInboxAuthClients({
+    userResult: { data: { user: { id: "ordinary-user-1" } }, error: null },
+    adminResult: { data: null, error: null },
+    cronResult: { data: true, error: null },
+  });
+
+  const result = await authorizeInboxSync({
+    accessToken: "header.payload.signature",
+    ...clients,
+  });
+
+  assert.equal(result.authorized, false);
+  assert.equal(result.status, 403);
+  assert.equal(result.error, "An active Swayphics admin account is required.");
+  assert.ok(!clients.calls.some((call) => call[0] === "rpc"));
+});
+
+test("inbox sync rejects inactive or unsupported admin roles", async () => {
+  for (const admin of [
+    { user_id: "admin-user-1", role: "owner", active: false },
+    { user_id: "admin-user-1", role: "viewer", active: true },
+    { user_id: "different-user", role: "owner", active: true },
+  ]) {
+    const clients = mockInboxAuthClients({
+      userResult: { data: { user: { id: "admin-user-1" } }, error: null },
+      adminResult: { data: admin, error: null },
+      cronResult: { data: false, error: null },
+    });
+
+    const result = await authorizeInboxSync({
+      accessToken: "header.payload.signature",
+      ...clients,
+    });
+    assert.equal(result.authorized, false);
+    assert.equal(result.status, 403);
+  }
+});
+
+test("inbox sync preserves the Vault-backed scheduled token path", async () => {
+  const clients = mockInboxAuthClients({
+    userResult: { data: { user: null }, error: { message: "not a user JWT" } },
+    adminResult: { data: null, error: null },
+    cronResult: { data: true, error: null },
+  });
+
+  const result = await authorizeInboxSync({
+    accessToken: "private-cron-token",
+    ...clients,
+  });
+
+  assert.deepEqual(result, {
+    authorized: true,
+    isAuthenticatedUser: false,
+    isScheduled: true,
+  });
+  assert.ok(!clients.calls.some((call) => call[0] === "from"));
+  assert.ok(clients.calls.some((call) =>
+    call[0] === "rpc" &&
+    call[1] === "verify_swayphics_email_sync_cron_token" &&
+    call[2].p_token === "private-cron-token"
+  ));
+});
+
+test("inbox sync rejects an invalid scheduled token", async () => {
+  const clients = mockInboxAuthClients({
+    userResult: null,
+    adminResult: { data: null, error: null },
+    cronResult: { data: false, error: null },
+  });
+
+  const result = await authorizeInboxSync({
+    accessToken: "private-cron-token",
+    ...clients,
+  });
+
+  assert.equal(result.authorized, false);
+  assert.equal(result.status, 401);
+});
+
+test("inbox sync propagates admin lookup failures rather than treating them as authorization success", async () => {
+  const failure = new Error("admin lookup unavailable");
+  const clients = mockInboxAuthClients({
+    userResult: { data: { user: { id: "admin-user-1" } }, error: null },
+    adminResult: { data: null, error: failure },
+    cronResult: { data: false, error: null },
+  });
+
+  await assert.rejects(
+    authorizeInboxSync({
+      accessToken: "header.payload.signature",
+      ...clients,
+    }),
+    /admin lookup unavailable/,
+  );
+});
+
+test("inbox sync completes caller authorization before opening the IMAP connection", () => {
+  const authorizationIndex = syncFunctionSource.indexOf(
+    "const syncAuthorization = await authorizeInboxSync(",
+  );
+  const imapClientIndex = syncFunctionSource.indexOf("client = new ImapFlow(");
+  const imapConnectIndex = syncFunctionSource.indexOf("await client.connect()");
+
+  assert.notEqual(authorizationIndex, -1);
+  assert.notEqual(imapClientIndex, -1);
+  assert.notEqual(imapConnectIndex, -1);
+  assert.ok(authorizationIndex < imapClientIndex);
+  assert.ok(authorizationIndex < imapConnectIndex);
 });
