@@ -67,6 +67,11 @@ test("result writes carry fencing tokens and run summaries use token-qualified u
   assert.match(migration, /v_row_token is distinct from v_active_token/i);
 });
 
+test("fencing tokens are bound to the authenticated claim owner", () => {
+  assert.match(migration, /old\.execution_claimed_by is distinct from auth\.uid\(\)/);
+  assert.match(migration, /v_active_claimed_by is distinct from v_user_id/);
+});
+
 test("claim takeover does not let expired workers update run summaries", () => {
   assert.match(migration, /new\.execution_claim_token is distinct from old\.execution_claim_token/i);
   assert.match(migration, /old\.execution_claim_expires_at <= pg_catalog\.clock_timestamp\(\)/);
