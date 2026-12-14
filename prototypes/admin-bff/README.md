@@ -76,3 +76,8 @@ Do not deploy this Worker or connect it to the live admin pages until a separate
 - [Cloudflare Durable Object storage](https://developers.cloudflare.com/durable-objects/best-practices/access-durable-objects-storage/)
 - [Cloudflare Durable Object concurrency rules](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
 - [Cloudflare Durable Object class migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/)
+
+
+## Dashboard migration coverage
+
+See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of existing admin token consumers, the proposed route contract, and the staged BOF-first migration sequence. This is a bounded source review, not a complete audit of all dashboard files.
