@@ -52,6 +52,7 @@ Official references:
 - Cloudflare sub-processors: https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/
 - Google Gemma 4 model card: https://github.com/google-gemma/docs/blob/main/docs/models/gemma-4/model-card.md
 - Google Gemma 4 Apache 2.0 licence: https://gemma.ai/resources/apache-2/
+- South African Protection of Personal Information Act (POPIA), section 72: https://www.justice.gov.za/legislation/acts/2013-004.pdf#page=25
 
 ## Local tests
 
