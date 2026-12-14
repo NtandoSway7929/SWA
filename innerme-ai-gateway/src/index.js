@@ -4,6 +4,7 @@ const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 4000;
 const MAX_TOTAL_CHARS = 12000;
 const MAX_OUTPUT_TOKENS = 700;
+const MIN_SECRET_LENGTH = 32;
 const ALLOWED_ROLES = new Set(["system", "user", "assistant"]);
 
 function json(body, status = 200) {
@@ -41,7 +42,9 @@ function validatePayload(value) {
 
 export async function handleRequest(request, env) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  if (!env.INNERME_GATEWAY_SECRET) return json({ error: "gateway_not_configured" }, 503);
+  if (typeof env.INNERME_GATEWAY_SECRET !== "string" || env.INNERME_GATEWAY_SECRET.length < MIN_SECRET_LENGTH) {
+    return json({ error: "gateway_not_configured" }, 503);
+  }
   if (!equalSecret(request.headers.get("x-innerme-gateway-key"), env.INNERME_GATEWAY_SECRET)) return json({ error: "unauthorized" }, 401);
   if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return json({ error: "unsupported_media_type" }, 415);
 
