@@ -51,75 +51,84 @@ set name=excluded.name, public=excluded.public,
     file_size_limit=excluded.file_size_limit,
     allowed_mime_types=excluded.allowed_mime_types;
 
--- Supabase owns its Storage catalog tables with supabase_storage_admin.
--- Create the fixture policies as that role, as the local postgres login is not
--- the owner of storage.objects in the Supabase-managed stack.
-set role supabase_storage_admin;
+-- Supabase owns storage.objects with an internal role that the local
+-- database connection cannot assume. Keep the policy semantics on an owned,
+-- disposable table with the same bucket_id/name/metadata contract. The separate
+-- HTTP test exercises actual Storage API bucket visibility and signed downloads.
+create table public.storage_access_control_objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null,
+  metadata jsonb
+);
 
-drop policy if exists "Admin can view portfolio object metadata" on storage.objects;
-create policy "Admin can view portfolio object metadata" on storage.objects
+alter table public.storage_access_control_objects enable row level security;
+grant select, insert, update, delete
+on public.storage_access_control_objects
+to anon, authenticated, service_role;
+
+drop policy if exists "Admin can view portfolio object metadata" on public.storage_access_control_objects;
+create policy "Admin can view portfolio object metadata" on public.storage_access_control_objects
 for select to authenticated using (
   bucket_id='portfolio'
   and (storage.foldername(name))[1]='projects'
   and auth.uid()='11111111-1111-4111-8111-111111111111'::uuid
 );
 
-drop policy if exists "Admin can upload portfolio images" on storage.objects;
-create policy "Admin can upload portfolio images" on storage.objects
+drop policy if exists "Admin can upload portfolio images" on public.storage_access_control_objects;
+create policy "Admin can upload portfolio images" on public.storage_access_control_objects
 for insert to authenticated with check (
   bucket_id='portfolio'
   and (storage.foldername(name))[1]='projects'
   and auth.uid()='11111111-1111-4111-8111-111111111111'::uuid
 );
 
-drop policy if exists "Swayphics admins can read client files" on storage.objects;
-create policy "Swayphics admins can read client files" on storage.objects
+drop policy if exists "Swayphics admins can read client files" on public.storage_access_control_objects;
+create policy "Swayphics admins can read client files" on public.storage_access_control_objects
 for select to authenticated using (
   bucket_id='swayphics-client-files' and public.is_swayphics_admin()
 );
 
-drop policy if exists "Swayphics admins can upload client files" on storage.objects;
-create policy "Swayphics admins can upload client files" on storage.objects
+drop policy if exists "Swayphics admins can upload client files" on public.storage_access_control_objects;
+create policy "Swayphics admins can upload client files" on public.storage_access_control_objects
 for insert to authenticated with check (
   bucket_id='swayphics-client-files' and public.is_swayphics_admin()
 );
 
-drop policy if exists "Swayphics admins can update client files" on storage.objects;
-create policy "Swayphics admins can update client files" on storage.objects
+drop policy if exists "Swayphics admins can update client files" on public.storage_access_control_objects;
+create policy "Swayphics admins can update client files" on public.storage_access_control_objects
 for update to authenticated
 using (bucket_id='swayphics-client-files' and public.is_swayphics_admin())
 with check (bucket_id='swayphics-client-files' and public.is_swayphics_admin());
 
-drop policy if exists "Swayphics admins can delete client files" on storage.objects;
-create policy "Swayphics admins can delete client files" on storage.objects
+drop policy if exists "Swayphics admins can delete client files" on public.storage_access_control_objects;
+create policy "Swayphics admins can delete client files" on public.storage_access_control_objects
 for delete to authenticated using (
   bucket_id='swayphics-client-files' and public.is_swayphics_admin()
 );
 
-drop policy if exists "Swayphics admins can read email attachments" on storage.objects;
-create policy "Swayphics admins can read email attachments" on storage.objects
+drop policy if exists "Swayphics admins can read email attachments" on public.storage_access_control_objects;
+create policy "Swayphics admins can read email attachments" on public.storage_access_control_objects
 for select to authenticated using (
   bucket_id='swayphics-email-attachments' and public.is_swayphics_admin()
 );
 
-drop policy if exists "Swayphics owners can read budget receipt files" on storage.objects;
-create policy "Swayphics owners can read budget receipt files" on storage.objects
+drop policy if exists "Swayphics owners can read budget receipt files" on public.storage_access_control_objects;
+create policy "Swayphics owners can read budget receipt files" on public.storage_access_control_objects
 for select to authenticated using (
   bucket_id='swayphics-budget-receipts' and public.is_swayphics_owner()
 );
 
-drop policy if exists "Swayphics owners can upload budget receipt files" on storage.objects;
-create policy "Swayphics owners can upload budget receipt files" on storage.objects
+drop policy if exists "Swayphics owners can upload budget receipt files" on public.storage_access_control_objects;
+create policy "Swayphics owners can upload budget receipt files" on public.storage_access_control_objects
 for insert to authenticated with check (
   bucket_id='swayphics-budget-receipts' and public.is_swayphics_owner()
 );
 
-drop policy if exists "Swayphics owners can delete budget receipt files" on storage.objects;
-create policy "Swayphics owners can delete budget receipt files" on storage.objects
+drop policy if exists "Swayphics owners can delete budget receipt files" on public.storage_access_control_objects;
+create policy "Swayphics owners can delete budget receipt files" on public.storage_access_control_objects
 for delete to authenticated using (
   bucket_id='swayphics-budget-receipts' and public.is_swayphics_owner()
 );
-
-reset role;
 
 commit;
