@@ -37,7 +37,7 @@ alter table public.innerme_evaluation_runs
 -- directly: a baseline cannot be deleted while any run still references it.
 -- Discover the FK by its column rather than relying on PostgreSQL's generated
 -- constraint name, so installations with a renamed constraint are handled too.
-do $
+do $$
 declare
   v_constraint_name text;
 begin
@@ -57,7 +57,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 alter table public.innerme_evaluation_runs
   add constraint innerme_evaluation_runs_baseline_run_id_fkey
