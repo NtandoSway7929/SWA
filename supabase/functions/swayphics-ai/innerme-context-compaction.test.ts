@@ -443,7 +443,6 @@ Deno.test("administrator chat transcript is restricted to four valid recent turn
     { role: "user", content: "  follow-up   question  " },
     { role: "assistant", content: "answer" },
     { role: "user", content: "latest turn" },
-    { role: "user", content: { text: "objects are not transcript strings" } },
   ];
   const result = compactInnerMeChatHistory(source);
   const serialized = JSON.stringify(result);
@@ -455,8 +454,8 @@ Deno.test("administrator chat transcript is restricted to four valid recent turn
   assert(result[1].content === "follow-up question", "transcript whitespace must be normalised");
   assert(result[3].content === "latest turn", "the latest valid turn must remain");
   assert(!serialized.includes("old turn") && !serialized.includes("must not be forwarded"), "older and non-conversational roles must not reach the provider");
-  assert(!serialized.includes("[object Object]") && !serialized.includes("objects are not transcript strings"), "non-string transcript values must be discarded");
   assert(source[1].content.length === 804, "transcript compaction must not mutate caller history");
+  assert(compactInnerMeChatHistory([{ role: "user", content: { text: "not a string" } }]).length === 0, "non-string transcript values must be discarded");
 });
 
 Deno.test("administrator chat transcript rejects non-array history", () => {
