@@ -60,6 +60,7 @@ Deno.test("gateway client sends authenticated minimal payload and adapts the res
   if (!sent) throw new Error("Gateway fetch was not called.");
   const requestBody = JSON.parse(String(sent.init.body));
   if (sent.init.method !== "POST" ||
+      sent.init.redirect !== "error" ||
       (sent.init.headers as Record<string, string>)["x-innerme-gateway-key"] !== base.secret ||
       requestBody.max_tokens !== 700 ||
       requestBody.temperature !== 0.5 ||
