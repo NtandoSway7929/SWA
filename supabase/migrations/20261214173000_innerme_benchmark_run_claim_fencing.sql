@@ -31,6 +31,26 @@ alter table public.innerme_evaluation_runs
 alter table public.innerme_evaluation_results
   add column if not exists execution_claim_token uuid;
 
+-- The authenticated runtime may update run summaries, but claim ownership is
+-- writable only through the SECURITY DEFINER claim RPCs.
+revoke update on table public.innerme_evaluation_runs from authenticated;
+grant update (
+  total_cases,
+  passed_cases,
+  failed_cases,
+  pass_rate,
+  average_score,
+  provider_model,
+  status,
+  completed_at,
+  regression_status,
+  delta_average_score,
+  delta_pass_rate,
+  critical_failures,
+  regression_summary,
+  summary
+) on table public.innerme_evaluation_runs to authenticated;
+
 create index if not exists innerme_eval_runs_active_claim_idx
   on public.innerme_evaluation_runs (created_by, execution_claim_expires_at)
   where execution_claim_token is not null;
