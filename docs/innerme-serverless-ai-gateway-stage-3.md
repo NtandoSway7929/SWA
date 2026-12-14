@@ -72,7 +72,7 @@ Cloudflare's Data Processing Addendum (DPA) version 6.4 is effective 3 April 202
 
 Cloudflare's published sub-processor list is dated 1 October 2025. At that date, it listed CoreWeave (United States) and Nebius BV (England) for Workers AI. That published list is too old to establish the current complete provider chain, and it does not say which provider, region or processing path would handle this model/account's inference. The fact that the Worker runs on Cloudflare's network does not establish model-inference data residency.
 
-**Production gate:** before sending customer or personal data, confirm the Cloudflare account's applicable agreement and DPA status; obtain current Workers AI sub-processor and processing-location information; determine the data-protection basis, notices and any required authorizations; minimise and redact prompt content; and document the permitted categories of data. Until that review is complete, do not send sensitive personal, financial, payment-card, authentication-secret or health information through this gateway.
+**Production gate:** for a South African service, include a POPIA review. Section 72 restricts transfers of personal information outside the Republic unless one of its listed conditions is met. Confirm the actual data flow and each relevant recipient/location; confirm the Cloudflare account's applicable agreement and DPA status; obtain current Workers AI sub-processor and processing-location information; determine the lawful processing and transfer basis, notices and any required authorizations; minimise and redact prompts; and document permitted data categories. Until that review is complete, do not send personal information or sensitive business records through this gateway, and never send payment-card data, authentication secrets or health information.
 
 Official references:
 - Workers AI data use: https://developers.cloudflare.com/workers-ai/platform/data-usage/
@@ -82,6 +82,7 @@ Official references:
 - Cloudflare sub-processors: https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/
 - Google Gemma 4 model card: https://github.com/google-gemma/docs/blob/main/docs/models/gemma-4/model-card.md
 - Google Gemma 4 Apache 2.0 licence: https://gemma.ai/resources/apache-2/
+- South African Protection of Personal Information Act (POPIA), section 72: https://www.justice.gov.za/legislation/acts/2013-004.pdf#page=25
 
 ## Model and response compatibility
 
@@ -144,6 +145,7 @@ The Worker accepts only `system`, `user` and `assistant` roles; caller model sel
 - [x] Pass the authenticated, read-only, empty-body gateway probe after the latest Worker upload; run #295 confirms the Supabase shared secret authenticates and the Worker rejects before inference.
 - [ ] Confirm the Cloudflare account's actual applicable subscription agreement and whether the DPA is accepted/effective.
 - [ ] Obtain the current Workers AI sub-processor list and confirm the applicable inference processing locations for Gemma 4 26B A4B IT.
+- [ ] Complete the POPIA review, including section 72 cross-border transfer conditions where personal information is transferred outside South Africa, and document the actual data path/recipients.
 - [ ] Complete the data-category, privacy-notice, transfer and authorization review before any personal or customer data is submitted.
 - [ ] Document and enforce a data-minimisation/redaction policy; do not send sensitive personal, financial, payment-card, authentication-secret or health information during the proof of concept.
 - [ ] Confirm the Cloudflare account's Workers Free/Paid plan and available Neuron allowance.
