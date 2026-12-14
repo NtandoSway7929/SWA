@@ -56,7 +56,6 @@ body {
   font-size:13px;
   -webkit-font-smoothing:antialiased;
 }
-body::before { opacity:0 !important; }
 button,input,select,textarea { font:inherit; }
 button { -webkit-tap-highlight-color:transparent; }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
