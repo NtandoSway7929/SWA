@@ -96,7 +96,7 @@ function createUpstream(options = {}) {
   const calls = [];
   const fetcher = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url);
-    calls.push({ path: url.pathname + url.search, method: init.method || "GET", body: init.body });
+    calls.push({ path: url.pathname + url.search, method: init.method || "GET", body: init.body, headers: new Headers(init.headers || {}) });
 
     if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       if (options.loginStatus && options.loginStatus !== 200) return json({ error: "invalid credentials" }, options.loginStatus);
@@ -112,6 +112,9 @@ function createUpstream(options = {}) {
     }
     if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
       return json(options.isAdmin === false ? false : true);
+    }
+    if (url.pathname === "/rest/v1/business_assessments") {
+      return json([{ id: "synthetic-assessment-1", business_name: "Synthetic Test Business" }]);
     }
     if (url.pathname === "/auth/v1/logout") {
       return new Response(null, { status: 204 });
@@ -237,6 +240,31 @@ test("session introspection revalidates the database admin predicate without exp
   assert.equal(body.authenticated, true);
   assert.equal(body.user.id, "admin-user-1");
   assert.doesNotMatch(JSON.stringify(body), /access-token-test|refresh-token-test/);
+  assert.ok(upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"));
+});
+
+test("BOF assessment listing is allowlisted, admin-checked and proxied with the user JWT", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const cookie = cookiePair(login);
+
+  const response = await worker.fetch(request("/api/admin/bof/assessments", { cookie }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.assessments.length, 1);
+  assert.equal(body.assessments[0].id, "synthetic-assessment-1");
+  assert.doesNotMatch(JSON.stringify(body), /access-token-test|refresh-token-test/);
+
+  const forwarded = upstream.calls.find((call) => call.path.startsWith("/rest/v1/business_assessments?"));
+  assert.ok(forwarded, "the fixed BOF assessment-list route must be called");
+  assert.equal(forwarded.method, "GET");
+  assert.equal(forwarded.headers.get("Authorization"), "Bearer access-token-test");
+  assert.equal(forwarded.headers.get("apikey"), "sb_publishable_test_only");
   assert.ok(upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"));
 });
 
