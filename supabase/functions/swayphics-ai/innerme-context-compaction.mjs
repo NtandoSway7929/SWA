@@ -167,7 +167,7 @@ export function compactInnerMeContextForModel(value, options = {}) {
         const allowedFields = (ultraCompact || providerSafe) && depth === 2
           ? ULTRA_RECORD_FIELDS[parentKey]
           : null;
-        if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+        if (Array.isArray(allowedFields) && !allowedFields.includes(key) && !(providerSafe && parentKey === "email_messages" && key === "text_body" && allowEmailBodies)) continue;
         if (providerSafe && parentKey === "email_messages" && key === "text_body" && !allowEmailBodies) continue;
         // Null fields carry no decision value; omit them to save space while
         // preserving every non-null identifier and exact date needed for joins.
