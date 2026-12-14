@@ -500,6 +500,161 @@
     return section;
   }
 
+  function conversionWorkflow(base, assessment) {
+    const section = document.createElement("section");
+    section.appendChild(textElement("h3", "Lead pipeline conversion"));
+    if (assessment.lead_id) {
+      section.appendChild(textElement("p", "This assessment is already linked to lead " + assessment.lead_id + ".", "meta"));
+      return section;
+    }
+    if (assessment.contact_requested !== true) {
+      section.appendChild(textElement("p",
+        "No contact request was submitted. This assessment cannot be converted into a sales lead.", "meta"));
+      return section;
+    }
+    section.appendChild(textElement("p",
+      "Check for possible existing leads first. Linking preserves the existing lead. Creating a new lead requires explicit confirmation and review of every possible match.", "meta"));
+    const status = textElement("p", "Check for possible existing leads before proceeding.", "meta");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const results = document.createElement("div");
+    const previewButton = textElement("button", "Check for existing leads");
+    previewButton.type = "button";
+    previewButton.addEventListener("click", async () => {
+      previewButton.disabled = true;
+      try {
+        const response = await api(base + "/convert", { method: "POST", body: { action: "preview" } });
+        if (!response || !response.result) throw new Error("The conversion service returned an invalid preview.");
+        renderConversionPreview(base, assessment, response.result, status, results);
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        previewButton.disabled = false;
+      }
+    });
+    section.append(status, previewButton, results);
+    return section;
+  }
+
+  function renderConversionPreview(base, assessment, result, status, results) {
+    results.replaceChildren();
+    if (!result || typeof result !== "object") {
+      status.textContent = "The conversion service returned an unexpected response.";
+      return;
+    }
+    if (result.status === "already_converted") {
+      status.textContent = "This assessment is already linked to a lead.";
+      return;
+    }
+    if (!["possible_matches", "ready_to_create", "review_required"].includes(result.status)) {
+      status.textContent = result.message || "This assessment is not ready for lead conversion.";
+      return;
+    }
+    const matches = Array.isArray(result.matches) ? result.matches : [];
+    const reviewedIds = Array.isArray(result.match_ids) ? result.match_ids : [];
+    if (matches.length) {
+      status.textContent = matches.length + " possible existing lead match" +
+        (matches.length === 1 ? " was found." : "es were found.") +
+        " Review the details before choosing an action.";
+    } else {
+      status.textContent = "No possible existing lead matches were returned.";
+    }
+    for (const match of matches) {
+      const card = document.createElement("article");
+      card.append(
+        textElement("h4", match.business_name || "Unnamed lead"),
+        textElement("p", "Status: " + (match.status || "not recorded"), "meta")
+      );
+      for (const value of [
+        match.contact_name,
+        match.email,
+        match.phone,
+        match.source ? "Source: " + match.source : "",
+        Array.isArray(match.matching_reasons) ? "Matched by: " + match.matching_reasons.join(", ") : ""
+      ].filter(Boolean)) card.appendChild(textElement("p", value));
+      const linkButton = textElement("button", "Link assessment to this lead");
+      linkButton.type = "button";
+      linkButton.addEventListener("click", async () => {
+        if (!window.confirm("Link this assessment to " + (match.business_name || "the selected lead") +
+          "? Existing lead details and status will remain unchanged.")) return;
+        linkButton.disabled = true;
+        try {
+          await api(base + "/convert", {
+            method: "POST",
+            body: { action: "link_existing", existingLeadId: match.id }
+          });
+          setStatus("Assessment linked to the existing lead. Its details and status were preserved.", "success");
+          await loadAssessments();
+          await loadDetail(assessment.id);
+        } catch (error) {
+          status.textContent = error.message;
+          linkButton.disabled = false;
+        }
+      });
+      card.appendChild(linkButton);
+      results.appendChild(card);
+    }
+
+    if (result.status === "review_required") {
+      status.textContent = (result.message || "The possible matches changed.") +
+        " Run the match check again before creating or linking a lead.";
+      return;
+    }
+
+    const createForm = document.createElement("form");
+    createForm.appendChild(textElement("h4", matches.length
+      ? "Create a separate new lead"
+      : "Create a new lead"));
+    const report = assessment.report && typeof assessment.report === "object" ? assessment.report : {};
+    const businessName = document.createElement("input");
+    businessName.type = "text";
+    businessName.maxLength = 150;
+    businessName.required = true;
+    businessName.value = String(report.business_name || assessment.business_name || "").trim();
+    createForm.appendChild(formField("Verified business name for the new lead", businessName));
+    createForm.appendChild(textElement("p",
+      "A new lead starts as New. Creating it does not mark the respondent as contacted or add a contact timestamp.", "meta"));
+    if (matches.length) {
+      createForm.appendChild(textElement("p",
+        "Possible matches were found. Only create a separate lead if you have reviewed every match and confirmed that it is not the same business.", "meta"));
+    }
+    const confirmation = document.createElement("input");
+    confirmation.type = "checkbox";
+    confirmation.required = true;
+    const confirmLabel = document.createElement("label");
+    confirmLabel.append(confirmation, document.createTextNode(" I have reviewed the matches and confirm that a separate new lead should be created."));
+    createForm.appendChild(confirmLabel);
+    const createButton = textElement("button", "Create and link new lead");
+    createButton.type = "submit";
+    createForm.appendChild(createButton);
+    createForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!confirmation.checked) return;
+      if (!window.confirm(matches.length
+        ? "Create a separate new lead despite the possible matches shown?"
+        : "Create a new lead with status New? No contact will be recorded.")) return;
+      createButton.disabled = true;
+      try {
+        await api(base + "/convert", {
+          method: "POST",
+          body: {
+            action: "create_new",
+            businessNameOverride: businessName.value.trim(),
+            confirmCreateNew: true,
+            confirmedMatchIds: reviewedIds
+          }
+        });
+        setStatus("New lead created and linked. No contact timestamp was added.", "success");
+        await loadAssessments();
+        await loadDetail(assessment.id);
+      } catch (error) {
+        status.textContent = error.message;
+        createButton.disabled = false;
+      }
+    });
+    results.appendChild(createForm);
+  }
+
   function privacyWorkflow(base, requests) {
     const section = document.createElement("section");
     section.appendChild(textElement("h3", "Privacy request workflow"));
@@ -678,6 +833,7 @@
         renderReadOnlySection("Consent withdrawals", evidenceResult.withdrawals),
         renderReadOnlySection("Retention-hold events", evidenceResult.retentionEvents),
         privacyWorkflow(base, privacyResult.requests),
+        conversionWorkflow(base, assessment),
         renderReadOnlySection("Privacy audit events", privacyResult.events)
       );
       setStatus("Assessment, linked enquiry, evidence and privacy history loaded read-only through the BFF.", "success");
