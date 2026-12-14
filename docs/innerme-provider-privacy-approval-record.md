@@ -775,3 +775,20 @@ Reviewed the canonical benchmark schema, retry-safety policy, snapshot migration
 This is a dependency-protection rule, not a retention schedule. No automatic run-retention or deletion process has been introduced. Any future cleanup routine must explicitly account for baseline dependencies, delete dependent runs first, and retain the existing result/case audit semantics. The static test does not replace applying and executing the migration in an isolated database to verify PostgreSQL behaviour.
 
 No database query/mutation, migration application, live inference, deployment or production change occurred. The migration remains unapplied. Privacy approval remains **NOT GRANTED**.
+
+
+## 45. Disposable PostgreSQL migration integration harness — 14 December 2026
+
+Added `scripts/innerme-benchmark-snapshot-postgres.integration.sh` and a dedicated GitHub Actions job using a temporary PostgreSQL 16 service container.
+
+The harness:
+- Creates only the minimum local test scaffolding for the benchmark schema (`auth.users`, the three Supabase role names, and a harmless `is_swayphics_admin()` stub).
+- Applies the checked-in canonical `supabase/innerme-evaluation.sql` schema to the ephemeral database.
+- Replaces the baseline foreign key with a deliberately renamed legacy `ON DELETE SET NULL` constraint, so the migration is tested against the upgrade case rather than only a fresh schema.
+- Applies `20261214143000_innerme_benchmark_run_snapshot_integrity.sql`.
+- Checks PostgreSQL's actual constraint metadata for `ON DELETE RESTRICT` and confirms the nonstandard legacy constraint was removed.
+- Exercises the database trigger and referential behaviour: changing a pinned baseline is rejected; deleting a referenced baseline or case is rejected; deleting an unreferenced run cascades to its result rows; the baseline can be deleted after its dependent run is removed.
+
+The dedicated CI job uses no Supabase URL, service-role key, production credential, provider endpoint or external database. The container is created for the workflow job and discarded when that job ends. This is a database integration test against a disposable PostgreSQL service, not an application to the InnerMe Test or production Supabase project.
+
+The harness has been added to the branch, but no PostgreSQL service has yet been created or migration executed in this step. Exact-head GitHub Actions must pass before recording the migration as integration-tested. No live inference, deployment or production change occurred. Privacy approval remains **NOT GRANTED**.
