@@ -116,6 +116,7 @@ async function walkBucket(bucketName, prefix = '') {
         sizeBytes: bytes.byteLength,
         sha256: contentHash,
         contentType: item.metadata?.mimetype ?? null,
+        cacheControl: item.metadata?.cacheControl ?? null,
         createdAt: item.created_at ?? null,
         updatedAt: item.updated_at ?? null,
       });
