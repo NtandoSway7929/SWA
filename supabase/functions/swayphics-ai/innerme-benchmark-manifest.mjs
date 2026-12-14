@@ -91,6 +91,10 @@ export async function verifyInnerMeBenchmarkRunManifest(run) {
  * Existing runs are always pinned to their original baseline. The presence of
  * a newer completed run must never change the baseline selected on resume.
  */
+/**
+ * @param {any} existingRun
+ * @param {any} [latestBaselineRun]
+ */
 export function selectInnerMeBenchmarkBaseline(existingRun, latestBaselineRun = null) {
   if (existingRun) {
     const pinnedId = String(existingRun.baseline_run_id || "").trim();
