@@ -23,6 +23,11 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
   assert.match(client, /evidence-withdrawals/);
   assert.match(client, /Save manual evidence/);
   assert.match(client, /A verified consent withdrawal is recorded/);
+  assert.match(client, /evidenceHistoryWorkflow/);
+  assert.match(client, /evidence-retention-hold/);
+  assert.match(client, /Set retention hold/);
+  assert.match(client, /Release retention hold/);
+  assert.match(client, /basisEntries.length > 10/);
   assert.match(client, /Record identity verification/);
   assert.match(client, /Update request status/);
   assert.match(client, /method: "PATCH"/);
