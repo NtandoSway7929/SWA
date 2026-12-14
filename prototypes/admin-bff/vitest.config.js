@@ -65,6 +65,28 @@ function supabaseMock(request) {
 
 
 
+
+    if (url.pathname === "/rest/v1/rpc/convert_business_assessment_to_lead" &&
+        request.method === "POST") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
+      const body = await request.json();
+      if (body.p_action === "preview") {
+        return json({
+          status: "possible_matches",
+          assessment_id: body.p_assessment_id,
+          business_name_required: false,
+          matches: [{ id: "99999999-9999-4999-8999-999999999999", business_name: "Synthetic Existing Lead" }],
+          match_ids: ["99999999-9999-4999-8999-999999999999"]
+        });
+      }
+      if (body.p_action === "link_existing") {
+        return json({ status: "linked_existing", lead_id: body.p_existing_lead_id });
+      }
+      if (body.p_action === "create_new") {
+        return json({ status: "created", lead_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lead_status: "new" });
+      }
+    }
+
     if (url.pathname === "/rest/v1/rpc/record_business_assessment_privacy_request" &&
         request.method === "POST") {
       if (!bearerPresent || apiKey !== "sb_publishable_test_only") return json({ error: "missing authorization" }, 401);
