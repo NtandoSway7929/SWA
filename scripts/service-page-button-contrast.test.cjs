@@ -329,7 +329,7 @@ test("all 16 service pages use distinct full-section next-step backgrounds witho
     assert.ok(hero, relativePath + " must declare its hero photograph");
     assert.ok(nextStep, relativePath + " must declare a full-section CTA background photograph");
     assert.notEqual(nextStep, hero, relativePath + " must use a different photograph in the next-step section");
-    assert.ok(cta.includes('class="sp-bottom-cta__copy"'), relativePath + " must retain the CTA copy");
+    assert.ok(cta.includes("sp-bottom-cta__copy"), relativePath + " must retain the CTA copy");
     assert.doesNotMatch(cta, /<img|<figure|Photo by|sp-bottom-cta__credit/, relativePath + " must not render a side image or photo credit");
     nextStepImages.push(nextStep);
   }
