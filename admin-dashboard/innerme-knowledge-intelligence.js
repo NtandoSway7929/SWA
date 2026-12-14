@@ -2407,7 +2407,7 @@
         async function loadEvaluationResults() {
             const runsResponse = await fetch(
                 SUPABASE_URL +
-                    "/rest/v1/innerme_evaluation_runs?select=id,trigger,provider_model,total_cases,passed_cases,failed_cases,pass_rate,average_score,started_at,completed_at,status,benchmark_version,baseline_run_id,delta_average_score,delta_pass_rate,regression_status,critical_failures,regression_summary,summary&order=started_at.desc&limit=6",
+                    "/rest/v1/innerme_evaluation_runs?select=id,total_cases,pass_rate,average_score,started_at,completed_at,status,delta_average_score,delta_pass_rate,regression_status,critical_failures,summary&order=started_at.desc&limit=6",
                 { method:"GET", headers:authHeaders() }
             );
             const runs = await runsResponse.json().catch(function(){return [];});
@@ -2433,7 +2433,7 @@
 
             const resultsResponse=await fetch(
                 SUPABASE_URL +
-                    "/rest/v1/innerme_evaluation_results?select=id,run_id,case_id,case_key,severity,prompt,answer,retrieval_matches,attributed_knowledge,dimension_scores,score,passed,failure_flags,judge_rationale,provider_model,created_at&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
+                    "/rest/v1/innerme_evaluation_results?select=case_id,case_key,severity,prompt,answer,dimension_scores,score,passed,failure_flags,judge_rationale&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
                 { method:"GET", headers:authHeaders() }
             );
             const results=await resultsResponse.json().catch(function(){return [];});
