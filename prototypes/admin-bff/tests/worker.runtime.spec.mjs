@@ -101,6 +101,79 @@ describe("Cloudflare Workers runtime integration", () => {
     ));
     expect(privacyWithoutSession.status).toBe(401);
 
+    const privacyRecord = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          requestType: "access",
+          requestChannel: "email",
+          caseReference: "CASE-TEST-01",
+          requestSummary: "Synthetic request summary for runtime testing."
+        }
+      }
+    ));
+    expect(privacyRecord.status).toBe(200);
+    expect((await privacyRecord.json()).requestId).toBe("44444444-4444-4444-8444-444444444444");
+
+    const privacyVerify = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/privacy-requests/22222222-2222-4222-8222-222222222222/verify",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          verificationMethod: "reply_to_assessment_email",
+          reason: "Synthetic verification note with enough characters."
+        }
+      }
+    ));
+    expect(privacyVerify.status).toBe(200);
+    expect((await privacyVerify.json()).eventId).toBe("55555555-5555-4555-8555-555555555555");
+
+    const privacyStatus = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/privacy-requests/22222222-2222-4222-8222-222222222222",
+      {
+        method: "PATCH",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          newStatus: "in_progress",
+          reason: "Synthetic status change reason with enough characters."
+        }
+      }
+    ));
+    expect(privacyStatus.status).toBe(200);
+    expect((await privacyStatus.json()).eventId).toBe("66666666-6666-4666-8666-666666666666");
+
+    const crossOriginPrivacyMutation = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
+      {
+        method: "POST",
+        origin: "https://attacker.example",
+        cookie: cookieValue,
+        body: { requestType: "access", requestChannel: "email" }
+      }
+    ));
+    expect(crossOriginPrivacyMutation.status).toBe(403);
+
+    const extraFieldPrivacyMutation = await exports.default.fetch(workerRequest(
+      "/api/admin/bof/assessments/" + assessmentId + "/privacy-requests",
+      {
+        method: "POST",
+        origin: APP_ORIGIN,
+        cookie: cookieValue,
+        body: {
+          requestType: "access",
+          requestChannel: "email",
+          recordedBy: "attacker-controlled-user-id"
+        }
+      }
+    ));
+    expect(extraFieldPrivacyMutation.status).toBe(400);
+
     const invalidAssessmentId = await exports.default.fetch(workerRequest(
       "/api/admin/bof/assessments/not-a-uuid",
       { cookie: cookieValue }
