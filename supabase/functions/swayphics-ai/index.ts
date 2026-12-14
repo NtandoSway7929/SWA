@@ -3667,7 +3667,7 @@ Deno.serve(async (req) => {
           Number(pinnedBaseline.total_cases || 0) === benchmarkCases.length
         );
         if (!pinnedIsCompatible) baselinePinInvalid = true;
-        if (pinnedIsCompatible) {
+        if (pinnedIsCompatible && pinnedBaseline) {
           const { data: pinnedResults, error: pinnedResultsError } = await authSupabase
             .from("innerme_evaluation_results")
             .select("case_id,passed,score,dimension_scores")
