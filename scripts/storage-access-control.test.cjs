@@ -39,7 +39,8 @@ test("portfolio fixture preserves the observed public bucket and folder-scoped m
   }
 
   assert.ok(compact(fixture).includes("'portfolio', 'portfolio', true"));
-  assert.ok(compact(fixture).includes("set role supabase_storage_admin"));
+  assert.ok(compact(fixture).includes("create table public.storage_access_control_objects"));
+  assert.ok(compact(fixture).includes("alter table public.storage_access_control_objects enable row level security"));
 });
 
 
