@@ -1056,7 +1056,7 @@ Deno.serve(async (req) => {
       "- Topics already covered: " +
         (safeDiagnosticContext.covered_topics.join(", ") || "none"),
       "- Never reopen a covered diagnostic topic unless the visitor explicitly introduces new information that makes the previous answer obsolete.",
-    ].join("\\n");
+    ].join("\n");
 
     const publicContext = [
       "Swayphics is a South African creative and design lab helping small businesses and entrepreneurs build distinctive brands, digital identities and practical digital business experiences.",
@@ -1430,9 +1430,6 @@ Deno.serve(async (req) => {
     }
 
     if (!publicResponse.ok) {
-      const errorText =
-        await publicResponse.text();
-
       console.error(
         "Gemini public InnerMe request failed.",
         { status: publicResponse.status },
