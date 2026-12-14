@@ -88,7 +88,7 @@ See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of
 
 ## Isolated browser pilot
 
-`pilot.html` and `pilot.js` provide a deliberately separate, read-only BOF browser pilot. The page:
+`pilot.html` and `pilot.js` provide a deliberately separate BOF browser pilot. It supports controlled BOF workflows through the fixed BFF endpoints, while remaining isolated from the live dashboard. The page:
 
 - Signs in through `POST /api/admin/session/login` and checks `GET /api/admin/session`.
 - Loads the assessment list and selected assessment through the fixed BFF read routes.
@@ -103,6 +103,6 @@ See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of
 - Renders assessment data through DOM text nodes; it does not interpret record values as HTML.
 - Fails closed when the BFF is unavailable. There is no legacy Supabase fallback.
 
-This remains a read-only pilot. It now covers assessment details, linked enquiries, evidence history, consent withdrawals, retention-hold events, privacy requests and privacy audit events. The pilot currently exposes privacy-request recording, identity verification and status changes; consent-gated manual evidence capture; verified consent withdrawal; retention-hold set/release controls; and reviewed lead conversion. It is not linked from the live admin navigation and has not been deployed. The page requires a same-origin host with the approved BFF route; the local synthetic Workers tests do not establish real browser cookie or hosted routing behaviour.
+The pilot is not read-only: it includes the controlled mutation workflows listed above, with consent checks, explicit confirmation and mandatory reasons where required. It is not linked from the live admin navigation and has not been deployed. It is not linked from the live admin navigation and has not been deployed. The page requires a same-origin host with the approved BFF route; the local synthetic Workers tests do not establish real browser cookie or hosted routing behaviour.
 
 The pilot boundary is checked by `tests/pilot.test.mjs`, which guards against browser token storage, direct Supabase access and unsafe HTML insertion.
