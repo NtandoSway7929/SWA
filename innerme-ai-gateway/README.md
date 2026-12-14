@@ -8,18 +8,19 @@ This Worker is an isolated staging proof of concept. The feature branch routes o
 - Runtime: Cloudflare Workers with the native `AI` binding.
 - Fixed model: `@cf/google/gemma-4-26b-a4b-it`.
 - The Supabase provider constant and active quota allowlist are aligned to the same model by migration `20261214104833_innerme_gateway_gemma_model_alignment.sql`. This migration was applied only to the isolated `Swayphics InnerMe Test` project.
+- Follow-up migration `20261214115757_innerme_gateway_quota_null_model_guard.sql` was also applied only to InnerMe Test. It rejects null Cloudflare and Gemini model identifiers before quota reservation.
 - The `workers.dev` endpoint is enabled for server-to-server use; preview URLs remain disabled.
 - Cloudflare confirms the deployed bindings are `AI` and `INNERME_GATEWAY_SECRET` (secret-text binding). The secret value is not stored in the repository.
 - The Worker rejects a missing or shorter-than-32-character configured secret before request parsing. The authenticated server-side clients enforce the same minimum.
 - Worker logs, traces, observability and Logpush remain disabled. Worker source does not log or persist prompt/completion content.
-- The latest staging Worker upload retained both binding types. Authenticated runtime smoke #285 passed on PR head `de0ab7a` after the upload (started at 11:43:17 UTC, more than two minutes after deployment). It confirmed Supabase-to-Worker authentication and invalid-payload rejection before inference; no Neurons were consumed.
+- The latest staging Worker upload retained both binding types. Authenticated runtime smoke #286 passed after the upload. It confirmed Supabase-to-Worker authentication and invalid-payload rejection before inference. No live model invocation occurred.
 - Supabase Edge Function `swayphics-ai` is deployed to the isolated test project as version 52. The feature-branch caller routes only eligible standalone copywriting requests through the gateway after the existing quota reservation.
 - The bounded Gemini copywriting fallback remains in place. The broader workspace fallback still uses its separate existing direct Cloudflare path.
 - Supabase's application guard allows at most 100 Cloudflare requests per UTC day and 8,000 request bytes per request. This is not a Cloudflare Neuron allowance or a dollar-cost cap.
 - The Gemini guard remains capped at 40 requests per UTC day and 24,000 request bytes per request.
 - The account's Workers Free/Paid billing plan and remaining Neuron allowance have not been verified. No live inference has been run; model quality, latency and actual Neuron use are therefore unmeasured.
 - The account billable-usage API returned HTTP 403 because the connected credential lacks Billing Read permission. Cloudflare analytics is telemetry, not a billing meter.
-- Current PR-head checks on `de0ab7a`: InnerMe #938, authenticated smoke #285, Paystack #527, site #3784 and email/push #1398 passed. Yoco disposable QA #1271 has passed its Deno formatting/type/test job and PostgreSQL grammar job; its disposable Supabase migration/SQL job is still running.
+- Current PR-head checks on `3327c87`: InnerMe validation #944, authenticated test-admin smoke #289, Paystack #533, site validation #3792 and email/push #1404 passed. Yoco disposable QA #1277 has passed Deno formatting/type-checks/tests and PostgreSQL grammar validation; its disposable Supabase migration/SQL scenario job remains in progress.
 - PR #442 remains open, draft and unmerged. Production Supabase and production traffic remain unchanged.
 
 ## Local tests
@@ -30,7 +31,7 @@ Run `npm test` from this directory for the isolated Worker and Node-client tests
 deno test --no-lock supabase/functions/swayphics-ai/innerme-gateway-client.test.ts
 ```
 
-The tests mock the AI binding or fetch. They do not make billable inference requests. CI run #937 passed the Supabase gateway-client, Worker and Node-client test steps, including the new minimum-secret-length regression test.
+The tests mock the AI binding or fetch. They do not make billable inference requests. CI run #944 passed the Supabase gateway-client, Worker and Node-client test steps, including the minimum-secret-length and null-model quota regression tests.
 
 ## Staging activation gate
 
