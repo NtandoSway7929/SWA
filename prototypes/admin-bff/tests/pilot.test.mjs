@@ -28,6 +28,12 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
   assert.match(client, /Set retention hold/);
   assert.match(client, /Release retention hold/);
   assert.match(client, /basisEntries.length > 10/);
+  assert.match(client, /conversionWorkflow/);
+  assert.match(client, /action: "preview"/);
+  assert.match(client, /action: "link_existing"/);
+  assert.match(client, /action: "create_new"/);
+  assert.match(client, /confirmedMatchIds: reviewedIds/);
+  assert.match(client, /confirmCreateNew: true/);
   assert.match(client, /Record identity verification/);
   assert.match(client, /Update request status/);
   assert.match(client, /method: "PATCH"/);
