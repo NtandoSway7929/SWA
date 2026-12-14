@@ -245,12 +245,13 @@ begin
         ]::text[]
     );
 
-  if old.execution_claim_token is not null and v_run_payload_changed then
-    if new.execution_claim_token is distinct from old.execution_claim_token
+  if v_run_payload_changed then
+    if old.execution_claim_token is null
+      or new.execution_claim_token is distinct from old.execution_claim_token
       or old.execution_claim_expires_at is null
       or old.execution_claim_expires_at <= pg_catalog.clock_timestamp()
     then
-      raise exception 'InnerMe benchmark run claim is stale; summary update rejected';
+      raise exception 'InnerMe benchmark run claim is missing or stale; summary update rejected';
     end if;
   end if;
 
