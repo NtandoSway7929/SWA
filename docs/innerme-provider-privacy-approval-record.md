@@ -514,3 +514,16 @@ The branch now persists the already-bounded benchmark prompt (maximum 1,200 char
 Residual risk: generated primary/fallback answers and judge rationales can still reproduce personal information present in evaluation prompts or retrieved knowledge. They remain free-form model output, even where bounded. This change is not PII detection, redaction, anonymisation or a retention-policy change. Database access, retention and deletion controls for evaluation runs/results still require separate review.
 
 No live benchmark inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
+
+
+## 27. Benchmark database access and retention review — 14 December 2026
+
+The repository's benchmark schema and retry-safety SQL were reviewed. Row-level security is enabled on evaluation cases, runs and results. Authenticated reads of runs/results and case management are restricted by the `public.is_swayphics_admin()` predicate. The schema revokes table privileges from `anon`; `service_role` receives full table privileges. The retry-safety SQL permits authenticated admins to delete or update only rows marked with the `execution_error` failure flag; ordinary scored result rows are not deletable through that policy. Results cascade when their parent run is deleted, while case deletion is restricted by the result foreign key.
+
+The reviewed schema stores prompts, generated answers, retrieval metadata, judge rationales, score dimensions and run summaries. RLS limits access by role but does not minimise content for authorised administrators or service-role processes.
+
+No explicit retention period, scheduled expiry, archival rule or routine deletion workflow for completed benchmark runs/results was found in the reviewed repository files. This is a finding from repository inspection, not proof that no external database backup or platform-level retention applies. The current retry-error deletion path is not a general retention mechanism.
+
+Decision: do not invent or implement an arbitrary retention period without an approved business, operational and legal requirement. Before provider privacy approval, define a retention schedule for benchmark prompts, generated answers, judge rationales, run summaries and backups; identify the accountable owner; document deletion and backup-expiry behaviour; and verify the deployed database policies/grants against the repository. The privacy review must also consider whether administrators may enter personal information into benchmark cases and whether generated output can reproduce it.
+
+No database query, policy change, deletion, live inference, staging redeployment or production change was performed. Provider-wide privacy approval remains **NOT GRANTED**.
