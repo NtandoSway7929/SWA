@@ -112,6 +112,9 @@ export async function handleRequest(request, env) {
       messages: payload.messages,
       max_tokens: payload.max_tokens ?? 256,
       temperature: payload.temperature ?? 0.5,
+    }, {
+      // Propagate client disconnects and the Supabase caller's timeout to inference.
+      signal: request.signal,
     });
     const content = typeof result?.response === "string"
       ? result.response
