@@ -78,3 +78,62 @@ export async function requestInnerMeGateway(options: {
     candidates: [{ content: { parts: [{ text: payload.content.trim() }] } }],
   };
 }
+
+
+export interface InnerMeGatewayAuthenticationProbe {
+  authenticated: boolean;
+  http_status: number;
+  inference_started: false;
+}
+
+/**
+ * Verifies that the configured shared secret is accepted by the Worker without
+ * invoking inference. The empty JSON object is deliberately invalid; the
+ * staging Worker returns HTTP 400 only after authentication and payload parsing,
+ * before checking or calling the AI binding.
+ */
+export async function checkInnerMeGatewayAuthentication(options: {
+  endpoint: string;
+  secret: string;
+  fetchImpl?: typeof fetch;
+}): Promise<InnerMeGatewayAuthenticationProbe> {
+  const { endpoint, secret } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new Error("gateway_endpoint_invalid");
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error("gateway_endpoint_must_use_https");
+  }
+  if (secret.length < 32) {
+    throw new Error("gateway_secret_missing_or_invalid");
+  }
+
+  const response = await fetchImpl(parsed.toString(), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-innerme-gateway-key": secret,
+    },
+    body: "{}",
+    signal: AbortSignal.timeout(8000),
+    cache: "no-store",
+  });
+
+  let payload: any = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Do not include remote response text in errors or diagnostic output.
+  }
+
+  return {
+    authenticated: response.status === 400 && payload?.error === "invalid_request",
+    http_status: response.status,
+    inference_started: false,
+  };
+}
