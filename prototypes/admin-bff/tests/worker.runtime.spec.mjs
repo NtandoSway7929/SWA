@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { exports } from "cloudflare:workers";
 
 const APP_ORIGIN = "https://admin.example.test";
-const COOKIE_NAME = "__Host-swayphics_admin_session";
 
 function workerRequest(path, options = {}) {
   const method = options.method || "GET";
@@ -29,7 +28,6 @@ function cookiePair(response) {
 
 describe("Cloudflare Workers runtime integration", () => {
   it("runs login, Durable Object session storage, admin verification, BOF read and logout in workerd", async () => {
-
     const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
       method: "POST",
       origin: APP_ORIGIN,
@@ -71,16 +69,9 @@ describe("Cloudflare Workers runtime integration", () => {
     }));
     expect(logout.status).toBe(204);
     expect(logout.headers.get("Set-Cookie")).toMatch(/Max-Age=0/);
-
   });
 
   it("serializes concurrent refreshes through the SQLite-backed Durable Object", async () => {
-    let signalRefreshStarted;
-    const refreshStarted = new Promise((resolve) => {
-      signalRefreshStarted = resolve;
-    });
-
-
     const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
       method: "POST",
       origin: APP_ORIGIN,
