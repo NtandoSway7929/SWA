@@ -1,5 +1,6 @@
 import {
   CLOUDFLARE_MODEL,
+  CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED,
   INNERME_CHAT_ROUTINE_MODEL,
   INNERME_CHAT_REASONING_MODEL,
   isCloudflareEligibleWritingRequest,
@@ -211,24 +212,29 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
 });
 
 
-Deno.test("Gemini daily-quota fallback decision is bounded and mockable", async (t) => {
-  await t.step("tries the existing Cloudflare fallback when Gemini daily quota is reached", async () => {
-    const fallbackResponse = { status: 200, provider: "cloudflare" };
-    const calls: string[] = [];
-    const response = await tryCloudflareFallbackForGeminiQuota(
-      "daily_quota_reached",
-      async (reason: string) => {
-        calls.push(reason);
-        return fallbackResponse;
-      },
+Deno.test("Cloudflare workspace fallback remains disabled pending privacy approval", async (t) => {
+  await t.step("keeps the direct workspace provider gate disabled", () => {
+    assertEqual(
+      CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED,
+      false,
+      "Cloudflare workspace fallback feature gate",
     );
-
-    assertEqual(response, fallbackResponse, "Successful fallback response");
-    assertEqual(calls.length, 1, "Fallback invocation count");
-    assertEqual(calls[0], "gemini_daily_quota_reached", "Fallback reason");
   });
 
-  await t.step("does not call Cloudflare for other guard failures", async () => {
+  await t.step("does not invoke Cloudflare after Gemini daily quota is reached", async () => {
+    let calls = 0;
+    const response = await tryCloudflareFallbackForGeminiQuota(
+      "daily_quota_reached",
+      async () => {
+        calls += 1;
+        return { status: 200, provider: "cloudflare" };
+      },
+    );
+    assertEqual(response, null, "Disabled workspace fallback result");
+    assertEqual(calls, 0, "Cloudflare callback invocation count");
+  });
+
+  await t.step("does not invoke Cloudflare for provider guard failures", async () => {
     for (const guardReason of [
       "quota_guard_unavailable",
       "quota_guard_invalid_response",
@@ -248,19 +254,5 @@ Deno.test("Gemini daily-quota fallback decision is bounded and mockable", async 
       assertEqual(response, null, "Denied fallback result for " + guardReason);
       assertEqual(calls, 0, "Fallback invocation count for " + guardReason);
     }
-  });
-
-  await t.step("preserves the blocked result when Cloudflare cannot recover", async () => {
-    let calls = 0;
-    const response = await tryCloudflareFallbackForGeminiQuota(
-      "daily_quota_reached",
-      async (reason: string) => {
-        calls += 1;
-        assertEqual(reason, "gemini_daily_quota_reached", "Cloudflare failure reason");
-        return null;
-      },
-    );
-    assertEqual(response, null, "Failed Cloudflare fallback result");
-    assertEqual(calls, 1, "Failed fallback should be attempted once");
   });
 });
