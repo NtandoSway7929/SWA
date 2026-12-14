@@ -101,6 +101,22 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
     );
   });
 
+  await t.step("rejects selected identity, payment-card, bank and international contact patterns", () => {
+    for (const prompt of [
+      "Write a caption and include my identity number 8001015009087.",
+      "Rewrite this note and retain card number 4111 1111 1111 1111.",
+      "Write a caption using my bank account number 123456789.",
+      "Polish this message and include +44 20 7946 0958.",
+      "Write a bio with my date of birth.",
+    ]) {
+      assertEqual(
+        isCloudflareEligibleWritingRequest(prompt, noHistory, null),
+        false,
+        `Personal-identifier exclusion for: ${prompt}`,
+      );
+    }
+  });
+
   await t.step("rejects financial, client, proposal, and strategic context", () => {
     for (const prompt of [
       "Write a caption for this client proposal.",
