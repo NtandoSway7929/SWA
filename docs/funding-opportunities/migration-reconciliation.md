@@ -410,7 +410,10 @@ Validation evidence:
 
 - Source-contract tests: **9/9 passed**.
 - PostgreSQL grammar parsing: both SQL test files passed.
-- Disposable RLS suite: **55/55 pgTAP assertions passed** in run [49278057879](https://github.com/NtandoSway7929/SWA/actions/runs/49278057879).
-- In that same run, unauthenticated public portfolio retrieval passed and unauthenticated private payment-proof retrieval was denied (HTTP 400). The signed-URL download returned HTTP 404 because the test did not prefix the relative Storage path. That normalisation was corrected in commit `216fd21fc4e3fb9f9258d7564c493225ada00400`; the fresh rerun [49278828279](https://github.com/NtandoSway7929/SWA/actions/runs/49278828279) is still in progress at the time of this report update. Do not treat the signed-URL integration test as passed until that run completes successfully.
+- Disposable RLS suite: **55/55 pgTAP assertions passed**.
+- Local Storage HTTP checks passed: public portfolio retrieval, private payment-proof denial (HTTP 400) without a user session, and private proof retrieval through the service-role signed URL.
+- The complete disposable workflow [49278828279](https://github.com/NtandoSway7929/SWA/actions/runs/49278828279) completed successfully, including teardown of its local Supabase stack.
+
+The pgTAP predicates were exercised on an owned disposable RLS table because the local database login cannot assume Supabase's internal Storage table-owner role. This validates the reviewed bucket/path/admin/owner policy expressions and role matrix, but it does not prove the same policies are installed correctly on the managed `storage.objects` table. The HTTP checks exercise the actual local Storage API for bucket visibility and signed downloads.
 
 No live production HTTP probes, production policy changes, database migrations or Edge Function deployments were performed. These tests do not clear the production backup/restore blocker in section 9.
