@@ -221,3 +221,12 @@ These controls reduce access scope and prompt size. They do not prove that all p
 7. Align the public Privacy Policy and PAIA Manual with the actual authenticated and public Gemini data flows, rather than assuming the public-chat description fully describes admin workspace chat.
 
 **Status:** This is a source-code data-flow finding, not a legal determination or proof of a breach. No live inference was performed. No customer records were submitted to a model during this review. Privacy approval remains **NOT GRANTED**; production release remains **NOT APPROVED**.
+
+
+### Existing regression coverage reviewed
+
+The current test suites do cover several useful minimisation behaviours: topic/focused retrieval avoids unrelated collections; focused lead email selection stays linked to that lead; generic email-body loading is bounded; email bodies are omitted for counts, lists, broad priorities and ordinary email drafting; and compaction enforces row/string/depth limits.
+
+However, the reviewed tests do not establish a universal field-level privacy boundary for the actual serialised Gemini request. The compaction tests include contact fields as representative workspace data and test size/budget behaviour, not systematic exclusion of direct identifiers. The normal compactor's default behaviour is to retain eligible object keys rather than apply a personal-data allowlist. The email-selection tests validate which message bodies are selected, not whether the selected content is appropriate to transmit in every case.
+
+This confirms a concrete test gap: add payload-level tests around the final Gemini request builder, with sentinel email/phone/contact-person values in unrelated and related records, and assert that fields not required by the task are absent before the provider fetch. Also test that explicitly authorised email-content tasks include only the intended linked excerpt. Do not treat the existing retrieval and size-limit tests as proof of PII redaction.
