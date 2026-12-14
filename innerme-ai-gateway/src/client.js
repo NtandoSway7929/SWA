@@ -34,6 +34,7 @@ export async function requestInnerMeGateway({
     body: JSON.stringify({ messages, max_tokens: maxTokens }),
     signal: AbortSignal.timeout(10000),
     cache: "no-store",
+    redirect: "error",
   });
 
   if (!response.ok) {
