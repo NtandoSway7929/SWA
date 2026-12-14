@@ -85,3 +85,18 @@ See [BROWSER-INTEGRATION-TOPOLOGY.md](./BROWSER-INTEGRATION-TOPOLOGY.md) for the
 ## Dashboard migration coverage
 
 See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of existing admin token consumers, the proposed route contract, and the staged BOF-first migration sequence. This is a bounded source review, not a complete audit of all dashboard files.
+
+## Isolated browser pilot
+
+`pilot.html` and `pilot.js` provide a deliberately separate, read-only BOF browser pilot. The page:
+
+- Signs in through `POST /api/admin/session/login` and checks `GET /api/admin/session`.
+- Loads the assessment list and a selected assessment through the fixed BFF read routes.
+- Signs out through `POST /api/admin/session/logout`.
+- Uses same-origin fetch credentials, disables caching, and never reads or writes localStorage/sessionStorage or sends Supabase bearer tokens from the browser.
+- Renders assessment data through DOM text nodes; it does not interpret record values as HTML.
+- Fails closed when the BFF is unavailable. There is no legacy Supabase fallback.
+
+This is a read-only first slice. It does not yet migrate the full BOF workflow, including linked enquiries, evidence, privacy requests, consent withdrawal, retention holds or lead conversion. It is not linked from the live admin navigation and has not been deployed. The page requires a same-origin host with the approved BFF route; the local synthetic Workers tests do not establish real browser cookie or hosted routing behaviour.
+
+The pilot boundary is checked by `tests/pilot.test.mjs`, which guards against browser token storage, direct Supabase access and unsafe HTML insertion.
