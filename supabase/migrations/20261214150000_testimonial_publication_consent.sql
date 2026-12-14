@@ -75,4 +75,28 @@ set
 where id = '5cf0d7ce-c1ea-4478-8383-9abe4c729828'
   and approved is true;
 
+update public.portfolio_projects
+set description = case title
+  when 'Graffort Logo' then 'A logo design created for Graffort, presented as a distinct visual mark for the business.'
+  when 'Swayphics Pricelist' then 'A branded Swayphics service pricelist that organises and presents the studio’s service offering in one place.'
+  when 'Pageant Flyer' then 'A promotional flyer for a local pageant, using an elegant visual direction to present the event.'
+  when 'CBBS & Graffort Collaboration Services Banner' then 'A vertical display banner presenting services offered through the collaboration between CBBS and Graffort.'
+  when 'Ndondo Hair Boutique Brand Mockup' then 'A brand presentation showing Ndondo Hair Boutique’s visual identity applied across selected assets and product mockups.'
+  when 'Primrose Delights Logo' then 'A logo designed for Primrose Delights, a business specialising in bakery products and sweet treats.'
+  when 'Maisha’s Touch' then 'A demonstration website for a spa business, presenting its services alongside an online booking system.'
+  when 'Ndondo Hair Boutique' then 'A brand identity pack for Ndondo Hair Boutique, including the primary logo, alternative logo versions, typography and selected brand mockups.'
+  else description
+end
+where published is true
+  and title in (
+    'Graffort Logo',
+    'Swayphics Pricelist',
+    'Pageant Flyer',
+    'CBBS & Graffort Collaboration Services Banner',
+    'Ndondo Hair Boutique Brand Mockup',
+    'Primrose Delights Logo',
+    'Maisha’s Touch',
+    'Ndondo Hair Boutique'
+  );
+
 commit;
