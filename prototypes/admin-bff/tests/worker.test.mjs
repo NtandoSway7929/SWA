@@ -1,0 +1,452 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import worker, { AdminSessionDurableObject } from "../worker.mjs";
+
+const APP_ORIGIN = "https://admin.example.test";
+const SUPABASE_URL = "https://project.example.supabase.co";
+const COOKIE_NAME = "__Host-swayphics_admin_session";
+
+class MemoryStorage {
+  constructor() {
+    this.values = new Map();
+    this.lock = Promise.resolve();
+    this.alarmAt = null;
+  }
+
+  async get(key) {
+    const value = this.values.get(key);
+    return value === undefined ? undefined : structuredClone(value);
+  }
+
+  async put(key, value) {
+    this.values.set(key, structuredClone(value));
+  }
+
+  async delete(key) {
+    return this.values.delete(key);
+  }
+
+  async setAlarm(timestamp) {
+    this.alarmAt = timestamp;
+  }
+
+  async deleteAlarm() {
+    this.alarmAt = null;
+  }
+
+  async transaction(callback) {
+    const previous = this.lock;
+    let release;
+    this.lock = new Promise((resolve) => { release = resolve; });
+    await previous;
+    const tx = {
+      get: async (key) => {
+        const value = this.values.get(key);
+        return value === undefined ? undefined : structuredClone(value);
+      },
+      put: async (key, value) => {
+        this.values.set(key, structuredClone(value));
+      },
+      delete: async (key) => this.values.delete(key)
+    };
+    try {
+      return await callback(tx);
+    } finally {
+      release();
+    }
+  }
+}
+
+function json(value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+function request(path, options = {}) {
+  const method = options.method || "GET";
+  const headers = new Headers();
+  if (options.origin) headers.set("Origin", options.origin);
+  if (options.fetchSite) headers.set("Sec-Fetch-Site", options.fetchSite);
+  if (options.cookie) headers.set("Cookie", options.cookie);
+  let body;
+  if (options.body !== undefined) {
+    headers.set("Content-Type", options.contentType || "application/json");
+    body = typeof options.body === "string"
+      ? options.body
+      : JSON.stringify(options.body);
+    if (options.contentLength) headers.set("Content-Length", String(options.contentLength));
+  }
+  return new Request("https://bff.example.test" + path, {
+    method,
+    headers,
+    body: method === "GET" || method === "HEAD" ? undefined : body
+  });
+}
+
+function cookiePair(response) {
+  const cookie = response.headers.get("Set-Cookie");
+  assert.ok(cookie, "login must set the session cookie");
+  return cookie.split(";")[0];
+}
+
+function createUpstream(options = {}) {
+  const calls = [];
+  const fetcher = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    calls.push({ path: url.pathname + url.search, method: init.method || "GET", body: init.body });
+
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      if (options.loginStatus && options.loginStatus !== 200) return json({ error: "invalid credentials" }, options.loginStatus);
+      return json({
+        access_token: "access-token-test",
+        refresh_token: "refresh-token-test",
+        expires_in: 3600,
+        user: { id: "admin-user-1", email: "admin@example.test" }
+      });
+    }
+    if (url.pathname === "/auth/v1/user") {
+      return json({ id: "admin-user-1", email: "admin@example.test" });
+    }
+    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
+      return json(options.isAdmin === false ? false : true);
+    }
+    if (url.pathname === "/auth/v1/logout") {
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
+      if (options.refresh) return options.refresh(input, init);
+      return json({
+        access_token: "access-token-rotated",
+        refresh_token: "refresh-token-rotated",
+        expires_in: 3600
+      });
+    }
+    return json({ error: "unexpected upstream request" }, 404);
+  };
+  return { fetcher, calls };
+}
+
+function createEnvironment(upstream) {
+  const objects = new Map();
+  const env = {
+    APP_ORIGIN,
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only",
+    UPSTREAM_FETCH: upstream.fetcher,
+    ADMIN_SESSIONS: {
+      idFromName(name) { return name; },
+      get(id) {
+        if (!objects.has(id)) {
+          const state = { storage: new MemoryStorage() };
+          const instance = new AdminSessionDurableObject(state, env);
+          objects.set(id, { state, instance });
+        }
+        const entry = objects.get(id);
+        return {
+          fetch: (input, init) => {
+            const internalRequest = input instanceof Request
+              ? input
+              : new Request(input, init);
+            return entry.instance.fetch(internalRequest);
+          }
+        };
+      }
+    }
+  };
+  return { env, objects };
+}
+
+test("login establishes a host-only HttpOnly cookie and never returns Supabase tokens", async () => {
+  const upstream = createUpstream();
+  const { env, objects } = createEnvironment(upstream);
+  const response = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(response.status, 200);
+  const cookie = response.headers.get("Set-Cookie");
+  assert.match(cookie, /^__Host-swayphics_admin_session=[a-f0-9]{64};/);
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.doesNotMatch(cookie, /Domain=/i);
+
+  const body = await response.json();
+  assert.deepEqual(body.user, { id: "admin-user-1", email: "admin@example.test" });
+  assert.equal(body.authenticated, true);
+  assert.doesNotMatch(JSON.stringify(body), /access-token-test|refresh-token-test/);
+  assert.doesNotMatch(cookie, /access-token-test|refresh-token-test/);
+  assert.equal(objects.size, 1);
+
+  const saved = await [...objects.values()][0].state.storage.get("session");
+  assert.equal(saved.accessToken, "access-token-test");
+  assert.equal(saved.refreshToken, "refresh-token-test");
+  assert.equal(saved.status, "active");
+  assert.ok([...objects.values()][0].state.storage.alarmAt > Date.now());
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("login rejects a foreign origin before contacting Supabase", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const response = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: "https://attacker.example",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(response.status, 403);
+  assert.equal(upstream.calls.length, 0);
+});
+
+test("login rejects non-admin users and revokes the just-created Supabase session", async () => {
+  const upstream = createUpstream({ isAdmin: false });
+  const { env, objects } = createEnvironment(upstream);
+  const response = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "user@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(objects.size, 0);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/logout"));
+});
+
+test("session introspection revalidates the database admin predicate without exposing tokens", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const cookie = cookiePair(login);
+
+  const response = await worker.fetch(request("/api/admin/session", { cookie }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.authenticated, true);
+  assert.equal(body.user.id, "admin-user-1");
+  assert.doesNotMatch(JSON.stringify(body), /access-token-test|refresh-token-test/);
+  assert.ok(upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"));
+});
+
+test("logout deletes the server-side session and expires the browser cookie", async () => {
+  const upstream = createUpstream();
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const cookie = cookiePair(login);
+  const sessionId = cookie.slice(cookie.indexOf("=") + 1);
+
+  const response = await worker.fetch(request("/api/admin/session/logout", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie
+  }), env);
+
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(await objects.get(sessionId).state.storage.get("session"), undefined);
+  assert.equal(objects.get(sessionId).state.storage.alarmAt, null);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/logout"));
+});
+
+test("logout rejects a foreign origin and preserves the session", async () => {
+  const upstream = createUpstream();
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const cookie = cookiePair(login);
+  const sessionId = cookie.slice(cookie.indexOf("=") + 1);
+
+  const response = await worker.fetch(request("/api/admin/session/logout", {
+    method: "POST",
+    origin: "https://attacker.example",
+    cookie
+  }), env);
+
+  assert.equal(response.status, 403);
+  assert.ok(await objects.get(sessionId).state.storage.get("session"));
+});
+
+test("two simultaneous expiry checks cannot rotate the same refresh token", async () => {
+  let releaseRefresh;
+  let signalStarted;
+  const started = new Promise((resolve) => { signalStarted = resolve; });
+  const delayed = new Promise((resolve) => { releaseRefresh = resolve; });
+  let refreshCalls = 0;
+  const upstream = createUpstream({
+    refresh: async () => {
+      refreshCalls += 1;
+      signalStarted();
+      await delayed;
+      return json({
+        access_token: "access-token-rotated",
+        refresh_token: "refresh-token-rotated",
+        expires_in: 3600
+      });
+    }
+  });
+  const { env } = createEnvironment(upstream);
+  const state = { storage: new MemoryStorage() };
+  await state.storage.put("session", {
+    status: "active",
+    userId: "admin-user-1",
+    accessToken: "access-token-before",
+    refreshToken: "refresh-token-before",
+    accessTokenExpiresAt: Date.now() + 1000,
+    sessionExpiresAt: Date.now() + 60 * 60 * 1000,
+    refreshAttempt: null
+  });
+  const instance = new AdminSessionDurableObject(state, env);
+  const internalRequest = () => new Request("https://session.internal/internal/session");
+
+  const firstPromise = instance.fetch(internalRequest());
+  await started;
+  const second = await instance.fetch(internalRequest());
+  assert.equal(second.status, 409);
+  assert.equal(refreshCalls, 1);
+
+  releaseRefresh();
+  const first = await firstPromise;
+  assert.equal(first.status, 200);
+  const finalSession = await state.storage.get("session");
+  assert.equal(finalSession.accessToken, "access-token-rotated");
+  assert.equal(finalSession.refreshToken, "refresh-token-rotated");
+  assert.equal(finalSession.refreshAttempt, null);
+  assert.equal(refreshCalls, 1);
+});
+
+test("an ambiguous refresh failure fails closed and never retries the old refresh token", async () => {
+  let refreshCalls = 0;
+  const upstream = createUpstream({
+    refresh: async () => {
+      refreshCalls += 1;
+      throw new Error("simulated response loss");
+    }
+  });
+  const { env } = createEnvironment(upstream);
+  const state = { storage: new MemoryStorage() };
+  await state.storage.put("session", {
+    status: "active",
+    userId: "admin-user-1",
+    accessToken: "access-token-before",
+    refreshToken: "refresh-token-before",
+    accessTokenExpiresAt: Date.now() + 1000,
+    sessionExpiresAt: Date.now() + 60 * 60 * 1000,
+    refreshAttempt: null
+  });
+  const instance = new AdminSessionDurableObject(state, env);
+  const internalRequest = () => new Request("https://session.internal/internal/session");
+
+  const first = await instance.fetch(internalRequest());
+  const second = await instance.fetch(internalRequest());
+  assert.equal(first.status, 401);
+  assert.equal(second.status, 401);
+  assert.equal(refreshCalls, 1);
+  const saved = await state.storage.get("session");
+  assert.equal(saved.status, "reauth_required");
+  assert.equal(saved.accessToken, null);
+  assert.equal(saved.refreshToken, null);
+});
+
+test("a persisted stale refresh marker requires reauthentication after a Worker restart", async () => {
+  let refreshCalls = 0;
+  const upstream = createUpstream({
+    refresh: async () => {
+      refreshCalls += 1;
+      return json({ access_token: "unexpected", refresh_token: "unexpected", expires_in: 3600 });
+    }
+  });
+  const { env } = createEnvironment(upstream);
+  const state = { storage: new MemoryStorage() };
+  await state.storage.put("session", {
+    status: "active",
+    userId: "admin-user-1",
+    accessToken: "access-token-before",
+    refreshToken: "refresh-token-before",
+    accessTokenExpiresAt: Date.now() + 1000,
+    sessionExpiresAt: Date.now() + 60 * 60 * 1000,
+    refreshAttempt: { attemptId: "abandoned-attempt", startedAt: Date.now() - 60 * 1000 }
+  });
+  const instance = new AdminSessionDurableObject(state, env);
+  const response = await instance.fetch(new Request("https://session.internal/internal/session"));
+
+  assert.equal(response.status, 401);
+  assert.equal(refreshCalls, 0);
+  const saved = await state.storage.get("session");
+  assert.equal(saved.status, "reauth_required");
+});
+
+test("oversized and malformed login payloads are rejected before upstream auth", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const oversized = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: "x".repeat(17 * 1024)
+  }), env);
+  assert.equal(oversized.status, 413);
+
+  const malformed = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: "{not-json"
+  }), env);
+  assert.equal(malformed.status, 400);
+  assert.equal(upstream.calls.length, 0);
+});
+
+test("prototype exposes no generic Supabase proxy or cross-origin CORS policy", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const response = await worker.fetch(request("/api/admin/proxy?url=https://attacker.example", {
+    method: "GET"
+  }), env);
+
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal(upstream.calls.length, 0);
+});
+
+test("session expiry alarm removes stored tokens", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const state = { storage: new MemoryStorage() };
+  await state.storage.put("session", {
+    status: "active",
+    userId: "admin-user-1",
+    accessToken: "access-token-test",
+    refreshToken: "refresh-token-test",
+    accessTokenExpiresAt: Date.now() + 60 * 60 * 1000,
+    sessionExpiresAt: Date.now() + 1000,
+    refreshAttempt: null
+  });
+  const instance = new AdminSessionDurableObject(state, env);
+  await instance.alarm();
+  assert.equal(await state.storage.get("session"), undefined);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/logout"));
+});
+
+test("Worker source does not use browser storage or privileged Supabase keys", async () => {
+  const source = await readFile(new URL("../worker.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /\blocalStorage\b|\bsessionStorage\b/);
+  assert.doesNotMatch(source, /service_role|sb_secret_/i);
+});
