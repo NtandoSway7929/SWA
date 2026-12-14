@@ -120,3 +120,40 @@ Obtain and attach:
 | Product owner release approval | Pending | — | — |
 
 **Current decision:** HOLD. Reassess only after the evidence in section 6 has been obtained and reviewed.
+
+
+## 9. Published model pricing and bounded cost
+
+**Official source reviewed:** Cloudflare Workers AI Pricing, last updated 11 December 2026: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+The current published pricing row for `@cf/google/gemma-4-26b-a4b-it` states:
+
+- Input: **$0.100 per million tokens**, or **9,091 Neurons per million input tokens**.
+- Output: **$0.300 per million tokens**, or **27,273 Neurons per million output tokens**.
+- Workers AI allocation: **10,000 Neurons per account per day** on both Workers Free and Workers Paid.
+- Above that allocation, Workers Paid is billed at **$0.011 per 1,000 Neurons**. On Workers Free, usage above the allocation requires an upgrade; it is not described as automatic paid overage.
+- Daily limits reset at 00:00 UTC. Some models require paid billing, but Gemma 4 is not among the models listed in the current paid-only set.
+
+### What can be calculated without inference
+
+The configured maximum output is 700 tokens. At the published output rate, that maximum output component is:
+
+`700 × $0.300 ÷ 1,000,000 = $0.00021`
+
+That is the output-only component, not the total request cost.
+
+For an input of **N tokens** and an output of **O tokens**, the published token-price estimate is:
+
+`($0.100 × N + $0.300 × O) ÷ 1,000,000`
+
+The Neuron estimate is:
+
+`(9,091 × N + 27,273 × O) ÷ 1,000,000`
+
+A total maximum request cost cannot be certified from the present controls alone. The gateway has byte and character limits, but those are not a provider-enforced input-token ceiling; tokenization varies with content. The account's remaining daily Neuron allocation is also unknown and may be shared with other Workers AI usage. A 10,000-Neuron free daily allocation is not evidence that 10,000 Neurons remain available to this Worker.
+
+### Cost-gate conclusion
+
+Public pricing now supports a transparent theoretical estimate, but **billing clearance remains unconfirmed** because the connected account checks did not establish the Workers Free/Paid plan or the account's current daily Neuron usage. The API billing endpoints previously returned HTTP 403 for the available credential.
+
+Do not run inference based solely on this estimate. Before any test, obtain the plan and current usage from the Cloudflare dashboard or an account credential with the required read permission. If the owner wants a hard spend ceiling, first add and test a strict input-token cap and a bounded request-count test plan, then confirm whether the account can enforce the intended limit. No live inference has been performed for this pricing review.
