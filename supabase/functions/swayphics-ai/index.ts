@@ -3521,12 +3521,23 @@ Deno.serve(async (req) => {
           .select("case_id,passed,score,dimension_scores")
           .eq("run_id", baselineRun.id);
 
-      if (!priorResultsError) {
-        baselineResults = new Map(
-          (Array.isArray(priorResults) ? priorResults : []).map(function(result: any) {
-            return [String(result.case_id || ""), result];
-          }),
-        );
+      if (priorResultsError) {
+        console.error("InnerMe evaluation baseline result query failed.");
+        return json({ error: "InnerMe could not verify the previous benchmark baseline results." }, 500, origin);
+      }
+
+      baselineResults = new Map(
+        (Array.isArray(priorResults) ? priorResults : []).map(function(result: any) {
+          return [String(result.case_id || ""), result];
+        }),
+      );
+
+      const baselineIsComplete = benchmarkCases.every(function(item: any) {
+        return baselineResults.has(String(item?.id || ""));
+      });
+      if (!baselineIsComplete || baselineResults.size !== benchmarkCases.length) {
+        console.error("InnerMe evaluation baseline result set is incomplete.");
+        return json({ error: "The previous benchmark baseline is incomplete. Start a new baseline before comparing results." }, 409, origin);
       }
     }
 
