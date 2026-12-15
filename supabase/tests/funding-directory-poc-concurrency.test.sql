@@ -1,7 +1,7 @@
 -- Post-gateway concurrency assertions. Run only after the local concurrent publish test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(7);
+select extensions.plan(8);
 
 select is(
   (select count(*)::integer from public.funding_programmes_publisher_poc
@@ -49,6 +49,14 @@ select is(
    where revision_id = '30000000-0000-4000-8000-000000000005'),
   0,
   'revocation race creates no publication audit event'
+);
+select is(
+  (select active from funding_membership_private_poc.memberships
+   where user_id = (select user_id from public.admin_users
+                    where full_name = 'Synthetic Integration Publisher')
+     and permission = 'publisher'),
+  false,
+  'revocation transaction commits inactive publisher membership'
 );
 
 select * from extensions.finish();
