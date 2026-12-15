@@ -492,7 +492,7 @@ begin
     raise exception 'service_role bypassed the claim-fenced summary RPC.';
   end if;
 end;
-$;
+$$;
 reset role;
 
 delete from public.innerme_evaluation_runs
