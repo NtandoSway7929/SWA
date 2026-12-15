@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Prepared:** 15 December 2026  
-**Status:** design only — no production schema, application code, or hosted project changed.
+**Status:** design baseline plus isolated publisher-transaction POC; no production schema, application code, or hosted project changed.
 
 ## 1. Purpose
 
@@ -148,3 +148,12 @@ Tests must use synthetic users and data in a disposable local Supabase environme
 ## 10. Decision
 
 Adopt the feature-specific editor/publisher model and trusted server-side publication boundary for the isolated proof of concept. Keep the existing Swayphics admin model unchanged. Do not begin production implementation until the isolated tests pass and the security review confirms the exact permission and transaction behavior.
+
+
+## 11. Isolated publisher transaction POC — run #59
+
+The disposable publisher fixture now checks active administrator status and feature-specific membership for both the submitting editor and reviewing publisher inside the publication transaction. It uses the shared private membership fixture, locks administrator and membership rows with `FOR SHARE`, rejects self-approval, rejects inactive administrators and missing feature permissions, and leaves revisions pending when authorization fails. Publication remains atomic across the review decision, allowlisted public read-model insert, revision state update, and audit event.
+
+GitHub Actions [run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) passed all 33 publisher pgTAP assertions. The full isolated suite passed 84 tests/assertions and the local stack was discarded. The workflow additionally waits for the Edge Runtime to report that it is serving before executing authenticated gateway requests, preventing an early 401 gateway response from being mistaken for runtime readiness.
+
+This does not yet prove race behavior under concurrent sessions. Explicit revocation-race, duplicate/idempotency, concurrent approval, rejection, changes-requested, withdrawal, and full mutation coverage remain required. No production schema, Edge Function, hosted project, frontend, or release workflow was changed.
