@@ -295,7 +295,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_unknown_key text;
@@ -409,7 +409,7 @@ begin
   get diagnostics v_rows = row_count;
   return v_rows = 1;
 end;
-$;
+$$;
 
 -- Run summaries may be changed only by the current, unexpired owner of a claim.
 -- Claim acquire/renew/release operations modify only claim metadata and remain
