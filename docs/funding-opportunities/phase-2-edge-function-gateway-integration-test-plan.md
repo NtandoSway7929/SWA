@@ -128,4 +128,11 @@ Concurrent-session revocation races, idempotency, duplicate approvals, and remai
 
 [GitHub Actions run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed on 15 December 2026. The Deno gateway integration now creates a synthetic publisher, obtains a real local Auth JWT, calls the `publish-revision` action through the local Supabase gateway, and verifies the published programme through the anonymous public read endpoint. The handler derives reviewer identity from Auth and sends a fixed RPC payload; the database transaction rechecks admin and feature permissions and enforces reviewer separation. Gateway JWT verification remains enabled.
 
-The full workflow passed 14 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership API integration, 1 Auth/PostgREST integration, 1 gateway publication integration, and 36 publisher pgTAP assertions: 91 total. The disposable local stack was stopped and discarded. Draft editing/submission, rejection, changes-requested, withdrawal, idempotency and concurrency/race tests remain open. This does not authorize production deployment.
+The full workflow passed 14 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership API integration, 1 Auth/PostgREST integration, 1 gateway publication integration, and 36 publisher pgTAP assertions: 91 total. The disposable local stack was stopped and discarded. Draft editing/submission, rejection, changes-requested, withdrawal, idempotency-key handling and concurrent-session race tests remain open. A sequential duplicate-publication request check was added and passed in run #70. This does not authorize production deployment.
+
+
+## Duplicate-publication guard — run #70
+
+[GitHub Actions run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed the expanded 37-assertion publisher suite. After a successful publication, the same revision is submitted again through the public wrapper inside pgTAP; the transaction rejects it because the revision is no longer pending review. Existing assertions then confirm exactly one public programme, one approval decision, and one publication audit event. The complete workflow passed 93 tests/assertions and discarded the local stack.
+
+This is sequential duplicate protection, not a concurrency or idempotency-key guarantee. Simultaneous requests and two-session revocation races remain untested.
