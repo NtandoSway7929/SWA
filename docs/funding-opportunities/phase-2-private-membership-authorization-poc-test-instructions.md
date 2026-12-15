@@ -1,6 +1,6 @@
 # Phase 2 — Private Membership Authorization POC Test Instructions
 
-**Status:** private-RPC-backed Edge Function integration passed in GitHub Actions run #44 on 15 December 2026. A follow-up run validates removal of the obsolete public membership mirror. This is not production authorization approval.
+**Status:** private-RPC-backed Edge Function integration passed in GitHub Actions run #46 on 15 December 2026, including removal of the obsolete public membership mirror. This is not production authorization approval.
 
 ## Purpose
 
@@ -54,19 +54,20 @@ Before production implementation, inspect the authoritative existing admin schem
 - Stop and discard the local stack after each CI run.
 
 
-## Verified CI result — run #44
+## Verified CI result — run #46
 
-GitHub Actions run [#44](https://github.com/NtandoSway7929/SWA/actions/runs/49540382570) completed successfully on 15 December 2026 (commit `b3b839cb352d4ac7b88186ee43495e1c5a510428`). Verified suites:
+GitHub Actions run [#46](https://github.com/NtandoSway7929/SWA/actions/runs/49541000791) completed successfully on 15 December 2026 (commit `9b915edd05db12a549b53c41344afef79be5db74`). Verified suites:
 
 - Identity HTTP-handler unit tests: 10/10.
 - Funding read-model RLS pgTAP assertions: 18/18.
 - Private membership authorization pgTAP assertions: 20/20.
+- Total across the seven test suites: 80 passing assertions/tests, with no reported failures.
 - Private-membership PostgREST integration: 1/1.
 - Local Auth/PostgREST identity integration: 1/1.
 - Edge Function gateway integration: 1/1.
 - Controlled publisher workflow pgTAP assertions: 28/28.
 - Disposable Supabase stack stopped and discarded successfully.
 
-The gateway JWT check was made explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test separately verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. A duplicate missing-token request through Deno fetch had returned a local-gateway 502 despite the curl probe returning the handler's 401, so the missing-token assertion is kept at the curl boundary rather than counting that Deno fetch anomaly as an expected denial.
+The gateway JWT check was made explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The obsolete public-schema membership mirror was removed from the publisher fixture and workflow. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test separately verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. A duplicate missing-token request through Deno fetch had returned a local-gateway 502 despite the curl probe returning the handler's 401, so the missing-token assertion is kept at the curl boundary rather than counting that Deno fetch anomaly as an expected denial.
 
 These tests validate the isolated fixture and current POC only. The Edge Function now calls the private-schema authorization RPC in the isolated POC. The production membership design still requires inspection of the real admin registry and a transaction-safe implementation before production use.
