@@ -18,6 +18,9 @@ function setup(options: {
   publishStatus?: number;
   publishErrorCode?: string;
   publishResult?: unknown;
+  lifecycleStatus?: number;
+  lifecycleErrorCode?: string;
+  lifecycleResult?: unknown;
 } = {}) {
   const calls: Array<{ url: string; headers: Headers; body: string }> = [];
   const env = (name: string) => ({
@@ -42,6 +45,14 @@ function setup(options: {
         return Response.json({ code: options.publishErrorCode ?? "XX000" }, { status: options.publishStatus });
       }
       return Response.json(options.publishResult ?? REVISION);
+    }
+    if (url.endsWith("/rpc/funding_directory_create_draft_poc") ||
+        url.endsWith("/rpc/funding_directory_update_draft_poc") ||
+        url.endsWith("/rpc/funding_directory_submit_revision_poc")) {
+      if (options.lifecycleStatus && options.lifecycleStatus !== 200) {
+        return Response.json({ code: options.lifecycleErrorCode ?? "XX000" }, { status: options.lifecycleStatus });
+      }
+      return Response.json(options.lifecycleResult ?? REVISION);
     }
     return new Response("not found", { status: 404 });
   };
@@ -177,4 +188,111 @@ Deno.test("does not accept GET", async () => {
   const { handler } = setup();
   const response = await handler(new Request("http://localhost", { method: "GET" }));
   assertEquals(response.status, 405);
+});
+
+
+const DRAFT_FIELDS = {
+  funder_name: "Synthetic Funder",
+  funder_website: "https://example.invalid",
+  programme_name: "Synthetic Draft",
+  summary: "A synthetic draft for a local test.",
+  instrument_type: "grant",
+  geographic_scope: ["national"],
+  opportunity_status: "unconfirmed",
+  official_programme_url: "https://example.invalid/programme",
+  last_verified_at: "2026-12-15T10:00:00.000Z",
+  private_notes: "Private editorial note.",
+  source_evidence: { source: "synthetic" },
+};
+
+Deno.test("creates a draft through the fixed RPC using the Auth-verified editor", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "create-draft",
+    programme_id: "20000000-0000-4000-8000-000000000004",
+    ...DRAFT_FIELDS,
+    actor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_create_draft_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "draft");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_editor_id, USER);
+  assertEquals(rpcBody.p_programme_id, "20000000-0000-4000-8000-000000000004");
+  assertEquals(rpcBody.p_funder_name, "Synthetic Funder");
+  assertEquals(rpcBody.p_source_evidence.source, "synthetic");
+});
+
+Deno.test("updates only through the fixed draft RPC with the verified editor", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "update-draft",
+    revision_id: REVISION,
+    ...DRAFT_FIELDS,
+    actor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_update_draft_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "draft");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_editor_id, USER);
+  assertEquals(rpcBody.p_revision_id, REVISION);
+  assertEquals(rpcBody.p_programme_name, "Synthetic Draft");
+});
+
+Deno.test("submits a revision through the fixed RPC with the Auth-verified editor", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "submit-revision",
+    revision_id: REVISION,
+    editor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_submit_revision_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "pending_review");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_editor_id, USER);
+  assertEquals(rpcBody.p_revision_id, REVISION);
+});
+
+Deno.test("rejects malformed draft fields before Auth or database access", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "create-draft",
+    programme_id: "20000000-0000-4000-8000-000000000004",
+    ...DRAFT_FIELDS,
+    official_programme_url: "javascript:alert(1)",
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("maps a draft transaction authorization failure to HTTP 403", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "42501" });
+  const response = await handler(request({
+    action: "submit-revision",
+    revision_id: REVISION,
+  }));
+  assertEquals(response.status, 403);
+});
+
+Deno.test("maps an invalid draft lifecycle transition to HTTP 409", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "P0001" });
+  const response = await handler(request({
+    action: "submit-revision",
+    revision_id: REVISION,
+  }));
+  assertEquals(response.status, 409);
 });
