@@ -165,6 +165,50 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(publicRows[0].programme_name, "Synthetic Growth Grant");
     assertEquals(publicRows[0].publication_status, "published");
 
+    // Race a publisher revocation against a second pending publication. The
+    // test helper updates the private membership row, then exposes an advisory
+    // lock probe while its transaction remains open. Publication must wait and
+    // then deny after the revocation commits.
+    const revokePromise = fetch(`${url}/rest/v1/rpc/funding_directory_test_revoke_membership_poc`, {
+      method: "POST",
+      headers: serviceHeaders,
+      body: JSON.stringify({ p_actor_id: publisherId, p_permission: "publisher" }),
+    });
+    let revocationUpdateHeld = false;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const probe = await fetch(`${url}/rest/v1/rpc/funding_directory_test_revoke_lock_held_poc`, {
+        method: "POST",
+        headers: serviceHeaders,
+        body: JSON.stringify({}),
+      });
+      if (!probe.ok) throw new Error(`Revocation lock probe failed: ${probe.status}`);
+      if (await probe.json() === true) {
+        revocationUpdateHeld = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (!revocationUpdateHeld) {
+      await revokePromise;
+      throw new Error("Membership revocation transaction did not expose its post-update lock in time.");
+    }
+
+    const revokedPublisherAttempt = await invoke(publisherToken, {
+      action: "publish-revision",
+      revision_id: "30000000-0000-4000-8000-000000000005",
+      reviewer_notes: "This must be denied after permission revocation.",
+    });
+    assertEquals(revokedPublisherAttempt.status, 403);
+    const revokeResponse = await revokePromise;
+    if (!revokeResponse.ok) throw new Error(`Membership revocation helper failed: ${revokeResponse.status}`);
+
+    const withheldRecord = await fetch(
+      `${url}/rest/v1/funding_programmes_publisher_poc?revision_id=eq.30000000-0000-4000-8000-000000000005&select=revision_id`,
+      { headers: { apikey: anonKey } },
+    );
+    if (!withheldRecord.ok) throw new Error(`Withheld programme read failed: ${withheldRecord.status}`);
+    assertEquals((await withheldRecord.json()).length, 0);
+
     // A valid Auth user without administrator and feature membership is denied.
     const nonAdmin = await invoke(outsiderToken, { action: "editor-check" });
     assertEquals(nonAdmin.status, 403);
