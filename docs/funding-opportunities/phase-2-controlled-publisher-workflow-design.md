@@ -1,0 +1,150 @@
+# Phase 2 — Controlled Publisher Workflow Design
+
+**Version:** 1.0  
+**Prepared:** 15 December 2026  
+**Status:** design only — no production schema, application code, or hosted project changed.
+
+## 1. Purpose
+
+Define a controlled workflow for moving verified funding-programme information from private editorial records into the public read model. Publication must be revision-specific, independently approved, allowlist-based, and auditable.
+
+Release 1 remains informational and read-only. Applicants use the funder's official application channel. No applicant personal information or uploaded funding documents are collected.
+
+## 2. Existing authorization baseline
+
+The repository's existing Swayphics administrator model is based on `public.admin_users` and `public.is_swayphics_admin()`.
+
+The inspected `admin_users` table has a role constraint of `owner` and `team_member`. The helper identifies active administrators; it does not distinguish funding-directory editors from funding-directory publishers. The existing admin helper is SECURITY DEFINER and has broad application scope. It must not be repurposed as the sole funding publication authorization rule.
+
+Consequences:
+
+- An active general administrator is not automatically a funding-directory publisher.
+- The feature must not change the existing `admin_users` role constraint, admin helper, dashboard authorization, or unrelated admin RLS.
+- Funding-directory permissions must be separately assigned and revocable.
+- A submitter must not approve their own revision, even if that person has both editor and publisher memberships.
+
+## 3. Proposed workflow
+
+1. **Draft:** An authorised editor creates or edits a private programme draft. Internal notes and source evidence remain private.
+2. **Evidence completion:** The editor records the official source URLs, accessed dates, evidence for material public claims, and a verification status.
+3. **Submit:** The editor submits a specific immutable revision. Submission captures the submitter identity and revision checksum/snapshot.
+4. **Independent review:** A separately authorised publisher reviews the submitted revision, evidence, dates, eligibility, geography, amount, official links, and public wording.
+5. **Decision:** The publisher approves or rejects that exact revision. Approval is forbidden when reviewer and submitter are the same user.
+6. **Publish:** A trusted server-side operation copies only the approved public-field allowlist to the public read model in one database transaction and records the publication audit event.
+7. **Update:** Any material change creates a new revision and repeats review. An approved revision is never edited in place.
+8. **Withdraw:** Withdrawal is a separate audited action. It removes or marks the public record unavailable without erasing the historical revision or evidence.
+
+A revision must never be published merely because a programme's parent record has an approved flag. Approval applies to one exact revision.
+
+## 4. Permission model
+
+Use a feature-specific membership mapping, logically equivalent to:
+
+| Permission | Capabilities |
+|---|---|
+| `editor` | Create and update drafts; attach source evidence; submit revisions; view own submission status |
+| `publisher` | Review submitted revisions; approve/reject revisions submitted by another person; request corrections; withdraw a published programme |
+| `reader` | Read the public directory only |
+| `service_role` | Execute the trusted server-side publication transaction; never exposed to browser code |
+
+Membership must be assigned by an existing authorised Swayphics owner through a protected administrative process. The feature-specific role does not replace or widen existing Swayphics administrator access.
+
+The permission mapping and internal review records belong in a non-exposed private schema. Client roles must have no direct read/write access to these tables. The server must validate both (a) the user's current active Swayphics administrator membership and (b) the feature-specific permission before accepting a write or review action.
+
+## 5. Trusted publication boundary
+
+Preferred first implementation: a narrowly scoped server-side Edge Function validates the caller's Supabase access token, resolves the caller with Auth, checks active administrator status and the feature-specific permission, then calls one database transaction routine using the service-role credential held only in the Edge Function environment.
+
+The transaction routine should be SECURITY INVOKER, executable only by `service_role`, and unavailable to `PUBLIC`, `anon`, and `authenticated`. It must:
+
+- accept an immutable revision identifier and verified actor identifiers from the trusted server;
+- independently re-check revision state, editor/publisher separation, and feature membership;
+- reject revisions not in the pending-review state;
+- reject duplicate approval or publication;
+- copy a fixed, explicit list of public columns only;
+- never copy internal notes, reviewer comments, source snapshots, private contact details, or internal user identifiers;
+- write the approval and publication audit records in the same transaction;
+- transition the revision to an immutable approved/published state;
+- fail atomically if any validation or insert/update fails.
+
+The server-side caller must derive actor identity from the validated JWT, not from a browser-supplied user ID. Never put a service-role key in frontend JavaScript, public environment variables, or a client request.
+
+Avoid introducing a new SECURITY DEFINER function. If later testing proves one is unavoidable, stop for a separate security design review: fixed search_path, minimal owner privileges, explicit execute revocations/grants, strict actor validation, and Supabase advisor review are mandatory.
+
+## 6. Logical records and state transitions
+
+### Draft programme
+Contains working editorial fields and private notes. Editors may revise it while it is a draft.
+
+### Programme revision
+Contains a frozen snapshot of all proposed public fields, a source-evidence reference set, submitter, submission timestamp, content checksum, and state.
+
+Allowed state transitions:
+
+- `draft -> pending_review`
+- `pending_review -> approved`
+- `pending_review -> rejected`
+- `pending_review -> changes_requested`
+- `changes_requested -> draft` (new revision required; submitted revision remains preserved)
+- `approved -> published` (within the publication transaction)
+- `published -> withdrawn` (audited withdrawal; no destructive history rewrite)
+
+No transition from approved/published back to editable. A change requires a new revision.
+
+### Review decision
+Records the revision ID, reviewer ID, decision, timestamp, and private review notes. Reviewer notes are never copied to the public read model.
+
+### Publication audit
+Records the revision ID, programme ID, actor, action, timestamp, and public read-model identifier. It is append-only to ordinary application roles.
+
+## 7. Public-field allowlist
+
+The publication routine must explicitly select and map only approved fields, for example:
+
+- stable public programme ID and slug;
+- funder display name and official website;
+- programme name and approved plain-language summary;
+- funding instrument;
+- supported funding amount/range and currency, only when verified;
+- approved geography, sectors, and applicant types;
+- concise eligibility summary and exclusions;
+- opportunity status and relevant opening/closing dates;
+- official programme/application URL;
+- last-verified date and public disclaimer.
+
+The allowlist must be coded as explicit column names, not `SELECT *`, JSON passthrough, or dynamic field copying. New columns must not become public automatically.
+
+## 8. Required security and integrity tests
+
+The disposable local proof of concept must demonstrate:
+
+1. An editor can create and submit a draft but cannot publish directly.
+2. A submitter cannot approve their own revision, even if separately assigned publisher permission.
+3. A publisher can approve a pending revision submitted by a different authorised editor.
+4. An unauthorised or inactive administrator cannot submit, approve, publish, or withdraw.
+5. A publisher cannot approve a revision that is not pending review.
+6. An approved revision cannot be edited in place.
+7. A new revision is required for every material change.
+8. Only explicit allowlisted public fields reach the public read model.
+9. Private notes, reviewer comments, source evidence snapshots, and internal actor metadata never appear in the public model.
+10. Approval, publication, and withdrawal create append-only audit events.
+11. Repeated approval/publication requests do not duplicate or silently overwrite records.
+12. Anonymous and ordinary authenticated users can read only published public fields.
+13. Anonymous and ordinary authenticated users cannot read private editorial, review, membership, or audit records.
+14. Existing Insights community and admin authorization workflows remain unchanged.
+
+Tests must use synthetic users and data in a disposable local Supabase environment. They do not establish production readiness.
+
+## 9. Unresolved implementation gates
+
+- Confirm current branch migration state and local Supabase CLI/runtime availability before creating any POC fixture.
+- Confirm whether a trusted Edge Function can call a SECURITY INVOKER transaction routine with service_role-only EXECUTE under the current local Supabase configuration.
+- Confirm the exact Data API exposed schemas and grants in the isolated test environment.
+- Review role revocation and stale-session behavior for publisher actions.
+- Run pgTAP and browser-independent security tests; report tests as pending until actually executed.
+- Obtain legal/privacy review before public launch.
+- No production migration, hosted SQL, deployment, merge, or public launch is authorised by this design document.
+
+## 10. Decision
+
+Adopt the feature-specific editor/publisher model and trusted server-side publication boundary for the isolated proof of concept. Keep the existing Swayphics admin model unchanged. Do not begin production implementation until the isolated tests pass and the security review confirms the exact permission and transaction behavior.
