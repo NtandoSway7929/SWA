@@ -232,8 +232,8 @@ jobs:
             echo "pgTAP reported a failed concurrent-publication assertion."
             exit 1
           fi
-          if ! grep -q "ok 3 - concurrent publication creates exactly one audit event" "$output"; then
-            echo "Concurrent-publication pgTAP output was incomplete; no assertions can be counted as passed."
+          if ! grep -q "ok 8 - revocation transaction commits inactive publisher membership" "$output"; then
+            echo "Concurrency/revocation pgTAP output was incomplete; no assertions can be counted as passed."
             exit 1
           fi
 
