@@ -2,7 +2,7 @@
 -- Run after funding-directory-poc-private-membership-baseline.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(20);
 
 select ok(
   has_schema_privilege('service_role', 'funding_membership_private_poc', 'USAGE'),
@@ -61,6 +61,21 @@ select ok(
   not has_function_privilege('authenticated',
     'public.funding_directory_authorize_poc(uuid,text)', 'EXECUTE'),
   'authenticated role cannot execute the authorization RPC'
+);
+select ok(
+  has_function_privilege('service_role',
+    'public.funding_directory_test_set_membership_poc(uuid,text,boolean)', 'EXECUTE'),
+  'service role can execute the local-only membership fixture helper'
+);
+select ok(
+  not has_function_privilege('anon',
+    'public.funding_directory_test_set_membership_poc(uuid,text,boolean)', 'EXECUTE'),
+  'anonymous role cannot execute the local-only membership fixture helper'
+);
+select ok(
+  not has_function_privilege('authenticated',
+    'public.funding_directory_test_set_membership_poc(uuid,text,boolean)', 'EXECUTE'),
+  'authenticated role cannot execute the local-only membership fixture helper'
 );
 
 set local role service_role;
