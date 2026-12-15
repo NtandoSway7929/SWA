@@ -147,3 +147,10 @@ The concurrency behavior is not yet race-tested with two simultaneous sessions. 
 The local gateway integration created a synthetic publisher, invoked the publication action through the JWT-verified Supabase gateway, and then read the published programme through the anonymous public read path. The expanded test suite passed: 14 handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration, 1 Auth/PostgREST integration, 1 gateway end-to-end integration, and 36 publisher pgTAP assertions: 91 total. The local Supabase stack was stopped and discarded.
 
 This still covers publication only. Draft create/update, submit, reject, changes-requested, withdrawal, idempotency, concurrent duplicate approval, and a two-session revocation race remain unimplemented or unverified. The POC has not been deployed or connected to the frontend; no production schema or live data was changed.
+
+
+## 13. Duplicate publication guard — run #70
+
+[GitHub Actions run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed the expanded publisher suite (37 pgTAP assertions) and the full workflow (93 passing tests/assertions). A second sequential request to publish the same revision is rejected after the first succeeds; the suite confirms no duplicate public record, approval decision or audit event is created. The Edge Function gateway publication test also passed, and the disposable stack was discarded.
+
+This is not proof of concurrent idempotency. A second simultaneous request, an idempotency-key contract, and a two-session permission-revocation race remain to be tested. The rest of the editorial state transitions also remain outside the current POC.
