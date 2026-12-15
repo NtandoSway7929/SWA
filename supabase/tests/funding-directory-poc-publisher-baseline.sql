@@ -19,13 +19,6 @@ alter table public.admin_users enable row level security;
 revoke all on public.admin_users from public, anon, authenticated;
 grant select on public.admin_users to service_role;
 
-create table funding_publisher_private.directory_memberships (
-  user_id uuid not null,
-  permission text not null check (permission in ('editor','publisher')),
-  active boolean not null default true,
-  primary key (user_id, permission)
-);
-
 create table funding_publisher_private.programmes (
   id uuid primary key,
   internal_notes text not null
@@ -87,7 +80,6 @@ create table public.funding_programmes_publisher_poc (
   publication_status text not null check (publication_status = 'published')
 );
 
-alter table funding_publisher_private.directory_memberships enable row level security;
 alter table funding_publisher_private.programmes enable row level security;
 alter table funding_publisher_private.programme_revisions enable row level security;
 alter table funding_publisher_private.review_decisions enable row level security;
@@ -157,7 +149,7 @@ begin
   end if;
 
   perform 1
-  from funding_publisher_private.directory_memberships
+  from funding_membership_private_poc.memberships
   where user_id = v_revision.submitted_by
     and permission = 'editor'
     and active = true
@@ -229,14 +221,6 @@ insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000004', 'Synthetic Publisher Without Grant', 'team_member', true),
   ('10000000-0000-4000-8000-000000000005', 'Synthetic Editor Missing Grant', 'team_member', true),
   ('10000000-0000-4000-8000-000000000006', 'Synthetic Inactive Submitter', 'team_member', false);
-
-insert into funding_publisher_private.directory_memberships (user_id, permission, active) values
-  ('10000000-0000-4000-8000-000000000001', 'editor', true),
-  ('10000000-0000-4000-8000-000000000001', 'publisher', true),
-  ('10000000-0000-4000-8000-000000000002', 'publisher', true),
-  ('10000000-0000-4000-8000-000000000003', 'publisher', true),
-  ('10000000-0000-4000-8000-000000000004', 'publisher', false),
-  ('10000000-0000-4000-8000-000000000006', 'editor', true);
 
 insert into funding_publisher_private.programmes (id, internal_notes)
 values ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE');
