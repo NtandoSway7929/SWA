@@ -1,5 +1,5 @@
-// Funding directory authorization and publication POC.
-// Publication writes are routed through one fixed, service-role-only transaction RPC.
+// Funding directory identity, draft and publication POC.
+// State-changing operations use fixed service-role-only database transactions.
 type Dependencies = {
   env: (name: string) => string;
   fetcher: typeof fetch;
@@ -13,6 +13,63 @@ function json(body: Record<string, unknown>, status = 200): Response {
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const DRAFT_TEXT_LIMITS: Record<string, number> = {
+  funder_name: 160,
+  funder_website: 500,
+  programme_name: 200,
+  summary: 3000,
+  instrument_type: 80,
+  opportunity_status: 80,
+  official_programme_url: 1000,
+  private_notes: 5000,
+};
+
+function validHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function readDraftFields(body: Record<string, unknown>): Record<string, unknown> | null {
+  for (const [field, maxLength] of Object.entries(DRAFT_TEXT_LIMITS)) {
+    if (field === "private_notes" && body[field] === undefined) continue;
+    const value = body[field];
+    if (typeof value !== "string" || value.trim().length === 0 || value.length > maxLength) return null;
+  }
+
+  if (!validHttpsUrl(body.funder_website as string) ||
+      !validHttpsUrl(body.official_programme_url as string)) return null;
+
+  if (!Array.isArray(body.geographic_scope) ||
+      body.geographic_scope.length < 1 ||
+      body.geographic_scope.length > 20 ||
+      !body.geographic_scope.every((item) =>
+        typeof item === "string" && item.trim().length > 0 && item.length <= 80
+      )) return null;
+
+  if (typeof body.last_verified_at !== "string" ||
+      !Number.isFinite(Date.parse(body.last_verified_at))) return null;
+
+  const sourceEvidence = body.source_evidence === undefined ? {} : body.source_evidence;
+  if (!sourceEvidence || typeof sourceEvidence !== "object" || Array.isArray(sourceEvidence)) return null;
+
+  return {
+    p_funder_name: body.funder_name,
+    p_funder_website: body.funder_website,
+    p_programme_name: body.programme_name,
+    p_summary: body.summary,
+    p_instrument_type: body.instrument_type,
+    p_geographic_scope: body.geographic_scope,
+    p_opportunity_status: body.opportunity_status,
+    p_official_programme_url: body.official_programme_url,
+    p_last_verified_at: body.last_verified_at,
+    p_private_notes: typeof body.private_notes === "string" ? body.private_notes : "",
+    p_source_evidence: sourceEvidence,
+  };
+}
 
 export function createHandler(deps: Dependencies) {
   return async (request: Request): Promise<Response> => {
@@ -39,27 +96,49 @@ export function createHandler(deps: Dependencies) {
 
     // Client-supplied actor/reviewer identifiers are never trusted.
     const action = body.action;
-    if (action !== "editor-check" && action !== "publisher-check" && action !== "publish-revision") {
+    const supportedActions = [
+      "editor-check", "publisher-check", "publish-revision",
+      "create-draft", "update-draft", "submit-revision",
+    ];
+    if (typeof action !== "string" || !supportedActions.includes(action)) {
       return json({ error: "Unsupported action." }, 400);
     }
 
     let revisionId = "";
+    let programmeId = "";
     let reviewerNotes = "";
-    if (action === "publish-revision") {
+    let draftFields: Record<string, unknown> | null = null;
+
+    if (action === "publish-revision" || action === "update-draft" || action === "submit-revision") {
       if (typeof body.revision_id !== "string" || !UUID_PATTERN.test(body.revision_id)) {
         return json({ error: "A valid revision identifier is required." }, 400);
       }
+      revisionId = body.revision_id;
+    }
+
+    if (action === "create-draft") {
+      if (typeof body.programme_id !== "string" || !UUID_PATTERN.test(body.programme_id)) {
+        return json({ error: "A valid programme identifier is required." }, 400);
+      }
+      programmeId = body.programme_id;
+    }
+
+    if (action === "publish-revision") {
       if (body.reviewer_notes !== undefined &&
           (typeof body.reviewer_notes !== "string" || body.reviewer_notes.length > 1000)) {
         return json({ error: "Reviewer notes must be text of no more than 1,000 characters." }, 400);
       }
-      revisionId = body.revision_id;
       reviewerNotes = typeof body.reviewer_notes === "string" ? body.reviewer_notes : "";
     }
 
+    if (action === "create-draft" || action === "update-draft") {
+      draftFields = readDraftFields(body);
+      if (!draftFields) return json({ error: "Draft fields are missing or invalid." }, 400);
+    }
+
     const token = match[1];
-    const authResponse = await deps.fetcher(`${supabaseUrl}/auth/v1/user`, {
-      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+    const authResponse = await deps.fetcher(\`\${supabaseUrl}/auth/v1/user\`, {
+      headers: { apikey: anonKey, Authorization: \`Bearer \${token}\` },
     }).catch(() => null);
 
     if (!authResponse?.ok) return json({ error: "Unauthenticated." }, 401);
@@ -76,56 +155,90 @@ export function createHandler(deps: Dependencies) {
 
     const headers = {
       apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
+      Authorization: \`Bearer \${serviceRoleKey}\`,
       "Content-Type": "application/json",
     };
 
+    let rpcName = "";
+    let rpcBody: Record<string, unknown> = {};
+    let successStatus = "";
+
     if (action === "publish-revision") {
-      // The transaction RPC re-checks administrator status, publisher membership,
-      // submitter/reviewer separation and revision state while holding row locks.
+      rpcName = "funding_directory_publish_revision_poc";
+      rpcBody = {
+        p_revision_id: revisionId,
+        p_reviewer_id: user.id,
+        p_reviewer_notes: reviewerNotes,
+      };
+      successStatus = "published";
+    } else if (action === "create-draft") {
+      rpcName = "funding_directory_create_draft_poc";
+      rpcBody = {
+        p_programme_id: programmeId,
+        p_editor_id: user.id,
+        ...draftFields,
+      };
+      successStatus = "draft";
+    } else if (action === "update-draft") {
+      rpcName = "funding_directory_update_draft_poc";
+      rpcBody = {
+        p_revision_id: revisionId,
+        p_editor_id: user.id,
+        ...draftFields,
+      };
+      successStatus = "draft";
+    } else if (action === "submit-revision") {
+      rpcName = "funding_directory_submit_revision_poc";
+      rpcBody = { p_revision_id: revisionId, p_editor_id: user.id };
+      successStatus = "pending_review";
+    }
+
+    if (rpcName) {
       try {
-        const publishResponse = await deps.fetcher(
-          `${supabaseUrl}/rest/v1/rpc/funding_directory_publish_revision_poc`,
-          {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              p_revision_id: revisionId,
-              p_reviewer_id: user.id,
-              p_reviewer_notes: reviewerNotes,
-            }),
-          },
+        const rpcResponse = await deps.fetcher(
+          \`\${supabaseUrl}/rest/v1/rpc/\${rpcName}\`,
+          { method: "POST", headers, body: JSON.stringify(rpcBody) },
         );
-        if (!publishResponse.ok) {
+        if (!rpcResponse.ok) {
           let errorCode = "";
           try {
-            const errorBody = await publishResponse.json();
+            const errorBody = await rpcResponse.json();
             errorCode = typeof errorBody?.code === "string" ? errorBody.code : "";
           } catch {
             // Do not expose upstream error bodies.
           }
-          if (errorCode === "42501") return json({ error: "An active funding-directory publisher account is required." }, 403);
-          if (errorCode === "P0001") return json({ error: "This revision cannot be published in its current state." }, 409);
-          console.error("Funding directory publication RPC returned HTTP", publishResponse.status);
-          return json({ error: "Publication service unavailable." }, 503);
+          if (errorCode === "42501") return json({ error: "An active funding-directory permission is required." }, 403);
+          if (errorCode === "P0001") return json({ error: "This funding-directory item cannot be changed in its current state." }, 409);
+          console.error("Funding directory transaction RPC returned HTTP", rpcResponse.status);
+          return json({ error: "Funding directory service unavailable." }, 503);
         }
 
-        const publishedId = await publishResponse.json();
-        if (publishedId !== revisionId) {
-          console.error("Funding directory publication RPC returned an unexpected revision identifier");
-          return json({ error: "Publication service unavailable." }, 503);
+        const result = await rpcResponse.json();
+        if (typeof result !== "string" || !UUID_PATTERN.test(result)) {
+          console.error("Funding directory transaction RPC returned an unexpected identifier");
+          return json({ error: "Funding directory service unavailable." }, 503);
         }
-        return json({ ok: true, actor_id: user.id, revision_id: publishedId, status: "published" });
+        if (revisionId && result !== revisionId) {
+          console.error("Funding directory transaction RPC returned an unexpected revision identifier");
+          return json({ error: "Funding directory service unavailable." }, 503);
+        }
+        return json({
+          ok: true,
+          actor_id: user.id,
+          ...(programmeId ? { programme_id: programmeId } : {}),
+          revision_id: result,
+          status: successStatus,
+        });
       } catch (error) {
-        console.error("Funding directory publication request failed:", error instanceof Error ? error.message : "unknown error");
-        return json({ error: "Publication service unavailable." }, 503);
+        console.error("Funding directory transaction request failed:", error instanceof Error ? error.message : "unknown error");
+        return json({ error: "Funding directory service unavailable." }, 503);
       }
     }
 
     try {
       const permission = action === "editor-check" ? "editor" : "publisher";
       const authorizationResponse = await deps.fetcher(
-        `${supabaseUrl}/rest/v1/rpc/funding_directory_authorize_poc`,
+        \`\${supabaseUrl}/rest/v1/rpc/funding_directory_authorize_poc\`,
         {
           method: "POST",
           headers,
@@ -141,10 +254,8 @@ export function createHandler(deps: Dependencies) {
 
       return json({ ok: true, actor_id: user.id, permission });
     } catch (error) {
-      // Fail closed. Log only a diagnostic message, never tokens or upstream bodies.
       console.error("Funding directory authorization lookup failed:", error instanceof Error ? error.message : "unknown error");
       return json({ error: "Authorization service unavailable." }, 503);
     }
   };
 }
-
