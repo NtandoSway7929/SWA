@@ -6,43 +6,43 @@ select extensions.plan(28);
 
 select ok(
   (select c.relrowsecurity from pg_class c
-   where c.oid = 'funding_private.programme_revisions'::regclass),
+   where c.oid = 'funding_publisher_private.programme_revisions'::regclass),
   'private revisions have RLS enabled'
 );
 select ok(
   (select c.relrowsecurity from pg_class c
-   where c.oid = 'public.funding_programmes_public'::regclass),
+   where c.oid = 'public.funding_programmes_publisher_poc'::regclass),
   'public read model has RLS enabled'
 );
-select ok(not has_schema_privilege('anon', 'funding_private', 'USAGE'),
+select ok(not has_schema_privilege('anon', 'funding_publisher_private', 'USAGE'),
   'anonymous role cannot use the private funding schema');
-select ok(not has_schema_privilege('authenticated', 'funding_private', 'USAGE'),
+select ok(not has_schema_privilege('authenticated', 'funding_publisher_private', 'USAGE'),
   'ordinary authenticated role cannot use the private funding schema');
-select ok(not has_table_privilege('anon', 'funding_private.programme_revisions', 'SELECT'),
+select ok(not has_table_privilege('anon', 'funding_publisher_private.programme_revisions', 'SELECT'),
   'anonymous role cannot read revisions');
-select ok(not has_table_privilege('authenticated', 'funding_private.review_decisions', 'SELECT'),
+select ok(not has_table_privilege('authenticated', 'funding_publisher_private.review_decisions', 'SELECT'),
   'ordinary authenticated role cannot read review decisions');
 select ok(not has_function_privilege('anon',
-  'funding_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
+  'funding_publisher_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
   'anonymous role cannot execute the publisher routine');
 select ok(not has_function_privilege('authenticated',
-  'funding_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
+  'funding_publisher_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
   'ordinary authenticated role cannot execute the publisher routine');
 select ok(has_function_privilege('service_role',
-  'funding_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
+  'funding_publisher_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
   'trusted service role can execute the publisher routine');
 
-select ok(has_table_privilege('anon', 'public.funding_programmes_public', 'SELECT'),
+select ok(has_table_privilege('anon', 'public.funding_programmes_publisher_poc', 'SELECT'),
   'anonymous visitors can read the public read model');
-select ok(has_table_privilege('authenticated', 'public.funding_programmes_public', 'SELECT'),
+select ok(has_table_privilege('authenticated', 'public.funding_programmes_publisher_poc', 'SELECT'),
   'ordinary authenticated visitors can read the public read model');
-select ok(not has_table_privilege('anon', 'public.funding_programmes_public', 'INSERT'),
+select ok(not has_table_privilege('anon', 'public.funding_programmes_publisher_poc', 'INSERT'),
   'anonymous visitors cannot write to the public read model');
-select ok(not has_table_privilege('authenticated', 'public.funding_programmes_public', 'UPDATE'),
+select ok(not has_table_privilege('authenticated', 'public.funding_programmes_publisher_poc', 'UPDATE'),
   'ordinary authenticated visitors cannot update the public read model');
 
 select throws_ok(
-  $$select funding_private.publish_revision(
+  $$select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
     'self approval attempt'
@@ -55,7 +55,7 @@ select throws_ok(
 set local role service_role;
 
 select throws_ok(
-  $$select funding_private.publish_revision(
+  $$select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
     'self approval attempt'
@@ -66,14 +66,14 @@ select throws_ok(
 );
 
 select is(
-  (select status from funding_private.programme_revisions
+  (select status from funding_publisher_private.programme_revisions
    where id = '30000000-0000-4000-8000-000000000001'),
   'pending_review',
   'failed self-approval leaves the revision pending'
 );
 
 select throws_ok(
-  $$select funding_private.publish_revision(
+  $$select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000003',
     'inactive reviewer attempt'
@@ -84,7 +84,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select funding_private.publish_revision(
+  $$select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000002',
     '10000000-0000-4000-8000-000000000002',
     'draft approval attempt'
@@ -95,7 +95,7 @@ select throws_ok(
 );
 
 select is(
-  funding_private.publish_revision(
+  funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000002',
     'Reviewed synthetic evidence and public fields.'
@@ -105,13 +105,13 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from public.funding_programmes_public),
+  (select count(*)::integer from public.funding_programmes_publisher_poc),
   1,
   'exactly one approved programme is present in the public read model'
 );
 
 select is(
-  (select programme_name from public.funding_programmes_public
+  (select programme_name from public.funding_programmes_publisher_poc
    where programme_id = '20000000-0000-4000-8000-000000000001'),
   'Synthetic Growth Grant',
   'approved public programme fields are copied to the read model'
@@ -121,28 +121,28 @@ select ok(
   not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'funding_programmes_public'
+      and table_name = 'funding_programmes_publisher_poc'
       and column_name in ('private_notes','source_evidence','reviewer_notes','internal_notes')
   ),
   'private editorial and reviewer fields are absent from the public schema'
 );
 
 select is(
-  (select status from funding_private.programme_revisions
+  (select status from funding_publisher_private.programme_revisions
    where id = '30000000-0000-4000-8000-000000000001'),
   'published',
   'published revision is marked published'
 );
 
 select is(
-  (select reviewed_by from funding_private.programme_revisions
+  (select reviewed_by from funding_publisher_private.programme_revisions
    where id = '30000000-0000-4000-8000-000000000001'),
   '10000000-0000-4000-8000-000000000002'::uuid,
   'reviewer identity is recorded privately'
 );
 
 select is(
-  (select count(*)::integer from funding_private.review_decisions
+  (select count(*)::integer from funding_publisher_private.review_decisions
    where revision_id = '30000000-0000-4000-8000-000000000001'
      and decision = 'approved'),
   1,
@@ -150,7 +150,7 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from funding_private.publication_audit
+  (select count(*)::integer from funding_publisher_private.publication_audit
    where revision_id = '30000000-0000-4000-8000-000000000001'
      and actor_id = '10000000-0000-4000-8000-000000000002'
      and action = 'published'),
@@ -162,7 +162,7 @@ reset role;
 
 set local role anon;
 select is(
-  (select count(*)::integer from public.funding_programmes_public),
+  (select count(*)::integer from public.funding_programmes_publisher_poc),
   1,
   'anonymous visitor sees the published programme only'
 );
@@ -170,7 +170,7 @@ reset role;
 
 set local role authenticated;
 select is(
-  (select count(*)::integer from public.funding_programmes_public),
+  (select count(*)::integer from public.funding_programmes_publisher_poc),
   1,
   'ordinary authenticated visitor sees the published programme only'
 );
