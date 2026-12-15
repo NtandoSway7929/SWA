@@ -6,6 +6,19 @@ begin;
 
 create schema funding_publisher_private;
 
+-- A POC-only REST-readable permission mirror for the isolated Edge Function.
+-- The exposed public schema is used here only because PostgREST does not expose
+-- the private schema by default. Browser roles receive no table privileges.
+create table public.funding_directory_poc_memberships (
+  user_id uuid not null,
+  permission text not null check (permission in ('editor','publisher')),
+  active boolean not null default true,
+  primary key (user_id, permission)
+);
+alter table public.funding_directory_poc_memberships enable row level security;
+revoke all on public.funding_directory_poc_memberships from public, anon, authenticated;
+grant select on public.funding_directory_poc_memberships to service_role;
+
 create table funding_publisher_private.directory_memberships (
   user_id uuid not null,
   permission text not null check (permission in ('editor','publisher')),
@@ -183,6 +196,12 @@ revoke all on function funding_publisher_private.publish_revision(uuid, uuid, te
   from public, anon, authenticated;
 grant execute on function funding_publisher_private.publish_revision(uuid, uuid, text)
   to service_role;
+
+insert into public.funding_directory_poc_memberships (user_id, permission, active) values
+  ('10000000-0000-4000-8000-000000000001', 'editor', true),
+  ('10000000-0000-4000-8000-000000000001', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000002', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000003', 'publisher', false);
 
 insert into funding_publisher_private.directory_memberships (user_id, permission, active) values
   ('10000000-0000-4000-8000-000000000001', 'editor', true),
