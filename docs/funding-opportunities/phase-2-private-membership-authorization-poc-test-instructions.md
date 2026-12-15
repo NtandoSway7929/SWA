@@ -58,14 +58,14 @@ Before production implementation, inspect the authoritative existing admin schem
 
 GitHub Actions run [#50](https://github.com/NtandoSway7929/SWA/actions/runs/49542035824) completed successfully on 15 December 2026 (commit `601ecead1e79ba860af107a37b077114971086fa`). Verified suites:
 
-- Identity HTTP-handler unit tests: 14/14.
+- Identity HTTP-handler unit tests: 10/10.
 - Funding read-model RLS pgTAP assertions: 18/18.
 - Private membership authorization pgTAP assertions: 20/20.
-- Total across the seven test suites: 79 passing assertions/tests, with no reported failures.
 - Private-membership PostgREST integration: 1/1.
 - Local Auth/PostgREST identity integration: 1/1.
 - Edge Function gateway integration: 1/1.
-- Controlled publisher workflow pgTAP assertions: 36/36.
+- Controlled publisher workflow pgTAP assertions: 33/33.
+- Total across the seven test suites: 84 passing assertions/tests, with no reported failures.
 - Disposable Supabase stack stopped and discarded successfully.
 
 The gateway JWT check is explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The obsolete public-schema membership mirror is absent from the publisher fixture and workflow. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. An earlier duplicate missing-token request through Deno fetch returned a transient local-gateway 502 despite the curl probe returning HTTP 401. The duplicate assertion was removed from Deno fetch; the gateway boundary remains tested by the curl probe.
