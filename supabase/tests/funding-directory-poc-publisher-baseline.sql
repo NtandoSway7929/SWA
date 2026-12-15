@@ -132,7 +132,7 @@ begin
   end if;
 
   if v_revision.submitted_by = p_reviewer_id then
-    raise exception using errcode = 'P0001', message = 'Submitter cannot approve own revision';
+    raise exception using errcode = '42501', message = 'Submitter cannot approve own revision';
   end if;
 
   -- Lock both administrator and feature-membership rows for the duration
@@ -145,7 +145,7 @@ begin
     and role in ('owner', 'team_member')
   for share;
   if not found then
-    raise exception using errcode = 'P0001', message = 'Submitting editor is not an active administrator';
+    raise exception using errcode = '42501', message = 'Submitting editor is not an active administrator';
   end if;
 
   perform 1
@@ -155,7 +155,7 @@ begin
     and active = true
   for share;
   if not found then
-    raise exception using errcode = 'P0001', message = 'Submitting editor is not active';
+    raise exception using errcode = '42501', message = 'Submitting editor is not active';
   end if;
 
   perform 1
@@ -165,7 +165,7 @@ begin
     and role in ('owner', 'team_member')
   for share;
   if not found then
-    raise exception using errcode = 'P0001', message = 'Reviewer is not an active administrator';
+    raise exception using errcode = '42501', message = 'Reviewer is not an active administrator';
   end if;
 
   perform 1
@@ -175,7 +175,7 @@ begin
     and active = true
   for share;
   if not found then
-    raise exception using errcode = 'P0001', message = 'Reviewer is not an active publisher';
+    raise exception using errcode = '42501', message = 'Reviewer is not an active publisher';
   end if;
 
   insert into funding_publisher_private.review_decisions
