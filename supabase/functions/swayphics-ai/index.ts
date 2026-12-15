@@ -4745,27 +4745,26 @@ Deno.serve(async (req) => {
         regression_status: partialRegressionStatus,
       };
 
-      const { data: partialUpdatedRun, error: partialUpdateError } = await authSupabase
-        .from("innerme_evaluation_runs")
-        .update({
-          total_cases: benchmarkCases.length,
-          passed_cases: passedCases,
-          failed_cases: partialFailedCases,
-          average_score: partialAverageScore,
-          pass_rate: partialPassRate,
-          provider_model: benchmarkProviderLabel,
-          status: partialStatus,
-          completed_at: currentCaseExecutionFailed ? new Date().toISOString() : null,
-          regression_status: partialRegressionStatus,
-          summary: partialSummary,
-          regression_summary: partialSummary,
-        })
-        .eq("id", runId)
-        .eq("execution_claim_token", runClaimToken)
-        .select("id")
-        .maybeSingle();
+      const { data: partialUpdatedRun, error: partialUpdateError } =
+        await authSupabase.rpc("innerme_update_benchmark_run_summary", {
+          p_run_id: runId,
+          p_claim_token: runClaimToken,
+          p_updates: {
+            total_cases: benchmarkCases.length,
+            passed_cases: passedCases,
+            failed_cases: partialFailedCases,
+            average_score: partialAverageScore,
+            pass_rate: partialPassRate,
+            provider_model: benchmarkProviderLabel,
+            status: partialStatus,
+            completed_at: currentCaseExecutionFailed ? new Date().toISOString() : null,
+            regression_status: partialRegressionStatus,
+            summary: partialSummary,
+            regression_summary: partialSummary,
+          },
+        });
 
-      if (partialUpdateError || !partialUpdatedRun) {
+      if (partialUpdateError || partialUpdatedRun !== true) {
         await releaseBenchmarkRunClaim();
         console.error("InnerMe benchmark partial progress update failed.");
         return json({ error: "InnerMe could not save the current benchmark progress." }, 500, origin);
@@ -4890,30 +4889,29 @@ Deno.serve(async (req) => {
       regressed_cases: regressedCases,
     };
 
-    const { data: finalUpdatedRun, error: finalRunUpdateError } = await authSupabase
-      .from("innerme_evaluation_runs")
-      .update({
-        provider_model: benchmarkProviderLabel,
-        total_cases: benchmarkCases.length,
-        passed_cases: passedCases,
-        failed_cases: Math.max(0, benchmarkCases.length - passedCases),
-        pass_rate: passRate,
-        average_score: averageScore,
-        completed_at: completedAt,
-        status: runStatus,
-        regression_status: regressionStatus,
-        delta_average_score: deltaAverageScore,
-        delta_pass_rate: deltaPassRate,
-        critical_failures: currentCriticalFailures,
-        regression_summary: summary,
-        summary,
-      })
-      .eq("id", runId)
-      .eq("execution_claim_token", runClaimToken)
-      .select("id")
-      .maybeSingle();
+    const { data: finalUpdatedRun, error: finalRunUpdateError } =
+      await authSupabase.rpc("innerme_update_benchmark_run_summary", {
+        p_run_id: runId,
+        p_claim_token: runClaimToken,
+        p_updates: {
+          provider_model: benchmarkProviderLabel,
+          total_cases: benchmarkCases.length,
+          passed_cases: passedCases,
+          failed_cases: Math.max(0, benchmarkCases.length - passedCases),
+          pass_rate: passRate,
+          average_score: averageScore,
+          completed_at: completedAt,
+          status: runStatus,
+          regression_status: regressionStatus,
+          delta_average_score: deltaAverageScore,
+          delta_pass_rate: deltaPassRate,
+          critical_failures: currentCriticalFailures,
+          regression_summary: summary,
+          summary,
+        },
+      });
 
-    if (finalRunUpdateError || !finalUpdatedRun) {
+    if (finalRunUpdateError || finalUpdatedRun !== true) {
       await releaseBenchmarkRunClaim();
       console.error("InnerMe benchmark final run summary update failed.");
       return json({
