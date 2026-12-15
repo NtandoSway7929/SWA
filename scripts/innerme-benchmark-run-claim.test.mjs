@@ -10,6 +10,10 @@ const snapshotMigration = readFileSync(
   new URL("../supabase/migrations/20261214143000_innerme_benchmark_run_snapshot_integrity.sql", import.meta.url),
   "utf8",
 );
+const integrationScript = readFileSync(
+  new URL("../scripts/innerme-benchmark-snapshot-postgres.integration.sh", import.meta.url),
+  "utf8",
+);
 const runtime = readFileSync(
   new URL("../supabase/functions/swayphics-ai/index.ts", import.meta.url),
   "utf8",
@@ -99,6 +103,10 @@ test("claim metadata can only be changed by the SECURITY DEFINER RPC owner", () 
   assert.match(migration, /v_claim_metadata_changed/);
   assert.match(migration, /current_user is distinct from v_claim_rpc_owner/);
   assert.match(migration, /claim metadata may only be changed through the claim RPCs/);
+});
+
+test("the disposable fixture matches Supabase service_role BYPASSRLS semantics", () => {
+  assert.match(integrationScript, /create role service_role nologin bypassrls/i);
 });
 
 test("trigger-only guard functions are not executable by API roles", () => {
