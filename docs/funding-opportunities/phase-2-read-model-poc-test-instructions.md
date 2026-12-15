@@ -33,7 +33,7 @@ Use a fresh disposable local Supabase stack, never a linked production project:
 6. Run `funding-directory-poc-publisher.test.sql`.
 7. Confirm all assertions in both suites pass, then stop and discard the disposable stack.
 
-The GitHub Actions workflow runs both suites sequentially in a newly created local stack. It is triggered by relevant changes on the feature branch or by manual workflow dispatch.
+The GitHub Actions workflow runs both suites sequentially in a newly created local stack. It also runs ten mocked Deno handler tests, a local Auth/PostgREST integration test using synthetic users, and an HTTP integration test through the local Supabase Edge Function gateway with JWT verification enabled. CI run #30 completed successfully, including stack cleanup.
 
 Do not link this work directory to the hosted Swayphics project. The baseline fixtures commit synthetic objects inside the disposable database; each test suite rolls back its assertions. Discard the entire stack after testing.
 
@@ -50,6 +50,10 @@ Never run these files against a hosted project. Never expose a service-role key 
 
 The publisher routine is SECURITY INVOKER and EXECUTE is revoked from PUBLIC, anon and authenticated. It is restricted to the service role in this disposable fixture. This does not remove the need for a separate security review before any production implementation.
 
+## Completed POC validation
+
+CI run #30 passed on commit `6309a2ab2778ae03c14acf874416a99bac24aace`. It completed the 18 read-model pgTAP assertions, 28 publisher pgTAP assertions, ten mocked handler tests, local Auth/PostgREST integration, real HTTP gateway integration with JWT verification enabled, and disposable stack cleanup.
+
 ## Next gate
 
-Run both suites in GitHub Actions or a local disposable Supabase stack. Record exact test output. If any assertion fails, fix and rerun in isolation. Do not progress to production schema design or public UI implementation until the database behavior and server-side identity boundary have been reviewed.
+The next work is production architecture review, not production SQL. Resolve the private membership storage and server-side publishing design against the actual deployed admin schema; verify Data API exposure, RLS and grants; obtain legal/privacy review; and prepare a separately reviewed migration and deployment plan. No production implementation is authorized by the POC test result.
