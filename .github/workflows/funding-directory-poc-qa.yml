@@ -118,6 +118,30 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher-baseline.sql"
 
+      - name: Apply private-schema membership authorization fixture
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-private-membership-baseline.sql"
+
+      - name: Execute private-schema membership authorization tests
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-private-membership.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed private-membership assertion."
+            exit 1
+          fi
+
+      - name: Run private-membership Data API integration tests
+        run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/private_membership_integration_test.ts
+
       - name: Grant disposable fixture cleanup permissions
         run: |
           set -euo pipefail
