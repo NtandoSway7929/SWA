@@ -424,6 +424,7 @@ declare
   v_run_payload_changed boolean := false;
   v_claim_metadata_changed boolean := false;
   v_claim_rpc_owner name;
+  v_summary_rpc_owner name;
 begin
   if tg_op = 'INSERT' then
     v_claim_metadata_changed :=
@@ -476,6 +477,16 @@ begin
       );
 
     if v_run_payload_changed then
+      select pg_catalog.pg_get_userbyid(summary_rpc.proowner)
+        into v_summary_rpc_owner
+      from pg_catalog.pg_proc as summary_rpc
+      where summary_rpc.oid =
+        'public.innerme_update_benchmark_run_summary(uuid, uuid, jsonb)'::regprocedure;
+
+      if v_summary_rpc_owner is null or current_user is distinct from v_summary_rpc_owner then
+        raise exception 'InnerMe benchmark summaries may only be updated through the claim-fenced summary RPC';
+      end if;
+
       if old.execution_claim_token is null
         or old.execution_claimed_by is distinct from auth.uid()
         or new.execution_claim_token is distinct from old.execution_claim_token
