@@ -7,7 +7,7 @@ select extensions.plan(35);
 select ok((select prosecdef = false from pg_proc
   where oid = 'funding_publisher_private.review_revision(uuid,uuid,text,text)'::regprocedure),
   'review transaction uses SECURITY INVOKER');
-select ok((select proconfig @> array['search_path='] from pg_proc
+select ok((select proconfig @> array['search_path=""'] from pg_proc
   where oid = 'funding_publisher_private.review_revision(uuid,uuid,text,text)'::regprocedure),
   'review transaction pins an empty search_path');
 select ok(has_function_privilege('service_role',
