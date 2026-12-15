@@ -158,6 +158,21 @@ jobs:
       - name: Run local Supabase Auth and PostgREST identity integration tests
         run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
 
+      - name: Execute controlled publisher workflow tests
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed publisher-workflow assertion."
+            exit 1
+          fi
+
       - name: Start the local Edge Function with gateway JWT verification enabled
         working-directory: ${{ env.SUPABASE_WORKDIR }}
         shell: bash
@@ -209,21 +224,6 @@ jobs:
           cat "$RUNNER_TEMP/funding-directory-gateway-probe.txt" || true
           echo "Local Edge Function runtime log:"
           cat "$RUNNER_TEMP/funding-directory-functions.log" || true
-
-      - name: Execute controlled publisher workflow tests
-        run: |
-          set -euo pipefail
-          output="$(mktemp)"
-          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher.test.sql" >"$output" 2>&1; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
-            echo "pgTAP reported a failed publisher-workflow assertion."
-            exit 1
-          fi
 
       - name: Stop and discard isolated Supabase stack
         if: always()
