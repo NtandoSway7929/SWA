@@ -137,8 +137,8 @@ export function createHandler(deps: Dependencies) {
     }
 
     const token = match[1];
-    const authResponse = await deps.fetcher(\`\${supabaseUrl}/auth/v1/user\`, {
-      headers: { apikey: anonKey, Authorization: \`Bearer \${token}\` },
+    const authResponse = await deps.fetcher(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
     }).catch(() => null);
 
     if (!authResponse?.ok) return json({ error: "Unauthenticated." }, 401);
@@ -155,7 +155,7 @@ export function createHandler(deps: Dependencies) {
 
     const headers = {
       apikey: serviceRoleKey,
-      Authorization: \`Bearer \${serviceRoleKey}\`,
+      Authorization: `Bearer ${serviceRoleKey}`,
       "Content-Type": "application/json",
     };
 
@@ -196,7 +196,7 @@ export function createHandler(deps: Dependencies) {
     if (rpcName) {
       try {
         const rpcResponse = await deps.fetcher(
-          \`\${supabaseUrl}/rest/v1/rpc/\${rpcName}\`,
+          `${supabaseUrl}/rest/v1/rpc/${rpcName}`,
           { method: "POST", headers, body: JSON.stringify(rpcBody) },
         );
         if (!rpcResponse.ok) {
@@ -238,7 +238,7 @@ export function createHandler(deps: Dependencies) {
     try {
       const permission = action === "editor-check" ? "editor" : "publisher";
       const authorizationResponse = await deps.fetcher(
-        \`\${supabaseUrl}/rest/v1/rpc/funding_directory_authorize_poc\`,
+        `${supabaseUrl}/rest/v1/rpc/funding_directory_authorize_poc`,
         {
           method: "POST",
           headers,
