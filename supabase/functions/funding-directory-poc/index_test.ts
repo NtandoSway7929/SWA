@@ -34,7 +34,7 @@ function setup(options: {
       if (options.failAdmin) return new Response("private upstream details", { status: 500 });
       return Response.json(options.adminRows ?? [{ user_id: USER }]);
     }
-    if (url.includes("/directory_memberships?")) {
+    if (url.includes("/funding_directory_poc_memberships?")) {
       if (options.failMembership) return new Response("private upstream details", { status: 500 });
       return Response.json(options.membershipRows ?? [{ user_id: USER }]);
     }
