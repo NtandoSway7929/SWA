@@ -131,6 +131,59 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(allowedBody.actor_id, editorId);
     assertEquals(allowedBody.actor_id === outsiderId, false);
 
+    // Draft mutations cross the real gateway with a verified Auth user.
+    const draftFields = {
+      funder_name: "Synthetic Gateway Funder",
+      funder_website: "https://example.invalid",
+      programme_name: "Synthetic Gateway Draft",
+      summary: "Draft created through the local authenticated gateway.",
+      instrument_type: "grant",
+      geographic_scope: ["national"],
+      opportunity_status: "unconfirmed",
+      official_programme_url: "https://example.invalid/gateway-draft",
+      last_verified_at: "2026-12-15T10:00:00.000Z",
+      private_notes: "Private gateway test note.",
+      source_evidence: { source: "synthetic-gateway-test" },
+    };
+    const createDraftResponse = await invoke(editorToken, {
+      action: "create-draft",
+      programme_id: "20000000-0000-4000-8000-000000000003",
+      ...draftFields,
+      actor_id: outsiderId,
+    });
+    const createDraftText = await createDraftResponse.text();
+    if (createDraftResponse.status !== 200) {
+      throw new Error(\`Expected draft creation HTTP 200, received \${createDraftResponse.status}: \${createDraftText}\`);
+    }
+    const createdDraft = JSON.parse(createDraftText);
+    assertEquals(createdDraft.actor_id, editorId);
+    assertEquals(createdDraft.status, "draft");
+    assertEquals(typeof createdDraft.revision_id, "string");
+
+    const updateDraftResponse = await invoke(editorToken, {
+      action: "update-draft",
+      revision_id: createdDraft.revision_id,
+      ...draftFields,
+      programme_name: "Synthetic Gateway Draft Updated",
+      actor_id: outsiderId,
+    });
+    const updateDraft = await updateDraftResponse.json();
+    assertEquals(updateDraftResponse.status, 200);
+    assertEquals(updateDraft.actor_id, editorId);
+    assertEquals(updateDraft.revision_id, createdDraft.revision_id);
+    assertEquals(updateDraft.status, "draft");
+
+    const submitDraftResponse = await invoke(editorToken, {
+      action: "submit-revision",
+      revision_id: createdDraft.revision_id,
+      editor_id: outsiderId,
+    });
+    const submittedDraft = await submitDraftResponse.json();
+    assertEquals(submitDraftResponse.status, 200);
+    assertEquals(submittedDraft.actor_id, editorId);
+    assertEquals(submittedDraft.revision_id, createdDraft.revision_id);
+    assertEquals(submittedDraft.status, "pending_review");
+
     // An editor without publisher permission cannot pass the publisher check.
     const wrongPermission = await invoke(editorToken, { action: "publisher-check" });
     assertEquals(wrongPermission.status, 403);
