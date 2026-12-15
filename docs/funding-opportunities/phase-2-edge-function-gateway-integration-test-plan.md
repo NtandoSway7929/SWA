@@ -136,3 +136,12 @@ The full workflow passed 14 identity-handler tests, 18 read-model pgTAP assertio
 [GitHub Actions run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed the expanded 37-assertion publisher suite. After a successful publication, the same revision is submitted again through the public wrapper inside pgTAP; the transaction rejects it because the revision is no longer pending review. Existing assertions then confirm exactly one public programme, one approval decision, and one publication audit event. The complete workflow passed 93 tests/assertions and discarded the local stack.
 
 This is sequential duplicate protection, not a concurrency or idempotency-key guarantee. Simultaneous requests and two-session revocation races remain untested.
+
+
+## Concurrent publication integration — run #75
+
+[GitHub Actions run #75](https://github.com/NtandoSway7929/SWA/actions/runs/49547504228) passed on 15 December 2026. The gateway test now sends two simultaneous `publish-revision` requests for the same pending revision. The database row lock serializes them: exactly one returns HTTP 200, the other returns HTTP 409 after observing the published revision state. A local-only audit trigger delay widens the overlap window for this test.
+
+A post-gateway pgTAP suite passed 3/3 assertions, confirming one public read-model row, one approval decision and one publication audit event. The full CI workflow passed 95 tests/assertions and discarded the local Supabase stack.
+
+This covers one concurrent duplicate-publication scenario only. It does not yet test a simultaneous administrator/feature-membership revocation, a broader idempotency-key protocol, or other state transitions.
