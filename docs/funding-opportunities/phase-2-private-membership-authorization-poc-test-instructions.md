@@ -1,6 +1,6 @@
 # Phase 2 — Private Membership Authorization POC Test Instructions
 
-**Status:** private-RPC-backed Edge Function and expanded publisher transaction integration passed in GitHub Actions run #59 on 15 December 2026. This is not production authorization approval.
+**Status:** private-RPC-backed Edge Function publication integration passed in GitHub Actions run #68 on 15 December 2026. This is not production authorization approval.
 
 ## Purpose
 
@@ -58,14 +58,14 @@ Before production implementation, inspect the authoritative existing admin schem
 
 GitHub Actions run [#50](https://github.com/NtandoSway7929/SWA/actions/runs/49542035824) completed successfully on 15 December 2026 (commit `601ecead1e79ba860af107a37b077114971086fa`). Verified suites:
 
-- Identity HTTP-handler unit tests: 10/10.
+- Identity HTTP-handler unit tests: 14/14.
 - Funding read-model RLS pgTAP assertions: 18/18.
 - Private membership authorization pgTAP assertions: 20/20.
 - Total across the seven test suites: 79 passing assertions/tests, with no reported failures.
 - Private-membership PostgREST integration: 1/1.
 - Local Auth/PostgREST identity integration: 1/1.
 - Edge Function gateway integration: 1/1.
-- Controlled publisher workflow pgTAP assertions: 33/33.
+- Controlled publisher workflow pgTAP assertions: 36/36.
 - Disposable Supabase stack stopped and discarded successfully.
 
 The gateway JWT check is explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The obsolete public-schema membership mirror is absent from the publisher fixture and workflow. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. An earlier duplicate missing-token request through Deno fetch returned a transient local-gateway 502 despite the curl probe returning HTTP 401. The duplicate assertion was removed from Deno fetch; the gateway boundary remains tested by the curl probe.
@@ -78,3 +78,10 @@ These tests validate the isolated fixture and current POC only. The Edge Functio
 [GitHub Actions run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) completed successfully on 15 December 2026 (commit `d7a865fb6b2994487a0de30b2effc521dc8b2333`). It passed 10 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration test, 1 local Auth/PostgREST integration test, 1 gateway integration test, and 33 publisher-workflow pgTAP assertions: 84 total. The publisher routine now checks both actors against the existing active administrator registry and the shared private feature-membership table inside the transaction, with row locks. The gateway readiness step now requires both an Edge Runtime listening log and the 401 gateway response. All steps passed; the disposable stack was stopped and discarded.
 
 The publisher suite still does not simulate simultaneous sessions, revocation races, or duplicate requests. These remain open before production. The POC does not authorize hosted SQL, production migrations, deployment, frontend integration, merge, or launch.
+
+
+## Latest full CI result — run #68
+
+[GitHub Actions run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) completed successfully on 15 December 2026 (commit `27cfe0fdc942bbfea92bd7ddb70c77d9a2c78c42`). It passed 14 identity-handler unit tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration, 1 local Auth/PostgREST integration, 1 end-to-end gateway publication integration, and 36 publisher-workflow pgTAP assertions: 91 total. The gateway test authenticated a synthetic publisher, invoked the fixed publication action through the JWT-verified gateway, and confirmed the published row was readable anonymously. The disposable stack was stopped and discarded.
+
+The Edge Function publication action derives reviewer identity from Supabase Auth and calls a fixed server-only transaction RPC. The transaction rechecks administrator and feature membership, revision state, and reviewer separation. No production database, function, frontend, or hosted project was changed. Only the publication transition is exercised; the rest of the editorial workflow and concurrency/idempotency gates remain outstanding.
