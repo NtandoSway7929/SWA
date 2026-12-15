@@ -214,32 +214,6 @@ revoke all on function funding_publisher_private.publish_revision(uuid, uuid, te
 grant execute on function funding_publisher_private.publish_revision(uuid, uuid, text)
   to service_role;
 
--- Narrow exposed-schema wrapper for the trusted Edge Function. The private
--- publication routine remains in the non-exposed schema.
-create function public.funding_directory_publish_revision_poc(
-  p_revision_id uuid,
-  p_reviewer_id uuid,
-  p_reviewer_notes text
-)
-returns uuid
-language plpgsql
-security invoker
-set search_path = ''
-as $function$
-begin
-  if current_user <> 'service_role' then
-    raise exception using errcode = '42501', message = 'Trusted server execution required';
-  end if;
-  return funding_publisher_private.publish_revision(
-    p_revision_id, p_reviewer_id, p_reviewer_notes
-  );
-end;
-$function$;
-revoke all on function public.funding_directory_publish_revision_poc(uuid, uuid, text)
-  from public, anon, authenticated;
-grant execute on function public.funding_directory_publish_revision_poc(uuid, uuid, text)
-  to service_role;
-
 -- Narrow Data API entry point for the trusted Edge Function.
 -- The private transaction remains inaccessible to browser roles.
 create or replace function public.funding_directory_publish_revision_poc(
@@ -278,8 +252,9 @@ insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000005', 'Synthetic Editor Missing Grant', 'team_member', true),
   ('10000000-0000-4000-8000-000000000006', 'Synthetic Inactive Submitter', 'team_member', false);
 
-insert into funding_publisher_private.programmes (id, internal_notes)
-values ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE');
+insert into funding_publisher_private.programmes (id, internal_notes) values
+  ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE'),
+  ('20000000-0000-4000-8000-000000000002', 'PRIVATE REVOCATION-RACE PROGRAMME NOTE');
 
 insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
@@ -357,6 +332,24 @@ insert into funding_publisher_private.programme_revisions (
   'https://example.invalid/inactive-submitter',
   now(),
   'PRIVATE NOTE',
+  '{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000005',
+  '20000000-0000-4000-8000-000000000002',
+  1,
+  '10000000-0000-4000-8000-000000000001',
+  'pending_review',
+  'Synthetic Funder',
+  'https://example.invalid',
+  'Synthetic Revision for Revocation Race',
+  'Synthetic concurrency test only.',
+  'grant',
+  array['national'],
+  'unconfirmed',
+  'https://example.invalid/revocation-race',
+  now(),
+  'PRIVATE REVOCATION RACE NOTE',
   '{}'::jsonb
 );
 
