@@ -184,6 +184,48 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(submittedDraft.revision_id, createdDraft.revision_id);
     assertEquals(submittedDraft.status, "pending_review");
 
+    // Independent publisher review decisions are exposed through the verified gateway.
+    const rejectThroughGateway = await invoke(publisherToken, {
+      action: "review-revision",
+      revision_id: "30000000-0000-4000-8000-000000000006",
+      decision: "rejected",
+      reviewer_notes: "The official source does not substantiate the claimed grant amount.",
+      reviewer_id: outsiderId,
+    });
+    const rejectedPayload = await rejectThroughGateway.json();
+    assertEquals(rejectThroughGateway.status, 200);
+    assertEquals(rejectedPayload.actor_id, publisherId);
+    assertEquals(rejectedPayload.revision_id, "30000000-0000-4000-8000-000000000006");
+    assertEquals(rejectedPayload.status, "rejected");
+
+    const changesThroughGateway = await invoke(publisherToken, {
+      action: "review-revision",
+      revision_id: "30000000-0000-4000-8000-000000000007",
+      decision: "changes_requested",
+      reviewer_notes: "Clarify the geographic scope and refresh the official source link.",
+      reviewer_id: outsiderId,
+    });
+    const changesPayload = await changesThroughGateway.json();
+    assertEquals(changesThroughGateway.status, 200);
+    assertEquals(changesPayload.actor_id, publisherId);
+    assertEquals(changesPayload.revision_id, "30000000-0000-4000-8000-000000000007");
+    assertEquals(changesPayload.status, "changes_requested");
+
+    const blankReviewReason = await invoke(publisherToken, {
+      action: "review-revision",
+      revision_id: "30000000-0000-4000-8000-000000000008",
+      decision: "rejected",
+      reviewer_notes: "   ",
+    });
+    assertEquals(blankReviewReason.status, 400);
+
+    const reviewNotVisible = await fetch(
+      url + "/rest/v1/funding_programmes_publisher_poc?programme_id=in.(20000000-0000-4000-8000-000000000005,20000000-0000-4000-8000-000000000006)&select=programme_id",
+      { headers: { apikey: anonKey } },
+    );
+    if (!reviewNotVisible.ok) throw new Error("Reviewed non-published programme read failed: " + reviewNotVisible.status);
+    assertEquals((await reviewNotVisible.json()).length, 0);
+
     // An editor without publisher permission cannot pass the publisher check.
     const wrongPermission = await invoke(editorToken, { action: "publisher-check" });
     assertEquals(wrongPermission.status, 403);
