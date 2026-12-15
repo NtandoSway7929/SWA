@@ -76,7 +76,7 @@ export function createHandler(deps: Dependencies) {
 
       const permission = action === "editor-check" ? "editor" : "publisher";
       const memberships = await query(
-        `directory_memberships?user_id=eq.${encodeURIComponent(user.id)}&permission=eq.${permission}&active=eq.true&select=user_id&limit=1`,
+        `funding_directory_poc_memberships?user_id=eq.${encodeURIComponent(user.id)}&permission=eq.${permission}&active=eq.true&select=user_id&limit=1`,
       );
       if (!Array.isArray(memberships) || memberships.length !== 1) {
         return json({ error: "Forbidden." }, 403);
