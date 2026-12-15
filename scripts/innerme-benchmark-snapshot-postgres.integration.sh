@@ -626,7 +626,7 @@ begin
       jsonb_build_object('execution_claim_token', v_token_a)
     );
   exception
-    when raise_exception then
+    when sqlstate '22023' then
       v_blocked := true;
   end;
   if not v_blocked then
