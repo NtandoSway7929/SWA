@@ -72,13 +72,17 @@ export function createHandler(deps: Dependencies) {
           body: JSON.stringify({ p_actor_id: user.id, p_permission: permission }),
         },
       );
-      if (!authorizationResponse.ok) throw new Error("Authorization lookup failed");
+      if (!authorizationResponse.ok) {
+        console.error("Funding directory authorization RPC returned HTTP", authorizationResponse.status);
+        throw new Error("Authorization lookup failed");
+      }
       const authorized = await authorizationResponse.json();
       if (authorized !== true) return json({ error: "Forbidden." }, 403);
 
       return json({ ok: true, actor_id: user.id, permission });
-    } catch {
-      // Fail closed. Never include upstream error bodies or credentials.
+    } catch (error) {
+      // Fail closed. Log only a diagnostic message, never tokens or upstream bodies.
+      console.error("Funding directory authorization lookup failed:", error instanceof Error ? error.message : "unknown error");
       return json({ error: "Authorization service unavailable." }, 503);
     }
   };
