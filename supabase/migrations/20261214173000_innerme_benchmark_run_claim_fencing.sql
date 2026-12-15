@@ -34,6 +34,22 @@ alter table public.innerme_evaluation_results
 -- The authenticated runtime may update run summaries, but claim ownership is
 -- writable only through the SECURITY DEFINER claim RPCs.
 revoke update on table public.innerme_evaluation_runs from authenticated;
+-- New runs may be inserted by the authenticated runtime, but the fencing
+-- columns are intentionally omitted from its column-level INSERT grant.
+revoke insert on table public.innerme_evaluation_runs from authenticated;
+grant insert (
+  trigger,
+  created_by,
+  provider_model,
+  total_cases,
+  benchmark_version,
+  knowledge_snapshot_hash,
+  case_manifest,
+  case_manifest_hash,
+  baseline_run_id,
+  regression_status,
+  status
+) on table public.innerme_evaluation_runs to authenticated;
 grant update (
   total_cases,
   passed_cases,
@@ -242,18 +258,26 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_run_payload_changed boolean;
-  v_claim_metadata_changed boolean;
+  v_run_payload_changed boolean := false;
+  v_claim_metadata_changed boolean := false;
   v_claim_rpc_owner name;
 begin
-  v_claim_metadata_changed :=
-    new.execution_claim_token is distinct from old.execution_claim_token
-    or new.execution_claimed_by is distinct from old.execution_claimed_by
-    or new.execution_claimed_at is distinct from old.execution_claimed_at
-    or new.execution_claim_expires_at is distinct from old.execution_claim_expires_at;
+  if tg_op = 'INSERT' then
+    v_claim_metadata_changed :=
+      new.execution_claim_token is not null
+      or new.execution_claimed_by is not null
+      or new.execution_claimed_at is not null
+      or new.execution_claim_expires_at is not null;
+  else
+    v_claim_metadata_changed :=
+      new.execution_claim_token is distinct from old.execution_claim_token
+      or new.execution_claimed_by is distinct from old.execution_claimed_by
+      or new.execution_claimed_at is distinct from old.execution_claimed_at
+      or new.execution_claim_expires_at is distinct from old.execution_claim_expires_at;
+  end if;
 
   -- The service_role retains broad table privileges in the base schema. Do not
-  -- let it manufacture or replace fencing tokens with a direct table UPDATE.
+  -- let it manufacture or replace fencing tokens with a direct INSERT/UPDATE.
   -- The SECURITY DEFINER claim RPCs execute this trigger as their common owner.
   if v_claim_metadata_changed then
     select pg_catalog.pg_get_userbyid(claim_rpc.proowner)
@@ -266,35 +290,37 @@ begin
     end if;
   end if;
 
-  v_run_payload_changed :=
-    (
-      pg_catalog.to_jsonb(new)
-      - array[
-          'execution_claim_token',
-          'execution_claimed_by',
-          'execution_claimed_at',
-          'execution_claim_expires_at'
-        ]::text[]
-    )
-    is distinct from
-    (
-      pg_catalog.to_jsonb(old)
-      - array[
-          'execution_claim_token',
-          'execution_claimed_by',
-          'execution_claimed_at',
-          'execution_claim_expires_at'
-        ]::text[]
-    );
+  if tg_op = 'UPDATE' then
+    v_run_payload_changed :=
+      (
+        pg_catalog.to_jsonb(new)
+        - array[
+            'execution_claim_token',
+            'execution_claimed_by',
+            'execution_claimed_at',
+            'execution_claim_expires_at'
+          ]::text[]
+      )
+      is distinct from
+      (
+        pg_catalog.to_jsonb(old)
+        - array[
+            'execution_claim_token',
+            'execution_claimed_by',
+            'execution_claimed_at',
+            'execution_claim_expires_at'
+          ]::text[]
+      );
 
-  if v_run_payload_changed then
-    if old.execution_claim_token is null
-      or old.execution_claimed_by is distinct from auth.uid()
-      or new.execution_claim_token is distinct from old.execution_claim_token
-      or old.execution_claim_expires_at is null
-      or old.execution_claim_expires_at <= pg_catalog.clock_timestamp()
-    then
-      raise exception 'InnerMe benchmark run claim is missing or stale; summary update rejected';
+    if v_run_payload_changed then
+      if old.execution_claim_token is null
+        or old.execution_claimed_by is distinct from auth.uid()
+        or new.execution_claim_token is distinct from old.execution_claim_token
+        or old.execution_claim_expires_at is null
+        or old.execution_claim_expires_at <= pg_catalog.clock_timestamp()
+      then
+        raise exception 'InnerMe benchmark run claim is missing or stale; summary update rejected';
+      end if;
     end if;
   end if;
 
@@ -312,7 +338,7 @@ grant execute on function public.innerme_release_benchmark_run_claim(uuid, uuid)
 drop trigger if exists innerme_evaluation_runs_claim_fence
   on public.innerme_evaluation_runs;
 create trigger innerme_evaluation_runs_claim_fence
-before update on public.innerme_evaluation_runs
+before insert or update on public.innerme_evaluation_runs
 for each row execute function public.innerme_guard_benchmark_run_claim_update();
 
 -- Every new or updated result must carry the active run claim token. DELETE of
