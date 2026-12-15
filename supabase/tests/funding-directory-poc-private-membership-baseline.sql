@@ -17,7 +17,7 @@ alter table funding_membership_private_poc.memberships enable row level security
 revoke all on schema funding_membership_private_poc from public, anon, authenticated;
 revoke all on funding_membership_private_poc.memberships from public, anon, authenticated;
 grant usage on schema funding_membership_private_poc to service_role;
-grant select on funding_membership_private_poc.memberships to service_role;
+grant select, insert, update on funding_membership_private_poc.memberships to service_role;
 
 -- The public-schema RPC is an intentionally narrow server-only entry point.
 -- It is SECURITY INVOKER: when called with the service-role key, its database
@@ -56,6 +56,35 @@ $function$;
 revoke all on function public.funding_directory_authorize_poc(uuid, text)
   from public, anon, authenticated;
 grant execute on function public.funding_directory_authorize_poc(uuid, text)
+  to service_role;
+
+-- Test-only local helper for inserting/deactivating synthetic membership rows.
+-- It is not part of the proposed production API.
+create function public.funding_directory_test_set_membership_poc(
+  p_actor_id uuid,
+  p_permission text,
+  p_active boolean
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  if p_permission not in ('editor', 'publisher') then
+    raise exception using errcode = '22023', message = 'Unsupported permission';
+  end if;
+  insert into funding_membership_private_poc.memberships (user_id, permission, active)
+  values (p_actor_id, p_permission, p_active)
+  on conflict (user_id, permission) do update set active = excluded.active;
+end;
+$function$;
+revoke all on function public.funding_directory_test_set_membership_poc(uuid, text, boolean)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_test_set_membership_poc(uuid, text, boolean)
   to service_role;
 
 -- Synthetic fixtures only. User 1 is an active admin/editor with an inactive publisher grant;
