@@ -9,6 +9,14 @@ create schema funding_publisher_private;
 -- A POC-only REST-readable permission mirror for the isolated Edge Function.
 -- The exposed public schema is used here only because PostgREST does not expose
 -- the private schema by default. Browser roles receive no table privileges.
+create table public.admin_users (
+  user_id uuid primary key,
+  active boolean not null default true
+);
+alter table public.admin_users enable row level security;
+revoke all on public.admin_users from public, anon, authenticated;
+grant select on public.admin_users to service_role;
+
 create table public.funding_directory_poc_memberships (
   user_id uuid not null,
   permission text not null check (permission in ('editor','publisher')),
