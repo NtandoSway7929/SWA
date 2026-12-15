@@ -50,6 +50,58 @@ grant insert (
   regression_status,
   status
 ) on table public.innerme_evaluation_runs to authenticated;
+
+-- Fencing tokens are bearer capabilities for the active worker. The Edge
+-- Function retains them in memory; authenticated REST clients must not be able
+-- to read them from either the run or result tables.
+revoke select on table public.innerme_evaluation_runs from authenticated;
+grant select (
+  id,
+  trigger,
+  provider_model,
+  total_cases,
+  passed_cases,
+  failed_cases,
+  pass_rate,
+  average_score,
+  started_at,
+  completed_at,
+  status,
+  created_by,
+  summary,
+  benchmark_version,
+  knowledge_snapshot_hash,
+  baseline_run_id,
+  delta_average_score,
+  delta_pass_rate,
+  regression_status,
+  critical_failures,
+  regression_summary,
+  case_manifest,
+  case_manifest_hash
+) on table public.innerme_evaluation_runs to authenticated;
+
+revoke select on table public.innerme_evaluation_results from authenticated;
+grant select (
+  id,
+  run_id,
+  case_id,
+  prompt,
+  answer,
+  retrieval_matches,
+  attributed_knowledge,
+  dimension_scores,
+  score,
+  passed,
+  judge_rationale,
+  provider_model,
+  created_at,
+  case_key,
+  severity,
+  failure_flags,
+  regressed_from_previous,
+  execution_error_at
+) on table public.innerme_evaluation_results to authenticated;
 grant update (
   total_cases,
   passed_cases,
