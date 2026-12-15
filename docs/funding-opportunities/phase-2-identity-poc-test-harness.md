@@ -50,3 +50,8 @@ Do not deploy this function, add it to the frontend, create a production members
 ## Private RPC integration result
 
 The Edge Function now calls the private-schema authorization RPC instead of querying a public membership mirror. The local Auth/PostgREST integration and gateway integration tests both create synthetic active administrator rows, seed the non-exposed membership table through a service-role-only test helper, and exercise the same RPC-backed handler path. The local helper is confined to the disposable fixture. Run #44 passed the full suite after this integration; run #46 also validates removal of the now-obsolete public membership mirror fixture.
+
+
+## Latest full CI validation — run #50
+
+[GitHub Actions run #50](https://github.com/NtandoSway7929/SWA/actions/runs/49542035824) passed on 15 December 2026 (commit `601ecead1e79ba860af107a37b077114971086fa`). The complete isolated suite passed: 10 mocked identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration test, 1 local Auth/PostgREST integration test, 1 gateway integration test, and 28 publisher pgTAP assertions. The gateway JWT verification remained enabled. The local Supabase stack was stopped and discarded. This validates the POC and synthetic fixtures only, not production authorization.
