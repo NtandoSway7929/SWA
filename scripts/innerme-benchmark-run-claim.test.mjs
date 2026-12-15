@@ -41,6 +41,8 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
   assert.match(migration, /revoke all on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) from public, anon, service_role/i);
   assert.match(migration, /revoke all on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
   assert.match(migration, /revoke all on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
+  assert.match(migration, /revoke all on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) from public, anon, service_role/i);
+  assert.match(migration, /grant execute on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
@@ -75,15 +77,11 @@ test("authenticated run writes cannot forge claim metadata", () => {
   assert.ok(writableInsertColumns.includes("case_manifest"));
   assert.ok(!writableInsertColumns.some((column) => column.startsWith("execution_claim_")));
 
-  const writableColumns = migration.match(
-    /grant update \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
+  assert.doesNotMatch(
+    migration,
+    /grant update \([\s\S]*?\) on table public\.innerme_evaluation_runs to authenticated/i,
+    "summary changes must use the fenced RPC, not direct table UPDATE",
   );
-  assert.ok(writableColumns, "authenticated admins need explicit summary-column update privileges");
-  const writableColumnNames = writableColumns[1]
-    .split(",")
-    .map((column) => column.trim().toLowerCase());
-  assert.ok(writableColumnNames.includes("summary"));
-  assert.ok(!writableColumnNames.some((column) => column.startsWith("execution_claim_")));
 });
 
 test("concurrent new-run requests are serialized by owner and benchmark protocol", () => {
@@ -104,12 +102,18 @@ test("the Edge Function acquires a claim before reading saved cases or requestin
   assert.match(benchmarkRuntime, /provider_request_skipped: true/);
 });
 
-test("result writes carry fencing tokens and run summaries use token-qualified updates", () => {
+test("result writes carry fencing tokens and summary writes use the fenced RPC", () => {
   assert.ok((benchmarkRuntime.match(/execution_claim_token: runClaimToken/g) || []).length >= 2);
-  assert.ok((benchmarkRuntime.match(/\.eq\("execution_claim_token", runClaimToken\)/g) || []).length >= 2);
+  assert.ok((benchmarkRuntime.match(/\.rpc\("innerme_update_benchmark_run_summary"/g) || []).length >= 2);
+  assert.ok((benchmarkRuntime.match(/p_claim_token: runClaimToken/g) || []).length >= 2);
+  assert.doesNotMatch(benchmarkRuntime, /\.eq\("execution_claim_token", runClaimToken\)/);
   assert.match(benchmarkRuntime, /innerme_renew_benchmark_run_claim/);
   assert.match(migration, /before insert or update or delete on public\.innerme_evaluation_results/i);
   assert.match(migration, /v_row_token is distinct from v_active_token/i);
+  assert.match(migration, /run_row\.execution_claim_token = p_claim_token/);
+  assert.match(migration, /run_row\.execution_claim_expires_at > pg_catalog\.clock_timestamp\(\)/);
+  assert.match(migration, /where update_key\.key not in/);
+  assert.match(migration, /Unsupported benchmark summary field/);
 });
 
 test("fencing tokens are bound to the authenticated claim owner", () => {
