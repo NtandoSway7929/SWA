@@ -2,13 +2,13 @@
 
 ## Status
 
-Design specification only. The isolated read-model and publisher POC suites pass, and the Auth/PostgREST integration test passes. The current identity integration test invokes the exported `createHandler` directly. It does **not** invoke the function through the Supabase local Edge Runtime or its API gateway.
+Implemented and passed in isolated CI run #30 (commit `6309a2ab2778ae03c14acf874416a99bac24aace`). The function was invoked over HTTP through the local Supabase gateway with JWT verification enabled. The run also passed the read-model, publisher, unit-handler, and local Auth/PostgREST integration suites.
 
-This document defines the next validation step. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
+This validates only the disposable POC. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
 
 ## Objective
 
-Prove that the local Supabase Edge Function can be invoked through the same local gateway boundary used by clients, while preserving gateway JWT verification and the handler's server-side identity checks.
+The objective was achieved in the disposable CI environment: the local Supabase Edge Function was invoked through the gateway while preserving gateway JWT verification and the handler's server-side identity checks.
 
 ## Required test topology
 
@@ -66,6 +66,8 @@ The exact HTTP status and response body assertions must match the function's doc
 - Keep the Edge Runtime enabled in the local stack for this job. Do not change unrelated production project configuration.
 - If the local CLI cannot provide a faithful gateway path, document that limitation and use a separately isolated integration environment; do not relabel direct-handler testing as gateway coverage.
 
-## Exit condition
+## Recorded result
 
-This gate is complete only when the CI log proves that the function was started locally and all gateway HTTP cases passed. Passing this gate still validates only the isolated POC. Production implementation requires a separate architecture review, private membership storage, exact existing-admin semantics verification, legal/privacy review, and explicit release authorization.
+CI run #30 reached and passed the real local Edge Function gateway integration test. The workflow also passed the controlled publisher pgTAP suite afterward. The run's cleanup step was still in progress at the last status check; the substantive test stages had completed successfully. The gateway gate is therefore test-passed, while overall workflow completion/cleanup should be confirmed from the run record.
+
+Passing this gate still validates only the isolated POC. Production implementation requires a separate architecture review, private membership storage, exact existing-admin semantics verification, legal/privacy review, and explicit release authorization.
