@@ -84,8 +84,7 @@ begin
 end;
 $$;
 
-revoke all on function public.innerme_guard_benchmark_run_snapshot() from public, anon, authenticated;
-grant execute on function public.innerme_guard_benchmark_run_snapshot() to service_role;
+revoke all on function public.innerme_guard_benchmark_run_snapshot() from public, anon, authenticated, service_role;
 
 drop trigger if exists innerme_evaluation_runs_snapshot_immutable
   on public.innerme_evaluation_runs;
