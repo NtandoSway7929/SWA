@@ -4,7 +4,7 @@ function assertEquals(actual: unknown, expected: unknown) {
 function assertStringIncludes(actual: string, expected: string) {
   if (!actual.includes(expected)) throw new Error(`Expected string to include ${expected}`);
 }
-import { createHandler } from "./index.ts";
+import { createHandler } from "./handler.ts";
 
 const USER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
