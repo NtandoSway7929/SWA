@@ -92,3 +92,12 @@ The Edge Function publication action derives reviewer identity from Supabase Aut
 [GitHub Actions run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) completed successfully on 15 December 2026 (commit `480e1be7cdb7d9e81b75172d1534fcf8a7eb1559`). It passed 14 identity-handler unit tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration, 1 local Auth/PostgREST integration, 1 end-to-end gateway publication integration, and 37 publisher-workflow pgTAP assertions: 93 total. The new duplicate-publication test verifies a second request is rejected after the revision is published and does not create duplicate publication state, decision, public record or audit event. All CI steps passed; the disposable Supabase stack was stopped and discarded.
 
 This verifies sequential duplicate-request rejection only. Concurrent duplicate requests, idempotency keys, simultaneous-session revocation races, and the remaining editorial transitions are still open. No hosted SQL, production migration, deployment, frontend integration, merge, or public launch was performed.
+
+
+## Concurrent publication test — run #75
+
+[GitHub Actions run #75](https://github.com/NtandoSway7929/SWA/actions/runs/49547504228) completed successfully on 15 December 2026 (commit `461a8286f7ce653555dac1abd3f94ad0b1a30f64`). The gateway test issued two simultaneous publish requests for the same pending revision. Exactly one request returned HTTP 200 and one returned HTTP 409. A local-only audit-trigger delay widened the overlap window. A separate three-assertion pgTAP suite then confirmed exactly one public programme row, one approval decision, and one publication audit event.
+
+The full workflow passed 14 handler unit tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership API integration, 1 local Auth/PostgREST integration, 1 concurrent gateway publication integration, 37 publisher pgTAP assertions, and 3 concurrent-publication pgTAP assertions: 95 total. The local Supabase stack was stopped and discarded.
+
+This demonstrates the tested concurrent duplicate-publication path under the disposable fixture. It does not yet prove revocation racing against publication, arbitrary retry/idempotency-key semantics, or every editorial state transition. No hosted database or production deployment was changed.
