@@ -76,11 +76,12 @@ Deno.test("real local Supabase Auth and PostgREST identity integration", async (
     const nonAdminToken = await signInUser(nonAdminEmail, nonAdminPassword);
 
     await restInsert("admin_users", { user_id: editorId, active: true });
-    await restInsert("funding_directory_poc_memberships", {
-      user_id: editorId,
-      permission: "editor",
-      active: true,
+    const membershipGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
+      method: "POST",
+      headers: serviceHeaders,
+      body: JSON.stringify({ p_actor_id: editorId, p_permission: "editor", p_active: true }),
     });
+    if (!membershipGrant.ok) throw new Error(`Private membership fixture grant failed: ${membershipGrant.status}`);
 
     const handler = createHandler({
       env: (name) => ({
@@ -122,9 +123,10 @@ Deno.test("real local Supabase Auth and PostgREST identity integration", async (
     assertEquals(invalidToken.status, 401);
   } finally {
     if (editorId) {
-      await fetch(`${url}/rest/v1/funding_directory_poc_memberships?user_id=eq.${editorId}`, {
-        method: "DELETE",
+      await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
+        method: "POST",
         headers: serviceHeaders,
+        body: JSON.stringify({ p_actor_id: editorId, p_permission: "editor", p_active: false }),
       });
       await fetch(`${url}/rest/v1/admin_users?user_id=eq.${editorId}`, {
         method: "DELETE",
