@@ -1,0 +1,77 @@
+-- Private-schema membership authorization POC.
+-- DISPOSABLE LOCAL SUPABASE ONLY. Run after funding-directory-poc-publisher-baseline.sql.
+-- This fixture deliberately keeps feature memberships out of exposed schemas.
+
+begin;
+
+create schema funding_membership_private_poc;
+
+create table funding_membership_private_poc.memberships (
+  user_id uuid not null,
+  permission text not null check (permission in ('editor', 'publisher')),
+  active boolean not null default true,
+  primary key (user_id, permission)
+);
+
+alter table funding_membership_private_poc.memberships enable row level security;
+revoke all on schema funding_membership_private_poc from public, anon, authenticated;
+revoke all on funding_membership_private_poc.memberships from public, anon, authenticated;
+grant usage on schema funding_membership_private_poc to service_role;
+grant select on funding_membership_private_poc.memberships to service_role;
+
+-- The public-schema RPC is an intentionally narrow server-only entry point.
+-- It is SECURITY INVOKER: when called with the service-role key, its database
+-- privileges are those of service_role. It exposes only a boolean decision.
+create function public.funding_directory_authorize_poc(
+  p_actor_id uuid,
+  p_permission text
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  if p_permission not in ('editor', 'publisher') then
+    return false;
+  end if;
+
+  return exists (
+    select 1
+    from public.admin_users a
+    join funding_membership_private_poc.memberships m
+      on m.user_id = a.user_id
+    where a.user_id = p_actor_id
+      and a.active = true
+      and m.permission = p_permission
+      and m.active = true
+  );
+end;
+$function$;
+
+revoke all on function public.funding_directory_authorize_poc(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_authorize_poc(uuid, text)
+  to service_role;
+
+-- Synthetic fixtures only. User 1 is active admin/editor/publisher;
+-- user 2 has feature membership but is not an administrator;
+-- user 3 is inactive as an administrator.
+insert into public.admin_users (user_id, active) values
+  ('41000000-0000-4000-8000-000000000001', true),
+  ('41000000-0000-4000-8000-000000000003', false);
+
+insert into funding_membership_private_poc.memberships (user_id, permission, active) values
+  ('41000000-0000-4000-8000-000000000001', 'editor', true),
+  ('41000000-0000-4000-8000-000000000001', 'publisher', true),
+  ('41000000-0000-4000-8000-000000000002', 'editor', true),
+  ('41000000-0000-4000-8000-000000000003', 'editor', true),
+  ('41000000-0000-4000-8000-000000000001', 'publisher', false)
+on conflict (user_id, permission) do update
+set active = excluded.active;
+
+commit;
