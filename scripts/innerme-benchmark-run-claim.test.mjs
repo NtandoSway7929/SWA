@@ -32,14 +32,14 @@ test("the lease contains the documented 50-second wall-clock safety margin", () 
 });
 
 test("claim, renewal and release RPCs are admin-scoped and authenticated-only", () => {
-  assert.match(migration, /v_user_id uuid := auth\\.uid\\(\\)/);
-  assert.match(migration, /not public\\.is_swayphics_admin\\(\\)/);
-  assert.match(migration, /revoke all on function public\\.innerme_claim_benchmark_run\\(uuid, uuid, boolean\\) from public, anon, service_role/i);
-  assert.match(migration, /revoke all on function public\\.innerme_renew_benchmark_run_claim\\(uuid, uuid\\) from public, anon, service_role/i);
-  assert.match(migration, /revoke all on function public\\.innerme_release_benchmark_run_claim\\(uuid, uuid\\) from public, anon, service_role/i);
-  assert.match(migration, /grant execute on function public\\.innerme_claim_benchmark_run\\(uuid, uuid, boolean\\) to authenticated/i);
-  assert.match(migration, /grant execute on function public\\.innerme_renew_benchmark_run_claim\\(uuid, uuid\\) to authenticated/i);
-  assert.match(migration, /grant execute on function public\\.innerme_release_benchmark_run_claim\\(uuid, uuid\\) to authenticated/i);
+  assert.match(migration, /v_user_id uuid := auth\.uid\(\)/);
+  assert.match(migration, /not public\.is_swayphics_admin\(\)/);
+  assert.match(migration, /revoke all on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) from public, anon, service_role/i);
+  assert.match(migration, /revoke all on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
+  assert.match(migration, /revoke all on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
+  assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) to authenticated/i);
+  assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
+  assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
 });
 
 test("authenticated table updates cannot alter claim metadata directly", () => {
@@ -102,8 +102,8 @@ test("claim metadata can only be changed by the SECURITY DEFINER RPC owner", () 
 });
 
 test("trigger-only guard functions are not executable by API roles", () => {
-  assert.match(migration, /revoke all on function public\\.innerme_guard_benchmark_run_claim_update\\(\\) from public, anon, authenticated, service_role/i);
-  assert.match(migration, /revoke all on function public\\.innerme_guard_benchmark_result_claim\\(\\) from public, anon, authenticated, service_role/i);
-  assert.match(snapshotMigration, /revoke all on function public\\.innerme_guard_benchmark_run_snapshot\\(\\) from public, anon, authenticated, service_role/i);
-  assert.doesNotMatch(snapshotMigration, /grant execute on function public\\.innerme_guard_benchmark_run_snapshot\\(\\) to service_role/i);
+  assert.match(migration, /revoke all on function public\.innerme_guard_benchmark_run_claim_update\(\) from public, anon, authenticated, service_role/i);
+  assert.match(migration, /revoke all on function public\.innerme_guard_benchmark_result_claim\(\) from public, anon, authenticated, service_role/i);
+  assert.match(snapshotMigration, /revoke all on function public\.innerme_guard_benchmark_run_snapshot\(\) from public, anon, authenticated, service_role/i);
+  assert.doesNotMatch(snapshotMigration, /grant execute on function public\.innerme_guard_benchmark_run_snapshot\(\) to service_role/i);
 });
