@@ -48,7 +48,18 @@ A repository source review on 15 December 2026 found the following definitions i
 - `public.is_swayphics_admin()` is a stable `SECURITY DEFINER` SQL function with `search_path = public`; it returns true when the row for `auth.uid()` exists and `active = true`. It does not separately test the role value.
 - `public.is_swayphics_owner()` additionally requires `role = 'owner'`.
 
-The repository's `delete-email-messages` Edge Function also queries `admin_users` for `active = true` and checks the role is one of the two allowed values. The POC fixture currently models only `user_id` and `active`; this is adequate for its synthetic check but is not the production table definition. This repository review does **not** establish that the hosted schema currently matches these scripts/snapshots. A read-only hosted-schema verification is still required before production implementation. Do not infer hosted state from the POC fixture.
+The repository's `delete-email-messages` Edge Function also queries `admin_users` for `active = true` and checks the role is one of the two allowed values.
+
+A read-only inspection of the hosted Supabase project on 15 December 2026 independently confirmed:
+
+- The live `public.admin_users` table has the columns `user_id`, `full_name`, `email`, `role`, `active`, and `created_at`; its primary key is `user_id`, with a foreign key to `auth.users(id)`.
+- The live role check is exactly `owner` or `team_member`; `active` defaults to true.
+- RLS is enabled. Authenticated SELECT uses `is_swayphics_admin()`; INSERT, UPDATE, and DELETE policies are owner-only through `is_swayphics_owner()`.
+- `service_role` has SELECT on `admin_users`, which is sufficient for the current read-only authorization RPC. No service-role write grant was observed in the live grant listing.
+- The live `is_swayphics_admin()` is stable, SECURITY DEFINER, and has an empty `search_path`; it returns true when `auth.uid()` has an `admin_users` row with `active = true`. It does not separately test role.
+- The live `is_swayphics_owner()` additionally requires `role = 'owner'`. Both helper functions are executable by `authenticated`, not by `anon` or `service_role`.
+
+The POC fixture has now been aligned to the live table's column and role-check shape, while remaining synthetic and local-only. The hosted inspection was read-only and did not retrieve administrator row contents or modify the project.
 
 The transaction routine must re-check authorization at mutation time. A preflight check in the Edge Function alone is insufficient because permission can be revoked between the check and the write.
 
