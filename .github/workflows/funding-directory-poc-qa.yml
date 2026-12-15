@@ -171,13 +171,21 @@ jobs:
 
           ready=0
           for attempt in $(seq 1 60); do
+            # A 401 can be returned by the gateway before the Edge Runtime is
+            # ready. Require both the runtime's listening log and gateway JWT
+            # rejection before starting authenticated integration requests.
+            runtime_ready=0
+            if grep -q "Serving functions on" "$RUNNER_TEMP/funding-directory-functions.log"; then
+              runtime_ready=1
+            fi
+
             status="$(curl -sS -o "$RUNNER_TEMP/funding-directory-gateway-probe.txt" \
               -w "%{http_code}" \
               -X POST "$SUPABASE_URL/functions/v1/funding-directory-poc" \
               -H "apikey: $SUPABASE_ANON_KEY" \
               -H "Content-Type: application/json" \
               --data '{"action":"editor-check"}' || true)"
-            if [ "$status" = "401" ]; then
+            if [ "$status" = "401" ] && [ "$runtime_ready" -eq 1 ]; then
               ready=1
               break
             fi
@@ -186,7 +194,7 @@ jobs:
 
           if [ "$ready" -ne 1 ]; then
             cat "$RUNNER_TEMP/funding-directory-functions.log"
-            echo "Local function gateway did not become ready with JWT enforcement."
+            echo "Local Edge Runtime and gateway JWT verification did not both become ready."
             exit 1
           fi
 
