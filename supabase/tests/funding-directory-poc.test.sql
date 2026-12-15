@@ -24,6 +24,9 @@ select ok(not has_table_privilege('anon', 'funding_private.programmes', 'SELECT'
 select ok(not has_table_privilege('authenticated', 'funding_private.programmes', 'SELECT'),
   'authenticated role has no SELECT privilege on private programme records');
 
+select ok(has_table_privilege('service_role', 'funding_private.programmes', 'SELECT'),
+  'service role has the intended server-side access to private programme records');
+
 select ok(has_table_privilege('anon', 'public.funding_programmes_public', 'SELECT'),
   'anonymous role has SELECT on public read model');
 select ok(has_table_privilege('authenticated', 'public.funding_programmes_public', 'SELECT'),
