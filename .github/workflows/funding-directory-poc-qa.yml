@@ -121,14 +121,14 @@ jobs:
       - name: Apply private-schema membership authorization fixture
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-private-membership-baseline.sql"
 
       - name: Execute private-schema membership authorization tests
         run: |
           set -euo pipefail
           output="$(mktemp)"
-          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-private-membership.test.sql" >"$output" 2>&1; then
             cat "$output"
             exit 1
