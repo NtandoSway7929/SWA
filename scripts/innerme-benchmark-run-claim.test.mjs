@@ -43,7 +43,7 @@ test("claim, renewal, release and summary RPCs are admin-scoped and authenticate
   assert.match(migration, /revoke all on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
   assert.match(migration, /revoke all on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) from public, anon, service_role/i);
   assert.match(migration, /grant execute on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) to authenticated/i);
-  assert.match(migration, /security definer\\nset search_path = ''/);
+  assert.match(migration, /security definer\nset search_path = ''/);
   assert.match(migration, /run_row\.execution_claim_token = p_claim_token/);
   assert.match(migration, /run_row\.execution_claimed_by = v_user_id/);
   assert.match(migration, /summaries may only be updated through the claim-fenced summary RPC/);
