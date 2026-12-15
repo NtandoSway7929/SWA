@@ -154,3 +154,10 @@ This still covers publication only. Draft create/update, submit, reject, changes
 [GitHub Actions run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed the expanded publisher suite (37 pgTAP assertions) and the full workflow (93 passing tests/assertions). A second sequential request to publish the same revision is rejected after the first succeeds; the suite confirms no duplicate public record, approval decision or audit event is created. The Edge Function gateway publication test also passed, and the disposable stack was discarded.
 
 This is not proof of concurrent idempotency. A second simultaneous request, an idempotency-key contract, and a two-session permission-revocation race remain to be tested. The rest of the editorial state transitions also remain outside the current POC.
+
+
+## 14. Concurrent duplicate-publication test — run #75
+
+[GitHub Actions run #75](https://github.com/NtandoSway7929/SWA/actions/runs/49547504228) passed the full isolated suite (95 tests/assertions). The gateway integration issued two simultaneous publication requests for the same revision; one succeeded and one received HTTP 409. A local-only audit trigger delay increased overlap. Three post-gateway pgTAP assertions confirmed one public programme row, one review decision and one publication audit event.
+
+The transaction's revision row lock therefore passed this specific concurrent duplicate-publication test. A concurrent revocation of administrator or feature membership, broader idempotency-key semantics, and other state transitions remain untested. No production SQL or deployment was performed.
