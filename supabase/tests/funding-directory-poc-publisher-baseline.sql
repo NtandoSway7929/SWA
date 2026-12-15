@@ -29,7 +29,7 @@ create table funding_publisher_private.programme_revisions (
   programme_id uuid not null references funding_publisher_private.programmes(id),
   revision_number integer not null check (revision_number > 0),
   submitted_by uuid not null,
-  status text not null check (status in ('draft','pending_review','published','rejected')),
+  status text not null check (status in ('draft','pending_review','published','rejected','changes_requested')),
   funder_name text not null,
   funder_website text not null,
   programme_name text not null,
@@ -51,7 +51,7 @@ create table funding_publisher_private.review_decisions (
   id uuid primary key,
   revision_id uuid not null references funding_publisher_private.programme_revisions(id),
   reviewer_id uuid not null,
-  decision text not null check (decision in ('approved','rejected')),
+  decision text not null check (decision in ('approved','rejected','changes_requested')),
   reviewer_notes text not null,
   decided_at timestamptz not null default now(),
   unique (revision_id)
@@ -94,6 +94,9 @@ revoke all on schema funding_publisher_private from public, anon, authenticated;
 revoke all on all tables in schema funding_publisher_private from public, anon, authenticated;
 grant usage on schema funding_publisher_private to service_role;
 grant all on all tables in schema funding_publisher_private to service_role;
+-- Review decisions and audit rows are append-only, including for the trusted role.
+revoke update, delete on funding_publisher_private.review_decisions from service_role;
+revoke update, delete on funding_publisher_private.publication_audit from service_role;
 
 revoke all on public.funding_programmes_publisher_poc from public, anon, authenticated;
 grant select on public.funding_programmes_publisher_poc to anon, authenticated;
@@ -140,6 +143,117 @@ $function$;
 revoke all on function funding_publisher_private.assert_active_editor(uuid)
   from public, anon, authenticated;
 grant execute on function funding_publisher_private.assert_active_editor(uuid)
+  to service_role;
+
+
+create function funding_publisher_private.assert_active_publisher(p_publisher_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  perform 1
+  from public.admin_users
+  where user_id = p_publisher_id
+    and active = true
+    and role in ('owner', 'team_member')
+  for share;
+  if not found then
+    raise exception using errcode = '42501', message = 'Reviewer is not an active administrator';
+  end if;
+
+  perform 1
+  from funding_membership_private_poc.memberships
+  where user_id = p_publisher_id
+    and permission = 'publisher'
+    and active = true
+  for share;
+  if not found then
+    raise exception using errcode = '42501', message = 'Reviewer is not an active publisher';
+  end if;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.assert_active_publisher(uuid)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.assert_active_publisher(uuid)
+  to service_role;
+
+create function funding_publisher_private.review_revision(
+  p_revision_id uuid,
+  p_reviewer_id uuid,
+  p_decision text,
+  p_reviewer_notes text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_revision funding_publisher_private.programme_revisions%rowtype;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  if p_decision is null or p_decision not in ('rejected', 'changes_requested') then
+    raise exception using errcode = '22023', message = 'Unsupported review decision';
+  end if;
+  if p_reviewer_notes is null or pg_catalog.length(pg_catalog.btrim(p_reviewer_notes)) = 0 then
+    raise exception using errcode = '22023', message = 'A non-empty private review reason is required';
+  end if;
+  if pg_catalog.length(p_reviewer_notes) > 1000 then
+    raise exception using errcode = '22023', message = 'Review reason must be no more than 1,000 characters';
+  end if;
+
+  select *
+  into v_revision
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+  if v_revision.status <> 'pending_review' then
+    raise exception using errcode = 'P0001', message = 'Revision is not pending review';
+  end if;
+  if v_revision.submitted_by = p_reviewer_id then
+    raise exception using errcode = '42501', message = 'Submitter cannot review own revision';
+  end if;
+
+  -- Lock the submitting editor's current access and the reviewer's current
+  -- access inside this transaction. Concurrent revocation waits for commit.
+  perform funding_publisher_private.assert_active_editor(v_revision.submitted_by);
+  perform funding_publisher_private.assert_active_publisher(p_reviewer_id);
+
+  insert into funding_publisher_private.review_decisions
+    (id, revision_id, reviewer_id, decision, reviewer_notes)
+  values
+    (pg_catalog.gen_random_uuid(), v_revision.id, p_reviewer_id,
+     p_decision, pg_catalog.btrim(p_reviewer_notes));
+
+  update funding_publisher_private.programme_revisions
+  set status = p_decision,
+      reviewed_by = p_reviewer_id,
+      reviewed_at = pg_catalog.now()
+  where id = v_revision.id;
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), v_revision.id, v_revision.programme_id,
+     p_reviewer_id, p_decision);
+
+  return v_revision.id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.review_revision(uuid,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.review_revision(uuid,uuid,text,text)
   to service_role;
 
 create function funding_publisher_private.create_draft(
@@ -563,6 +677,29 @@ grant execute on function public.funding_directory_submit_revision_poc(uuid,uuid
   to service_role;
 
 
+
+create function public.funding_directory_review_revision_poc(
+  p_revision_id uuid, p_reviewer_id uuid, p_decision text, p_reviewer_notes text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.review_revision(
+    p_revision_id, p_reviewer_id, p_decision, p_reviewer_notes
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_review_revision_poc(uuid,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_review_revision_poc(uuid,uuid,text,text)
+  to service_role;
+
 insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000001', 'Synthetic Submitter', 'team_member', true),
   ('10000000-0000-4000-8000-000000000002', 'Synthetic Publisher', 'team_member', true),
@@ -575,7 +712,14 @@ insert into funding_publisher_private.programmes (id, internal_notes) values
   ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE'),
   ('20000000-0000-4000-8000-000000000002', 'PRIVATE REVOCATION-RACE PROGRAMME NOTE'),
   ('20000000-0000-4000-8000-000000000003', 'PRIVATE GATEWAY DRAFT PROGRAMME NOTE'),
-  ('20000000-0000-4000-8000-000000000004', 'PRIVATE PG TAP DRAFT PROGRAMME NOTE');
+  ('20000000-0000-4000-8000-000000000004', 'PRIVATE PG TAP DRAFT PROGRAMME NOTE'),
+  ('20000000-0000-4000-8000-000000000005', 'PRIVATE REJECTION TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000006', 'PRIVATE CHANGE REQUEST TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000007', 'PRIVATE BLANK REASON TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000008', 'PRIVATE INACTIVE PUBLISHER TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000009', 'PRIVATE NO PUBLISHER GRANT TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000010', 'PRIVATE INACTIVE SUBMITTER TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000011', 'PRIVATE LONG REASON TEST PROGRAMME');
 
 insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
@@ -655,6 +799,63 @@ insert into funding_publisher_private.programme_revisions (
   'PRIVATE NOTE',
   '{}'::jsonb
 ),
+,
+(
+  '30000000-0000-4000-8000-000000000006',
+  '20000000-0000-4000-8000-000000000005',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision to Reject',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/reject',now(),'PRIVATE REJECTION NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000007',
+  '20000000-0000-4000-8000-000000000006',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Changes Requested',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/changes',now(),'PRIVATE CHANGE REQUEST NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000008',
+  '20000000-0000-4000-8000-000000000007',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Blank Reason',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/blank-reason',now(),'PRIVATE BLANK REASON NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000009',
+  '20000000-0000-4000-8000-000000000008',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Inactive Publisher',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/inactive-publisher',now(),'PRIVATE INACTIVE PUBLISHER NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000010',
+  '20000000-0000-4000-8000-000000000009',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Missing Publisher Grant',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/no-publisher-grant',now(),'PRIVATE NO GRANT NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000011',
+  '20000000-0000-4000-8000-000000000010',
+  1,'10000000-0000-4000-8000-000000000006','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Inactive Submitter',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/inactive-submitter-review',now(),'PRIVATE INACTIVE SUBMITTER NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000012',
+  '20000000-0000-4000-8000-000000000011',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Revision Long Reason',
+  'Private test only.','grant',array['national'],'unconfirmed',
+  'https://example.invalid/long-reason',now(),'PRIVATE LONG REASON NOTE','{}'::jsonb
+)
 (
   '30000000-0000-4000-8000-000000000005',
   '20000000-0000-4000-8000-000000000002',
