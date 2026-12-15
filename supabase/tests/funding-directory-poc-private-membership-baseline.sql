@@ -19,14 +19,6 @@ revoke all on funding_membership_private_poc.memberships from public, anon, auth
 grant usage on schema funding_membership_private_poc to service_role;
 grant select, insert, update on funding_membership_private_poc.memberships to service_role;
 
--- Local-only coordination signal for deterministic revocation-race integration tests.
-create table public.funding_directory_test_signals (
-  id text primary key,
-  created_at timestamptz not null default now()
-);
-alter table public.funding_directory_test_signals enable row level security;
-revoke all on public.funding_directory_test_signals from public, anon, authenticated;
-grant select, insert on public.funding_directory_test_signals to service_role;
 
 -- The public-schema RPC is an intentionally narrow server-only entry point.
 -- It is SECURITY INVOKER: when called with the service-role key, its database
@@ -111,6 +103,9 @@ begin
   if current_user <> 'service_role' then
     raise exception using errcode = '42501', message = 'Trusted server execution required';
   end if;
+  -- First advisory lock marks the helper transaction as active. The second
+  -- lock is acquired only after the membership row has been updated.
+  perform pg_catalog.pg_advisory_xact_lock(4242, 20261215);
   update funding_membership_private_poc.memberships
   set active = false
   where user_id = p_actor_id
@@ -119,15 +114,33 @@ begin
   if not found then
     raise exception using errcode = 'P0001', message = 'Active membership not found';
   end if;
-  insert into public.funding_directory_test_signals (id)
-  values (p_actor_id::text || ':' || p_permission)
-  on conflict (id) do update set created_at = now();
+  perform pg_catalog.pg_advisory_xact_lock(4243, 20261215);
   perform pg_catalog.pg_sleep(2);
 end;
 $function$;
 revoke all on function public.funding_directory_test_revoke_membership_poc(uuid, text)
   from public, anon, authenticated;
 grant execute on function public.funding_directory_test_revoke_membership_poc(uuid, text)
+  to service_role;
+
+-- Returns true only while the revocation transaction has updated the row
+-- and is still holding the post-update advisory lock.
+create function public.funding_directory_test_revoke_lock_held_poc()
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return not pg_catalog.pg_try_advisory_xact_lock(4243, 20261215);
+end;
+$function$;
+revoke all on function public.funding_directory_test_revoke_lock_held_poc()
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_test_revoke_lock_held_poc()
   to service_role;
 
 -- Synthetic fixtures only. User 1 is an active admin/editor with an inactive publisher grant;
