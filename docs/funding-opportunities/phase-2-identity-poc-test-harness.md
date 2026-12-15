@@ -4,8 +4,8 @@
 
 ## What was added
 
-- `supabase/functions/funding-directory-poc/index.ts`: read-only authorization probe.
-- `supabase/functions/funding-directory-poc/index_test.ts`: ten Deno tests against the HTTP handler with a mocked Auth/REST boundary.
+- `supabase/functions/funding-directory-poc/index.ts`: authorization and publication probe.
+- `supabase/functions/funding-directory-poc/index_test.ts`: fourteen Deno tests against the HTTP handler with a mocked Auth/REST boundary.
 - `supabase/functions/funding-directory-poc/local_auth_integration_test.ts`: local-stack integration using synthetic Auth users, real password sign-in tokens, and real local Auth/PostgREST requests.
 - `supabase/functions/funding-directory-poc/gateway_integration_test.ts`: HTTP integration through the local Supabase function gateway, with gateway JWT verification left enabled.
 - `supabase/tests/funding-directory-poc-private-membership-baseline.sql` creates a non-exposed private membership table and a narrow public authorization RPC. The Edge Function calls this RPC server-side using the service-role credential. A separate service-role-only helper exists solely to seed synthetic memberships in the disposable local test stack; it is not production API.
@@ -55,3 +55,10 @@ The Edge Function now calls the private-schema authorization RPC instead of quer
 ## Latest full CI validation — run #50
 
 [GitHub Actions run #50](https://github.com/NtandoSway7929/SWA/actions/runs/49542035824) passed on 15 December 2026 (commit `601ecead1e79ba860af107a37b077114971086fa`). The complete isolated suite passed: 10 mocked identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration test, 1 local Auth/PostgREST integration test, 1 gateway integration test, and 28 publisher pgTAP assertions. The gateway JWT verification remained enabled. The local Supabase stack was stopped and discarded. This validates the POC and synthetic fixtures only, not production authorization.
+
+
+## End-to-end publication integration — run #68
+
+The Edge Function POC now supports `publish-revision` in addition to editor/publisher permission checks. It validates the Auth token, derives the reviewer UUID from Auth, validates the revision identifier and reviewer-note size, ignores caller-supplied reviewer/actor IDs, and calls the fixed service-role-only transaction RPC. The transaction rechecks active administrator status and private feature membership for both submitter and reviewer and performs the publication atomically.
+
+The gateway integration uses a synthetic publisher JWT to publish the fixture's pending revision through the local Supabase gateway and confirms the public record is visible anonymously. GitHub Actions [run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed the full suite (91 tests/assertions). This is an isolated POC only; no production data or deployment was involved.
