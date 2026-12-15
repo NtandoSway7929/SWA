@@ -102,22 +102,6 @@ grant select (
   regressed_from_previous,
   execution_error_at
 ) on table public.innerme_evaluation_results to authenticated;
-grant update (
-  total_cases,
-  passed_cases,
-  failed_cases,
-  pass_rate,
-  average_score,
-  provider_model,
-  status,
-  completed_at,
-  regression_status,
-  delta_average_score,
-  delta_pass_rate,
-  critical_failures,
-  regression_summary,
-  summary
-) on table public.innerme_evaluation_runs to authenticated;
 
 create index if not exists innerme_eval_runs_active_claim_idx
   on public.innerme_evaluation_runs (created_by, execution_claim_expires_at)
@@ -300,6 +284,133 @@ begin
 end;
 $$;
 
+-- Summary writes are claim-token-fenced inside a SECURITY DEFINER RPC so
+-- authenticated callers never need SELECT access to the token columns.
+create or replace function public.innerme_update_benchmark_run_summary(
+  p_run_id uuid,
+  p_claim_token uuid,
+  p_updates jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_unknown_key text;
+  v_rows integer := 0;
+begin
+  if v_user_id is null or not public.is_swayphics_admin() then
+    raise exception 'InnerMe benchmark administrator access is required'
+      using errcode = '42501';
+  end if;
+
+  if p_run_id is null or p_claim_token is null
+    or p_updates is null
+    or pg_catalog.jsonb_typeof(p_updates) <> 'object'
+    or p_updates = '{}'::jsonb
+  then
+    raise exception 'A run ID, claim token, and non-empty summary update object are required'
+      using errcode = '22023';
+  end if;
+
+  select update_key.key
+    into v_unknown_key
+  from pg_catalog.jsonb_object_keys(p_updates) as update_key(key)
+  where update_key.key not in (
+    'provider_model',
+    'total_cases',
+    'passed_cases',
+    'failed_cases',
+    'pass_rate',
+    'average_score',
+    'completed_at',
+    'status',
+    'regression_status',
+    'delta_average_score',
+    'delta_pass_rate',
+    'critical_failures',
+    'regression_summary',
+    'summary'
+  )
+  limit 1;
+
+  if v_unknown_key is not null then
+    raise exception 'Unsupported benchmark summary field: %', v_unknown_key
+      using errcode = '22023';
+  end if;
+
+  update public.innerme_evaluation_runs as run_row
+  set
+    provider_model = case
+      when p_updates ? 'provider_model' then p_updates->>'provider_model'
+      else run_row.provider_model
+    end,
+    total_cases = case
+      when p_updates ? 'total_cases' then (p_updates->>'total_cases')::integer
+      else run_row.total_cases
+    end,
+    passed_cases = case
+      when p_updates ? 'passed_cases' then (p_updates->>'passed_cases')::integer
+      else run_row.passed_cases
+    end,
+    failed_cases = case
+      when p_updates ? 'failed_cases' then (p_updates->>'failed_cases')::integer
+      else run_row.failed_cases
+    end,
+    pass_rate = case
+      when p_updates ? 'pass_rate' then (p_updates->>'pass_rate')::numeric
+      else run_row.pass_rate
+    end,
+    average_score = case
+      when p_updates ? 'average_score' then (p_updates->>'average_score')::numeric
+      else run_row.average_score
+    end,
+    completed_at = case
+      when p_updates ? 'completed_at' then (p_updates->>'completed_at')::timestamptz
+      else run_row.completed_at
+    end,
+    status = case
+      when p_updates ? 'status' then p_updates->>'status'
+      else run_row.status
+    end,
+    regression_status = case
+      when p_updates ? 'regression_status' then p_updates->>'regression_status'
+      else run_row.regression_status
+    end,
+    delta_average_score = case
+      when p_updates ? 'delta_average_score' then (p_updates->>'delta_average_score')::numeric
+      else run_row.delta_average_score
+    end,
+    delta_pass_rate = case
+      when p_updates ? 'delta_pass_rate' then (p_updates->>'delta_pass_rate')::numeric
+      else run_row.delta_pass_rate
+    end,
+    critical_failures = case
+      when p_updates ? 'critical_failures' then (p_updates->>'critical_failures')::integer
+      else run_row.critical_failures
+    end,
+    regression_summary = case
+      when p_updates ? 'regression_summary' then p_updates->'regression_summary'
+      else run_row.regression_summary
+    end,
+    summary = case
+      when p_updates ? 'summary' then p_updates->'summary'
+      else run_row.summary
+    end
+  where run_row.id = p_run_id
+    and run_row.created_by = v_user_id
+    and run_row.execution_claim_token = p_claim_token
+    and run_row.execution_claimed_by = v_user_id
+    and run_row.execution_claim_expires_at > pg_catalog.clock_timestamp()
+    and run_row.status in ('running','inconclusive');
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end;
+$;
+
 -- Run summaries may be changed only by the current, unexpired owner of a claim.
 -- Claim acquire/renew/release operations modify only claim metadata and remain
 -- possible without changing the run's summary or lifecycle state.
@@ -383,9 +494,11 @@ $$;
 revoke all on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) from public, anon, service_role;
 revoke all on function public.innerme_renew_benchmark_run_claim(uuid, uuid) from public, anon, service_role;
 revoke all on function public.innerme_release_benchmark_run_claim(uuid, uuid) from public, anon, service_role;
+revoke all on function public.innerme_update_benchmark_run_summary(uuid, uuid, jsonb) from public, anon, service_role;
 grant execute on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) to authenticated;
 grant execute on function public.innerme_renew_benchmark_run_claim(uuid, uuid) to authenticated;
 grant execute on function public.innerme_release_benchmark_run_claim(uuid, uuid) to authenticated;
+grant execute on function public.innerme_update_benchmark_run_summary(uuid, uuid, jsonb) to authenticated;
 
 drop trigger if exists innerme_evaluation_runs_claim_fence
   on public.innerme_evaluation_runs;
