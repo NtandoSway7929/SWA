@@ -90,7 +90,9 @@ export function createHandler(deps: Dependencies) {
   };
 }
 
-Deno.serve(createHandler({
-  env: (name) => Deno.env.get(name) ?? "",
-  fetcher: fetch,
-}));
+if (import.meta.main) {
+  Deno.serve(createHandler({
+    env: (name) => Deno.env.get(name) ?? "",
+    fetcher: fetch,
+  }));
+}
