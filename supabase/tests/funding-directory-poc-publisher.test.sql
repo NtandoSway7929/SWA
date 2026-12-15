@@ -2,7 +2,7 @@
 -- Run only after funding-directory-poc-publisher-baseline.sql on a disposable local stack.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(36);
+select extensions.plan(37);
 
 select ok(
   (select c.relrowsecurity from pg_class c
@@ -161,6 +161,16 @@ select is(
   ),
   '30000000-0000-4000-8000-000000000001'::uuid,
   'different active publisher can publish the pending revision'
+);
+select throws_ok(
+  $select public.funding_directory_publish_revision_poc(
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    'duplicate publication attempt'
+  )$,
+  'P0001',
+  'Revision is not pending review',
+  'repeated publication request is rejected after the first successful publication'
 );
 
 select is(
