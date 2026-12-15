@@ -76,6 +76,18 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc.test.sql"
 
+      - name: Apply synthetic publisher workflow fixture
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher-baseline.sql"
+
+      - name: Execute controlled publisher workflow tests
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher.test.sql"
+
       - name: Stop and discard isolated Supabase stack
         if: always()
         working-directory: ${{ env.SUPABASE_WORKDIR }}
