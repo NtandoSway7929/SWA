@@ -87,8 +87,17 @@ jobs:
       - name: Execute funding directory RLS tests
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc.test.sql"
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed funding-directory assertion."
+            exit 1
+          fi
 
       - name: Apply synthetic publisher workflow fixture
         run: |
@@ -109,8 +118,17 @@ jobs:
       - name: Execute controlled publisher workflow tests
         run: |
           set -euo pipefail
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher.test.sql"
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed publisher-workflow assertion."
+            exit 1
+          fi
 
       - name: Stop and discard isolated Supabase stack
         if: always()
