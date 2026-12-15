@@ -72,7 +72,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000001',
     'self approval attempt'
   )$$,
-  'P0001',
+  '42501',
   'Submitter cannot approve own revision',
   'submitter cannot approve their own revision even when they also have publisher membership'
 );
@@ -90,7 +90,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000004',
     'inactive reviewer attempt'
   )$$,
-  'P0001',
+  '42501',
   'Reviewer is not an active publisher',
   'inactive publisher cannot approve a revision'
 );
@@ -112,7 +112,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000003',
     'inactive administrator attempt'
   )$$,
-  'P0001',
+  '42501',
   'Reviewer is not an active administrator',
   'publisher membership cannot override inactive administrator status'
 );
@@ -123,7 +123,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000002',
     'submitter missing editor grant'
   )$$,
-  'P0001',
+  '42501',
   'Submitting editor is not active',
   'active administrator without editor permission cannot submit a publishable revision'
 );
@@ -141,7 +141,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000002',
     'inactive submitter attempt'
   )$$,
-  'P0001',
+  '42501',
   'Submitting editor is not an active administrator',
   'inactive administrator cannot submit a publishable revision'
 );
