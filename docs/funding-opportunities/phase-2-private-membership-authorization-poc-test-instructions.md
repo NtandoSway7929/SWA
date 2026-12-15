@@ -1,6 +1,6 @@
 # Phase 2 — Private Membership Authorization POC Test Instructions
 
-**Status:** private-RPC-backed Edge Function integration passed in GitHub Actions run #50 on 15 December 2026, including validation against the production-shaped administrator fixture. This is not production authorization approval.
+**Status:** private-RPC-backed Edge Function and expanded publisher transaction integration passed in GitHub Actions run #59 on 15 December 2026. This is not production authorization approval.
 
 ## Purpose
 
@@ -30,7 +30,7 @@ The public RPC is a deliberately narrow entry point, not a general-purpose query
 
 ## Test coverage
 
-The pgTAP suite contains 20 assertions covering:
+The private-membership pgTAP suite contains 20 assertions covering:
 - private schema/table privileges for service_role versus anon/authenticated;
 - RLS enabled on the private membership table;
 - RPC is SECURITY INVOKER with an explicitly empty search_path;
@@ -65,9 +65,16 @@ GitHub Actions run [#50](https://github.com/NtandoSway7929/SWA/actions/runs/4954
 - Private-membership PostgREST integration: 1/1.
 - Local Auth/PostgREST identity integration: 1/1.
 - Edge Function gateway integration: 1/1.
-- Controlled publisher workflow pgTAP assertions: 28/28.
+- Controlled publisher workflow pgTAP assertions: 33/33.
 - Disposable Supabase stack stopped and discarded successfully.
 
 The gateway JWT check is explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The obsolete public-schema membership mirror is absent from the publisher fixture and workflow. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. An earlier duplicate missing-token request through Deno fetch returned a transient local-gateway 502 despite the curl probe returning HTTP 401. The duplicate assertion was removed from Deno fetch; the gateway boundary remains tested by the curl probe.
 
 These tests validate the isolated fixture and current POC only. The Edge Function now calls the private-schema authorization RPC in the isolated POC. The production membership design still requires inspection of the real admin registry and a transaction-safe implementation before production use.
+
+
+## Latest full CI result — run #59
+
+[GitHub Actions run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) completed successfully on 15 December 2026 (commit `d7a865fb6b2994487a0de30b2effc521dc8b2333`). It passed 10 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration test, 1 local Auth/PostgREST integration test, 1 gateway integration test, and 33 publisher-workflow pgTAP assertions: 84 total. The publisher routine now checks both actors against the existing active administrator registry and the shared private feature-membership table inside the transaction, with row locks. The gateway readiness step now requires both an Edge Runtime listening log and the 401 gateway response. All steps passed; the disposable stack was stopped and discarded.
+
+The publisher suite still does not simulate simultaneous sessions, revocation races, or duplicate requests. These remain open before production. The POC does not authorize hosted SQL, production migrations, deployment, frontend integration, merge, or launch.
