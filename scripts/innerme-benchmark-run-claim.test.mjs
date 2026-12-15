@@ -128,8 +128,8 @@ test("claim takeover does not let expired workers update run summaries", () => {
 
 test("claim metadata can only be changed by the SECURITY DEFINER RPC owner", () => {
   assert.match(migration, /v_claim_metadata_changed/);
-  assert.match(migration, /if tg_op = 'INSERT' then[\\s\\S]*?new\\.execution_claim_token is not null/);
-  assert.match(migration, /before insert or update on public\\.innerme_evaluation_runs/i);
+  assert.match(migration, /if tg_op = 'INSERT' then[\s\S]*?new\.execution_claim_token is not null/);
+  assert.match(migration, /before insert or update on public\.innerme_evaluation_runs/i);
   assert.match(migration, /current_user is distinct from v_claim_rpc_owner/);
   assert.match(migration, /claim metadata may only be changed through the claim RPCs/);
 });
