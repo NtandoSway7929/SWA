@@ -101,3 +101,25 @@ This verifies sequential duplicate-request rejection only. Concurrent duplicate 
 The full workflow passed 14 handler unit tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership API integration, 1 local Auth/PostgREST integration, 1 concurrent gateway publication integration, 37 publisher pgTAP assertions, and 3 concurrent-publication pgTAP assertions: 95 total. The local Supabase stack was stopped and discarded.
 
 This demonstrates the tested concurrent duplicate-publication path under the disposable fixture. It does not yet prove revocation racing against publication, arbitrary retry/idempotency-key semantics, or every editorial state transition. No hosted database or production deployment was changed.
+
+
+## Latest complete validation — run #89
+
+[GitHub Actions run #89](https://github.com/NtandoSway7929/SWA/actions/runs/49561701453) completed successfully on 15 December 2026 (commit `370fe6dd0d4fe24624518a1d13c1176a434f6b7a`). The complete disposable local Supabase workflow passed:
+
+- Identity HTTP-handler unit tests: 14/14.
+- Funding read-model RLS pgTAP assertions: 18/18.
+- Private membership authorization pgTAP assertions: 26/26.
+- Private-membership PostgREST integration: 1/1.
+- Local Auth/PostgREST identity integration: 1/1.
+- JWT-verified Edge Function gateway integration: 1/1.
+- Controlled publisher workflow pgTAP assertions: 37/37.
+- Concurrent publication and revocation-boundary pgTAP assertions: 8/8.
+
+Total: **106 passing tests/assertions, zero failures**. Every workflow step completed successfully, including Edge Function gateway startup and stop/discard of the disposable Supabase stack.
+
+### Gateway runtime correction
+
+The prior gateway test returned HTTP 502 for a valid JWT after the gateway had accepted the request. The function module used an `if (import.meta.main)` guard around `Deno.serve`. The runtime entrypoint is now separated from the importable handler: `index.ts` imports `createHandler` from `handler.ts` and registers `Deno.serve` unconditionally; unit and direct-handler integration tests import `handler.ts` instead. This allows the Supabase Edge Runtime to register the function while keeping tests from starting a server as a side effect. The real gateway integration now passes.
+
+This remains isolated POC validation only. No hosted SQL, production migration, live function deployment, frontend integration, merge, or public launch was performed or authorized. Production security/legal review and the remaining editorial lifecycle and revocation scenarios remain release gates.
