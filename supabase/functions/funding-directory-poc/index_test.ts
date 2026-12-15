@@ -48,7 +48,8 @@ function setup(options: {
     }
     if (url.endsWith("/rpc/funding_directory_create_draft_poc") ||
         url.endsWith("/rpc/funding_directory_update_draft_poc") ||
-        url.endsWith("/rpc/funding_directory_submit_revision_poc")) {
+        url.endsWith("/rpc/funding_directory_submit_revision_poc") ||
+        url.endsWith("/rpc/funding_directory_review_revision_poc")) {
       if (options.lifecycleStatus && options.lifecycleStatus !== 200) {
         return Response.json({ code: options.lifecycleErrorCode ?? "XX000" }, { status: options.lifecycleStatus });
       }
@@ -293,6 +294,93 @@ Deno.test("maps an invalid draft lifecycle transition to HTTP 409", async () => 
   const response = await handler(request({
     action: "submit-revision",
     revision_id: REVISION,
+  }));
+  assertEquals(response.status, 409);
+});
+
+
+Deno.test("reviews a revision through the fixed RPC using the Auth-verified publisher", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "review-revision",
+    revision_id: REVISION,
+    decision: "rejected",
+    reviewer_notes: "The public source does not support the claimed amount.",
+    reviewer_id: OTHER,
+    actor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_review_revision_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "rejected");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_revision_id, REVISION);
+  assertEquals(rpcBody.p_reviewer_id, USER);
+  assertEquals(rpcBody.p_decision, "rejected");
+  assertEquals(rpcBody.p_reviewer_notes, "The public source does not support the claimed amount.");
+  assertEquals(rpcCall!.headers.get("authorization"), "Bearer local-service-role-key");
+});
+
+Deno.test("supports changes_requested as a distinct review outcome", async () => {
+  const { handler } = setup();
+  const response = await handler(request({
+    action: "review-revision",
+    revision_id: REVISION,
+    decision: "changes_requested",
+    reviewer_notes: "Clarify the geographic scope.",
+  }));
+  const payload = await response.json();
+  assertEquals(response.status, 200);
+  assertEquals(payload.status, "changes_requested");
+});
+
+Deno.test("rejects a missing, blank or oversized private review reason before Auth", async () => {
+  for (const reviewer_notes of [undefined, "", "   ", "x".repeat(1001)]) {
+    const { handler, calls } = setup();
+    const response = await handler(request({
+      action: "review-revision",
+      revision_id: REVISION,
+      decision: "rejected",
+      ...(reviewer_notes === undefined ? {} : { reviewer_notes }),
+    }));
+    assertEquals(response.status, 400);
+    assertEquals(calls.length, 0);
+  }
+});
+
+Deno.test("rejects unsupported review decisions before Auth", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "review-revision",
+    revision_id: REVISION,
+    decision: "approved",
+    reviewer_notes: "Approval uses the separate publish action.",
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("maps publisher permission denial to HTTP 403", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "42501" });
+  const response = await handler(request({
+    action: "review-revision",
+    revision_id: REVISION,
+    decision: "rejected",
+    reviewer_notes: "Insufficient evidence.",
+  }));
+  assertEquals(response.status, 403);
+});
+
+Deno.test("maps a completed or otherwise non-pending review to HTTP 409", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "P0001" });
+  const response = await handler(request({
+    action: "review-revision",
+    revision_id: REVISION,
+    decision: "changes_requested",
+    reviewer_notes: "Update the source."
   }));
   assertEquals(response.status, 409);
 });
