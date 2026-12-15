@@ -51,9 +51,10 @@ async function insertFixture(table: string, row: Record<string, unknown>) {
 }
 
 async function cleanupUser(id: string) {
-  await fetch(`${url}/rest/v1/funding_directory_poc_memberships?user_id=eq.${id}`, {
-    method: "DELETE",
+  await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
+    method: "POST",
     headers: serviceHeaders,
+    body: JSON.stringify({ p_actor_id: id, p_permission: "editor", p_active: false }),
   });
   await fetch(`${url}/rest/v1/admin_users?user_id=eq.${id}`, {
     method: "DELETE",
@@ -92,11 +93,12 @@ Deno.test("funding directory function is protected and reachable through the loc
     const outsiderToken = await signIn(outsiderEmail, outsiderPassword);
 
     await insertFixture("admin_users", { user_id: editorId, active: true });
-    await insertFixture("funding_directory_poc_memberships", {
-      user_id: editorId,
-      permission: "editor",
-      active: true,
+    const membershipGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
+      method: "POST",
+      headers: serviceHeaders,
+      body: JSON.stringify({ p_actor_id: editorId, p_permission: "editor", p_active: true }),
     });
+    if (!membershipGrant.ok) throw new Error(`Private membership fixture grant failed: ${membershipGrant.status}`);
 
     // A malformed token must not reach a successful handler response.
     const malformedToken = await invoke("not-a-valid-jwt", { action: "editor-check" });
