@@ -90,17 +90,17 @@ The Edge Function must reject client-supplied actor IDs, permission claims, revi
 
 ## 7. POC evidence and limits
 
-The disposable POC has passed these suites in GitHub Actions run #59:
+The disposable POC has passed these suites in GitHub Actions run #68:
 
-- identity HTTP-handler tests: 10/10;
+- identity HTTP-handler tests: 14/14;
 - read-model RLS tests: 18/18;
 - private membership authorization pgTAP tests: 20/20;
 - private membership PostgREST integration: 1/1;
 - local Auth/PostgREST identity integration through the private RPC: 1/1;
 - Edge Function gateway integration through the private RPC with JWT verification enabled: 1/1;
-- controlled publisher workflow pgTAP tests: 33/33.
+- controlled publisher workflow pgTAP tests: 36/36.
 
-The obsolete public membership mirror was removed from the POC fixture. The publisher transaction now re-checks active Swayphics administrator status and feature-specific membership for both the submitting editor and reviewing publisher inside the transaction. It takes `FOR SHARE` locks on those authorization rows so concurrent revocation/update operations are serialized against publication. The full CI run completed successfully and discarded the local stack.
+The obsolete public membership mirror was removed from the POC fixture. The publisher transaction now re-checks active Swayphics administrator status and feature-specific membership for both the submitting editor and reviewing publisher inside the transaction. It takes `FOR SHARE` locks on those authorization rows so concurrent revocation/update operations are serialized against publication. The Edge Function's fixed `publish-revision` action invokes the service-role-only public transaction wrapper, and the local gateway test completes a publication then reads the resulting public record. The full CI run completed successfully and discarded the local stack.
 
 These results validate the test fixtures and the POC path only. They do not validate a production membership schema, the exact production administrator semantics, production secrets configuration, hosted database grants, POPIA compliance, or the full production endpoint set.
 
@@ -128,7 +128,7 @@ The current isolated Edge Function validates the bearer token with Supabase Auth
 This is an authorization preflight only. It does not yet implement draft creation, revision submission, approval, rejection, withdrawal, or any other programme mutation. The eventual production transaction must re-check administrator status and feature permission inside the same database transaction that performs the mutation, so a permission revocation between an Edge Function preflight and a database write cannot be exploited. The local test-only membership seeding helper must not be deployed.
 
 
-The production-shaped synthetic administrator fixture and publisher transaction checks were validated in CI run #59 (commit `d7a865fb6b2994487a0de30b2effc521dc8b2333`); all POC suites passed. This confirms compatibility with the inspected live table shape and exercises authorization checks in the disposable publication transaction, not production release readiness.
+The production-shaped synthetic administrator fixture and end-to-end gateway publication were validated in CI run #68 (commit `27cfe0fdc942bbfea92bd7ddb70c77d9a2c78c42`); all POC suites passed. This confirms compatibility with the inspected live table shape and exercises authorization checks in the disposable publication transaction, not production release readiness.
 
 
 ## 11. Latest publisher transaction POC validation — run #59
@@ -136,3 +136,12 @@ The production-shaped synthetic administrator fixture and publisher transaction 
 [GitHub Actions run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) passed on 15 December 2026. The publisher transaction now reads editor and publisher memberships from the same non-exposed synthetic membership registry used by the authorization RPC. It re-checks active administrator status and feature permission for both submitter and reviewer inside the publication transaction, locks those rows with `FOR SHARE`, rejects self-approval, and retains explicit public-field allowlisting plus atomic review/publication/audit writes. The expanded publisher suite passed 33/33 assertions. Full CI total: 84 passing tests/assertions across seven suites. The workflow also waits for the Edge Runtime listening log as well as the gateway's 401 probe before running authenticated gateway tests; this removes a startup race that previously produced intermittent 502 responses.
 
 The concurrency behavior is not yet race-tested with two simultaneous sessions. Revocation-versus-publication ordering, concurrent duplicate approval, idempotency, rejection, changes-requested, withdrawal, and the complete mutation surface remain open verification items. This is still a disposable POC, not production authorization or deployment approval.
+
+
+## 12. End-to-end gateway publication validation — run #68
+
+[GitHub Actions run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed on 15 December 2026 (commit `27cfe0fdc942bbfea92bd7ddb70c77d9a2c78c42`). The isolated Edge Function now supports a fixed `publish-revision` action. It validates the caller through Supabase Auth, derives the reviewer ID from the verified Auth user, validates the revision UUID and reviewer-note length, and calls only the fixed `funding_directory_publish_revision_poc` transaction RPC with the server-side service-role key. It ignores caller-supplied actor/reviewer IDs. The database transaction rechecks active admin status, editor/publisher membership, revision state and reviewer separation while holding authorization row locks; it writes the review decision, allowlisted public record, revision status and audit event atomically.
+
+The local gateway integration created a synthetic publisher, invoked the publication action through the JWT-verified Supabase gateway, and then read the published programme through the anonymous public read path. The expanded test suite passed: 14 handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership Data API integration, 1 Auth/PostgREST integration, 1 gateway end-to-end integration, and 36 publisher pgTAP assertions: 91 total. The local Supabase stack was stopped and discarded.
+
+This still covers publication only. Draft create/update, submit, reject, changes-requested, withdrawal, idempotency, concurrent duplicate approval, and a two-session revocation race remain unimplemented or unverified. The POC has not been deployed or connected to the frontend; no production schema or live data was changed.
