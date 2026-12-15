@@ -90,9 +90,9 @@ grant execute on function public.funding_directory_test_set_membership_poc(uuid,
 -- Synthetic fixtures only. User 1 is an active admin/editor with an inactive publisher grant;
 -- user 2 has feature membership but is not an administrator;
 -- user 3 is inactive as an administrator.
-insert into public.admin_users (user_id, active) values
-  ('41000000-0000-4000-8000-000000000001', true),
-  ('41000000-0000-4000-8000-000000000003', false);
+insert into public.admin_users (user_id, full_name, role, active) values
+  ('41000000-0000-4000-8000-000000000001', 'Synthetic Active Admin', 'team_member', true),
+  ('41000000-0000-4000-8000-000000000003', 'Synthetic Inactive Admin', 'team_member', false);
 
 insert into funding_membership_private_poc.memberships (user_id, permission, active) values
   ('41000000-0000-4000-8000-000000000001', 'editor', true),
