@@ -37,12 +37,17 @@ exception when duplicate_object then null;
 end;
 $$;
 
-do $$
+do $
 begin
   create role service_role nologin;
 exception when duplicate_object then null;
 end;
-$$;
+$;
+
+-- Reproduce the Supabase default function ACL observed in InnerMe Test.
+alter default privileges for role postgres in schema public
+  grant execute on functions to anon, authenticated, service_role;
+
 
 create schema if not exists auth;
 create table if not exists auth.users (
@@ -111,6 +116,46 @@ echo "Applying benchmark run claim and fencing migration."
 
 echo "Reapplying claim and fencing migration to verify idempotence."
 "${PSQL[@]}" --file supabase/migrations/20261214173000_innerme_benchmark_run_claim_fencing.sql
+
+echo "Checking grants against Supabase default function ACLs."
+"${PSQL[@]}" <<'SQL'
+do $
+declare
+  v_function regprocedure;
+begin
+  foreach v_function in array array[
+    'public.innerme_claim_benchmark_run(uuid, uuid, boolean)'::regprocedure,
+    'public.innerme_renew_benchmark_run_claim(uuid, uuid)'::regprocedure,
+    'public.innerme_release_benchmark_run_claim(uuid, uuid)'::regprocedure
+  ]
+  loop
+    if has_function_privilege('anon', v_function, 'execute') then
+      raise exception 'anon unexpectedly has EXECUTE on %', v_function;
+    end if;
+    if has_function_privilege('service_role', v_function, 'execute') then
+      raise exception 'service_role unexpectedly has EXECUTE on %', v_function;
+    end if;
+    if not has_function_privilege('authenticated', v_function, 'execute') then
+      raise exception 'authenticated is missing EXECUTE on %', v_function;
+    end if;
+  end loop;
+
+  foreach v_function in array array[
+    'public.innerme_guard_benchmark_run_claim_update()'::regprocedure,
+    'public.innerme_guard_benchmark_result_claim()'::regprocedure,
+    'public.innerme_guard_benchmark_run_snapshot()'::regprocedure
+  ]
+  loop
+    if has_function_privilege('anon', v_function, 'execute')
+      or has_function_privilege('authenticated', v_function, 'execute')
+      or has_function_privilege('service_role', v_function, 'execute')
+    then
+      raise exception 'A trigger-only helper remains executable by an API role: %', v_function;
+    end if;
+  end loop;
+end;
+$;
+SQL
 
 echo "Testing migrated foreign-key, immutable-trigger, and delete semantics."
 "${PSQL[@]}" <<'SQL'
@@ -288,6 +333,46 @@ begin
   raise notice 'PASS: unreferenced run deletion cascades to its results.';
 end;
 $$;
+SQL
+
+echo "Checking that service_role cannot mint claim metadata through a direct table UPDATE."
+"${PSQL[@]}" <<'SQL'
+insert into public.innerme_evaluation_runs (
+  id, trigger, provider_model, created_by, status
+) values (
+  '00000000-0000-0000-0000-000000000091',
+  'manual',
+  'service-role-claim-guard-test',
+  null,
+  'running'
+);
+
+set role service_role;
+do $
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    update public.innerme_evaluation_runs
+      set execution_claim_token = '00000000-0000-0000-0000-000000000092',
+          execution_claimed_by = null,
+          execution_claimed_at = pg_catalog.clock_timestamp(),
+          execution_claim_expires_at = pg_catalog.clock_timestamp() + interval '450 seconds'
+      where id = '00000000-0000-0000-0000-000000000091';
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+
+  if not v_blocked then
+    raise exception 'service_role directly created benchmark claim metadata.';
+  end if;
+end;
+$;
+reset role;
+
+delete from public.innerme_evaluation_runs
+where id = '00000000-0000-0000-0000-000000000091';
 SQL
 
 echo "Testing atomic benchmark claims, renewal, release and stale-worker fencing."
