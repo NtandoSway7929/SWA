@@ -35,7 +35,7 @@ test("the lease contains the documented 50-second wall-clock safety margin", () 
   assert.equal(leaseSeconds, documentedMaxSeconds + safetyMarginSeconds);
 });
 
-test("claim, renewal and release RPCs are admin-scoped and authenticated-only", () => {
+test("claim, renewal, release and summary RPCs are admin-scoped and authenticated-only", () => {
   assert.match(migration, /v_user_id uuid := auth\.uid\(\)/);
   assert.match(migration, /not public\.is_swayphics_admin\(\)/);
   assert.match(migration, /revoke all on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) from public, anon, service_role/i);
@@ -43,6 +43,11 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
   assert.match(migration, /revoke all on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
   assert.match(migration, /revoke all on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) from public, anon, service_role/i);
   assert.match(migration, /grant execute on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) to authenticated/i);
+  assert.match(migration, /security definer\\nset search_path = ''/);
+  assert.match(migration, /run_row\\.execution_claim_token = p_claim_token/);
+  assert.match(migration, /run_row\\.execution_claimed_by = v_user_id/);
+  assert.match(migration, /run_row\\.execution_claim_expires_at > pg_catalog\\.clock_timestamp\\(\\)/);
+  assert.match(migration, /Unsupported benchmark summary field/);
   assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
@@ -102,7 +107,7 @@ test("the Edge Function acquires a claim before reading saved cases or requestin
   assert.match(benchmarkRuntime, /provider_request_skipped: true/);
 });
 
-test("result writes carry fencing tokens and summary writes use the fenced RPC", () => {
+test("result writes and summary RPC calls carry the active fencing token", () => {
   assert.ok((benchmarkRuntime.match(/execution_claim_token: runClaimToken/g) || []).length >= 2);
   assert.ok((benchmarkRuntime.match(/\.rpc\("innerme_update_benchmark_run_summary"/g) || []).length >= 2);
   assert.ok((benchmarkRuntime.match(/p_claim_token: runClaimToken/g) || []).length >= 2);
