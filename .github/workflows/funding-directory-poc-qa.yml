@@ -161,7 +161,7 @@ jobs:
           fi
 
       - name: Run real local Edge Function gateway integration tests
-        run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/gateway_integration_test.ts
+        run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/gateway_integration_test.ts
 
       - name: Capture local Edge Function diagnostics on failure
         if: failure()
