@@ -49,7 +49,7 @@ select throws_ok(
     'self approval attempt'
   )$$,
   '42501',
-  'permission denied for function publish_revision',
+  'permission denied for schema funding_publisher_private',
   'anonymous database role cannot call the publishing routine'
 );
 reset role;
