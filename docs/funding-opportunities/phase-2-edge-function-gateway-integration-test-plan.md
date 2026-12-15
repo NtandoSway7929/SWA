@@ -145,3 +145,12 @@ This is sequential duplicate protection, not a concurrency or idempotency-key gu
 A post-gateway pgTAP suite passed 3/3 assertions, confirming one public read-model row, one approval decision and one publication audit event. The full CI workflow passed 95 tests/assertions and discarded the local Supabase stack.
 
 This covers one concurrent duplicate-publication scenario only. It does not yet test a simultaneous administrator/feature-membership revocation, a broader idempotency-key protocol, or other state transitions.
+
+
+## Latest verified gateway result — run #89
+
+[GitHub Actions run #89](https://github.com/NtandoSway7929/SWA/actions/runs/49561701453) completed successfully on 15 December 2026 (commit `370fe6dd0d4fe24624518a1d13c1176a434f6b7a`). The gateway test passed after separating the Edge Function runtime entrypoint from its importable handler. The deployed-style `index.ts` now calls `Deno.serve` unconditionally, while unit and direct-handler tests import `handler.ts`. This resolved the valid-JWT HTTP 502 observed when the Edge Runtime had no registered handler.
+
+The full disposable workflow passed 14 identity-handler tests, 18 read-model pgTAP assertions, 26 private-membership pgTAP assertions, 1 private-membership PostgREST integration, 1 local Auth/PostgREST integration, 1 gateway integration, 37 publisher pgTAP assertions, and 8 concurrency/revocation-boundary pgTAP assertions: **106 total, zero failures**. The local Supabase stack was stopped and discarded. No production configuration or hosted resources were changed.
+
+This does not establish production readiness. Remaining gates include independent security and legal/privacy review, verification against the real administrator lifecycle, remaining editorial state transitions, and production migration/release approval.
