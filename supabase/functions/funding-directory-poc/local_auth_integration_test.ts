@@ -75,7 +75,7 @@ Deno.test("real local Supabase Auth and PostgREST identity integration", async (
     const editorToken = await signInUser(editorEmail, editorPassword);
     const nonAdminToken = await signInUser(nonAdminEmail, nonAdminPassword);
 
-    await restInsert("admin_users", { user_id: editorId, active: true });
+    await restInsert("admin_users", { user_id: editorId, full_name: "Synthetic Integration Editor", role: "team_member", active: true });
     const membershipGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
       method: "POST",
       headers: serviceHeaders,
