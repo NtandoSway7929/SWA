@@ -46,8 +46,20 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
 });
 
-test("authenticated table updates cannot alter claim metadata directly", () => {
+test("authenticated run writes cannot forge claim metadata", () => {
   assert.match(migration, /revoke update on table public\.innerme_evaluation_runs from authenticated/i);
+  assert.match(migration, /revoke insert on table public\.innerme_evaluation_runs from authenticated/i);
+  const insertColumns = migration.match(
+    /grant insert \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
+  );
+  assert.ok(insertColumns, "the Edge Function needs a restricted run-insert column grant");
+  const writableInsertColumns = insertColumns[1]
+    .split(",")
+    .map((column) => column.trim().toLowerCase());
+  assert.ok(writableInsertColumns.includes("created_by"));
+  assert.ok(writableInsertColumns.includes("case_manifest"));
+  assert.ok(!writableInsertColumns.some((column) => column.startsWith("execution_claim_")));
+
   const writableColumns = migration.match(
     /grant update \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
   );
@@ -101,6 +113,8 @@ test("claim takeover does not let expired workers update run summaries", () => {
 
 test("claim metadata can only be changed by the SECURITY DEFINER RPC owner", () => {
   assert.match(migration, /v_claim_metadata_changed/);
+  assert.match(migration, /if tg_op = 'INSERT' then[\\s\\S]*?new\\.execution_claim_token is not null/);
+  assert.match(migration, /before insert or update on public\\.innerme_evaluation_runs/i);
   assert.match(migration, /current_user is distinct from v_claim_rpc_owner/);
   assert.match(migration, /claim metadata may only be changed through the claim RPCs/);
 });
