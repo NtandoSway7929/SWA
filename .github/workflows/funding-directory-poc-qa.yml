@@ -96,6 +96,9 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
             -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-publisher-baseline.sql"
 
+      - name: Run local Supabase Auth and PostgREST identity integration tests
+        run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
+
       - name: Execute controlled publisher workflow tests
         run: |
           set -euo pipefail
