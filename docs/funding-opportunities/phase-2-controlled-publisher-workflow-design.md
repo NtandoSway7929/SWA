@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Prepared:** 15 December 2026  
-**Status:** design baseline plus isolated publisher-transaction POC; no production schema, application code, or hosted project changed.
+**Status:** design baseline plus isolated publisher-transaction and gateway publication POC; no production schema, application code, or hosted project changed.
 
 ## 1. Purpose
 
@@ -157,3 +157,12 @@ The disposable publisher fixture now checks active administrator status and feat
 GitHub Actions [run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) passed all 33 publisher pgTAP assertions. The full isolated suite passed 84 tests/assertions and the local stack was discarded. The workflow additionally waits for the Edge Runtime to report that it is serving before executing authenticated gateway requests, preventing an early 401 gateway response from being mistaken for runtime readiness.
 
 This does not yet prove race behavior under concurrent sessions. Explicit revocation-race, duplicate/idempotency, concurrent approval, rejection, changes-requested, withdrawal, and full mutation coverage remain required. No production schema, Edge Function, hosted project, frontend, or release workflow was changed.
+
+
+## 12. End-to-end publication POC — run #68
+
+The isolated Edge Function now accepts the fixed `publish-revision` action, resolves the reviewer through Supabase Auth, ignores caller-supplied reviewer/actor identifiers, validates the revision UUID and reviewer-note length, and invokes the server-only public wrapper for the private publication transaction. The database transaction rechecks administrator and feature membership for the submitting editor and reviewer, prevents self-approval, locks authorization rows, and atomically records review, publication, revision state and audit event.
+
+GitHub Actions [run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed the end-to-end gateway test: a synthetic publisher authenticated through the local gateway, published a synthetic pending revision, and the test confirmed that the resulting record was visible through the anonymous public read path. The full suite passed 91 tests/assertions (14 handler, 18 read-model, 20 private membership, 1 private membership API integration, 1 Auth integration, 1 gateway integration, 36 publisher pgTAP). The disposable stack was discarded.
+
+The publication path is still a POC and is not production-ready. Other editorial state transitions, idempotency, concurrent duplicate requests, revocation races, independent security/legal review and explicit release approval remain outstanding.
