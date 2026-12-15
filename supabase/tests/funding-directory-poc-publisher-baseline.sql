@@ -4,23 +4,23 @@
 
 begin;
 
-create schema funding_private;
+create schema funding_publisher_private;
 
-create table funding_private.directory_memberships (
+create table funding_publisher_private.directory_memberships (
   user_id uuid not null,
   permission text not null check (permission in ('editor','publisher')),
   active boolean not null default true,
   primary key (user_id, permission)
 );
 
-create table funding_private.programmes (
+create table funding_publisher_private.programmes (
   id uuid primary key,
   internal_notes text not null
 );
 
-create table funding_private.programme_revisions (
+create table funding_publisher_private.programme_revisions (
   id uuid primary key,
-  programme_id uuid not null references funding_private.programmes(id),
+  programme_id uuid not null references funding_publisher_private.programmes(id),
   revision_number integer not null check (revision_number > 0),
   submitted_by uuid not null,
   status text not null check (status in ('draft','pending_review','published','rejected')),
@@ -40,9 +40,9 @@ create table funding_private.programme_revisions (
   unique (programme_id, revision_number)
 );
 
-create table funding_private.review_decisions (
+create table funding_publisher_private.review_decisions (
   id uuid primary key,
-  revision_id uuid not null references funding_private.programme_revisions(id),
+  revision_id uuid not null references funding_publisher_private.programme_revisions(id),
   reviewer_id uuid not null,
   decision text not null check (decision in ('approved','rejected')),
   reviewer_notes text not null,
@@ -50,16 +50,16 @@ create table funding_private.review_decisions (
   unique (revision_id)
 );
 
-create table funding_private.publication_audit (
+create table funding_publisher_private.publication_audit (
   id uuid primary key,
-  revision_id uuid not null references funding_private.programme_revisions(id),
+  revision_id uuid not null references funding_publisher_private.programme_revisions(id),
   programme_id uuid not null,
   actor_id uuid not null,
   action text not null check (action in ('published')),
   created_at timestamptz not null default now()
 );
 
-create table public.funding_programmes_public (
+create table public.funding_programmes_publisher_poc (
   programme_id uuid primary key,
   revision_id uuid not null unique,
   funder_name text not null,
@@ -74,28 +74,28 @@ create table public.funding_programmes_public (
   publication_status text not null check (publication_status = 'published')
 );
 
-alter table funding_private.directory_memberships enable row level security;
-alter table funding_private.programmes enable row level security;
-alter table funding_private.programme_revisions enable row level security;
-alter table funding_private.review_decisions enable row level security;
-alter table funding_private.publication_audit enable row level security;
-alter table public.funding_programmes_public enable row level security;
+alter table funding_publisher_private.directory_memberships enable row level security;
+alter table funding_publisher_private.programmes enable row level security;
+alter table funding_publisher_private.programme_revisions enable row level security;
+alter table funding_publisher_private.review_decisions enable row level security;
+alter table funding_publisher_private.publication_audit enable row level security;
+alter table public.funding_programmes_publisher_poc enable row level security;
 
-revoke all on schema funding_private from public, anon, authenticated;
-revoke all on all tables in schema funding_private from public, anon, authenticated;
-grant usage on schema funding_private to service_role;
-grant all on all tables in schema funding_private to service_role;
+revoke all on schema funding_publisher_private from public, anon, authenticated;
+revoke all on all tables in schema funding_publisher_private from public, anon, authenticated;
+grant usage on schema funding_publisher_private to service_role;
+grant all on all tables in schema funding_publisher_private to service_role;
 
-revoke all on public.funding_programmes_public from public, anon, authenticated;
-grant select on public.funding_programmes_public to anon, authenticated;
-grant all on public.funding_programmes_public to service_role;
+revoke all on public.funding_programmes_publisher_poc from public, anon, authenticated;
+grant select on public.funding_programmes_publisher_poc to anon, authenticated;
+grant all on public.funding_programmes_publisher_poc to service_role;
 
 create policy funding_publisher_poc_public_read
-on public.funding_programmes_public
+on public.funding_programmes_publisher_poc
 for select to anon, authenticated
 using (publication_status = 'published');
 
-create or replace function funding_private.publish_revision(
+create or replace function funding_publisher_private.publish_revision(
   p_revision_id uuid,
   p_reviewer_id uuid,
   p_reviewer_notes text
@@ -106,7 +106,7 @@ security invoker
 set search_path = ''
 as $function$
 declare
-  v_revision funding_private.programme_revisions%rowtype;
+  v_revision funding_publisher_private.programme_revisions%rowtype;
 begin
   if current_user <> 'service_role' then
     raise exception using errcode = '42501', message = 'Trusted server execution required';
@@ -114,7 +114,7 @@ begin
 
   select *
   into v_revision
-  from funding_private.programme_revisions
+  from funding_publisher_private.programme_revisions
   where id = p_revision_id
   for update;
 
@@ -131,7 +131,7 @@ begin
   end if;
 
   if not exists (
-    select 1 from funding_private.directory_memberships
+    select 1 from funding_publisher_private.directory_memberships
     where user_id = v_revision.submitted_by
       and permission = 'editor'
       and active = true
@@ -140,7 +140,7 @@ begin
   end if;
 
   if not exists (
-    select 1 from funding_private.directory_memberships
+    select 1 from funding_publisher_private.directory_memberships
     where user_id = p_reviewer_id
       and permission = 'publisher'
       and active = true
@@ -148,13 +148,13 @@ begin
     raise exception using errcode = 'P0001', message = 'Reviewer is not an active publisher';
   end if;
 
-  insert into funding_private.review_decisions
+  insert into funding_publisher_private.review_decisions
     (id, revision_id, reviewer_id, decision, reviewer_notes)
   values
     (gen_random_uuid(), v_revision.id, p_reviewer_id, 'approved', coalesce(p_reviewer_notes, ''));
 
   -- Explicit allowlist: private_notes and source_evidence are intentionally omitted.
-  insert into public.funding_programmes_public (
+  insert into public.funding_programmes_publisher_poc (
     programme_id, revision_id, funder_name, funder_website, programme_name,
     summary, instrument_type, geographic_scope, opportunity_status,
     official_programme_url, last_verified_at, publication_status
@@ -166,11 +166,11 @@ begin
     v_revision.last_verified_at, 'published'
   );
 
-  update funding_private.programme_revisions
+  update funding_publisher_private.programme_revisions
   set status = 'published', reviewed_by = p_reviewer_id, reviewed_at = now()
   where id = v_revision.id;
 
-  insert into funding_private.publication_audit
+  insert into funding_publisher_private.publication_audit
     (id, revision_id, programme_id, actor_id, action)
   values
     (gen_random_uuid(), v_revision.id, v_revision.programme_id, p_reviewer_id, 'published');
@@ -179,21 +179,21 @@ begin
 end;
 $function$;
 
-revoke all on function funding_private.publish_revision(uuid, uuid, text)
+revoke all on function funding_publisher_private.publish_revision(uuid, uuid, text)
   from public, anon, authenticated;
-grant execute on function funding_private.publish_revision(uuid, uuid, text)
+grant execute on function funding_publisher_private.publish_revision(uuid, uuid, text)
   to service_role;
 
-insert into funding_private.directory_memberships (user_id, permission, active) values
+insert into funding_publisher_private.directory_memberships (user_id, permission, active) values
   ('10000000-0000-4000-8000-000000000001', 'editor', true),
   ('10000000-0000-4000-8000-000000000001', 'publisher', true),
   ('10000000-0000-4000-8000-000000000002', 'publisher', true),
   ('10000000-0000-4000-8000-000000000003', 'publisher', false);
 
-insert into funding_private.programmes (id, internal_notes)
+insert into funding_publisher_private.programmes (id, internal_notes)
 values ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE');
 
-insert into funding_private.programme_revisions (
+insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
   funder_website, programme_name, summary, instrument_type, geographic_scope,
   opportunity_status, official_programme_url, last_verified_at, private_notes,
