@@ -68,6 +68,16 @@ The exact HTTP status and response body assertions must match the function's doc
 
 ## Recorded result
 
-CI run #30 reached and passed the real local Edge Function gateway integration test. The workflow also passed the controlled publisher pgTAP suite afterward. The run's cleanup step was still in progress at the last status check; the substantive test stages had completed successfully. The gateway gate is therefore test-passed, while overall workflow completion/cleanup should be confirmed from the run record.
+GitHub Actions run #30 completed successfully on 15 December 2026 (commit `6309a2ab2778ae03c14acf874416a99bac24aace`). The local Edge Function was invoked over HTTP through the Supabase gateway with JWT verification enabled. The gateway integration test passed, including missing-token rejection, invalid-token rejection, valid synthetic editor identity, forged actor-ID resistance, permission denial, unsupported action, and method rejection.
 
-Passing this gate still validates only the isolated POC. Production implementation requires a separate architecture review, private membership storage, exact existing-admin semantics verification, legal/privacy review, and explicit release authorization.
+The full workflow completed successfully:
+
+- identity HTTP-handler tests: 10/10;
+- funding read-model RLS tests: 18/18;
+- local Auth/PostgREST identity integration: 1/1;
+- Edge Function gateway integration: 1/1;
+- controlled publisher workflow pgTAP tests: 28/28.
+
+The disposable local Supabase stack was stopped and discarded after all tests completed. The diagnostic-on-failure step was skipped because no failure occurred.
+
+Passing this gate validates only the isolated POC. It does not certify production security or authorize production migration, hosted SQL, live Edge Function deployment, frontend integration, merge, or public launch. Production implementation still requires the private membership architecture review, exact existing-admin semantics verification, expanded mutation tests, independent security review, legal/privacy review, and explicit release authorization.
