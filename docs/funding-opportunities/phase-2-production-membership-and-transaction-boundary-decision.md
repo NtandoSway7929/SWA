@@ -2,11 +2,11 @@
 
 **Version:** 1.0  
 **Prepared:** 15 December 2026  
-**Status:** architecture decision for review; not production implementation or authorization.
+**Status:** architecture decision for review; the private-RPC-backed POC is implemented and passes isolated CI, but this is not production implementation or authorization.
 
 ## 1. Decision required
 
-The isolated proof of concept used a disposable membership mirror in the `public` schema because the local PostgREST test harness needed to query it. That arrangement is test scaffolding only. It must not be copied into production.
+The first isolated proof of concept used a disposable membership mirror in the `public` schema. That arrangement has now been removed. The current POC keeps feature membership in a non-exposed schema and exposes only a narrowly scoped boolean authorization RPC.
 
 Production funding-directory membership records, editorial revisions, review decisions, source evidence, and publication audit records must remain inaccessible to `anon` and ordinary `authenticated` clients.
 
@@ -39,7 +39,16 @@ The Edge Function/transaction boundary must continue to require both:
 
 Do not change the existing `admin_users` role constraint, `is_swayphics_admin()` helper, admin dashboard, or unrelated authorization policies.
 
-Before production implementation, inspect the exact current definition and active-status semantics of `public.admin_users` and the existing helper from the authoritative migration history and hosted schema. Do not infer a column name or active-state rule from the POC fixture.
+A repository source review on 15 December 2026 found the following definitions in `supabase/swayphics-admin-workspace.sql` and `supabase/swayphics-admin-workspace-security-fix.sql`, corroborated by the `admin_users` definition and role constraint in `supabase/tests/yoco-production-schema-baseline.sql`:
+
+- `public.admin_users.user_id`: UUID primary key referencing `auth.users(id)` with cascade delete.
+- `full_name`: required text; `email`: nullable text.
+- `role`: required text defaulting to `team_member`, constrained to `owner` or `team_member`.
+- `active`: boolean defaulting to true; `created_at`: timestamp.
+- `public.is_swayphics_admin()` is a stable `SECURITY DEFINER` SQL function with `search_path = public`; it returns true when the row for `auth.uid()` exists and `active = true`. It does not separately test the role value.
+- `public.is_swayphics_owner()` additionally requires `role = 'owner'`.
+
+The repository's `delete-email-messages` Edge Function also queries `admin_users` for `active = true` and checks the role is one of the two allowed values. The POC fixture currently models only `user_id` and `active`; this is adequate for its synthetic check but is not the production table definition. This repository review does **not** establish that the hosted schema currently matches these scripts/snapshots. A read-only hosted-schema verification is still required before production implementation. Do not infer hosted state from the POC fixture.
 
 The transaction routine must re-check authorization at mutation time. A preflight check in the Edge Function alone is insufficient because permission can be revoked between the check and the write.
 
@@ -70,13 +79,17 @@ The Edge Function must reject client-supplied actor IDs, permission claims, revi
 
 ## 7. POC evidence and limits
 
-The disposable POC has passed these suites in GitHub Actions run #30:
+The disposable POC has passed these suites in GitHub Actions run #46:
 
 - identity HTTP-handler tests: 10/10;
 - read-model RLS tests: 18/18;
-- local Auth/PostgREST identity integration: 1/1;
-- Edge Function gateway integration with JWT verification enabled: 1/1;
+- private membership authorization pgTAP tests: 20/20;
+- private membership PostgREST integration: 1/1;
+- local Auth/PostgREST identity integration through the private RPC: 1/1;
+- Edge Function gateway integration through the private RPC with JWT verification enabled: 1/1;
 - controlled publisher workflow pgTAP tests: 28/28.
+
+The obsolete public membership mirror was removed from the POC fixture. The full CI run completed successfully and discarded the local stack.
 
 These results validate the test fixtures and the POC path only. They do not validate a production membership schema, the exact production administrator semantics, production secrets configuration, hosted database grants, POPIA compliance, or the full production endpoint set.
 
@@ -86,7 +99,7 @@ Before implementing production-shaped code:
 
 1. Inspect current Supabase documentation/changelog for private schema RPC, Data API exposure, Edge Function Auth validation, and service-role behavior.
 2. Inspect exact existing admin registry migrations and current hosted schema without changing it.
-3. Build a disposable local test that proves the selected private-membership lookup path works with browser roles denied and service-role execution only.
+3. The disposable private-membership lookup path has now been tested with browser roles denied and service-role execution only. Before production, repeat the proof against the actual hosted schema only after an explicitly approved read-only inspection; do not apply the synthetic fixture there.
 4. Test revocation between preflight and transaction, stale access tokens, inactive admin status, duplicate idempotency requests, and concurrent approval attempts.
 5. Add tests for every mutation operation, including withdrawal and changes-requested paths.
 6. Run database and Edge Function security reviews, Supabase advisors, and the full existing Insights regression suite.
@@ -95,3 +108,10 @@ Before implementing production-shaped code:
 ## 9. Explicit exclusions
 
 This decision does not authorize a production migration, hosted SQL, changes to the live Supabase project, production Edge Function deployment, frontend integration, modification of existing admin/community workflows, merge, or public launch.
+
+
+## 10. Current POC implementation boundary
+
+The current isolated Edge Function validates the bearer token with Supabase Auth, derives the actor UUID from the Auth response, and calls the private-membership authorization RPC with the actor UUID and a fixed editor/publisher permission mapped from the action. The RPC checks the synthetic administrator fixture and private membership record, and returns only a boolean. The Edge Function denies unless the response is exactly `true`.
+
+This is an authorization preflight only. It does not yet implement draft creation, revision submission, approval, rejection, withdrawal, or any other programme mutation. The eventual production transaction must re-check administrator status and feature permission inside the same database transaction that performs the mutation, so a permission revocation between an Edge Function preflight and a database write cannot be exploited. The local test-only membership seeding helper must not be deployed.
