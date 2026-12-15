@@ -92,7 +92,7 @@ Deno.test("funding directory function is protected and reachable through the loc
     const editorToken = await signIn(editorEmail, editorPassword);
     const outsiderToken = await signIn(outsiderEmail, outsiderPassword);
 
-    await insertFixture("admin_users", { user_id: editorId, active: true });
+    await insertFixture("admin_users", { user_id: editorId, full_name: "Synthetic Integration Editor", role: "team_member", active: true });
     const membershipGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
       method: "POST",
       headers: serviceHeaders,
