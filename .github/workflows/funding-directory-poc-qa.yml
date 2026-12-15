@@ -213,8 +213,26 @@ jobs:
             exit 1
           fi
 
+      - name: Apply local-only publication concurrency delay fixture
+        run: psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-concurrency-delay.sql"
+
       - name: Run real local Edge Function gateway integration tests
         run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/gateway_integration_test.ts
+
+      - name: Verify concurrent publication uniqueness
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-concurrency.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed concurrent-publication assertion."
+            exit 1
+          fi
 
       - name: Capture local Edge Function diagnostics on failure
         if: failure()
