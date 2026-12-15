@@ -180,3 +180,20 @@ This confirms sequential duplicate rejection only. Concurrent duplicate requests
 The local gateway integration now issues two simultaneous publication requests for the same pending revision while a test-only trigger holds the first transaction open briefly. Exactly one request succeeds and one receives HTTP 409. A subsequent pgTAP suite verifies exactly one public programme row, approval decision and publication audit event. GitHub Actions [run #75](https://github.com/NtandoSway7929/SWA/actions/runs/49547504228) passed all 95 workflow tests/assertions.
 
 This validates the tested concurrent duplicate-publication path only. Revocation racing with publication, other concurrency patterns, idempotency keys and the rest of the editorial workflow remain open.
+
+
+## 15. Draft and independent review lifecycle POC — run #106
+
+The disposable POC now implements the first editorial lifecycle transitions:
+
+- An active editor creates a private draft against a programme. Programme-row locking serializes revision-number allocation.
+- Only the submitting editor can edit that draft. The revision row is locked and active administrator/editor membership is rechecked inside the transaction.
+- Submission changes the draft to `pending_review`, records `submitted_at`, and appends an audit event. Submitted revision content cannot be edited in place.
+- An independent active publisher can reject a pending revision or request changes. Both outcomes require a non-empty private reason of at most 1,000 characters.
+- The reviewer must be a current active Swayphics administrator with active publisher membership; the submitting editor must also remain active. Self-review is denied.
+- The review decision, revision state update and audit event are written atomically. The decision and audit tables are append-only even for the service role, and reviewer notes remain outside the public read model.
+- Publication remains a separate action. The approval/publication transaction is unchanged and still writes the public allowlisted record atomically.
+
+GitHub Actions [run #106](https://github.com/NtandoSway7929/SWA/actions/runs/49575409122) passed all **178 tests/assertions**, including 26 handler unit tests, the 35 review-lifecycle pgTAP assertions, the 25 draft-lifecycle pgTAP assertions, the real JWT-verified gateway test, and the existing concurrent-publication/revocation suites. The disposable local stack was discarded successfully.
+
+The implemented workflow is still incomplete. Creating a new draft revision after a changes-requested decision, publisher withdrawal, and concurrency tests for review-versus-publication/withdrawal remain outstanding. Production security review, legal/privacy review, source verification and explicit release approval remain separate gates. No production schema, hosted database, live Edge Function, frontend, or release workflow was changed.
