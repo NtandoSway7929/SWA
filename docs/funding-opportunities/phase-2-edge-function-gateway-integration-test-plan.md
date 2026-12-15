@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and passed in isolated CI runs #30, #38, #44, #46, #50 and #59. Run #59 is the latest full validation and includes private-schema membership authorization plus the expanded publisher transaction checks. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
+Implemented and passed in isolated CI runs #30, #38, #44, #46, #50, #59 and #68. Run #68 is the latest full validation and includes private-schema authorization plus an end-to-end publication action through the JWT-verified gateway. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
 
 This validates only the disposable POC. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
 
@@ -121,3 +121,10 @@ Run #50 additionally validated the production-shaped synthetic `admin_users` fix
 The same run passed the publisher transaction suite at 33/33. The transaction now re-checks active administrator and private feature membership for both submitter and reviewer, with `FOR SHARE` locks, before publication. Full CI total: 84 passing tests/assertions across seven suites. The local stack was stopped and discarded.
 
 Concurrent-session revocation races, idempotency, duplicate approvals, and remaining publication state transitions are not yet verified. This is POC evidence only, not production approval.
+
+
+## End-to-end publication gateway test — run #68
+
+[GitHub Actions run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed on 15 December 2026. The Deno gateway integration now creates a synthetic publisher, obtains a real local Auth JWT, calls the `publish-revision` action through the local Supabase gateway, and verifies the published programme through the anonymous public read endpoint. The handler derives reviewer identity from Auth and sends a fixed RPC payload; the database transaction rechecks admin and feature permissions and enforces reviewer separation. Gateway JWT verification remains enabled.
+
+The full workflow passed 14 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, 1 private-membership API integration, 1 Auth/PostgREST integration, 1 gateway publication integration, and 36 publisher pgTAP assertions: 91 total. The disposable local stack was stopped and discarded. Draft editing/submission, rejection, changes-requested, withdrawal, idempotency and concurrency/race tests remain open. This does not authorize production deployment.
