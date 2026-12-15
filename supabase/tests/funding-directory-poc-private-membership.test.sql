@@ -2,7 +2,7 @@
 -- Run after funding-directory-poc-private-membership-baseline.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(20);
+select extensions.plan(23);
 
 select ok(
   has_schema_privilege('service_role', 'funding_membership_private_poc', 'USAGE'),
@@ -76,6 +76,21 @@ select ok(
   not has_function_privilege('authenticated',
     'public.funding_directory_test_set_membership_poc(uuid,text,boolean)', 'EXECUTE'),
   'authenticated role cannot execute the local-only membership fixture helper'
+);
+select ok(
+  has_function_privilege('service_role',
+    'public.funding_directory_test_revoke_membership_poc(uuid,text)', 'EXECUTE'),
+  'service role can execute the local-only revocation race helper'
+);
+select ok(
+  not has_function_privilege('anon',
+    'public.funding_directory_test_revoke_membership_poc(uuid,text)', 'EXECUTE'),
+  'anonymous role cannot execute the local-only revocation race helper'
+);
+select ok(
+  not has_function_privilege('authenticated',
+    'public.funding_directory_test_revoke_membership_poc(uuid,text)', 'EXECUTE'),
+  'authenticated role cannot execute the local-only revocation race helper'
 );
 
 set local role service_role;
