@@ -135,20 +135,25 @@ Deno.test("funding directory function is protected and reachable through the loc
     const wrongPermission = await invoke(editorToken, { action: "publisher-check" });
     assertEquals(wrongPermission.status, 403);
 
-    // A separately assigned publisher can publish through the fixed transaction RPC.
-    const publish = await invoke(publisherToken, {
+    // Two simultaneous requests target the same pending revision. The database
+    // row lock must serialize them: one publishes, the other sees published state.
+    const publishRequest = () => invoke(publisherToken, {
       action: "publish-revision",
       revision_id: "30000000-0000-4000-8000-000000000001",
       reviewer_notes: "Verified synthetic source evidence through gateway test.",
       reviewer_id: outsiderId,
     });
-    const publishText = await publish.text();
-    if (publish.status !== 200) {
-      throw new Error(`Expected publisher transaction HTTP 200, received ${publish.status}: ${publishText}`);
-    }
-    const publishBody = JSON.parse(publishText);
-    assertEquals(publishBody.actor_id, publisherId);
-    assertEquals(publishBody.revision_id, "30000000-0000-4000-8000-000000000001");
+    const [publishA, publishB] = await Promise.all([publishRequest(), publishRequest()]);
+    const [publishTextA, publishTextB] = await Promise.all([publishA.text(), publishB.text()]);
+    const outcomes = [
+      { status: publishA.status, body: publishTextA },
+      { status: publishB.status, body: publishTextB },
+    ];
+    assertEquals(outcomes.filter((item) => item.status === 200).length, 1);
+    assertEquals(outcomes.filter((item) => item.status === 409).length, 1);
+    const published = JSON.parse(outcomes.find((item) => item.status === 200)!.body);
+    assertEquals(published.actor_id, publisherId);
+    assertEquals(published.revision_id, "30000000-0000-4000-8000-000000000001");
 
     const publicRecord = await fetch(
       `${url}/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000001&select=programme_name,publication_status`,
