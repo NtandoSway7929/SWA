@@ -90,7 +90,7 @@ The Edge Function must reject client-supplied actor IDs, permission claims, revi
 
 ## 7. POC evidence and limits
 
-The disposable POC has passed these suites in GitHub Actions run #46:
+The disposable POC has passed these suites in GitHub Actions run #50:
 
 - identity HTTP-handler tests: 10/10;
 - read-model RLS tests: 18/18;
@@ -126,3 +126,6 @@ This decision does not authorize a production migration, hosted SQL, changes to 
 The current isolated Edge Function validates the bearer token with Supabase Auth, derives the actor UUID from the Auth response, and calls the private-membership authorization RPC with the actor UUID and a fixed editor/publisher permission mapped from the action. The RPC checks the synthetic administrator fixture and private membership record, and returns only a boolean. The Edge Function denies unless the response is exactly `true`.
 
 This is an authorization preflight only. It does not yet implement draft creation, revision submission, approval, rejection, withdrawal, or any other programme mutation. The eventual production transaction must re-check administrator status and feature permission inside the same database transaction that performs the mutation, so a permission revocation between an Edge Function preflight and a database write cannot be exploited. The local test-only membership seeding helper must not be deployed.
+
+
+The production-shaped synthetic administrator fixture was validated in CI run #50 (commit `601ecead1e79ba860af107a37b077114971086fa`); all POC suites passed. This confirms compatibility with the inspected live table shape, not production release readiness.
