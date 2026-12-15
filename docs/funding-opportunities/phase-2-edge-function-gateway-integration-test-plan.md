@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and passed in isolated CI run #30 (commit `6309a2ab2778ae03c14acf874416a99bac24aace`). The function was invoked over HTTP through the local Supabase gateway with JWT verification enabled. The run also passed the read-model, publisher, unit-handler, and local Auth/PostgREST integration suites.
+Implemented and passed in isolated CI runs #30 and #38. Run #38 also includes the private-schema membership authorization tests. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
 
 This validates only the disposable POC. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
 
@@ -15,7 +15,7 @@ The objective was achieved in the disposable CI environment: the local Supabase 
 1. Start a disposable local Supabase stack with Auth, PostgREST, API gateway, and Edge Runtime enabled.
 2. Apply only the synthetic POC fixtures already maintained under `supabase/tests/`.
 3. Start `funding-directory-poc` using the local Supabase CLI and the disposable local environment.
-4. Keep the gateway's JWT verification enabled. Do not add a `verify_jwt = false` override to `config.toml` or pass a bypass flag.
+4. Explicitly set `[functions.funding-directory-poc] verify_jwt = true` in the generated disposable CI project's `config.toml`. Do not add a `verify_jwt = false` override or pass a bypass flag. The repository's production `supabase/config.toml` is not altered by this POC workflow.
 5. Create synthetic Auth users through the local Auth admin API, sign them in through the local Auth token endpoint, and assign fixture-only administrator and feature memberships.
 6. Invoke the function using HTTP through the local gateway URL, not by importing `createHandler` in the gateway test.
 7. Remove synthetic memberships and Auth users, then stop and discard the local stack even when a test fails.
@@ -35,7 +35,7 @@ The objective was achieved in the disposable CI environment: the local Supabase 
 | Unsupported action | POST with an unknown action | Rejected |
 | Gateway verification | Request without a valid JWT at the gateway boundary | Rejected before a successful handler response |
 
-The exact HTTP status and response body assertions must match the function's documented contract. Do not weaken authorization to make a test pass.
+The missing-bearer 401 is asserted by the workflow's curl readiness probe against the gateway. Other gateway cases are asserted by the Deno HTTP integration test. A duplicate missing-token request via Deno fetch returned a 502 from the local gateway even though the curl probe returned the expected 401; therefore that duplicate assertion was removed from the Deno test rather than accepting 502 as a valid authorization response. Do not weaken authorization to make a test pass.
 
 ## Security assertions
 
@@ -81,3 +81,10 @@ The full workflow completed successfully:
 The disposable local Supabase stack was stopped and discarded after all tests completed. The diagnostic-on-failure step was skipped because no failure occurred.
 
 Passing this gate validates only the isolated POC. It does not certify production security or authorize production migration, hosted SQL, live Edge Function deployment, frontend integration, merge, or public launch. Production implementation still requires the private membership architecture review, exact existing-admin semantics verification, expanded mutation tests, independent security review, legal/privacy review, and explicit release authorization.
+
+
+## Latest verified result — run #38
+
+[GitHub Actions run #38](https://github.com/NtandoSway7929/SWA/actions/runs/49539447366) completed successfully on 15 December 2026 (commit `c4de0ea93e2853bc7f94bd0d3e568164d7903a3b`). The disposable project's generated configuration explicitly set gateway JWT verification to true. The workflow's curl probe received HTTP 401 without a bearer token. The Deno gateway integration then passed authenticated editor access, verified Auth actor identity despite a forged client actor ID, invalid-token rejection, denial for an editor requesting publisher permission, denial for a non-administrator, unsupported action rejection, and GET rejection. The private membership fixture, its 17 pgTAP assertions, PostgREST integration, existing read-model tests, local Auth integration, and 28 publisher pgTAP assertions also passed. The disposable Supabase stack was stopped and discarded.
+
+**Important test boundary:** this gateway POC still calls the earlier handler, which checks the public-schema synthetic membership mirror. It does not yet call the private-schema authorization RPC. The private RPC has separate pgTAP and PostgREST integration coverage, but wiring it into the Edge Function and testing the complete combined request path remains outstanding. No production migration, hosted SQL, deployment, frontend integration, merge, or public launch is authorized by this result.
