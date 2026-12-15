@@ -37,12 +37,12 @@ exception when duplicate_object then null;
 end;
 $$;
 
-do $
+do $$
 begin
   create role service_role nologin bypassrls;
 exception when duplicate_object then null;
 end;
-$;
+$$;
 
 -- Reproduce the Supabase default function ACL observed in InnerMe Test.
 alter default privileges for role postgres in schema public
