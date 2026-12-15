@@ -173,6 +173,21 @@ jobs:
             exit 1
           fi
 
+      - name: Execute draft creation, editing and submission tests
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-draft-lifecycle.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed draft-lifecycle assertion."
+            exit 1
+          fi
+
       - name: Start the local Edge Function with gateway JWT verification enabled
         working-directory: ${{ env.SUPABASE_WORKDIR }}
         shell: bash
