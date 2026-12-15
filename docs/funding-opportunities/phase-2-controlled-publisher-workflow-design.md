@@ -173,3 +173,10 @@ The publication path is still a POC and is not production-ready. Other editorial
 The publisher pgTAP suite now calls the public publication wrapper a second time for the same revision after successful publication. The second request is rejected because the revision is no longer pending review. Subsequent assertions confirm there is still exactly one public record, approval decision, and publication audit event. GitHub Actions [run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed all 37 publisher assertions and 93 total workflow tests/assertions.
 
 This confirms sequential duplicate rejection only. Concurrent duplicate requests, an explicit idempotency-key mechanism, and two-session revocation races remain open.
+
+
+## 14. Concurrent duplicate-publication test — run #75
+
+The local gateway integration now issues two simultaneous publication requests for the same pending revision while a test-only trigger holds the first transaction open briefly. Exactly one request succeeds and one receives HTTP 409. A subsequent pgTAP suite verifies exactly one public programme row, approval decision and publication audit event. GitHub Actions [run #75](https://github.com/NtandoSway7929/SWA/actions/runs/49547504228) passed all 95 workflow tests/assertions.
+
+This validates the tested concurrent duplicate-publication path only. Revocation racing with publication, other concurrency patterns, idempotency keys and the rest of the editorial workflow remain open.
