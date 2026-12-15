@@ -1,6 +1,6 @@
 # Phase 2 — Private Membership Authorization POC Test Instructions
 
-**Status:** isolated POC test suite passed in GitHub Actions run #38 on 15 December 2026. This is not production authorization approval.
+**Status:** private-RPC-backed Edge Function integration passed in GitHub Actions run #44 on 15 December 2026. A follow-up run validates removal of the obsolete public membership mirror. This is not production authorization approval.
 
 ## Purpose
 
@@ -30,7 +30,7 @@ The public RPC is a deliberately narrow entry point, not a general-purpose query
 
 ## Test coverage
 
-The pgTAP suite contains 17 assertions covering:
+The pgTAP suite contains 20 assertions covering:
 - private schema/table privileges for service_role versus anon/authenticated;
 - RLS enabled on the private membership table;
 - RPC is SECURITY INVOKER with an explicitly empty search_path;
@@ -38,13 +38,13 @@ The pgTAP suite contains 17 assertions covering:
 - active administrator plus active editor permission succeeds;
 - inactive feature membership, missing administrator status, inactive administrator status, and unsupported permissions fail closed.
 
-The HTTP integration test calls the RPC over the local PostgREST API. It checks service-role authorization results and verifies that anonymous and ordinary authenticated requests cannot execute the RPC.
+The HTTP integration test calls the RPC over the local PostgREST API. It checks service-role authorization results and verifies that anonymous and ordinary authenticated requests cannot execute the RPC. The private-RPC-backed Edge Function is also exercised against real local Auth and PostgREST, both directly at the handler boundary and through the local Supabase gateway. A service-role-only test helper creates and deactivates synthetic memberships inside the private schema; it is fixture-only and not part of the production API.
 
 ## Important limitation
 
-This fixture seeds synthetic administrator IDs and synthetic private membership rows. It does not prove that the production Swayphics administrator registry has the same columns or active-state semantics. It also does not yet wire the RPC into the funding-directory Edge Function. The current function remains the earlier identity-check POC.
+This fixture seeds synthetic administrator IDs and synthetic private membership rows. It does not prove that the production Swayphics administrator registry has the same columns or active-state semantics. It does not prove that the production Swayphics administrator registry has the same columns or active-state semantics. The Edge Function is now wired to the private RPC in the disposable POC, but no production schema or deployed function has been changed.
 
-Before production implementation, inspect the authoritative existing admin schema and migrations, then connect the Edge Function to the private authorization RPC in a separate isolated test. Add revocation, stale-token, concurrent request, and mutation-state tests.
+Before production implementation, inspect the authoritative existing admin schema and migrations. Add revocation, stale-token, concurrent request, idempotency, and mutation-state tests, and conduct independent security and legal/privacy review.
 
 ## Safety
 
@@ -54,13 +54,13 @@ Before production implementation, inspect the authoritative existing admin schem
 - Stop and discard the local stack after each CI run.
 
 
-## Verified CI result — run #38
+## Verified CI result — run #44
 
-GitHub Actions run [#38](https://github.com/NtandoSway7929/SWA/actions/runs/49539447366) completed successfully on 15 December 2026 (commit `c4de0ea93e2853bc7f94bd0d3e568164d7903a3b`). Verified suites:
+GitHub Actions run [#44](https://github.com/NtandoSway7929/SWA/actions/runs/49540382570) completed successfully on 15 December 2026 (commit `b3b839cb352d4ac7b88186ee43495e1c5a510428`). Verified suites:
 
 - Identity HTTP-handler unit tests: 10/10.
 - Funding read-model RLS pgTAP assertions: 18/18.
-- Private membership authorization pgTAP assertions: 17/17.
+- Private membership authorization pgTAP assertions: 20/20.
 - Private-membership PostgREST integration: 1/1.
 - Local Auth/PostgREST identity integration: 1/1.
 - Edge Function gateway integration: 1/1.
@@ -69,4 +69,4 @@ GitHub Actions run [#38](https://github.com/NtandoSway7929/SWA/actions/runs/4953
 
 The gateway JWT check was made explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test separately verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. A duplicate missing-token request through Deno fetch had returned a local-gateway 502 despite the curl probe returning the handler's 401, so the missing-token assertion is kept at the curl boundary rather than counting that Deno fetch anomaly as an expected denial.
 
-These tests validate the isolated fixture and current POC only. The Edge Function has **not** yet been connected to the private-schema authorization RPC. The production membership design still requires inspection of the real admin registry and a transaction-safe integration before implementation.
+These tests validate the isolated fixture and current POC only. The Edge Function now calls the private-schema authorization RPC in the isolated POC. The production membership design still requires inspection of the real admin registry and a transaction-safe implementation before production use.
