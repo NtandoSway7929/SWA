@@ -46,6 +46,21 @@ test("claim, renewal and release RPCs are admin-scoped and authenticated-only", 
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
 });
 
+test("authenticated readers cannot retrieve worker fencing tokens", () => {
+  assert.match(migration, /revoke select on table public\.innerme_evaluation_runs from authenticated/i);
+  assert.match(migration, /revoke select on table public\.innerme_evaluation_results from authenticated/i);
+  const runReadColumns = migration.match(
+    /grant select \(([^)]*)\) on table public\.innerme_evaluation_runs to authenticated/i,
+  );
+  const resultReadColumns = migration.match(
+    /grant select \(([^)]*)\) on table public\.innerme_evaluation_results to authenticated/i,
+  );
+  assert.ok(runReadColumns, "authenticated admins need the run fields used by the Edge Function and dashboard");
+  assert.ok(resultReadColumns, "authenticated admins need the result fields used by the Edge Function and dashboard");
+  assert.ok(!runReadColumns[1].includes("execution_claim_"));
+  assert.ok(!resultReadColumns[1].includes("execution_claim_"));
+});
+
 test("authenticated run writes cannot forge claim metadata", () => {
   assert.match(migration, /revoke update on table public\.innerme_evaluation_runs from authenticated/i);
   assert.match(migration, /revoke insert on table public\.innerme_evaluation_runs from authenticated/i);
