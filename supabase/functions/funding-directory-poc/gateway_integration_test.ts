@@ -109,8 +109,11 @@ Deno.test("funding directory function is protected and reachable through the loc
       action: "editor-check",
       actor_id: outsiderId,
     });
-    assertEquals(allowed.status, 200);
-    const allowedBody = await allowed.json();
+    const allowedBodyText = await allowed.text();
+    if (allowed.status !== 200) {
+      throw new Error(`Expected gateway HTTP 200 for active editor, received ${allowed.status}: ${allowedBodyText}`);
+    }
+    const allowedBody = JSON.parse(allowedBodyText);
     assertEquals(allowedBody.ok, true);
     assertEquals(allowedBody.actor_id, editorId);
     assertEquals(allowedBody.actor_id === outsiderId, false);
