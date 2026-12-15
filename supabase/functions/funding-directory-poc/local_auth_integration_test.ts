@@ -18,30 +18,19 @@ const serviceHeaders = {
   "Content-Type": "application/json",
 };
 
-async function createAuthUser(email: string) {
+async function createAuthUser(email: string, password: string) {
   const response = await fetch(`${url}/auth/v1/admin/users`, {
     method: "POST",
     headers: serviceHeaders,
     body: JSON.stringify({
       email,
-      password: `Local-POC-${crypto.randomUUID()}-Aa9!`,
+      password,
       email_confirm: true,
     }),
   });
   if (!response.ok) throw new Error(`Local Auth user creation failed: ${response.status}`);
   const user = await response.json();
   return user.id as string;
-}
-
-async function signIn(email: string, password: string) {
-  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: anonKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!response.ok) throw new Error(`Local Auth password sign-in failed: ${response.status}`);
-  const session = await response.json();
-  return session.access_token as string;
 }
 
 async function restInsert(table: string, row: Record<string, unknown>) {
@@ -70,8 +59,8 @@ Deno.test("real local Supabase Auth and PostgREST identity integration", async (
   let nonAdminId = "";
 
   try {
-    editorId = await createAuthUser(editorEmail);
-    nonAdminId = await createAuthUser(nonAdminEmail);
+    editorId = await createAuthUser(editorEmail, editorPassword);
+    nonAdminId = await createAuthUser(nonAdminEmail, nonAdminPassword);
 
     const signInUser = async (email: string, password: string) => {
       const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
