@@ -1,4 +1,10 @@
-import { assertEquals, assertNotEquals } from "jsr:@std/assert@1";
+function assertEquals(actual: unknown, expected: unknown) {
+  if (actual !== expected) throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
+}
+
+function assertNotEquals(actual: unknown, unexpected: unknown) {
+  if (actual === unexpected) throw new Error(`Did not expect ${String(unexpected)}`);
+}
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
