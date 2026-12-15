@@ -2,7 +2,7 @@
 -- Run only after funding-directory-poc-publisher-baseline.sql on a disposable local stack.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(28);
+select extensions.plan(34);
 
 select ok(
   (select c.relrowsecurity from pg_class c
@@ -86,14 +86,72 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000002',
     '10000000-0000-4000-8000-000000000002',
     'draft approval attempt'
-  )$$,
+  )$,
   'P0001',
   'Revision is not pending review',
   'publisher cannot approve a draft revision'
+);
+
+select throws_ok(
+  $select funding_publisher_private.publish_revision(
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000003',
+    'inactive administrator attempt'
+  )$,
+  'P0001',
+  'Reviewer is not an active administrator',
+  'publisher membership cannot override inactive administrator status'
+);
+
+select throws_ok(
+  $select funding_publisher_private.publish_revision(
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000004',
+    'missing publisher grant attempt'
+  )$,
+  'P0001',
+  'Reviewer is not an active publisher',
+  'active administrator without publisher permission is denied'
+);
+
+select throws_ok(
+  $select funding_publisher_private.publish_revision(
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000002',
+    'submitter missing editor grant'
+  )$,
+  'P0001',
+  'Submitting editor is not active',
+  'active administrator without editor permission cannot submit a publishable revision'
+);
+
+select is(
+  (select status from funding_publisher_private.programme_revisions
+   where id = '30000000-0000-4000-8000-000000000003'),
+  'pending_review',
+  'missing editor permission leaves revision unchanged'
+);
+
+select throws_ok(
+  $select funding_publisher_private.publish_revision(
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000002',
+    'inactive submitter attempt'
+  )$,
+  'P0001',
+  'Submitting editor is not an active administrator',
+  'inactive administrator cannot submit a publishable revision'
+);
+
+select is(
+  (select status from funding_publisher_private.programme_revisions
+   where id = '30000000-0000-4000-8000-000000000004'),
+  'pending_review',
+  'inactive submitter leaves revision unchanged'
 );
 
 select is(
