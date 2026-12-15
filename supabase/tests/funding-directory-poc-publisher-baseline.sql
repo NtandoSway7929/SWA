@@ -169,7 +169,7 @@ begin
   end if;
 
   perform 1
-  from funding_publisher_private.directory_memberships
+  from funding_membership_private_poc.memberships
   where user_id = p_reviewer_id
     and permission = 'publisher'
     and active = true
