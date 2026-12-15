@@ -1,0 +1,131 @@
+import { assertEquals, assertNotEquals } from "jsr:@std/assert@1";
+
+const url = Deno.env.get("SUPABASE_URL") ?? "";
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const functionUrl = `${url.replace(/\/$/, "")}/functions/v1/funding-directory-poc`;
+
+if (!url || !anonKey || !serviceKey) {
+  throw new Error("Local Supabase gateway integration variables are missing.");
+}
+
+const serviceHeaders = {
+  apikey: serviceKey,
+  Authorization: `Bearer ${serviceKey}`,
+  "Content-Type": "application/json",
+};
+
+async function createAuthUser(email: string, password: string): Promise<string> {
+  const response = await fetch(`${url}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: serviceHeaders,
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  if (!response.ok) throw new Error(`Local Auth user creation failed: ${response.status}`);
+  return (await response.json()).id as string;
+}
+
+async function signIn(email: string, password: string): Promise<string> {
+  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw new Error(`Local Auth sign-in failed: ${response.status}`);
+  return (await response.json()).access_token as string;
+}
+
+async function insertFixture(table: string, row: Record<string, unknown>) {
+  const response = await fetch(`${url}/rest/v1/${table}`, {
+    method: "POST",
+    headers: { ...serviceHeaders, Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+  });
+  if (!response.ok) throw new Error(`Local fixture insert failed for ${table}: ${response.status}`);
+}
+
+async function cleanupUser(id: string) {
+  await fetch(`${url}/rest/v1/funding_directory_poc_memberships?user_id=eq.${id}`, {
+    method: "DELETE",
+    headers: serviceHeaders,
+  });
+  await fetch(`${url}/rest/v1/admin_users?user_id=eq.${id}`, {
+    method: "DELETE",
+    headers: serviceHeaders,
+  });
+  await fetch(`${url}/auth/v1/admin/users/${id}`, {
+    method: "DELETE",
+    headers: serviceHeaders,
+  });
+}
+
+async function invoke(token: string | null, body?: Record<string, unknown>, method = "POST") {
+  const headers = new Headers({ apikey: anonKey });
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (body) headers.set("Content-Type", "application/json");
+  return await fetch(functionUrl, {
+    method,
+    headers,
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+Deno.test("funding directory function is protected and reachable through the local Supabase gateway", async () => {
+  const suffix = crypto.randomUUID();
+  const editorEmail = `gateway-editor-${suffix}@example.test`;
+  const outsiderEmail = `gateway-outsider-${suffix}@example.test`;
+  const editorPassword = `Gateway-Editor-${suffix}-Aa9!`;
+  const outsiderPassword = `Gateway-Outsider-${suffix}-Aa9!`;
+  let editorId = "";
+  let outsiderId = "";
+
+  try {
+    editorId = await createAuthUser(editorEmail, editorPassword);
+    outsiderId = await createAuthUser(outsiderEmail, outsiderPassword);
+    const editorToken = await signIn(editorEmail, editorPassword);
+    const outsiderToken = await signIn(outsiderEmail, outsiderPassword);
+
+    await insertFixture("admin_users", { user_id: editorId, active: true });
+    await insertFixture("funding_directory_poc_memberships", {
+      user_id: editorId,
+      permission: "editor",
+      active: true,
+    });
+
+    // No Authorization header must be rejected at the gateway.
+    const missingToken = await invoke(null, { action: "editor-check" });
+    assertEquals(missingToken.status, 401);
+
+    // A malformed token must not reach a successful handler response.
+    const malformedToken = await invoke("not-a-valid-jwt", { action: "editor-check" });
+    assertNotEquals(malformedToken.status, 200);
+
+    // A valid Auth JWT with the correct feature permission is accepted.
+    const allowed = await invoke(editorToken, {
+      action: "editor-check",
+      actor_id: outsiderId,
+    });
+    assertEquals(allowed.status, 200);
+    const allowedBody = await allowed.json();
+    assertEquals(allowedBody.ok, true);
+    assertEquals(allowedBody.actor_id, editorId);
+    assertEquals(allowedBody.actor_id === outsiderId, false);
+
+    // The same administrator is not a publisher in the feature ACL.
+    const wrongPermission = await invoke(editorToken, { action: "publisher-check" });
+    assertEquals(wrongPermission.status, 403);
+
+    // A valid Auth user without administrator and feature membership is denied.
+    const nonAdmin = await invoke(outsiderToken, { action: "editor-check" });
+    assertEquals(nonAdmin.status, 403);
+
+    const unsupportedAction = await invoke(editorToken, { action: "unknown-action" });
+    assertEquals(unsupportedAction.status, 400);
+
+    const unsupportedMethod = await invoke(editorToken, undefined, "GET");
+    assertEquals(unsupportedMethod.status, 405);
+  } finally {
+    if (editorId) await cleanupUser(editorId);
+    if (outsiderId) await cleanupUser(outsiderId);
+  }
+});
