@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and passed in isolated CI runs #30, #38, #44, #46 and #50. Run #46 is the latest full validation and includes the private-schema membership authorization tests plus removal of the obsolete public membership mirror. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
+Implemented and passed in isolated CI runs #30, #38, #44, #46, #50 and #59. Run #59 is the latest full validation and includes private-schema membership authorization plus the expanded publisher transaction checks. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
 
 This validates only the disposable POC. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
 
@@ -112,3 +112,12 @@ The current fixture aligns synthetic administrator rows with the verified hosted
 
 
 Run #50 additionally validated the production-shaped synthetic `admin_users` fixture, including `full_name`, `email`, `role`, `active`, and `created_at`, with the same `owner` / `team_member` role constraint as the live hosted table. All workflow steps passed and the local stack was discarded.
+
+
+## Latest gateway and publisher transaction validation — run #59
+
+[GitHub Actions run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) passed on 15 December 2026. The workflow now waits for the Edge Runtime's `Serving functions on` log as well as the gateway's missing-token 401 before starting authenticated requests. This fixes a readiness race in which the gateway could return 401 before the Edge Runtime was ready, followed by 502 for a valid JWT. The authenticated gateway test passed with JWT verification enabled.
+
+The same run passed the publisher transaction suite at 33/33. The transaction now re-checks active administrator and private feature membership for both submitter and reviewer, with `FOR SHARE` locks, before publication. Full CI total: 84 passing tests/assertions across seven suites. The local stack was stopped and discarded.
+
+Concurrent-session revocation races, idempotency, duplicate approvals, and remaining publication state transitions are not yet verified. This is POC evidence only, not production approval.
