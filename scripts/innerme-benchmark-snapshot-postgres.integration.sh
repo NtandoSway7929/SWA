@@ -74,6 +74,10 @@ SQL
 echo "Applying the canonical benchmark schema."
 "${PSQL[@]}" --file supabase/innerme-evaluation.sql
 
+echo "Applying the retryable benchmark-error timestamp and permissions."
+"${PSQL[@]}" --file supabase/migrations/20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql
+"${PSQL[@]}" --file supabase/innerme-benchmark-retry-safety.sql
+
 echo "Recreating the legacy SET NULL foreign key under a nonstandard name."
 "${PSQL[@]}" <<'SQL'
 do $$
@@ -139,6 +143,54 @@ begin
       raise exception 'authenticated is missing EXECUTE on %', v_function;
     end if;
   end loop;
+
+  if not has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'case_manifest',
+    'SELECT'
+  ) then
+    raise exception 'authenticated cannot select the run snapshot manifest';
+  end if;
+  if has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claim_token',
+    'SELECT'
+  ) or has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claimed_by',
+    'SELECT'
+  ) or has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claimed_at',
+    'SELECT'
+  ) or has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claim_expires_at',
+    'SELECT'
+  ) then
+    raise exception 'authenticated can read benchmark run claim metadata';
+  end if;
+  if has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_results',
+    'execution_claim_token',
+    'SELECT'
+  ) then
+    raise exception 'authenticated can read benchmark result claim metadata';
+  end if;
+  if not has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_results',
+    'execution_error_at',
+    'SELECT'
+  ) then
+    raise exception 'authenticated cannot select the retryable error timestamp';
+  end if;
 
   if not has_column_privilege(
     'authenticated',
