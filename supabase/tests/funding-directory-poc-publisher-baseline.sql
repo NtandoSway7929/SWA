@@ -43,6 +43,7 @@ create table funding_publisher_private.programme_revisions (
   source_evidence jsonb not null,
   reviewed_by uuid,
   reviewed_at timestamptz,
+  submitted_at timestamptz,
   unique (programme_id, revision_number)
 );
 
@@ -61,7 +62,10 @@ create table funding_publisher_private.publication_audit (
   revision_id uuid not null references funding_publisher_private.programme_revisions(id),
   programme_id uuid not null,
   actor_id uuid not null,
-  action text not null check (action in ('published')),
+  action text not null check (action in (
+    'draft_created','draft_updated','submitted','published',
+    'rejected','changes_requested','revision_created','withdrawn'
+  )),
   created_at timestamptz not null default now()
 );
 
@@ -99,6 +103,238 @@ create policy funding_publisher_poc_public_read
 on public.funding_programmes_publisher_poc
 for select to anon, authenticated
 using (publication_status = 'published');
+
+
+-- Shared editor check. Membership is intentionally resolved only at execution
+-- time because the private membership fixture is installed immediately after
+-- this publisher fixture in the disposable local workflow.
+create function funding_publisher_private.assert_active_editor(p_editor_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  perform 1
+  from public.admin_users
+  where user_id = p_editor_id
+    and active = true
+    and role in ('owner', 'team_member')
+  for share;
+  if not found then
+    raise exception using errcode = '42501', message = 'Editor is not an active administrator';
+  end if;
+
+  perform 1
+  from funding_membership_private_poc.memberships
+  where user_id = p_editor_id
+    and permission = 'editor'
+    and active = true
+  for share;
+  if not found then
+    raise exception using errcode = '42501', message = 'Editor is not active';
+  end if;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.assert_active_editor(uuid)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.assert_active_editor(uuid)
+  to service_role;
+
+create function funding_publisher_private.create_draft(
+  p_programme_id uuid,
+  p_editor_id uuid,
+  p_funder_name text,
+  p_funder_website text,
+  p_programme_name text,
+  p_summary text,
+  p_instrument_type text,
+  p_geographic_scope text[],
+  p_opportunity_status text,
+  p_official_programme_url text,
+  p_last_verified_at timestamptz,
+  p_private_notes text,
+  p_source_evidence jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_revision_id uuid := pg_catalog.gen_random_uuid();
+  v_revision_number integer;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  perform funding_publisher_private.assert_active_editor(p_editor_id);
+
+  perform 1
+  from funding_publisher_private.programmes
+  where id = p_programme_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Programme not found';
+  end if;
+
+  select coalesce(max(revision_number), 0) + 1
+  into v_revision_number
+  from funding_publisher_private.programme_revisions
+  where programme_id = p_programme_id;
+
+  insert into funding_publisher_private.programme_revisions (
+    id, programme_id, revision_number, submitted_by, status, funder_name,
+    funder_website, programme_name, summary, instrument_type, geographic_scope,
+    opportunity_status, official_programme_url, last_verified_at, private_notes,
+    source_evidence
+  ) values (
+    v_revision_id, p_programme_id, v_revision_number, p_editor_id, 'draft',
+    p_funder_name, p_funder_website, p_programme_name, p_summary,
+    p_instrument_type, p_geographic_scope, p_opportunity_status,
+    p_official_programme_url, p_last_verified_at,
+    coalesce(p_private_notes, ''), coalesce(p_source_evidence, '{}'::jsonb)
+  );
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), v_revision_id, p_programme_id, p_editor_id, 'draft_created');
+
+  return v_revision_id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.create_draft(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) from public, anon, authenticated;
+grant execute on function funding_publisher_private.create_draft(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) to service_role;
+
+create function funding_publisher_private.update_draft(
+  p_revision_id uuid,
+  p_editor_id uuid,
+  p_funder_name text,
+  p_funder_website text,
+  p_programme_name text,
+  p_summary text,
+  p_instrument_type text,
+  p_geographic_scope text[],
+  p_opportunity_status text,
+  p_official_programme_url text,
+  p_last_verified_at timestamptz,
+  p_private_notes text,
+  p_source_evidence jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_revision funding_publisher_private.programme_revisions%rowtype;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  select * into v_revision
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+  if v_revision.status <> 'draft' then
+    raise exception using errcode = 'P0001', message = 'Only draft revisions can be edited';
+  end if;
+  if v_revision.submitted_by <> p_editor_id then
+    raise exception using errcode = '42501', message = 'Only the submitting editor can edit this draft';
+  end if;
+  perform funding_publisher_private.assert_active_editor(p_editor_id);
+
+  update funding_publisher_private.programme_revisions
+  set funder_name = p_funder_name,
+      funder_website = p_funder_website,
+      programme_name = p_programme_name,
+      summary = p_summary,
+      instrument_type = p_instrument_type,
+      geographic_scope = p_geographic_scope,
+      opportunity_status = p_opportunity_status,
+      official_programme_url = p_official_programme_url,
+      last_verified_at = p_last_verified_at,
+      private_notes = coalesce(p_private_notes, ''),
+      source_evidence = coalesce(p_source_evidence, '{}'::jsonb)
+  where id = p_revision_id;
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), p_revision_id, v_revision.programme_id, p_editor_id, 'draft_updated');
+
+  return p_revision_id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.update_draft(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) from public, anon, authenticated;
+grant execute on function funding_publisher_private.update_draft(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) to service_role;
+
+create function funding_publisher_private.submit_revision(
+  p_revision_id uuid,
+  p_editor_id uuid
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_revision funding_publisher_private.programme_revisions%rowtype;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  select * into v_revision
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+  if v_revision.status <> 'draft' then
+    raise exception using errcode = 'P0001', message = 'Only draft revisions can be submitted';
+  end if;
+  if v_revision.submitted_by <> p_editor_id then
+    raise exception using errcode = '42501', message = 'Only the submitting editor can submit this draft';
+  end if;
+  perform funding_publisher_private.assert_active_editor(p_editor_id);
+
+  update funding_publisher_private.programme_revisions
+  set status = 'pending_review',
+      submitted_at = pg_catalog.now()
+  where id = p_revision_id;
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), p_revision_id, v_revision.programme_id, p_editor_id, 'submitted');
+
+  return p_revision_id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.submit_revision(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.submit_revision(uuid,uuid)
+  to service_role;
+
 
 create or replace function funding_publisher_private.publish_revision(
   p_revision_id uuid,
@@ -244,6 +480,89 @@ revoke all on function public.funding_directory_publish_revision_poc(uuid, uuid,
 grant execute on function public.funding_directory_publish_revision_poc(uuid, uuid, text)
   to service_role;
 
+
+-- Narrow server-only Data API wrappers for editor draft lifecycle operations.
+create function public.funding_directory_create_draft_poc(
+  p_programme_id uuid, p_editor_id uuid, p_funder_name text, p_funder_website text,
+  p_programme_name text, p_summary text, p_instrument_type text,
+  p_geographic_scope text[], p_opportunity_status text, p_official_programme_url text,
+  p_last_verified_at timestamptz, p_private_notes text, p_source_evidence jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.create_draft(
+    p_programme_id, p_editor_id, p_funder_name, p_funder_website,
+    p_programme_name, p_summary, p_instrument_type, p_geographic_scope,
+    p_opportunity_status, p_official_programme_url, p_last_verified_at,
+    p_private_notes, p_source_evidence
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_create_draft_poc(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) from public, anon, authenticated;
+grant execute on function public.funding_directory_create_draft_poc(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) to service_role;
+
+create function public.funding_directory_update_draft_poc(
+  p_revision_id uuid, p_editor_id uuid, p_funder_name text, p_funder_website text,
+  p_programme_name text, p_summary text, p_instrument_type text,
+  p_geographic_scope text[], p_opportunity_status text, p_official_programme_url text,
+  p_last_verified_at timestamptz, p_private_notes text, p_source_evidence jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.update_draft(
+    p_revision_id, p_editor_id, p_funder_name, p_funder_website,
+    p_programme_name, p_summary, p_instrument_type, p_geographic_scope,
+    p_opportunity_status, p_official_programme_url, p_last_verified_at,
+    p_private_notes, p_source_evidence
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_update_draft_poc(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) from public, anon, authenticated;
+grant execute on function public.funding_directory_update_draft_poc(
+  uuid,uuid,text,text,text,text,text,text[],text,text,timestamptz,text,jsonb
+) to service_role;
+
+create function public.funding_directory_submit_revision_poc(
+  p_revision_id uuid, p_editor_id uuid
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.submit_revision(p_revision_id, p_editor_id);
+end;
+$function$;
+revoke all on function public.funding_directory_submit_revision_poc(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_submit_revision_poc(uuid,uuid)
+  to service_role;
+
+
 insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000001', 'Synthetic Submitter', 'team_member', true),
   ('10000000-0000-4000-8000-000000000002', 'Synthetic Publisher', 'team_member', true),
@@ -254,7 +573,9 @@ insert into public.admin_users (user_id, full_name, role, active) values
 
 insert into funding_publisher_private.programmes (id, internal_notes) values
   ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE'),
-  ('20000000-0000-4000-8000-000000000002', 'PRIVATE REVOCATION-RACE PROGRAMME NOTE');
+  ('20000000-0000-4000-8000-000000000002', 'PRIVATE REVOCATION-RACE PROGRAMME NOTE'),
+  ('20000000-0000-4000-8000-000000000003', 'PRIVATE GATEWAY DRAFT PROGRAMME NOTE'),
+  ('20000000-0000-4000-8000-000000000004', 'PRIVATE PG TAP DRAFT PROGRAMME NOTE');
 
 insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
