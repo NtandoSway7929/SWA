@@ -1,6 +1,6 @@
 # Phase 2 — Private Membership Authorization POC Test Instructions
 
-**Status:** isolated test fixture and CI gate added; execution is pending the GitHub Actions run recorded below.
+**Status:** isolated POC test suite passed in GitHub Actions run #38 on 15 December 2026. This is not production authorization approval.
 
 ## Purpose
 
@@ -13,7 +13,9 @@ This is not production SQL and must never be applied to the hosted Swayphics pro
 - `supabase/tests/funding-directory-poc-private-membership-baseline.sql` — disposable private schema, synthetic memberships, and a narrow authorization RPC.
 - `supabase/tests/funding-directory-poc-private-membership.test.sql` — pgTAP checks for schema/table grants, RLS, function security mode, search path, RPC execution privileges, and authorization decisions.
 - `supabase/functions/funding-directory-poc/private_membership_integration_test.ts` — local PostgREST integration checks for service-role success and anonymous/authenticated denial.
-- `.github/workflows/funding-directory-poc-qa.yml` — runs these tests inside the disposable local Supabase stack.
+- `supabase/functions/funding-directory-poc/local_auth_integration_test.ts` — exercises the handler against real local Auth and PostgREST services.
+- `supabase/functions/funding-directory-poc/gateway_integration_test.ts` — invokes the function through the local gateway.
+- `.github/workflows/funding-directory-poc-qa.yml` — runs all suites inside the disposable local Supabase stack.
 
 ## Intended boundary
 
@@ -50,3 +52,21 @@ Before production implementation, inspect the authoritative existing admin schem
 - Synthetic UUIDs and data only.
 - No hosted SQL, migration, production function deployment, frontend integration, merge, or public launch.
 - Stop and discard the local stack after each CI run.
+
+
+## Verified CI result — run #38
+
+GitHub Actions run [#38](https://github.com/NtandoSway7929/SWA/actions/runs/49539447366) completed successfully on 15 December 2026 (commit `c4de0ea93e2853bc7f94bd0d3e568164d7903a3b`). Verified suites:
+
+- Identity HTTP-handler unit tests: 10/10.
+- Funding read-model RLS pgTAP assertions: 18/18.
+- Private membership authorization pgTAP assertions: 17/17.
+- Private-membership PostgREST integration: 1/1.
+- Local Auth/PostgREST identity integration: 1/1.
+- Edge Function gateway integration: 1/1.
+- Controlled publisher workflow pgTAP assertions: 28/28.
+- Disposable Supabase stack stopped and discarded successfully.
+
+The gateway JWT check was made explicit in the generated disposable CI project's `config.toml`; the repository's production Supabase configuration was not changed. The workflow's curl readiness probe verifies that a request without a bearer token receives HTTP 401. The Deno gateway test separately verifies authenticated editor acceptance, forged actor-ID resistance, invalid-token rejection, permission denial, unsupported action, and unsupported method. A duplicate missing-token request through Deno fetch had returned a local-gateway 502 despite the curl probe returning the handler's 401, so the missing-token assertion is kept at the curl boundary rather than counting that Deno fetch anomaly as an expected denial.
+
+These tests validate the isolated fixture and current POC only. The Edge Function has **not** yet been connected to the private-schema authorization RPC. The production membership design still requires inspection of the real admin registry and a transaction-safe integration before implementation.
