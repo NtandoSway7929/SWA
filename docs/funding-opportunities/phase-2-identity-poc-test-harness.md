@@ -20,11 +20,11 @@
 5. The RPC is `SECURITY INVOKER`, has an explicitly empty `search_path`, verifies the effective database role is `service_role`, and joins the existing administrator fixture to the non-exposed private membership table.
 6. The RPC returns only a boolean; the Edge Function denies unless the response is exactly `true` and fails closed on dependency errors.
 
-The endpoint performs no edits, approvals, publication, or programme-data reads. It is a permission probe only.
+The `editor-check` and `publisher-check` actions are read-only permission probes. The separate `publish-revision` action performs one fixed, allowlisted publication transaction through a service-role-only wrapper; it is not a generic data mutation endpoint.
 
 ## Deliberate limits
 
-- The ten unit tests use mocked network responses. They prove request parsing, actor derivation, permission query construction, and fail-closed handling.
+- The fourteen unit tests use mocked network responses. They cover request parsing, actor derivation, permission query construction, publication argument validation, fixed RPC routing, error mapping, and fail-closed handling.
 - The local integration test creates two synthetic users through the local Auth Admin API, obtains real access tokens through password sign-in, and invokes the same handler against real local Auth and PostgREST endpoints. It checks verified actor derivation, admin allowlisting, editor permission, wrong-permission denial, non-admin denial, and invalid-token rejection. It does not use hosted credentials or real user accounts.
 - Feature membership records remain in the non-exposed `funding_membership_private_poc` schema. The exposed RPC returns only a boolean decision. A separate service-role-only test helper is included for creating/deactivating synthetic memberships; it must not be copied into production.
 - CI runs the mocked-handler suite before starting the disposable stack, then runs the synthetic-user Auth/PostgREST integration test and the real gateway HTTP integration test after applying the local-only fixture.
@@ -49,7 +49,7 @@ Do not deploy this function, add it to the frontend, create a production members
 
 ## Private RPC integration result
 
-The Edge Function now calls the private-schema authorization RPC instead of querying a public membership mirror. The local Auth/PostgREST integration and gateway integration tests both create synthetic active administrator rows, seed the non-exposed membership table through a service-role-only test helper, and exercise the same RPC-backed handler path. The local helper is confined to the disposable fixture. Run #44 passed the full suite after this integration; run #46 also validates removal of the now-obsolete public membership mirror fixture.
+The Edge Function calls the private-schema authorization RPC for permission checks and a separate fixed publication wrapper for the publish action; it no longer queries a public membership mirror. The local Auth/PostgREST integration and gateway integration tests both create synthetic active administrator rows, seed the non-exposed membership table through a service-role-only test helper, and exercise the same RPC-backed handler path. The local helper is confined to the disposable fixture. Run #44 passed the full suite after this integration; run #46 also validates removal of the now-obsolete public membership mirror fixture.
 
 
 ## Latest full CI validation — run #50
@@ -62,3 +62,8 @@ The Edge Function now calls the private-schema authorization RPC instead of quer
 The Edge Function POC now supports `publish-revision` in addition to editor/publisher permission checks. It validates the Auth token, derives the reviewer UUID from Auth, validates the revision identifier and reviewer-note size, ignores caller-supplied reviewer/actor IDs, and calls the fixed service-role-only transaction RPC. The transaction rechecks active administrator status and private feature membership for both submitter and reviewer and performs the publication atomically.
 
 The gateway integration uses a synthetic publisher JWT to publish the fixture's pending revision through the local Supabase gateway and confirms the public record is visible anonymously. GitHub Actions [run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed the full suite (91 tests/assertions). This is an isolated POC only; no production data or deployment was involved.
+
+
+## End-to-end publication POC — run #68
+
+The gateway test creates a synthetic publisher, assigns active administrator and private publisher membership, and invokes `publish-revision` through the local JWT-verified gateway. The Edge Function derives the reviewer UUID from the verified Auth response and calls `public.funding_directory_publish_revision_poc`; the private transaction rechecks authorization, state and reviewer separation, then atomically publishes the allowlisted fields and audit records. The test confirms the public row is visible to anonymous visitors. GitHub Actions [run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed 91 tests/assertions. This is local synthetic POC evidence only.
