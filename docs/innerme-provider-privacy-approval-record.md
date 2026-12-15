@@ -843,7 +843,7 @@ Implemented a database-backed execution claim for paired benchmark runs in migra
 - A database advisory transaction lock serializes claims for the same authenticated owner, benchmark version and provider protocol, including separate run IDs created by overlapping new-run requests.
 - If a competing new run loses that owner/protocol claim race, the claim RPC deletes only its newly created empty candidate row, and only when it has no result rows or dependent runs. A request that is resuming an existing run never deletes the existing run; it receives a conflict and skips provider requests.
 - A request resuming the same run cannot acquire a second live claim. A claim may be taken over only after the previous lease has expired. The new claim replaces the token, so writes from the previous worker are fenced.
-- Authenticated table-level UPDATE on evaluation runs is revoked. Authenticated users receive column-level UPDATE only for the run summary/lifecycle fields required by the Edge Function; claim metadata can be changed only through the claim RPCs.
+- Authenticated table-level INSERT and UPDATE on evaluation runs are revoked. The runtime receives a column-scoped INSERT grant that excludes claim metadata. Run-summary and lifecycle updates are performed only through the claim-token-fenced summary RPC; no direct authenticated UPDATE grant remains. Claim metadata can be changed only through the claim/renew/release RPCs.
 
 ### Owner-bound fencing
 
@@ -851,7 +851,7 @@ Implemented a database-backed execution claim for paired benchmark runs in migra
 - Run-summary and lifecycle updates require the current, unexpired token and the same authenticated user who owns the claim.
 - Every scored-result upsert and execution-error write carries the current claim token. A database trigger rejects inserts/updates when the token is absent, stale, expired, or belongs to a different authenticated user.
 - During an active claim, result deletion is also fenced to that owner/token. Once the claim has been released or expired, the existing retryable execution-error cleanup path remains available.
-- Normal partial/final summary writes are qualified by both run ID and claim token. The runtime checks whether a row was returned and does not report successful persistence when the token has been replaced.
+- Normal partial/final summary writes call the dedicated summary RPC with both the run ID and current claim token. The RPC verifies the authenticated owner, administrator status, claim owner, unexpired lease and a fixed summary-field allowlist. A stale token returns no successful update.
 - The browser button's local disabled state remains a usability measure only; the database is the concurrency boundary.
 
 ### Lease and interruption behaviour
@@ -882,3 +882,29 @@ At the time of this record update, site validation, authenticated runtime smoke,
 All PostgreSQL migration execution described here occurred only in a temporary GitHub Actions service container, which is discarded after the job. The claim/fencing migration has **not** been applied to InnerMe Test or production Supabase. The updated Edge Function has **not** been deployed. No live benchmark inference, external provider call, production database query/mutation or production change occurred.
 
 This implementation is a technical concurrency safeguard, not privacy approval. Keep PR #442 open, draft and unmerged pending the outstanding privacy, contractual, billing and release gates. Privacy approval remains **NOT GRANTED**.
+
+
+## 48. Supabase role, RPC and fencing-token access review — 15 December 2026
+
+A read-only catalogue audit of the connected **Swayphics InnerMe Test** project identified two compatibility details that the earlier PostgreSQL fixture did not model: Supabase's default function ACLs grant EXECUTE to API roles unless the migration revokes it, and the actual service_role is configured with BYPASSRLS and broad table privileges. The disposable integration fixture now recreates the relevant default function grants and the service_role attribute.
+
+### Permission changes on the feature branch
+
+- Claim, renewal, release and run-summary RPCs explicitly revoke EXECUTE from PUBLIC, anon and service_role, and grant it only to authenticated.
+- Trigger-only helper functions revoke EXECUTE from all API roles, including service_role.
+- Authenticated run insertion is column-scoped to the fields used by the Edge Function. Claim token, owner and lease fields are excluded.
+- Authenticated SELECT on the run and result tables is replaced with explicit column grants. The fencing token and run-claim metadata are not returned through the authenticated Data API.
+- Authenticated direct UPDATE on runs is revoked. The new innerme_update_benchmark_run_summary SECURITY DEFINER RPC performs summary updates only after checking the current administrator, run owner, claim token, live lease and an allowlist of writable fields. The run trigger also rejects summary writes that do not execute as the summary RPC owner, including direct service_role writes.
+- The Edge Function now calls that RPC for partial and final summaries rather than filtering REST updates on the token column. This preserves stale-worker fencing without exposing the token to ordinary authenticated reads.
+
+The SECURITY DEFINER summary RPC is intentional: it is the narrow write boundary needed after direct table UPDATE has been removed and the token column is no longer readable by authenticated clients. Its public/anonymous/service-role execution is revoked, its search path is empty, its write fields are allowlisted, and the function enforces user/admin/token/lease predicates. Review the resulting Supabase security-linter finding as part of the release review rather than treating it as an unrestricted RPC.
+
+### Staging compatibility and validation boundary
+
+The live read-only audit confirmed that InnerMe Test currently has **none** of the benchmark run, result or case tables and has not recorded the snapshot or claim migrations. The claim migration cannot be applied to that project as it stands. The canonical benchmark schema, retryable-error timestamp migration and retry-safety permissions must be established in the correct migration order before this migration can be considered for an isolated staging application. No such application has been attempted.
+
+The disposable PostgreSQL test now also checks Supabase-style function default grants, authenticated column privileges, token non-disclosure, service-role direct claim INSERT/UPDATE rejection, direct summary-write rejection, a successful current-token summary RPC call, stale-token rejection and rejection of an unapproved update field.
+
+At the latest recorded test head 77bc6ba90cc1afd70085e883fb4502a7ac6865c8, the Edge Function workflow exposed a static-assertion escaping defect, and the PostgreSQL job exposed that the test expected the wrong SQLSTATE for the summary RPC's deliberate 22023 invalid-field rejection. Both were corrected on the subsequent commits; the exact-head workflows for 517c5deefb953ada3b60a286ae0f9f0933577cd7 have not yet reported a result. No success is inferred for that latest head. Vercel continues to report its separate build-rate-limit failure; it has not been changed.
+
+The staging audit was read-only. No benchmark migration was applied, no database data was modified, no Edge Function or Worker was deployed, and no provider inference was run. Production Supabase was not queried or changed. PR #442 remains open, draft and unmerged. Privacy approval remains **NOT GRANTED**.
