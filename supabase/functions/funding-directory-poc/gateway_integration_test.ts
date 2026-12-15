@@ -153,7 +153,7 @@ Deno.test("funding directory function is protected and reachable through the loc
     });
     const createDraftText = await createDraftResponse.text();
     if (createDraftResponse.status !== 200) {
-      throw new Error(\`Expected draft creation HTTP 200, received \${createDraftResponse.status}: \${createDraftText}\`);
+      throw new Error(`Expected draft creation HTTP 200, received ${createDraftResponse.status}: ${createDraftText}`);
     }
     const createdDraft = JSON.parse(createDraftText);
     assertEquals(createdDraft.actor_id, editorId);
