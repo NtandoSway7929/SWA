@@ -140,6 +140,28 @@ begin
     end if;
   end loop;
 
+  if not has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'case_manifest',
+    'INSERT'
+  ) then
+    raise exception 'authenticated cannot insert the required immutable case manifest column';
+  end if;
+  if has_column_privilege(
+    'authenticated',
+    'public.innerme_evaluation_runs',
+    'execution_claim_token',
+    'INSERT'
+  ) then
+    raise exception 'authenticated can insert benchmark claim metadata directly';
+  end if;
+  if not has_table_privilege('service_role', 'public.innerme_evaluation_runs', 'INSERT')
+    or not has_table_privilege('service_role', 'public.innerme_evaluation_runs', 'UPDATE')
+  then
+    raise exception 'The fixture does not model service_role table privileges';
+  end if;
+
   foreach v_function in array array[
     'public.innerme_guard_benchmark_run_claim_update()'::regprocedure,
     'public.innerme_guard_benchmark_result_claim()'::regprocedure,
@@ -335,7 +357,7 @@ end;
 $$;
 SQL
 
-echo "Checking that service_role cannot mint claim metadata through a direct table UPDATE."
+echo "Checking that service_role cannot mint claim metadata through direct INSERT or UPDATE."
 "${PSQL[@]}" <<'SQL'
 insert into auth.users(id)
 values ('00000000-0000-0000-0000-000000000093');
@@ -356,6 +378,38 @@ declare
   v_blocked boolean := false;
 begin
   begin
+    insert into public.innerme_evaluation_runs (
+      id,
+      trigger,
+      provider_model,
+      created_by,
+      status,
+      execution_claim_token,
+      execution_claimed_by,
+      execution_claimed_at,
+      execution_claim_expires_at
+    ) values (
+      '00000000-0000-0000-0000-000000000094',
+      'manual',
+      'service-role-claim-guard-test',
+      null,
+      'running',
+      '00000000-0000-0000-0000-000000000092',
+      '00000000-0000-0000-0000-000000000093',
+      pg_catalog.clock_timestamp(),
+      pg_catalog.clock_timestamp() + interval '450 seconds'
+    );
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+
+  if not v_blocked then
+    raise exception 'service_role directly inserted benchmark claim metadata.';
+  end if;
+
+  v_blocked := false;
+  begin
     update public.innerme_evaluation_runs
       set execution_claim_token = '00000000-0000-0000-0000-000000000092',
           execution_claimed_by = '00000000-0000-0000-0000-000000000093',
@@ -368,7 +422,7 @@ begin
   end;
 
   if not v_blocked then
-    raise exception 'service_role directly created benchmark claim metadata.';
+    raise exception 'service_role directly updated benchmark claim metadata.';
   end if;
 end;
 $$;
