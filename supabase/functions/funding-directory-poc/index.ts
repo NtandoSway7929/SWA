@@ -62,25 +62,19 @@ export function createHandler(deps: Dependencies) {
       apikey: serviceRoleKey,
       Authorization: `Bearer ${serviceRoleKey}`,
     };
-    const query = async (path: string) => {
-      const response = await deps.fetcher(`${supabaseUrl}/rest/v1/${path}`, { headers });
-      if (!response.ok) throw new Error("Authorization lookup failed");
-      return await response.json();
-    };
-
     try {
-      const admins = await query(`admin_users?user_id=eq.${encodeURIComponent(user.id)}&active=eq.true&select=user_id&limit=1`);
-      if (!Array.isArray(admins) || admins.length !== 1) {
-        return json({ error: "Forbidden." }, 403);
-      }
-
       const permission = action === "editor-check" ? "editor" : "publisher";
-      const memberships = await query(
-        `funding_directory_poc_memberships?user_id=eq.${encodeURIComponent(user.id)}&permission=eq.${permission}&active=eq.true&select=user_id&limit=1`,
+      const authorizationResponse = await deps.fetcher(
+        `${supabaseUrl}/rest/v1/rpc/funding_directory_authorize_poc`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_actor_id: user.id, p_permission: permission }),
+        },
       );
-      if (!Array.isArray(memberships) || memberships.length !== 1) {
-        return json({ error: "Forbidden." }, 403);
-      }
+      if (!authorizationResponse.ok) throw new Error("Authorization lookup failed");
+      const authorized = await authorizationResponse.json();
+      if (authorized !== true) return json({ error: "Forbidden." }, 403);
 
       return json({ ok: true, actor_id: user.id, permission });
     } catch {
