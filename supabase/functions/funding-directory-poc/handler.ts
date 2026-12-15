@@ -98,7 +98,7 @@ export function createHandler(deps: Dependencies) {
     const action = body.action;
     const supportedActions = [
       "editor-check", "publisher-check", "publish-revision",
-      "create-draft", "update-draft", "submit-revision",
+      "create-draft", "update-draft", "submit-revision", "review-revision",
     ];
     if (typeof action !== "string" || !supportedActions.includes(action)) {
       return json({ error: "Unsupported action." }, 400);
@@ -107,9 +107,11 @@ export function createHandler(deps: Dependencies) {
     let revisionId = "";
     let programmeId = "";
     let reviewerNotes = "";
+    let reviewDecision = "";
     let draftFields: Record<string, unknown> | null = null;
 
-    if (action === "publish-revision" || action === "update-draft" || action === "submit-revision") {
+    if (action === "publish-revision" || action === "update-draft" ||
+        action === "submit-revision" || action === "review-revision") {
       if (typeof body.revision_id !== "string" || !UUID_PATTERN.test(body.revision_id)) {
         return json({ error: "A valid revision identifier is required." }, 400);
       }
@@ -129,6 +131,19 @@ export function createHandler(deps: Dependencies) {
         return json({ error: "Reviewer notes must be text of no more than 1,000 characters." }, 400);
       }
       reviewerNotes = typeof body.reviewer_notes === "string" ? body.reviewer_notes : "";
+    }
+
+    if (action === "review-revision") {
+      if (body.decision !== "rejected" && body.decision !== "changes_requested") {
+        return json({ error: "A valid review decision is required." }, 400);
+      }
+      if (typeof body.reviewer_notes !== "string" ||
+          body.reviewer_notes.trim().length === 0 ||
+          body.reviewer_notes.length > 1000) {
+        return json({ error: "A private review reason of 1 to 1,000 characters is required." }, 400);
+      }
+      reviewDecision = body.decision;
+      reviewerNotes = body.reviewer_notes;
     }
 
     if (action === "create-draft" || action === "update-draft") {
@@ -191,6 +206,15 @@ export function createHandler(deps: Dependencies) {
       rpcName = "funding_directory_submit_revision_poc";
       rpcBody = { p_revision_id: revisionId, p_editor_id: user.id };
       successStatus = "pending_review";
+    } else if (action === "review-revision") {
+      rpcName = "funding_directory_review_revision_poc";
+      rpcBody = {
+        p_revision_id: revisionId,
+        p_reviewer_id: user.id,
+        p_decision: reviewDecision,
+        p_reviewer_notes: reviewerNotes,
+      };
+      successStatus = reviewDecision;
     }
 
     if (rpcName) {
@@ -209,6 +233,7 @@ export function createHandler(deps: Dependencies) {
           }
           if (errorCode === "42501") return json({ error: "An active funding-directory permission is required." }, 403);
           if (errorCode === "P0001") return json({ error: "This funding-directory item cannot be changed in its current state." }, 409);
+          if (errorCode === "22023") return json({ error: "The supplied review details are invalid." }, 400);
           console.error("Funding directory transaction RPC returned HTTP", rpcResponse.status);
           return json({ error: "Funding directory service unavailable." }, 503);
         }
