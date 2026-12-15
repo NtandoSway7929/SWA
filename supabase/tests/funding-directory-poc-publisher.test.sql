@@ -43,11 +43,11 @@ select ok(not has_table_privilege('authenticated', 'public.funding_programmes_pu
 
 set local role anon;
 select throws_ok(
-  $select funding_publisher_private.publish_revision(
+  $$select funding_publisher_private.publish_revision(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
     'self approval attempt'
-  )$,
+  )$$,
   '42501',
   'permission denied for function publish_revision',
   'anonymous database role cannot call the publishing routine'
