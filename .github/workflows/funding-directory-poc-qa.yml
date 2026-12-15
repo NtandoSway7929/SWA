@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: funding-directory-poc-${{ github.ref }}-${{ github.sha }}
+  group: funding-directory-poc-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -65,9 +65,19 @@ jobs:
           cp -R "$GITHUB_WORKSPACE/supabase/functions/funding-directory-poc/." \
             "$SUPABASE_WORKDIR/supabase/functions/funding-directory-poc/"
 
-      - name: Start isolated local Supabase stack
+      - name: Assign isolated Supabase ports and start stack
         working-directory: ${{ env.SUPABASE_WORKDIR }}
-        run: supabase start --exclude studio,mail,analytics,pooler
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use a run-specific API/database port pair to avoid collisions with
+          # pre-existing runner services or overlapping workflow attempts.
+          api_port=$((55000 + GITHUB_RUN_ID % 1000))
+          db_port=$((api_port + 1))
+          sed -i "/^\\[api\\]/,/^\\[/ s/^port = .*/port = $api_port/" supabase/config.toml
+          sed -i "/^\\[db\\]/,/^\\[/ s/^port = .*/port = $db_port/" supabase/config.toml
+          echo "Using isolated Supabase API port $api_port and database port $db_port."
+          supabase start --exclude studio,mail,analytics,pooler
 
       - name: Export disposable local database connection
         working-directory: ${{ env.SUPABASE_WORKDIR }}
@@ -116,7 +126,7 @@ jobs:
             -c "grant select, insert, update, delete on public.funding_directory_poc_memberships to service_role"
 
       - name: Run local Supabase Auth and PostgREST identity integration tests
-        run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
+        run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
 
       - name: Start the local Edge Function with gateway JWT verification enabled
         working-directory: ${{ env.SUPABASE_WORKDIR }}
