@@ -166,3 +166,10 @@ The isolated Edge Function now accepts the fixed `publish-revision` action, reso
 GitHub Actions [run #68](https://github.com/NtandoSway7929/SWA/actions/runs/49544599260) passed the end-to-end gateway test: a synthetic publisher authenticated through the local gateway, published a synthetic pending revision, and the test confirmed that the resulting record was visible through the anonymous public read path. The full suite passed 91 tests/assertions (14 handler, 18 read-model, 20 private membership, 1 private membership API integration, 1 Auth integration, 1 gateway integration, 36 publisher pgTAP). The disposable stack was discarded.
 
 The publication path is still a POC and is not production-ready. Other editorial state transitions, idempotency, concurrent duplicate requests, revocation races, independent security/legal review and explicit release approval remain outstanding.
+
+
+## 13. Sequential duplicate-publication guard — run #70
+
+The publisher pgTAP suite now calls the public publication wrapper a second time for the same revision after successful publication. The second request is rejected because the revision is no longer pending review. Subsequent assertions confirm there is still exactly one public record, approval decision, and publication audit event. GitHub Actions [run #70](https://github.com/NtandoSway7929/SWA/actions/runs/49546244085) passed all 37 publisher assertions and 93 total workflow tests/assertions.
+
+This confirms sequential duplicate rejection only. Concurrent duplicate requests, an explicit idempotency-key mechanism, and two-session revocation races remain open.
