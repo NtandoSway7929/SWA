@@ -37,12 +37,12 @@ exception when duplicate_object then null;
 end;
 $$;
 
-do $
+do $$
 begin
   create role service_role nologin;
 exception when duplicate_object then null;
 end;
-$;
+$$;
 
 -- Reproduce the Supabase default function ACL observed in InnerMe Test.
 alter default privileges for role postgres in schema public
@@ -337,6 +337,9 @@ SQL
 
 echo "Checking that service_role cannot mint claim metadata through a direct table UPDATE."
 "${PSQL[@]}" <<'SQL'
+insert into auth.users(id)
+values ('00000000-0000-0000-0000-000000000093');
+
 insert into public.innerme_evaluation_runs (
   id, trigger, provider_model, created_by, status
 ) values (
@@ -355,7 +358,7 @@ begin
   begin
     update public.innerme_evaluation_runs
       set execution_claim_token = '00000000-0000-0000-0000-000000000092',
-          execution_claimed_by = null,
+          execution_claimed_by = '00000000-0000-0000-0000-000000000093',
           execution_claimed_at = pg_catalog.clock_timestamp(),
           execution_claim_expires_at = pg_catalog.clock_timestamp() + interval '450 seconds'
       where id = '00000000-0000-0000-0000-000000000091';
