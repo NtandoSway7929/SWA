@@ -143,21 +143,46 @@ begin
     raise exception using errcode = 'P0001', message = 'Submitter cannot approve own revision';
   end if;
 
-  if not exists (
-    select 1 from funding_publisher_private.directory_memberships
-    where user_id = v_revision.submitted_by
-      and permission = 'editor'
-      and active = true
-  ) then
+  -- Lock both administrator and feature-membership rows for the duration
+  -- of this transaction. A concurrent revocation/update must wait; if it
+  -- committed first, these checks observe the revoked state and deny.
+  perform 1
+  from public.admin_users
+  where user_id = v_revision.submitted_by
+    and active = true
+    and role in ('owner', 'team_member')
+  for share;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Submitting editor is not an active administrator';
+  end if;
+
+  perform 1
+  from funding_publisher_private.directory_memberships
+  where user_id = v_revision.submitted_by
+    and permission = 'editor'
+    and active = true
+  for share;
+  if not found then
     raise exception using errcode = 'P0001', message = 'Submitting editor is not active';
   end if;
 
-  if not exists (
-    select 1 from funding_publisher_private.directory_memberships
-    where user_id = p_reviewer_id
-      and permission = 'publisher'
-      and active = true
-  ) then
+  perform 1
+  from public.admin_users
+  where user_id = p_reviewer_id
+    and active = true
+    and role in ('owner', 'team_member')
+  for share;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Reviewer is not an active administrator';
+  end if;
+
+  perform 1
+  from funding_publisher_private.directory_memberships
+  where user_id = p_reviewer_id
+    and permission = 'publisher'
+    and active = true
+  for share;
+  if not found then
     raise exception using errcode = 'P0001', message = 'Reviewer is not an active publisher';
   end if;
 
@@ -197,11 +222,21 @@ revoke all on function funding_publisher_private.publish_revision(uuid, uuid, te
 grant execute on function funding_publisher_private.publish_revision(uuid, uuid, text)
   to service_role;
 
+insert into public.admin_users (user_id, full_name, role, active) values
+  ('10000000-0000-4000-8000-000000000001', 'Synthetic Submitter', 'team_member', true),
+  ('10000000-0000-4000-8000-000000000002', 'Synthetic Publisher', 'team_member', true),
+  ('10000000-0000-4000-8000-000000000003', 'Synthetic Inactive Administrator', 'team_member', false),
+  ('10000000-0000-4000-8000-000000000004', 'Synthetic Publisher Without Grant', 'team_member', true),
+  ('10000000-0000-4000-8000-000000000005', 'Synthetic Editor Missing Grant', 'team_member', true),
+  ('10000000-0000-4000-8000-000000000006', 'Synthetic Inactive Submitter', 'team_member', false);
+
 insert into funding_publisher_private.directory_memberships (user_id, permission, active) values
   ('10000000-0000-4000-8000-000000000001', 'editor', true),
   ('10000000-0000-4000-8000-000000000001', 'publisher', true),
   ('10000000-0000-4000-8000-000000000002', 'publisher', true),
-  ('10000000-0000-4000-8000-000000000003', 'publisher', false);
+  ('10000000-0000-4000-8000-000000000003', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000004', 'publisher', false),
+  ('10000000-0000-4000-8000-000000000006', 'editor', true);
 
 insert into funding_publisher_private.programmes (id, internal_notes)
 values ('20000000-0000-4000-8000-000000000001', 'PRIVATE PROGRAMME MASTER NOTE');
@@ -246,6 +281,42 @@ insert into funding_publisher_private.programme_revisions (
   'https://example.invalid/draft',
   now(),
   'PRIVATE DRAFT NOTE',
+  '{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000003',
+  '20000000-0000-4000-8000-000000000001',
+  3,
+  '10000000-0000-4000-8000-000000000005',
+  'pending_review',
+  'Synthetic Funder',
+  'https://example.invalid',
+  'Synthetic Revision Missing Editor Grant',
+  'Synthetic test only.',
+  'grant',
+  array['national'],
+  'unconfirmed',
+  'https://example.invalid/missing-editor',
+  now(),
+  'PRIVATE NOTE',
+  '{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000004',
+  '20000000-0000-4000-8000-000000000001',
+  4,
+  '10000000-0000-4000-8000-000000000006',
+  'pending_review',
+  'Synthetic Funder',
+  'https://example.invalid',
+  'Synthetic Revision Inactive Submitter',
+  'Synthetic test only.',
+  'grant',
+  array['national'],
+  'unconfirmed',
+  'https://example.invalid/inactive-submitter',
+  now(),
+  'PRIVATE NOTE',
   '{}'::jsonb
 );
 
