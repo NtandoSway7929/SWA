@@ -98,7 +98,13 @@ insert into funding_membership_private_poc.memberships (user_id, permission, act
   ('41000000-0000-4000-8000-000000000001', 'editor', true),
   ('41000000-0000-4000-8000-000000000002', 'editor', true),
   ('41000000-0000-4000-8000-000000000003', 'editor', true),
-  ('41000000-0000-4000-8000-000000000001', 'publisher', false)
+  ('41000000-0000-4000-8000-000000000001', 'publisher', false),
+  ('10000000-0000-4000-8000-000000000001', 'editor', true),
+  ('10000000-0000-4000-8000-000000000001', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000002', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000003', 'publisher', true),
+  ('10000000-0000-4000-8000-000000000004', 'publisher', false),
+  ('10000000-0000-4000-8000-000000000006', 'editor', true)
 on conflict (user_id, permission) do update
 set active = excluded.active;
 
