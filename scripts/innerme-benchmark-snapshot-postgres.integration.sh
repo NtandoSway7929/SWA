@@ -130,7 +130,8 @@ begin
   foreach v_function in array array[
     'public.innerme_claim_benchmark_run(uuid, uuid, boolean)'::regprocedure,
     'public.innerme_renew_benchmark_run_claim(uuid, uuid)'::regprocedure,
-    'public.innerme_release_benchmark_run_claim(uuid, uuid)'::regprocedure
+    'public.innerme_release_benchmark_run_claim(uuid, uuid)'::regprocedure,
+    'public.innerme_update_benchmark_run_summary(uuid, uuid, jsonb)'::regprocedure
   ]
   loop
     if has_function_privilege('anon', v_function, 'execute') then
@@ -522,13 +523,13 @@ begin
   ) then
     raise exception 'Authenticated role can update the benchmark claim token directly.';
   end if;
-  if not pg_catalog.has_column_privilege(
+  if pg_catalog.has_column_privilege(
     'authenticated',
     'public.innerme_evaluation_runs',
     'summary',
     'UPDATE'
   ) then
-    raise exception 'Authenticated role lost the required run-summary update privilege.';
+    raise exception 'Authenticated role can bypass the claim-fenced summary RPC.';
   end if;
 
   insert into auth.users(id) values (v_user_id), (v_other_user_id);
@@ -585,6 +586,37 @@ begin
   from public.innerme_claim_benchmark_run(v_run_id, v_token_a) as claim_result;
   if v_claimed is distinct from true or v_expires <= pg_catalog.clock_timestamp() then
     raise exception 'Initial benchmark claim was not acquired with a future expiry.';
+  end if;
+
+  if not public.innerme_update_benchmark_run_summary(
+    v_run_id,
+    v_token_a,
+    jsonb_build_object('summary', jsonb_build_object('rpc_fence', 'valid_token'))
+  ) then
+    raise exception 'The current claim could not update the run summary through the RPC.';
+  end if;
+
+  if public.innerme_update_benchmark_run_summary(
+    v_run_id,
+    v_token_b,
+    jsonb_build_object('summary', jsonb_build_object('rpc_fence', 'stale_token'))
+  ) then
+    raise exception 'The summary RPC accepted a stale claim token.';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform public.innerme_update_benchmark_run_summary(
+      v_run_id,
+      v_token_a,
+      jsonb_build_object('execution_claim_token', v_token_a)
+    );
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'The summary RPC accepted an unapproved claim-metadata field.';
   end if;
 
   -- A different administrator may pass the admin RLS policy but cannot use
