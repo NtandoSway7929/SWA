@@ -223,14 +223,17 @@ jobs:
         run: |
           set -euo pipefail
           output="$(mktemp)"
-          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \\
-            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-concurrency.test.sql" >"$output" 2>&1; then
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-concurrency.test.sql" >"$output" 2>&1; then
             cat "$output"
             exit 1
           fi
           cat "$output"
           if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
             echo "pgTAP reported a failed concurrent-publication assertion."
+            exit 1
+          fi
+          if ! grep -q "ok 3 - concurrent publication creates exactly one audit event" "$output"; then
+            echo "Concurrent-publication pgTAP output was incomplete; no assertions can be counted as passed."
             exit 1
           fi
 
