@@ -477,8 +477,22 @@ begin
   if not v_blocked then
     raise exception 'service_role directly updated benchmark claim metadata.';
   end if;
+
+  v_blocked := false;
+  begin
+    update public.innerme_evaluation_runs
+      set summary = jsonb_build_object('service_role_forgery', true)
+      where id = '00000000-0000-0000-0000-000000000091';
+  exception
+    when raise_exception then
+      v_blocked := true;
+  end;
+
+  if not v_blocked then
+    raise exception 'service_role bypassed the claim-fenced summary RPC.';
+  end if;
 end;
-$$;
+$;
 reset role;
 
 delete from public.innerme_evaluation_runs
