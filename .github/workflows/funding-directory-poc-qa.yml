@@ -153,6 +153,15 @@ jobs:
       - name: Run real local Edge Function gateway integration tests
         run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/gateway_integration_test.ts
 
+      - name: Capture local Edge Function diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          echo "Gateway readiness probe response:"
+          cat "$RUNNER_TEMP/funding-directory-gateway-probe.txt" || true
+          echo "Local Edge Function runtime log:"
+          cat "$RUNNER_TEMP/funding-directory-functions.log" || true
+
       - name: Execute controlled publisher workflow tests
         run: |
           set -euo pipefail
