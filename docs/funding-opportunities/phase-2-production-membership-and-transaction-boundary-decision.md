@@ -123,9 +123,11 @@ This decision does not authorize a production migration, hosted SQL, changes to 
 
 ## 10. Current POC implementation boundary
 
-The current isolated Edge Function validates the bearer token with Supabase Auth, derives the actor UUID from the Auth response, and calls the private-membership authorization RPC with the actor UUID and a fixed editor/publisher permission mapped from the action. The RPC checks the synthetic administrator fixture and private membership record, and returns only a boolean. The Edge Function denies unless the response is exactly `true`.
+The current isolated Edge Function supports read-only `editor-check` and `publisher-check` actions, plus a fixed `publish-revision` action. It validates the bearer token with Supabase Auth and derives the actor/reviewer UUID from the Auth response. For publication, it validates the revision UUID and reviewer-note length, ignores caller-supplied actor/reviewer IDs, and invokes the fixed public wrapper for the private publication transaction using the server-side service-role credential.
 
-This is an authorization preflight only. It does not yet implement draft creation, revision submission, approval, rejection, withdrawal, or any other programme mutation. The eventual production transaction must re-check administrator status and feature permission inside the same database transaction that performs the mutation, so a permission revocation between an Edge Function preflight and a database write cannot be exploited. The local test-only membership seeding helper must not be deployed.
+The publication transaction re-checks active administrator status, editor membership for the submitter, publisher membership for the reviewer, pending revision state, and reviewer/submitter separation. It takes `FOR SHARE` locks on the administrator and membership rows and atomically writes the review decision, allowlisted public read-model record, revision status, and audit event. The gateway POC confirms the resulting record is readable anonymously.
+
+The POC does not yet implement draft creation/update, revision submission, rejection, changes-requested, or withdrawal. It also does not yet prove two-session revocation races, concurrent duplicate approvals, or idempotency. The local test-only membership seeding helper must not be deployed.
 
 
 The production-shaped synthetic administrator fixture and end-to-end gateway publication were validated in CI run #68 (commit `27cfe0fdc942bbfea92bd7ddb70c77d9a2c78c42`); all POC suites passed. This confirms compatibility with the inspected live table shape and exercises authorization checks in the disposable publication transaction, not production release readiness.
