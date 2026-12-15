@@ -100,7 +100,12 @@ Deno.test("funding directory function is protected and reachable through the loc
 
     // No Authorization header must be rejected at the gateway.
     const missingToken = await invoke(null, { action: "editor-check" });
-    assertEquals(missingToken.status, 401);
+    const missingTokenBody = await missingToken.text();
+    if (missingToken.status !== 401) {
+      throw new Error(
+        `Expected gateway HTTP 401 for missing bearer token, received ${missingToken.status}: ${missingTokenBody}`,
+      );
+    }
 
     // A malformed token must not reach a successful handler response.
     const malformedToken = await invoke("not-a-valid-jwt", { action: "editor-check" });
