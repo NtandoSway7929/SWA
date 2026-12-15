@@ -61,10 +61,13 @@ jobs:
           set -euo pipefail
           mkdir -p "$SUPABASE_WORKDIR"
           supabase init --workdir "$SUPABASE_WORKDIR"
+          mkdir -p "$SUPABASE_WORKDIR/supabase/functions/funding-directory-poc"
+          cp -R "$GITHUB_WORKSPACE/supabase/functions/funding-directory-poc/." \
+            "$SUPABASE_WORKDIR/supabase/functions/funding-directory-poc/"
 
       - name: Start isolated local Supabase stack
         working-directory: ${{ env.SUPABASE_WORKDIR }}
-        run: supabase start --exclude functions,studio,mail,analytics,pooler
+        run: supabase start --exclude studio,mail,analytics,pooler
 
       - name: Export disposable local database connection
         working-directory: ${{ env.SUPABASE_WORKDIR }}
@@ -114,6 +117,41 @@ jobs:
 
       - name: Run local Supabase Auth and PostgREST identity integration tests
         run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
+
+      - name: Start the local Edge Function with gateway JWT verification enabled
+        working-directory: ${{ env.SUPABASE_WORKDIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Do not pass --no-verify-jwt. The function's default gateway JWT
+          # verification remains enabled for this test.
+          nohup supabase functions serve funding-directory-poc \
+            > "$RUNNER_TEMP/funding-directory-functions.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/funding-directory-functions.pid"
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            status="$(curl -sS -o "$RUNNER_TEMP/funding-directory-gateway-probe.txt" \
+              -w "%{http_code}" \
+              -X POST "$SUPABASE_URL/functions/v1/funding-directory-poc" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" \
+              --data '{"action":"editor-check"}' || true)"
+            if [ "$status" = "401" ]; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$ready" -ne 1 ]; then
+            cat "$RUNNER_TEMP/funding-directory-functions.log"
+            echo "Local function gateway did not become ready with JWT enforcement."
+            exit 1
+          fi
+
+      - name: Run real local Edge Function gateway integration tests
+        run: deno test --allow-env --allow-net=127.0.0.1:54321 supabase/functions/funding-directory-poc/gateway_integration_test.ts
 
       - name: Execute controlled publisher workflow tests
         run: |
