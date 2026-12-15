@@ -855,7 +855,7 @@ insert into funding_publisher_private.programme_revisions (
   'Synthetic Funder','https://example.invalid','Synthetic Revision Long Reason',
   'Private test only.','grant',array['national'],'unconfirmed',
   'https://example.invalid/long-reason',now(),'PRIVATE LONG REASON NOTE','{}'::jsonb
-)
+),
 (
   '30000000-0000-4000-8000-000000000005',
   '20000000-0000-4000-8000-000000000002',
