@@ -119,7 +119,7 @@ echo "Reapplying claim and fencing migration to verify idempotence."
 
 echo "Checking grants against Supabase default function ACLs."
 "${PSQL[@]}" <<'SQL'
-do $
+do $$
 declare
   v_function regprocedure;
 begin
@@ -154,7 +154,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$$;
 SQL
 
 echo "Testing migrated foreign-key, immutable-trigger, and delete semantics."
@@ -351,7 +351,7 @@ insert into public.innerme_evaluation_runs (
 );
 
 set role service_role;
-do $
+do $$
 declare
   v_blocked boolean := false;
 begin
@@ -371,7 +371,7 @@ begin
     raise exception 'service_role directly created benchmark claim metadata.';
   end if;
 end;
-$;
+$$;
 reset role;
 
 delete from public.innerme_evaluation_runs
