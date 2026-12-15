@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and passed in isolated CI runs #30 and #38. Run #38 also includes the private-schema membership authorization tests. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
+Implemented and passed in isolated CI runs #30, #38, #44 and #46. Run #46 is the latest full validation and includes the private-schema membership authorization tests plus removal of the obsolete public membership mirror. The function was invoked over HTTP through the local Supabase gateway; the disposable CI project explicitly enables gateway JWT verification.
 
 This validates only the disposable POC. It does not authorize a production deployment, hosted SQL, a production migration, frontend integration, merge, or public launch.
 
@@ -68,7 +68,7 @@ The missing-bearer 401 is asserted by the workflow's curl readiness probe agains
 
 ## Recorded result
 
-GitHub Actions run #30 completed successfully on 15 December 2026 (commit `6309a2ab2778ae03c14acf874416a99bac24aace`). The local Edge Function was invoked over HTTP through the Supabase gateway with JWT verification enabled. The gateway integration test passed, including missing-token rejection, invalid-token rejection, valid synthetic editor identity, forged actor-ID resistance, permission denial, unsupported action, and method rejection.
+GitHub Actions run #30 was the first successful gateway POC on 15 December 2026 (commit `6309a2ab2778ae03c14acf874416a99bac24aace`). It validated the original public-mirror-based handler. That historical result has since been superseded by the private-RPC integration documented below.
 
 The full workflow completed successfully:
 
@@ -87,7 +87,7 @@ Passing this gate validates only the isolated POC. It does not certify productio
 
 [GitHub Actions run #38](https://github.com/NtandoSway7929/SWA/actions/runs/49539447366) completed successfully on 15 December 2026 (commit `c4de0ea93e2853bc7f94bd0d3e568164d7903a3b`). The disposable project's generated configuration explicitly set gateway JWT verification to true. The workflow's curl probe received HTTP 401 without a bearer token. The Deno gateway integration then passed authenticated editor access, verified Auth actor identity despite a forged client actor ID, invalid-token rejection, denial for an editor requesting publisher permission, denial for a non-administrator, unsupported action rejection, and GET rejection. The private membership fixture, its 17 pgTAP assertions, PostgREST integration, existing read-model tests, local Auth integration, and 28 publisher pgTAP assertions also passed. The disposable Supabase stack was stopped and discarded.
 
-**Important test boundary:** this gateway POC still calls the earlier handler, which checks the public-schema synthetic membership mirror. It does not yet call the private-schema authorization RPC. The private RPC has separate pgTAP and PostgREST integration coverage, but wiring it into the Edge Function and testing the complete combined request path remains outstanding. No production migration, hosted SQL, deployment, frontend integration, merge, or public launch is authorized by this result.
+**Important test boundary:** the current gateway POC calls the private-schema authorization RPC, but its schema and administrator registry are synthetic. No production migration, hosted SQL, deployment, frontend integration, merge, or public launch is authorized by this result.
 
 
 ## Private authorization RPC integration — run #44
@@ -95,3 +95,10 @@ Passing this gate validates only the isolated POC. It does not certify productio
 In run [#44](https://github.com/NtandoSway7929/SWA/actions/runs/49540382570), the Edge Function's authorization path was changed from direct reads of a public-schema membership mirror to a call to `public.funding_directory_authorize_poc`. The handler sends the actor UUID obtained from Supabase Auth and the mapped editor/publisher permission, authenticated with the server-side service-role credential. The RPC checks the active administrator fixture and private membership record, then returns only a boolean. The handler fails closed unless the result is exactly `true`.
 
 The local Auth/PostgREST and gateway tests now seed private memberships through a service-role-only helper in the disposable fixture. That helper is test-only and must not be deployed. Run #44 passed the private membership suite, the RPC-backed Auth integration, the RPC-backed gateway integration, and the publisher workflow suite. A follow-up run validates removal of the obsolete public membership mirror table and grants from the fixture/workflow.
+
+
+## Latest complete validation — run #46
+
+[GitHub Actions run #46](https://github.com/NtandoSway7929/SWA/actions/runs/49541000791) completed successfully on 15 December 2026 (commit `9b915edd05db12a549b53c41344afef79be5db74`). It passed the 10 identity-handler tests, 18 read-model pgTAP assertions, 20 private-membership pgTAP assertions, private membership PostgREST integration, local Auth/PostgREST integration through the private RPC, gateway integration through the private RPC, and 28 publisher pgTAP assertions. The public membership mirror was removed from the synthetic publisher fixture. The local stack was stopped and discarded. No failures were reported.
+
+The private-RPC-backed Edge Function now validates Auth identity first, derives the actor UUID from the verified Auth response, and calls the narrowly scoped RPC with the mapped permission. The RPC returns a boolean and fails closed for inactive/missing admin or membership records. A local-only helper seeds test memberships and is restricted to service_role; it must not be copied into production.
