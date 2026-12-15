@@ -188,6 +188,21 @@ jobs:
             exit 1
           fi
 
+      - name: Execute independent publisher review lifecycle tests
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-review-lifecycle.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed review-lifecycle assertion."
+            exit 1
+          fi
+
       - name: Start the local Edge Function with gateway JWT verification enabled
         working-directory: ${{ env.SUPABASE_WORKDIR }}
         shell: bash
