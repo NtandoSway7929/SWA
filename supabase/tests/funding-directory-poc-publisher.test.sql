@@ -2,7 +2,7 @@
 -- Run only after funding-directory-poc-publisher-baseline.sql on a disposable local stack.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(25);
+select extensions.plan(28);
 
 select ok(
   (select c.relrowsecurity from pg_class c
