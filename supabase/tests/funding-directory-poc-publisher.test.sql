@@ -163,11 +163,11 @@ select is(
   'different active publisher can publish the pending revision'
 );
 select throws_ok(
-  $select public.funding_directory_publish_revision_poc(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000002',
     'duplicate publication attempt'
-  )$,
+  )$$,
   'P0001',
   'Revision is not pending review',
   'repeated publication request is rejected after the first successful publication'
