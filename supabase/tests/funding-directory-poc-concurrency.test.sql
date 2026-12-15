@@ -52,8 +52,9 @@ select is(
 );
 select is(
   (select active from funding_membership_private_poc.memberships
-   where user_id = (select user_id from public.admin_users
-                    where full_name = 'Synthetic Integration Publisher')
+   where user_id = (select actor_id from funding_publisher_private.publication_audit
+                    where revision_id = '30000000-0000-4000-8000-000000000001'
+                      and action = 'published')
      and permission = 'publisher'),
   false,
   'revocation transaction commits inactive publisher membership'
