@@ -603,7 +603,10 @@ tr:hover .sway-row-actions,tr:focus-within .sway-row-actions,
 :root {
   --font-display:'Raleway',-apple-system,BlinkMacSystemFont,sans-serif;
   --font-body:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
-  --radius-pill:8px;
+  --radius-pill:9999px;
+}
+.sway-chip,.sway-workspace-count,.sway-client-health-chip {
+  border-radius:8px !important;
 }
 .sway-chip::before {
   content:none !important;
@@ -668,4 +671,21 @@ body, #sway-admin-workspace {
 }
 @media(max-width:700px) {
   .admin-intro { padding:18px !important; }
+}
+
+/* Keep the original welcome panel consistent when the existing dark theme is active. */
+body.sway-dark-mode .admin-intro {
+  background:var(--surface-card) !important;
+  color:var(--sway-charcoal) !important;
+  border-color:var(--border-hairline) !important;
+}
+body.sway-dark-mode .admin-intro h1,
+body.sway-dark-mode .admin-intro h1 span {
+  color:var(--sway-charcoal) !important;
+}
+body.sway-dark-mode .admin-intro p {
+  color:var(--sway-charcoal-muted) !important;
+}
+body.sway-dark-mode .admin-intro .admin-label {
+  color:#A9CBFF !important;
 }
