@@ -5,7 +5,8 @@
 ## What was added
 
 - `supabase/functions/funding-directory-poc/index.ts`: read-only authorization probe.
-- `supabase/functions/funding-directory-poc/index_test.ts`: ten Deno tests against the actual HTTP handler with a mocked Auth/REST boundary.
+- `supabase/functions/funding-directory-poc/index_test.ts`: ten Deno tests against the HTTP handler with a mocked Auth/REST boundary.
+- `supabase/functions/funding-directory-poc/local_auth_integration_test.ts`: local-stack integration using synthetic Auth users, real password sign-in tokens, and real local Auth/PostgREST requests.
 - The publisher SQL fixture creates `public.funding_directory_poc_memberships` as a disposable PostgREST-facing mirror. It has RLS enabled, no grants for browser roles, and SELECT only for `service_role`; the canonical private POC membership table remains separate.
 - No existing Edge Function is modified. No production database objects, secrets, or user records are touched.
 
@@ -22,10 +23,11 @@ The endpoint performs no edits, approvals, publication, or programme-data reads.
 
 ## Deliberate limits
 
-- These are HTTP-handler tests with mocked network responses. They prove request parsing, Auth-user resolution flow, actor derivation, permission query construction, and fail-closed handling; they do **not** prove integration with a running local Supabase Auth/PostgREST instance.
+- The ten unit tests use mocked network responses. They prove request parsing, actor derivation, permission query construction, and fail-closed handling.
+- The local integration test creates two synthetic users through the local Auth Admin API, obtains real access tokens through password sign-in, and invokes the same handler against real local Auth and PostgREST endpoints. It checks verified actor derivation, admin allowlisting, editor permission, wrong-permission denial, non-admin denial, and invalid-token rejection. It does not use hosted credentials or real user accounts.
 - The public-schema membership mirror exists only to make the POC queryable through the local PostgREST API. Its browser-role grants are explicitly revoked. Production architecture should keep membership data in a non-exposed schema and use a narrowly scoped server-side database operation rather than copying this POC mirror.
 - The feature membership table is the synthetic POC table from `funding-directory-poc-publisher-baseline.sql`; it is not a production schema.
-- CI must run the Deno tests. A separate local-stack integration suite with synthetic Auth users remains required before implementation can be considered complete.
+- CI runs the mocked-handler suite before starting the disposable stack, then runs the synthetic-user Auth/PostgREST integration test after applying the local-only fixture.
 - The function uses the project service-role secret only on the server to query the private membership registry. Never place it in client code or logs.
 - Gateway JWT verification remains enabled by default; do not add a `verify_jwt = false` override for this function.
 
@@ -37,8 +39,8 @@ From the repository root, with Deno installed:
 deno test --allow-env supabase/functions/funding-directory-poc/index_test.ts
 ```
 
-The tests use stubbed fetch responses and require no credentials, network access, Docker, or hosted Supabase project. The GitHub Actions workflow now installs Deno and runs this suite before starting the disposable local Supabase stack.
+The mocked unit tests use stubbed fetch responses and require no credentials or network access. The integration test requires the disposable local Supabase stack and CI-provided local API keys; it creates and deletes its own synthetic Auth users. Neither suite uses hosted project credentials.
 
 ## Release boundary
 
-Do not deploy this function, add it to the frontend, create a production membership table, or run production SQL based on this POC. Before production work, add local Auth integration tests with synthetic users, confirm the deployed admin schema, and complete security/legal review.
+Do not deploy this function, add it to the frontend, create a production membership table, or run production SQL based on this POC. Before production work, run both test layers successfully, confirm the deployed admin schema, replace the POC public-schema membership mirror with a private server-only design, and complete security/legal review.
