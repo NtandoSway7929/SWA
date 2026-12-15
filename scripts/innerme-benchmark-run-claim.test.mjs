@@ -107,8 +107,8 @@ test("claim metadata can only be changed by the SECURITY DEFINER RPC owner", () 
 
 test("the disposable fixture matches Supabase service_role BYPASSRLS semantics", () => {
   assert.match(integrationScript, /create role service_role nologin bypassrls/i);
-  assert.doesNotMatch(integrationScript, /^do $(?!\\$)/m);
-  assert.doesNotMatch(integrationScript, /^\\$;$/m);
+  assert.doesNotMatch(integrationScript, /^do \$(?!\$)/m);
+  assert.doesNotMatch(integrationScript, /^\$;$/m);
 });
 
 test("trigger-only guard functions are not executable by API roles", () => {
