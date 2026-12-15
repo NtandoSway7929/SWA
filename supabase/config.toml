@@ -25,6 +25,10 @@ verify_jwt = false
 [functions.submit-enquiry]
 verify_jwt = false
 
+# Public availability and booking actions validate their own origin and admin JWTs.
+[functions.client-booking]
+verify_jwt = false
+
 # Public website chat is protected by origin/session rate limits in its public route.
 # All private workspace actions enforce user JWT and Swayphics-admin checks in the function.
 [functions.swayphics-ai]
@@ -63,4 +67,8 @@ verify_jwt = true
 
 # Resend delivery callbacks are authenticated using the Svix signing secret in the handler.
 [functions.resend-receipt-webhook]
+verify_jwt = false
+
+# Scheduled reminder function validates its dedicated cron secret in the handler.
+[functions.send-appointment-reminders]
 verify_jwt = false
