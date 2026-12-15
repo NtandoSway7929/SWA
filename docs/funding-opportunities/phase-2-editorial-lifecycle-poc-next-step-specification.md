@@ -132,3 +132,27 @@ Do not make audit records editable by browser roles. Any fixture helper used to 
 This tranche does not include production schema migrations, hosted SQL, live Edge Function deployment, frontend/admin UI integration, supplier network, applicant intake, or public launch.
 
 Before any production implementation, separately inspect the live administrator schema and lifecycle, complete independent security review, complete legal/privacy review, verify source and programme facts, and obtain explicit release authorization. No production action is authorised by this specification.
+
+
+## 9. Implementation checkpoint — CI run #106
+
+The first two editorial-lifecycle slices have been implemented in the disposable local POC:
+
+**Completed and verified**
+- Active editors can create private drafts.
+- Only the submitting editor can edit an existing draft.
+- Submission records the timestamp, transitions to `pending_review`, appends an audit event, and prevents later content edits to that revision.
+- A different active publisher can reject a pending revision or request changes, with a mandatory private reason.
+- The review transaction rechecks the active administrator and feature memberships for both editor and reviewer while locking their membership rows.
+- Self-review is denied. Review decisions and audit records are append-only, and review notes do not enter the public read model.
+- The approval/publication action remains separate and retains its explicit public-field allowlist.
+
+GitHub Actions [run #106](https://github.com/NtandoSway7929/SWA/actions/runs/49575409122) passed all **178 tests/assertions**, including the real local Supabase Auth and JWT-verified Edge Function gateway tests. The disposable local Supabase stack was stopped and discarded.
+
+**Remaining implementation**
+1. Create a new draft revision after a `changes_requested` decision. Preserve the reviewed revision and its decision; allocate the next revision number under a programme-row lock. The default POC rule should allow the original submitting editor to create the replacement revision, with reassignment treated as a separate policy decision.
+2. Implement publisher withdrawal of a published programme with an atomic public read-model removal and an immutable audit event.
+3. Add two-session tests for revision-allocation races and publish/review/withdraw interactions, alongside repeated-request and access-revocation coverage.
+4. Re-run the full isolated workflow and update this specification only after all new assertions pass.
+
+No production migration, hosted SQL, live Edge Function deployment, frontend integration, merge, or public launch is authorised by this checkpoint. Legal/privacy review, source verification and explicit release approval remain outstanding.
