@@ -25,6 +25,10 @@ verify_jwt = false
 [functions.submit-enquiry]
 verify_jwt = false
 
+# Public availability and booking actions validate their own origin and admin JWTs.
+[functions.client-booking]
+verify_jwt = false
+
 # Public website chat is protected by origin/session rate limits in its public route.
 # All private workspace actions enforce user JWT and Swayphics-admin checks in the function.
 [functions.swayphics-ai]
