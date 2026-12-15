@@ -1,4 +1,9 @@
-import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
+function assertEquals(actual: unknown, expected: unknown) {
+  if (actual !== expected) throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
+}
+function assertStringIncludes(actual: string, expected: string) {
+  if (!actual.includes(expected)) throw new Error(`Expected string to include ${expected}`);
+}
 import { createHandler } from "./index.ts";
 
 const USER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
