@@ -153,8 +153,7 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
-            -c "grant select, insert, update, delete on public.admin_users to service_role" \
-            -c "grant select, insert, update, delete on public.funding_directory_poc_memberships to service_role"
+            -c "grant select, insert, update, delete on public.admin_users to service_role"
 
       - name: Run local Supabase Auth and PostgREST identity integration tests
         run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions/funding-directory-poc/local_auth_integration_test.ts
