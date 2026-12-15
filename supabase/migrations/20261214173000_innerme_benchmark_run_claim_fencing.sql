@@ -243,7 +243,29 @@ set search_path = ''
 as $$
 declare
   v_run_payload_changed boolean;
+  v_claim_metadata_changed boolean;
+  v_claim_rpc_owner name;
 begin
+  v_claim_metadata_changed :=
+    new.execution_claim_token is distinct from old.execution_claim_token
+    or new.execution_claimed_by is distinct from old.execution_claimed_by
+    or new.execution_claimed_at is distinct from old.execution_claimed_at
+    or new.execution_claim_expires_at is distinct from old.execution_claim_expires_at;
+
+  -- The service_role retains broad table privileges in the base schema. Do not
+  -- let it manufacture or replace fencing tokens with a direct table UPDATE.
+  -- The SECURITY DEFINER claim RPCs execute this trigger as their common owner.
+  if v_claim_metadata_changed then
+    select pg_catalog.pg_get_userbyid(claim_rpc.proowner)
+      into v_claim_rpc_owner
+    from pg_catalog.pg_proc as claim_rpc
+    where claim_rpc.oid = 'public.innerme_claim_benchmark_run(uuid, uuid, boolean)'::regprocedure;
+
+    if v_claim_rpc_owner is null or current_user is distinct from v_claim_rpc_owner then
+      raise exception 'InnerMe benchmark claim metadata may only be changed through the claim RPCs';
+    end if;
+  end if;
+
   v_run_payload_changed :=
     (
       pg_catalog.to_jsonb(new)
@@ -280,9 +302,9 @@ begin
 end;
 $$;
 
-revoke all on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) from public, anon;
-revoke all on function public.innerme_renew_benchmark_run_claim(uuid, uuid) from public, anon;
-revoke all on function public.innerme_release_benchmark_run_claim(uuid, uuid) from public, anon;
+revoke all on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) from public, anon, service_role;
+revoke all on function public.innerme_renew_benchmark_run_claim(uuid, uuid) from public, anon, service_role;
+revoke all on function public.innerme_release_benchmark_run_claim(uuid, uuid) from public, anon, service_role;
 grant execute on function public.innerme_claim_benchmark_run(uuid, uuid, boolean) to authenticated;
 grant execute on function public.innerme_renew_benchmark_run_claim(uuid, uuid) to authenticated;
 grant execute on function public.innerme_release_benchmark_run_claim(uuid, uuid) to authenticated;
@@ -360,8 +382,8 @@ begin
 end;
 $$;
 
-revoke all on function public.innerme_guard_benchmark_run_claim_update() from public, anon;
-revoke all on function public.innerme_guard_benchmark_result_claim() from public, anon;
+revoke all on function public.innerme_guard_benchmark_run_claim_update() from public, anon, authenticated, service_role;
+revoke all on function public.innerme_guard_benchmark_result_claim() from public, anon, authenticated, service_role;
 drop trigger if exists innerme_evaluation_results_claim_fence
   on public.innerme_evaluation_results;
 create trigger innerme_evaluation_results_claim_fence
