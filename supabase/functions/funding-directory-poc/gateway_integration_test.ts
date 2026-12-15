@@ -50,11 +50,11 @@ async function insertFixture(table: string, row: Record<string, unknown>) {
   if (!response.ok) throw new Error(`Local fixture insert failed for ${table}: ${response.status}`);
 }
 
-async function cleanupUser(id: string) {
+async function cleanupUser(id: string, permission: string) {
   await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
     method: "POST",
     headers: serviceHeaders,
-    body: JSON.stringify({ p_actor_id: id, p_permission: "editor", p_active: false }),
+    body: JSON.stringify({ p_actor_id: id, p_permission: permission, p_active: false }),
   });
   await fetch(`${url}/rest/v1/admin_users?user_id=eq.${id}`, {
     method: "DELETE",
@@ -81,16 +81,21 @@ Deno.test("funding directory function is protected and reachable through the loc
   const suffix = crypto.randomUUID();
   const editorEmail = `gateway-editor-${suffix}@example.test`;
   const outsiderEmail = `gateway-outsider-${suffix}@example.test`;
+  const publisherEmail = `gateway-publisher-${suffix}@example.test`;
   const editorPassword = `Gateway-Editor-${suffix}-Aa9!`;
   const outsiderPassword = `Gateway-Outsider-${suffix}-Aa9!`;
+  const publisherPassword = `Gateway-Publisher-${suffix}-Aa9!`;
   let editorId = "";
   let outsiderId = "";
+  let publisherId = "";
 
   try {
     editorId = await createAuthUser(editorEmail, editorPassword);
     outsiderId = await createAuthUser(outsiderEmail, outsiderPassword);
+    publisherId = await createAuthUser(publisherEmail, publisherPassword);
     const editorToken = await signIn(editorEmail, editorPassword);
     const outsiderToken = await signIn(outsiderEmail, outsiderPassword);
+    const publisherToken = await signIn(publisherEmail, publisherPassword);
 
     await insertFixture("admin_users", { user_id: editorId, full_name: "Synthetic Integration Editor", role: "team_member", active: true });
     const membershipGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
@@ -99,6 +104,14 @@ Deno.test("funding directory function is protected and reachable through the loc
       body: JSON.stringify({ p_actor_id: editorId, p_permission: "editor", p_active: true }),
     });
     if (!membershipGrant.ok) throw new Error(`Private membership fixture grant failed: ${membershipGrant.status}`);
+
+    await insertFixture("admin_users", { user_id: publisherId, full_name: "Synthetic Integration Publisher", role: "team_member", active: true });
+    const publisherGrant = await fetch(`${url}/rest/v1/rpc/funding_directory_test_set_membership_poc`, {
+      method: "POST",
+      headers: serviceHeaders,
+      body: JSON.stringify({ p_actor_id: publisherId, p_permission: "publisher", p_active: true }),
+    });
+    if (!publisherGrant.ok) throw new Error(`Private publisher fixture grant failed: ${publisherGrant.status}`);
 
     // A malformed token must not reach a successful handler response.
     const malformedToken = await invoke("not-a-valid-jwt", { action: "editor-check" });
@@ -118,9 +131,34 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(allowedBody.actor_id, editorId);
     assertEquals(allowedBody.actor_id === outsiderId, false);
 
-    // The same administrator is not a publisher in the feature ACL.
+    // An editor without publisher permission cannot pass the publisher check.
     const wrongPermission = await invoke(editorToken, { action: "publisher-check" });
     assertEquals(wrongPermission.status, 403);
+
+    // A separately assigned publisher can publish through the fixed transaction RPC.
+    const publish = await invoke(publisherToken, {
+      action: "publish-revision",
+      revision_id: "30000000-0000-4000-8000-000000000001",
+      reviewer_notes: "Verified synthetic source evidence through gateway test.",
+      reviewer_id: outsiderId,
+    });
+    const publishText = await publish.text();
+    if (publish.status !== 200) {
+      throw new Error(`Expected publisher transaction HTTP 200, received ${publish.status}: ${publishText}`);
+    }
+    const publishBody = JSON.parse(publishText);
+    assertEquals(publishBody.actor_id, publisherId);
+    assertEquals(publishBody.revision_id, "30000000-0000-4000-8000-000000000001");
+
+    const publicRecord = await fetch(
+      `${url}/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000001&select=programme_name,publication_status`,
+      { headers: { apikey: anonKey } },
+    );
+    if (!publicRecord.ok) throw new Error(`Public programme read failed: ${publicRecord.status}`);
+    const publicRows = await publicRecord.json();
+    assertEquals(publicRows.length, 1);
+    assertEquals(publicRows[0].programme_name, "Synthetic Growth Grant");
+    assertEquals(publicRows[0].publication_status, "published");
 
     // A valid Auth user without administrator and feature membership is denied.
     const nonAdmin = await invoke(outsiderToken, { action: "editor-check" });
@@ -132,7 +170,8 @@ Deno.test("funding directory function is protected and reachable through the loc
     const unsupportedMethod = await invoke(editorToken, undefined, "GET");
     assertEquals(unsupportedMethod.status, 405);
   } finally {
-    if (editorId) await cleanupUser(editorId);
-    if (outsiderId) await cleanupUser(outsiderId);
+    if (editorId) await cleanupUser(editorId, "editor");
+    if (publisherId) await cleanupUser(publisherId, "publisher");
+    if (outsiderId) await cleanupUser(outsiderId, "editor");
   }
 });
