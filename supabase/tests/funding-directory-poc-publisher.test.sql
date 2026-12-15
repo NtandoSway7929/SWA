@@ -2,7 +2,7 @@
 -- Run only after funding-directory-poc-publisher-baseline.sql on a disposable local stack.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(33);
+select extensions.plan(36);
 
 select ok(
   (select c.relrowsecurity from pg_class c
@@ -32,6 +32,16 @@ select ok(has_function_privilege('service_role',
   'funding_publisher_private.publish_revision(uuid,uuid,text)', 'EXECUTE'),
   'trusted service role can execute the publisher routine');
 
+select ok(has_function_privilege('service_role',
+  'public.funding_directory_publish_revision_poc(uuid,uuid,text)', 'EXECUTE'),
+  'trusted service role can execute the public publisher entry point');
+select ok(not has_function_privilege('anon',
+  'public.funding_directory_publish_revision_poc(uuid,uuid,text)', 'EXECUTE'),
+  'anonymous role cannot execute the public publisher entry point');
+select ok(not has_function_privilege('authenticated',
+  'public.funding_directory_publish_revision_poc(uuid,uuid,text)', 'EXECUTE'),
+  'authenticated role cannot execute the public publisher entry point');
+
 select ok(has_table_privilege('anon', 'public.funding_programmes_publisher_poc', 'SELECT'),
   'anonymous visitors can read the public read model');
 select ok(has_table_privilege('authenticated', 'public.funding_programmes_publisher_poc', 'SELECT'),
@@ -57,7 +67,7 @@ reset role;
 set local role service_role;
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
     'self approval attempt'
@@ -75,7 +85,7 @@ select is(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000004',
     'inactive reviewer attempt'
@@ -86,7 +96,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000002',
     '10000000-0000-4000-8000-000000000002',
     'draft approval attempt'
@@ -97,7 +107,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000003',
     'inactive administrator attempt'
@@ -108,7 +118,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000003',
     '10000000-0000-4000-8000-000000000002',
     'submitter missing editor grant'
@@ -126,7 +136,7 @@ select is(
 );
 
 select throws_ok(
-  $$select funding_publisher_private.publish_revision(
+  $$select public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000004',
     '10000000-0000-4000-8000-000000000002',
     'inactive submitter attempt'
@@ -144,7 +154,7 @@ select is(
 );
 
 select is(
-  funding_publisher_private.publish_revision(
+  public.funding_directory_publish_revision_poc(
     '30000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000002',
     'Reviewed synthetic evidence and public fields.'
