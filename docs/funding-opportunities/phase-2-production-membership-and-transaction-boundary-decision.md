@@ -59,7 +59,7 @@ A read-only inspection of the hosted Supabase project on 15 December 2026 indepe
 - The live `is_swayphics_admin()` is stable, SECURITY DEFINER, and has an empty `search_path`; it returns true when `auth.uid()` has an `admin_users` row with `active = true`. It does not separately test role.
 - The live `is_swayphics_owner()` additionally requires `role = 'owner'`. Both helper functions are executable by `authenticated`, not by `anon` or `service_role`.
 
-The POC fixture has now been aligned to the live table's column and role-check shape, while remaining synthetic and local-only. The hosted inspection was read-only and did not retrieve administrator row contents or modify the project.
+The POC fixture has now been aligned to the live table's column and role-check shape, while remaining synthetic and local-only. The hosted inspection was read-only and did not retrieve administrator row contents or modify the project. A separate read-only check also confirmed that the hosted database has none of the POC-only funding schemas or the POC authorization/read-model objects. The disposable fixtures have not been applied to the hosted project.
 
 The transaction routine must re-check authorization at mutation time. A preflight check in the Edge Function alone is insufficient because permission can be revoked between the check and the write.
 
