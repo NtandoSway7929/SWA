@@ -214,6 +214,32 @@ revoke all on function funding_publisher_private.publish_revision(uuid, uuid, te
 grant execute on function funding_publisher_private.publish_revision(uuid, uuid, text)
   to service_role;
 
+-- Narrow exposed-schema wrapper for the trusted Edge Function. The private
+-- publication routine remains in the non-exposed schema.
+create function public.funding_directory_publish_revision_poc(
+  p_revision_id uuid,
+  p_reviewer_id uuid,
+  p_reviewer_notes text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.publish_revision(
+    p_revision_id, p_reviewer_id, p_reviewer_notes
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_publish_revision_poc(uuid, uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_publish_revision_poc(uuid, uuid, text)
+  to service_role;
+
 -- Narrow Data API entry point for the trusted Edge Function.
 -- The private transaction remains inaccessible to browser roles.
 create or replace function public.funding_directory_publish_revision_poc(
