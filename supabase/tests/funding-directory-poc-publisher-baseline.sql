@@ -9,7 +9,11 @@ create schema funding_publisher_private;
 -- Synthetic administrator registry fixture used by the local Edge Function POC.
 create table public.admin_users (
   user_id uuid primary key,
-  active boolean not null default true
+  full_name text not null,
+  email text,
+  role text not null default 'team_member' check (role in ('owner', 'team_member')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
 );
 alter table public.admin_users enable row level security;
 revoke all on public.admin_users from public, anon, authenticated;
