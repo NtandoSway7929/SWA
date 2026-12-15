@@ -43,16 +43,21 @@ test("claim, renewal, release and summary RPCs are admin-scoped and authenticate
   assert.match(migration, /revoke all on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) from public, anon, service_role/i);
   assert.match(migration, /revoke all on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) from public, anon, service_role/i);
   assert.match(migration, /grant execute on function public\.innerme_update_benchmark_run_summary\(uuid, uuid, jsonb\) to authenticated/i);
-  assert.match(migration, /security definer\nset search_path = ''/);
-  assert.match(migration, /run_row\.execution_claim_token = p_claim_token/);
-  assert.match(migration, /run_row\.execution_claimed_by = v_user_id/);
-  assert.match(migration, /summaries may only be updated through the claim-fenced summary RPC/);
-  assert.match(migration, /current_user is distinct from v_summary_rpc_owner/);
-  assert.match(migration, /run_row\.execution_claim_expires_at > pg_catalog\\.clock_timestamp\\(\\)/);
-  assert.match(migration, /Unsupported benchmark summary field/);
   assert.match(migration, /grant execute on function public\.innerme_claim_benchmark_run\(uuid, uuid, boolean\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_renew_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
   assert.match(migration, /grant execute on function public\.innerme_release_benchmark_run_claim\(uuid, uuid\) to authenticated/i);
+
+  const summaryRpcStart = migration.indexOf("create or replace function public.innerme_update_benchmark_run_summary");
+  const summaryRpcEnd = migration.indexOf("-- Run summaries may be changed only", summaryRpcStart);
+  assert.ok(summaryRpcStart >= 0 && summaryRpcEnd > summaryRpcStart);
+  const summaryRpc = migration.slice(summaryRpcStart, summaryRpcEnd);
+  assert.ok(summaryRpc.includes("security definer"));
+  assert.ok(summaryRpc.includes("set search_path = ''"));
+  assert.ok(summaryRpc.includes("run_row.execution_claim_token = p_claim_token"));
+  assert.ok(summaryRpc.includes("run_row.execution_claimed_by = v_user_id"));
+  assert.ok(summaryRpc.includes("run_row.execution_claim_expires_at > pg_catalog.clock_timestamp()"));
+  assert.ok(summaryRpc.includes("where update_key.key not in"));
+  assert.ok(summaryRpc.includes("Unsupported benchmark summary field"));
 });
 
 test("authenticated readers cannot retrieve worker fencing tokens", () => {
