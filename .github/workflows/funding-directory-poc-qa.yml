@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/tests/funding-directory-poc-*.sql"
       - "supabase/functions/funding-directory-poc/**"
+      - "supabase/tests/funding-directory-poc-auth-integration-setup.sql"
       - ".github/workflows/funding-directory-poc-qa.yml"
   pull_request:
     branches:
