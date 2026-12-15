@@ -90,7 +90,7 @@ The Edge Function must reject client-supplied actor IDs, permission claims, revi
 
 ## 7. POC evidence and limits
 
-The disposable POC has passed these suites in GitHub Actions run #50:
+The disposable POC has passed these suites in GitHub Actions run #59:
 
 - identity HTTP-handler tests: 10/10;
 - read-model RLS tests: 18/18;
@@ -98,9 +98,9 @@ The disposable POC has passed these suites in GitHub Actions run #50:
 - private membership PostgREST integration: 1/1;
 - local Auth/PostgREST identity integration through the private RPC: 1/1;
 - Edge Function gateway integration through the private RPC with JWT verification enabled: 1/1;
-- controlled publisher workflow pgTAP tests: 28/28.
+- controlled publisher workflow pgTAP tests: 33/33.
 
-The obsolete public membership mirror was removed from the POC fixture. The full CI run completed successfully and discarded the local stack.
+The obsolete public membership mirror was removed from the POC fixture. The publisher transaction now re-checks active Swayphics administrator status and feature-specific membership for both the submitting editor and reviewing publisher inside the transaction. It takes `FOR SHARE` locks on those authorization rows so concurrent revocation/update operations are serialized against publication. The full CI run completed successfully and discarded the local stack.
 
 These results validate the test fixtures and the POC path only. They do not validate a production membership schema, the exact production administrator semantics, production secrets configuration, hosted database grants, POPIA compliance, or the full production endpoint set.
 
@@ -128,4 +128,11 @@ The current isolated Edge Function validates the bearer token with Supabase Auth
 This is an authorization preflight only. It does not yet implement draft creation, revision submission, approval, rejection, withdrawal, or any other programme mutation. The eventual production transaction must re-check administrator status and feature permission inside the same database transaction that performs the mutation, so a permission revocation between an Edge Function preflight and a database write cannot be exploited. The local test-only membership seeding helper must not be deployed.
 
 
-The production-shaped synthetic administrator fixture was validated in CI run #50 (commit `601ecead1e79ba860af107a37b077114971086fa`); all POC suites passed. This confirms compatibility with the inspected live table shape, not production release readiness.
+The production-shaped synthetic administrator fixture and publisher transaction checks were validated in CI run #59 (commit `d7a865fb6b2994487a0de30b2effc521dc8b2333`); all POC suites passed. This confirms compatibility with the inspected live table shape and exercises authorization checks in the disposable publication transaction, not production release readiness.
+
+
+## 11. Latest publisher transaction POC validation — run #59
+
+[GitHub Actions run #59](https://github.com/NtandoSway7929/SWA/actions/runs/49543460233) passed on 15 December 2026. The publisher transaction now reads editor and publisher memberships from the same non-exposed synthetic membership registry used by the authorization RPC. It re-checks active administrator status and feature permission for both submitter and reviewer inside the publication transaction, locks those rows with `FOR SHARE`, rejects self-approval, and retains explicit public-field allowlisting plus atomic review/publication/audit writes. The expanded publisher suite passed 33/33 assertions. Full CI total: 84 passing tests/assertions across seven suites. The workflow also waits for the Edge Runtime listening log as well as the gateway's 401 probe before running authenticated gateway tests; this removes a startup race that previously produced intermittent 502 responses.
+
+The concurrency behavior is not yet race-tested with two simultaneous sessions. Revocation-versus-publication ordering, concurrent duplicate approval, idempotency, rejection, changes-requested, withdrawal, and the complete mutation surface remain open verification items. This is still a disposable POC, not production authorization or deployment approval.
