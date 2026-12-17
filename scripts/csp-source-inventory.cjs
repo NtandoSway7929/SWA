@@ -156,7 +156,15 @@ if (require.main === module) {
       "Pages with inline event handlers: " + inventory.pagesWithInlineEventHandlers + "\n" +
       "Total inline script bytes: " + inventory.totalInlineScriptBytes + "\n" +
       "External script hosts: " + inventory.externalScriptHosts.join(", ") + "\n" +
-      "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n"
+      "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n" +
+      (inventory.externalScriptsMissingSri.length
+        ? "  - " + inventory.externalScriptsMissingSri.join("\n  - ") + "\n"
+        : "") +
+      "Pages with inline event handlers:\n" +
+      (inventory.pages.filter((page) => page.inlineEventHandlerAttributes.length > 0)
+        .map((page) => "  - " + page.path + ": " +
+          page.inlineEventHandlerAttributes.map((item) => item.name).join(", "))
+        .join("\n") || "  - none") + "\n"
     );
   }
 }
