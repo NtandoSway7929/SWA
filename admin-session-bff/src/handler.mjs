@@ -605,6 +605,215 @@ async function handleLogout(request, env, origin) {
   return noContent({ ...corsHeaders(origin), "set-cookie": clearSessionCookie() });
 }
 
+
+const WORKSPACE_READ_POLICIES = Object.freeze({
+  admin_users: { maxRows: 100, select: "user_id,full_name,email,role,active,created_at", order: ["created_at.asc"] },
+  admin_user_preferences: { maxRows: 1, select: "user_id,greeting_name", filters: ["user_id"] },
+  tasks: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  leads: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  follow_ups: { maxRows: 500, select: "*", order: ["scheduled_for.asc"] },
+  clients: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  client_projects: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  quotes: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  payments: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  website_enquiries: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  activity_log: { maxRows: 20, select: "*", order: ["created_at.desc"] },
+  site_announcements: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  invoices: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  services: { maxRows: 500, select: "*", order: ["name.asc"] },
+  invoice_settings: { maxRows: 1, select: "*", filters: ["id"] },
+  client_portal_requests: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  lead_proposals: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  client_documents: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  communication_logs: { maxRows: 500, select: "*", order: ["contacted_at.desc"] },
+  budget_entries: { maxRows: 500, select: "*", order: ["transaction_date.desc,created_at.desc"] },
+  budget_category_allocations: { maxRows: 500, select: "*", order: ["period_month.desc,category.asc"] },
+  payment_refunds: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  payment_attempts: { maxRows: 200, select: "id,invoice_id,payment_id,provider,environment,status", order: ["created_at.desc"] },
+  lead_proposal_versions: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  quote_items: { maxRows: 500, select: "*", order: ["position.asc,created_at.asc"] },
+  admin_notifications: { maxRows: 100, select: "*", order: ["created_at.desc"] },
+});
+
+const MAX_WORKSPACE_READ_BYTES = 2 * 1024 * 1024;
+const WORKSPACE_READ_TIMEOUT_MS = 10000;
+
+function validateWorkspaceReadQuery(url, table, policy, userId) {
+  const allowedKeys = new Set(["select", "order", "limit", ...(policy.filters || [])]);
+  for (const key of url.searchParams.keys()) {
+    if (!allowedKeys.has(key)) return { error: "query_parameter_not_allowed", status: 400 };
+    if (url.searchParams.getAll(key).length !== 1) return { error: "duplicate_query_parameter", status: 400 };
+  }
+
+  const select = url.searchParams.get("select") || policy.select;
+  if (select !== policy.select) return { error: "select_not_allowed", status: 403 };
+
+  const order = url.searchParams.get("order");
+  if (order && (!Array.isArray(policy.order) || !policy.order.includes(order))) {
+    return { error: "order_not_allowed", status: 400 };
+  }
+
+  const requestedLimit = url.searchParams.get("limit");
+  let limit = policy.maxRows;
+  if (requestedLimit !== null) {
+    if (!/^\d{1,4}$/.test(requestedLimit)) return { error: "invalid_limit", status: 400 };
+    limit = Number(requestedLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > policy.maxRows) {
+      return { error: "limit_exceeded", status: 400 };
+    }
+  }
+
+  for (const filter of policy.filters || []) {
+    const value = url.searchParams.get(filter);
+    if (value === null) {
+      if (filter === "user_id") return { error: "required_filter_missing", status: 400 };
+      continue;
+    }
+    if (filter === "user_id" && value !== "eq." + userId) {
+      return { error: "user_scope_mismatch", status: 403 };
+    }
+    if (filter === "id" && value !== "eq.1") {
+      return { error: "record_scope_mismatch", status: 403 };
+    }
+  }
+
+  const upstream = new URL("https://placeholder.invalid/rest/v1/" + table);
+  for (const [key, value] of url.searchParams.entries()) {
+    if (key !== "limit") upstream.searchParams.append(key, value);
+  }
+  upstream.searchParams.set("select", select);
+  if (order) upstream.searchParams.set("order", order);
+  upstream.searchParams.set("limit", String(limit));
+  return { url: upstream };
+}
+
+async function readUpstreamJsonBounded(response) {
+  if (response.body === null) return { text: "" };
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const item = await reader.read();
+      if (item.done) break;
+      total += item.value.byteLength;
+      if (total > MAX_WORKSPACE_READ_BYTES) {
+        await reader.cancel();
+        return { error: "upstream_response_too_large" };
+      }
+      chunks.push(item.value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { error: "upstream_response_unavailable" };
+  } finally {
+    try { reader.releaseLock(); } catch { /* Stream may already be closed. */ }
+  }
+}
+
+function forwardedWorkspaceHeaders(response) {
+  const headers = corsHeaders(response.headers.get("x-swayphics-origin") || "");
+  const contentType = response.headers.get("content-type");
+  const contentRange = response.headers.get("content-range");
+  const etag = response.headers.get("etag");
+  if (contentType && contentType.toLowerCase().startsWith("application/json")) headers["content-type"] = contentType;
+  if (contentRange) headers["content-range"] = contentRange;
+  if (etag) headers.etag = etag;
+  return headers;
+}
+
+async function handleWorkspaceRead(request, env, origin, url, table) {
+  const policy = WORKSPACE_READ_POLICIES[table];
+  if (!policy) return json({ error: "route_not_found" }, 404, corsHeaders(origin));
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { ...corsHeaders(origin), allow: "GET, OPTIONS" });
+
+  let session;
+  try {
+    session = await loadSession(request, env);
+  } catch {
+    return sessionStatusResponse("unavailable", origin);
+  }
+  if (session.status !== "ok") return sessionStatusResponse(session.status, origin);
+
+  const adminDenial = await enforceActiveAdminSession(session, env, origin);
+  if (adminDenial) return adminDenial;
+
+  const validated = validateWorkspaceReadQuery(url, table, policy, session.userId);
+  if (validated.error) return json({ error: validated.error }, validated.status, corsHeaders(origin));
+
+  const auth = authConfiguration(env);
+  if (!auth) return json({ error: "upstream_unavailable" }, 503, corsHeaders(origin));
+  const upstreamUrl = new URL(auth.url + validated.url.pathname);
+  upstreamUrl.search = validated.url.search;
+
+  let upstream;
+  try {
+    upstream = await fetchImpl(env)(upstreamUrl.toString(), {
+      method: "GET",
+      headers: {
+        apikey: auth.publishableKey,
+        authorization: "Bearer " + session.accessToken,
+        accept: "application/json",
+      },
+      signal: AbortSignal.timeout(WORKSPACE_READ_TIMEOUT_MS),
+    });
+  } catch {
+    return json({ error: "upstream_unavailable" }, 503, corsHeaders(origin));
+  }
+
+  if (upstream.status === 401) {
+    try { await session.stub.deleteSession(); } catch {
+      return json({ error: "session_invalidation_failed" }, 503, corsHeaders(origin));
+    }
+    return json(
+      { error: "session_expired" },
+      401,
+      { ...corsHeaders(origin), "set-cookie": clearSessionCookie() },
+    );
+  }
+
+  const contentType = (upstream.headers.get("content-type") || "").toLowerCase();
+  if (!upstream.ok) {
+    return json(
+      { error: upstream.status === 404 ? "upstream_resource_unavailable" : "upstream_request_failed" },
+      upstream.status === 404 ? 404 : upstream.status >= 500 ? 503 : upstream.status,
+      corsHeaders(origin),
+    );
+  }
+  if (!contentType.includes("application/json")) {
+    return json({ error: "upstream_content_type_invalid" }, 502, corsHeaders(origin));
+  }
+
+  const bounded = await readUpstreamJsonBounded(upstream);
+  if (bounded.error) {
+    return json({ error: bounded.error }, bounded.error === "upstream_response_too_large" ? 413 : 502, corsHeaders(origin));
+  }
+
+  let payload;
+  try {
+    payload = bounded.text ? JSON.parse(bounded.text) : null;
+  } catch {
+    return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+  }
+  if (!Array.isArray(payload) && payload !== null) {
+    return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+  }
+
+  const headers = corsHeaders(origin);
+  headers["content-type"] = "application/json; charset=utf-8";
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) headers["content-range"] = contentRange;
+  const etag = upstream.headers.get("etag");
+  if (etag) headers.etag = etag;
+  return json(payload, upstream.status, headers);
+}
+
 export async function handleRequest(request, env) {
   const url = new URL(request.url);
   const origin = request.headers.get("origin") || "";
@@ -636,6 +845,11 @@ export async function handleRequest(request, env) {
   }
   if (url.pathname === "/v1/session/logout" && request.method === "POST") {
     return await handleLogout(request, env, origin);
+  }
+
+  const workspaceReadMatch = url.pathname.match(/^\/v1\/rest\/v1\/([a-z_][a-z0-9_]*)$/);
+  if (workspaceReadMatch) {
+    return await handleWorkspaceRead(request, env, origin, url, workspaceReadMatch[1]);
   }
 
   return json({ error: "not_found" }, 404, corsHeaders(origin));

@@ -47,7 +47,7 @@ Other \`admin-dashboard/\` JavaScript files were included in the scan; they did 
 
 ## 3. Auth lifecycle contract
 
-The current BFF routes cover only the session lifecycle:
+The BFF covers the session lifecycle and a first read-only main-workspace data slice:
 
 | Operation | Browser contract | Current server implementation |
 |---|---|---|
@@ -59,6 +59,14 @@ The current BFF routes cover only the session lifecycle:
 The browser client must never read, write, receive, log, or construct Supabase access/refresh tokens. It must not store the CSRF token in Web Storage. Cross-tab synchronisation uses event names only; it must not broadcast tokens, cookies, user records or other session material.
 
 ## 4. Authenticated data transport contract
+
+### 4.1 First read-only workspace slice
+
+The BFF now supports GET-only reads for the following main workspace resources: `admin_users`, `admin_user_preferences`, `tasks`, `leads`, `follow_ups`, `clients`, `client_projects`, `quotes`, `payments`, `website_enquiries`, `activity_log`, `site_announcements`, `invoices`, `services`, `invoice_settings`, `client_portal_requests`, `lead_proposals`, `client_documents`, `communication_logs`, `budget_entries`, `budget_category_allocations`, `payment_refunds`, `payment_attempts`, `lead_proposal_versions`, `quote_items`, and `admin_notifications`.
+
+The route rejects unknown tables, all non-GET methods, unapproved selections, sort expressions, query parameters, duplicated parameters and row limits beyond each table's fixed cap. The preference lookup is pinned to the current session user; invoice settings are pinned to row id 1. Every request revalidates the active administrator and forwards only the server-held user's JWT. Supabase RLS remains in force. The response is no-store, JSON-only, bounded to 2 MiB and limited to explicit response headers. This is a table-level allowlist; the existing `select=*` contracts are retained for these named resources to avoid changing the current workspace schema contract before a separate column-minimisation pass.
+
+
 
 The shared client contract defines three route families. These prefixes are a client-side routing convention only; the server must still verify an exact operation allowlist before making any upstream request.
 
@@ -102,11 +110,11 @@ Do not turn the current dynamic REST/RPC path helpers into a wildcard proxy. Som
 5. **Finance and storage:** receipts, manual payments, bank transfers, reconciliation and Yoco workflows only with request-specific regression tests.
 6. **Retire legacy auth:** remove all token keys, independent refresh flows, bearer construction, direct authenticated requests, and storage-event auth listeners only after a static scan and browser acceptance tests pass.
 
-The shared client factory is loaded by both HTML entry pages but deliberately not instantiated or called. Its presence does not change login, dashboard data access, or production session behaviour. The existing browser token flow remains a known unresolved risk until a complete staged migration and separately authorised cut-over are performed.
+The shared client factory is loaded by both HTML entry pages but deliberately not instantiated or called. The server now has an isolated read-only workspace route slice, but no dashboard traffic is routed through it. Existing login, dashboard data access and production session behaviour are unchanged. The existing browser token flow remains a known unresolved risk until a complete staged migration and separately authorised cut-over are performed.
 
 ## 6. Explicitly unresolved items
 
-- The complete per-table, per-RPC, per-Function and per-bucket allowlist has not yet been generated.
+- The current read-only table allowlist covers the main workspace refresh resources only. Remaining resource reads, mutation methods, RPCs, Edge Functions and Storage operations still need separately traced allowlists.
 - The dashboard's large inline script still has direct Supabase calls and token reads.
 - Storage signed URLs need a specific decision: proxy the file body through the BFF or return a tightly scoped, short-lived signed URL when that is demonstrably required.
 - The public password-recovery endpoint needs a narrow abuse-resistant route or documented decision to leave it outside the authenticated BFF.

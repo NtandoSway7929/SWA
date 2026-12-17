@@ -259,3 +259,105 @@ test("missing cookie is rejected and cleared",async()=>{
   assert.equal(response.status,401);
   assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
 });
+
+
+test("allowlisted workspace GET proxies with server-held user JWT and bounded query",async()=>{
+  const {env,stub,calls}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      calls.push({kind:"fetch",url,init});
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      if(url.includes("/rest/v1/admin_users?") && url.includes("select=user_id%2Cfull_name%2Cemail%2Crole%2Cactive%2Ccreated_at")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",full_name:"Synthetic Admin",email:"admin@example.test",role:"owner",active:true,created_at:"2026-01-01T00:00:00Z"}]);
+      }
+      throw new Error("Unexpected upstream request");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/admin_users?select=user_id%2Cfull_name%2Cemail%2Crole%2Cactive%2Ccreated_at&order=created_at.asc",{
+    headers:{cookie:COOKIE}
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("cache-control"),"no-store");
+  const rows=await response.json();
+  assert.equal(rows[0].full_name,"Synthetic Admin");
+  const proxied=calls.find(x=>x.kind==="fetch" && x.url.includes("select=user_id%2Cfull_name"));
+  assert.ok(proxied);
+  assert.equal(proxied.init.headers.authorization,"Bearer "+ACCESS);
+  assert.equal(proxied.init.headers.apikey,"test-publishable-key");
+  assert.equal(proxied.init.headers.cookie,undefined);
+  assert.equal(proxied.init.headers.origin,undefined);
+  assert.match(proxied.url,/limit=100/);
+});
+
+test("workspace reads are restricted to exact resources, selections, filters and sort expressions",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const cases=[
+    ["/v1/rest/v1/arbitrary_table?select=*",404],
+    ["/v1/rest/v1/leads?select=id%2Ccontact_name",403],
+    ["/v1/rest/v1/leads?select=*&order=created_at.asc",400],
+    ["/v1/rest/v1/leads?select=*&limit=501",400],
+    ["/v1/rest/v1/admin_user_preferences?select=user_id%2Cgreeting_name&user_id=eq.22222222-2222-4222-8222-222222222222&limit=1",403],
+    ["/v1/rest/v1/invoice_settings?select=*&id=eq.2",403],
+    ["/v1/rest/v1/leads?select=*&unknown=eq.value",400]
+  ];
+  for(const [path,status] of cases){
+    const response=await handleRequest(req(path,{headers:{cookie:COOKIE}}),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("workspace read routes reject every non-GET method",async()=>{
+  const {env,calls}=environment();
+  const response=await handleRequest(req("/v1/rest/v1/leads",{method:"POST",headers:{cookie:COOKIE},body:{business_name:"must not write"}}),env);
+  assert.equal(response.status,405);
+  assert.equal((await response.json()).error,"method_not_allowed");
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("workspace proxy rejects requests without a valid BFF session",async()=>{
+  const {env,calls}=environment();
+  const response=await handleRequest(req("/v1/rest/v1/leads?select=*"),env);
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"session_expired");
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("workspace proxy invalidates an upstream-rejected access token",async()=>{
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      if(String(input).includes("/rest/v1/admin_users?")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      return new Response("unauthorized",{status:401});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/leads?select=*",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"session_expired");
+  assert.equal(stub.record,null);
+  assert.match(response.headers.get("set-cookie")||"","Max-Age=0");
+});
+
+test("workspace proxy fails closed on oversized and malformed upstream responses",async()=>{
+  const oversized=JSON.stringify(Array(1000).fill({value:"x".repeat(3000)}));
+  for(const upstreamResponse of [
+    new Response(oversized,{status:200,headers:{"content-type":"application/json"}}),
+    new Response("not-json",{status:200,headers:{"content-type":"application/json"}}),
+    new Response("<html>bad</html>",{status:200,headers:{"content-type":"text/html"}})
+  ]){
+    const {env,stub}=environment({
+      AUTH_FETCH:async(input)=>{
+        if(String(input).includes("/rest/v1/admin_users?")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+        return upstreamResponse;
+      }
+    });
+    stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+    const response=await handleRequest(req("/v1/rest/v1/leads?select=*",{headers:{cookie:COOKIE}}),env);
+    assert.ok([413,502].includes(response.status));
+    assert.notEqual(response.status,200);
+  }
+});
