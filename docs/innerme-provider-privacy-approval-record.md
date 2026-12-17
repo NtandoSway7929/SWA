@@ -1102,3 +1102,27 @@ On code commit `1c773f9f4170d971e86cf950138e62e69564d421`, **Validate InnerMe Ed
 - The disposable PostgreSQL benchmark migration job passed.
 
 This is CI/source validation only. No live calibration provider request was made to measure actual response completeness, and no new live inference, staging redeployment, production write or production deployment was performed. The shared Gemini daily reservation ceiling remains 40 requests per UTC day across Gemini actions. A calibration may become inconclusive if its batch/retry requests encounter that shared limit; quota exhaustion must not be interpreted as a judge-quality failure. Provider privacy approval remains **NOT GRANTED**. PR #442 remains open, draft and unmerged.
+
+
+## 56. Remaining standalone provider-call boundary — 17 December 2026
+
+A source-wide review of the current PR branch found no direct Gemini `generateContent` or streaming call remaining in `supabase/functions/swayphics-ai/index.ts` outside the shared `guardedGeminiFetch` wrapper. The judge-calibration bypass has been moved to that wrapper and the public, authenticated, proposal and decision paths now submit through the common guard.
+
+The only separate direct Gemini request found in application source is `scripts/innerme-routing-experiment.mjs`. It is a standalone **manual-only synthetic experiment**, not an Edge Function request path. It has its own explicit bounded contract:
+- fixed approved model list and four synthetic prompts (eight provider calls maximum);
+- one sequential provider request at a time, with a ledger reservation persisted before each request;
+- one run per UTC day in the isolated InnerMe Test ledger; a failed/interrupted run does not trigger a same-day retry;
+- no provider retries, a 40-second request timeout, a 4 KB serialized request cap and a 256-token output cap;
+- dedicated `INNERME_TEST_GEMINI_API_KEY` from a separate Google test project with billing disabled, plus a service-role key only for the isolated InnerMe Test Supabase project;
+- provider API key in the `x-goog-api-key` request header, not the URL;
+- prompt text and model answers excluded from the ledger and console output. Only aggregate signals, latency, token counts and error codes are stored.
+
+The standalone script cannot reuse the Edge Runtime's `guardedGeminiFetch`; its controls are intentionally independent and narrower. The manual workflow does not run as a PR inference step. Its PR checks execute only syntax/unit tests and a dry run without reading secrets or contacting Gemini/Supabase.
+
+The separate `innerme-retrieval-smoke-test` helper also does not directly call Gemini: its chat cases POST to the isolated `swayphics-ai` function endpoint. Its quota preflight is advisory; the target function's shared quota reservation and provider guard remain the atomic enforcement point. The isolated normal-chat workflow likewise calls the deployed isolated function rather than an external Gemini endpoint directly.
+
+### Validation
+
+On code commit `958de33345bb641ce1c9be57029d9bba5d88f596`, **Validate InnerMe Edge Function** run `50122103115` completed successfully. The routing experiment's new request-contract tests passed, including approved-model enforcement, key-header placement and size-limit rejection. The complete InnerMe Deno/type-check job and disposable PostgreSQL migration job both passed.
+
+No live provider call was made by these PR checks. The eight-call experiment itself was not executed, and no production/staging deployment or database mutation was performed. This isolated experiment remains a reviewed exception, not an alternative production provider route. Provider privacy approval remains **NOT GRANTED**.
