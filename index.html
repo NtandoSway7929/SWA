@@ -16478,7 +16478,6 @@ section[id] {
         <li><a href="#selected-work">Our Work</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="https://insights.swayphics.co.za/">Insights</a></li>
-        <li><a href="https://booking.swayphics.co.za/">Book a Consultation</a></li>
         <li><a href="#contact">Let's Talk</a></li>
     </ul>
 
@@ -17838,9 +17837,18 @@ section[id] {
     </label>
 </div>
         
-        <button type="submit" class="btn btn-primary">
-            Send Enquiry
-        </button>
+        <div class="project-form-actions">
+            <button type="submit" class="btn btn-primary">
+                Send Enquiry
+            </button>
+            <a
+                href="https://booking.swayphics.co.za/"
+                class="appointment-booking-link"
+                aria-label="Book an online appointment with Swayphics"
+            >
+                Book an online appointment
+            </a>
+        </div>
 
     </form>
 
@@ -17968,26 +17976,30 @@ section[id] {
     </main>
 
     <footer>
+        <div class="footer-groups">
+            <section class="footer-link-group" aria-labelledby="footer-explore-heading">
+                <h2 id="footer-explore-heading">Explore</h2>
+                <div class="footer-group-links">
+                    <a href="https://insights.swayphics.co.za/">Swayphics Insights</a>
+                </div>
+            </section>
 
-            <div class="footer-legal-links">
-    <a href="https://insights.swayphics.co.za/">Insights</a>
-    <span>·</span>
-    <a href="privacy-policy/">Privacy Policy</a>
-    <span>·</span>
-    <a href="cookie-policy/">Cookie Policy</a>
-    <span>·</span>
-    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
-    <span>·</span>
-    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
-    <span>·</span>
-    <a href="paia-manual/">PAIA Manual</a>
-</div>
+            <section class="footer-link-group footer-legal-group" aria-labelledby="footer-legal-heading">
+                <h2 id="footer-legal-heading">Legal &amp; Policies</h2>
+                <div class="footer-legal-links">
+                    <a href="privacy-policy/">Privacy Policy</a>
+                    <a href="cookie-policy/">Cookie Policy</a>
+                    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
+                    <a href="paia-manual/">PAIA Manual</a>
+                    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
+                </div>
+            </section>
+        </div>
 
-    <div class="footer-right">
-        <span>© 2026 Swayphics</span>
-    </div>
-
-</footer>
+        <div class="footer-right">
+            <span>© 2026 Swayphics</span>
+        </div>
+    </footer>
 
 <script>
 
@@ -21084,8 +21096,95 @@ footer .footer-legal-links button:hover {
 </style>
 
 
-<style id="homepage-footer-vertical-links">
-  /* Keep footer navigation readable as a vertical list. */
+<style id="homepage-footer-layout-and-booking-actions">
+  /* Keep the enquiry and appointment actions together and clearly differentiated. */
+  .project-form-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .project-form-actions .btn.btn-primary {
+    width: auto !important;
+    min-width: 170px;
+    min-height: 52px;
+    margin-top: 0 !important;
+    padding: 0 24px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .appointment-booking-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid #0152F4;
+    border-radius: 999px;
+    background: #0152F4;
+    color: #FFFFFF !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .appointment-booking-link:hover {
+    border-color: #0031C5;
+    background: #0031C5;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+  }
+
+  .appointment-booking-link:focus-visible {
+    outline: 3px solid #77C1FC;
+    outline-offset: 3px;
+  }
+
+  /* Arrange footer navigation by purpose rather than as one long link list. */
+  footer {
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 32px !important;
+  }
+
+  .footer-groups {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(44px, 7vw, 96px);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .footer-link-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .footer-link-group h2 {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  footer .footer-group-links,
   footer .footer-legal-links {
     display: flex !important;
     flex-direction: column !important;
@@ -21095,17 +21194,85 @@ footer .footer-legal-links button:hover {
     width: max-content;
     max-width: 100%;
     margin: 0 !important;
+    padding: 0;
     flex-wrap: nowrap !important;
   }
-  footer .footer-legal-links > span {
-    display: none !important;
-  }
-  footer .footer-legal-links a,
-  footer .footer-legal-links button {
+
+  footer .footer-link-group a,
+  footer .footer-link-group button {
     display: inline-flex;
     align-items: center;
     min-height: 26px;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.5;
     text-align: left;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  footer .footer-link-group button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  footer .footer-link-group a:hover,
+  footer .footer-link-group button:hover {
+    color: #77C1FC !important;
+  }
+
+  footer .footer-right {
+    align-self: flex-end;
+    margin-top: auto;
+    padding-top: 4px;
+    color: rgba(255, 255, 255, 0.72) !important;
+  }
+
+  @media (max-width: 768px) {
+    .project-form-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .project-form-actions .btn.btn-primary,
+    .project-form-actions .appointment-booking-link {
+      width: 100% !important;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 54px;
+      box-sizing: border-box;
+    }
+  }
+
+  @media (max-width: 700px) {
+    footer {
+      align-items: flex-start !important;
+      flex-direction: column !important;
+      gap: 26px !important;
+    }
+
+    .footer-groups {
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+    }
+
+    footer .footer-right {
+      align-self: flex-start;
+      margin-top: 0;
+      padding-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .appointment-booking-link {
+      transition: none;
+    }
   }
 </style>
 </body>
