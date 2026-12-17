@@ -3,16 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const {
-  DEFAULT_GOOGLE_CALENDAR_ID,
-  GoogleCalendarError,
-  buildGoogleCalendarEvent,
-  createOrGetGoogleCalendarEvent,
-  getGoogleCalendarConfiguration,
-  getGoogleAccessToken,
-  googleCalendarEventId,
-  listGoogleCalendarBusyIntervals,
-} = await import("../supabase/functions/_shared/google-calendar.mjs");
+const loadCalendar = () => import("../supabase/functions/_shared/google-calendar.mjs");
 
 const config = getGoogleCalendarConfiguration({
   clientId: "client-id",
@@ -26,7 +17,8 @@ const tokenResponse = () => new Response(JSON.stringify({
   token_type: "Bearer",
 }), { status: 200, headers: { "Content-Type": "application/json" } });
 
-test("calendar configuration distinguishes disabled from incomplete credentials", () => {
+test("calendar configuration distinguishes disabled from incomplete credentials", async () => {
+  const { DEFAULT_GOOGLE_CALENDAR_ID, getGoogleCalendarConfiguration } = await loadCalendar();
   const disabled = getGoogleCalendarConfiguration({});
   assert.equal(disabled.configured, false);
   assert.equal(disabled.incomplete, false);
@@ -44,6 +36,7 @@ test("calendar configuration distinguishes disabled from incomplete credentials"
 });
 
 test("Google access token refresh uses server-side OAuth credentials", async () => {
+  const { getGoogleAccessToken } = await loadCalendar();
   let requestBody = "";
   const token = await getGoogleAccessToken({
     config,
@@ -64,6 +57,7 @@ test("Google access token refresh uses server-side OAuth credentials", async () 
 });
 
 test("calendar availability merges only blocking event intervals", async () => {
+  const { listGoogleCalendarBusyIntervals } = await loadCalendar();
   const urls = [];
   const intervals = await listGoogleCalendarBusyIntervals({
     config,
@@ -118,6 +112,7 @@ test("calendar availability merges only blocking event intervals", async () => {
 });
 
 test("calendar event creation is private, idempotent and creates a unique Meet conference", async () => {
+  const { buildGoogleCalendarEvent, createOrGetGoogleCalendarEvent, googleCalendarEventId } = await loadCalendar();
   const booking = {
     id: "00000000-0000-4000-8000-000000000001",
     bookingReference: "SW-12345678",
@@ -174,6 +169,7 @@ test("calendar event creation is private, idempotent and creates a unique Meet c
 });
 
 test("calendar event creation omits conference details for WhatsApp and phone appointments", async () => {
+  const { buildGoogleCalendarEvent } = await loadCalendar();
   const booking = {
     id: "00000000-0000-4000-8000-000000000002",
     bookingReference: "SW-87654321",
@@ -191,6 +187,7 @@ test("calendar event creation omits conference details for WhatsApp and phone ap
 });
 
 test("calendar event retries recover an event already created before a previous request failed", async () => {
+  const { createOrGetGoogleCalendarEvent, googleCalendarEventId } = await loadCalendar();
   const booking = {
     id: "00000000-0000-4000-8000-000000000003",
     bookingReference: "SW-11223344",
@@ -225,6 +222,7 @@ test("calendar event retries recover an event already created before a previous 
 });
 
 test("calendar errors do not disclose OAuth secrets in error messages", async () => {
+  const { GoogleCalendarError, getGoogleAccessToken } = await loadCalendar();
   await assert.rejects(
     getGoogleAccessToken({
       config,
