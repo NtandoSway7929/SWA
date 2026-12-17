@@ -76,6 +76,78 @@ comment on column public.swayphics_booking_notifications.management_token is
 comment on table public.swayphics_booking_notifications is
     'Private idempotent delivery queue for booking confirmations, reminders, cancellations and reschedules.';
 
+create or replace function public.enqueue_swayphics_booking_notifications()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+    v_now timestamptz := clock_timestamp();
+begin
+    if new.status <> 'confirmed' then
+        return new;
+    end if;
+
+    insert into public.swayphics_booking_notifications (
+        booking_id,
+        notification_type,
+        notification_key,
+        status,
+        scheduled_for
+    )
+    values (
+        new.id,
+        'confirmation',
+        'initial',
+        'pending',
+        v_now + interval '5 minutes'
+    )
+    on conflict (booking_id, notification_type, notification_key) do nothing;
+
+    if new.starts_at > v_now + interval '25 hours' then
+        insert into public.swayphics_booking_notifications (
+            booking_id,
+            notification_type,
+            notification_key,
+            status,
+            scheduled_for
+        )
+        values (
+            new.id,
+            'reminder_24h',
+            'initial',
+            'pending',
+            new.starts_at - interval '24 hours'
+        )
+        on conflict (booking_id, notification_type, notification_key) do nothing;
+    end if;
+
+    if new.starts_at > v_now + interval '2 hours' then
+        insert into public.swayphics_booking_notifications (
+            booking_id,
+            notification_type,
+            notification_key,
+            status,
+            scheduled_for
+        )
+        values (
+            new.id,
+            'reminder_1h',
+            'initial',
+            'pending',
+            new.starts_at - interval '1 hour'
+        )
+        on conflict (booking_id, notification_type, notification_key) do nothing;
+    end if;
+
+    return new;
+end;
+$;
+
+revoke all on function public.enqueue_swayphics_booking_notifications()
+    from public, anon, authenticated;
+
 create or replace function public.prepare_swayphics_booking_management(
     p_booking_id uuid,
     p_manage_token text
