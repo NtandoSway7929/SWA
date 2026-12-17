@@ -102,10 +102,11 @@
 
   function renderTimes(times) {
     slotGrid.replaceChildren();
-    times.forEach((time) => {
+    times.forEach((time, index) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "slot-button";
+      button.style.animationDelay = Math.min(index * 24, 220) + "ms";
       button.textContent = time;
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => {
@@ -232,8 +233,11 @@
       successReference.textContent = result.bookingReference;
       successPanel.hidden = false;
       form.closest(".contact-panel").hidden = true;
-      document.querySelector(".booking-layout").scrollIntoView({ behavior: "smooth", block: "start" });
-      successPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const prefersReducedMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const scrollBehavior = prefersReducedMotion ? "auto" : "smooth";
+      document.querySelector(".booking-layout").scrollIntoView({ behavior: scrollBehavior, block: "start" });
+      successPanel.scrollIntoView({ behavior: scrollBehavior, block: "nearest" });
     } catch (error) {
       setStatus(error.message || "Your appointment could not be booked. Please try again.", "");
       submitButton.disabled = !selectedTime;
