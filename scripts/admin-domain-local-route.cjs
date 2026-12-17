@@ -23,6 +23,8 @@ function resolveAdminFile(pathname, repositoryRoot) {
   let relativePath;
   if (decodedPath === "/admin" || decodedPath === "/admin/") {
     relativePath = "admin/index.html";
+  } else if (decodedPath.startsWith("/admin/")) {
+    relativePath = decodedPath.slice(1);
   } else if (decodedPath === "/admin-dashboard" || decodedPath === "/admin-dashboard/") {
     relativePath = "admin-dashboard/index.html";
   } else if (decodedPath.startsWith("/admin-dashboard/")) {
@@ -37,9 +39,11 @@ function resolveAdminFile(pathname, repositoryRoot) {
   let filePath = pathModule.resolve(root, relativePath);
   if (!filePath.startsWith(root + pathModule.sep)) return null;
 
-  if (relativePath.startsWith("admin-dashboard/")) {
-    const dashboardRoot = pathModule.resolve(root, "admin-dashboard");
-    if (filePath !== dashboardRoot && !filePath.startsWith(dashboardRoot + pathModule.sep)) {
+  const allowedSubtrees = ["admin", "admin-dashboard"];
+  const subtree = allowedSubtrees.find(name => relativePath.startsWith(name + "/"));
+  if (subtree) {
+    const subtreeRoot = pathModule.resolve(root, subtree);
+    if (filePath !== subtreeRoot && !filePath.startsWith(subtreeRoot + pathModule.sep)) {
       return null;
     }
   }
