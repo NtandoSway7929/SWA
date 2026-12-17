@@ -33,8 +33,10 @@ test("appointment steps have no numeric badges and the selected type is explicit
   assert.equal((page.match(/class="appointment-option__selection">Selected<\/span>/g) || []).length, 4);
   assert.match(page, /aria-pressed="true"/);
   assert.match(page, /selected-summary__label">Selected appointment<\/span>/);
+  assert.match(page, /\.appointment-option \.appointment-option__heading/);
+  assert.match(page, /appointment-option\[aria-pressed="true"\] \.appointment-option__selection/);
   assert.match(page, /appointment-option\[aria-pressed="true"\] strong::before/);
-});;
+});
 
 test("browser date selection and submission require a full 24 hours of notice", () => {
   assert.match(browser, /MINIMUM_NOTICE_MS = 24 \* 60 \* 60 \* 1000/);
