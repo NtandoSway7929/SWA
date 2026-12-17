@@ -5,11 +5,14 @@ const test = require("node:test");
 
 const loadCalendar = () => import("../supabase/functions/_shared/google-calendar.mjs");
 
-const config = getGoogleCalendarConfiguration({
+const config = {
+  configured: true,
+  incomplete: false,
   clientId: "client-id",
   clientSecret: "client-secret",
   refreshToken: "refresh-token",
-});
+  calendarId: "fc435112a186c8fdeb781aef7cda6b493c961a8b10b753ee9758653f3cebca63@group.calendar.google.com",
+};
 
 const tokenResponse = () => new Response(JSON.stringify({
   access_token: "test-access-token",
