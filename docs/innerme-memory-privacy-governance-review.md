@@ -235,6 +235,15 @@ Before the draft above is published, complete and verify:
 | Business-context option taxonomy | Finite values enforced in branch validator, RPC and table CHECK migration; product validation outstanding | Confirm the finite options are accurate, necessary and sufficient. Do not add free text without a renewed privacy review. |
 | Production release | Not authorised | Formal release approval after all controls and validations pass. |
 
+## 6.1 Related Swayphics governance work
+
+Two related controls are being developed separately and must be tracked as dependencies, not treated as completed release evidence:
+
+- [PR #493 — POPIA incident response and governance registers](https://github.com/NtandoSway7929/SWA/pull/493) adds an internal section 22 response runbook, a retention/deletion register and a PAIA completion register. It remains open. Its content is preparation material; it does not establish a registered Information Officer, approved retention periods, monitored incident contacts, actual incident-response rehearsal or a compliance certification.
+- [PR #491 — verifiable database backup and local recovery workflow](https://github.com/NtandoSway7929/SWA/pull/491) adds backup verification and isolated restore tooling. It remains open. Its scope statement says no production dump or restore has been run. It does not resolve the Supabase Free-tier/DPA backup discrepancy, confirm backups for either hosted Supabase project, inventory off-site Swayphics copies, or verify backup deletion propagation.
+
+Neither draft PR is merged or production evidence. Once reviewed and merged, their documented procedures still require named owners, executed evidence and a project-specific operational record before they can close the corresponding InnerMe release gates.
+
 ## 7. Release checklist
 
 - [ ] Information Officer is registered and has reviewed this PIIA.
