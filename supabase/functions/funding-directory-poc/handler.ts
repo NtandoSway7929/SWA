@@ -99,6 +99,7 @@ export function createHandler(deps: Dependencies) {
     const supportedActions = [
       "editor-check", "publisher-check", "publish-revision",
       "create-draft", "update-draft", "submit-revision", "review-revision",
+      "create-followup-revision", "withdraw-programme",
     ];
     if (typeof action !== "string" || !supportedActions.includes(action)) {
       return json({ error: "Unsupported action." }, 400);
@@ -108,6 +109,8 @@ export function createHandler(deps: Dependencies) {
     let programmeId = "";
     let reviewerNotes = "";
     let reviewDecision = "";
+    let withdrawalReason = "";
+    let parentRevisionId = "";
     let draftFields: Record<string, unknown> | null = null;
 
     if (action === "publish-revision" || action === "update-draft" ||
@@ -116,6 +119,22 @@ export function createHandler(deps: Dependencies) {
         return json({ error: "A valid revision identifier is required." }, 400);
       }
       revisionId = body.revision_id;
+    }
+
+    if (action === "create-followup-revision") {
+      if (typeof body.parent_revision_id !== "string" || !UUID_PATTERN.test(body.parent_revision_id)) {
+        return json({ error: "A valid parent revision identifier is required." }, 400);
+      }
+      parentRevisionId = body.parent_revision_id;
+    }
+
+    if (action === "withdraw-programme") {
+      if (typeof body.withdrawal_reason !== "string" ||
+          body.withdrawal_reason.trim().length === 0 ||
+          body.withdrawal_reason.length > 1000) {
+        return json({ error: "A private withdrawal reason of 1 to 1,000 characters is required." }, 400);
+      }
+      withdrawalReason = body.withdrawal_reason;
     }
 
     if (action === "create-draft") {
@@ -215,6 +234,21 @@ export function createHandler(deps: Dependencies) {
         p_reviewer_notes: reviewerNotes,
       };
       successStatus = reviewDecision;
+    } else if (action === "create-followup-revision") {
+      rpcName = "funding_directory_create_followup_revision_poc";
+      rpcBody = {
+        p_parent_revision_id: parentRevisionId,
+        p_editor_id: user.id,
+      };
+      successStatus = "draft";
+    } else if (action === "withdraw-programme") {
+      rpcName = "funding_directory_withdraw_programme_poc";
+      rpcBody = {
+        p_revision_id: revisionId,
+        p_publisher_id: user.id,
+        p_withdrawal_reason: withdrawalReason,
+      };
+      successStatus = "withdrawn";
     }
 
     if (rpcName) {
@@ -233,7 +267,7 @@ export function createHandler(deps: Dependencies) {
           }
           if (errorCode === "42501") return json({ error: "An active funding-directory permission is required." }, 403);
           if (errorCode === "P0001") return json({ error: "This funding-directory item cannot be changed in its current state." }, 409);
-          if (errorCode === "22023") return json({ error: "The supplied review details are invalid." }, 400);
+          if (errorCode === "22023") return json({ error: "The supplied operation details are invalid." }, 400);
           console.error("Funding directory transaction RPC returned HTTP", rpcResponse.status);
           return json({ error: "Funding directory service unavailable." }, 503);
         }
