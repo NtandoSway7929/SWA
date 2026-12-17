@@ -12,7 +12,7 @@ const page = read("book/index.html");
 const browser = read("book/booking.js");
 const api = read("supabase/functions/swayphics-bookings/index.ts");
 const migration = read("supabase/migrations/20261217150000_swayphics_booking_24_hour_notice.sql");
-const channelMigration = read("supabase/migrations/20261217170000_swayphics_booking_discussion_channel.sql");
+const channelMigration = read("supabase/migrations/20261217154514_swayphics_booking_discussion_channel.sql");
 
 test("booking page uses the approved service-page hero treatment without a redundant brand credit", () => {
   assert.doesNotMatch(page, /Swayphics\s*·\s*Client appointments/i);
