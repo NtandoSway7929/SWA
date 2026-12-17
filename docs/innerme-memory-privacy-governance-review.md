@@ -32,6 +32,15 @@ The following is a description of the Phase 1 feature branch, not a claim that t
 
 ### 2.1 Proposed data categories
 
+The finite business-context selections currently coded on the Phase 1 branch are:
+
+- **Business industry:** agriculture; beauty and wellness; construction and property; education and training; financial services; food and hospitality; healthcare; manufacturing; professional services; retail and e-commerce; technology; transport and logistics; creative and media; other.
+- **Business goal:** launch a business; increase sales; find customers; improve digital presence; improve operations; secure funding; manage cash flow; hire staff; expand into a new market; other.
+- **Primary market:** local area; city or metro; province; South Africa; Southern Africa; Africa; international.
+
+These are controlled stored values, not free-text entry fields. They still require product review and remain personal information where linked to an identifiable account.
+
+
 | Category | Fields currently allowed | Notes |
 |---|---|---|
 | Account linkage | Supabase Auth user UUID | Entries and consent are associated with the authenticated account. The member memory table does not copy the account email into each entry. |
@@ -93,7 +102,7 @@ This section is a working assessment for the Information Officer. Risk descripti
 
 - Signed-in Swayphics members who choose to use persistent memory.
 - Natural persons operating sole proprietorships or small businesses where business-context fields relate to an identifiable person.
-- Potentially children or other persons whose information a member might enter into a free-text field.
+- Potentially children or other persons whose information a member might attempt to include in a selected business-context value or other account interaction.
 
 The service should not be released for children or for storing information about third parties until the Information Officer has assessed the applicable POPIA requirements and any necessary competent-person authorisation. The current implementation does not establish an age-assurance process. Do not solve this by collecting dates of birth without a separate necessity assessment.
 
@@ -146,9 +155,9 @@ Any later AI-provider flow must identify the data sent, the provider and operato
 The responsible party is **[confirm full registered legal entity name]**, trading as Swayphics, at **[confirm registered or business address]**. Privacy questions and data-subject requests may be sent to **info@swayphics.co.za**. Confirm that this contact and address are approved for privacy requests before publication.
 
 **What information may be saved?**  
-If you choose to enable persistent InnerMe memory, the feature is designed to save limited structured response preferences and business-context details that you explicitly choose to save. These may include your preferred communication style, answer format, response length, language, currency, business stage, industry, business goal and primary market. The system also links the saved items and consent record to your signed-in Swayphics account and records relevant creation, expiry and consent timestamps.
+If you choose to enable persistent InnerMe memory, the feature is designed to save limited structured response preferences and business-context details that you explicitly choose to save. These may include your preferred communication style, answer format, response length, language, currency and business stage, together with your selections from predefined business-industry, business-goal and primary-market options. Free-form business-context text is not accepted by the current Phase 1 design. The system also links the saved items and consent record to your signed-in Swayphics account and records relevant creation, expiry and consent timestamps.
 
-Do not save passwords, account credentials, payment information, identity numbers, contact details, health information, information about children, or sensitive information about yourself or another person. The available input checks reduce some risks but cannot detect every unsafe or sensitive value.
+Do not enter passwords, account credentials, payment information, identity numbers, contact details, health information, information about children, or sensitive information about yourself or another person into any InnerMe experience. The finite business-context options reduce arbitrary text collection, but selected values can still be personal information when linked to your account and the controls cannot identify every unsafe context.
 
 **Why is it used?**  
 The proposed purpose is to retain the selected information so InnerMe can provide continuity and more relevant assistance across Swayphics services where the memory feature is supported. It is not used as permission to publish your information, share it with other members, train or fine-tune an AI model, or use it for unrelated marketing.
@@ -211,7 +220,7 @@ Before the draft above is published, complete and verify:
 | Cross-border basis | Not assessed to completion | Document section 72 pathway and safeguards for every relevant transfer. |
 | Backup retention | Not confirmed | Provider retention policy, deletion implications and recovery workflow. |
 | Children / third-party information | Not approved for scope | Document initial exclusion or establish compliant handling. |
-| Business-context option taxonomy | Restricted in feature-branch validator and database migration; product validation outstanding | Confirm the finite options are accurate, necessary and sufficient. Do not add free text without a renewed privacy review. |
+| Business-context option taxonomy | Finite values enforced in branch validator, RPC and table CHECK migration; product validation outstanding | Confirm the finite options are accurate, necessary and sufficient. Do not add free text without a renewed privacy review. |
 | Production release | Not authorised | Formal release approval after all controls and validations pass. |
 
 ## 7. Release checklist
