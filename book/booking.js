@@ -1,0 +1,238 @@
+(() => {
+  "use strict";
+
+  const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
+  const API_URL = SUPABASE_URL + "/functions/v1/swayphics-bookings";
+  const TIME_ZONE = "Africa/Johannesburg";
+  const TYPES = {
+    "introductory-consultation": "Introductory Consultation",
+    "brand-design-consultation": "Brand & Design Consultation",
+    "website-digital-consultation": "Website & Digital Consultation",
+    "general-project-consultation": "General Project Consultation"
+  };
+
+  const typeButtons = Array.from(document.querySelectorAll("[data-appointment-type]"));
+  const dateInput = document.getElementById("booking-date");
+  const slotGrid = document.getElementById("booking-slots");
+  const slotMessage = document.getElementById("slot-message");
+  const selectedSummary = document.getElementById("selected-summary");
+  const selectedTimeSummary = document.getElementById("selected-time-summary");
+  const form = document.getElementById("booking-form");
+  const submitButton = document.getElementById("submit-booking");
+  const formStatus = document.getElementById("form-status");
+  const successPanel = document.getElementById("booking-success");
+  const successDetails = document.getElementById("success-details");
+  const successReference = document.getElementById("success-reference");
+
+  let selectedType = "introductory-consultation";
+  let selectedTime = "";
+  let requestSequence = 0;
+
+  function headers() {
+    return {
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY,
+      "Content-Type": "application/json"
+    };
+  }
+
+  function todayInSast() {
+    return new Date(Date.now() + (2 * 60 * 60 * 1000)).toISOString().slice(0, 10);
+  }
+
+  function addDays(dateValue, days) {
+    const parts = dateValue.split("-").map(Number);
+    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days)).toISOString().slice(0, 10);
+  }
+
+  function dayOfWeek(dateValue) {
+    return new Date(dateValue + "T12:00:00+02:00").getUTCDay();
+  }
+
+  function nextWeekday(dateValue) {
+    let candidate = dateValue;
+    while (dayOfWeek(candidate) === 0 || dayOfWeek(candidate) === 6) {
+      candidate = addDays(candidate, 1);
+    }
+    return candidate;
+  }
+
+  function formatDate(dateValue) {
+    const [year, month, day] = dateValue.split("-").map(Number);
+    return new Intl.DateTimeFormat("en-ZA", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: TIME_ZONE
+    }).format(new Date(Date.UTC(year, month - 1, day, 12, 0, 0)));
+  }
+
+  function setStatus(message, state) {
+    formStatus.textContent = message || "";
+    if (state) formStatus.dataset.state = state;
+    else delete formStatus.dataset.state;
+  }
+
+  function updateSummary() {
+    const label = TYPES[selectedType];
+    selectedSummary.querySelector("strong").textContent = label;
+    selectedTimeSummary.textContent = selectedTime
+      ? formatDate(dateInput.value) + " · " + selectedTime + " SAST"
+      : "Select an available time.";
+    submitButton.disabled = !selectedTime;
+  }
+
+  function selectType(type) {
+    if (!Object.prototype.hasOwnProperty.call(TYPES, type)) return;
+    selectedType = type;
+    selectedTime = "";
+    typeButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.appointmentType === type));
+    });
+    updateSummary();
+    loadAvailableTimes();
+  }
+
+  function renderTimes(times) {
+    slotGrid.replaceChildren();
+    times.forEach((time) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "slot-button";
+      button.textContent = time;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => {
+        selectedTime = time;
+        slotGrid.querySelectorAll(".slot-button").forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        updateSummary();
+        setStatus("", "");
+      });
+      slotGrid.appendChild(button);
+    });
+  }
+
+  async function loadAvailableTimes() {
+    const sequence = ++requestSequence;
+    selectedTime = "";
+    updateSummary();
+    renderTimes([]);
+    slotMessage.hidden = false;
+
+    const dateValue = dateInput.value;
+    if (!dateValue) {
+      slotMessage.textContent = "Choose a date to see available times.";
+      return;
+    }
+    if (dayOfWeek(dateValue) === 0 || dayOfWeek(dateValue) === 6) {
+      slotMessage.textContent = "Appointments are available Monday to Friday. Please choose a weekday.";
+      return;
+    }
+
+    slotMessage.textContent = "Checking available times…";
+    const query = new URLSearchParams({
+      action: "availability",
+      date: dateValue,
+      appointmentType: selectedType
+    });
+
+    try {
+      const response = await fetch(API_URL + "?" + query.toString(), {
+        method: "GET",
+        headers: headers(),
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (sequence !== requestSequence) return;
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "Availability could not be loaded.");
+      }
+
+      renderTimes(result.slots || []);
+      if (result.slots && result.slots.length) {
+        slotMessage.textContent = "Select a time. All times are shown in SAST.";
+      } else {
+        slotMessage.textContent = "No times are available on this date. Please choose another weekday.";
+      }
+    } catch (error) {
+      if (sequence !== requestSequence) return;
+      slotMessage.textContent = "We could not load availability. Please refresh the page or contact Swayphics.";
+      setStatus(error.message || "Availability could not be loaded.", "");
+    }
+  }
+
+  typeButtons.forEach((button) => {
+    button.addEventListener("click", () => selectType(button.dataset.appointmentType));
+  });
+
+  const today = todayInSast();
+  dateInput.min = today;
+  dateInput.max = addDays(today, 60);
+  dateInput.value = nextWeekday(today);
+  dateInput.addEventListener("change", () => {
+    setStatus("", "");
+    loadAvailableTimes();
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    setStatus("", "");
+
+    if (!selectedTime) {
+      setStatus("Please choose an available appointment time.", "");
+      return;
+    }
+    if (!form.reportValidity()) return;
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Confirming…";
+
+    const payload = {
+      appointmentType: selectedType,
+      date: dateInput.value,
+      time: selectedTime,
+      fullName: document.getElementById("full-name").value.trim(),
+      businessName: document.getElementById("business-name").value.trim(),
+      email: document.getElementById("email").value.trim(),
+      phone: document.getElementById("phone").value.trim(),
+      notes: document.getElementById("notes").value.trim(),
+      website: document.getElementById("website").value.trim(),
+      privacyAcknowledged: document.getElementById("privacy-consent").checked
+    };
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        if (response.status === 409) {
+          selectedTime = "";
+          await loadAvailableTimes();
+        }
+        throw new Error(result.error || "Your appointment could not be booked. Please try another time.");
+      }
+
+      successDetails.textContent = result.appointmentTitle + " · " +
+        formatDate(result.date) + " at " + result.time + " SAST.";
+      successReference.textContent = result.bookingReference;
+      successPanel.hidden = false;
+      form.closest(".contact-panel").hidden = true;
+      document.querySelector(".booking-layout").scrollIntoView({ behavior: "smooth", block: "start" });
+      successPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (error) {
+      setStatus(error.message || "Your appointment could not be booked. Please try again.", "");
+      submitButton.disabled = !selectedTime;
+      submitButton.textContent = "Confirm appointment";
+    }
+  });
+
+  updateSummary();
+  loadAvailableTimes();
+})();
