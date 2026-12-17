@@ -215,14 +215,14 @@ select is(
   'published programme is present before withdrawal'
 );
 select throws_ok(
-  $$select public.funding_directory_withdraw_programme_poc(
+  $select public.funding_directory_withdraw_programme_poc(
     '30000000-0000-4000-8000-000000000001',
-    '10000000-0000-4000-8000-000000000001',
-    'Editor does not have publisher membership.'
-  )$$,
+    '10000000-0000-4000-8000-000000000004',
+    'Publisher permission is inactive.'
+  )$,
   '42501',
   'Reviewer is not an active publisher',
-  'editor without publisher permission cannot withdraw a published programme'
+  'active administrator without active publisher permission cannot withdraw a published programme'
 );
 select throws_ok(
   $$select public.funding_directory_withdraw_programme_poc(
