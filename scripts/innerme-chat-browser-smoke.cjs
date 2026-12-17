@@ -75,6 +75,7 @@ function makeTestAccessToken(userId, email) {
     sub: userId,
     email: email || "welcome-test@example.invalid",
     role: "authenticated",
+    aal: "aal2",
     exp: Math.floor(Date.now() / 1000) + 3600
   });
   return header + "." + payload + ".ui-smoke-signature";
@@ -138,6 +139,7 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       sub: testUserId,
       email: "innerme-ui-smoke@example.invalid",
       role: "authenticated",
+      aal: "aal2",
       exp: Math.floor(Date.now() / 1000) + 3600
     };
     const encoded = btoa(JSON.stringify(payload))
