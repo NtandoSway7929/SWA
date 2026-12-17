@@ -33,6 +33,9 @@ jobs:
           node --check insights/business-presence-check.js
           node --check book/booking.js
 
+      - name: Test Swayphics booking notice and hero contracts
+        run: node --test scripts/swayphics-booking-notice.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
