@@ -239,3 +239,46 @@ test("calendar errors do not disclose OAuth secrets in error messages", async ()
       !String(error.message).includes("refresh token"),
   );
 });
+
+
+test("booking Edge Function merges Google Calendar events with database availability", async () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const source = readFileSync(
+    join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
+    "utf8",
+  );
+
+  assert.ok(source.includes("listGoogleCalendarBusyIntervals"));
+  assert.ok(source.includes("const reserved = (bookings ?? [])"));
+  assert.ok(source.includes(".concat(calendarIntervals)"));
+  assert.ok(source.includes("GOOGLE_CALENDAR_CONFIG.configured"));
+  assert.ok(source.includes("overlapsCalendarEvent"));
+  assert.ok(source.includes("Calendar availability is temporarily unavailable"));
+});
+
+test("calendar retry action requires a valid Supabase user and active administrator", async () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const source = readFileSync(
+    join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
+    "utf8",
+  );
+
+  assert.ok(source.includes("service.auth.getUser(token)"));
+  assert.ok(source.includes('from("admin_users")'));
+  assert.ok(source.includes('.eq("active", true)'));
+  assert.ok(source.includes('action === "retry-calendar-sync"'));
+  assert.ok(source.includes("Only confirmed bookings can be synchronised"));
+});
+
+test("Google Calendar credentials never enter the public booking JavaScript", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const browser = readFileSync(join(__dirname, "../book/booking.js"), "utf8");
+
+  assert.ok(!browser.includes("GOOGLE_CALENDAR_CLIENT_ID"));
+  assert.ok(!browser.includes("GOOGLE_CALENDAR_CLIENT_SECRET"));
+  assert.ok(!browser.includes("GOOGLE_CALENDAR_REFRESH_TOKEN"));
+  assert.ok(!browser.includes("googleapis.com/calendar"));
+});
