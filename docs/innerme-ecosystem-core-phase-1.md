@@ -178,12 +178,13 @@ A dedicated member settings page is implemented at `/innerme/memory/` on the Pha
 - The page reuses the existing Swayphics Supabase Auth project and supports the current email magic-link, Google and Facebook sign-in options.
 - It calls the existing `swayphics-ai` Edge Function with the versioned `website / memory_management` context. It does not send a user ID, role, consent state or tenant identifier; the gateway derives the account owner from the validated bearer token.
 - It displays the server-reported memory mode and consent state. While the release gate is false, it clearly reports session-only operation, does not offer an actionable consent grant, and does not request memory entries.
+- It does not yet collect new consent or save new memory entries. Those UI actions are deliberately withheld because there is no approved, published notice version or retention policy. The backend grant/save actions remain release-gated and source-level.
 - If the server later reports persistent memory as enabled, the page can list structured entries and export the current account's entries as JSON.
 - The revoke-and-delete control requires a browser confirmation and also sends the explicit-confirmation flag expected by the gateway. It is enabled only where consent or saved items are reported.
 - User-provided and server-returned strings are rendered with DOM text nodes. The page is excluded from search indexing and includes links to the Swayphics privacy and terms pages.
 - The page is kept off public homepage navigation until InnerMe is approved for launch. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
 
-The page is source-level only on this branch. The new memory actions have not been deployed to the production Edge Function. Until the backend release is approved and deployed, the page handles an unavailable memory endpoint without claiming that settings have been changed. Persistent memory remains disabled, and the page does not collect or store new consent.
+The page is source-level only on this branch. The memory Edge Function changes have not been deployed to any live project. The page reads the server-side state, displays the locked/session-only mode, and is structured to display/export entries or revoke/delete them when enabled. It does not yet offer a consent-grant or save-entry UI; those actions remain withheld until the Information Officer and management approve the notice and retention policy. Persistent memory remains disabled, and no new consent or memory entries are collected.
 
 
 ### Privacy governance preparation (17 December 2026)
