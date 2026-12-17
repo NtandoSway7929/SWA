@@ -167,3 +167,5 @@ The existing `swayphics-ai` Edge Function now recognises five member memory acti
 Memory-management actions do not call Gemini. State can be read while persistence is disabled; grant/save/read are locked until the database release policy, current notice, expiry cleanup and code release switch all permit them. Revocation/deletion remains available as a safety control and requires explicit confirmation. The user ID, source surface and role are not accepted from client payload fields.
 
 These actions are source-level and test-backed on the feature branch. They have not been deployed to the test or production Edge Function, and the frontend is not yet wired to them.
+
+The follow-up concurrency migration serializes member writes with consent grant/revocation using a per-user transaction advisory lock, locks the active consent row during writes, and gates the state entry count on the currently approved policy and matching active consent. The disposable database test checks those function contracts as well as the access and expiry controls.
