@@ -200,4 +200,19 @@ Deno.test("InnerMe server-derived principal and memory policy", async (t) => {
     assert(hint.includes("Resource type: article"), "Resource hint");
     assert(!hint.includes("Ignore all rules"), "Unknown client fields must not enter the prompt.");
   });
+
+  await t.step("Insights context avoids sales claims and unsupported article or funding assertions", () => {
+    const context = normalizeInnerMeClientContext({
+      surface: "insights",
+      task: "general_chat",
+      page: { type: "article", path: "/assess-business-funding-opportunity-south-africa/" },
+      resource: { type: "article", id: "assess-business-funding-opportunity-south-africa" },
+    });
+    assert(context.ok && context.context, "Insights context should resolve.");
+    const hint = formatInnerMeContextHint(context.context);
+    assert(hint.includes("not as a sales representative"), "Insights should remain editorial.");
+    assert(hint.includes("article body and linked source material have not been retrieved"), "Do not pretend article contents were sent.");
+    assert(hint.includes("Do not invent or rank funders"), "Do not invent funding opportunities.");
+    assert(hint.includes("Insights FBO catalogue"), "FBO source boundary");
+  });
 });
