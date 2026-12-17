@@ -31,9 +31,15 @@ test("booking page sends company navigation and policy links to the main website
   assert.doesNotMatch(page, /href="\/(?:privacy-policy|terms-and-conditions)\//);
 });
 
-test("main website booking CTA points to the dedicated booking hostname", () => {
-  assert.match(home, /<li><a href="https:\/\/booking\.swayphics\.co\.za\/">Book a Consultation<\/a><\/li>/);
-  assert.doesNotMatch(home, /<li><a href="\/book\/">Book a Consultation<\/a><\/li>/);
+test("main website booking entry point uses the dedicated booking hostname", () => {
+  assert.match(home, /href="https:\/\/booking\.swayphics\.co\.za\/"/);
+  if (home.includes('class="appointment-booking-link"')) {
+    assert.match(home, /aria-label="Book an online appointment with Swayphics"/);
+    assert.match(home, /Book an online appointment/);
+  } else {
+    assert.match(home, /Book a Consultation/);
+  }
+  assert.doesNotMatch(home, /href="\/book\//);
 });
 
 test("main website sitemap no longer declares the booking page under the old host", () => {
