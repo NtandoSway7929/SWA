@@ -123,7 +123,7 @@ assert.equal(
 
 const adminHtml = fs.readFileSync(path.join(root, "admin-dashboard", "index.html"), "utf8");
 const functionSource = fs.readFileSync(path.join(root, "supabase", "functions", "submit-testimonial", "index.ts"), "utf8");
-const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217100000_testimonial_submission_security.sql"), "utf8");
+const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217144848_testimonial_submission_security.sql"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase", "config.toml"), "utf8");
 const stagingFixture = fs.readFileSync(path.join(root, "supabase", "staging", "fixtures", "testimonial_baseline.sql"), "utf8");
 const stagingSmoke = fs.readFileSync(path.join(root, "scripts", "testimonial-staging-smoke.mjs"), "utf8");
