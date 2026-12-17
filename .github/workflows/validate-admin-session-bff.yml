@@ -5,11 +5,15 @@ on:
     paths:
       - "admin-session-bff/**"
       - "admin-dashboard/admin-session-*.js"
+      - "admin-dashboard/index.html"
+      - "admin/index.html"
       - ".github/workflows/validate-admin-session-bff.yml"
   push:
     paths:
       - "admin-session-bff/**"
       - "admin-dashboard/admin-session-*.js"
+      - "admin-dashboard/index.html"
+      - "admin/index.html"
       - ".github/workflows/validate-admin-session-bff.yml"
 
 permissions:
