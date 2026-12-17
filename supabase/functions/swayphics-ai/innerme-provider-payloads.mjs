@@ -182,7 +182,9 @@ function redactExecutionPlanFreeText(value, sensitiveValues, maxLength) {
       .sort((a, b) => b.length - a.length)
     : [];
   for (const item of knownValues) {
-    const escaped = item.replace(/[.*+?^$()|[\]\\{}]/g, "\\export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {");
+    const escaped = Array.from(item, (character) =>
+      "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character
+    ).join("");
     const pattern = new RegExp("(^|[^A-Za-z0-9])" + escaped + "(?=$|[^A-Za-z0-9])", "gi");
     output = output.replace(pattern, "$1[workspace reference omitted]");
   }
