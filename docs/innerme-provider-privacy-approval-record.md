@@ -1126,3 +1126,33 @@ The separate `innerme-retrieval-smoke-test` helper also does not directly call G
 On code commit `958de33345bb641ce1c9be57029d9bba5d88f596`, **Validate InnerMe Edge Function** run `50122103115` completed successfully. The routing experiment's new request-contract tests passed, including approved-model enforcement, key-header placement and size-limit rejection. The complete InnerMe Deno/type-check job and disposable PostgreSQL migration job both passed.
 
 No live provider call was made by these PR checks. The eight-call experiment itself was not executed, and no production/staging deployment or database mutation was performed. This isolated experiment remains a reviewed exception, not an alternative production provider route. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 57. Knowledge-acquisition UI aligned with disabled drafting gate — 17 December 2026
+
+The Edge Function has kept free-text learning and knowledge-draft generation disabled pending provider privacy review. The acquisition UI previously inserted a source record, attached its excerpt to an acquisition task, verified the source and then called the disabled `generate_knowledge_draft` action. The server correctly returned `PROVIDER_PRIVACY_REVIEW_REQUIRED`, but the UI presented the overall workflow as failed even though the source and task changes had succeeded. The verified-source queue also continued to show an active draft-generation button that could only receive the same 409 response.
+
+### Controlled UI behaviour
+
+- The acquisition module now has an explicit local drafting gate aligned with the Edge Function's closed provider flag.
+- While drafting is disabled, the source form is labelled **Save source & verify**, not "verify & draft".
+- Saving a source still creates the source record, records the excerpt against its task and invokes the existing human source-verification RPC. This is an intentional completed workflow; the verified source remains available in the acquisition queue.
+- After successful source verification, the UI reports that drafting is paused, reloads the acquisition queue, and does not call `generate_knowledge_draft`.
+- A task already in `source_verified` displays the paused explanation, not an enabled draft-generation button.
+- The manual draft handler checks the local gate before any request. The Edge Function's server-side gate remains authoritative and rejects direct/bypassed requests before it reads the acquisition task or calls a provider.
+- Knowledge verification, embedding and publication controls for already-existing drafts are unchanged.
+
+### Regression coverage and validation
+
+A new Node regression test checks the closed UI gate, the source-verified queue's disabled branch, the no-generation source-save path and the manual handler's fail-closed guard. The test is included in **Validate InnerMe Edge Function** and the UI module is syntax-checked.
+
+On code commit `0277989a0fe8a2e340d3fb7d409bcec540c9e167`, **Validate InnerMe Edge Function** run `50135205973` completed successfully:
+- Deno source/type-check and the combined InnerMe suite passed: **107 passed, 0 failed** across 25 steps.
+- The disposable PostgreSQL benchmark migration job passed.
+- The knowledge-acquisition UI regression test passed.
+
+### Persistence and release boundary
+
+The source record, source excerpt and source-verification status intentionally remain stored after this workflow. This change does not delete valid, human-reviewed source work and does not create a generated knowledge draft or publish live knowledge. The Edge Function still fails closed for every provider-based free-text learning/drafting path.
+
+No provider inference, database write, staging deployment or production deployment was performed for this code change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
