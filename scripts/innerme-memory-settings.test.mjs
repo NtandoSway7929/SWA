@@ -184,13 +184,20 @@ test("memory settings page provides keyboard skip navigation and named async reg
   assert.match(memoryPageHtml, /class="im-skip-link" href="#main-content"/);
   assert.match(memoryPageHtml, /<main[^>]*id="main-content"[^>]*tabindex="-1"/);
   assert.match(memoryPageHtml, /data-auth-root aria-busy="true"/);
-  assert.match(memoryPageHtml, /data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true"/);
+  assert.match(memoryPageHtml, /<p class="im-visually-hidden" data-announcement role="status" aria-live="polite" aria-atomic="true"><\/p>/);
+  assert.match(memoryPageHtml, /id="im-auth-title" tabindex="-1"/);
+  assert.match(memoryPageHtml, /id="im-memory-content" data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true" tabindex="-1"/);
   assert.match(memoryPageHtml, /role="status" aria-live="polite"/);
   assert.match(memoryPageHtml, /memory-settings\.css\?v=20261217-phase1-memory-ui-2/);
   assert.match(memoryPageHtml, /memory-settings\.mjs\?v=20261217-phase1-memory-ui-2/);
   assert.match(memoryPageCss, /\.im-skip-link:focus-visible\s*\{/);
-  assert.match(memoryPageCss, /main:focus\s*\{/);
+  assert.match(memoryPageCss, /main:focus,/);
+  assert.match(memoryPageCss, /\.im-visually-hidden\s*\{/);
+  assert.match(memoryPageScript, /function announce\(message\)/);
   assert.match(memoryPageScript, /function setMemoryLoading\(message\)/);
+  assert.match(memoryPageScript, /if \(isSessionTransition\) authTitle\.focus\(\)/);
+  assert.match(memoryPageScript, /if \(isSessionTransition\) memoryContent\.focus\(\)/);
+  assert.match(memoryPageScript, /memoryContent\.focus\(\)/);
   assert.match(memoryPageScript, /memoryContent\.setAttribute\("aria-busy", "false"\)/);
 });
 
