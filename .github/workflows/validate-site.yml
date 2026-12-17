@@ -45,6 +45,9 @@ jobs:
       - name: Test dependency and workflow pinning policy
         run: node --test scripts/supply-chain-policy.test.cjs
 
+      - name: Test admin per-tab authentication storage
+        run: node --test scripts/admin-session-storage.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
