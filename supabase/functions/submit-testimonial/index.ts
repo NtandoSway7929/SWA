@@ -42,10 +42,20 @@ function cleanText(value: unknown) {
     : "";
 }
 
-async function sha256(value: string) {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
+async function hmacIdentifier(value: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_ROLE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(signature))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
@@ -161,7 +171,7 @@ Deno.serve(async (request) => {
     },
   });
 
-  const identifierHash = await sha256("testimonial-ip:" + networkIdentifier);
+  const identifierHash = await hmacIdentifier("testimonial_ip:" + networkIdentifier);
   const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
     "take_business_assessment_rate_limit",
     {
