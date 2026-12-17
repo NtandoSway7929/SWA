@@ -23,6 +23,7 @@ const REVENUE_COUNT_KEYS = new Set([
 ]);
 
 function pickNumericFields(source, allowed) {
+  /** @type {Record<string, number>} */
   const output = {};
   if (!source || typeof source !== "object" || Array.isArray(source)) return output;
   for (const key of allowed) {
@@ -326,7 +327,7 @@ export function compactInnerMePublicChatHistory(history) {
         : "";
       return role && content ? { role, content } : null;
     })
-    .filter(Boolean);
+    .filter((item) => item !== null);
 }
 
 /**
