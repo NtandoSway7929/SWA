@@ -493,11 +493,19 @@ test("governance RPC routes expose only two bounded read-only functions",async()
       assert.equal(init.headers.origin,undefined);
       if(url.endsWith("/rpc/get_swayphics_automation_status")) {
         assert.deepEqual(JSON.parse(init.body),{});
-        return Response.json([{job_name:"swayphics-stale-lead-followups",active:true}]);
+        return Response.json([{
+          job_name:"swayphics-stale-lead-followups",schedule:"*/15 * * * *",active:true,
+          last_run:"2026-12-18T10:15:00.000Z",last_status:"succeeded",
+          last_message:"SENSITIVE_CRON_OUTPUT_MUST_NOT_REACH_BROWSER"
+        }]);
       }
       if(url.endsWith("/rpc/get_swayphics_automation_run_history")) {
         assert.deepEqual(JSON.parse(init.body),{p_limit:10});
-        return Response.json([{job_name:"swayphics-stale-lead-followups",run_status:"succeeded"}]);
+        return Response.json([{
+          run_id:123,job_name:"swayphics-stale-lead-followups",
+          started_at:"2026-12-18T10:15:00.000Z",finished_at:"2026-12-18T10:15:01.000Z",
+          duration_ms:1000,run_status:"succeeded",result_summary:"Completed successfully."
+        }]);
       }
       throw new Error("Unexpected RPC path: "+url);
     }
@@ -507,10 +515,22 @@ test("governance RPC routes expose only two bounded read-only functions",async()
     method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
   }),env);
   assert.equal(status.status,200);
+  const statusRows=await status.json();
+  assert.deepEqual(statusRows,[{
+    job_name:"swayphics-stale-lead-followups",schedule:"*/15 * * * *",active:true,
+    last_run:"2026-12-18T10:15:00.000Z",last_status:"succeeded"
+  }]);
+  assert.equal(JSON.stringify(statusRows).includes("SENSITIVE_CRON_OUTPUT_MUST_NOT_REACH_BROWSER"),false);
+  assert.equal(Object.hasOwn(statusRows[0],"last_message"),false);
   const history=await handleRequest(req("/v1/rest/v1/rpc/get_swayphics_automation_run_history",{
     method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{p_limit:10}
   }),env);
   assert.equal(history.status,200);
+  assert.deepEqual(await history.json(),[{
+    run_id:123,job_name:"swayphics-stale-lead-followups",
+    started_at:"2026-12-18T10:15:00.000Z",finished_at:"2026-12-18T10:15:01.000Z",
+    duration_ms:1000,run_status:"succeeded",result_summary:"Completed successfully."
+  }]);
   assert.equal(rpcCalls.length,2);
 });
 
@@ -709,6 +729,43 @@ test("communication template upserts require owner identity and a fixed template
   }),env);
   assert.equal(invalid.status,400);
   assert.equal(writes.length,1);
+});
+
+
+test("Settings governance and scorecard reads permit only the exact required projections and filters",async()=>{
+  const upstream=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      upstream.push(new URL(url));
+      return Response.json([]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const allowed=[
+    "/v1/rest/v1/admin_users?select=user_id%2Cfull_name%2Cemail%2Crole%2Cactive&limit=100",
+    "/v1/rest/v1/admin_users?select=user_id%2Cemail%2Cfull_name%2Crole%2Cactive&user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
+    "/v1/rest/v1/leads?select=id%2Cstatus%2Ccreated_at%2Cupdated_at&created_at=gte.2026-12-01T00%3A00%3A00.000Z&limit=1000",
+    "/v1/rest/v1/quotes?select=id%2Cstatus%2Ccreated_at%2Camount&created_at=gte.2026-12-01T00%3A00%3A00.000Z&limit=1000",
+    "/v1/rest/v1/invoices?select=id%2Cstatus%2Cissue_date%2Ctotal%2Carchived&issue_date=gte.2026-12-01&archived=eq.false&limit=1000"
+  ];
+  for(const path of allowed){
+    const response=await handleRequest(req(path,{headers:{cookie:COOKIE}}),env);
+    assert.equal(response.status,200,path);
+  }
+  assert.equal(upstream.length,allowed.length);
+  const denied=[
+    "/v1/rest/v1/admin_users?select=user_id%2Crole%2Cactive&limit=100",
+    "/v1/rest/v1/leads?select=id%2Cstatus%2Ccreated_at%2Cupdated_at&created_at=gt.2026-12-01T00%3A00%3A00.000Z&limit=1000",
+    "/v1/rest/v1/invoices?select=id%2Cstatus%2Cissue_date%2Ctotal%2Carchived&issue_date=gte.2026-12-01&archived=eq.true&limit=1000",
+    "/v1/rest/v1/leads?select=id%2Cstatus%2Ccreated_at%2Cupdated_at&created_at=gte.not-a-date&limit=1000"
+  ];
+  for(const path of denied){
+    const response=await handleRequest(req(path,{headers:{cookie:COOKIE}}),env);
+    assert.ok([400,403].includes(response.status),path);
+  }
+  assert.equal(upstream.length,allowed.length);
 });
 
 test("settings read routes are restricted to explicit selections and session-owned preferences",async()=>{

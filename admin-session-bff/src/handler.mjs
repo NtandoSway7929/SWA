@@ -716,19 +716,57 @@ async function handleLogout(request, env, origin) {
 
 
 const WORKSPACE_READ_POLICIES = Object.freeze({
-  admin_users: { maxRows: 100, select: "user_id,full_name,email,role,active,created_at", order: ["created_at.asc"] },
+  admin_users: {
+    maxRows: 100,
+    select: "user_id,full_name,email,role,active,created_at",
+    selects: [
+      "user_id,full_name,email,role,active,created_at",
+      "user_id,full_name,email,role,active",
+      "user_id,email,full_name,role,active",
+    ],
+    filters: ["user_id"],
+    order: ["created_at.asc"],
+  },
   admin_user_preferences: { maxRows: 1, select: "user_id,greeting_name", filters: ["user_id"], requiredFilters: ["user_id"] },
   tasks: { maxRows: 500, select: "*", order: ["created_at.desc"] },
-  leads: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  leads: {
+    maxRows: 1000,
+    select: "*",
+    selects: ["*", "id,status,created_at,updated_at"],
+    filters: ["created_at"],
+    filterRules: {
+      created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
+    },
+    order: ["created_at.desc"],
+  },
   follow_ups: { maxRows: 500, select: "*", order: ["scheduled_for.asc"] },
   clients: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   client_projects: { maxRows: 500, select: "*", order: ["created_at.desc"] },
-  quotes: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  quotes: {
+    maxRows: 1000,
+    select: "*",
+    selects: ["*", "id,status,created_at,amount"],
+    filters: ["created_at"],
+    filterRules: {
+      created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
+    },
+    order: ["created_at.desc"],
+  },
   payments: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   website_enquiries: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   activity_log: { maxRows: 20, select: "*", order: ["created_at.desc"] },
   site_announcements: { maxRows: 500, select: "*", order: ["created_at.desc"] },
-  invoices: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  invoices: {
+    maxRows: 1000,
+    select: "*",
+    selects: ["*", "id,status,issue_date,total,archived"],
+    filters: ["issue_date", "archived"],
+    filterRules: {
+      issue_date: { pattern: /^gte\.\d{4}-\d{2}-\d{2}$/ },
+      archived: { values: ["eq.false"] },
+    },
+    order: ["created_at.desc"],
+  },
   services: { maxRows: 500, select: "*", order: ["name.asc"] },
   invoice_settings: { maxRows: 1, select: "*", filters: ["id"], requiredFilters: ["id"] },
   workflow_settings: {
@@ -779,7 +817,8 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   }
 
   const select = url.searchParams.get("select") || policy.select;
-  if (select !== policy.select) return { error: "select_not_allowed", status: 403 };
+  const allowedSelections = policy.selects || [policy.select];
+  if (!allowedSelections.includes(select)) return { error: "select_not_allowed", status: 403 };
 
   const order = url.searchParams.get("order");
   if (order && (!Array.isArray(policy.order) || !policy.order.includes(order))) {
@@ -809,6 +848,15 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
     }
     if (filter === "id" && value !== "eq.1") {
       return { error: "record_scope_mismatch", status: 403 };
+    }
+    const filterRule = policy.filterRules && policy.filterRules[filter];
+    if (filterRule) {
+      if (filterRule.values && !filterRule.values.includes(value)) {
+        return { error: "filter_value_not_allowed", status: 400 };
+      }
+      if (filterRule.pattern && !filterRule.pattern.test(value)) {
+        return { error: "filter_value_not_allowed", status: 400 };
+      }
     }
   }
 
@@ -1532,6 +1580,85 @@ const WORKSPACE_RPC_POLICIES = Object.freeze({
   get_swayphics_automation_run_history: Object.freeze({ args: "limit" }),
 });
 
+
+const ALLOWED_AUTOMATION_JOB_NAMES = new Set([
+  "swayphics-stale-lead-followups",
+  "swayphics-invoice-status-refresh",
+  "swayphics-leads-due-today",
+  "swayphics-quote-expiry-reminders",
+]);
+const ALLOWED_CRON_STATUSES = new Set(["succeeded", "failed", "running"]);
+const ALLOWED_AUTOMATION_SUMMARIES = new Set([
+  "Completed successfully.",
+  "Failed. Review Supabase job logs for details.",
+  "Currently running.",
+  "An unrecognised run status was recorded.",
+]);
+
+function validIsoTimestampOrNull(value) {
+  return value === null || (
+    typeof value === "string" &&
+    value.length <= 40 &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+function projectGovernanceRpcResponse(rpcName, rows) {
+  if (!Array.isArray(rows)) return null;
+  if (rpcName === "get_swayphics_automation_status") {
+    if (rows.length > 4) return null;
+    const projected = [];
+    for (const row of rows) {
+      if (
+        !row || typeof row !== "object" || Array.isArray(row) ||
+        !ALLOWED_AUTOMATION_JOB_NAMES.has(row.job_name) ||
+        typeof row.schedule !== "string" || row.schedule.length > 120 ||
+        /[\u0000-\u001f\u007f]/.test(row.schedule) ||
+        typeof row.active !== "boolean" ||
+        !validIsoTimestampOrNull(row.last_run) ||
+        (row.last_status !== null && !ALLOWED_CRON_STATUSES.has(row.last_status))
+      ) return null;
+      projected.push({
+        job_name: row.job_name,
+        schedule: row.schedule,
+        active: row.active,
+        last_run: row.last_run,
+        last_status: row.last_status,
+      });
+    }
+    return projected;
+  }
+
+  if (rpcName === "get_swayphics_automation_run_history") {
+    if (rows.length > 80) return null;
+    const projected = [];
+    for (const row of rows) {
+      if (
+        !row || typeof row !== "object" || Array.isArray(row) ||
+        !Number.isSafeInteger(row.run_id) || row.run_id < 1 ||
+        !ALLOWED_AUTOMATION_JOB_NAMES.has(row.job_name) ||
+        !validIsoTimestampOrNull(row.started_at) || row.started_at === null ||
+        !validIsoTimestampOrNull(row.finished_at) ||
+        (row.duration_ms !== null &&
+         (!Number.isSafeInteger(row.duration_ms) || row.duration_ms < 0)) ||
+        !ALLOWED_CRON_STATUSES.has(row.run_status) ||
+        !ALLOWED_AUTOMATION_SUMMARIES.has(row.result_summary)
+      ) return null;
+      projected.push({
+        run_id: row.run_id,
+        job_name: row.job_name,
+        started_at: row.started_at,
+        finished_at: row.finished_at,
+        duration_ms: row.duration_ms,
+        run_status: row.run_status,
+        result_summary: row.result_summary,
+      });
+    }
+    return projected;
+  }
+  return null;
+}
+
 async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
   const policy = WORKSPACE_RPC_POLICIES[rpcName];
   if (!policy) return json({ error: "route_not_found" }, 404, corsHeaders(origin));
@@ -1626,8 +1753,11 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
   try { payload = bounded.text ? JSON.parse(bounded.text) : null; } catch {
     return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
   }
-  if (!Array.isArray(payload)) return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
-  return json(payload, upstream.status, corsHeaders(origin));
+  const projected = projectGovernanceRpcResponse(rpcName, payload);
+  if (projected === null) {
+    return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+  }
+  return json(projected, upstream.status, corsHeaders(origin));
 }
 
 async function handleWorkspaceRead(request, env, origin, url, table) {

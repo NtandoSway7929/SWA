@@ -563,3 +563,17 @@ The Settings governance panel uses two read-only PostgREST RPCs. The BFF now rou
 Both require an active BFF administrator session and valid CSRF token. The user's JWT is forwarded, so each function's own `is_swayphics_admin()` guard remains effective. Responses must be bounded JSON arrays; unknown RPC names, additional arguments and other methods are denied.
 
 The BFF also adds read-only access to `admin_settings_audit_log` with the exact `id,actor_id,setting_area,changed_fields,created_at` projection, descending `created_at` order and maximum 30 rows. The migration's RLS predicate continues to show a non-owner only their own audit entries and the owner the full settings audit. Previous and new setting values are not in the table.
+
+
+## 21. Settings read-shape completion and governance RPC response projection — 18 December 2026
+
+The Settings module's governance admin lookup requests two safe projections: one bounded team summary (`user_id,full_name,email,role,active`) and one current-user identity projection (`user_id,email,full_name,role,active`). Both are now allowlisted, and an optional `user_id` filter is pinned to the BFF session user.
+
+The monthly scorecard requests narrow read projections:
+- leads: `id,status,created_at,updated_at` with a lower-bound ISO timestamp;
+- quotes: `id,status,created_at,amount` with a lower-bound ISO timestamp;
+- invoices: `id,status,issue_date,total,archived` with a lower-bound date and exactly `archived=eq.false`.
+
+These query shapes are now accepted as explicit alternatives to the existing workspace projections. Their filters are validated by shape and value, and limits are capped at 1,000 rows under the same 2 MiB response cap. No arbitrary filter operators or columns are enabled.
+
+**Governance data minimisation:** the SQL status function currently returns a `last_message` column sourced from cron's `return_message`. The browser does not need that raw execution text, so the BFF now projects only the five display fields used by the UI and drops `last_message` unconditionally. Run-history results are also projected to the exact seven documented summary fields. Tests inject a synthetic sensitive marker into `last_message` and confirm it is absent from the BFF response.

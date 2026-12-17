@@ -190,3 +190,10 @@ The write policies add owner-only workflow-settings updates, self-only notificat
 ## 13. Governance panel request coverage — 18 December 2026
 
 The Settings governance panel's two named read-only RPCs are now explicitly allowlisted with exact argument schemas and bounded array responses. The audit log read is also enabled with a fixed five-column projection, sort and row cap; its existing RLS scope remains in force. No general RPC path, raw cron command or job return-message path is added beyond the already defined SQL function result.
+
+
+## 14. Settings governance and scorecard query compatibility — 18 December 2026
+
+The BFF read contract now includes the Settings module's exact two `admin_users` projections, the three monthly scorecard projections, and bounded lower-bound date filters (plus `archived=eq.false` for invoices). Unknown projections, filter operators and malformed dates remain rejected.
+
+The governance status RPC is projected to display fields only. Its source SQL's raw cron `last_message` field is dropped at the BFF boundary; the run-history projection retains only the documented safe status and summary fields.

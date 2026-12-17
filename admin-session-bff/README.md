@@ -131,3 +131,10 @@ These are server routes only; the settings module has not been switched from dir
 ### Governance RPC and settings audit read
 
 Two named, read-only governance RPCs are now available through exact POST routes: `get_swayphics_automation_status` (empty JSON object only) and `get_swayphics_automation_run_history` (integer `p_limit` from 1 to 20 only). Both require the active-admin BFF session and CSRF token, forward the user's JWT, and accept only bounded JSON-array responses. Unknown RPC names, additional arguments and arbitrary query parameters are rejected. The BFF also exposes the settings audit log through its fixed projection and sort; database RLS continues to limit non-owner administrators to their own entries.
+
+
+### Settings query-shape compatibility and governance response minimisation
+
+The BFF read policies include the exact current Settings governance admin projections and the three monthly scorecard projections/filters. Date filters are limited to the exact lower-bound ISO/date shapes used by the module, and invoice scorecard reads permit only `archived=eq.false`. Row caps remain 1,000 and the common 2 MiB bound still applies.
+
+The automation-status RPC response is projected to `job_name`, `schedule`, `active`, `last_run` and `last_status`. The SQL function also returns `last_message` from cron execution output, but that raw field is deliberately stripped at the BFF boundary because the Settings UI does not require it. The run-history response is independently projected to its seven documented summary fields and checked against the four named job IDs/statuses and safe result summaries.
