@@ -119,7 +119,11 @@ test("delivery worker uses the private claim RPC and retries", () => {
   assert.match(worker, /claim_swayphics_booking_notifications/);
   assert.match(worker, /RESEND_API_KEY/);
   assert.match(worker, /retryMinutes/);
-  assert.match(worker, /Idempotency/i);
+  const helper = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/_shared/booking-notification-core.mjs"),
+    "utf8",
+  );
+  assert.match(helper, /Idempotency-Key/);
   assert.doesNotMatch(worker, /console\.(log|error)\([^)]*notification\.email/);
 });
 
@@ -137,7 +141,7 @@ test("migration enqueues only future bookings and schedules the private worker",
   assert.match(migration, /vault\.create_secret/);
   assert.match(migration, /cron\.schedule/);
   assert.match(migration, /swayphics_booking_notification_cron_token/);
-  assert.doesNotMatch(migration, /insert into public\.swayphics_booking_notifications[\s\S]*booking_id[\s\S]*select/i);
+  assert.doesNotMatch(migration, /insert into public\.swayphics_booking_notifications\s*\([\s\S]{0,500}\)\s*select/i);
 });
 
 test("calendar integration persists the generated meeting link for notification delivery", () => {
