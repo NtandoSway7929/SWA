@@ -69,3 +69,7 @@ verify_jwt = false
 # appointment details and privacy acknowledgement inside its handler.
 [functions.swayphics-bookings]
 verify_jwt = false
+
+# Public testimonial submission validates input, consent, origin and rate limits in the handler.
+[functions.submit-testimonial]
+verify_jwt = false

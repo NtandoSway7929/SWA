@@ -804,6 +804,11 @@
                 id="testimonial-form"
             >
 
+                <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+                    <label for="website">Leave this field empty</label>
+                    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
 
                 <div class="form-row">
 
@@ -1053,40 +1058,13 @@
 
 
             const payload = {
-
-                name:
-                    formData.get("name")
-                    .trim(),
-
-                business:
-                    formData.get("business")
-                    .trim() || null,
-
-                role:
-                    formData.get("role")
-                    .trim() || null,
-
-                quote:
-                    formData.get("quote")
-                    .trim(),
-
-                rating:
-                    Number(
-                        formData.get("rating")
-                    ),
-
-                publication_consent:
-                    formData.get("publication_consent") === "true",
-
-                publication_consent_source:
-                    "website_form",
-
-                publication_consent_version:
-                    "2026-12-14-v1",
-
-                approved:
-                    false
-
+                name: String(formData.get("name") || "").trim(),
+                business: String(formData.get("business") || "").trim() || null,
+                role: String(formData.get("role") || "").trim() || null,
+                quote: String(formData.get("quote") || "").trim(),
+                rating: Number(formData.get("rating")),
+                publication_consent: formData.get("publication_consent") === "true",
+                website: String(formData.get("website") || "")
             };
 
 
@@ -1105,7 +1083,7 @@
 
                 const response =
                     await fetch(
-                        `${SUPABASE_URL}/rest/v1/testimonials`,
+                        `${SUPABASE_URL}/functions/v1/submit-testimonial`,
                         {
 
                             method:
@@ -1116,14 +1094,8 @@
                                 "apikey":
                                     SUPABASE_PUBLISHABLE_KEY,
 
-                                "Authorization":
-                                    `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-
                                 "Content-Type":
-                                    "application/json",
-
-                                "Prefer":
-                                    "return=minimal"
+                                    "application/json"
 
                             },
 
