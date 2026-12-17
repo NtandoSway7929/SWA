@@ -16,6 +16,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://swayphics.co.za",
   "https://www.swayphics.co.za",
   "https://booking.swayphics.co.za",
+  "https://admin.swayphics.co.za",
 ]);
 const APPOINTMENT_TYPES: Record<string, string> = {
   "introductory-consultation": "Introductory Consultation",
