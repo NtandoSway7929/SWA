@@ -274,6 +274,53 @@ test("calendar retry action requires a valid Supabase user and active administra
   assert.ok(source.includes('["confirmed", "cancelled"].includes(booking.status)'));
 });
 
+test("Google Calendar connection diagnostics are admin-only and read-only", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const source = readFileSync(
+    join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
+    "utf8",
+  );
+
+  const start = source.indexOf("async function checkCalendarConnection(");
+  const end = source.indexOf("async function retryCalendarSync(", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+
+  assert.match(handler, /service\.auth\.getUser\(\s*token,\s*\)/);
+  assert.ok(handler.includes('from("admin_users")'));
+  assert.ok(handler.includes('.eq("active", true)'));
+  assert.ok(handler.includes('.in("role", ["owner", "team_member"])'));
+  assert.ok(handler.includes('"GOOGLE_CALENDAR_CLIENT_ID"'));
+  assert.ok(handler.includes('"GOOGLE_CALENDAR_CLIENT_SECRET"'));
+  assert.ok(handler.includes('"GOOGLE_CALENDAR_REFRESH_TOKEN"'));
+  assert.ok(handler.includes("listGoogleCalendarBusyIntervals"));
+  assert.ok(handler.includes("readOnly: true"));
+  assert.ok(!handler.includes("createOrGetGoogleCalendarEvent"));
+  assert.ok(!handler.includes("updateGoogleCalendarEvent"));
+  assert.ok(!handler.includes("cancelGoogleCalendarEvent"));
+  assert.ok(!handler.includes(".rpc("));
+
+  assert.ok(source.includes('body?.action === "check-calendar-connection"'));
+});
+
+test("Admin Settings exposes the read-only Calendar connection check without credential inputs", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  const settings = readFileSync(
+    join(__dirname, "../admin-dashboard/admin-settings-expanded.js"),
+    "utf8",
+  );
+
+  assert.ok(settings.includes('["calendar", "Calendar integration"]'));
+  assert.ok(settings.includes('data-action="check-calendar-connection"'));
+  assert.ok(settings.includes('/functions/v1/swayphics-bookings'));
+  assert.ok(settings.includes('action: "check-calendar-connection"'));
+  assert.ok(settings.includes("booking-google-calendar-setup.md"));
+  assert.ok(!settings.includes('name="GOOGLE_CALENDAR_CLIENT_SECRET"'));
+  assert.ok(!settings.includes('name="GOOGLE_CALENDAR_REFRESH_TOKEN"'));
+});
+
 test("Google Calendar credentials never enter the public booking JavaScript", () => {
   const { readFileSync } = require("node:fs");
   const { join } = require("node:path");
