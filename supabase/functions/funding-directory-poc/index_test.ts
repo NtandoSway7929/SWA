@@ -49,7 +49,9 @@ function setup(options: {
     if (url.endsWith("/rpc/funding_directory_create_draft_poc") ||
         url.endsWith("/rpc/funding_directory_update_draft_poc") ||
         url.endsWith("/rpc/funding_directory_submit_revision_poc") ||
-        url.endsWith("/rpc/funding_directory_review_revision_poc")) {
+        url.endsWith("/rpc/funding_directory_review_revision_poc") ||
+        url.endsWith("/rpc/funding_directory_create_followup_revision_poc") ||
+        url.endsWith("/rpc/funding_directory_withdraw_programme_poc")) {
       if (options.lifecycleStatus && options.lifecycleStatus !== 200) {
         return Response.json({ code: options.lifecycleErrorCode ?? "XX000" }, { status: options.lifecycleStatus });
       }
@@ -381,6 +383,110 @@ Deno.test("maps a completed or otherwise non-pending review to HTTP 409", async 
     revision_id: REVISION,
     decision: "changes_requested",
     reviewer_notes: "Update the source."
+  }));
+  assertEquals(response.status, 409);
+});
+
+
+Deno.test("creates a follow-up draft through the fixed RPC using the Auth-verified editor", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "create-followup-revision",
+    parent_revision_id: REVISION,
+    editor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_create_followup_revision_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "draft");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_parent_revision_id, REVISION);
+  assertEquals(rpcBody.p_editor_id, USER);
+});
+
+Deno.test("rejects malformed parent revision identifiers before Auth", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "create-followup-revision",
+    parent_revision_id: "not-a-uuid",
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("maps follow-up revision permission denial to HTTP 403", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "42501" });
+  const response = await handler(request({
+    action: "create-followup-revision",
+    parent_revision_id: REVISION,
+  }));
+  assertEquals(response.status, 403);
+});
+
+Deno.test("maps duplicate or invalid parent follow-up transition to HTTP 409", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "P0001" });
+  const response = await handler(request({
+    action: "create-followup-revision",
+    parent_revision_id: REVISION,
+  }));
+  assertEquals(response.status, 409);
+});
+
+Deno.test("withdraws a published programme through the fixed RPC with verified publisher identity", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(request({
+    action: "withdraw-programme",
+    revision_id: REVISION,
+    withdrawal_reason: "The funding programme has been formally discontinued.",
+    publisher_id: OTHER,
+    actor_id: OTHER,
+  }));
+  const payload = await response.json();
+  const rpcCall = calls.find((call) => call.url.endsWith("/rpc/funding_directory_withdraw_programme_poc"));
+  assertEquals(response.status, 200);
+  assertEquals(payload.actor_id, USER);
+  assertEquals(payload.revision_id, REVISION);
+  assertEquals(payload.status, "withdrawn");
+  assertEquals(rpcCall !== undefined, true);
+  const rpcBody = JSON.parse(rpcCall!.body);
+  assertEquals(rpcBody.p_revision_id, REVISION);
+  assertEquals(rpcBody.p_publisher_id, USER);
+  assertEquals(rpcBody.p_withdrawal_reason, "The funding programme has been formally discontinued.");
+  assertEquals(rpcCall!.headers.get("authorization"), "Bearer local-service-role-key");
+});
+
+Deno.test("rejects a missing, blank or oversized withdrawal reason before Auth", async () => {
+  for (const withdrawal_reason of [undefined, "", "   ", "x".repeat(1001)]) {
+    const { handler, calls } = setup();
+    const response = await handler(request({
+      action: "withdraw-programme",
+      revision_id: REVISION,
+      ...(withdrawal_reason === undefined ? {} : { withdrawal_reason }),
+    }));
+    assertEquals(response.status, 400);
+    assertEquals(calls.length, 0);
+  }
+});
+
+Deno.test("maps publisher permission denial to HTTP 403 for withdrawal", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "42501" });
+  const response = await handler(request({
+    action: "withdraw-programme",
+    revision_id: REVISION,
+    withdrawal_reason: "Withdraw requested by an authorised publisher.",
+  }));
+  assertEquals(response.status, 403);
+});
+
+Deno.test("maps non-published or already withdrawn state to HTTP 409", async () => {
+  const { handler } = setup({ lifecycleStatus: 400, lifecycleErrorCode: "P0001" });
+  const response = await handler(request({
+    action: "withdraw-programme",
+    revision_id: REVISION,
+    withdrawal_reason: "Duplicate withdrawal request.",
   }));
   assertEquals(response.status, 409);
 });
