@@ -40,6 +40,9 @@ jobs:
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
 
+      - name: Enforce dependency and action pinning policy
+        run: node --test scripts/supply-chain-policy.test.cjs
+
       - name: Test Swayphics Google Calendar integration
         run: node --test scripts/swayphics-google-calendar.test.cjs
 
