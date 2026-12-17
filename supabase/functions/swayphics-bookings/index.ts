@@ -288,6 +288,13 @@ async function syncBookingToGoogleCalendar(
       event.id,
     );
     if (!updated) {
+      await writeCalendarDetailsToEnquiry(
+        service,
+        booking,
+        "failed",
+        event.htmlLink,
+        event.meetUrl,
+      );
       return {
         status: "failed",
         eventUrl: event.htmlLink,
