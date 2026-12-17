@@ -31,6 +31,7 @@ jobs:
           node --check insights/analytics.js
           node --check insights/experience.js
           node --check insights/business-presence-check.js
+          node --check book/booking.js
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
