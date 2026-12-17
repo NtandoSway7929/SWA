@@ -151,7 +151,7 @@ The migration creates a dedicated, non-exposed `innerme_memory_private` schema c
 - Per-user, purpose-specific consent history linked to `auth.users` with cascading account deletion, explicit grant/revoke/expiry states and server-set expiry timestamps.
 - A separate structured memory-entry table with per-user field allowlists, constrained values, a 40-entry limit, and cascading deletion.
 - Service-role-only public RPCs for consent state, grant, upsert, read/export and atomic revoke-and-delete. Direct table privileges are revoked from anon, authenticated and service_role; RLS is enabled on all three tables.
-- A private expiry function scheduled daily through `pg_cron`. It marks expired consent rows and deletes expired or consent-invalid entries.
+- A private expiry function scheduled through `pg_cron` every 15 minutes. It marks expired consent rows and deletes expired or consent-invalid entries.
 
 **The storage release remains disabled.** There is no published user notice version or management-approved retention duration. The database cannot grant consent or store an entry until a reviewed policy row is approved. The Deno release switch also remains false. No production database or production Edge Function was changed, and no user memory rows were created.
 
