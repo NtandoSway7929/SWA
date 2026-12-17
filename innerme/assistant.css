@@ -1,0 +1,244 @@
+/* Shared InnerMe launcher for Swayphics Insights and Booking. */
+.sway-innerme {
+  position: fixed;
+  z-index: 9998;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 12px;
+  font-family: "Plus Jakarta Sans", "Manrope", Arial, sans-serif;
+  color: #14213b;
+}
+
+.sway-innerme button,
+.sway-innerme textarea {
+  font: inherit;
+}
+
+.sway-innerme button:focus-visible,
+.sway-innerme textarea:focus-visible {
+  outline: 3px solid #77c1fc;
+  outline-offset: 3px;
+}
+
+.sway-innerme__launcher {
+  min-height: 48px;
+  padding: 0 19px;
+  border: 1px solid #0031c5;
+  border-radius: 8px;
+  background: #0031c5;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 32, 150, .19);
+  cursor: pointer;
+}
+
+.sway-innerme__launcher:hover,
+.sway-innerme__send:hover {
+  background: #002096;
+  border-color: #002096;
+}
+
+.sway-innerme__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(370px, calc(100vw - 28px));
+  height: min(530px, calc(100dvh - 105px));
+  min-height: 330px;
+  border: 1px solid #dce4f0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 18px 54px rgba(7, 22, 50, .18);
+  overflow: hidden;
+}
+
+.sway-innerme__panel[hidden] {
+  display: none;
+}
+
+.sway-innerme__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 17px 14px;
+  border-bottom: 1px solid #e5ebf3;
+  background: #fff;
+}
+
+.sway-innerme__heading h2 {
+  margin: 0;
+  color: #071632;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.sway-innerme__heading p {
+  margin: 5px 0 0;
+  color: #58657b;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.sway-innerme__close {
+  flex: 0 0 auto;
+  padding: 5px 0 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #0031c5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sway-innerme__messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 15px;
+  overflow-y: auto;
+  background: #f7f9fc;
+}
+
+.sway-innerme__welcome {
+  max-width: 300px;
+  margin: 0 auto;
+  padding: 13px 14px;
+  border: 1px solid #e0e7f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #40506a;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.sway-innerme__message {
+  max-width: 92%;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #e0e7f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.sway-innerme__message--user {
+  margin-left: auto;
+  border-color: #c5d5f4;
+  background: #eef4ff;
+}
+
+.sway-innerme__message-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #0031c5;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.sway-innerme__message p {
+  margin: 0;
+  color: #192943;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sway-innerme__status {
+  min-height: 18px;
+  margin: 0;
+  padding: 3px 15px;
+  background: #fff;
+  color: #58657b;
+  font-size: 10px;
+}
+
+.sway-innerme__form {
+  padding: 11px 13px 13px;
+  border-top: 1px solid #e5ebf3;
+  background: #fff;
+}
+
+.sway-innerme__input {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  max-height: 132px;
+  resize: vertical;
+  padding: 10px 11px;
+  border: 1px solid #cfd9e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #14213b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sway-innerme__input::placeholder {
+  color: #68768b;
+  opacity: 1;
+}
+
+.sway-innerme__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.sway-innerme__privacy {
+  max-width: 205px;
+  margin: 0;
+  color: #58657b;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.sway-innerme__send {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 17px;
+  border: 1px solid #0031c5;
+  border-radius: 7px;
+  background: #0031c5;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sway-innerme__send:disabled,
+.sway-innerme__input:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+@media (max-width: 480px) {
+  .sway-innerme {
+    right: 12px;
+    bottom: 12px;
+    gap: 9px;
+  }
+  .sway-innerme__panel {
+    width: min(370px, calc(100vw - 24px));
+    height: min(520px, calc(100dvh - 84px));
+    min-height: 300px;
+  }
+  .sway-innerme__launcher {
+    min-height: 45px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway-innerme *,
+  .sway-innerme *::before,
+  .sway-innerme *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
