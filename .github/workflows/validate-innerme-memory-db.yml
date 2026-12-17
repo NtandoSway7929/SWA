@@ -5,12 +5,14 @@ on:
     branches: ["main"]
     paths:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
+      - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
   push:
     branches: ["main"]
     paths:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
+      - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
 
@@ -48,6 +50,7 @@ jobs:
           sed -i '/^\[db\]$/,/^\[/ s/^port = 54322$/port = 56332/' "$SUPABASE_WORKDIR/supabase/config.toml"
           mkdir -p "$SUPABASE_WORKDIR/supabase/migrations" "$SUPABASE_WORKDIR/supabase/tests"
           cp supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql "$SUPABASE_WORKDIR/supabase/migrations/"
+          cp supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start isolated Supabase
@@ -60,6 +63,7 @@ jobs:
           DB_URL="$(supabase status --workdir "$SUPABASE_WORKDIR" -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
           test -n "$DB_URL"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql"
 
       - name: Run SQL lifecycle, access-boundary and expiry tests
         working-directory: ${{ env.SUPABASE_WORKDIR }}
