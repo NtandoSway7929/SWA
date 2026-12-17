@@ -107,11 +107,6 @@
       z-index: -1;
       inset: 0;
       background:
-        linear-gradient(to right,
-          #FFFFFF 0%, rgba(255,255,255,.94) 4%,
-          rgba(255,255,255,.62) 16%, rgba(255,255,255,.12) 35%,
-          rgba(255,255,255,.12) 65%, rgba(255,255,255,.62) 84%,
-          rgba(255,255,255,.94) 96%, #FFFFFF 100%),
         linear-gradient(to bottom,
           #FFFFFF 0%, rgba(255,255,255,.90) 8%,
           rgba(255,255,255,.25) 29%, rgba(255,255,255,0) 45%,
@@ -157,12 +152,24 @@
       animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .07s both;
     }
     .booking-hero__copy {
-      max-width: 650px;
+      max-width: 700px;
       margin: 0 auto;
-      color: #34445f;
-      font-size: clamp(14px, 1.5vw, 16px);
-      line-height: 1.7;
+      color: #172847;
+      font-size: clamp(15px, 1.55vw, 17px);
+      font-weight: 600;
+      line-height: 1.75;
+      text-wrap: pretty;
+      text-shadow: 0 1px 0 rgba(255,255,255,.55);
       animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .15s both;
+    }
+    .booking-hero__complimentary {
+      margin: 8px 0 0;
+      color: #0031C5;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+      letter-spacing: .01em;
+      animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .19s both;
     }
     .availability-note {
       display: flex;
@@ -223,20 +230,8 @@
     .section-heading {
       display: flex;
       align-items: flex-start;
-      gap: 13px;
+      gap: 0;
       margin-bottom: 18px;
-    }
-    .step-number {
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      flex: 0 0 30px;
-      border-radius: 50%;
-      background: #eaf1ff;
-      color: var(--blue-dark);
-      font-size: 12px;
-      font-weight: 800;
     }
     .section-heading h2 {
       margin: 0 0 4px;
@@ -267,13 +262,14 @@
     }
     .appointment-option {
       display: grid;
-      grid-template-columns: minmax(190px, .85fr) minmax(0, 1.2fr) max-content;
+      grid-template-columns: minmax(205px, .95fr) minmax(0, 1.3fr) max-content;
       align-items: center;
       gap: 18px;
       width: 100%;
       min-height: 84px;
-      padding: 15px 16px;
+      padding: 15px 16px 15px 13px;
       border: 0;
+      border-left: 3px solid transparent;
       border-bottom: 1px solid var(--line);
       border-radius: 0;
       background: transparent;
@@ -282,11 +278,17 @@
       cursor: pointer;
       transition: background .24s ease, border-color .24s ease, transform .28s cubic-bezier(.22,1,.36,1);
     }
-    .appointment-option:hover { background: #f7faff; transform: translateX(4px); }
+    .appointment-option:hover { background: #f7faff; transform: translateX(3px); }
     .appointment-option[aria-pressed="true"] {
-      border-bottom-color: var(--blue);
-      background: #eff5ff;
-      transform: translateX(2px);
+      border-left-color: var(--blue);
+      border-bottom-color: #b7ccf6;
+      background: #edf4ff;
+    }
+    .option-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px 11px;
     }
     .appointment-option strong {
       display: block;
@@ -295,6 +297,18 @@
       font-size: 14px;
       line-height: 1.4;
     }
+    .appointment-option[aria-pressed="true"] strong { color: #002096; }
+    .option-status {
+      display: none;
+      color: #0031C5;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      line-height: 1.4;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .appointment-option[aria-pressed="true"] .option-status { display: inline; }
     .appointment-option span {
       display: block;
       color: var(--muted);
@@ -493,10 +507,16 @@
       .booking-hero::before { opacity: .38; }
       .booking-hero::after {
         background:
-          linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,.80) 10%, rgba(255,255,255,.18) 36%, rgba(255,255,255,.18) 64%, rgba(255,255,255,.80) 90%, #FFFFFF 100%),
           linear-gradient(to bottom, #FFFFFF 0%, rgba(255,255,255,.82) 9%, rgba(255,255,255,.12) 35%, rgba(255,255,255,0) 54%, rgba(255,255,255,.28) 78%, #FFFFFF 100%),
           linear-gradient(115deg, rgba(0,32,150,.16), rgba(1,82,244,.13), rgba(119,193,252,.22));
       }
+      .appointment-option {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 6px;
+        min-height: auto;
+      }
+      .option-meta { text-align: left; }
       .availability-note { max-width: 350px; row-gap: 12px; }
       .availability-note span { padding: 0 9px; }
     }
@@ -537,7 +557,8 @@
     <div class="booking-hero__inner">
       <p class="booking-hero__eyebrow">Client appointments</p>
       <h1 class="booking-hero__title" id="page-title">Start with a conversation.</h1>
-      <p class="booking-hero__copy">Choose the conversation that best fits what you are working on, then select a time that suits you. Every appointment is complimentary.</p>
+      <p class="booking-hero__copy">Choose the conversation that best fits what you are working on, then select a time that suits you.</p>
+      <p class="booking-hero__complimentary">Every appointment is complimentary.</p>
       <div class="availability-note" aria-label="Booking availability">
         <span>Monday to Friday</span>
         <span>09:00–17:00 SAST</span>
@@ -552,7 +573,6 @@
       <div>
         <section class="panel" aria-labelledby="appointment-heading">
           <div class="section-heading">
-            <span class="step-number" aria-hidden="true">1</span>
             <div>
               <h2 id="appointment-heading">Choose an appointment</h2>
               <p>Select the topic you would like to discuss.</p>
@@ -560,22 +580,34 @@
           </div>
           <div class="appointment-options" id="appointment-options">
             <button class="appointment-option" type="button" data-appointment-type="introductory-consultation" aria-pressed="true">
-              <strong>Introductory Consultation</strong>
+              <div class="option-title-row">
+                <strong>Introductory Consultation</strong>
+                <span class="option-status" aria-hidden="true"></span>
+              </div>
               <span>A first conversation about your business, priorities and where Swayphics could help.</span>
               <span class="option-meta">30 minutes · Complimentary</span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="brand-design-consultation" aria-pressed="false">
-              <strong>Brand &amp; Design Consultation</strong>
+              <div class="option-title-row">
+                <strong>Brand &amp; Design Consultation</strong>
+                <span class="option-status" aria-hidden="true"></span>
+              </div>
               <span>Discuss your brand identity, creative direction and design requirements.</span>
               <span class="option-meta">30 minutes · Complimentary</span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="website-digital-consultation" aria-pressed="false">
-              <strong>Website &amp; Digital Consultation</strong>
+              <div class="option-title-row">
+                <strong>Website &amp; Digital Consultation</strong>
+                <span class="option-status" aria-hidden="true"></span>
+              </div>
               <span>Explore your website, customer journey and useful digital tools.</span>
               <span class="option-meta">30 minutes · Complimentary</span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="general-project-consultation" aria-pressed="false">
-              <strong>General Project Consultation</strong>
+              <div class="option-title-row">
+                <strong>General Project Consultation</strong>
+                <span class="option-status" aria-hidden="true"></span>
+              </div>
               <span>Talk through a specific business idea, challenge or service requirement.</span>
               <span class="option-meta">30 minutes · Complimentary</span>
             </button>
@@ -584,7 +616,6 @@
 
         <section class="panel" aria-labelledby="time-heading">
           <div class="section-heading">
-            <span class="step-number" aria-hidden="true">2</span>
             <div>
               <h2 id="time-heading">Select a date and time</h2>
               <p>Available times are shown in South African Standard Time.</p>
