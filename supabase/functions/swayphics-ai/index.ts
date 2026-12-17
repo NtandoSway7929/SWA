@@ -939,7 +939,11 @@ Deno.serve(async (req) => {
     const sessionHash =
       await sha256("session:" + publicSession);
     const publicSurface = innerMeContext?.surface ||
-      (origin === "https://insights.swayphics.co.za" ? "insights" : "website");
+      (origin === "https://insights.swayphics.co.za"
+        ? "insights"
+        : origin === "https://booking.swayphics.co.za"
+        ? "booking"
+        : "website");
     const publicPrincipal = resolveInnerMePrincipal({
       surface: publicSurface,
       guestSessionHash: sessionHash,
