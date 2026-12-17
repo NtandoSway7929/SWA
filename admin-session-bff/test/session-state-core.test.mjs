@@ -96,8 +96,8 @@ test("expired access tokens are refreshed while the BFF session remains valid",a
       });
     }
   });
-  await store.createSession(input(now,{accessTokenExpiresAt:now-1000}));
-  const result=await store.getValidSession({now});
+  await store.createSession(input(now,{accessTokenExpiresAt:now+1000}));
+  const result=await store.getValidSession({now:now+2000});
   assert.equal(calls,1);
   assert.equal(result.status,"ok");
   assert.equal(result.accessToken,"refreshed-after-expiry-access");
@@ -124,11 +124,11 @@ test("temporary refresh failure after access-token expiry preserves the session 
       });
     }
   });
-  await store.createSession(input(now,{accessTokenExpiresAt:now-1000}));
-  const first=await store.getValidSession({now});
+  await store.createSession(input(now,{accessTokenExpiresAt:now+1000}));
+  const first=await store.getValidSession({now:now+2000});
   assert.equal(first.status,"unavailable");
   assert.equal(values.has(SESSION_STATE_CONSTANTS.storageKey),true);
-  const second=await store.getValidSession({now});
+  const second=await store.getValidSession({now:now+2000});
   assert.equal(calls,2);
   assert.equal(second.status,"ok");
   assert.equal(second.accessToken,"retried-access");
