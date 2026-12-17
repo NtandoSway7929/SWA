@@ -1,6 +1,6 @@
 name = "swayphics-admin-domain"
 main = "worker.mjs"
-compatibility_date = "2026-12-18"
+compatibility_date = "2026-12-17"
 workers_dev = false
 
 [[routes]]
