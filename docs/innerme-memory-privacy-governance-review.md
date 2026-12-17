@@ -36,7 +36,7 @@ The following is a description of the Phase 1 feature branch, not a claim that t
 |---|---|---|
 | Account linkage | Supabase Auth user UUID | Entries and consent are associated with the authenticated account. The member memory table does not copy the account email into each entry. |
 | Response preferences | Communication style, answer format, response length, language, currency, business stage | Values are selected from finite allowlists. |
-| Business context | Business industry, business goal, primary market | These are short free-text fields in the current design. They may still identify a natural person or contain personal information; text filtering is not a guarantee. |
+| Business context | Business industry, business goal, primary market | These fields are restricted in source and database to finite selectable values; arbitrary free text is rejected. The selected values can still be personal information when linked to an identifiable account. |
 | Consent evidence | Purpose, policy version, notice version, status, grant/expiry/revocation timestamps | The consent record is user-bound and purpose-specific. |
 | Memory metadata | Category/key, source surface, creation/expiry timestamps | No transcript or prompt/completion field is defined. |
 
@@ -103,7 +103,7 @@ The service should not be released for children or for storing information about
 |---|---|---|---|
 | Account takeover or bearer-token compromise | Another person could attempt to access, change or delete the account holder's memory. | Supabase Auth `getUser()`; server-derived owner; no client-supplied user ID; private RPC boundary. | Verify MFA/account recovery posture, token lifetime, session invalidation, rate limits, monitoring and incident response. |
 | Cross-account data exposure | One member's preferences or business context could be disclosed to another member. | Private schema, RLS, revoked direct grants, per-user RPC scoping and disposable-database tests. | Obtain independent security review and run cross-user tests against the final release candidate and deployed configuration. |
-| Free-text field contains personal or special personal information | A user may save contact details, health data, identifiers or other information not intended for memory. | Length limits and pattern checks for some identifiers and sensitive phrases. | Treat filters as incomplete. Prefer finite selectable values for business industry, goal and market; add clear user warnings and a reviewed rejection strategy. |
+| Business-context values are misused or misinterpreted | A controlled category can still reveal information about an identifiable person or may not accurately describe their circumstances. | Business industry, goal and market fields use finite values in both the Edge Function validator and database constraint; free-form values are rejected. | Validate that each option is necessary, clear and non-sensitive; do not add free-text fallback fields without a new privacy review. Treat selected values as personal information where linked to an identifiable user. |
 | Purpose expansion / unexpected AI-provider disclosure | A member may reasonably expect saved memory to stay in Swayphics storage, while future retrieval could send it to a model provider. | Current memory actions do not call Gemini; model-training is not part of the current memory schema. | Keep model-context retrieval disabled until its recipients, purpose, safeguards, provider terms, locations and notice are separately reviewed. |
 | Unclear retention or deletion expectations | Information may be retained too long or a user may assume backup copies disappear instantly. | Expiry timestamp per consent/entry; scheduled cleanup; atomic revocation/deletion. | Management must approve a justified duration. Confirm backup retention, restore handling, logs and deletion propagation with each operator; explain any residual backup window. |
 | Cross-border processing | Personal information may be transferred or stored outside South Africa without a documented section 72 basis and adequate safeguards. | No provider-location or transfer claim is made in the UI. | Verify the Supabase project region, operator/sub-processor locations, contracts and transfer mechanism. Do not release on assumptions. |
@@ -115,7 +115,15 @@ The service should not be released for children or for storing information about
 
 ### 3.3 Data minimisation decision
 
-The current business-context fields are the main design concern because they accept free text. The regex filters do not establish that data is anonymous or non-personal. Before release, the preferred design is to replace these free-text values with a controlled list wherever it can satisfy the intended feature, and to test that personal identifiers, third-party information and special personal information are rejected. If free text is retained, it requires a documented justification and stronger input controls.
+The business-context fields have now been narrowed on this feature branch to finite values enforced in both the Deno validator and a forward-only database migration. The current value sets are:
+
+- **Business industry:** agriculture, beauty/wellness, construction/property, education/training, financial services, food/hospitality, healthcare, manufacturing, professional services, retail/e-commerce, technology, transport/logistics, creative/media, other.
+- **Business goal:** launch business, increase sales, find customers, improve digital presence, improve operations, secure funding, manage cash flow, hire staff, expand market, other.
+- **Primary market:** local area, city or metro, province, South Africa, Southern Africa, Africa, international.
+
+The underlying stored codes are stable identifiers (for example, `creative_media`, `secure_funding`, and `south_africa`). Arbitrary free-text business-context values are rejected in the validator and in the database write RPC; a database CHECK constraint also protects the storage boundary if a future write path bypasses the Edge Function validator.
+
+This is a data-minimisation improvement, not proof that the values are anonymous or outside POPIA. A selected business industry, goal or market may still be personal information when linked to an identifiable member. Product review must confirm that the option list is sufficiently useful, understandable and proportionate. Do not add a free-text fallback without another privacy review. The existing pattern checks remain useful as defence in depth, but finite values are the primary content constraint for business context.
 
 ### 3.4 AI/model boundary
 
@@ -203,14 +211,14 @@ Before the draft above is published, complete and verify:
 | Cross-border basis | Not assessed to completion | Document section 72 pathway and safeguards for every relevant transfer. |
 | Backup retention | Not confirmed | Provider retention policy, deletion implications and recovery workflow. |
 | Children / third-party information | Not approved for scope | Document initial exclusion or establish compliant handling. |
-| Free-text business-context fields | Present in schema | Approve a minimisation approach; preferably convert to controlled values before launch. |
+| Business-context option taxonomy | Restricted in feature-branch validator and database migration; product validation outstanding | Confirm the finite options are accurate, necessary and sufficient. Do not add free text without a renewed privacy review. |
 | Production release | Not authorised | Formal release approval after all controls and validations pass. |
 
 ## 7. Release checklist
 
 - [ ] Information Officer is registered and has reviewed this PIIA.
 - [ ] Final data flow and asset inventory include the production Edge Function, database, logs, backups, Auth and operators.
-- [ ] Free-text fields have been minimised and tested.
+- [ ] Business-context values remain finite and are constrained in both the Edge Function validator and database CHECK/RPC; tests reject arbitrary free text.
 - [ ] Under-18 and third-party information scope is settled.
 - [ ] Operator agreement, sub-processors, region and transfer basis are verified.
 - [ ] Notice is complete under POPIA section 18 and approved.
