@@ -1,0 +1,326 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const TIME_ZONE = "Africa/Johannesburg";
+const ALLOWED_ORIGINS = new Set([
+  "https://swayphics.co.za",
+  "https://www.swayphics.co.za",
+]);
+const APPOINTMENT_TYPES: Record<string, string> = {
+  "introductory-consultation": "Introductory Consultation",
+  "brand-design-consultation": "Brand & Design Consultation",
+  "website-digital-consultation": "Website & Digital Consultation",
+  "general-project-consultation": "General Project Consultation",
+};
+const DURATION_MINUTES = 30;
+const MAX_BOOKING_DAYS_AHEAD = 60;
+
+function corsHeaders(origin = "") {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200, origin = "") {
+  return Response.json(body, {
+    status,
+    headers: {
+      ...corsHeaders(origin),
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json; charset=utf-8",
+    },
+  });
+}
+
+function cleanText(value: unknown, maxLength: number) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+function validEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isRealDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parts = value.split("-").map(Number);
+  const check = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 10, 0, 0));
+  return check.getUTCFullYear() === parts[0] &&
+    check.getUTCMonth() === parts[1] - 1 &&
+    check.getUTCDate() === parts[2];
+}
+
+function todaySast() {
+  return new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function localDateDay(dateValue: string) {
+  return new Date(dateValue + "T12:00:00+02:00").getUTCDay();
+}
+
+function dateIsWithinBookingWindow(dateValue: string) {
+  if (!isRealDate(dateValue)) return false;
+  const today = todaySast();
+  const start = Date.parse(today + "T00:00:00+02:00");
+  const selected = Date.parse(dateValue + "T00:00:00+02:00");
+  return selected >= start &&
+    selected <= start + MAX_BOOKING_DAYS_AHEAD * 24 * 60 * 60 * 1000;
+}
+
+function validSlot(dateValue: string, timeValue: string) {
+  if (!dateIsWithinBookingWindow(dateValue)) return false;
+  if (localDateDay(dateValue) === 0 || localDateDay(dateValue) === 6) return false;
+  if (!/^(?:09|1[0-6]):(?:00|30)$/.test(timeValue)) return false;
+
+  const start = new Date(dateValue + "T" + timeValue + ":00+02:00");
+  const end = new Date(start.getTime() + DURATION_MINUTES * 60 * 1000);
+  const localEnd = new Date(end.getTime() + 2 * 60 * 60 * 1000);
+  const endHour = localEnd.getUTCHours();
+  const endMinute = localEnd.getUTCMinutes();
+
+  return start.getTime() > Date.now() &&
+    (endHour < 17 || (endHour === 17 && endMinute === 0));
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function createServiceClient() {
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    throw new Error("Booking service configuration is unavailable.");
+  }
+  return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+async function availabilityResponse(
+  requestUrl: URL,
+  service: ReturnType<typeof createClient>,
+  origin: string,
+) {
+  const dateValue = requestUrl.searchParams.get("date") ?? "";
+  const appointmentType = requestUrl.searchParams.get("appointmentType") ?? "";
+
+  if (!Object.prototype.hasOwnProperty.call(APPOINTMENT_TYPES, appointmentType)) {
+    return jsonResponse({ ok: false, error: "Choose a valid appointment type." }, 400, origin);
+  }
+  if (!dateIsWithinBookingWindow(dateValue)) {
+    return jsonResponse({ ok: false, error: "Choose a date within the next 60 days." }, 400, origin);
+  }
+  if (localDateDay(dateValue) === 0 || localDateDay(dateValue) === 6) {
+    return jsonResponse({
+      ok: true,
+      date: dateValue,
+      timeZone: TIME_ZONE,
+      durationMinutes: DURATION_MINUTES,
+      slots: [],
+    }, 200, origin);
+  }
+
+  const dayStart = new Date(dateValue + "T00:00:00+02:00");
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const { data: bookings, error } = await service
+    .from("swayphics_bookings")
+    .select("starts_at,ends_at")
+    .eq("status", "confirmed")
+    .lt("starts_at", dayEnd.toISOString())
+    .gt("ends_at", dayStart.toISOString());
+
+  if (error) {
+    console.error("Swayphics availability query failed:", error.message);
+    return jsonResponse({ ok: false, error: "Availability is temporarily unavailable." }, 503, origin);
+  }
+
+  const reserved = (bookings ?? []).map((booking) => ({
+    start: Date.parse(booking.starts_at),
+    end: Date.parse(booking.ends_at),
+  }));
+  const slots: string[] = [];
+
+  for (let minutes = 9 * 60; minutes + DURATION_MINUTES <= 17 * 60; minutes += 30) {
+    const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const minute = String(minutes % 60).padStart(2, "0");
+    const timeValue = hour + ":" + minute;
+    const slotStart = new Date(dateValue + "T" + timeValue + ":00+02:00");
+    const slotEnd = new Date(slotStart.getTime() + DURATION_MINUTES * 60 * 1000);
+    if (slotStart.getTime() <= Date.now()) continue;
+
+    const overlaps = reserved.some((booking) =>
+      booking.start < slotEnd.getTime() && booking.end > slotStart.getTime()
+    );
+    if (!overlaps) slots.push(timeValue);
+  }
+
+  return jsonResponse({
+    ok: true,
+    date: dateValue,
+    timeZone: TIME_ZONE,
+    durationMinutes: DURATION_MINUTES,
+    appointmentTitle: APPOINTMENT_TYPES[appointmentType],
+    slots,
+  }, 200, origin);
+}
+
+Deno.serve(async (request: Request) => {
+  const origin = request.headers.get("origin") ?? "";
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return jsonResponse({ ok: false, error: "Request origin is not allowed." }, 403, origin);
+  }
+  if (request.method !== "GET" && request.method !== "POST") {
+    return jsonResponse({ ok: false, error: "Method not allowed." }, 405, origin);
+  }
+
+  let service: ReturnType<typeof createClient>;
+  try {
+    service = createServiceClient();
+  } catch {
+    return jsonResponse({ ok: false, error: "Booking service is temporarily unavailable." }, 503, origin);
+  }
+
+  if (request.method === "GET") {
+    const url = new URL(request.url);
+    if (url.searchParams.get("action") !== "availability") {
+      return jsonResponse({ ok: false, error: "Unknown booking action." }, 400, origin);
+    }
+    try {
+      return await availabilityResponse(url, service, origin);
+    } catch (error) {
+      console.error("Swayphics availability failed:", error);
+      return jsonResponse({ ok: false, error: "Availability is temporarily unavailable." }, 503, origin);
+    }
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > 8000) {
+    return jsonResponse({ ok: false, error: "The booking details are too large." }, 413, origin);
+  }
+
+  try {
+    const rawBody = await request.text();
+    if (rawBody.length > 8000) {
+      return jsonResponse({ ok: false, error: "The booking details are too large." }, 413, origin);
+    }
+    const body = JSON.parse(rawBody);
+
+    const honeypot = cleanText(body?.website, 160);
+    if (honeypot) {
+      return jsonResponse({ ok: true, message: "Thank you. Your appointment has been received." }, 201, origin);
+    }
+
+    const appointmentType = cleanText(body?.appointmentType, 80);
+    const appointmentTitle = APPOINTMENT_TYPES[appointmentType];
+    const fullName = cleanText(body?.fullName, 80);
+    const businessName = cleanText(body?.businessName, 120);
+    const email = cleanText(body?.email, 150).toLowerCase();
+    const phone = cleanText(body?.phone, 32);
+    const notes = cleanText(body?.notes, 1000);
+    const dateValue = cleanText(body?.date, 10);
+    const timeValue = cleanText(body?.time, 5);
+    const privacyAcknowledged = body?.privacyAcknowledged === true;
+
+    if (!appointmentTitle) {
+      return jsonResponse({ ok: false, error: "Choose a valid appointment type." }, 400, origin);
+    }
+    if (fullName.length < 2) {
+      return jsonResponse({ ok: false, error: "Enter your full name." }, 400, origin);
+    }
+    if (!validEmail(email)) {
+      return jsonResponse({ ok: false, error: "Enter a valid email address." }, 400, origin);
+    }
+    if (phone && !/^[0-9+().\-\s]{7,32}$/.test(phone)) {
+      return jsonResponse({ ok: false, error: "Enter a valid phone number or leave it blank." }, 400, origin);
+    }
+    if (!privacyAcknowledged) {
+      return jsonResponse({ ok: false, error: "Please acknowledge the appointment privacy notice." }, 400, origin);
+    }
+    if (!validSlot(dateValue, timeValue)) {
+      return jsonResponse({ ok: false, error: "That date or time is not available. Please select another slot." }, 409, origin);
+    }
+
+    const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
+    const clientIp = request.headers.get("cf-connecting-ip") ??
+      forwardedFor.split(",")[0].trim() ??
+      "unknown";
+    const rateHash = await sha256Hex(clientIp + "|" + email);
+    const { data: permitted, error: rateError } = await service.rpc(
+      "consume_swayphics_booking_rate_limit",
+      { p_identifier_hash: rateHash },
+    );
+    if (rateError) {
+      console.error("Swayphics booking rate limit failed:", rateError.message);
+      return jsonResponse({ ok: false, error: "Booking is temporarily unavailable." }, 503, origin);
+    }
+    if (permitted !== true) {
+      return jsonResponse({ ok: false, error: "Too many booking attempts. Please try again later." }, 429, origin);
+    }
+
+    const startsAt = new Date(dateValue + "T" + timeValue + ":00+02:00");
+    const { data, error } = await service.rpc("create_swayphics_prospect_booking", {
+      p_appointment_type: appointmentType,
+      p_full_name: fullName,
+      p_business_name: businessName || null,
+      p_email: email,
+      p_phone: phone || null,
+      p_notes: notes || null,
+      p_starts_at: startsAt.toISOString(),
+      p_privacy_acknowledged: privacyAcknowledged,
+    });
+
+    if (error) {
+      if (String(error.message ?? "").includes("BOOKING_SLOT_TAKEN")) {
+        return jsonResponse({
+          ok: false,
+          error: "That time has just been booked. Please choose another available slot.",
+        }, 409, origin);
+      }
+      if (String(error.message ?? "").includes("no longer available")) {
+        return jsonResponse({
+          ok: false,
+          error: "That time is no longer available. Please choose another slot.",
+        }, 409, origin);
+      }
+      console.error("Swayphics booking insert failed:", error.message);
+      return jsonResponse({ ok: false, error: "We could not save your booking. Please try again." }, 503, origin);
+    }
+
+    const booking = Array.isArray(data) ? data[0] : data;
+    if (!booking?.booking_reference) {
+      console.error("Swayphics booking RPC returned no booking reference.");
+      return jsonResponse({ ok: false, error: "We could not confirm your booking. Please contact Swayphics." }, 503, origin);
+    }
+
+    return jsonResponse({
+      ok: true,
+      bookingReference: booking.booking_reference,
+      appointmentTitle,
+      date: dateValue,
+      time: timeValue,
+      durationMinutes: DURATION_MINUTES,
+      timeZone: TIME_ZONE,
+    }, 201, origin);
+  } catch (error) {
+    console.error("Swayphics booking request failed:", error);
+    return jsonResponse({ ok: false, error: "We could not process your booking. Please try again." }, 400, origin);
+  }
+});
