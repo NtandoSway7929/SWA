@@ -1,5 +1,8 @@
 name: Validate Swayphics site
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts"]
@@ -12,7 +15,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate standalone JavaScript
         run: |
