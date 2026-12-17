@@ -30,7 +30,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
     secret_id uuid;
 begin
@@ -39,7 +39,28 @@ begin
     returning id into secret_id;
     return secret_id;
 end;
-$$;
+$;
+
+create table innerme_private.swayphics_booking_notification_token_hashes (
+    token_hash bytea primary key,
+    created_at timestamptz not null default now()
+);
+alter table innerme_private.swayphics_booking_notification_token_hashes
+    enable row level security;
+revoke all on table innerme_private.swayphics_booking_notification_token_hashes
+    from public, anon, authenticated;
+grant usage on schema innerme_private to service_role;
+grant select on table innerme_private.swayphics_booking_notification_token_hashes
+    to service_role;
+
+insert into vault.secrets (name, decrypted_secret, description)
+values (
+    'swayphics_booking_notification_cron_token',
+    repeat('c', 64),
+    'Test-only Vault token for the booking notification scheduler.'
+);
+insert into innerme_private.swayphics_booking_notification_token_hashes (token_hash)
+values (extensions.digest(repeat('c', 64), 'sha256'));
 
 create schema cron;
 create table cron.job (
