@@ -153,21 +153,26 @@ async function updateCalendarSyncStatus(
   status: "not_configured" | "pending" | "synced" | "failed",
   eventId?: string,
 ) {
-  const update: Record<string, unknown> = {
-    calendar_sync_status: status,
-    updated_at: new Date().toISOString(),
-  };
-  if (eventId) update.calendar_event_id = eventId;
+  try {
+    const update: Record<string, unknown> = {
+      calendar_sync_status: status,
+      updated_at: new Date().toISOString(),
+    };
+    if (eventId) update.calendar_event_id = eventId;
 
-  const { error } = await service
-    .from("swayphics_bookings")
-    .update(update)
-    .eq("id", bookingId);
-  if (error) {
-    console.error("Swayphics calendar status update failed:", error.message);
+    const { error } = await service
+      .from("swayphics_bookings")
+      .update(update)
+      .eq("id", bookingId);
+    if (error) {
+      console.error("Swayphics calendar status update failed:", error.message);
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("Swayphics calendar status update could not be completed.");
     return false;
   }
-  return true;
 }
 
 async function writeCalendarDetailsToEnquiry(
@@ -180,47 +185,51 @@ async function writeCalendarDetailsToEnquiry(
   eventUrl = "",
   meetUrl = "",
 ) {
-  const { data: enquiry, error } = await service
-    .from("website_enquiries")
-    .select("source,email,message")
-    .eq("source", "Website booking")
-    .eq("email", booking.email)
-    .like("message", "%Reference: " + booking.bookingReference + "%")
-    .maybeSingle();
+  try {
+    const { data: enquiry, error } = await service
+      .from("website_enquiries")
+      .select("source,email,message")
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .like("message", "%Reference: " + booking.bookingReference + "%")
+      .maybeSingle();
 
-  if (error || !enquiry) {
-    console.error(
-      "Swayphics calendar enquiry update could not find its booking record.",
-    );
-    return;
-  }
+    if (error || !enquiry) {
+      console.error(
+        "Swayphics calendar enquiry update could not find its booking record.",
+      );
+      return;
+    }
 
-  const currentMessage = String(enquiry.message ?? "");
-  const marker = "\n\nGoogle Calendar sync:";
-  const markerIndex = currentMessage.lastIndexOf(marker);
-  const baseMessage = markerIndex >= 0
-    ? currentMessage.slice(0, markerIndex)
-    : currentMessage;
-  const lines = [
-    "Google Calendar sync: " +
-    (state === "synced"
-      ? "Synced"
-      : "Needs attention. An administrator can retry the sync."),
-  ];
-  if (eventUrl) lines.push("Calendar event: " + eventUrl);
-  if (meetUrl) lines.push("Google Meet: " + meetUrl);
+    const currentMessage = String(enquiry.message ?? "");
+    const marker = "\n\nGoogle Calendar sync:";
+    const markerIndex = currentMessage.lastIndexOf(marker);
+    const baseMessage = markerIndex >= 0
+      ? currentMessage.slice(0, markerIndex)
+      : currentMessage;
+    const lines = [
+      "Google Calendar sync: " +
+      (state === "synced"
+        ? "Synced"
+        : "Needs attention. An administrator can retry the sync."),
+    ];
+    if (eventUrl) lines.push("Calendar event: " + eventUrl);
+    if (meetUrl) lines.push("Google Meet: " + meetUrl);
 
-  const { error: updateError } = await service
-    .from("website_enquiries")
-    .update({ message: baseMessage + "\n\n" + lines.join("\n") })
-    .eq("source", "Website booking")
-    .eq("email", booking.email)
-    .eq("message", currentMessage);
+    const { error: updateError } = await service
+      .from("website_enquiries")
+      .update({ message: baseMessage + "\n\n" + lines.join("\n") })
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .eq("message", currentMessage);
 
-  if (updateError) {
-    console.error(
-      "Swayphics calendar details could not be added to the admin enquiry.",
-    );
+    if (updateError) {
+      console.error(
+        "Swayphics calendar details could not be added to the admin enquiry.",
+      );
+    }
+  } catch {
+    console.error("Swayphics calendar enquiry update could not be completed.");
   }
 }
 
@@ -252,9 +261,9 @@ async function syncBookingToGoogleCalendar(
     return { status: state, eventUrl: "", meetUrl: "" };
   }
 
-  await updateCalendarSyncStatus(service, booking.id, "pending");
-
   try {
+    await updateCalendarSyncStatus(service, booking.id, "pending");
+
     const event = await createOrGetGoogleCalendarEvent({
       config: GOOGLE_CALENDAR_CONFIG,
       booking,
@@ -929,20 +938,27 @@ Deno.serve(async (request: Request) => {
       );
     }
 
-    await syncBookingToGoogleCalendar(service, {
-      id: booking.booking_id,
-      bookingReference: booking.booking_reference,
-      appointmentTitle,
-      fullName,
-      businessName,
-      email,
-      phone,
-      notes,
-      startsAt: startsAt.toISOString(),
-      endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000)
-        .toISOString(),
-      discussionChannel,
-    });
+    try {
+      await syncBookingToGoogleCalendar(service, {
+        id: booking.booking_id,
+        bookingReference: booking.booking_reference,
+        appointmentTitle,
+        fullName,
+        businessName,
+        email,
+        phone,
+        notes,
+        startsAt: startsAt.toISOString(),
+        endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000)
+          .toISOString(),
+        discussionChannel,
+      });
+    } catch (error) {
+      console.error(
+        "Swayphics booking was saved but its calendar sync needs attention:",
+        googleErrorCode(error, "GOOGLE_CALENDAR_SYNC_FAILED"),
+      );
+    }
 
     return jsonResponse(
       {
