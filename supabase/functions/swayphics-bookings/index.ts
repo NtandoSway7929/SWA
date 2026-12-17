@@ -720,6 +720,18 @@ async function manageCustomerBooking(
     );
   }
 
+  if (!GOOGLE_CALENDAR_CONFIG.configured && booking.calendar_event_id) {
+    return jsonResponse(
+      {
+        ok: false,
+        error:
+          "This appointment has a linked calendar event, but the calendar connection is unavailable. Please contact Swayphics to reschedule safely.",
+      },
+      503,
+      origin,
+    );
+  }
+
   if (GOOGLE_CALENDAR_CONFIG.configured) {
     try {
       const busy = await listGoogleCalendarBusyIntervals({
