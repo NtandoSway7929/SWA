@@ -214,7 +214,7 @@ async function loginAndVerify(env, code = "123456") {
     body: { code }
   }), env);
   assert.equal(verification.status, 200);
-  return { login, status, verification, cookie: cookiePair(verification) };
+  return { login, status, verification, pendingCookie, cookie: cookiePair(verification) };
 }
 
 function createEnvironment(upstream) {
@@ -247,7 +247,7 @@ function createEnvironment(upstream) {
   return { env, objects };
 }
 
-test("login establishes a host-only HttpOnly cookie and never returns Supabase tokens", async () => {
+test("password login creates only a pending MFA session and issues the admin cookie after AAL2 verification", async () => {
   const upstream = createUpstream();
   const { env, objects } = createEnvironment(upstream);
   const response = await worker.fetch(request("/api/admin/session/login", {
@@ -257,27 +257,62 @@ test("login establishes a host-only HttpOnly cookie and never returns Supabase t
     body: { email: "admin@example.test", password: "test-password" }
   }), env);
 
-  assert.equal(response.status, 200);
-  const cookie = response.headers.get("Set-Cookie");
-  assert.match(cookie, /^__Host-swayphics_admin_session=[a-f0-9]{64};/);
-  assert.match(cookie, /Path=\//);
-  assert.match(cookie, /Secure/);
-  assert.match(cookie, /HttpOnly/);
-  assert.match(cookie, /SameSite=Lax/);
-  assert.doesNotMatch(cookie, /Domain=/i);
+  assert.equal(response.status, 202);
+  const pendingCookie = response.headers.get("Set-Cookie");
+  assert.match(pendingCookie, /^__Host-swayphics_admin_mfa=[a-f0-9]{64};/);
+  assert.match(pendingCookie, /Path=\//);
+  assert.match(pendingCookie, /Secure/);
+  assert.match(pendingCookie, /HttpOnly/);
+  assert.match(pendingCookie, /SameSite=Strict/);
+  assert.doesNotMatch(pendingCookie, /Domain=/i);
+  assert.doesNotMatch(pendingCookie, /access-token-test|refresh-token-test/);
 
-  const body = await response.json();
-  assert.deepEqual(body.user, { id: "admin-user-1", email: "admin@example.test" });
-  assert.equal(body.authenticated, true);
-  assert.doesNotMatch(JSON.stringify(body), /access-token-test|refresh-token-test/);
-  assert.doesNotMatch(cookie, /access-token-test|refresh-token-test/);
+  const pendingBody = await response.json();
+  assert.equal(pendingBody.authenticated, false);
+  assert.equal(pendingBody.mfaRequired, true);
+  assert.equal(pendingBody.mode, "enroll");
+  assert.match(pendingBody.qrCode, /^data:image\/svg\+xml/);
+  assert.equal(pendingBody.secret, "SYNTHETIC-TOTP-SECRET");
+  assert.doesNotMatch(JSON.stringify(pendingBody), /access-token-test|refresh-token-test/);
   assert.equal(objects.size, 1);
 
-  const saved = await [...objects.values()][0].state.storage.get("session");
-  assert.equal(saved.accessToken, "access-token-test");
-  assert.equal(saved.refreshToken, "refresh-token-test");
-  assert.equal(saved.status, "active");
-  assert.ok([...objects.values()][0].state.storage.alarmAt > Date.now());
+  const pendingId = pendingCookie.split("=")[1].split(";")[0];
+  const pendingState = await objects.get(pendingId).state.storage.get("session");
+  assert.equal(pendingState.status, "mfa_pending");
+  assert.equal(pendingState.accessToken, makeJwt("aal1"));
+  assert.equal(pendingState.refreshToken, undefined);
+  assert.ok(objects.get(pendingId).state.storage.alarmAt > Date.now());
+
+  const status = await worker.fetch(request("/api/admin/session/mfa", {
+    cookie: pendingCookie.split(";")[0]
+  }), env);
+  assert.equal(status.status, 200);
+  assert.equal((await status.json()).mfaRequired, true);
+
+  const verification = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie.split(";")[0],
+    body: { code: "123456" }
+  }), env);
+  assert.equal(verification.status, 200);
+  const activeCookie = verification.headers.get("Set-Cookie");
+  assert.match(activeCookie, /^__Host-swayphics_admin_session=[a-f0-9]{64};/);
+  assert.match(activeCookie, /HttpOnly/);
+  assert.match(activeCookie, /SameSite=Lax/);
+  assert.match(activeCookie, /Max-Age=0/);
+  const activeBody = await verification.json();
+  assert.equal(activeBody.authenticated, true);
+  assert.deepEqual(activeBody.user, { id: "admin-user-1", email: "admin@example.test" });
+  assert.doesNotMatch(JSON.stringify(activeBody), /access-token|refresh-token/);
+
+  const activeId = activeCookie.split("=")[1].split(";")[0];
+  const activeState = await objects.get(activeId).state.storage.get("session");
+  assert.equal(activeState.status, "active");
+  assert.equal(activeState.accessToken, makeJwt("aal2"));
+  assert.equal(activeState.refreshToken, "refresh-token-mfa-test");
+  assert.equal(await objects.get(pendingId).state.storage.get("session"), undefined);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });
 
@@ -312,12 +347,7 @@ test("login rejects non-admin users and revokes the just-created Supabase sessio
 test("session introspection revalidates the database admin predicate without exposing tokens", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
-  const login = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-  const cookie = cookiePair(login);
+  const { cookie } = await loginAndVerify(env);
 
   const response = await worker.fetch(request("/api/admin/session", { cookie }), env);
   assert.equal(response.status, 200);
@@ -331,12 +361,7 @@ test("session introspection revalidates the database admin predicate without exp
 test("BOF assessment listing is allowlisted, admin-checked and proxied with the user JWT", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
-  const login = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-  const cookie = cookiePair(login);
+  const { cookie } = await loginAndVerify(env);
 
   const response = await worker.fetch(request("/api/admin/bof/assessments", { cookie }), env);
   assert.equal(response.status, 200);
@@ -357,12 +382,7 @@ test("a disabled administrator is rejected on the next request and the BFF sessi
   let isAdmin = true;
   const upstream = createUpstream({ isAdmin: () => isAdmin });
   const { env, objects } = createEnvironment(upstream);
-  const login = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-  const cookie = cookiePair(login);
+  const { cookie } = await loginAndVerify(env);
   const sessionId = cookie.slice(cookie.indexOf("=") + 1);
 
   isAdmin = false;
@@ -388,12 +408,7 @@ test("BOF assessment reads reject missing or invalid cookies before querying Sup
 test("logout deletes the server-side session and expires the browser cookie", async () => {
   const upstream = createUpstream();
   const { env, objects } = createEnvironment(upstream);
-  const login = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-  const cookie = cookiePair(login);
+  const { cookie } = await loginAndVerify(env);
   const sessionId = cookie.slice(cookie.indexOf("=") + 1);
 
   const response = await worker.fetch(request("/api/admin/session/logout", {
@@ -413,12 +428,7 @@ test("logout deletes the server-side session and expires the browser cookie", as
 test("logout rejects a foreign origin and preserves the session", async () => {
   const upstream = createUpstream();
   const { env, objects } = createEnvironment(upstream);
-  const login = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-  const cookie = cookiePair(login);
+  const { cookie } = await loginAndVerify(env);
   const sessionId = cookie.slice(cookie.indexOf("=") + 1);
 
   const response = await worker.fetch(request("/api/admin/session/logout", {
