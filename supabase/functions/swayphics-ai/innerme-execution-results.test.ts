@@ -1,4 +1,4 @@
-import { buildInnerMeEmailActionResult } from "./innerme-execution-results.mjs";
+import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -51,4 +51,31 @@ Deno.test("missing email audit flags fail closed", () => {
   const result = buildInnerMeEmailActionResult({ success: true }, {});
   assert(result.audit.status === "incomplete", "missing confirmation flags must be treated as incomplete");
   assert(result.audit.missing_records.length === 3, "all unconfirmed audit writes must be listed");
+});
+
+Deno.test("approved email recipient accepts only the exact reviewed address", () => {
+  const unchanged = compareApprovedEmailRecipient(
+    "Client@Example.test ",
+    "client@example.test",
+  );
+  assert(unchanged.ok === true, "case and surrounding whitespace should normalize");
+  assert(unchanged.recipient_email === "client@example.test", "the approved normalized address should be returned");
+
+  const changed = compareApprovedEmailRecipient(
+    "approved@example.test",
+    "different@example.test",
+  );
+  assert(changed.ok === false && changed.reason === "recipient_changed", "changed recipient must be rejected");
+
+  const missing = compareApprovedEmailRecipient(
+    "",
+    "approved@example.test",
+  );
+  assert(missing.ok === false && missing.reason === "missing_approval_snapshot", "missing recipient snapshot must fail closed");
+
+  const removed = compareApprovedEmailRecipient(
+    "approved@example.test",
+    "",
+  );
+  assert(removed.ok === false && removed.reason === "recipient_changed", "removed contact email must be rejected");
 });

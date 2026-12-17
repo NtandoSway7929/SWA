@@ -29,3 +29,20 @@ export function buildInnerMeEmailActionResult(sendData, target = {}) {
     },
   };
 }
+
+/**
+ * Require the address shown at proposal review to remain the actual contact
+ * address at dispatch time. No fallback or silent recipient substitution.
+ */
+export function compareApprovedEmailRecipient(approvedEmail, currentEmail) {
+  const approved = typeof approvedEmail === "string"
+    ? approvedEmail.trim().toLowerCase()
+    : "";
+  const current = typeof currentEmail === "string"
+    ? currentEmail.trim().toLowerCase()
+    : "";
+
+  if (!approved) return { ok: false, reason: "missing_approval_snapshot" };
+  if (!current || current !== approved) return { ok: false, reason: "recipient_changed" };
+  return { ok: true, recipient_email: approved };
+}

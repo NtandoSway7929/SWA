@@ -19,7 +19,7 @@ import {
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
 import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
-import { buildInnerMeEmailActionResult } from "./innerme-execution-results.mjs";
+import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
   hashInnerMeBenchmarkCaseManifest,
@@ -11027,15 +11027,16 @@ Deno.serve(async (req) => {
           throw new Error("The selected email recipient no longer exists.");
         }
 
-        const currentRecipientEmail = String(contactCheck.data.email || "").trim().toLowerCase();
-        const approvedRecipientEmail = String(payload?.recipient_email || "").trim().toLowerCase();
-        if (!approvedRecipientEmail) {
-          throw new Error("The approved email proposal has no recipient-address snapshot. Re-prepare and review the action before sending.");
+        const recipientCheck = compareApprovedEmailRecipient(
+          payload?.recipient_email,
+          contactCheck.data.email,
+        );
+        if (!recipientCheck.ok) {
+          throw new Error(recipientCheck.reason === "missing_approval_snapshot"
+            ? "The approved email proposal has no recipient-address snapshot. Re-prepare and review the action before sending."
+            : "The contact email address changed after approval. The email was not sent. Re-prepare and review the action with the current recipient.");
         }
-        if (!currentRecipientEmail || currentRecipientEmail !== approvedRecipientEmail) {
-          throw new Error("The contact email address changed after approval. The email was not sent. Re-prepare and review the action with the current recipient.");
-        }
-        const recipientEmail = approvedRecipientEmail;
+        const recipientEmail = recipientCheck.recipient_email;
 
         sideEffectStarted = true;
         const sendResponse = await fetch(
