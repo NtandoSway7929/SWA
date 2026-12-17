@@ -141,35 +141,46 @@ function makeHarness({ verifiedFactors = true, verifiedAal = "aal2", disableMfa 
 
     if (pathname.endsWith("/auth/v1/token")) {
       payload = pendingSession;
-    } else if (pathname.endsWith("/auth/v1/factors") && method === "GET") {
+    } else if (pathname.endsWith("/auth/v1/user")) {
+      const userRequests = calls.filter(call => call.pathname.endsWith("/auth/v1/user")).length;
+      if (userRequests === 1) {
+        payload = {
+          id: userId,
+          factors: disableMfa
+            ? null
+            : (verifiedFactors
+              ? [{
+                  id: "factor-1",
+                  factor_type: "totp",
+                  status: "verified",
+                  friendly_name: "Work authenticator"
+                }]
+              : [])
+        };
+      } else {
+        payload = { id: userId };
+      }
+    } else if (pathname.endsWith("/auth/v1/factors") && method === "POST") {
       if (disableMfa) {
-        status = 404;
+        status = 403;
         payload = { code: "mfa_disabled", message: "MFA enrollment is not enabled" };
       } else {
         payload = {
-          totp: verifiedFactors
-            ? [{ id: "factor-1", status: "verified", friendly_name: "Work authenticator" }]
-            : []
+          id: "new-factor",
+          factor_type: "totp",
+          status: "unverified",
+          totp: {
+            qr_code: "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
+            secret: "TEST-SECRET-KEY"
+          }
         };
       }
-    } else if (pathname.endsWith("/auth/v1/factors") && method === "POST") {
-      payload = {
-        id: "new-factor",
-        factor_type: "totp",
-        status: "unverified",
-        totp: {
-          qr_code: "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
-          secret: "TEST-SECRET-KEY"
-        }
-      };
     } else if (/\/auth\/v1\/factors\/[^/]+\/challenge$/.test(pathname)) {
       payload = { id: "challenge-1", expires_at: "2099-01-01T00:00:00Z" };
     } else if (/\/auth\/v1\/factors\/[^/]+\/verify$/.test(pathname)) {
       assert.equal(body.challenge_id, "challenge-1");
       assert.match(body.code, /^\d{6,8}$/);
       payload = verifiedSession;
-    } else if (pathname.endsWith("/auth/v1/user")) {
-      payload = { id: userId };
     } else if (pathname.endsWith("/auth/v1/logout")) {
       payload = {};
     } else {
