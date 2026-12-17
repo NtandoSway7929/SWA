@@ -731,6 +731,23 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   invoices: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   services: { maxRows: 500, select: "*", order: ["name.asc"] },
   invoice_settings: { maxRows: 1, select: "*", filters: ["id"], requiredFilters: ["id"] },
+  workflow_settings: {
+    maxRows: 1,
+    select: "id,monthly_revenue_target,monthly_new_leads_target,monthly_proposals_target,monthly_wins_target,target_conversion_rate,quote_validity_days,invoice_payment_terms_days,default_project_duration_days,default_project_task_template,review_link,updated_at",
+    filters: ["id"],
+    requiredFilters: ["id"],
+  },
+  admin_notification_preferences: {
+    maxRows: 1, select: "*", filters: ["user_id"], requiredFilters: ["user_id"],
+  },
+  admin_dashboard_preferences: {
+    maxRows: 1, select: "*", filters: ["user_id"], requiredFilters: ["user_id"],
+  },
+  communication_templates: {
+    maxRows: 100,
+    select: "id,template_key,name,subject,body,enabled,updated_at",
+    order: ["name.asc"],
+  },
   client_portal_requests: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   lead_stage_history: { maxRows: 500, select: "*", order: ["changed_at.asc"] },
   client_portal_tokens: { maxRows: 200, select: "id,client_id,active,expires_at,last_used_at,created_at", order: ["created_at.desc"] },
@@ -837,6 +854,10 @@ const WORKSPACE_WRITE_POLICIES = Object.freeze({
   admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
   services: Object.freeze({ methods: Object.freeze(["POST", "PATCH", "DELETE"]), ownerOnly: true }),
   invoice_settings: Object.freeze({ methods: Object.freeze(["PATCH"]), ownerOnly: true }),
+  workflow_settings: Object.freeze({ methods: Object.freeze(["PATCH"]), ownerOnly: true }),
+  admin_notification_preferences: Object.freeze({ methods: Object.freeze(["POST"]) }),
+  admin_dashboard_preferences: Object.freeze({ methods: Object.freeze(["POST"]) }),
+  communication_templates: Object.freeze({ methods: Object.freeze(["POST"]), ownerOnly: true }),
 });
 const WRITE_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -1079,6 +1100,191 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
     };
   }
 
+
+
+  if (table === "workflow_settings" && method === "PATCH") {
+    if (
+      entries.length !== 1 ||
+      url.searchParams.get("id") !== "eq.1" ||
+      !hasOnlyKeys(
+        body,
+        [
+          "monthly_revenue_target", "monthly_new_leads_target", "monthly_proposals_target",
+          "monthly_wins_target", "target_conversion_rate", "quote_validity_days",
+          "invoice_payment_terms_days", "default_project_duration_days",
+          "default_project_task_template", "review_link", "updated_at"
+        ]
+      ) ||
+      Object.keys(body).every((key) => key === "updated_at")
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    const finiteRange = (value, min, max) =>
+      typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+    const integerRange = (value, min, max) =>
+      Number.isInteger(value) && value >= min && value <= max;
+    if (
+      (body.monthly_revenue_target !== undefined && !finiteRange(body.monthly_revenue_target, 0, 1000000000)) ||
+      (body.monthly_new_leads_target !== undefined && !integerRange(body.monthly_new_leads_target, 0, 1000000)) ||
+      (body.monthly_proposals_target !== undefined && !integerRange(body.monthly_proposals_target, 0, 1000000)) ||
+      (body.monthly_wins_target !== undefined && !integerRange(body.monthly_wins_target, 0, 1000000)) ||
+      (body.target_conversion_rate !== undefined && !finiteRange(body.target_conversion_rate, 0, 100)) ||
+      (body.quote_validity_days !== undefined && !integerRange(body.quote_validity_days, 1, 365)) ||
+      (body.invoice_payment_terms_days !== undefined && !integerRange(body.invoice_payment_terms_days, 0, 365)) ||
+      (body.default_project_duration_days !== undefined && !integerRange(body.default_project_duration_days, 1, 365))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    if (body.default_project_task_template !== undefined) {
+      if (!Array.isArray(body.default_project_task_template) || body.default_project_task_template.length > 25) {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+      for (const task of body.default_project_task_template) {
+        if (
+          !hasOnlyKeys(task, ["title", "due_offset_days", "priority"], ["title", "due_offset_days", "priority"]) ||
+          typeof task.title !== "string" ||
+          task.title.trim().length < 1 ||
+          task.title.length > 120 ||
+          !integerRange(task.due_offset_days, 0, 365) ||
+          !["low", "medium", "high", "urgent"].includes(task.priority)
+        ) {
+          return { error: "write_payload_not_allowed", status: 400 };
+        }
+      }
+    }
+    if (body.review_link !== undefined) {
+      if (typeof body.review_link !== "string" || body.review_link.length < 1 || body.review_link.length > 2048) {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+      try {
+        const reviewUrl = new URL(body.review_link);
+        if (!["https:", "http:"].includes(reviewUrl.protocol) || reviewUrl.username || reviewUrl.password) {
+          return { error: "write_payload_not_allowed", status: 400 };
+        }
+      } catch {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+    }
+    if (
+      body.updated_at !== undefined &&
+      (typeof body.updated_at !== "string" || body.updated_at.length > 40 ||
+       !Number.isFinite(Date.parse(body.updated_at)))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/workflow_settings?id=eq.1",
+      method,
+      body,
+      prefer: "return=representation",
+      ownerOnly: true,
+    };
+  }
+
+  if (table === "admin_notification_preferences" && method === "POST") {
+    const preferenceKeys = [
+      "in_app_notifications_enabled", "notify_sales", "notify_finance",
+      "notify_delivery", "notify_innerme", "browser_push_enabled"
+    ];
+    if (
+      entries.length !== 1 ||
+      url.searchParams.get("on_conflict") !== "user_id" ||
+      !hasOnlyKeys(body, ["user_id", ...preferenceKeys, "updated_at"], ["user_id", ...preferenceKeys]) ||
+      body.user_id !== userId ||
+      preferenceKeys.some((key) => typeof body[key] !== "boolean") ||
+      (body.updated_at !== undefined &&
+       (typeof body.updated_at !== "string" || body.updated_at.length > 40 ||
+        !Number.isFinite(Date.parse(body.updated_at))))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/admin_notification_preferences?on_conflict=user_id",
+      method,
+      body,
+      prefer: "resolution=merge-duplicates,return=representation",
+    };
+  }
+
+  if (table === "admin_dashboard_preferences" && method === "POST") {
+    if (
+      entries.length !== 1 ||
+      url.searchParams.get("on_conflict") !== "user_id" ||
+      !hasOnlyKeys(
+        body,
+        [
+          "user_id", "default_landing_view", "table_density", "date_format",
+          "currency_display", "reduced_motion", "welcome_animation_enabled", "updated_at"
+        ],
+        [
+          "user_id", "default_landing_view", "table_density", "date_format",
+          "currency_display", "reduced_motion", "welcome_animation_enabled"
+        ]
+      ) ||
+      body.user_id !== userId ||
+      !["current", "leads", "followups", "tasks", "clients", "projects", "invoices", "settings", "innerme"].includes(body.default_landing_view) ||
+      !["comfortable", "compact"].includes(body.table_density) ||
+      !["en-ZA", "iso"].includes(body.date_format) ||
+      !["symbol", "code"].includes(body.currency_display) ||
+      typeof body.reduced_motion !== "boolean" ||
+      typeof body.welcome_animation_enabled !== "boolean" ||
+      (body.updated_at !== undefined &&
+       (typeof body.updated_at !== "string" || body.updated_at.length > 40 ||
+        !Number.isFinite(Date.parse(body.updated_at))))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/admin_dashboard_preferences?on_conflict=user_id",
+      method,
+      body,
+      prefer: "resolution=merge-duplicates,return=representation",
+    };
+  }
+
+  if (table === "communication_templates" && method === "POST") {
+    const templateNames = {
+      initial_outreach: "Initial prospect outreach",
+      follow_up_1: "First follow-up",
+      follow_up_2: "Second follow-up",
+      meeting_confirmation: "Meeting confirmation",
+      proposal_follow_up: "Proposal follow-up",
+      payment_reminder: "Payment reminder",
+      review_request: "Project review request",
+    };
+    if (
+      entries.length !== 1 ||
+      url.searchParams.get("on_conflict") !== "template_key" ||
+      !hasOnlyKeys(
+        body,
+        ["template_key", "name", "subject", "body", "enabled", "updated_by", "updated_at"],
+        ["template_key", "name", "subject", "body", "enabled", "updated_by", "updated_at"]
+      ) ||
+      typeof body.template_key !== "string" ||
+      templateNames[body.template_key] !== body.name ||
+      body.updated_by !== userId ||
+      typeof body.subject !== "string" ||
+      body.subject.length > 180 ||
+      /[\u0000-\u001f\u007f]/.test(body.subject) ||
+      typeof body.body !== "string" ||
+      body.body.trim().length < 1 ||
+      body.body.length > 10000 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(body.body) ||
+      typeof body.enabled !== "boolean" ||
+      typeof body.updated_at !== "string" ||
+      body.updated_at.length > 40 ||
+      !Number.isFinite(Date.parse(body.updated_at))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/communication_templates?on_conflict=template_key",
+      method,
+      body,
+      prefer: "resolution=merge-duplicates,return=representation",
+      ownerOnly: true,
+    };
+  }
 
   if (table === "invoice_settings" && method === "PATCH") {
     if (

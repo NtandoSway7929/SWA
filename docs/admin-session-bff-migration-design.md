@@ -533,3 +533,21 @@ The business-and-invoices settings form in `admin-settings-expanded.js` performs
 The request schema is limited to the form's business name, slogan, business email, phone, website, address, bank name, account holder, account number, account type, branch code, SWIFT/BIC, payment instructions, VAT registration flag, VAT number and optional update timestamp. The BFF fixes the row filter to `id=eq.1`; caller-supplied `id` and all unknown fields or extra query parameters are rejected. Bank account numbers remain strings so leading zeroes are preserved. Multi-line address and payment-instruction text is allowed with control-character filtering. Website/email values are syntax-checked, VAT status must be boolean, and a VAT number is required when VAT registration is enabled.
 
 The upstream request uses the user's session JWT, not service-role credentials. The route does not provide reads beyond the existing named GET read policy, does not support arbitrary invoice-settings writes, and has not been wired into the browser settings module.
+
+
+## 19. Expanded Settings module policies — 18 December 2026
+
+The BFF now supports fixed reads for the single `workflow_settings` row, the session user's notification preferences, the session user's dashboard preferences, and the bounded shared communication-template catalogue. The settings read selections are explicit; preferences require `user_id=eq.<session-user-id>`, and workflow settings require `id=eq.1`.
+
+The write allowlist now also includes:
+
+| Operation | Scope | Enforcement |
+|---|---|---|
+| `PATCH workflow_settings?id=eq.1` | Performance targets, commercial defaults, project delivery duration/task template and review URL only | Server-side active-owner verification, exact field and value constraints, existing owner RLS |
+| `POST admin_notification_preferences?on_conflict=user_id` | Six notification booleans for the signed-in admin | Session-bound user ID, exact boolean schema, existing self-only RLS |
+| `POST admin_dashboard_preferences?on_conflict=user_id` | Dashboard landing, density, date/currency display and motion preferences for the signed-in admin | Session-bound user ID, fixed enums/booleans, existing self-only RLS |
+| `POST communication_templates?on_conflict=template_key` | Subject/body update for a known seeded template | Server-side active-owner verification, fixed template key/name set, session-pinned `updated_by`, existing owner RLS |
+
+Project task templates are capped at 25 rows; each task has only a bounded title, due offset 0–365 and one of the supported priorities. Review links must be valid HTTP(S). Preference upserts cannot target another administrator. Template upserts cannot create arbitrary new template names/keys or forge the `updated_by` field.
+
+The expanded Settings module still uses direct Supabase transport. This BFF support is not a browser cut-over; no module is instantiated against the new client yet. Settings RPC/governance functions, Auth recovery/logout, notification push and other request families remain separate migration work.

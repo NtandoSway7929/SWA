@@ -114,3 +114,15 @@ The BFF performs an additional role lookup using the current user's JWT before f
 ### Owner-only invoice identity settings
 
 The BFF also supports exactly one update: `PATCH /v1/rest/v1/invoice_settings?id=eq.1`. It is owner-verified server-side and restricted to the business identity, contact, address, banking, payment-instruction and VAT columns actually used by the existing business-settings form. The route rejects any other row/filter, unknown field, malformed email/website, non-boolean VAT flag, and enabling VAT without a VAT number. Banking account numbers are treated as strings to preserve leading zeroes. The request continues to use the caller's JWT so the database's owner-only RLS policy remains in force.
+
+
+### Expanded Settings module transport policies
+
+The BFF's Settings module slice now includes fixed reads for `workflow_settings`, `communication_templates`, `admin_notification_preferences` and `admin_dashboard_preferences`. Per-user preferences are pinned to the authenticated session user. The shared template read exposes only the columns used by the form.
+
+Writes are limited to:
+- owner-only `PATCH workflow_settings?id=eq.1` for the exact performance, commercial, project-delivery and review-link fields used by the current form;
+- self-only POST upserts for notification and dashboard preferences, with fixed conflict target and enums/booleans validated;
+- owner-only POST upsert for an existing communication template key, with the canonical template name, session-pinned `updated_by`, body/subject bounds and fixed conflict target.
+
+These are server routes only; the settings module has not been switched from direct Supabase requests. Its other RPC, audit, governance and account/security requests remain outside this transport slice.

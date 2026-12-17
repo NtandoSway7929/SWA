@@ -175,3 +175,13 @@ All other writes remain unavailable, including invoice settings, invoices, quote
 ## 11. Invoice identity write policy — 18 December 2026
 
 The BFF adds a single owner-only update operation for the existing business settings form: `PATCH /v1/rest/v1/invoice_settings?id=eq.1`. It accepts only the named fields displayed by the form, rejects arbitrary filters and extra columns, validates the VAT and contact fields, and preserves bank account numbers as strings. The owner-role lookup and database RLS both apply. No other invoice-settings rows or mutation methods are available.
+
+
+## 12. Expanded Settings module read/write coverage — 18 December 2026
+
+The BFF now provides bounded read access to the four additional Settings module resources:
+- one `workflow_settings` row with a fixed projection and `id=eq.1`;
+- the current user's `admin_notification_preferences` and `admin_dashboard_preferences` rows, both pinned to the session user;
+- the bounded `communication_templates` list with an explicit column projection and fixed sort.
+
+The write policies add owner-only workflow-settings updates, self-only notification/dashboard preference upserts, and owner-only upsert for an existing seeded communication template. Workflow settings fields have numeric/array/URL validation. Communication templates have a fixed key/name map, session-pinned actor and bounded subject/body. These additions do not make arbitrary RPC, email, auth, or Function calls available.

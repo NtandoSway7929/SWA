@@ -475,6 +475,207 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 });
 
 
+
+test("workflow settings reads and writes are limited to the owner and one configured row",async()=>{
+  let role="team_member";
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role}]);
+      writes.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/workflow_settings?id=eq.1");
+      assert.equal(init.method,"PATCH");
+      assert.equal(init.headers.prefer,"return=representation");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      const body=JSON.parse(init.body);
+      assert.equal(body.quote_validity_days,30);
+      assert.deepEqual(body.default_project_task_template,[{title:"Kick-off",due_offset_days:0,priority:"high"}]);
+      return Response.json([{id:1,quote_validity_days:30}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const payload={
+    quote_validity_days:30,
+    default_project_task_template:[{title:"Kick-off",due_offset_days:0,priority:"high"}],
+    updated_at:"2026-12-18T10:00:00.000Z"
+  };
+  const denied=await handleRequest(req("/v1/rest/v1/workflow_settings?id=eq.1",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:payload
+  }),env);
+  assert.equal(denied.status,403);
+  assert.equal(writes.length,0);
+  role="owner";
+  const saved=await handleRequest(req("/v1/rest/v1/workflow_settings?id=eq.1",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:payload
+  }),env);
+  assert.equal(saved.status,200);
+  assert.equal(writes.length,1);
+});
+
+test("workflow settings reject unapproved fields and malformed task templates",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const cases=[
+    [{quote_validity_days:30,lead_no_response_days:1},400],
+    [{default_project_task_template:[{title:"",due_offset_days:0,priority:"high"}]},400],
+    [{default_project_task_template:[{title:"Valid",due_offset_days:0,priority:"invalid"}]},400],
+    [{review_link:"javascript:alert(1)"},400],
+    [{target_conversion_rate:101},400]
+  ];
+  for(const [body,status] of cases){
+    const response=await handleRequest(req("/v1/rest/v1/workflow_settings?id=eq.1",{
+      method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body
+    }),env);
+    assert.equal(response.status,status);
+  }
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("per-user settings preference upserts are identity-pinned and schema-limited",async()=>{
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      writes.push({url,init});
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.prefer,"resolution=merge-duplicates,return=representation");
+      if(url.includes("admin_notification_preferences")){
+        assert.equal(url,"https://test-project.supabase.co/rest/v1/admin_notification_preferences?on_conflict=user_id");
+        assert.deepEqual(JSON.parse(init.body),{
+          user_id:"11111111-1111-4111-8111-111111111111",
+          in_app_notifications_enabled:true,notify_sales:true,notify_finance:false,
+          notify_delivery:true,notify_innerme:true,browser_push_enabled:false
+        });
+      }else{
+        assert.equal(url,"https://test-project.supabase.co/rest/v1/admin_dashboard_preferences?on_conflict=user_id");
+        assert.equal(JSON.parse(init.body).welcome_animation_enabled,false);
+      }
+      return Response.json([{user_id:"11111111-1111-4111-8111-111111111111"}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const notification=await handleRequest(req("/v1/rest/v1/admin_notification_preferences?on_conflict=user_id",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      user_id:"11111111-1111-4111-8111-111111111111",
+      in_app_notifications_enabled:true,notify_sales:true,notify_finance:false,
+      notify_delivery:true,notify_innerme:true,browser_push_enabled:false
+    }
+  }),env);
+  assert.equal(notification.status,200);
+  const preferences=await handleRequest(req("/v1/rest/v1/admin_dashboard_preferences?on_conflict=user_id",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      user_id:"11111111-1111-4111-8111-111111111111",
+      default_landing_view:"settings",table_density:"compact",date_format:"en-ZA",
+      currency_display:"symbol",reduced_motion:false,welcome_animation_enabled:false
+    }
+  }),env);
+  assert.equal(preferences.status,200);
+  assert.equal(writes.length,2);
+});
+
+test("per-user settings preference writes reject cross-user and invalid enum values",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const badNotification={
+    user_id:"22222222-2222-4222-8222-222222222222",
+    in_app_notifications_enabled:true,notify_sales:true,notify_finance:true,
+    notify_delivery:true,notify_innerme:true,browser_push_enabled:true
+  };
+  const badDashboard={
+    user_id:"11111111-1111-4111-8111-111111111111",
+    default_landing_view:"root",table_density:"compact",date_format:"en-ZA",
+    currency_display:"symbol",reduced_motion:false,welcome_animation_enabled:true
+  };
+  const a=await handleRequest(req("/v1/rest/v1/admin_notification_preferences?on_conflict=user_id",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:badNotification
+  }),env);
+  const b=await handleRequest(req("/v1/rest/v1/admin_dashboard_preferences?on_conflict=user_id",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:badDashboard
+  }),env);
+  assert.equal(a.status,400);
+  assert.equal(b.status,400);
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("communication template upserts require owner identity and a fixed template key/name pair",async()=>{
+  let role="owner";
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role}]);
+      writes.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/communication_templates?on_conflict=template_key");
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.deepEqual(JSON.parse(init.body),{
+        template_key:"initial_outreach",name:"Initial prospect outreach",
+        subject:"A suitable website for {{business_name}}",
+        body:"Hello {{contact_name}},\\n\\nWe can help {{business_name}} present its services clearly.",
+        enabled:true,updated_by:"11111111-1111-4111-8111-111111111111",
+        updated_at:"2026-12-18T10:00:00.000Z"
+      });
+      return Response.json([{template_key:"initial_outreach"}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const payload={
+    template_key:"initial_outreach",name:"Initial prospect outreach",
+    subject:"A suitable website for {{business_name}}",
+    body:"Hello {{contact_name}},\\n\\nWe can help {{business_name}} present its services clearly.",
+    enabled:true,updated_by:"11111111-1111-4111-8111-111111111111",
+    updated_at:"2026-12-18T10:00:00.000Z"
+  };
+  const saved=await handleRequest(req("/v1/rest/v1/communication_templates?on_conflict=template_key",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:payload
+  }),env);
+  assert.equal(saved.status,200);
+  assert.equal(writes.length,1);
+  const invalid=await handleRequest(req("/v1/rest/v1/communication_templates?on_conflict=template_key",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{...payload,template_key:"injected_template",name:"Injected"}
+  }),env);
+  assert.equal(invalid.status,400);
+  assert.equal(writes.length,1);
+});
+
+test("settings read routes are restricted to explicit selections and session-owned preferences",async()=>{
+  const reads=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      reads.push(url);
+      return Response.json([]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const requests=[
+    "/v1/rest/v1/workflow_settings?id=eq.1&limit=1",
+    "/v1/rest/v1/admin_notification_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
+    "/v1/rest/v1/admin_dashboard_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
+    "/v1/rest/v1/communication_templates?order=name.asc"
+  ];
+  for(const path of requests){
+    const response=await handleRequest(req(path,{method:"GET",headers:{cookie:COOKIE}}),env);
+    assert.equal(response.status,200,path);
+  }
+  assert.equal(reads.length,4);
+  assert.ok(reads.some(url=>url.includes("/rest/v1/workflow_settings?")&&url.includes("id=eq.1")));
+  assert.ok(reads.some(url=>url.includes("/rest/v1/admin_notification_preferences?")&&url.includes("user_id=eq.11111111-1111-4111-8111-111111111111")));
+  const bad=await handleRequest(req("/v1/rest/v1/admin_notification_preferences?user_id=eq.22222222-2222-4222-8222-222222222222",{
+    method:"GET",headers:{cookie:COOKIE}
+  }),env);
+  assert.equal(bad.status,403);
+});
+
 test("invoice settings writes are owner-only and pinned to the single business row",async()=>{
   let ownerRole="team_member";
   const writes=[];
