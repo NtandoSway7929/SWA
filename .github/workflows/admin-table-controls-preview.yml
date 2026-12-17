@@ -16,6 +16,8 @@ on:
       - "scripts/admin-lead-cards.test.cjs"
       - "scripts/admin-record-cards.test.cjs"
       - "scripts/admin-table-controls-dashboard-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - ".github/workflows/admin-table-controls-preview.yml"
   pull_request:
     branches: ["main", "feature/admin-table-controls-phase-2"]
@@ -32,6 +34,8 @@ on:
       - "admin-dashboard/tender-corporate-groups.js"
       - "admin-dashboard/tender-corporate-groups.css"
       - "scripts/admin-table-controls-dashboard-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/admin-tender-campaign.test.cjs"
       - "supabase/migrations/20261125110000_tender_corporate_groups_campaign.sql"
       - "supabase/migrations/20261126153000_preserve_tender_workbook_detail.sql"
@@ -120,6 +124,9 @@ jobs:
 
       - name: Verify Tender & Corporate Groups campaign workspace and consent controls
         run: node scripts/admin-tender-campaign.test.cjs
+
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
 
       - name: Run desktop and mobile browser checks
         run: |
