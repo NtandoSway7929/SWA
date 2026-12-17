@@ -342,6 +342,15 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(publicRows[0].programme_name, "Synthetic Growth Grant");
     assertEquals(publicRows[0].publication_status, "published");
 
+    const publishForWithdrawal = await invoke(publisherToken, {
+      action: "publish-revision",
+      revision_id: "30000000-0000-4000-8000-000000000015",
+      reviewer_notes: "Publish the dedicated synthetic programme before withdrawal.",
+    });
+    const publishedForWithdrawal = await publishForWithdrawal.json();
+    assertEquals(publishForWithdrawal.status, 200);
+    assertEquals(publishedForWithdrawal.status, "published");
+
     const withdrawPublished = await invoke(publisherToken, {
       action: "withdraw-programme",
       revision_id: "30000000-0000-4000-8000-000000000015",
