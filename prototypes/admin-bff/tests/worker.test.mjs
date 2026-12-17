@@ -70,6 +70,9 @@ function request(path, options = {}) {
   const headers = new Headers();
   if (options.origin) headers.set("Origin", options.origin);
   if (options.fetchSite) headers.set("Sec-Fetch-Site", options.fetchSite);
+  if (options.clientIp !== null) {
+    headers.set("CF-Connecting-IP", options.clientIp || "203.0.113.10");
+  }
   if (options.cookie) headers.set("Cookie", options.cookie);
   let body;
   if (options.body !== undefined) {
@@ -281,7 +284,7 @@ test("password login creates only a pending MFA session and issues the admin coo
     false,
     "the AAL1 password session must not call the admin authorization predicate"
   );
-  assert.equal(objects.size, 1);
+  assert.equal(objects.size, 2);
 
   const pendingId = pendingCookie.split("=")[1].split(";")[0];
   const pendingState = await objects.get(pendingId).state.storage.get("session");
@@ -354,7 +357,7 @@ test("an existing verified TOTP factor is challenged without creating a second f
   assert.equal(verification.status, 200);
   assert.match(verification.headers.get("Set-Cookie"), /^__Host-swayphics_admin_session=/);
   assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/factors/factor-1/challenge"));
-  assert.equal(objects.size, 2);
+  assert.equal(objects.size, 3);
 });
 
 test("an AAL1 response from MFA verification never creates an administrator session", async () => {
@@ -449,6 +452,65 @@ test("foreign origins cannot verify or cancel a pending MFA session", async () =
   assert.equal(verify.status, 403);
   assert.equal(cancel.status, 403);
   assert.equal((await objects.get(pendingId).state.storage.get("session")).status, "mfa_pending");
+});
+
+test("login attempts are strictly rate-limited per Cloudflare client IP before Supabase Auth", async () => {
+  const upstream = createUpstream();
+  const { env, objects } = createEnvironment(upstream);
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const response = await worker.fetch(request("/api/admin/session/login", {
+      method: "POST",
+      origin: APP_ORIGIN,
+      fetchSite: "same-origin",
+      clientIp: "203.0.113.10",
+      body: "{invalid-json"
+    }), env);
+    assert.equal(response.status, 400, "the first ten requests reach bounded JSON parsing");
+  }
+
+  assert.equal(upstream.calls.length, 0, "malformed requests must not reach Supabase Auth");
+
+  const limited = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    clientIp: "203.0.113.10",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("Retry-After")) > 0);
+  assert.match((await limited.json()).error, /Too many sign-in attempts/);
+  assert.equal(upstream.calls.length, 0, "rate-limited requests must not contact Supabase Auth");
+
+  const separateIp = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    clientIp: "203.0.113.11",
+    body: "{invalid-json"
+  }), env);
+  assert.equal(separateIp.status, 400, "another Cloudflare client IP gets an independent bucket");
+
+  const rateObjects = [...objects.keys()].filter(key => key.startsWith("login-rate:"));
+  assert.equal(rateObjects.length, 2, "rate-limit objects are keyed by a hash, not a raw IP");
+  assert.ok(rateObjects.every(key => !key.includes("203.0.113.")));
+});
+
+test("login fails closed if Cloudflare does not supply a trusted client IP", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const response = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    clientIp: null,
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(response.status, 503);
+  assert.equal(upstream.calls.length, 0);
 });
 
 test("login rejects a foreign origin before contacting Supabase", async () => {
