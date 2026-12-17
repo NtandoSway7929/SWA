@@ -15,6 +15,13 @@ alter table public.swayphics_bookings
     or nullif(btrim(phone), '') is not null
   );
 
+-- The booking RPC runs as service_role. Grant only the columns needed to
+-- locate the matching enquiry and prepend the selected channel to its message.
+grant select (source, email, message)
+  on table public.website_enquiries to service_role;
+grant update (message)
+  on table public.website_enquiries to service_role;
+
 create or replace function public.create_swayphics_prospect_booking(
   p_appointment_type text,
   p_full_name text,
@@ -89,7 +96,7 @@ begin
   -- chosen channel to the enquiry message so the dashboard displays it at once.
   update public.website_enquiries
   set message = 'Preferred discussion channel: ' || v_channel_label ||
-    E'\\n\\n' || coalesce(message, '')
+    E'\n\n' || coalesce(message, '')
   where source = 'Website booking'
     and lower(email) = lower(btrim(p_email))
     and message like '%Reference: ' || v_booking_reference || '%';
