@@ -969,7 +969,8 @@ insert into funding_publisher_private.programmes (id, internal_notes) values
   ('20000000-0000-4000-8000-000000000008', 'PRIVATE INACTIVE PUBLISHER TEST PROGRAMME'),
   ('20000000-0000-4000-8000-000000000009', 'PRIVATE NO PUBLISHER GRANT TEST PROGRAMME'),
   ('20000000-0000-4000-8000-000000000010', 'PRIVATE INACTIVE SUBMITTER TEST PROGRAMME'),
-  ('20000000-0000-4000-8000-000000000011', 'PRIVATE LONG REASON TEST PROGRAMME');
+  ('20000000-0000-4000-8000-000000000011', 'PRIVATE LONG REASON TEST PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000012', 'PRIVATE PUBLISH WITHDRAW RACE PROGRAMME');
 
 insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
@@ -1104,6 +1105,26 @@ insert into funding_publisher_private.programme_revisions (
   'Synthetic Funder','https://example.invalid','Synthetic Revision Long Reason',
   'Private test only.','grant',array['national'],'unconfirmed',
   'https://example.invalid/long-reason',now(),'PRIVATE LONG REASON NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000013',
+  '20000000-0000-4000-8000-000000000006',
+  2,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Second Follow-up Parent',
+  'Second synthetic changes-requested parent for revision sequence race.',
+  'grant',array['national'],'unconfirmed',
+  'https://example.invalid/second-follow-up-parent',now(),
+  'PRIVATE SECOND FOLLOW-UP PARENT NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000014',
+  '20000000-0000-4000-8000-000000000012',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Publish Withdrawal Race',
+  'Synthetic pending revision used to test concurrent publication and withdrawal.',
+  'grant',array['national'],'unconfirmed',
+  'https://example.invalid/publish-withdraw-race',now(),
+  'PRIVATE PUBLISH WITHDRAW RACE NOTE','{}'::jsonb
 ),
 (
   '30000000-0000-4000-8000-000000000005',
