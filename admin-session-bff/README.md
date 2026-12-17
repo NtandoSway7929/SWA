@@ -4,7 +4,7 @@
 
 ## Included in this foundation
 
-- Server-side Supabase password exchange and /auth/v1/user identity verification.
+- Server-side Supabase password exchange, /auth/v1/user identity verification, and active-admin validation against public.admin_users using the user's own JWT and the existing RLS policy.
 - Opaque __Host-swayphics_admin_session cookie with Secure, HttpOnly, SameSite=Lax, Path=/, no Domain.
 - A 256-bit random session handle. Only its SHA-256 digest is used to locate the per-session Durable Object.
 - A SQLite-backed Durable Object storing one AES-256-GCM-encrypted session record through its storage API.
@@ -52,7 +52,7 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 1. Verify the Cloudflare zone/custom-domain capability and Workers/Durable Objects plan, limits and projected costs for this account.
 2. Implement platform-level login rate limiting. It is intentionally not approximated with a process-local counter.
 3. Complete the source-wide request inventory and add a narrow route/method allowlist for the required PostgREST, RPC, Edge Function and Storage calls.
-4. Add admin authorization/active-admin checks at the BFF boundary where required, while preserving Supabase RLS and each existing Edge Function's own authorization.
+4. Add admin authorization to each future BFF data route, preserving Supabase RLS and each existing Edge Function's own authorization. Login and session bootstrap already verify the user's active public.admin_users row.
 5. Add browser integration tests, CSRF threat review, logout/revocation tests and token-leak scans.
 6. Review cookie SameSite/CORS behaviour against the final real HTTPS frontend and API subdomains.
 7. Review logs, Sentry and telemetry to verify that passwords, cookies, session handles, CSRF tokens and Supabase tokens are never recorded.

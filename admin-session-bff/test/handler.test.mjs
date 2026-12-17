@@ -29,9 +29,10 @@ function environment(overrides={}) {
       const url=String(input); calls.push({kind:"fetch",url,init});
       if(url.endsWith("/auth/v1/token?grant_type=password")) return Response.json({
         access_token:ACCESS,refresh_token:REFRESH,expires_in:3600,
-        expires_at:Math.floor((Date.now()+3600000)/1000),user:{id:"synthetic-user"}
+        expires_at:Math.floor((Date.now()+3600000)/1000),user:{id:"11111111-1111-4111-8111-111111111111"}
       });
-      if(url.endsWith("/auth/v1/user")) return Response.json({id:"synthetic-user"});
+      if(url.endsWith("/auth/v1/user")) return Response.json({id:"11111111-1111-4111-8111-111111111111"});
+      if(url.includes("/rest/v1/admin_users?")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
       if(url.endsWith("/auth/v1/logout")) return new Response(null,{status:204});
       throw new Error("Unexpected upstream request");
     },
@@ -57,19 +58,19 @@ test("login verifies identity, issues an HttpOnly host cookie and never returns 
   for(const part of ["Path=/","Secure","HttpOnly","SameSite=Lax"]) assert.ok(cookie.includes(part));
   assert.equal(/Domain=/i.test(cookie),false);
   const body=await response.json();
-  assert.equal(body.user.id,"synthetic-user");
+  assert.equal(body.user.id,"11111111-1111-4111-8111-111111111111");
   assert.equal(body.csrf_token,CSRF);
   assert.equal(JSON.stringify(body).includes(ACCESS),false);
   assert.equal(JSON.stringify(body).includes(REFRESH),false);
   assert.equal(stub.record.accessToken,ACCESS);
   assert.equal(stub.record.refreshToken,REFRESH);
-  assert.equal(calls.filter(x=>x.kind==="fetch").length,2);
+  assert.equal(calls.filter(x=>x.kind==="fetch").length,3);
   assert.equal(response.headers.get("cache-control"),"no-store");
 });
 
 test("session bootstrap returns metadata and CSRF, never tokens",async()=>{
   const {env,stub}=environment();
-  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
   const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
   assert.equal(response.status,200);
   const body=await response.json();
@@ -80,7 +81,7 @@ test("session bootstrap returns metadata and CSRF, never tokens",async()=>{
 
 test("CSRF protects state-changing session routes",async()=>{
   const {env,stub}=environment();
-  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
   const response=await handleRequest(req("/v1/session/refresh",{
     method:"POST",headers:{cookie:COOKIE,"x-csrf-token":"wrong"},body:{}
   }),env);
@@ -89,7 +90,7 @@ test("CSRF protects state-changing session routes",async()=>{
 
 test("logout revokes upstream session and clears local session and cookie",async()=>{
   const {env,stub,calls}=environment();
-  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
   const response=await handleRequest(req("/v1/session/logout",{
     method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
   }),env);
@@ -149,6 +150,59 @@ test("upstream credential errors are generic and do not leak response details",a
   const body=await response.text();
   assert.equal(body.includes("sensitive upstream error"),false);
   assert.equal(body.includes("secret-password"),false);
+});
+
+test("login rejects a valid Supabase user who is not an active Swayphics admin",async()=>{
+  const {env,stub,calls}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.endsWith("/auth/v1/token?grant_type=password")) return Response.json({
+        access_token:ACCESS,refresh_token:REFRESH,expires_in:3600,
+        expires_at:Math.floor((Date.now()+3600000)/1000),
+        user:{id:"11111111-1111-4111-8111-111111111111"}
+      });
+      if(url.endsWith("/auth/v1/user")) return Response.json({id:"11111111-1111-4111-8111-111111111111"});
+      if(url.includes("/rest/v1/admin_users?")) return Response.json([]);
+      throw new Error("Unexpected upstream request");
+    }
+  });
+  const response=await handleRequest(req("/v1/session/login",{
+    method:"POST",body:{email:"user@example.test",password:"synthetic-password"}
+  }),env);
+  assert.equal(response.status,403);
+  assert.equal(stub.record,null);
+  assert.equal((await response.json()).error,"active_swayphics_admin_required");
+  assert.equal(calls.filter(x=>x.kind==="fetch").length,3);
+});
+
+test("session bootstrap deletes a session when active-admin access is revoked",async()=>{
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?")) return Response.json([]);
+      throw new Error("Unexpected upstream request");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,403);
+  assert.equal((await response.json()).error,"active_swayphics_admin_required");
+  assert.equal(stub.record,null);
+  assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
+});
+
+test("active-admin lookup outage fails closed without destroying the session",async()=>{
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?")) return new Response("temporary failure",{status:503});
+      throw new Error("Unexpected upstream request");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,503);
+  assert.equal(stub.record.userId,"11111111-1111-4111-8111-111111111111");
 });
 
 test("missing cookie is rejected and cleared",async()=>{

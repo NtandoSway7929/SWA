@@ -206,6 +206,84 @@ async function verifySupabaseIdentity(env, auth, accessToken) {
   return user && typeof user.id === "string" && user.id ? user : null;
 }
 
+async function verifyActiveAdmin(env, auth, userId, accessToken) {
+  if (
+    typeof userId !== "string" ||
+    !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)
+  ) {
+    return "inactive";
+  }
+
+  const url = new URL(auth.url + "/rest/v1/admin_users");
+  url.searchParams.set("select", "user_id,active");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("active", "eq.true");
+  url.searchParams.set("limit", "1");
+
+  let response;
+  try {
+    response = await fetchImpl(env)(
+      url.toString(),
+      {
+        method: "GET",
+        headers: {
+          apikey: auth.publishableKey,
+          authorization: "Bearer " + accessToken,
+          accept: "application/json",
+        },
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+  } catch {
+    return "unavailable";
+  }
+
+  if (response.status === 401) return "unauthenticated";
+  if (!response.ok) return "unavailable";
+
+  let rows;
+  try {
+    rows = await response.json();
+  } catch {
+    return "unavailable";
+  }
+  if (!Array.isArray(rows)) return "unavailable";
+
+  return rows.some((row) => row?.user_id === userId && row?.active === true)
+    ? "active"
+    : "inactive";
+}
+
+async function enforceActiveAdminSession(session, env, origin) {
+  const auth = authConfiguration(env);
+  if (!auth) return json({ error: "session_unavailable" }, 503, corsHeaders(origin));
+
+  const status = await verifyActiveAdmin(env, auth, session.userId, session.accessToken);
+  if (status === "active") return null;
+  if (status === "unavailable") {
+    return json({ error: "admin_authorization_unavailable" }, 503, corsHeaders(origin));
+  }
+
+  try {
+    await session.stub.deleteSession();
+  } catch {
+    return json({ error: "session_invalidation_failed" }, 503, corsHeaders(origin));
+  }
+
+  if (status === "unauthenticated") {
+    return json(
+      { error: "session_expired" },
+      401,
+      { ...corsHeaders(origin), "set-cookie": clearSessionCookie() },
+    );
+  }
+  return json(
+    { error: "active_swayphics_admin_required" },
+    403,
+    { ...corsHeaders(origin), "set-cookie": clearSessionCookie() },
+  );
+}
+
 async function handleLogin(request, env, origin) {
   const parsed = await readLimitedJson(request);
   if (parsed.error) return json({ error: parsed.error }, parsed.status, corsHeaders(origin));
@@ -275,6 +353,14 @@ async function handleLogin(request, env, origin) {
   }
   if (!verifiedUser || verifiedUser.id !== session.user.id) {
     return json({ error: "invalid_credentials" }, 401, corsHeaders(origin));
+  }
+
+  const adminStatus = await verifyActiveAdmin(env, auth, verifiedUser.id, session.access_token);
+  if (adminStatus === "unavailable") {
+    return json({ error: "admin_authorization_unavailable" }, 503, corsHeaders(origin));
+  }
+  if (adminStatus !== "active") {
+    return json({ error: "active_swayphics_admin_required" }, 403, corsHeaders(origin));
   }
 
   const now = Date.now();
@@ -363,6 +449,8 @@ async function handleSessionGet(request, env, origin) {
     return sessionStatusResponse("unavailable", origin);
   }
   if (session.status !== "ok") return sessionStatusResponse(session.status, origin);
+  const adminDenial = await enforceActiveAdminSession(session, env, origin);
+  if (adminDenial) return adminDenial;
   let csrfToken;
   try {
     csrfToken = await session.stub.issueCsrfToken();
@@ -390,6 +478,8 @@ async function handleRefresh(request, env, origin) {
     return sessionStatusResponse("unavailable", origin);
   }
   if (session.status !== "ok") return sessionStatusResponse(session.status, origin);
+  const adminDenial = await enforceActiveAdminSession(session, env, origin);
+  if (adminDenial) return adminDenial;
   let validCsrf = false;
   try {
     validCsrf = await session.stub.validateCsrfToken(request.headers.get("x-csrf-token") || "");

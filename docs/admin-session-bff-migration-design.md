@@ -373,3 +373,23 @@ The first isolated code foundation is now present under admin-session-bff/, sepa
 The new CI job validates only local mocked authentication/session logic and JavaScript syntax. It does not contact Supabase, Cloudflare, a provider or the production dashboard. workers_dev is explicitly disabled in the Worker configuration; no route or custom domain is configured.
 
 **Disposition:** foundation implemented; staging deployment remains blocked. The existing localStorage-based admin login and dashboard are unchanged. Risk R2 remains open and is not fixed by this foundation alone.
+
+
+## 12. Active-admin authorization check — 17 December 2026
+
+The BFF now checks more than successful Supabase authentication. The source schema defines public.admin_users with user_id and active; public.is_swayphics_admin() is a SECURITY DEFINER helper that returns true only when auth.uid() has an active row. The established admin_users SELECT policy invokes that helper.
+
+The BFF therefore verifies the authenticated user against:
+
+- GET /rest/v1/admin_users?select=user_id,active&user_id=eq.<verified-user-id>&active=eq.true&limit=1
+- The request uses the same user's Supabase access JWT and the Supabase publishable key.
+- No service-role credential is used for administrator verification.
+- Login rejects authenticated but non-admin/inactive users before creating a BFF session.
+- Session bootstrap and explicit refresh re-check active-admin membership. If membership is revoked, the BFF deletes its session and clears the cookie.
+- A Supabase/RLS lookup outage returns 503 and preserves the local session; it does not convert an infrastructure error into a false revocation.
+
+Tests cover active login, inactive-login rejection, revocation during a session, and fail-closed behaviour when the admin lookup is unavailable.
+
+The check relies on the source-defined active-admin table and RLS contract; it has not been exercised against the live production database. A future data-proxy route must still forward the user's JWT and preserve RLS/Edge Function authorization independently.
+
+This does not add data proxy routes, rate limiting or browser integration and does not change production.
