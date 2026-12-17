@@ -1075,10 +1075,13 @@ async function resolvePortalToken(admin: any, rawToken: string) {
 
   if (error || !data || data.active !== true) return null;
   if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) return null;
+  return data;
+}
+
+async function markPortalTokenUsed(admin: any, portalToken: any) {
   await admin.from("client_portal_tokens")
     .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
-  return data;
+    .eq("id", portalToken.id);
 }
 
 async function listClientDocuments(admin: any, clientId: string) {
@@ -1244,6 +1247,9 @@ Deno.serve(async (req: Request) => {
         { "Retry-After": String(rate.retryAfterSeconds) }
       );
     }
+
+    // Only update token activity after the request passes its action limit.
+    await markPortalTokenUsed(admin, portalToken);
 
     if (action === "list") {
       const documents = await listClientDocuments(admin, String(portalToken.client_id));
