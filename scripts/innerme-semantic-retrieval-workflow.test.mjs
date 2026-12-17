@@ -6,15 +6,15 @@ import test from "node:test";
 const workflowPath = fileURLToPath(
   new URL("../.github/workflows/innerme-semantic-retrieval-smoke.yml", import.meta.url)
 );
-const workflow = readFileSync(workflowPath, "utf8");
+const workflow = readFileSync(workflowPath, "utf8").replace(/\r\n?/g, "\n");
 const endpointPath = fileURLToPath(
   new URL("../supabase/functions/innerme-retrieval-smoke-test/index.ts", import.meta.url)
 );
-const endpoint = readFileSync(endpointPath, "utf8");
+const endpoint = readFileSync(endpointPath, "utf8").replace(/\r\n?/g, "\n");
 const seederPath = fileURLToPath(
   new URL("../scripts/innerme-test-corpus-embedding-smoke.mjs", import.meta.url)
 );
-const seeder = readFileSync(seederPath, "utf8");
+const seeder = readFileSync(seederPath, "utf8").replace(/\r\n?/g, "\n");
 
 function workflowInput(name) {
   const marker = "      " + name + ":\n";

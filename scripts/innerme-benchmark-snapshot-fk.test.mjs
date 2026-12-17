@@ -7,7 +7,7 @@ const migration = readFileSync(
   "utf8",
 );
 const schema = readFileSync(
-  new URL("../supabase/innerme-evaluation.sql", import.meta.url),
+  new URL("../supabase/migrations/20261214120000_innerme_evaluation_schema.sql", import.meta.url),
   "utf8",
 );
 
@@ -32,14 +32,15 @@ test("the historical timestamp migration safely precedes a missing benchmark bas
   assert.match(executionErrorMigration, /end if;[\s\S]*end;[\s\S]*\$innerme_execution_error_migration\$/i);
   assert.ok(
     integrationScript.indexOf("20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql") <
-      integrationScript.indexOf("supabase/innerme-evaluation.sql"),
+      integrationScript.indexOf("supabase/migrations/20261214120000_innerme_evaluation_schema.sql"),
     "the empty-database integration test must apply the legacy migration before the base schema",
   );
 });
 
 test("the migration's dynamic foreign-key discovery block is validly dollar-quoted", () => {
-  assert.ok(migration.includes("do $$\ndeclare"));
-  assert.ok(migration.includes("end;\n$$;"));
+  const normalizedMigration = migration.replace(/\r\n?/g, "\n");
+  assert.ok(normalizedMigration.includes("do $$\ndeclare"));
+  assert.ok(normalizedMigration.includes("end;\n$$;"));
 });
 
 test("the baseline foreign key consistently restricts deletion while pinned", () => {

@@ -11,10 +11,11 @@ export PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD
 PSQL=(psql --no-psqlrc --set=ON_ERROR_STOP=1)
 
 server_version="$("${PSQL[@]}" --tuples-only --no-align --command='show server_version;')"
+: "${EXPECTED_POSTGRES_MAJOR:=16}"
 case "$server_version" in
-  16.*) echo "Connected to disposable PostgreSQL server $server_version." ;;
+  "${EXPECTED_POSTGRES_MAJOR}".*) echo "Connected to disposable PostgreSQL ${EXPECTED_POSTGRES_MAJOR} server $server_version." ;;
   *)
-    echo "Expected PostgreSQL 16 for the disposable migration test; received $server_version." >&2
+    echo "Expected PostgreSQL ${EXPECTED_POSTGRES_MAJOR} for the disposable migration test; received $server_version." >&2
     exit 1
     ;;
 esac
@@ -75,7 +76,7 @@ echo "Applying the historical execution-error migration before the missing base 
 "${PSQL[@]}" --file supabase/migrations/20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql
 
 echo "Applying the canonical benchmark schema, including execution_error_at for a fresh database."
-"${PSQL[@]}" --file supabase/innerme-evaluation.sql
+"${PSQL[@]}" --file supabase/migrations/20261214120000_innerme_evaluation_schema.sql
 
 echo "Applying retryable benchmark-error permissions."
 "${PSQL[@]}" --file supabase/innerme-benchmark-retry-safety.sql
