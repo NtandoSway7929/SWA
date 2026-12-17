@@ -4,18 +4,22 @@ on:
   push:
     branches:
       - main
-      - security/p2-supply-chain-20261217
+      - rebase/p2-supply-chain-eeb79ff
     paths:
       - "sentry-tunnel/**"
       - "supabase/functions/**"
-      - ".github/workflows/dependency-lockfile-verification.yml"
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+      - "scripts/supply-chain-pins.test.cjs"
   pull_request:
     branches:
       - main
     paths:
       - "sentry-tunnel/**"
       - "supabase/functions/**"
-      - ".github/workflows/dependency-lockfile-verification.yml"
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+      - "scripts/supply-chain-pins.test.cjs"
   workflow_dispatch:
 
 permissions:
@@ -70,3 +74,6 @@ jobs:
               deno audit --lock=deno.lock --level=high
             )
           done
+
+      - name: Verify dependency, workflow and lockfile contracts
+        run: node --test scripts/supply-chain-pins.test.cjs
