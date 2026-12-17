@@ -46,3 +46,12 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --no-progress
           npm audit --audit-level=high
+
+      - name: Preserve generated Sentry tunnel lockfile for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sentry-tunnel-package-lock
+          path: sentry-tunnel/package-lock.json
+          if-no-files-found: error
+          retention-days: 1
