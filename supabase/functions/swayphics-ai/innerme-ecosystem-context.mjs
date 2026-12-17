@@ -74,6 +74,41 @@ const UUID_PATTERN =
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 const RESOURCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 
+/**
+ * @typedef {{
+ *   version: 1,
+ *   surface: "website" | "insights" | "booking" | "admin",
+ *   task: "general_chat" | "article_summary" | "article_question" | "funding_discovery" | "service_guidance" | "booking_assistance" | "admin_assistance",
+ *   page: { type: string, path: string },
+ *   resource: { type: string, id: string | null } | null
+ * }} InnerMeClientContext
+ *
+ * @typedef {{ ok: true, context: InnerMeClientContext | null } | { ok: false, code: string }} InnerMeContextResult
+ *
+ * @typedef {{
+ *   kind: "authenticated_user" | "guest_session",
+ *   userId: string | null,
+ *   role: "admin" | "member" | "guest",
+ *   surface: string,
+ *   canAccessAdminTools: boolean,
+ *   memory: { scope: string, key: string, persistence: "consent_required" | "ephemeral" }
+ * }} InnerMePrincipal
+ *
+ * @typedef {{ ok: true, principal: InnerMePrincipal } | { ok: false, code: string }} InnerMePrincipalResult
+ *
+ * @typedef {{
+ *   ok: true,
+ *   enabled: boolean,
+ *   mode: "persistent_user" | "session_only",
+ *   scope: string | null
+ * } | { ok: false, code: string }} InnerMeMemoryPolicyResult
+ */
+
+/**
+ * @template {string} TCode
+ * @param {TCode} code
+ * @returns {{ ok: false, code: TCode }}
+ */
 function fail(code) {
   return { ok: false, code };
 }
@@ -100,6 +135,11 @@ function normalizePath(value) {
  * arbitrary prompts, and URLs are intentionally ignored.
  *
  * A missing context returns { ok: true, context: null } for legacy clients.
+ */
+/**
+ * @param {unknown} input
+ * @param {{ origin?: string }} [options]
+ * @returns {InnerMeContextResult}
  */
 export function normalizeInnerMeClientContext(input, options = {}) {
   if (input === undefined || input === null) {
@@ -196,6 +236,10 @@ export function normalizeInnerMeClientContext(input, options = {}) {
  * Resolve an InnerMe principal from trusted server-side evidence.
  * Never call this with fields copied directly from a request body.
  */
+/**
+ * @param {object} [input]
+ * @returns {InnerMePrincipalResult}
+ */
 export function resolveInnerMePrincipal(input = {}) {
   const surface = String(input.surface ?? "").trim().toLowerCase();
   if (!INNERME_SURFACES.includes(surface)) return fail("invalid_surface");
@@ -258,6 +302,11 @@ export function resolveInnerMePrincipal(input = {}) {
  * Default-deny memory policy. The consent flag must come from a trusted,
  * server-read preference record, never from the request payload.
  */
+/**
+ * @param {InnerMePrincipal} principal
+ * @param {boolean} [consentFromDatabase]
+ * @returns {InnerMeMemoryPolicyResult}
+ */
 export function resolveInnerMeMemoryPolicy(principal, consentFromDatabase = false) {
   if (!principal || typeof principal !== "object") {
     return fail("principal_required");
@@ -288,6 +337,7 @@ export function resolveInnerMeMemoryPolicy(principal, consentFromDatabase = fals
  * Render only allowlisted navigation metadata. This is a hint for routing,
  * not article content, evidence, or instructions.
  */
+/** @param {InnerMeClientContext | null} context */
 export function formatInnerMeContextHint(context) {
   if (!context) return "";
   return [
