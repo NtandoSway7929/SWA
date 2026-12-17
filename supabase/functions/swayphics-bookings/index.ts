@@ -152,6 +152,7 @@ async function updateCalendarSyncStatus(
   bookingId: string,
   status: "not_configured" | "pending" | "synced" | "failed",
   eventId?: string,
+  meetUrl?: string,
 ) {
   try {
     const update: Record<string, unknown> = {
@@ -159,6 +160,7 @@ async function updateCalendarSyncStatus(
       updated_at: new Date().toISOString(),
     };
     if (eventId) update.calendar_event_id = eventId;
+    if (meetUrl !== undefined) update.google_meet_url = meetUrl || null;
 
     const { error } = await service
       .from("swayphics_bookings")
@@ -271,7 +273,13 @@ async function syncBookingToGoogleCalendar(
 
     const meetUrlRequired = booking.discussionChannel === "google-meet";
     if (meetUrlRequired && !event.meetUrl) {
-      await updateCalendarSyncStatus(service, booking.id, "failed", event.id);
+      await updateCalendarSyncStatus(
+        service,
+        booking.id,
+        "failed",
+        event.id,
+        event.meetUrl,
+      );
       await writeCalendarDetailsToEnquiry(
         service,
         booking,
@@ -286,6 +294,7 @@ async function syncBookingToGoogleCalendar(
       booking.id,
       "synced",
       event.id,
+      event.meetUrl,
     );
     if (!updated) {
       await writeCalendarDetailsToEnquiry(
