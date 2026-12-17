@@ -1,6 +1,6 @@
 # Swayphics Admin Session BFF (staging foundation)
 
-**State: un-deployed foundation only.** This Worker is separate from the InnerMe AI Gateway. It is not yet wired into the static dashboard and has no Supabase data-proxy routes.
+**State: un-deployed foundation only.** This Worker is separate from the InnerMe AI Gateway. It is not yet wired into the static dashboard. It exposes only a narrow GET-only PostgREST allowlist for 28 named workspace resources; it does not provide generic REST, mutation, RPC, Edge Function or Storage proxy access.
 
 ## Included in this foundation
 
@@ -18,7 +18,7 @@
 
 ## Frontend adapter status
 
-`admin-dashboard/admin-session-client.js` is a tested but non-activated browser transport contract. It keeps CSRF state in memory, uses credentialed same-origin-family requests, rejects caller-supplied Authorization/apikey/Cookie headers, and broadcasts only non-secret session event names. It is deliberately not wired to replace live authentication yet: the BFF has no REST/RPC, Edge Function or Storage proxy routes at this stage.
+`admin-dashboard/admin-session-client.js` is a tested but non-activated browser transport contract. It keeps CSRF state in memory, uses credentialed same-origin-family requests, rejects caller-supplied Authorization/apikey/Cookie headers, and broadcasts only non-secret session event names. It is deliberately not wired to replace live authentication yet: the BFF supports only the named GET-only workspace REST allowlist. Mutations, RPC, Edge Function and Storage routes remain unimplemented.
 
 See `docs/admin-session-frontend-request-inventory.md` for the source-derived migration inventory and request contract.
 
