@@ -14,6 +14,7 @@ const APPOINTMENT_TYPES: Record<string, string> = {
   "general-project-consultation": "General Project Consultation",
 };
 const DURATION_MINUTES = 30;
+const MINIMUM_BOOKING_NOTICE_MS = 24 * 60 * 60 * 1000;
 const MAX_BOOKING_DAYS_AHEAD = 60;
 
 function corsHeaders(origin = "") {
@@ -87,7 +88,7 @@ function validSlot(dateValue: string, timeValue: string) {
   const endHour = localEnd.getUTCHours();
   const endMinute = localEnd.getUTCMinutes();
 
-  return start.getTime() > Date.now() &&
+  return start.getTime() >= Date.now() + MINIMUM_BOOKING_NOTICE_MS &&
     (endHour < 17 || (endHour === 17 && endMinute === 0));
 }
 
@@ -160,7 +161,7 @@ async function availabilityResponse(
     const timeValue = hour + ":" + minute;
     const slotStart = new Date(dateValue + "T" + timeValue + ":00+02:00");
     const slotEnd = new Date(slotStart.getTime() + DURATION_MINUTES * 60 * 1000);
-    if (slotStart.getTime() <= Date.now()) continue;
+    if (slotStart.getTime() < Date.now() + MINIMUM_BOOKING_NOTICE_MS) continue;
 
     const overlaps = reserved.some((booking) =>
       booking.start < slotEnd.getTime() && booking.end > slotStart.getTime()
@@ -254,6 +255,14 @@ Deno.serve(async (request: Request) => {
     if (!privacyAcknowledged) {
       return jsonResponse({ ok: false, error: "Please acknowledge the appointment privacy notice." }, 400, origin);
     }
+    const requestedStart = new Date(dateValue + "T" + timeValue + ":00+02:00").getTime();
+    if (Number.isFinite(requestedStart) &&
+      requestedStart < Date.now() + MINIMUM_BOOKING_NOTICE_MS) {
+      return jsonResponse({
+        ok: false,
+        error: "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
+      }, 409, origin);
+    }
     if (!validSlot(dateValue, timeValue)) {
       return jsonResponse({ ok: false, error: "That date or time is not available. Please select another slot." }, 409, origin);
     }
@@ -293,6 +302,12 @@ Deno.serve(async (request: Request) => {
     });
 
     if (error) {
+      if (String(error.message ?? "").includes("BOOKING_MINIMUM_NOTICE_NOT_MET")) {
+        return jsonResponse({
+          ok: false,
+          error: "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
+        }, 409, origin);
+      }
       if (String(error.message ?? "").includes("BOOKING_SLOT_TAKEN")) {
         return jsonResponse({
           ok: false,
