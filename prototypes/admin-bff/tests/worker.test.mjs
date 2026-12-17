@@ -316,6 +316,133 @@ test("password login creates only a pending MFA session and issues the admin coo
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });
 
+test("an existing verified TOTP factor is challenged without creating a second factor", async () => {
+  const upstream = createUpstream({ verifiedFactors: true });
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(login.status, 202);
+  const pendingCookie = cookiePair(login);
+  const body = await login.json();
+  assert.equal(body.mode, "verify");
+  assert.equal(body.qrCode, null);
+  assert.equal(body.secret, null);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/factors/factor-1/challenge"));
+  assert.equal(upstream.calls.some((call) =>
+    call.path === "/auth/v1/factors" && call.method === "POST"
+  ), false);
+
+  const verification = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }), env);
+  assert.equal(verification.status, 200);
+  assert.match(verification.headers.get("Set-Cookie"), /^__Host-swayphics_admin_session=/);
+  assert.equal(objects.size, 2);
+});
+
+test("an AAL1 response from MFA verification never creates an administrator session", async () => {
+  const upstream = createUpstream({ verifiedAal: "aal1" });
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  assert.equal(login.status, 202);
+  const pendingCookie = cookiePair(login);
+
+  const verification = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }), env);
+
+  assert.equal(verification.status, 401);
+  assert.equal(verification.headers.get("Set-Cookie").includes("__Host-swayphics_admin_session="), false);
+  assert.match(verification.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(objects.size, 1);
+  assert.equal(await [...objects.values()][0].state.storage.get("session"), undefined);
+});
+
+test("five incorrect TOTP codes lock and revoke the pending first-factor session", async () => {
+  const upstream = createUpstream({ correctCode: "654321" });
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  assert.equal(login.status, 202);
+  const pendingCookie = cookiePair(login);
+  const pendingId = pendingCookie.split("=")[1].split(";")[0];
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const response = await worker.fetch(request("/api/admin/session/mfa/verify", {
+      method: "POST",
+      origin: APP_ORIGIN,
+      fetchSite: "same-origin",
+      cookie: pendingCookie,
+      body: { code: "123456" }
+    }), env);
+    assert.equal(response.status, 400);
+  }
+
+  const locked = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }), env);
+  assert.equal(locked.status, 429);
+  assert.match(locked.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(await objects.get(pendingId).state.storage.get("session"), undefined);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/logout"));
+});
+
+test("foreign origins cannot verify or cancel a pending MFA session", async () => {
+  const upstream = createUpstream();
+  const { env, objects } = createEnvironment(upstream);
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  const pendingCookie = cookiePair(login);
+  const pendingId = pendingCookie.split("=")[1].split(";")[0];
+
+  const verify = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: "https://attacker.example",
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }), env);
+  const cancel = await worker.fetch(request("/api/admin/session/mfa/cancel", {
+    method: "POST",
+    origin: "https://attacker.example",
+    cookie: pendingCookie,
+    body: {}
+  }), env);
+
+  assert.equal(verify.status, 403);
+  assert.equal(cancel.status, 403);
+  assert.equal((await objects.get(pendingId).state.storage.get("session")).status, "mfa_pending");
+});
+
 test("login rejects a foreign origin before contacting Supabase", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
