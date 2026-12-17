@@ -198,6 +198,8 @@ async function main() {
         "main-content",
         "Activating the skip link should focus the main landmark",
       );
+      const mainFocusOutline = await page.locator("#main-content").evaluate(element => getComputedStyle(element).outlineColor);
+      assert.equal(mainFocusOutline, "rgb(0, 95, 204)", "The main landmark should use the brand-aligned visible focus colour");
 
       await page.setViewportSize({ width: 375, height: 812 });
       await assertNoHorizontalOverflow(page, "375px mobile");
