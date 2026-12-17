@@ -193,6 +193,39 @@ test("memory settings page provides keyboard skip navigation and named async reg
   assert.match(memoryPageScript, /memoryContent\.setAttribute\("aria-busy", "false"\)/);
 });
 
+test("locked memory state never requests entry contents", () => {
+  const stateRead = memoryPageScript.indexOf('const snapshot = await invokeMemoryAction("innerme_memory_state")');
+  const enabledGuard = memoryPageScript.indexOf(
+    "if (snapshot.persistent_memory && snapshot.persistent_memory.enabled === true)",
+    stateRead
+  );
+  const entryRead = memoryPageScript.indexOf(
+    'const readResult = await invokeMemoryAction("innerme_memory_read_entries")',
+    enabledGuard
+  );
+  assert.ok(stateRead >= 0, "Expected the page to request memory status");
+  assert.ok(enabledGuard > stateRead, "Expected entry loading to be gated by server-enabled state");
+  assert.ok(entryRead > enabledGuard, "Expected entry content retrieval inside the enabled-state branch");
+});
+
+test("destructive memory action requires browser confirmation and an explicit gateway flag", () => {
+  assert.match(memoryPageScript, /window\.confirm\("Delete all saved InnerMe memory and revoke consent for this account\?/);
+  assert.match(memoryPageScript, /if \(!confirmed \|\| state\.busy\) return;/);
+  assert.match(memoryPageScript, /explicit_user_confirmation: true/);
+});
+
+test("sign-out button is restored and failures are announced", () => {
+  const start = memoryPageScript.indexOf('signOutButton.addEventListener("click"');
+  const end = memoryPageScript.indexOf("\n  }", start);
+  assert.ok(start >= 0, "Expected sign-out control handler");
+  assert.ok(end > start, "Expected sign-out handler closure");
+  const handler = memoryPageScript.slice(start, end);
+  assert.match(handler, /catch/);
+  assert.match(handler, /finally/);
+  assert.match(handler, /signOutButton\.disabled = false/);
+  assert.match(handler, /setFeedback\("We couldn't sign you out\. Please try again\.", true\)/);
+});
+
 test("memory settings text and controls meet WCAG AA normal-text contrast", () => {
   const white = "#FFFFFF";
   const surface = readCssVariable("im-surface");
