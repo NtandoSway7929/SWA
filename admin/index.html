@@ -461,6 +461,15 @@
        SUPABASE AUTH
        ========================================================= */
 
+    // Discard credentials written by older releases before accepting a new login.
+    try {
+        localStorage.removeItem("swayphics_admin_access_token");
+        localStorage.removeItem("swayphics_admin_refresh_token");
+    } catch (storageError) {
+        // Continue to show the login form if storage is unavailable.
+    }
+
+
     const SUPABASE_URL =
         "https://sqifhribgsqfaxgtobsa.supabase.co";
 
@@ -585,12 +594,12 @@
                  * can use it.
                  */
 
-                localStorage.setItem(
+                sessionStorage.setItem(
                     "swayphics_admin_access_token",
                     data.access_token
                 );
 
-                localStorage.setItem(
+                sessionStorage.setItem(
                     "swayphics_admin_refresh_token",
                     data.refresh_token
                 );

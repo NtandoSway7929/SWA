@@ -151,7 +151,7 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
     // Seed the fake access token only on dashboard documents. If this test
     // navigates to the login screen after logout, do not silently restore it.
     if (window.location.pathname.startsWith("/admin-dashboard/")) {
-      localStorage.setItem("swayphics_admin_access_token", header + "." + encoded + ".ui-smoke-signature");
+      sessionStorage.setItem("swayphics_admin_access_token", header + "." + encoded + ".ui-smoke-signature");
     }
     localStorage.setItem("swayphics_admin_current_view", view);
     localStorage.setItem("swayphics_admin_theme", storedTheme);
@@ -1426,8 +1426,8 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
 
     const afterLogout = await page.evaluate(() => ({
       pendingMarker: sessionStorage.getItem("swayphics_admin_welcome_pending"),
-      accessToken: localStorage.getItem("swayphics_admin_access_token"),
-      refreshToken: localStorage.getItem("swayphics_admin_refresh_token")
+      accessToken: sessionStorage.getItem("swayphics_admin_access_token"),
+      refreshToken: sessionStorage.getItem("swayphics_admin_refresh_token")
     }));
     assert.equal(afterLogout.pendingMarker, null, "logout must clear any pending marker");
     assert.equal(afterLogout.accessToken, null, "logout must clear the access token");

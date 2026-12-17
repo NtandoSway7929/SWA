@@ -396,7 +396,11 @@ test("greeting hour explicitly requests the Africa/Johannesburg timezone", () =>
 });
 
 test("session verification records the server-returned user ID", async () => {
-  const storage = makeStorage({ [MARKER_KEY]: "pending" });
+  const storage = makeStorage({
+    [MARKER_KEY]: "pending",
+    swayphics_admin_access_token: "expired-token",
+    swayphics_admin_refresh_token: "bad-refresh-token"
+  });
   const removed = [];
   const window = {
     sessionStorage: storage,
@@ -411,6 +415,7 @@ test("session verification records the server-returned user ID", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
+    sessionStorage: storage,
     localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "server-user-123" }) }),
@@ -493,6 +498,7 @@ test("failed session verification clears marker, tokens and verified identity", 
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
+    sessionStorage: storage,
     localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => false,
     fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
@@ -510,7 +516,8 @@ test("failed session verification clears marker, tokens and verified identity", 
   assert.equal(await verify(), false);
   assert.equal(window.swayphicsVerifiedAdminUserId, null);
   assert.equal(storage.getItem(MARKER_KEY), null);
-  assert.deepEqual(removed.sort(), ["swayphics_admin_access_token", "swayphics_admin_refresh_token"]);
+  assert.equal(storage.getItem("swayphics_admin_access_token"), null);
+  assert.equal(storage.getItem("swayphics_admin_refresh_token"), null);
   assert.equal(window.location.href, "../admin/");
 });
 
@@ -543,6 +550,7 @@ test("missing server user ID fails verification", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
+    sessionStorage: storage,
     localStorage: { removeItem() {} },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ email: "no-id@example.invalid" }) }),
