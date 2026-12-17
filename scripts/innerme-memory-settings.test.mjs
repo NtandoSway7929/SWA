@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   buildInnerMeMemoryInvokeOptions,
   buildInnerMeMemoryRequest,
@@ -151,4 +152,65 @@ test("memory entries are normalised only from the structured backend fields", ()
     memory_key: "transcript",
     memory_value: "raw conversation"
   }), null);
+});
+
+
+const memoryPageHtml = readFileSync(new URL("../innerme/memory/index.html", import.meta.url), "utf8");
+const memoryPageCss = readFileSync(new URL("../innerme/memory/memory-settings.css", import.meta.url), "utf8");
+const memoryPageScript = readFileSync(new URL("../innerme/memory/memory-settings.mjs", import.meta.url), "utf8");
+
+function readCssVariable(name) {
+  const match = memoryPageCss.match(new RegExp(`--${name}:\\s*(#[\\da-fA-F]{6})`));
+  assert.ok(match, `Expected CSS variable --${name} to exist as a six-digit hex colour`);
+  return match[1];
+}
+
+function channelLuminance(hex) {
+  const channel = Number.parseInt(hex, 16) / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hexColour) {
+  const channels = hexColour.slice(1).match(/.{2}/g).map(channelLuminance);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground, background) {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test("memory settings page provides keyboard skip navigation and named async regions", () => {
+  assert.match(memoryPageHtml, /class="im-skip-link" href="#main-content"/);
+  assert.match(memoryPageHtml, /<main[^>]*id="main-content"[^>]*tabindex="-1"/);
+  assert.match(memoryPageHtml, /data-auth-root aria-busy="true"/);
+  assert.match(memoryPageHtml, /data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true"/);
+  assert.match(memoryPageHtml, /role="status" aria-live="polite"/);
+  assert.match(memoryPageCss, /\.im-skip-link:focus-visible\\s*\\{/);
+  assert.match(memoryPageScript, /function setMemoryLoading\\(message\\)/);
+  assert.match(memoryPageScript, /memoryContent\.setAttribute\\("aria-busy", "false"\\)/);
+});
+
+test("memory settings text and controls meet WCAG AA normal-text contrast", () => {
+  const white = "#FFFFFF";
+  const surface = readCssVariable("im-surface");
+  const page = readCssVariable("im-page");
+  const soft = readCssVariable("im-soft");
+  const checks = [
+    ["main text on page", readCssVariable("im-ink"), page],
+    ["muted text on page", readCssVariable("im-muted"), page],
+    ["muted text on white panels", readCssVariable("im-muted"), surface],
+    ["muted text on soft panels", readCssVariable("im-muted"), soft],
+    ["navigation links on white", readCssVariable("im-blue-dark"), surface],
+    ["primary button labels", white, readCssVariable("im-blue")],
+    ["danger button labels", white, readCssVariable("im-danger")],
+    ["footer labels", white, "#102044"],
+    ["input placeholder", "#64748B", surface],
+    ["keyboard focus indicator", readCssVariable("im-focus"), surface]
+  ];
+
+  for (const [label, foreground, background] of checks) {
+    const ratio = contrastRatio(foreground, background);
+    assert.ok(ratio >= 4.5, `${label} contrast is ${ratio.toFixed(2)}:1; expected at least 4.5:1`);
+  }
 });
