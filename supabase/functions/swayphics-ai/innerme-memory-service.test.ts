@@ -117,6 +117,42 @@ Deno.test("InnerMe member memory service action contract", async (t) => {
     assertEqual(calls.length, 1, "Only the state RPC is called");
   });
 
+  await t.step("returns member consent summary without database identifiers", async () => {
+    const state = stateFixture({
+      consent: {
+        id: "consent-row-internal-id",
+        user_id: USER_ID,
+        purpose: "persistent_innerme_memory",
+        policy_version: "2026-12-v1",
+        notice_version: "innerme-memory-privacy-v1",
+        status: "revoked",
+        granted_at: "2026-12-01T12:00:00.000Z",
+        expires_at: "2027-01-01T12:00:00.000Z",
+        revoked_at: "2026-12-17T12:00:00.000Z",
+      },
+    });
+    const { client } = createMemoryClient(state);
+    const response = await processInnerMeMemoryAction({
+      action: "innerme_memory_state",
+      principal: PRINCIPAL,
+      context: CONTEXT,
+      origin: ORIGIN,
+      body: {},
+      memoryClient: client,
+    });
+
+    assertEqual(response.status, 200, "State status");
+    assertEqual(response.payload.consent.purpose, "persistent_innerme_memory", "Consent purpose");
+    assertEqual(response.payload.consent.notice_version, "innerme-memory-privacy-v1", "Notice version");
+    assertEqual(response.payload.consent.status, "revoked", "Consent status");
+    assertEqual(response.payload.consent.granted_at, "2026-12-01T12:00:00.000Z", "Grant timestamp");
+    assertEqual(response.payload.consent.expires_at, "2027-01-01T12:00:00.000Z", "Expiry timestamp");
+    assertEqual(response.payload.consent.revoked_at, "2026-12-17T12:00:00.000Z", "Revocation timestamp");
+    assert(!("id" in response.payload.consent), "Database consent row ID is not exposed");
+    assert(!("user_id" in response.payload.consent), "Member owner UUID is not echoed");
+    assert(!("policy_version" in response.payload.consent), "Internal policy version is not exposed");
+  });
+
   await t.step("blocks consent and memory writes while the release switch and policy are disabled", async () => {
     const { client, calls } = createMemoryClient();
     const grant = await processInnerMeMemoryAction({
