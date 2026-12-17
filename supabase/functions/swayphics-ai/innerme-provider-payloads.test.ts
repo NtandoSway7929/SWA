@@ -432,8 +432,6 @@ Deno.test("execution-plan knowledge payload excludes arbitrary source text and r
   ]) {
     assert(!serialized.includes(sentinel), "knowledge provider payload leaked " + sentinel);
   }
-  assert(!result.knowledge[0].title.includes("Decision Private Owner"), "knowledge title must screen known contact names");
-  assert(result.knowledge[0].constraints === "PRIVATE_KNOWLEDGE_CONSTRAINT", "bounded knowledge constraints should remain");
   assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
   assert(result.knowledge[0].similarity === 0.923, "bounded similarity metadata must remain");
   assert(result.recordIdMap.knowledge_1 === "knowledge-source-uuid", "real knowledge ID must remain server-side");
@@ -503,6 +501,8 @@ Deno.test("decision-intelligence provider payload aliases workspace rows and scr
   assert(result.workspace.leads[0].value === 4200, "bounded numeric evidence should remain");
   assert(result.recordIdMap["lead:lead_1"] === leadId, "server-side map must preserve the authoritative lead ID");
   assert(result.sourceRefToAlias["communication:" + communicationId] === "communication_1", "communication evidence must resolve to an alias");
+  assert(!result.knowledge[0].title.includes("Decision Private Owner"), "knowledge title must screen known contact names");
+  assert(result.knowledge[0].constraints === "PRIVATE_KNOWLEDGE_CONSTRAINT", "bounded knowledge constraints should remain");
   assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
   assert(result.knowledge[0].similarity === 0.935, "bounded knowledge similarity should remain");
   assert(result.knowledgeRecordIdMap.knowledge_1 === "knowledge-source-private-id", "knowledge source ID must remain server-side");
