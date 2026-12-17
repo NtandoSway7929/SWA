@@ -39,6 +39,23 @@ body {
   display: none !important;
 }
 
+.im-skip-link {
+  position: absolute;
+  z-index: 20;
+  top: 12px;
+  left: 16px;
+  padding: 10px 14px;
+  color: #FFFFFF;
+  background: var(--im-navy);
+  border-radius: 6px;
+  text-decoration: none;
+  transform: translateY(-160%);
+}
+
+.im-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
 a {
   color: var(--im-blue-dark);
   text-underline-offset: 3px;
