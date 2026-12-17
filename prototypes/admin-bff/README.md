@@ -6,10 +6,12 @@ This prototype evaluates a server-managed Supabase session for the Swayphics sta
 
 ## Scope implemented
 
-- Password login is exchanged server-to-server with the configured Supabase Auth endpoint.
-- The BFF verifies the signed-in user through `/auth/v1/user`, then calls the existing `public.is_swayphics_admin()` RPC with that user's JWT. It does not make authorization decisions from user-editable JWT metadata or a browser-supplied role.
-- Supabase access and refresh tokens are stored in a per-session SQLite-backed Durable Object. The browser receives only a random 256-bit opaque session identifier in a host-only `__Host-` cookie.
-- The cookie is `Secure; HttpOnly; SameSite=Lax; Path=/` and has an eight-hour absolute lifetime in this prototype. The eight-hour value is an experimental default, not an approved Swayphics session policy.
+- Password login is exchanged server-to-server with the configured Supabase Auth endpoint. The password grant creates only a short-lived pending MFA state; it never creates an active administrator session.
+- The BFF verifies the signed-in user through `/auth/v1/user`, reads enrolled factors from Supabase's documented `/rest/v1/auth/factors` endpoint, and calls the existing `public.is_swayphics_admin()` RPC with that user's JWT. It does not make authorization decisions from user-editable JWT metadata or a browser-supplied role.
+- When no verified TOTP factor exists, the BFF starts TOTP enrollment and returns the QR code and manual setup key only to the same-origin pilot over TLS. When a verified factor exists, it asks for a current code. A separate ten-minute `__Host-swayphics_admin_mfa` cookie is `Secure; HttpOnly; SameSite=Strict; Path=/`; it identifies only pending state, not an active admin session.
+- The BFF creates a fresh Supabase challenge for each submitted code, verifies it server-to-server, and confirms the returned token's `aal` claim is exactly `aal2` after validating the token with Supabase and re-checking the admin predicate. It fails closed on missing factors, failed challenges, disabled verification or non-AAL2 responses. Five incorrect codes lock and revoke the pending flow.
+- Supabase access and refresh tokens are stored only in a per-session SQLite-backed Durable Object. The browser receives only a random 256-bit opaque session identifier in the normal host-only `__Host-swayphics_admin_session` cookie after successful AAL2 verification.
+- The active session cookie is `Secure; HttpOnly; SameSite=Lax; Path=/` and has an eight-hour absolute lifetime in this prototype. The eight-hour value is an experimental default, not an approved Swayphics session policy.
 - Session introspection re-checks both the Supabase user and the database admin predicate.
 - Logout deletes the local BFF session and expires the cookie; upstream Supabase logout is attempted on a best-effort basis.
 - Five fixed BOF read endpoints are included: assessment list, assessment detail, linked enquiry, combined evidence/withdrawal/retention history, and privacy-request/audit-event history. Three privacy mutations are also allowlisted: record a request, verify identity/authority, and change request status. Three evidence operations are allowlisted: append evidence (including correction lineage), record a verified consent withdrawal, and set or release a retention hold. Lead conversion is allowlisted through a single fixed preview/link/create route backed by the existing transaction-safe conversion RPC. The BFF passes the user's JWT and publishable key only to fixed PostgREST paths and fixed select lists. Assessment IDs are validated as UUIDs; the BFF does not accept a client-supplied URL, table name, RPC name, method, select list or query string.
@@ -58,11 +60,11 @@ The Node suite uses a deterministic in-memory Durable Object storage adapter and
 
 This is not yet a replacement for the existing login or dashboard API layer.
 
-- No production or staging Supabase project is configured or contacted. The Node tests use synthetic credentials, mocked HTTP and an in-memory storage adapter; the Workers-runtime tests use synthetic credentials and a local service binding with a real local SQLite-backed Durable Object.
+- No production or staging Supabase project is configured or contacted. The Node tests use synthetic credentials, mocked Auth factor discovery, enrollment, challenges and verification, plus an in-memory storage adapter; the Workers-runtime tests use synthetic credentials and a local service binding with a real local SQLite-backed Durable Object.
 - No Worker route, custom domain, DNS record, Worker deployment, Durable Object namespace deployment, secret, or production environment variable has been created or changed. `workers_dev` is disabled and no route is defined in the Wrangler config.
 - BOF list, detail, linked-enquiry and evidence/withdrawal/retention history reads are allowlisted. Browser integration and end-to-end cutover tests and the dashboard's financial, client, InnerMe, proposal and workspace modules still require route-by-route contracts and implementation.
 - The prototype does not establish edge login rate limits or account lockout policy. Before hosted use, the team must decide how IP-based Auth rate limiting works behind a BFF and implement an appropriate abuse-control layer.
-- MFA requirements, idle timeout, absolute session lifetime, password recovery, session revocation behaviour, support procedures, incident response, logging retention, data residency and cost have not been approved.
+- The prototype enforces an AAL2 login gate, but production Auth enrollment/verification settings and the owner account's first TOTP enrollment have not been confirmed against a live Supabase project. Recovery-factor enrolment, factor reset/removal, idle timeout, absolute session lifetime, password recovery, session revocation behaviour, support procedures, incident response, logging retention, data residency and cost have not been approved.
 - The eight-hour session lifetime is provisional. No owner/privacy approval is implied.
 - The cookie protects the bearer tokens from direct JavaScript reads. It does not stop active same-origin XSS from issuing requests through the user's browser. CSP, dependency pinning/SRI and the wider dashboard source-to-sink review remain separate controls.
 - A hosted, signed-in staging walkthrough is still required before any authentication migration. It must cover admin/non-admin accounts, refresh overlap across tabs, logout, revoked sessions, CSRF/origin rejection, all migrated dashboard modules, mobile layout and operational recovery.
@@ -90,7 +92,7 @@ See [MIGRATION-COVERAGE.md](./MIGRATION-COVERAGE.md) for the static inventory of
 
 `pilot.html` and `pilot.js` provide a deliberately separate BOF browser pilot. It supports controlled BOF workflows through the fixed BFF endpoints, while remaining isolated from the live dashboard. The page:
 
-- Signs in through `POST /api/admin/session/login` and checks `GET /api/admin/session`.
+- Signs in through `POST /api/admin/session/login`, completes the TOTP enrollment or challenge through `GET /api/admin/session/mfa`, `POST /api/admin/session/mfa/verify` and `POST /api/admin/session/mfa/cancel`, then checks `GET /api/admin/session`.
 - Loads the assessment list and selected assessment through the fixed BFF read routes.
 - Loads the linked website enquiry, evidence history, consent-withdrawal ledger, retention-hold events, privacy requests and privacy audit events for the selected assessment.
 - Validates the expected response envelopes before rendering related records. All record values are inserted as text.
