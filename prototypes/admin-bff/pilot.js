@@ -4,6 +4,16 @@
   const byId = (id) => document.getElementById(id);
   const status = byId("status");
   const loginPanel = byId("login-panel");
+  const mfaPanel = byId("mfa-panel");
+  const mfaForm = byId("mfa-form");
+  const mfaSubmit = byId("mfa-verify");
+  const mfaCode = byId("mfa-code");
+  const mfaQrWrap = byId("mfa-qr-wrap");
+  const mfaQr = byId("mfa-qr");
+  const mfaSecretWrap = byId("mfa-secret-wrap");
+  const mfaSecret = byId("mfa-secret");
+  const mfaDescription = byId("mfa-description");
+  const mfaCancel = byId("mfa-cancel");
   const workspace = byId("workspace");
   const loginForm = byId("login-form");
   const loginSubmit = byId("login-submit");
@@ -22,18 +32,69 @@
     status.hidden = !message;
   }
 
+  function clearMfaPresentation() {
+    mfaForm.reset();
+    mfaQr.removeAttribute("src");
+    mfaQrWrap.classList.add("hidden");
+    mfaSecret.textContent = "";
+    mfaSecretWrap.classList.add("hidden");
+  }
+
   function showLogin() {
     loginPanel.classList.remove("hidden");
+    mfaPanel.classList.add("hidden");
     workspace.classList.add("hidden");
     logoutButton.classList.add("hidden");
+    clearMfaPresentation();
     assessments = [];
     selectedId = "";
     recordList.replaceChildren();
     detail.replaceChildren();
   }
 
+  function showMfa(challenge) {
+    loginPanel.classList.add("hidden");
+    workspace.classList.add("hidden");
+    logoutButton.classList.add("hidden");
+    mfaPanel.classList.remove("hidden");
+    mfaCode.value = "";
+
+    const enrolling = challenge.mode === "enroll";
+    byId("mfa-heading").textContent = enrolling
+      ? "Set up your authenticator"
+      : "Verify your administrator sign-in";
+    mfaDescription.textContent = enrolling
+      ? "Scan the QR code with an authenticator app. You can also enter the setup key manually. Then enter the current six- to eight-digit code to finish enrollment."
+      : "Enter the current code from your registered authenticator app to finish signing in.";
+
+    clearMfaQr();
+    if (enrolling && typeof challenge.qrCode === "string" && challenge.qrCode) {
+      if (/^data:image\//i.test(challenge.qrCode)) {
+        mfaQr.src = challenge.qrCode;
+      } else if (/^\s*<svg[\s>]/i.test(challenge.qrCode)) {
+        mfaQr.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(challenge.qrCode);
+      }
+      if (mfaQr.hasAttribute("src")) mfaQrWrap.classList.remove("hidden");
+    }
+    if (enrolling && typeof challenge.secret === "string" && challenge.secret) {
+      mfaSecret.textContent = challenge.secret;
+      mfaSecretWrap.classList.remove("hidden");
+    }
+    mfaSubmit.disabled = false;
+    mfaSubmit.textContent = "Verify code";
+  }
+
+  function clearMfaQr() {
+    mfaQr.removeAttribute("src");
+    mfaQrWrap.classList.add("hidden");
+    mfaSecret.textContent = "";
+    mfaSecretWrap.classList.add("hidden");
+  }
+
   function showWorkspace() {
     loginPanel.classList.add("hidden");
+    mfaPanel.classList.add("hidden");
+    clearMfaPresentation();
     workspace.classList.remove("hidden");
     logoutButton.classList.remove("hidden");
   }
@@ -872,16 +933,68 @@
     try {
       const email = byId("email").value.trim();
       const password = byId("password").value;
-      await api("/api/admin/session/login", {
+      const result = await api("/api/admin/session/login", {
         method: "POST",
         body: { email, password }
       });
       loginForm.reset();
+
+      if (result && result.mfaRequired === true) {
+        showMfa(result);
+        setStatus(
+          result.mode === "enroll"
+            ? "Password verified. Complete authenticator setup to continue."
+            : "Password verified. Complete authenticator verification to continue.",
+          "success"
+        );
+        mfaCode.focus();
+        return;
+      }
       await checkSession();
     } catch (error) {
       setStatus(error.message, "error");
     } finally {
       loginSubmit.disabled = false;
+    }
+  });
+
+  mfaForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const code = String(mfaCode.value || "").trim();
+    if (!/^[0-9]{6,8}$/.test(code)) {
+      setStatus("Enter the current six- to eight-digit authenticator code.", "error");
+      return;
+    }
+
+    mfaSubmit.disabled = true;
+    mfaSubmit.textContent = "Verifying…";
+    setStatus("Verifying your authenticator code…");
+    try {
+      await api("/api/admin/session/mfa/verify", {
+        method: "POST",
+        body: { code }
+      });
+      mfaForm.reset();
+      setStatus("Authenticator verified. Checking the secure administrator session…", "success");
+      await checkSession();
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      mfaSubmit.disabled = false;
+      mfaSubmit.textContent = "Verify code";
+    }
+  });
+
+  mfaCancel.addEventListener("click", async () => {
+    mfaCancel.disabled = true;
+    try {
+      await api("/api/admin/session/mfa/cancel", { method: "POST", body: {} });
+      showLogin();
+      setStatus("The sign-in attempt was cancelled.", "info");
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      mfaCancel.disabled = false;
     }
   });
 
@@ -904,6 +1017,18 @@
   async function checkSession() {
     setStatus("Checking the server-managed administrator session…");
     try {
+      const pending = await api("/api/admin/session/mfa");
+      if (pending && pending.mfaRequired === true) {
+        showMfa(pending);
+        setStatus(
+          pending.mode === "enroll"
+            ? "Finish setting up your authenticator to continue."
+            : "Enter your authenticator code to finish signing in.",
+          "info"
+        );
+        return;
+      }
+
       const session = await api("/api/admin/session");
       if (!session || session.authenticated !== true || !session.user) {
         throw new Error("The BFF did not confirm an administrator session.");
@@ -912,11 +1037,7 @@
       showWorkspace();
       await loadAssessments();
     } catch (error) {
-      if (!workspace.classList.contains("hidden") || !loginPanel.classList.contains("hidden")) {
-        showLogin();
-      } else {
-        showLogin();
-      }
+      showLogin();
       if (error.message.includes("503") || error.message.toLowerCase().includes("temporarily unavailable")) {
         setStatus(error.message + " The pilot will not fall back to browser-stored tokens.", "error");
       } else {
