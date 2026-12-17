@@ -300,9 +300,6 @@
 
             // The initial password session remains in memory only. It is never
             // written to localStorage or sessionStorage before AAL2 succeeds.
-            // Supabase's listFactors() SDK method is backed by GET /user and
-            // categorises the authenticated user's user.factors array. Use the
-            // same response shape instead of assuming a separate /factors GET.
             const userData = await authRequest("/auth/v1/user", {
                 accessToken: session.access_token
             });
@@ -311,10 +308,18 @@
                 throw new Error("The signed-in identity could not be confirmed before MFA setup.");
             }
 
-            const userFactors = Array.isArray(userData.factors)
-                ? userData.factors
-                : [];
-            const verifiedFactors = userFactors.filter(function (factor) {
+            // Supabase documents the authenticated factor inventory at
+            // /rest/v1/auth/factors. Never infer enrolled factors from /user.
+            const factors = await authRequest(
+                "/rest/v1/auth/factors?select=id,factor_type,status,friendly_name",
+                { accessToken: session.access_token }
+            );
+
+            if (!Array.isArray(factors)) {
+                throw new Error("The authenticator inventory could not be verified.");
+            }
+
+            const verifiedFactors = factors.filter(function (factor) {
                 return factor &&
                     (factor.factor_type === "totp" || factor.type === "totp") &&
                     factor.status === "verified" &&
