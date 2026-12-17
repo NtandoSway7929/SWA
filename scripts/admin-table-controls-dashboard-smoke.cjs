@@ -309,6 +309,7 @@ const metrics = {
   mockedStartupCalls: [],
   mockedReadOnlyFunctionCalls: [],
   mockedTableActionWrites: [],
+  localAdminHostRequests: [],
   unexpectedExternalRequests: [],
   pageErrors: [],
   consoleErrors: []
@@ -450,6 +451,16 @@ async function main() {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method().toUpperCase();
+
+    // The production login page now redirects to the dedicated admin
+    // subdomain. Keep this browser smoke test fully local by rewriting that
+    // hostname back to the same checked-out branch's static server.
+    if (url.hostname === "admin.swayphics.co.za") {
+      metrics.localAdminHostRequests.push({ method, path: url.pathname });
+      return route.continue({
+        url: "http://127.0.0.1:4173" + url.pathname + url.search
+      });
+    }
 
     if (url.origin === "http://127.0.0.1:4173") {
       return route.continue();
@@ -1740,6 +1751,7 @@ async function main() {
       inMemoryActionWritesIntercepted: metrics.mockedTableActionWrites,
       startupCallsInterceptedBeforeNetwork: metrics.mockedStartupCalls,
       readOnlyFunctionCallsInterceptedBeforeNetwork: metrics.mockedReadOnlyFunctionCalls,
+      localAdminHostRequestsRouted: metrics.localAdminHostRequests,
       externalRequestsBlocked: metrics.unexpectedExternalRequests.length,
       pageErrors: metrics.pageErrors.length,
       checks: [
