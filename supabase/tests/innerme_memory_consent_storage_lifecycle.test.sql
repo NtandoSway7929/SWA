@@ -312,10 +312,17 @@ UPDATE cron.job SET active = false
 WHERE jobname = 'innerme-memory-expiry-daily';
 
 SET LOCAL ROLE service_role;
-SELECT ok(
-  (SELECT count(*) = 0 FROM public.innerme_memory_read_entries('82222222-2222-4222-8222-222222222222')),
-  'Memory reads return no entries while expiry cleanup is inactive.'
-);
+DO $expiry_read_fails_closed$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT pg_catalog.count(*)::integer INTO v_count
+  FROM public.innerme_memory_read_entries('82222222-2222-4222-8222-222222222222');
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Memory reads returned % entries while expiry cleanup was inactive.', v_count;
+  END IF;
+END;
+$expiry_read_fails_closed$;
 RESET ROLE;
 
 UPDATE cron.job SET active = true
