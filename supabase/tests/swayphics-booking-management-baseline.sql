@@ -40,14 +40,16 @@ create table cron.job (
     active boolean not null default true
 );
 
-create function cron.schedule(
-    job_name text,
-    job_schedule text,
-    job_command text
-)
+create function cron.schedule(job_name text, job_schedule text, job_command text)
 returns bigint
 language sql
 as 'insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid';
+
+create function cron.unschedule(job_id bigint)
+returns boolean
+language sql
+as 'with deleted as (delete from cron.job where jobid = $1 returning true) select coalesce((select true from deleted), false)';
+insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid';
 
 create function cron.unschedule(job_id bigint)
 returns boolean
