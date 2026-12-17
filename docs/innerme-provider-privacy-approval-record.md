@@ -908,3 +908,28 @@ The disposable PostgreSQL test now also checks Supabase-style function default g
 On code head `cd58fdaf01c4fd73e43e5deea234a59a17ed20a5`, all six GitHub workflow groups completed successfully: InnerMe Edge Function validation (TypeScript/source checks plus 13 benchmark claim regression tests and the disposable PostgreSQL migration/claim integration), authenticated runtime smoke, site validation, email/push validation, Paystack live-integration QA and PostgreSQL provider-isolation regression, and all three Yoco disposable-QA jobs (Deno, SQL grammar, isolated Supabase migration and transaction scenarios). The PostgreSQL run confirmed the summary RPC accepts the active token and rejects stale tokens and unapproved fields; service_role cannot directly insert or update claim metadata or bypass the summary RPC. Vercel continues to report its separate build-rate-limit failure; it has not been changed.
 
 The staging audit was read-only. No benchmark migration was applied, no database data was modified, no Edge Function or Worker was deployed, and no provider inference was run. Production Supabase was not queried or changed. PR #442 remains open, draft and unmerged. Privacy approval remains **NOT GRANTED**.
+
+
+## 49. Execution-plan provider payload minimisation — 17 December 2026
+
+The execution-plan request now separates server-side record resolution from the content submitted to Gemini.
+
+### Provider-facing projection
+
+- Workspace collections are reduced to controlled status, numeric value and date metadata. Record UUIDs are replaced with request-local aliases such as `lead_1` and `communication_1`; the UUID-to-alias and alias-to-UUID maps remain server-side.
+- The approved decision retains bounded title, decision and expected-impact text so the planner has an objective. Before transmission, the server redacts known names, emails, phone numbers and address values collected from the currently loaded workspace rows. It also applies pattern-based redaction for URLs, email addresses, phone-number-like strings and UUIDs.
+- Knowledge records no longer send titles, statements, constraints or application text to the provider. The provider receives opaque knowledge aliases and bounded similarity metadata only. Source IDs remain in server-side lookup maps.
+- Decision evidence types are restricted to the supported workspace/knowledge type set, and evidence references must resolve to request-local aliases before they are included in the prompt.
+- Regression tests cover known workspace identifiers, contact patterns, URLs, UUIDs, knowledge source text, alias retention and source non-mutation.
+
+### Limitations
+
+This is task-specific data minimisation, **not comprehensive DLP or PII detection**. It cannot reliably identify a person's name, address or other personal detail that is absent from the currently loaded workspace values or that does not match the implemented patterns. Approved decision text remains free-form after best-effort screening. Do not claim that the payload is guaranteed to contain no personal information, and do not treat this change as legal or provider privacy approval. Review any future change to the fields, evidence sources or workspace collections before use.
+
+### Validation and release boundary
+
+On code commit `68038a416d4873c8005b79cc7db4347caecad460`, **Validate InnerMe Edge Function** run `50114525465` completed successfully. The source/type-check job passed, including the existing execution-workspace alias test and the new decision-text and knowledge-payload regression tests. The disposable PostgreSQL benchmark migration job also passed.
+
+The broader PR suite still had unrelated failures at the same head: the service-catalogue pricing sync assertion in `Quote editor, arithmetic and SQL contracts`, and a 25-second timeout while the browser smoke job fetched published dashboard assets. These are not execution-plan payload test failures and remain separately tracked.
+
+No live model inference, staging redeployment or production write was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
