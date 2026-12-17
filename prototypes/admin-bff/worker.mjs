@@ -590,7 +590,6 @@ async function handleMfaVerify(request, env) {
   const pending = await parseJsonResponse(pendingResponse);
   if (!pending || pending.status !== "mfa_pending" ||
       typeof pending.factorId !== "string" ||
-      typeof pending.challengeId !== "string" ||
       typeof pending.accessToken !== "string") {
     await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
     return jsonResponse(
@@ -600,13 +599,46 @@ async function handleMfaVerify(request, env) {
     );
   }
 
+  // A fresh challenge is created for each submitted code. Supabase verifies
+  // the code against the factor without exposing the AAL1 bearer token to the
+  // browser.
+  let challengeResponse;
+  try {
+    challengeResponse = await supabaseRequest(
+      env,
+      "/auth/v1/factors/" + encodeURIComponent(pending.factorId) + "/challenge",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + pending.accessToken }
+      }
+    );
+  } catch {
+    return jsonResponse({ error: "MFA challenge is temporarily unavailable." }, 503);
+  }
+
+  const challenge = await parseJsonResponse(challengeResponse);
+  if (!challengeResponse.ok || !challenge || typeof challenge.id !== "string") {
+    if (challengeResponse.status === 429) {
+      return jsonResponse(
+        { error: "Too many MFA requests. Please wait before trying again." },
+        429,
+        challengeResponse.headers.get("Retry-After")
+          ? { "Retry-After": challengeResponse.headers.get("Retry-After") }
+          : {}
+      );
+    }
+    return jsonResponse({
+      error: "The authenticator challenge could not be started. Administrator access remains blocked."
+    }, 503);
+  }
+
   const verificationResponse = await supabaseRequest(
     env,
     "/auth/v1/factors/" + encodeURIComponent(pending.factorId) + "/verify",
     {
       method: "POST",
       headers: { Authorization: "Bearer " + pending.accessToken },
-      body: JSON.stringify({ challenge_id: pending.challengeId, code })
+      body: JSON.stringify({ challenge_id: challenge.id, code })
     }
   ).catch(() => null);
 
@@ -1332,6 +1364,73 @@ export class AdminSessionDurableObject {
       return jsonResponse({ stored: true }, 201);
     }
 
+    if (url.pathname === "/internal/create-pending" && request.method === "POST") {
+      const parsed = await readJsonLimited(request, MAX_LOGIN_BODY_BYTES);
+      if (!parsed.ok) return jsonResponse({ error: "Invalid pending MFA state." }, parsed.status);
+
+      const value = parsed.value;
+      if (!value || typeof value.userId !== "string" ||
+          typeof value.accessToken !== "string" ||
+          !Number.isFinite(value.accessTokenExpiresAt) ||
+          !Number.isFinite(value.pendingExpiresAt) ||
+          value.pendingExpiresAt <= Date.now() ||
+          value.pendingExpiresAt > Date.now() + MFA_PENDING_TTL_SECONDS * 1000 + 5000 ||
+          typeof value.factorId !== "string" || !value.factorId ||
+          !["enroll", "verify"].includes(value.mode)) {
+        return jsonResponse({ error: "Invalid pending MFA state." }, 400);
+      }
+
+      await this.state.storage.put("session", {
+        status: "mfa_pending",
+        userId: value.userId,
+        accessToken: value.accessToken,
+        accessTokenExpiresAt: value.accessTokenExpiresAt,
+        pendingExpiresAt: value.pendingExpiresAt,
+        factorId: value.factorId,
+        mode: value.mode,
+        qrCode: typeof value.qrCode === "string" ? value.qrCode : "",
+        secret: typeof value.secret === "string" ? value.secret : "",
+        friendlyName: typeof value.friendlyName === "string" ? value.friendlyName : "Authenticator app",
+        failedAttempts: 0,
+        createdAt: Date.now()
+      });
+      await this.state.storage.setAlarm(value.pendingExpiresAt);
+      return jsonResponse({ stored: true }, 201);
+    }
+
+    if (url.pathname === "/internal/pending" && request.method === "GET") {
+      const pending = await this.state.storage.get("session");
+      if (!pending || pending.status !== "mfa_pending" ||
+          pending.pendingExpiresAt <= Date.now()) {
+        await this.state.storage.delete("session");
+        await this.state.storage.deleteAlarm();
+        return jsonResponse({ error: "Pending MFA session not found." }, 401);
+      }
+      return jsonResponse(pending);
+    }
+
+    if (url.pathname === "/internal/mfa-attempt" && request.method === "POST") {
+      const result = await this.state.storage.transaction(async (transaction) => {
+        const pending = await transaction.get("session");
+        if (!pending || pending.status !== "mfa_pending" ||
+            pending.pendingExpiresAt <= Date.now()) {
+          return { locked: true, attempts: MFA_MAX_VERIFY_ATTEMPTS };
+        }
+        pending.failedAttempts = (Number(pending.failedAttempts) || 0) + 1;
+        const locked = pending.failedAttempts >= MFA_MAX_VERIFY_ATTEMPTS;
+        if (locked) {
+          pending.status = "mfa_locked";
+          pending.accessToken = null;
+          pending.secret = "";
+          pending.qrCode = "";
+          pending.factorId = "";
+        }
+        await transaction.put("session", pending);
+        return { locked, attempts: pending.failedAttempts };
+      });
+      return jsonResponse(result);
+    }
+
     if (url.pathname === "/internal/session" && request.method === "GET") {
       const result = await this.getSession();
       if (result.kind === "busy") {
@@ -1474,6 +1573,27 @@ export default {
           return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
         }
         return await handleSession(request, env);
+      }
+
+      if (url.pathname === "/api/admin/session/mfa") {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        return await handleMfaStatus(request, env);
+      }
+
+      if (url.pathname === "/api/admin/session/mfa/verify") {
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        return await handleMfaVerify(request, env);
+      }
+
+      if (url.pathname === "/api/admin/session/mfa/cancel") {
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        return await handleMfaCancel(request, env);
       }
 
       if (url.pathname === "/api/admin/bof/assessments") {
