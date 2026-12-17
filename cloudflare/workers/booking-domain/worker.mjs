@@ -25,7 +25,9 @@ async function proxyBookingRequest(request) {
 
   const upstreamUrl = new URL(WEBSITE_ORIGIN);
   upstreamUrl.pathname = resolveWebsitePath(incomingUrl.pathname);
-  upstreamUrl.search = incomingUrl.search;
+  const isManagementPage = incomingUrl.pathname === "/manage" ||
+    incomingUrl.pathname === "/manage/";
+  upstreamUrl.search = isManagementPage ? "" : incomingUrl.search;
 
   const headers = new Headers(request.headers);
   headers.delete("host");
