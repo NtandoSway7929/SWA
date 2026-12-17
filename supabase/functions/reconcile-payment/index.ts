@@ -289,7 +289,10 @@ export function createReconciliationHandler(dependencies: {
 
 function withAdminSubdomainCors(response: Response, origin: string) {
   const headers = new Headers(response.headers);
-  if (origin === "https://swayphics.co.za" || origin === "https://admin.swayphics.co.za") {
+  if (
+    origin === "https://swayphics.co.za" ||
+    origin === "https://admin.swayphics.co.za"
+  ) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
