@@ -223,6 +223,8 @@ test("management page protects the bearer link and exposes both self-service act
   assert.match(html, /id="show-reschedule"/);
   assert.match(html, /id="show-cancel"/);
   assert.match(script, /window\.history\.replaceState/);
+  assert.match(script, /window\.location\.hash/);
+  assert.doesNotMatch(script, /window\.location\.search/);
   assert.match(script, /operation: "cancel"/);
   assert.match(script, /operation: "reschedule"/);
   assert.match(script, /MINIMUM_NOTICE_MS/);
