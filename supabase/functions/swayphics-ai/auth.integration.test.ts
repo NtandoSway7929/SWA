@@ -32,7 +32,6 @@ if (!capturedHandler) {
 
 Deno.env.set("SUPABASE_URL", "https://mock-supabase.invalid");
 Deno.env.set("SUPABASE_ANON_KEY", "test-publishable-key");
-Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
 Deno.env.delete("GEMINI_API_KEY");
 
 type Scenario = "invalid-token" | "non-admin" | "admin-missing-proposal";
@@ -67,6 +66,10 @@ async function invoke(
 }> {
   const requests: RecordedRequest[] = [];
   const originalFetch = globalThis.fetch;
+  const originalServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (action.startsWith("innerme_memory_")) {
+    Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
+  }
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const requestUrl = input instanceof Request
@@ -199,6 +202,11 @@ async function invoke(
     return { status: response.status, body, requests };
   } finally {
     globalThis.fetch = originalFetch;
+    if (originalServiceKey === undefined) {
+      Deno.env.delete("SUPABASE_SERVICE_ROLE_KEY");
+    } else {
+      Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", originalServiceKey);
+    }
   }
 }
 
