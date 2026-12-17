@@ -423,7 +423,9 @@
             elements.loginButton.textContent = "Signing in...";
             setStatus("", "");
             clearWelcomeMarkers();
-            clearStoredAdminTokens();
+            // Preserve any already-authenticated tab until a replacement AAL2
+            // session has been verified. A failed new login must not sign out
+            // an existing administrator session in another tab.
 
             try {
                 const session = await authRequest("/auth/v1/token?grant_type=password", {
