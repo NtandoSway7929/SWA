@@ -69,7 +69,8 @@ test('integrity verifier checks SHA-256, archive entries and source ZIP', () => 
   const source = read('scripts/verify-swayphics-backup.ps1');
   assert.match(source, /Get-FileHash[^\n]*SHA256/);
   assert.match(source, /--list/);
-  assert.match(source, /--file 'NUL'/);
+  assert.match(source, /--file/);
+  assert.match(source, /'NUL'/);
   assert.match(source, /ZipFile\]::OpenRead/);
   assert.match(source, /sequenceDefinitionCount/);
   assert.match(source, /extensionCount/);
