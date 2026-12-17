@@ -25,13 +25,14 @@ The Google Calendar connection available inside ChatGPT is not a credential that
    `https://developers.google.com/oauthplayground`
 
 4. Open [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Open its settings, enable **Use your own OAuth credentials**, and enter the OAuth client ID and client secret created above.
-5. In Step 1, request this scope:
+5. Configure the authorisation flow for **offline access** (`access_type=offline`) and request consent so Google issues a refresh token. Offline access is required because Supabase must refresh access tokens while nobody is signed in to the browser.
+6. In Step 1, request this scope:
 
    `https://www.googleapis.com/auth/calendar.events.owned`
 
    This scope allows the application to view, create, change and delete events on calendars owned by the authorised Google account. The integration uses only the Swayphics appointments calendar ID configured in the Edge Function.
-6. Authorise the scope using the Google account that owns the Swayphics appointments calendar. In Step 2, exchange the authorisation code for tokens and copy the **refresh token**. Do not copy the access token.
-7. In the Supabase Dashboard for project `sqifhribgsqfaxgtobsa`, open **Edge Functions → Secrets** and add these secrets:
+7. Authorise the scope using the Google account that owns the Swayphics appointments calendar. In Step 2, exchange the authorisation code for tokens and copy the **refresh token**. Do not copy the access token.
+8. In the Supabase Dashboard for project `sqifhribgsqfaxgtobsa`, open **Edge Functions → Secrets** and add these secrets:
 
    | Secret name | Value |
    |---|---|
@@ -41,7 +42,7 @@ The Google Calendar connection available inside ChatGPT is not a credential that
 
    The default calendar ID is already configured in the source. It can be overridden with `GOOGLE_CALENDAR_ID` if the dedicated calendar is replaced.
 
-8. Keep the secrets in Supabase only. Never commit them to Git, place them in the booking page, or send them in chat.
+9. Keep the secrets in Supabase only. Never commit them to Git, place them in the booking page, or send them in chat.
 
 ## Important OAuth publishing detail
 
