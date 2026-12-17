@@ -170,7 +170,9 @@ const EXECUTION_PLAN_COLLECTIONS = [
 export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {
   const input = source && typeof source === "object" ? source : {};
   const workspace = {};
+  /** @type {Record<string, string>} */
   const recordIdMap = {};
+  /** @type {Record<string, string>} */
   const sourceRefToAlias = {};
 
   for (const collection of EXECUTION_PLAN_COLLECTIONS) {
