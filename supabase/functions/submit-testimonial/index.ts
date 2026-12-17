@@ -153,11 +153,9 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Publication permission is required." }, 400, origin);
   }
 
-  const forwardedFor =
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for") ||
-    "";
-  const networkIdentifier = forwardedFor.split(",")[0].trim();
+  // Use only the client IP set by Supabase's Cloudflare ingress. Do not
+  // trust the first X-Forwarded-For entry: callers can supply that value.
+  const networkIdentifier = (request.headers.get("cf-connecting-ip") || "").trim();
 
   if (!networkIdentifier) {
     return jsonResponse({ error: "The testimonial service is temporarily unavailable." }, 503, origin);
