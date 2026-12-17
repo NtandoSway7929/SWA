@@ -42,6 +42,9 @@ jobs:
       - name: Test client portal action hardening
         run: node --test scripts/client-portal-action-hardening.test.cjs
 
+      - name: Test dependency and workflow pinning policy
+        run: node --test scripts/supply-chain-policy.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
