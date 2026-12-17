@@ -41,57 +41,8 @@ jobs:
       - name: Enforce exact dependency and workflow pins
         run: node --test scripts/supply-chain-policy.test.cjs
 
-      - name: Resolve and audit the exact Wrangler release and its dependency tree
+      - name: Clean-install the committed dependency lockfile and audit it
         working-directory: sentry-tunnel
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --no-progress
-          npm audit --audit-level=high
-
-      - name: Preserve generated Sentry tunnel lockfile for review
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: sentry-tunnel-package-lock
-          path: sentry-tunnel/package-lock.json
-          if-no-files-found: error
-          retention-days: 1
-
-  persist-lockfile:
-    name: Persist and verify Sentry tunnel lockfile
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: dependency-policy
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Check out the PR branch
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.head_ref }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-
-      - name: Generate, clean-install and audit the exact dependency tree
-        working-directory: sentry-tunnel
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --no-progress
           npm ci --ignore-scripts --no-audit --no-fund --no-progress
           npm audit --audit-level=high
-
-      - name: Commit the verified lockfile to this PR branch
-        env:
-          GITHUB_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          git add sentry-tunnel/package-lock.json
-          if git diff --cached --quiet; then
-            echo "The Sentry tunnel lockfile is already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "build: add verified Sentry tunnel lockfile"
-          git push origin "HEAD:${GITHUB_HEAD_REF}"
