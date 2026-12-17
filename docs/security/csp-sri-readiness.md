@@ -11,7 +11,7 @@ No CSP or CSP Report-Only header is currently present in the live Cloudflare res
 
 ## Static source inventory
 
-The following high-value entry points were sampled. Counts refer to literal script blocks and script source tags in the HTML at the reviewed revision; they are not counts of every JavaScript module imported or executed at runtime.
+The following high-value HTML entry points were sampled. Counts refer to literal script blocks and script source tags in the HTML at the reviewed revision; they are not counts of every JavaScript module imported or executed at runtime.
 
 | Page | Inline script blocks | Inline script characters | Script source tags | SRI attributes |
 |---|---:|---:|---:|---:|
@@ -27,7 +27,7 @@ The following high-value entry points were sampled. Counts refer to literal scri
 | Proposal review | 1 | 13,329 | 0 | 0 |
 | Testimonial page | 1 | 3,730 | 1 | 0 |
 
-All 12 sampled HTML entry points had zero script tags with an SRI `integrity` attribute. The sample is deliberately weighted toward authentication, client data, finance, bookings and Insights. It does not establish that all 66 repository HTML files have identical characteristics.
+All 11 sampled HTML entry points had zero script tags with an SRI `integrity` attribute. The sample is deliberately weighted toward authentication, client data, finance, bookings and Insights. It does not establish that all 66 repository HTML files have identical characteristics.
 
 ### External and dynamic script dependencies observed
 
