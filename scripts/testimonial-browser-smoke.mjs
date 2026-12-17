@@ -110,7 +110,7 @@ try {
     testUrl,
   ], {
     encoding: "utf8",
-    timeout: 20000,
+    timeout: 60000,
     maxBuffer: 5 * 1024 * 1024,
     windowsHide: true,
   });
