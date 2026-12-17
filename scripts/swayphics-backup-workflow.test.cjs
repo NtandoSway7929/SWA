@@ -70,3 +70,27 @@ test('runbook documents non-database exclusions and validation steps', () => {
   assert.match(docs, /verify-swayphics-backup\.ps1/);
   assert.match(docs, /restore-test-swayphics-backup\.ps1/);
 });
+
+
+test('managed backup inventory uses only the read-only Management API', () => {
+  const source = read('scripts/get-supabase-backup-inventory.ps1');
+  assert.match(source, /api\.supabase\.com\/v1\/projects/);
+  assert.match(source, /database\/backups/);
+  assert.match(source, /-Method Get/);
+  assert.match(source, /database:read/);
+  assert.match(source, /backups_read/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /readOnly = \$true/);
+  assert.match(source, /pointInTimeRecoveryEnabled/);
+  assert.match(source, /latestCompletedBackupUtc/);
+  assert.doesNotMatch(source, /-Method Post|restore-pitr|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test('managed backup inventory is included in PowerShell parsing and runbook instructions', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /read-only Management API token/i);
+  assert.match(docs, /does not download, create, restore a project or connect to Postgres/i);
+});
