@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Private Swayphics client portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -699,6 +700,11 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
 }
 const params=new URLSearchParams(window.location.search);
 const urlToken=params.get("token")||"";
+if(urlToken){
+    const cleanUrl=new URL(window.location.href);
+    cleanUrl.searchParams.delete("token");
+    window.history.replaceState(window.history.state,document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}
 let token=urlToken;
 try{
 if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
