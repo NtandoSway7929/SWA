@@ -36,6 +36,11 @@ import {
   extractInnerMeGeminiDelta,
   formatInnerMeSseEvent,
 } from "./innerme-sse-streaming.mjs";
+import {
+  formatInnerMeContextHint,
+  normalizeInnerMeClientContext,
+  resolveInnerMePrincipal,
+} from "./innerme-ecosystem-context.mjs";
 
 // Supabase Edge Runtime provides this embedding API at runtime; declare its surface for Deno checks.
 declare const Supabase: {
@@ -792,6 +797,7 @@ Deno.serve(async (req) => {
 
   let body: {
     action?: string;
+    context?: unknown;
     stream_response?: boolean;
     message?: string;
     history?: Array<{
@@ -854,6 +860,11 @@ Deno.serve(async (req) => {
   }
 
   const action = String(body.action || "").trim();
+  const contextValidation = normalizeInnerMeClientContext(body.context, { origin });
+  if (!contextValidation.ok) {
+    return json({ error: "Invalid InnerMe interface context.", code: contextValidation.code }, 400, origin);
+  }
+  const innerMeContext = contextValidation.context;
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
   /*
@@ -866,6 +877,7 @@ Deno.serve(async (req) => {
     const publicAllowedOrigins = new Set([
       "https://swayphics.co.za",
       "https://www.swayphics.co.za",
+      "https://insights.swayphics.co.za",
     ]);
 
     if (!publicAllowedOrigins.has(origin)) {
@@ -925,6 +937,15 @@ Deno.serve(async (req) => {
 
     const sessionHash =
       await sha256("session:" + publicSession);
+    const publicSurface = innerMeContext?.surface ||
+      (origin === "https://insights.swayphics.co.za" ? "insights" : "website");
+    const publicPrincipal = resolveInnerMePrincipal({
+      surface: publicSurface,
+      guestSessionHash: sessionHash,
+    });
+    if (!publicPrincipal.ok) {
+      return json({ error: "The InnerMe guest session could not be validated.", code: publicPrincipal.code }, 400, origin);
+    }
 
     /*
      * Network identifiers are hashed before storage. The raw identifier
@@ -1286,7 +1307,7 @@ Deno.serve(async (req) => {
       "- When ready_for_enquiry is true, the answer should naturally say that the next step is the Swayphics enquiry form. Do not invent a booking process or promise an immediate response time.",
       "- Exact recommended_service options: Starter Package, Launch Package, Growth Package, Logo Design, Business Identity Kit, Business Card Design, Business Letterhead Design, Packaging Design, Apparel Design, Website Design, Google Business Profile, Professional Email Setup, Digital Business Card / Link-in-Bio, Company Registration, Booking System, AI Customer Reply Setup, Review Collection System, Website Maintenance, Something else.",
       "- Keep answer focused. Usually 1-3 sentences. For a diagnostic turn, prefer exactly one sentence containing the single direct question. For a recommendation, explain the fit and next step without adding a diagnostic question unless the recommendation is genuinely uncertain.",
-    ].join("\n");
+    ].join("\n") + (innerMeContext ? "\n\n" + formatInnerMeContextHint(innerMeContext) : "");
 
     const publicProviderRequestId = crypto.randomUUID();
     let publicProviderAttemptNumber = 0;
@@ -1839,6 +1860,18 @@ Deno.serve(async (req) => {
 
   if (adminError || isAdmin !== true) {
     return json({ error: "You are not an active Swayphics admin." }, 403, origin);
+  }
+
+  const adminPrincipal = resolveInnerMePrincipal({
+    surface: "admin",
+    userId: userData.user.id,
+    isActiveAdminFromDatabase: isAdmin === true,
+  });
+  if (!adminPrincipal.ok) {
+    return json({ error: "The InnerMe administrator identity could not be resolved.", code: adminPrincipal.code }, 403, origin);
+  }
+  if (innerMeContext && innerMeContext.surface !== "admin") {
+    return json({ error: "Private InnerMe workspace requests require the admin interface context." }, 400, origin);
   }
 
 
