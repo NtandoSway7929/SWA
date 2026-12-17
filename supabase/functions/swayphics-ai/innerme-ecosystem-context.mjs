@@ -307,6 +307,17 @@ export function resolveInnerMePrincipal(input = {}) {
  * @param {boolean} [consentFromDatabase]
  * @returns {InnerMeMemoryPolicyResult}
  */
+/**
+ * @typedef {{
+ *   user_id: string,
+ *   purpose: "persistent_innerme_memory",
+ *   status: "granted" | "revoked",
+ *   policy_version: string,
+ *   granted_at: string,
+ *   revoked_at: string | null,
+ *   expires_at: string
+ * }} InnerMeMemoryConsentRecord
+ */
 const INNERME_PERSISTENT_MEMORY_ENABLED = false;
 const INNERME_MEMORY_POLICY_VERSION = "pending-approval";
 const INNERME_MEMORY_PURPOSE = "persistent_innerme_memory";
@@ -330,6 +341,7 @@ function sessionOnlyMemoryPolicy(principal, reason) {
  * @param {InnerMePrincipal} principal
  * @param {unknown} consentRecord
  * @param {{ nowMs?: number }} [options]
+ * @returns {consentRecord is InnerMeMemoryConsentRecord}
  */
 function hasValidInnerMeMemoryConsent(principal, consentRecord, options = {}) {
   if (principal?.kind !== "authenticated_user" || !principal.userId) return false;
@@ -342,7 +354,9 @@ function hasValidInnerMeMemoryConsent(principal, consentRecord, options = {}) {
   if (record.policy_version !== INNERME_MEMORY_POLICY_VERSION) return false;
   if (record.revoked_at !== null) return false;
 
-  const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
+  const nowMs = typeof options.nowMs === "number" && Number.isFinite(options.nowMs)
+    ? options.nowMs
+    : Date.now();
   const grantedAtMs = typeof record.granted_at === "string" ? Date.parse(record.granted_at) : NaN;
   const expiresAtMs = typeof record.expires_at === "string" ? Date.parse(record.expires_at) : NaN;
 
