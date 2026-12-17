@@ -701,16 +701,15 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
 const params=new URLSearchParams(window.location.search);
 const urlToken=params.get("token")||"";
 let token=urlToken;
-let portalTokenStored=false;
 try{
-if(urlToken){
-sessionStorage.setItem("swayphics_portal_token",urlToken);
-portalTokenStored=true;
-}else token=sessionStorage.getItem("swayphics_portal_token")||"";
+if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
+else token=sessionStorage.getItem("swayphics_portal_token")||"";
 }catch(_){
 token=urlToken;
 }
-if(urlToken&&portalTokenStored){
+// Keep the token in this page's memory if sessionStorage is unavailable,
+// but always remove it from the address bar and subsequent referrer URLs.
+if(urlToken){
 params.delete("token");
 const cleanUrl=new URL(window.location.href);
 cleanUrl.searchParams.delete("token");
