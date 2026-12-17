@@ -159,9 +159,13 @@ function createHarness() {
 
     const requestHeaderNames = Array.from(clientHeaders.keys()).sort();
     const contentType = (clientHeaders.get("content-type") || "").toLowerCase();
-    const needsPreflight = method !== "GET" && method !== "HEAD" &&
-      (!["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"].includes(contentType.split(";")[0]) ||
-       requestHeaderNames.some((name) => name !== "content-type"));
+    const safeContentTypes = ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"];
+    const hasUnsafeHeaders = requestHeaderNames.some((name) =>
+      name === "content-type"
+        ? !safeContentTypes.includes(contentType.split(";")[0])
+        : true
+    );
+    const needsPreflight = !["GET", "HEAD", "POST"].includes(method) || hasUnsafeHeaders;
 
     if (needsPreflight) {
       const preflight = await handleRequest(new Request(url.href, {
@@ -283,8 +287,10 @@ test("browser boundary: login, bootstrap and allowlisted workspace reads use the
   assert.equal(harness.cookieJar.has(SESSION_COOKIE), true);
   assert.equal(harness.documentCookie, "", "HttpOnly BFF cookie must not be visible to document.cookie");
   assert.deepEqual(harness.storageAccess, { localStorage: 0, sessionStorage: 0 });
-  assert.equal(harness.preflightCalls.length, 1, "the JSON login request must pass CORS preflight");
+  assert.equal(harness.preflightCalls.length, 2, "the JSON login and session-bootstrap requests must pass CORS preflight");
   assert.equal(harness.preflightCalls[0].status, 204);
+  assert.equal(harness.preflightCalls[0].method, "POST");
+  assert.equal(harness.preflightCalls[1].method, "GET");
 
   const loginCall = harness.browserCalls.find(call => call.url.endsWith("/v1/session/login"));
   assert.ok(loginCall);
@@ -292,7 +298,7 @@ test("browser boundary: login, bootstrap and allowlisted workspace reads use the
   assert.equal(loginCall.clientHeaders.get("authorization"), null);
   assert.equal(loginCall.clientHeaders.get("apikey"), null);
   assert.equal(loginCall.clientHeaders.get("cookie"), null);
-  assert.equal(loginCall.serverHeaders.get("cookie").startsWith(SESSION_COOKIE + "="), false);
+  assert.equal((loginCall.serverHeaders.get("cookie") || "").startsWith(SESSION_COOKIE + "="), false);
 
   const workspaceCalls = harness.browserCalls.filter(call => call.url.includes("/v1/rest/v1/"));
   assert.equal(workspaceCalls.length, 2);
