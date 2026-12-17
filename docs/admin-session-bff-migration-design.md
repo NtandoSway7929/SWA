@@ -610,3 +610,10 @@ The first ordinary main-workspace write slice now covers the existing completion
 The follow-up completion operation preserves the existing database trigger, which updates the linked lead and schedules the next business-day follow-up according to the automation sequence. Terminal lead transitions also preserve the existing trigger that skips pending follow-ups. No browser-supplied owner ID or arbitrary lead status is accepted. The BFF forwards the signed-in user's JWT, leaving active-admin RLS and triggers authoritative.
 
 This is not a generic CRUD route for tasks, follow-ups or leads. Create/edit, arbitrary status changes and the separate Not Interested RPC remain out of scope until their own request and SQL policy traces are complete.
+
+
+## 24. Explicit Not Interested lead transition RPC — 18 December 2026
+
+The main workspace's confirmed Not Interested action now has one exact BFF route: `POST /v1/rest/v1/rpc/mark_swayphics_lead_not_interested`, requiring exactly one UUID argument `p_lead_id`.
+
+The BFF requires a valid active-admin session and CSRF token, forwards the user's JWT, and accepts only a valid ISO `YYYY-MM-DD` scalar result. The SQL function independently verifies active-admin access, locks the lead row, rejects won/lost leads, updates the lead's status and six-month follow-up date, skips superseded pending reminders, and creates or reuses the long-term re-engagement reminder. The function does not send customer messages. The browser's confirmation dialog remains the explicit trigger; it is not called during page load.

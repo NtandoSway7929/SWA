@@ -582,6 +582,70 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 
 
 
+
+test("Not Interested RPC requires one lead UUID, active session and CSRF and returns a date",async()=>{
+  const calls=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/rpc/mark_swayphics_lead_not_interested");
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.deepEqual(JSON.parse(init.body),{p_lead_id:"22222222-2222-4222-8222-222222222222"});
+      return Response.json("2027-06-18");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/rpc/mark_swayphics_lead_not_interested",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222"}
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(await response.json(),"2027-06-18");
+  assert.equal(calls.length,1);
+});
+
+test("Not Interested RPC rejects invalid UUIDs, extra arguments, missing CSRF and malformed dates",async()=>{
+  let mode="bad-date",calls=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls++;
+      return Response.json(mode==="bad-date"?"2027-02-30": "not-a-date");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const invalidId=await handleRequest(req("/v1/rest/v1/rpc/mark_swayphics_lead_not_interested",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{p_lead_id:"not-a-uuid"}
+  }),env);
+  const extra=await handleRequest(req("/v1/rest/v1/rpc/mark_swayphics_lead_not_interested",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222",extra:true}
+  }),env);
+  const noCsrf=await handleRequest(req("/v1/rest/v1/rpc/mark_swayphics_lead_not_interested",{
+    method:"POST",headers:{cookie:COOKIE},body:{p_lead_id:"22222222-2222-4222-8222-222222222222"}
+  }),env);
+  assert.equal(invalidId.status,400);
+  assert.equal(extra.status,400);
+  assert.equal(noCsrf.status,403);
+  assert.equal(calls,0);
+
+  const invalidDate=await handleRequest(req("/v1/rest/v1/rpc/mark_swayphics_lead_not_interested",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222"}
+  }),env);
+  assert.equal(invalidDate.status,502);
+  assert.equal(calls,1);
+});
+
 test("stale-lead automation RPC requires active session and CSRF and returns a bounded integer",async()=>{
   const calls=[];
   const {env,stub}=environment({

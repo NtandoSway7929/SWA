@@ -1671,6 +1671,7 @@ const WORKSPACE_RPC_POLICIES = Object.freeze({
   get_swayphics_automation_status: Object.freeze({ args: "none", response: "governance_status" }),
   get_swayphics_automation_run_history: Object.freeze({ args: "limit", response: "governance_history" }),
   process_swayphics_stale_leads: Object.freeze({ args: "none", response: "integer" }),
+  mark_swayphics_lead_not_interested: Object.freeze({ args: "lead_id", response: "iso_date" }),
 });
 
 
@@ -1786,7 +1787,7 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
     }
     args = {};
-  } else {
+  } else if (policy.args === "limit") {
     if (
       !hasOnlyKeys(parsed.value, ["p_limit"], ["p_limit"]) ||
       !Number.isInteger(parsed.value.p_limit) ||
@@ -1796,6 +1797,17 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
     }
     args = { p_limit: parsed.value.p_limit };
+  } else if (policy.args === "lead_id") {
+    if (
+      !hasOnlyKeys(parsed.value, ["p_lead_id"], ["p_lead_id"]) ||
+      typeof parsed.value.p_lead_id !== "string" ||
+      !WRITE_UUID_PATTERN.test(parsed.value.p_lead_id)
+    ) {
+      return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
+    }
+    args = { p_lead_id: parsed.value.p_lead_id };
+  } else {
+    return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
   }
 
   const auth = authConfiguration(env);
@@ -1848,6 +1860,17 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
   }
   if (policy.response === "integer") {
     if (!Number.isSafeInteger(payload) || payload < 0) {
+      return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+    }
+    return json(payload, upstream.status, corsHeaders(origin));
+  }
+  if (policy.response === "iso_date") {
+    if (
+      typeof payload !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(payload) ||
+      !Number.isFinite(Date.parse(payload + "T00:00:00.000Z")) ||
+      new Date(payload + "T00:00:00.000Z").toISOString().slice(0, 10) !== payload
+    ) {
       return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
     }
     return json(payload, upstream.status, corsHeaders(origin));

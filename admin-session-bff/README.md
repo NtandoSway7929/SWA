@@ -158,3 +158,10 @@ Three active-admin PATCH policies are now available for the existing main-worksp
 - lead transitions: only `dormant`, `lost`, `new`, the documented reactivation to `contacted`, and the narrow contact-clock update used after follow-up completion.
 
 All require the BFF session and CSRF token, use a fixed ID filter and return-minimal directive, and preserve the user's JWT for RLS and existing database triggers. The BFF does not open generic task, follow-up or lead CRUD.
+
+
+### Explicit Not Interested lead transition RPC
+
+The BFF also exposes the existing lead action as one exact operation: `POST /v1/rest/v1/rpc/mark_swayphics_lead_not_interested` with only `p_lead_id` (UUID). It requires the active-admin session and CSRF token, forwards the user's JWT, and returns only a valid ISO date string.
+
+The SQL function locks the selected lead, rejects won/lost leads, marks the lead Not Interested, supersedes its other pending reminders, and creates or updates one pending six-month re-engagement follow-up. It sends no outbound message. No general RPC forwarding is enabled.
