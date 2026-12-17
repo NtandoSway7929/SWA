@@ -4,6 +4,8 @@ const WEBSITE_ORIGIN = "https://swayphics.co.za";
 function resolveWebsitePath(pathname) {
   if (pathname === "/") return "/book/";
   if (pathname === "/booking.js") return "/book/booking.js";
+  if (pathname === "/manage" || pathname === "/manage/") return "/book/manage/";
+  if (pathname === "/manage.js") return "/book/manage/manage.js";
   return pathname;
 }
 
