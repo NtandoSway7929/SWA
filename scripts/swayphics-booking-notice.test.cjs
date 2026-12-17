@@ -59,12 +59,21 @@ test("database trigger guards new and rescheduled confirmed bookings", () => {
 });
 
 test("booking form offers only the three approved discussion channels", () => {
-  assert.match(page, /Preferred discussion channel \*<\/legend>/);
+  assert.match(page, /Choose how we connect/);
+  assert.match(page, /YOUR PREFERRED FORMAT/);
+  assert.match(page, /Choose the format that feels most comfortable/);
   assert.match(page, /value="google-meet" required/);
   assert.match(page, /value="whatsapp" required/);
   assert.match(page, /value="phone-call" required/);
   assert.doesNotMatch(page, /value="in-person"|In person/i);
   assert.match(page, /selected-channel-summary/);
+  assert.equal((page.match(/class="discussion-channel-option booking-reveal"/g) || []).length, 3);
+  assert.equal((page.match(/class="discussion-channel-kind"/g) || []).length, 3);
+  assert.equal((page.match(/class="discussion-channel-indicator" aria-hidden="true"/g) || []).length, 3);
+  assert.match(page, /discussion-channel-option:has\(input:checked\)/);
+  assert.match(page, /discussion-channel-option:focus-within/);
+  assert.match(page, /discussion-channel-option\.booking-reveal:nth-child\(3\)/);
+  assert.match(page, /prefers-reduced-motion: reduce/);
 });
 
 test("discussion channel is required and phone requirements follow the selected channel", () => {
