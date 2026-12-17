@@ -14,8 +14,19 @@ function Get-PgTool([string]$Name) {
     throw "$Name not found; set -PostgresBin."
 }
 function Invoke-LocalPg([string]$Path,[string[]]$Arguments,[string]$Log) {
-    $output = @(& $Path @Arguments 2>&1)
-    $code = $LASTEXITCODE
+    # Windows PowerShell 5.1 may promote redirected native stderr to a terminating error.
+    # Capture it without terminating, then use the native process exit code as authority.
+    $output = @()
+    $code = -1
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = @(& $Path @Arguments 2>&1)
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
     if ($output.Count) { $output | ForEach-Object { [string]$_ } | Add-Content -LiteralPath $Log -Encoding UTF8 }
     if ($code -ne 0) { throw "$(Split-Path -Leaf $Path) failed (exit $code). Review $Log." }
     return $output
