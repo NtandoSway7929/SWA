@@ -3,7 +3,7 @@ name: Generate and validate dependency lockfiles
 on:
   push:
     branches:
-      - security/p2-supply-chain-20261217
+      - rebase/p2-supply-chain-eeb79ff
     paths:
       - "sentry-tunnel/package.json"
       - "supabase/functions/**"
@@ -80,7 +80,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" != "refs/heads/security/p2-supply-chain-20261217" ]]; then
+          if [[ "${GITHUB_REF}" != "refs/heads/rebase/p2-supply-chain-eeb79ff" ]]; then
             echo "::error::Lockfile generation may only write to the dedicated remediation branch."
             exit 1
           fi
