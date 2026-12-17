@@ -437,7 +437,10 @@ async function syncManagedBookingToCalendar(
   }
 
   if (!GOOGLE_CALENDAR_CONFIG.configured) {
-    const state = GOOGLE_CALENDAR_CONFIG.incomplete ? "failed" : "not_configured";
+    const state = GOOGLE_CALENDAR_CONFIG.incomplete ||
+        Boolean(booking.calendar_event_id)
+      ? "failed"
+      : "not_configured";
     await updateCalendarSyncStatus(service, booking.id, state);
     return { status: state, eventUrl: "", meetUrl: "" };
   }
