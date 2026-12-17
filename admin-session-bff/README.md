@@ -86,3 +86,16 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 - A BFF reduces direct token extraction from browser storage, but XSS can still make authenticated requests through the administrator's live browser session. CSP, dependency integrity and DOM-XSS remediation remain complementary controls.
 - Supabase refresh tokens are single-use by default, with a short reuse interval for retry/concurrency tolerance. The Durable Object serializes refreshes to avoid simultaneous reuse.
 - No production code, Supabase project, secret, DNS record, Worker deployment or browser auth flow was modified.
+
+
+### Incremental workspace write policies
+
+The BFF now includes a deliberately small write slice in addition to the GET-only read allowlist:
+
+- `POST /v1/rest/v1/admin_user_preferences?on_conflict=user_id`: upsert only the authenticated user's `greeting_name` (maximum 60 characters); fixed conflict target and fixed `Prefer` behaviour.
+- `DELETE /v1/rest/v1/admin_user_preferences?user_id=eq.<session-user-id>`: delete only the authenticated user's own preference.
+- `POST /v1/rest/v1/activity_log`: append one activity event; `actor_id` must equal the authenticated session user and the payload has an exact four-field schema.
+
+All write operations require the HttpOnly BFF session, a current active-admin check and a valid in-memory CSRF token. The BFF constructs upstream URLs, HTTP methods, headers and preference directives; caller-supplied authorization, API key, cookie, origin and forwarding headers are never forwarded. The original user JWT is forwarded so database RLS remains authoritative. JSON bodies are capped at 64 KiB and responses use the existing 2 MiB bounded JSON reader. Every other table write, every RPC, Function and Storage operation remains rejected.
+
+These routes are code-only and do not switch the existing dashboard modules to BFF transport. The existing browser Supabase flow remains active until a separately reviewed coordinated migration.

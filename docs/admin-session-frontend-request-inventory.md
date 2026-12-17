@@ -146,3 +146,15 @@ The source repository defines owner RLS on `admin_users` writes, `services` writ
 Do not rely on the frontend's `currentAdmin.role === "owner"` checks. The BFF must forward the authenticated user's JWT and leave RLS/function authorization intact. The effective policy state must be inspected in the dedicated staging database before these write paths are exposed because some policy definitions are in standalone SQL setup files and the old base schema contains a more permissive `admin_users` policy. The live database state is not confirmed by this source review.
 
 This is a partial trace. Remaining owner-specific UI branches and all sensitive payment/refund, reconciliation, bank import, consent and proposal operations still require source-to-database authorization mapping before their BFF operations are enabled.
+
+
+## 9. Initial BFF write operation inventory — 18 December 2026
+
+The first write-enabled resources are deliberately limited to:
+
+- `admin_user_preferences`: self-only POST upsert with fixed `on_conflict=user_id`, and self-only DELETE with the session-bound `user_id` filter. The payload is limited to the user ID, greeting name and optional timestamp.
+- `activity_log`: append-only POST with an exact four-field payload and `actor_id` pinned to the session user.
+
+The BFF verifies an active admin session and the CSRF token before forwarding writes. It constructs the upstream request itself and forwards only the server-held user JWT plus the publishable key. Database RLS remains authoritative.
+
+All other mutation methods remain denied. In particular, this does not yet support the main workspace's generic create/edit/delete forms, administrator team management, service catalogue changes, invoice settings, invoices, quotes, payments, bank reconciliation, proposals, email/consent, RPC, Edge Function or Storage operations. The main workspace still uses the legacy direct Supabase transport.

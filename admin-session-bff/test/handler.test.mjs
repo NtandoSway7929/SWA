@@ -223,6 +223,10 @@ test("CORS preflight allows only the declared headers",async()=>{
   }),env);
   assert.equal(okay.status,204);
   assert.equal(okay.headers.get("access-control-allow-credentials"),"true");
+  const writeOptions=await handleRequest(new Request("https://admin-api.invalid/v1/rest/v1/activity_log",{
+    method:"OPTIONS",headers:{origin:ORIGIN,"access-control-request-method":"DELETE","access-control-request-headers":"content-type,x-csrf-token"}
+  }),env);
+  assert.equal(writeOptions.status,204);
   const denied=await handleRequest(new Request("https://admin-api.invalid/v1/session",{
     method:"OPTIONS",headers:{origin:ORIGIN,"access-control-request-method":"POST","access-control-request-headers":"authorization"}
   }),env);
@@ -423,6 +427,109 @@ test("secondary workspace reads expose stage history and only non-secret portal 
   assert.equal(denied.status,403);
   assert.equal((await denied.json()).error,"select_not_allowed");
   assert.equal(upstreamCalls.filter(x=>x.url.includes("/rest/v1/client_portal_tokens?")).length,beforeDenied);
+});
+
+test("workspace writes allow only own greeting preference upsert and delete with CSRF",async()=>{
+  const upstreamCalls=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      upstreamCalls.push({url,init});
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("/rest/v1/admin_user_preferences?on_conflict=user_id")) {
+        assert.equal(init.method,"POST");
+        assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+        assert.equal(init.headers.apikey,"test-publishable-key");
+        assert.equal(init.headers.cookie,undefined);
+        assert.equal(init.headers.origin,undefined);
+        assert.equal(init.headers.prefer,"resolution=merge-duplicates,return=representation");
+        assert.deepEqual(JSON.parse(init.body),{
+          user_id:"11111111-1111-4111-8111-111111111111",
+          greeting_name:"Sway",
+          updated_at:"2026-12-18T10:00:00.000Z"
+        });
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",greeting_name:"Sway"}],{status:201});
+      }
+      if(url.includes("/rest/v1/admin_user_preferences?user_id=eq.")) {
+        assert.equal(init.method,"DELETE");
+        assert.equal(init.headers.prefer,"return=minimal");
+        return new Response(null,{status:204});
+      }
+      throw new Error("Unexpected upstream request: "+url);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const saved=await handleRequest(req("/v1/rest/v1/admin_user_preferences?on_conflict=user_id",{
+    method:"POST",
+    headers:{cookie:COOKIE,"x-csrf-token":CSRF,authorization:"Bearer attacker",apikey:"attacker"},
+    body:{user_id:"11111111-1111-4111-8111-111111111111",greeting_name:"Sway",updated_at:"2026-12-18T10:00:00.000Z"}
+  }),env);
+  assert.equal(saved.status,201);
+  assert.deepEqual(await saved.json(),[{user_id:"11111111-1111-4111-8111-111111111111",greeting_name:"Sway"}]);
+
+  const cleared=await handleRequest(req("/v1/rest/v1/admin_user_preferences?user_id=eq.11111111-1111-4111-8111-111111111111",{
+    method:"DELETE",
+    headers:{cookie:COOKIE,"x-csrf-token":CSRF}
+  }),env);
+  assert.equal(cleared.status,204);
+  assert.equal(upstreamCalls.filter(x=>x.url.includes("/rest/v1/admin_user_preferences?")).length,2);
+});
+
+test("workspace write policies reject cross-user, forged actor, unknown fields and missing CSRF before upstream writes",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const cases=[
+    ["/v1/rest/v1/admin_user_preferences?user_id=eq.22222222-2222-4222-8222-222222222222","DELETE",undefined,CSRF,403],
+    ["/v1/rest/v1/admin_user_preferences?on_conflict=user_id","POST",{user_id:"22222222-2222-4222-8222-222222222222",greeting_name:"Sway"},CSRF,400],
+    ["/v1/rest/v1/admin_user_preferences?on_conflict=user_id","POST",{user_id:"11111111-1111-4111-8111-111111111111",greeting_name:"Sway",role:"owner"},CSRF,400],
+    ["/v1/rest/v1/activity_log","POST",{actor_id:"22222222-2222-4222-8222-222222222222",action:"Forged",entity_type:"leads",entity_id:null},CSRF,400],
+    ["/v1/rest/v1/activity_log","POST",{actor_id:"11111111-1111-4111-8111-111111111111",action:"Valid",entity_type:"leads",entity_id:null,metadata:{token:"x"}},CSRF,400],
+    ["/v1/rest/v1/activity_log","POST",{actor_id:"11111111-1111-4111-8111-111111111111",action:"Valid",entity_type:"leads",entity_id:null},null,403]
+  ];
+  for(const [path,method,body,csrf,status] of cases){
+    const headers={cookie:COOKIE};
+    if(csrf) headers["x-csrf-token"]=csrf;
+    const response=await handleRequest(req(path,{method,body,headers}),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+});
+
+test("activity log writes pin actor identity and expose no generic table write proxy",async()=>{
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      writes.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/activity_log");
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.prefer,"return=minimal");
+      assert.deepEqual(JSON.parse(init.body),{
+        actor_id:"11111111-1111-4111-8111-111111111111",
+        action:"Updated lead",
+        entity_type:"leads",
+        entity_id:"22222222-2222-4222-8222-222222222222"
+      });
+      return new Response(null,{status:201});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/activity_log",{
+    method:"POST",
+    headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{actor_id:"11111111-1111-4111-8111-111111111111",action:"Updated lead",entity_type:"leads",entity_id:"22222222-2222-4222-8222-222222222222"}
+  }),env);
+  assert.equal(response.status,201);
+  const denied=await handleRequest(req("/v1/rest/v1/leads",{
+    method:"PATCH",
+    headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{status:"converted"}
+  }),env);
+  assert.equal(denied.status,405);
+  assert.equal(writes.length,1);
 });
 
 test("workspace read routes reject every non-GET method",async()=>{

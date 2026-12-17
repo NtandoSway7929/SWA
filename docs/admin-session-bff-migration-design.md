@@ -495,3 +495,18 @@ The owner predicate is based on the authenticated user having an active `admin_u
 **Important applied-state caveat:** some policy definitions above are in standalone SQL setup files (including `swayphics-admin-workspace-security-fix.sql` and `swayphics-invoicing.sql`), not versioned migrations. The base `swayphics-admin-workspace.sql` contains an older `admin_users` policy allowing any active admin to manage rows. The newer security-fix file drops that policy and replaces it with owner-only INSERT/UPDATE/DELETE, but this source review cannot prove that the file was applied to the target database. Before staging any owner-sensitive write route, use read-only catalog/policy introspection on the dedicated staging database to verify the effective policies and helper function definitions. Do not run or replay these setup SQL files against production as part of this BFF work.
 
 This is a selected-path audit, not a complete audit of all 14 owner-gated UI branches, RPCs, Functions, financial controls or current database policies. Continue tracing the remaining branches before enabling their methods.
+
+
+## 16. First bounded authenticated write slice — 18 December 2026
+
+Two narrowly scoped write families are implemented as an incremental transport milestone:
+
+| Operation | Exact route and method | BFF validation | Database boundary |
+|---|---|---|---|
+| Save greeting preference | `POST /v1/rest/v1/admin_user_preferences?on_conflict=user_id` | Only `user_id`, `greeting_name` (1–60 trimmed characters) and optional parseable `updated_at`; user ID must equal session identity; fixed conflict target and response preference. | Existing RLS policies limit SELECT/INSERT/UPDATE/DELETE to `auth.uid() = user_id`. |
+| Clear greeting preference | `DELETE /v1/rest/v1/admin_user_preferences?user_id=eq.<session-user-id>` | Exact one-filter query, session-bound user ID, no body. | Existing self-only DELETE policy remains in force. |
+| Append activity event | `POST /v1/rest/v1/activity_log` | Exact `actor_id`, `action`, `entity_type`, `entity_id` schema; actor must equal session identity; bounded string/UUID validation. | Existing active-admin RLS check is preserved by forwarding the user JWT. |
+
+Every write route first validates the BFF session and active-admin membership, then validates the CSRF token. The server builds the fixed PostgREST URL and headers; it does not proxy caller headers or arbitrary resource paths. Bodies are capped at 64 KiB. The upstream response uses the existing 2 MiB bounded JSON reader. CORS permits only the required GET/POST/PATCH/DELETE method set and the existing two request headers.
+
+This is not a general-purpose mutation proxy. POST/PATCH/DELETE on leads, clients, tasks, invoices, payments, service catalogue, administrator records and all other tables remains rejected. RPC, Edge Functions and Storage remain unimplemented. Existing dashboard request call sites have not been switched to the BFF.
