@@ -1,0 +1,79 @@
+name: Generate and validate dependency lockfiles
+
+on:
+  push:
+    branches:
+      - security/p2-supply-chain-20261217
+    paths:
+      - "sentry-tunnel/package.json"
+      - "supabase/functions/**"
+      - ".github/workflows/dependency-lockfile-generation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-lockfile-generation
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sentry-tunnel/package.json
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: 2.9.9
+
+      - name: Generate and validate npm lockfile
+        working-directory: sentry-tunnel
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm audit --audit-level=high
+
+      - name: Generate a shared Deno dependency lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r entry; do
+            directory="$(dirname "$entry")"
+            (
+              cd "$directory"
+              deno install --entrypoint index.ts --lock=../deno.lock --frozen=false
+            )
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -type f -name index.ts ! -path "supabase/functions/sync-email-inbox/index.ts" | sort)
+          (
+            cd supabase/functions/sync-email-inbox
+            deno install --entrypoint index.ts --config deno.json --lock=../deno.lock --frozen=false
+          )
+          test -s supabase/functions/deno.lock
+          deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/submit-enquiry/index.ts
+          deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/swayphics-ai/index.ts
+          deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/sync-email-inbox/index.ts
+
+      - name: Archive generated lockfiles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: swayphics-dependency-lockfiles
+          path: |
+            sentry-tunnel/package-lock.json
+            supabase/functions/deno.lock
+            supabase/functions/deno.json
+            supabase/functions/sync-email-inbox/deno.json
+          if-no-files-found: error
+          retention-days: 7
