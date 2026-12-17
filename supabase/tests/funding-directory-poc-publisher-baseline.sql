@@ -29,7 +29,7 @@ create table funding_publisher_private.programme_revisions (
   programme_id uuid not null references funding_publisher_private.programmes(id),
   revision_number integer not null check (revision_number > 0),
   submitted_by uuid not null,
-  status text not null check (status in ('draft','pending_review','published','rejected','changes_requested')),
+  status text not null check (status in ('draft','pending_review','published','rejected','changes_requested','withdrawn')),
   funder_name text not null,
   funder_website text not null,
   programme_name text not null,
@@ -44,6 +44,10 @@ create table funding_publisher_private.programme_revisions (
   reviewed_by uuid,
   reviewed_at timestamptz,
   submitted_at timestamptz,
+  supersedes_revision_id uuid unique references funding_publisher_private.programme_revisions(id),
+  withdrawn_by uuid,
+  withdrawn_at timestamptz,
+  withdrawal_reason text,
   unique (programme_id, revision_number)
 );
 
@@ -256,6 +260,190 @@ revoke all on function funding_publisher_private.review_revision(uuid,uuid,text,
 grant execute on function funding_publisher_private.review_revision(uuid,uuid,text,text)
   to service_role;
 
+
+create function funding_publisher_private.create_followup_revision(
+  p_parent_revision_id uuid,
+  p_editor_id uuid
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_programme_id uuid;
+  v_parent funding_publisher_private.programme_revisions%rowtype;
+  v_revision_id uuid := pg_catalog.gen_random_uuid();
+  v_revision_number integer;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  select programme_id into v_programme_id
+  from funding_publisher_private.programme_revisions
+  where id = p_parent_revision_id;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Parent revision not found';
+  end if;
+
+  perform 1
+  from funding_publisher_private.programmes
+  where id = v_programme_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Programme not found';
+  end if;
+
+  select * into v_parent
+  from funding_publisher_private.programme_revisions
+  where id = p_parent_revision_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Parent revision not found';
+  end if;
+  if v_parent.status <> 'changes_requested' then
+    raise exception using errcode = 'P0001', message = 'Parent revision is not awaiting changes';
+  end if;
+  if v_parent.submitted_by <> p_editor_id then
+    raise exception using errcode = '42501', message = 'Only the original submitting editor can create this follow-up revision';
+  end if;
+  if not exists (
+    select 1
+    from funding_publisher_private.review_decisions
+    where revision_id = v_parent.id
+      and decision = 'changes_requested'
+  ) then
+    raise exception using errcode = 'P0001', message = 'Parent revision has no changes-requested decision';
+  end if;
+  if exists (
+    select 1
+    from funding_publisher_private.programme_revisions
+    where supersedes_revision_id = v_parent.id
+  ) then
+    raise exception using errcode = 'P0001', message = 'A follow-up revision already exists';
+  end if;
+
+  perform funding_publisher_private.assert_active_editor(p_editor_id);
+
+  select coalesce(max(revision_number), 0) + 1
+  into v_revision_number
+  from funding_publisher_private.programme_revisions
+  where programme_id = v_programme_id;
+
+  insert into funding_publisher_private.programme_revisions (
+    id, programme_id, revision_number, submitted_by, status, funder_name,
+    funder_website, programme_name, summary, instrument_type, geographic_scope,
+    opportunity_status, official_programme_url, last_verified_at, private_notes,
+    source_evidence, supersedes_revision_id
+  ) values (
+    v_revision_id, v_parent.programme_id, v_revision_number, p_editor_id, 'draft',
+    v_parent.funder_name, v_parent.funder_website, v_parent.programme_name,
+    v_parent.summary, v_parent.instrument_type, v_parent.geographic_scope,
+    v_parent.opportunity_status, v_parent.official_programme_url,
+    v_parent.last_verified_at, v_parent.private_notes, v_parent.source_evidence,
+    v_parent.id
+  );
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), v_revision_id, v_programme_id, p_editor_id, 'revision_created');
+
+  return v_revision_id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.create_followup_revision(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.create_followup_revision(uuid,uuid)
+  to service_role;
+
+create function funding_publisher_private.withdraw_programme(
+  p_revision_id uuid,
+  p_publisher_id uuid,
+  p_withdrawal_reason text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_programme_id uuid;
+  v_revision funding_publisher_private.programme_revisions%rowtype;
+  v_deleted integer;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  if p_withdrawal_reason is null or pg_catalog.length(pg_catalog.btrim(p_withdrawal_reason)) = 0 then
+    raise exception using errcode = '22023', message = 'A non-empty private withdrawal reason is required';
+  end if;
+  if pg_catalog.length(p_withdrawal_reason) > 1000 then
+    raise exception using errcode = '22023', message = 'Withdrawal reason must be no more than 1,000 characters';
+  end if;
+
+  select programme_id into v_programme_id
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+
+  -- Programme lock serializes withdrawal with publication and follow-up
+  -- revision allocation. Both operations use programme-before-revision order.
+  perform 1
+  from funding_publisher_private.programmes
+  where id = v_programme_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Programme not found';
+  end if;
+
+  select * into v_revision
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+  if v_revision.status <> 'published' then
+    raise exception using errcode = 'P0001', message = 'Only a published programme can be withdrawn';
+  end if;
+
+  perform funding_publisher_private.assert_active_publisher(p_publisher_id);
+
+  delete from public.funding_programmes_publisher_poc
+  where programme_id = v_revision.programme_id
+    and revision_id = v_revision.id;
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> 1 then
+    raise exception using errcode = 'P0001', message = 'Published public record is missing';
+  end if;
+
+  update funding_publisher_private.programme_revisions
+  set status = 'withdrawn',
+      withdrawn_by = p_publisher_id,
+      withdrawn_at = pg_catalog.now(),
+      withdrawal_reason = pg_catalog.btrim(p_withdrawal_reason)
+  where id = v_revision.id;
+
+  insert into funding_publisher_private.publication_audit
+    (id, revision_id, programme_id, actor_id, action)
+  values
+    (pg_catalog.gen_random_uuid(), v_revision.id, v_revision.programme_id,
+     p_publisher_id, 'withdrawn');
+
+  return v_revision.id;
+end;
+$function$;
+
+revoke all on function funding_publisher_private.withdraw_programme(uuid,uuid,text)
+  from public, anon, authenticated;
+grant execute on function funding_publisher_private.withdraw_programme(uuid,uuid,text)
+  to service_role;
+
 create function funding_publisher_private.create_draft(
   p_programme_id uuid,
   p_editor_id uuid,
@@ -462,9 +650,26 @@ set search_path = ''
 as $function$
 declare
   v_revision funding_publisher_private.programme_revisions%rowtype;
+  v_programme_id uuid;
 begin
   if current_user <> 'service_role' then
     raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  select programme_id into v_programme_id
+  from funding_publisher_private.programme_revisions
+  where id = p_revision_id;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Revision not found';
+  end if;
+
+  -- Lock programme before revision so publication serializes with withdrawal.
+  perform 1
+  from funding_publisher_private.programmes
+  where id = v_programme_id
+  for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Programme not found';
   end if;
 
   select *
@@ -698,6 +903,51 @@ $function$;
 revoke all on function public.funding_directory_review_revision_poc(uuid,uuid,text,text)
   from public, anon, authenticated;
 grant execute on function public.funding_directory_review_revision_poc(uuid,uuid,text,text)
+  to service_role;
+
+
+create function public.funding_directory_create_followup_revision_poc(
+  p_parent_revision_id uuid, p_editor_id uuid
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.create_followup_revision(
+    p_parent_revision_id, p_editor_id
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_create_followup_revision_poc(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_create_followup_revision_poc(uuid,uuid)
+  to service_role;
+
+create function public.funding_directory_withdraw_programme_poc(
+  p_revision_id uuid, p_publisher_id uuid, p_withdrawal_reason text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+  return funding_publisher_private.withdraw_programme(
+    p_revision_id, p_publisher_id, p_withdrawal_reason
+  );
+end;
+$function$;
+revoke all on function public.funding_directory_withdraw_programme_poc(uuid,uuid,text)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_withdraw_programme_poc(uuid,uuid,text)
   to service_role;
 
 insert into public.admin_users (user_id, full_name, role, active) values
