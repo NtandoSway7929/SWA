@@ -173,6 +173,7 @@ async function main() {
 
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: "Memory & privacy" }).waitFor();
+      await page.getByRole("region", { name: "Signed-in InnerMe memory settings" }).waitFor();
       await page.getByText("Session-only", { exact: true }).waitFor();
       await page.locator('[data-memory-content]').waitFor();
       assert.equal(await page.locator('[data-memory-content]').getAttribute("aria-busy"), "false");
