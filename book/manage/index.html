@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Securely manage your Swayphics appointment.">
+  <meta name="theme-color" content="#071632">
+  <title>Manage Your Appointment | Swayphics</title>
+  <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp?v=20260926">
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #081533;
+      --blue: #0152F4;
+      --blue-dark: #002096;
+      --muted: #596981;
+      --line: #E0E7F1;
+      --surface: #FFFFFF;
+      --soft: #F4F7FC;
+      --success: #145A38;
+      --danger: #A12828;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--soft);
+      color: var(--navy);
+      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--blue-dark); }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 3px solid #78B5FF;
+      outline-offset: 3px;
+    }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      width: min(100% - 36px, 1040px);
+      margin: auto;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand {
+      color: var(--blue-dark);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-decoration: none;
+    }
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .14em;
+      line-height: 1.5;
+    }
+    .topbar a:last-child {
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    main {
+      width: min(100% - 36px, 720px);
+      margin: 62px auto;
+      flex: 1;
+    }
+    .eyebrow {
+      color: var(--blue-dark);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 7px 0 12px;
+      font-size: clamp(30px, 5vw, 43px);
+      line-height: 1.12;
+      letter-spacing: -.035em;
+    }
+    .intro {
+      color: var(--muted);
+      max-width: 570px;
+      margin: 0 0 26px;
+      font-size: 14px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: clamp(22px, 4vw, 34px);
+      box-shadow: 0 12px 32px rgba(8, 21, 51, .055);
+    }
+    .panel + .panel { margin-top: 18px; }
+    .panel h2 { margin: 0 0 9px; font-size: 19px; }
+    .status {
+      margin: 0 0 18px;
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .status[data-state="error"] { color: var(--danger); }
+    .status[data-state="success"] { color: var(--success); }
+    .booking-details {
+      margin: 21px 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .detail-row {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .detail-row:last-child { border-bottom: 0; }
+    .detail-row span:first-child { color: var(--muted); }
+    .detail-row strong { text-align: right; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      margin-top: 22px;
+    }
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      min-height: 46px;
+      padding: 11px 18px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .primary { background: var(--blue); color: #fff; }
+    .primary:hover:not(:disabled) { background: var(--blue-dark); }
+    .secondary {
+      border-color: #C8D4E5;
+      background: #fff;
+      color: var(--blue-dark);
+    }
+    .danger {
+      border-color: #E6CACA;
+      background: #fff;
+      color: var(--danger);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 13px;
+      margin: 20px 0 16px;
+    }
+    label { display: block; font-size: 12px; font-weight: 800; }
+    input[type="date"] {
+      display: block;
+      width: 100%;
+      margin-top: 7px;
+      min-height: 47px;
+      padding: 10px 12px;
+      border: 1px solid #C9D5E5;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--navy);
+      font: inherit;
+      font-size: 14px;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .slot {
+      background: #fff;
+      border: 1px solid #C8D4E5;
+      color: var(--blue-dark);
+      min-height: 42px;
+      padding: 8px;
+    }
+    .slot[aria-pressed="true"] {
+      background: #EAF2FF;
+      border-color: var(--blue);
+      color: var(--blue-dark);
+    }
+    .helper {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .rule-note {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .success {
+      border-left: 4px solid var(--success);
+      background: #F2F8F4;
+      color: #174A32;
+      border-radius: 9px;
+      padding: 15px 17px;
+      font-size: 13px;
+    }
+    [hidden] { display: none !important; }
+    footer {
+      padding: 22px 18px;
+      background: #071632;
+      color: #fff;
+      font-size: 11px;
+      text-align: center;
+    }
+    footer a { color: #fff; }
+    @media (max-width: 560px) {
+      main { margin: 38px auto; }
+      .topbar-inner { min-height: 68px; }
+      .detail-row { align-items: flex-start; }
+      .actions button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="https://swayphics.co.za/" aria-label="Swayphics home">
+        SWAYPHICS
+        <small>CREATIVE &amp; DESIGN LAB</small>
+      </a>
+      <a href="https://swayphics.co.za/">Return to Swayphics</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="eyebrow">Client appointments</p>
+    <h1>Manage your appointment.</h1>
+    <p class="intro">Review your booking, choose another available time, or cancel your appointment. This secure link is personal to the email address used when you booked.</p>
+
+    <section class="panel" id="loading-panel" aria-live="polite">
+      <h2>Verifying your appointment</h2>
+      <p class="status" id="loading-status">Checking your secure booking link…</p>
+    </section>
+
+    <section class="panel" id="booking-panel" hidden>
+      <h2 id="booking-heading">Your appointment</h2>
+      <p class="status" id="booking-status" role="status" aria-live="polite"></p>
+      <div class="booking-details" id="booking-details"></div>
+      <div class="actions" id="booking-actions">
+        <button class="primary" id="show-reschedule" type="button">Reschedule</button>
+        <button class="danger" id="show-cancel" type="button">Cancel appointment</button>
+      </div>
+      <p class="rule-note" id="change-rule">Changes are available until 24 hours before the scheduled appointment. For later changes, contact Swayphics directly.</p>
+    </section>
+
+    <section class="panel" id="reschedule-panel" hidden>
+      <h2>Choose a new time</h2>
+      <p class="status" id="reschedule-status" role="status" aria-live="polite">Select a weekday to see available times.</p>
+      <div class="form-grid">
+        <label for="new-date">New appointment date
+          <input id="new-date" type="date" required>
+        </label>
+      </div>
+      <div class="slots" id="new-slots" aria-label="Available appointment times"></div>
+      <p class="helper" id="selected-slot">Choose a time to continue.</p>
+      <div class="actions">
+        <button class="primary" id="confirm-reschedule" type="button" disabled>Confirm new time</button>
+        <button class="secondary" id="back-from-reschedule" type="button">Back</button>
+      </div>
+    </section>
+
+    <section class="panel" id="cancel-panel" hidden>
+      <h2>Cancel this appointment?</h2>
+      <p class="intro">Your appointment will be released so someone else can book the time. We will email you a cancellation confirmation.</p>
+      <div class="actions">
+        <button class="danger" id="confirm-cancel" type="button">Confirm cancellation</button>
+        <button class="secondary" id="back-from-cancel" type="button">Keep appointment</button>
+      </div>
+    </section>
+
+    <section class="panel" id="result-panel" hidden aria-live="polite">
+      <h2 id="result-heading"></h2>
+      <p class="status" id="result-message"></p>
+      <div class="success" id="result-warning" hidden></div>
+      <div class="actions">
+        <a id="book-another" href="https://booking.swayphics.co.za/" hidden>Book another appointment</a>
+        <a href="https://swayphics.co.za/" class="secondary">Return to Swayphics</a>
+      </div>
+    </section>
+
+    <section class="panel" id="expired-panel" hidden>
+      <h2>We could not verify this link.</h2>
+      <p class="status">This appointment link is invalid, expired or has already been used to cancel the booking. Open the latest Swayphics booking email or contact us for help.</p>
+      <p><a href="mailto:info@swayphics.co.za">Email Swayphics</a></p>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 Swayphics · <a href="https://swayphics.co.za/privacy-policy/">Privacy Policy</a>
+  </footer>
+  <script src="/manage.js" defer></script>
+</body>
+</html>
