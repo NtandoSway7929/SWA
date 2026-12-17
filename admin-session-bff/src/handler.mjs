@@ -873,7 +873,7 @@ async function readWorkspaceWriteJson(request, allowArray = false) {
       offset += chunk.byteLength;
     }
     const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || (Array.isArray(value) && !allowArray)) {
       return { error: "invalid_body", status: 400 };
     }
     return { value };

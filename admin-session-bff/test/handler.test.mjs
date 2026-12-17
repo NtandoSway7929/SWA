@@ -485,7 +485,7 @@ test("service catalogue writes enforce owner role, exact fields, array limits an
       writes.push({url,init});
       assert.equal(init.headers.authorization,"Bearer "+ACCESS);
       assert.equal(init.headers.prefer,"return=minimal");
-      return new Response(null,{status:201});
+      return new Response(null,{status:init.method === "DELETE" ? 204 : 201});
     }
   });
   stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
@@ -511,7 +511,7 @@ test("service catalogue writes enforce owner role, exact fields, array limits an
   const removed=await handleRequest(req("/v1/rest/v1/services?id=eq.22222222-2222-4222-8222-222222222222",{
     method:"DELETE",headers:{cookie:COOKIE,"x-csrf-token":CSRF}
   }),env);
-  assert.equal(removed.status,201);
+  assert.equal(removed.status,204);
   assert.equal(writes[1].url,"https://test-project.supabase.co/rest/v1/services?id=eq.22222222-2222-4222-8222-222222222222");
   assert.equal(writes[1].init.method,"DELETE");
 });
