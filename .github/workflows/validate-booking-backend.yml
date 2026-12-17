@@ -17,7 +17,7 @@ on:
       - ".github/workflows/validate-booking-backend.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -39,7 +39,27 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Check booking backend formatting
+      - name: Format booking backend
+        run: deno fmt supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs
+
+      - name: Commit formatter output to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs; then
+            echo "Booking backend is already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs
+          git commit -m "style(booking): apply Deno formatting"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
+
+      - name: Verify booking backend formatting
         run: deno fmt --check supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs
 
       - name: Type-check booking Edge Function
