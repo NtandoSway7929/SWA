@@ -73,3 +73,11 @@ test("Dependabot updates GitHub Actions and the Sentry tunnel npm manifest", () 
   assert.match(config, /package-ecosystem: "npm"/);
   assert.match(config, /directory: "\/sentry-tunnel"/);
 });
+
+test("Yoco formatting workflow uses read-only permissions and never pushes generated code", () => {
+  const workflow = read(".github/workflows/yoco-format.yml");
+  assert.match(workflow, /permissions:\s+contents: read/);
+  assert.doesNotMatch(workflow, /contents: write|actions: write|git push|gh workflow run/);
+  assert.match(workflow, /deno fmt --check/);
+  assert.match(workflow, /pull_request:/);
+});
