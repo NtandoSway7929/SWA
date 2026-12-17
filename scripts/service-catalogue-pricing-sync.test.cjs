@@ -143,10 +143,10 @@ assert.ok(companyRegistrationPage.includes("Applicable CIPC registration, name-r
     "Company Registration service page must clearly exclude statutory and third-party charges from the Swayphics fee");
 assert.equal(companyRegistrationPage.includes("R500"), false,
     "Company Registration service page must not retain the superseded R500 price or FAQ");
-assert.ok(homepage.includes("Company Registration within Starter, Launch and Growth covers Swayphics’"),
-    "launch packages must clarify that Company Registration covers administrative assistance");
-assert.ok(homepage.includes("charges are additional and confirmed before submission"),
-    "launch packages must clearly exclude CIPC and statutory pass-through charges");
+assert.ok(homepage.replace(/\s+/g, " ").includes("Starter, Launch and Growth include administrative company-registration assistance;"),
+    "homepage must clarify that Starter, Launch and Growth include administrative company-registration assistance");
+assert.ok(homepage.replace(/\s+/g, " ").includes("Any applicable external charges will be confirmed before work begins or an application is submitted."),
+    "homepage must explain when applicable external charges are confirmed");
 for (const packageName of ["Starter Package", "Launch Package", "Growth Package"]) {
     assert.ok(entryFor(packageName).includes("applicable CIPC, statutory and other third-party charges are additional"),
         packageName + " admin quote description must clarify that statutory registration costs are additional");
