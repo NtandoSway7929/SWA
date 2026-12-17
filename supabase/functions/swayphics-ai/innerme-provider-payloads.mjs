@@ -169,6 +169,59 @@ const EXECUTION_PLAN_COLLECTIONS = [
  * numeric value, and date metadata. UUIDs remain in server-only lookup maps.
  */
 
+
+/** Apply the execution-plan PII screening rules to model-bound or model-generated text. */
+export function redactInnerMeProviderText(value, maxLength, sensitiveValues = []) {
+  return redactExecutionPlanFreeText(value, sensitiveValues, maxLength);
+}
+
+/**
+ * Decision intelligence uses the same request-local workspace aliases as
+ * execution planning. Free text is minimised separately; server maps never
+ * enter the provider prompt.
+ */
+export function buildInnerMeSafeDecisionIntelligencePayload(question, source, knowledgeMatches, sensitiveValues = []) {
+  const workspaceProjection = buildInnerMeSafeExecutionPlanPayload(source, null);
+  const workspace = workspaceProjection.workspace;
+  const knowledge = [];
+  /** @type {Record<string, string>} */
+  const knowledgeRecordIdMap = {};
+  /** @type {Record<string, string>} */
+  const knowledgeSourceIdToAlias = {};
+
+  if (Array.isArray(knowledgeMatches)) {
+    for (const [index, item] of knowledgeMatches.slice(0, 10).entries()) {
+      const sourceId = typeof item?.id === "string" ? item.id.trim() : "";
+      if (!sourceId || sourceId.length > 100) continue;
+      const alias = "knowledge_" + (index + 1);
+      const similarityRaw = Number(item?.similarity);
+      const similarity = Number.isFinite(similarityRaw)
+        ? Math.max(0, Math.min(1, Number(similarityRaw.toFixed(3))))
+        : 0;
+      knowledge.push({
+        id: alias,
+        title: redactExecutionPlanFreeText(item?.title, sensitiveValues, 160),
+        statement: redactExecutionPlanFreeText(item?.statement, sensitiveValues, 800),
+        evidence_level: typeof item?.evidence_level === "string" ? item.evidence_level.slice(0, 40) : "",
+        constraints: redactExecutionPlanFreeText(item?.constraints, sensitiveValues, 400),
+        similarity,
+      });
+      knowledgeRecordIdMap[alias] = sourceId;
+      knowledgeSourceIdToAlias[sourceId] = alias;
+    }
+  }
+
+  return {
+    question: redactExecutionPlanFreeText(question, sensitiveValues, 1600),
+    workspace,
+    knowledge,
+    recordIdMap: workspaceProjection.recordIdMap,
+    sourceRefToAlias: workspaceProjection.sourceRefToAlias,
+    knowledgeRecordIdMap,
+    knowledgeSourceIdToAlias,
+  };
+}
+
 function redactExecutionPlanFreeText(value, sensitiveValues, maxLength) {
   let output = typeof value === "string"
     ? value.replace(/\s+/g, " ").trim().slice(0, maxLength)

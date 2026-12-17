@@ -6,6 +6,8 @@ import {
   buildInnerMeSafeExecutionPlanPayload,
   buildInnerMeSafeExecutionPlanDecisionPayload,
   buildInnerMeSafeExecutionPlanKnowledgePayload,
+  buildInnerMeSafeDecisionIntelligencePayload,
+  redactInnerMeProviderText,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
   buildInnerMeSafeBenchmarkPayload,
@@ -433,4 +435,90 @@ Deno.test("execution-plan knowledge payload excludes arbitrary source text and r
   assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
   assert(result.knowledge[0].similarity === 0.923, "bounded similarity metadata must remain");
   assert(result.recordIdMap.knowledge_1 === "knowledge-source-uuid", "real knowledge ID must remain server-side");
+});
+
+Deno.test("decision-intelligence provider payload aliases workspace rows and screens direct identifiers", () => {
+  const leadId = "723e4567-e89b-42d3-a456-426614174000";
+  const communicationId = "823e4567-e89b-42d3-a456-426614174000";
+  const source = {
+    leads: [{
+      id: leadId,
+      status: "qualified",
+      estimated_value: 4200,
+      next_follow_up: "2026-12-22",
+      business_name: "Example Beauty Studio",
+      contact_name: "Decision Private Owner",
+      email: "decision.owner@example.test",
+      phone: "+27 82 222 3344",
+      notes: "PRIVATE_LEAD_NOTE_SENTINEL",
+    }],
+    communications: [{
+      id: communicationId,
+      status: "sent",
+      contacted_at: "2026-12-16T10:00:00Z",
+      subject: "PRIVATE_COMMUNICATION_SUBJECT",
+      message: "PRIVATE_COMMUNICATION_BODY",
+    }],
+  };
+  const knowledgeMatches = [{
+    id: "knowledge-source-private-id",
+    title: "PRIVATE_KNOWLEDGE_TITLE",
+    statement: "Use a clear enquiry path. Contact Decision Private Owner at decision.owner@example.test.",
+    evidence_level: "practitioner",
+    constraints: "PRIVATE_KNOWLEDGE_CONSTRAINT",
+    similarity: 0.93456,
+  }];
+  const result = buildInnerMeSafeDecisionIntelligencePayload(
+    "Review Example Beauty Studio and contact Decision Private Owner at decision.owner@example.test or +27 82 222 3344.",
+    source,
+    knowledgeMatches,
+    ["Decision Private Owner", "decision.owner@example.test", "+27 82 222 3344"],
+  );
+  const providerPayload = {
+    question: result.question,
+    workspace: result.workspace,
+    knowledge: result.knowledge,
+  };
+  const serialized = JSON.stringify(providerPayload);
+
+  for (const sentinel of [
+    leadId,
+    communicationId,
+    "Decision Private Owner",
+    "decision.owner@example.test",
+    "+27 82 222 3344",
+    "PRIVATE_LEAD_NOTE_SENTINEL",
+    "PRIVATE_COMMUNICATION_SUBJECT",
+    "PRIVATE_COMMUNICATION_BODY",
+    "PRIVATE_KNOWLEDGE_TITLE",
+    "PRIVATE_KNOWLEDGE_CONSTRAINT",
+  ]) {
+    assert(!serialized.includes(sentinel), "decision-intelligence provider payload leaked " + sentinel);
+  }
+  assert(result.question.includes("Example Beauty Studio"), "business context should remain available");
+  assert(result.workspace.leads[0].id === "lead_1", "workspace record must be represented by an opaque alias");
+  assert(result.workspace.leads[0].status === "qualified", "controlled workspace status should remain");
+  assert(result.workspace.leads[0].value === 4200, "bounded numeric evidence should remain");
+  assert(result.recordIdMap["lead:lead_1"] === leadId, "server-side map must preserve the authoritative lead ID");
+  assert(result.sourceRefToAlias["communication:" + communicationId] === "communication_1", "communication evidence must resolve to an alias");
+  assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
+  assert(result.knowledge[0].similarity === 0.935, "bounded knowledge similarity should remain");
+  assert(result.knowledgeRecordIdMap.knowledge_1 === "knowledge-source-private-id", "knowledge source ID must remain server-side");
+  assert(source.leads[0].notes === "PRIVATE_LEAD_NOTE_SENTINEL", "source workspace must not be mutated");
+});
+
+Deno.test("decision-intelligence generated-text screening removes known direct identifiers", () => {
+  const result = redactInnerMeProviderText(
+    "Contact Decision Private Owner at decision.owner@example.test or +27 82 222 3344. See https://example.test/private.",
+    500,
+    ["Decision Private Owner"],
+  );
+  for (const value of [
+    "Decision Private Owner",
+    "decision.owner@example.test",
+    "+27 82 222 3344",
+    "https://example.test",
+  ]) {
+    assert(!result.includes(value), "decision text screening leaked " + value);
+  }
 });

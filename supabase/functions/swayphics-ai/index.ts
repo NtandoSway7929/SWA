@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafeDecisionIntelligencePayload, redactInnerMeProviderText, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
@@ -9560,7 +9560,7 @@ Deno.serve(async (req) => {
    * PHASE 8 · INNERME DECISION INTELLIGENCE
    */
   if (action === "decision_intelligence") {
-    const question = cleanForModel(
+    const rawQuestion = cleanForModel(
       body.message ||
         "What are the most important business decisions Swayphics should consider right now?",
       1600,
@@ -9572,31 +9572,51 @@ Deno.serve(async (req) => {
       .eq("status","candidate")
       .limit(30);
 
-    const workspace = {
-      leads: compactRows(safeContext.leads || [], 40),
-      followups: compactRows(safeContext.followups || [], 60),
-      quotes: compactRows(safeContext.quotes || [], 40),
-      invoices: compactRows(safeContext.invoices || [], 60),
-      enquiries: compactRows(safeContext.enquiries || [], 40),
-      communications: compactRows(safeContext.communications || [], 60),
-      email_messages: compactRows(safeContext.email_messages || [], 60),
-      tasks: compactRows(safeContext.tasks || [], 40),
-      clients: compactRows(safeContext.clients || [], 40),
-      projects: compactRows(safeContext.projects || [], 40),
-      payments: compactRows(safeContext.payments || [], 40),
-      active_experiments: compactRows(safeContext.innerme_business_brain?.active_experiments || [], 20),
-      existing_decisions: compactRows(safeContext.innerme_business_brain?.decisions || [], 20),
-      existing_insights: compactRows(safeContext.innerme_business_brain?.insights || [], 20),
+    const decisionWorkspaceSource = {
+      leads: safeContext.leads || [],
+      followups: safeContext.followups || [],
+      quotes: safeContext.quotes || [],
+      invoices: safeContext.invoices || [],
+      enquiries: safeContext.enquiries || [],
+      communications: safeContext.communications || [],
+      email_messages: safeContext.email_messages || [],
+      tasks: safeContext.tasks || [],
+      clients: safeContext.clients || [],
+      projects: safeContext.projects || [],
+      payments: safeContext.payments || [],
+      active_experiments: safeContext.innerme_business_brain?.active_experiments || [],
+      existing_decisions: safeContext.innerme_business_brain?.decisions || [],
+      existing_insights: safeContext.innerme_business_brain?.insights || [],
     };
-
-    const knowledge = innermeKnowledgeMatches.map((item: any) => ({
-      id: String(item?.id || ""),
-
-      statement: cleanForModel(item?.statement || "", 800),
-      evidence_level: cleanForModel(item?.evidence_level || "", 40),
-      constraints: cleanForModel(item?.constraints || "", 400),
-      similarity: Number(Number(item?.similarity || 0).toFixed(3)),
-    }));
+    const decisionSensitiveValues: string[] = [];
+    for (const rows of Object.values(decisionWorkspaceSource)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows as any[]) {
+        if (!row || typeof row !== "object") continue;
+        for (const [key, value] of Object.entries(row)) {
+          if (
+            typeof value === "string" &&
+            /(?:contact.*name|person.*name|owner.*name|sender.*name|recipient.*name|email|phone|mobile|telephone|address)/i.test(key) &&
+            value.trim().length >= 3 &&
+            value.trim().length <= 160
+          ) {
+            decisionSensitiveValues.push(value.trim());
+          }
+        }
+      }
+    }
+    const decisionProviderPayload = buildInnerMeSafeDecisionIntelligencePayload(
+      rawQuestion,
+      decisionWorkspaceSource,
+      innermeKnowledgeMatches,
+      decisionSensitiveValues,
+    );
+    const question = decisionProviderPayload.question;
+    const workspace = decisionProviderPayload.workspace;
+    const knowledge = decisionProviderPayload.knowledge;
+    // Authoritative IDs are held only in these server-side maps.
+    const workspaceRecordIdMap: Record<string, string> = decisionProviderPayload.recordIdMap;
+    const workspaceSourceRefToAlias: Record<string, string> = decisionProviderPayload.sourceRefToAlias;
 
     const prompt = [
       "You are InnerMe Decision Intelligence for Swayphics.",
@@ -9607,7 +9627,7 @@ Deno.serve(async (req) => {
       "Do not invent names, amounts, dates, causes, customer intent, market facts or expected revenue.",
       "Do not recommend changing Swayphics prices unless explicitly requested.",
       "Prefer high-impact, actionable, measurable and reversible decisions.",
-      "Do not duplicate existing candidates or active decisions.",
+      "Existing candidate details are withheld; the server will reject duplicate candidate titles after generation.",
       "Return JSON only:",
       '{"decisions":[{"title":"...","decision":"...","context":"...","rationale":"...","evidence":[{"type":"lead|follow_up|quote|invoice|enquiry|communication|email|task|client|project|payment|experiment|decision|insight","id":"...","why":"..."}],"expected_impact":"...","effort":"low|medium|high","urgency":"critical|high|normal|low","confidence":"high|medium|low","recommended_next_action":"...","priority":1}]}',
       "Priority is 1-100. Return at most 5.",
@@ -9617,8 +9637,8 @@ Deno.serve(async (req) => {
       JSON.stringify(workspace),
       "VERIFIED KNOWLEDGE:",
       JSON.stringify(knowledge),
-      "EXISTING CANDIDATES:",
-      JSON.stringify(existing.data || []),
+      "EXISTING CANDIDATE COUNT (candidate text is withheld):",
+      String(Array.isArray(existing.data) ? existing.data.length : 0),
     ].join("\n\n");
 
     async function request(model: string) {
@@ -9650,34 +9670,31 @@ Deno.serve(async (req) => {
     let parsed:any={};
     try{parsed=JSON.parse(raw||"{}");}catch{parsed={};}
 
-    const allowedTypes=new Set(["lead","follow_up","quote","invoice","enquiry","communication","email","task","client","project","payment","experiment","decision","insight"]);
     const allowedUrgency=new Set(["critical","high","normal","low"]);
     const allowedConfidence=new Set(["high","medium","low"]);
     const allowedEffort=new Set(["low","medium","high"]);
-    const available=new Set<string>();
-
-    for(const [type,rows] of Object.entries(workspace)){
-      if(!Array.isArray(rows)) continue;
-      for(const row of rows as any[]){
-        const id=String(row?.id || "").trim();
-        if(id) available.add(type+":"+id);
-      }
-    }
+    const allowedTypes=new Set(["lead","follow_up","quote","invoice","enquiry","communication","email","task","client","project","payment","experiment","decision","insight"]);
+    const resolveEvidenceId=(type:string,alias:string)=>workspaceRecordIdMap[type+":"+alias] || "";
 
     const existingTitles=new Set((existing.data || []).map((x:any)=>String(x?.title || "").toLowerCase().trim()));
     const saved:any[]=[];
 
     for(const item of (Array.isArray(parsed?.decisions)?parsed.decisions:[]).slice(0,5)){
-      const title=cleanForModel(item?.title || "",180);
-      const decisionText=cleanForModel(item?.decision || "",700);
+      const title=redactInnerMeProviderText(cleanForModel(item?.title || "",180),180,decisionSensitiveValues);
+      const decisionText=redactInnerMeProviderText(cleanForModel(item?.decision || "",700),700,decisionSensitiveValues);
       if(!title || !decisionText || existingTitles.has(title.toLowerCase())) continue;
 
       const evidence=Array.isArray(item?.evidence)
-        ? item.evidence.map((e:any)=>({
-            type:String(e?.type || "").trim(),
-            id:String(e?.id || "").trim(),
-            why:cleanForModel(e?.why || "",260),
-          })).filter((e:any)=>allowedTypes.has(e.type) && e.id && available.has(e.type+":"+e.id) && e.why).slice(0,6)
+        ? item.evidence.map((e:any)=>{
+            const type=String(e?.type || "").trim();
+            const alias=String(e?.id || "").trim();
+            const sourceId=resolveEvidenceId(type,alias);
+            return {
+              type,
+              id:sourceId,
+              why:redactInnerMeProviderText(cleanForModel(e?.why || "",260),260,decisionSensitiveValues),
+            };
+          }).filter((e:any)=>allowedTypes.has(e.type) && e.id && e.why).slice(0,6)
         : [];
       if(!evidence.length) continue;
 
@@ -9686,14 +9703,14 @@ Deno.serve(async (req) => {
         candidate_key:"",
         title,
         decision:decisionText,
-        context:cleanForModel(item?.context || "",900) || null,
-        rationale:cleanForModel(item?.rationale || "",1000) || null,
+        context:redactInnerMeProviderText(cleanForModel(item?.context || "",900),900,decisionSensitiveValues) || null,
+        rationale:redactInnerMeProviderText(cleanForModel(item?.rationale || "",1000),1000,decisionSensitiveValues) || null,
         evidence,
-        expected_impact:cleanForModel(item?.expected_impact || "",700) || null,
+        expected_impact:redactInnerMeProviderText(cleanForModel(item?.expected_impact || "",700),700,decisionSensitiveValues) || null,
         effort:allowedEffort.has(String(item?.effort || "").trim()) ? String(item.effort).trim() : "medium",
         urgency:allowedUrgency.has(String(item?.urgency || "").trim()) ? String(item.urgency).trim() : "normal",
         confidence:allowedConfidence.has(String(item?.confidence || "").trim()) ? String(item.confidence).trim() : "medium",
-        recommended_next_action:cleanForModel(item?.recommended_next_action || "",700) || null,
+        recommended_next_action:redactInnerMeProviderText(cleanForModel(item?.recommended_next_action || "",700),700,decisionSensitiveValues) || null,
         priority:Number.isFinite(priorityRaw) ? Math.max(1,Math.min(Math.round(priorityRaw),100)) : 50,
         source_conversation_id:cleanForModel(body.chat_id || "",120) || "phase8_decision_intelligence",
         status:"candidate",
