@@ -52,7 +52,7 @@ test("Supabase JavaScript SDK imports use the explicitly reviewed 2.120.1 releas
 test("the admin browser Supabase CDN import is version-pinned", () => {
   assert.match(
     read("admin-dashboard/index.html"),
-    /cdn\\.jsdelivr\\.net\/npm\/@supabase\/supabase-js@2\.120\.1\//
+    /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.120\.1\//
   );
 });
 
