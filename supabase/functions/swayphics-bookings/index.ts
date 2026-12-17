@@ -128,6 +128,14 @@ function createServiceClient() {
   });
 }
 
+function googleErrorCode(error: unknown, fallback: string) {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = (error as Record<string, unknown>).code;
+    if (typeof code === "string") return code;
+  }
+  return fallback;
+}
+
 async function updateCalendarSyncStatus(
   service: ReturnType<typeof createClient>,
   bookingId: string,
@@ -267,9 +275,7 @@ async function syncBookingToGoogleCalendar(
       meetUrl: event.meetUrl,
     };
   } catch (error) {
-    const code = typeof error?.code === "string"
-      ? error.code
-      : "GOOGLE_CALENDAR_SYNC_FAILED";
+    const code = googleErrorCode(error, "GOOGLE_CALENDAR_SYNC_FAILED");
     console.error("Swayphics Google Calendar sync failed:", code);
     await updateCalendarSyncStatus(service, booking.id, "failed");
     await writeCalendarDetailsToEnquiry(service, booking, "failed");
@@ -414,9 +420,7 @@ async function availabilityResponse(
         endTime: dayEnd.toISOString(),
       });
     } catch (error) {
-      const code = typeof error?.code === "string"
-        ? error.code
-        : "GOOGLE_CALENDAR_AVAILABILITY_FAILED";
+      const code = googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
       console.error("Swayphics Google Calendar availability failed:", code);
       return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
     }
@@ -599,9 +603,7 @@ Deno.serve(async (request: Request) => {
           }, 409, origin);
         }
       } catch (error) {
-        const code = typeof error?.code === "string"
-          ? error.code
-          : "GOOGLE_CALENDAR_AVAILABILITY_FAILED";
+        const code = googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
         console.error("Swayphics Google Calendar pre-booking check failed:", code);
         return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
       }
