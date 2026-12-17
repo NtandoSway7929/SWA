@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
       - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
+      - "supabase/migrations/*_innerme_memory_concurrency_and_state_privacy.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
   push:
@@ -13,6 +14,7 @@ on:
     paths:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
       - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
+      - "supabase/migrations/*_innerme_memory_concurrency_and_state_privacy.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
 
@@ -51,6 +53,7 @@ jobs:
           mkdir -p "$SUPABASE_WORKDIR/supabase/migrations" "$SUPABASE_WORKDIR/supabase/tests"
           cp supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql "$SUPABASE_WORKDIR/supabase/migrations/"
+          cp supabase/migrations/20261217203201_innerme_memory_concurrency_and_state_privacy.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start isolated Supabase
@@ -64,6 +67,7 @@ jobs:
           test -n "$DB_URL"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217203201_innerme_memory_concurrency_and_state_privacy.sql"
 
       - name: Run SQL lifecycle, access-boundary and expiry tests
         working-directory: ${{ env.SUPABASE_WORKDIR }}
