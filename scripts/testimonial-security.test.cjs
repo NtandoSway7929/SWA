@@ -125,6 +125,7 @@ const adminHtml = fs.readFileSync(path.join(root, "admin-dashboard", "index.html
 const functionSource = fs.readFileSync(path.join(root, "supabase", "functions", "submit-testimonial", "index.ts"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217100000_testimonial_submission_security.sql"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase", "config.toml"), "utf8");
+const stagingFixture = fs.readFileSync(path.join(root, "supabase", "staging", "fixtures", "testimonial_baseline.sql"), "utf8");
 
 for (const page of ["testimonial/index.html", "testimonial.html"]) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
@@ -163,6 +164,10 @@ assert.ok(functionSource.includes("publication_consent_at: new Date().toISOStrin
 assert.ok(!functionSource.includes("body.approved"), "the endpoint must not trust a client-supplied approval flag");
 assert.ok(!functionSource.includes("body.image_url"), "the endpoint must not accept a public image URL");
 assert.ok(config.includes("[functions.submit-testimonial]") && config.includes("verify_jwt = false"));
+assert.ok(stagingFixture.includes("DO NOT apply this fixture to production"), "the Phase 4 schema fixture must be explicitly staging-only");
+assert.ok(stagingFixture.includes('create policy "Admin can manage testimonials"'), "the fixture must recreate the legacy owner policy for removal testing");
+assert.ok(stagingFixture.includes('create policy "Swayphics admins can manage testimonials"'), "the fixture must preserve active-admin policy coverage");
+assert.ok(stagingFixture.includes("create table public.testimonials"), "the fixture must provide the testimonial table absent from the BOF-only staging baseline");
 
 assert.ok(migration.includes('drop policy if exists "Public can submit testimonials"'), "direct public insert policy must be removed");
 assert.ok(migration.includes('drop policy if exists "Admin can manage testimonials"'), "hard-coded administrator policy must be removed");
