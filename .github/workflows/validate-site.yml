@@ -251,3 +251,8 @@ jobs:
 
           print("Inline JavaScript validation passed.")
           PY
+
+      - name: Test and report CSP source inventory
+        run: |
+          node --test scripts/csp-source-inventory.test.cjs
+          node scripts/csp-source-inventory.cjs
