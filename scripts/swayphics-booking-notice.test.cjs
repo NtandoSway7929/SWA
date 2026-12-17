@@ -25,7 +25,10 @@ test("booking page uses the approved service-page hero treatment without a redun
   assert.match(page, /option-status/);
   assert.match(page, /appointment-options[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.equal((page.match(/class="option-card-footer"/g) || []).length, 4);
-  assert.equal((page.match(/class="option-icon"/g) || []).length, 4);
+  assert.equal((page.match(/class="option-image"/g) || []).length, 4);
+  assert.doesNotMatch(page, /option-icon|option-status::before/);
+  assert.equal((page.match(/class="option-status" aria-hidden="true">Selected<\/span>/g) || []).length, 4);
+  assert.match(page, /loading="lazy" decoding="async"/);
   assert.match(page, /appointment-option\[aria-pressed="true"\]/);
   assert.match(page, /booking-duotone/);
   assert.match(page, /linear-gradient\(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%\)/);
