@@ -203,6 +203,21 @@ jobs:
             exit 1
           fi
 
+      - name: Execute follow-up revision and withdrawal tests
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          if ! psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/funding-directory-poc-followup-withdrawal.test.sql" >"$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          if grep -Eq 'not ok [0-9]+|Looks like you failed' "$output"; then
+            echo "pgTAP reported a failed follow-up/withdrawal assertion."
+            exit 1
+          fi
+
       - name: Start the local Edge Function with gateway JWT verification enabled
         working-directory: ${{ env.SUPABASE_WORKDIR }}
         shell: bash
