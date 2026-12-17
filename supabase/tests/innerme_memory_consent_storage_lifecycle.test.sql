@@ -133,13 +133,13 @@ SELECT ok(
     ),
     'expiry_job_is_ready'
   ) > 0
-  AND pg_catalog.pg_strpos(
+  AND pg_catalog.strpos(
     pg_catalog.pg_get_functiondef(
       'innerme_memory_private.innerme_memory_get_state_before_job_health(uuid)'::regprocedure
     ),
     'v_policy.approved IS TRUE'
   ) > 0
-  AND pg_catalog.pg_strpos(
+  AND pg_catalog.strpos(
     pg_catalog.pg_get_functiondef(
       'innerme_memory_private.innerme_memory_get_state_before_job_health(uuid)'::regprocedure
     ),
