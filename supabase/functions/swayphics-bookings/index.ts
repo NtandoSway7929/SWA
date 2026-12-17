@@ -826,6 +826,27 @@ async function retryCalendarSync(
       origin,
     );
   }
+
+  const { data: booking, error: bookingError } = await service
+    .from("swayphics_bookings")
+    .select("id,status,booking_reference")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (bookingError || !booking) {
+    return jsonResponse(
+      { ok: false, error: "The booking record could not be found." },
+      404,
+      origin,
+    );
+  }
+  if (!["confirmed", "cancelled"].includes(booking.status)) {
+    return jsonResponse(
+      { ok: false, error: "This booking cannot be synchronised." },
+      409,
+      origin,
+    );
+  }
   if (!GOOGLE_CALENDAR_CONFIG.configured) {
     return jsonResponse(
       {
@@ -839,64 +860,20 @@ async function retryCalendarSync(
     );
   }
 
-  const { data: booking, error: bookingError } = await service
-    .from("swayphics_bookings")
-    .select(
-      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,discussion_channel,status",
-    )
-    .eq("id", bookingId)
-    .maybeSingle();
-
-  if (bookingError || !booking) {
-    return jsonResponse(
-      { ok: false, error: "The booking record could not be found." },
-      404,
-      origin,
-    );
-  }
-  if (booking.status !== "confirmed") {
-    return jsonResponse(
-      { ok: false, error: "Only confirmed bookings can be synchronised." },
-      409,
-      origin,
-    );
-  }
-
-  const appointmentTitle = APPOINTMENT_TYPES[booking.appointment_type];
-  if (!appointmentTitle) {
-    return jsonResponse(
-      { ok: false, error: "The booking appointment type is invalid." },
-      409,
-      origin,
-    );
-  }
-
-  const result = await syncBookingToGoogleCalendar(service, {
-    id: booking.id,
-    bookingReference: booking.booking_reference,
-    appointmentTitle,
-    fullName: booking.full_name,
-    businessName: booking.business_name,
-    email: booking.email,
-    phone: booking.phone,
-    notes: booking.notes,
-    startsAt: booking.starts_at,
-    endsAt: booking.ends_at,
-    discussionChannel: booking.discussion_channel,
-  });
+  const result = await syncManagedBookingToCalendar(service, bookingId);
 
   return jsonResponse(
     {
-      ok: result.status === "synced",
+      ok: result.status === "synced" || result.status === "not_configured",
       bookingReference: booking.booking_reference,
       calendarSyncStatus: result.status,
       calendarEventUrl: result.eventUrl || undefined,
       googleMeetUrl: result.meetUrl || undefined,
-      error: result.status === "synced"
+      error: result.status === "synced" || result.status === "not_configured"
         ? undefined
         : "Google Calendar synchronisation needs attention.",
     },
-    result.status === "synced" ? 200 : 503,
+    result.status === "synced" || result.status === "not_configured" ? 200 : 503,
     origin,
   );
 }
