@@ -573,7 +573,7 @@ grant execute on function public.reschedule_swayphics_customer_booking(
     text, timestamptz
 ) to service_role;
 
-drop function public.claim_swayphics_booking_notifications(text, integer);
+drop function if exists public.claim_swayphics_booking_notifications(text, integer);
 
 create function public.claim_swayphics_booking_notifications(
     p_token text,
