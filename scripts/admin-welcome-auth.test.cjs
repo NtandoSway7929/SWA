@@ -401,6 +401,7 @@ test("session verification records the server-returned user ID", async () => {
     swayphics_admin_access_token: "expired-token",
     swayphics_admin_refresh_token: "bad-refresh-token"
   });
+  const removed = [];
   const window = {
     sessionStorage: storage,
     setTimeout,
@@ -414,7 +415,8 @@ test("session verification records the server-returned user ID", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    localStorage: { removeItem() {} },
+    sessionStorage: storage,
+    localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "server-user-123" }) }),
     console: { error() {}, warn() {} }
