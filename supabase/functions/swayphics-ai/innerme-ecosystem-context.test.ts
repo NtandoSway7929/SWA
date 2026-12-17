@@ -174,7 +174,7 @@ Deno.test("InnerMe server-derived principal and memory policy", async (t) => {
     }
   });
 
-  await t.step("a valid-looking consent row still cannot enable storage before the release gate opens", () => {
+  await t.step("a placeholder consent version cannot authorise persistent memory", () => {
     const user = resolveInnerMePrincipal({
       surface: "insights",
       userId: validUserId,
@@ -197,7 +197,7 @@ Deno.test("InnerMe server-derived principal and memory policy", async (t) => {
     assert(policy.ok, "Consent policy should resolve safely.");
     assertEqual(policy.enabled, false, "Storage is not released");
     assertEqual(policy.mode, "session_only", "Unreleased memory remains session-only");
-    assertEqual(policy.reason, "persistent_memory_not_released", "Explicit release gate");
+    assertEqual(policy.reason, "valid_memory_consent_not_found", "Unapproved consent version must be rejected");
   });
 
   await t.step("memory consent must match owner, purpose, version, grant and expiry", () => {
