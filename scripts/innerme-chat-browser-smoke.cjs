@@ -1025,7 +1025,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
   });
 
   try {
-    await page.goto("http://127.0.0.1:4173/admin/", { waitUntil: "domcontentloaded" });
+    await page.goto("https://admin.swayphics.co.za/admin/", { waitUntil: "domcontentloaded" });
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
 
