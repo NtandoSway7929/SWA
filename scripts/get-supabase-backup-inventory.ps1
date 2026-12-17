@@ -110,8 +110,12 @@ try {
             $entry.backups = $backupRows
         } catch {
             $statusCode = $null
-            if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
-                try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { $statusCode = $null }
+            $responseProperty = $_.Exception.PSObject.Properties['Response']
+            if ($responseProperty -and $null -ne $responseProperty.Value) {
+                $statusProperty = $responseProperty.Value.PSObject.Properties['StatusCode']
+                if ($statusProperty) {
+                    try { $statusCode = [int]$statusProperty.Value } catch { $statusCode = $null }
+                }
             }
             if ($statusCode -in @(401,403)) {
                 $entry.error = 'Management API denied access. Use a scoped token with database:read and backups_read permission for this project.'
