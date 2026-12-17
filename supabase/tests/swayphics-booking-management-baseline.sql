@@ -29,41 +29,12 @@ create table cron.job (
     command text not null,
     active boolean not null default true
 );
-create function cron.schedule(job_name text, job_schedule text, job_command text)
-returns bigint
-language plpgsql
-as $fn$
-declare
-    result_id bigint;
-begin
-    insert into cron.job (jobname, schedule, command)
-    values (job_name, job_schedule, job_command)
-    returning jobid into result_id;
-    return result_id;
-end;
-$fn$;
-create function cron.unschedule(job_id bigint)
-returns boolean
-language sql
-as $fn$
-    with deleted as (
-        delete from cron.job where jobid = job_id returning true
-    )
-    select coalesce((select true from deleted), false);
-$fn$;
-
-create schema net;
-create function net.http_post(
-    url text,
-    headers jsonb,
-    body jsonb,
-    timeout_milliseconds integer default 30000
-)
-returns bigint
-language sql
-as $fn$
-    select 1::bigint;
-$fn$;
+insert into cron.job (jobname, schedule, command)
+values (
+    'swayphics-booking-notifications',
+    '* * * * *',
+    'select 1;'
+);
 
 create table public.swayphics_bookings (
     id uuid primary key default gen_random_uuid(),
@@ -160,14 +131,8 @@ values (
 insert into innerme_private.swayphics_booking_notification_token_hashes (token_hash)
 values (extensions.digest(repeat('c', 64), 'sha256'));
 
-select cron.schedule(
-    'swayphics-booking-notifications',
-    '* * * * *',
-    'select 1;'
-);
-
--- The preceding email-notification migration created this RPC. The lifecycle
--- migration replaces its signature and return contract.
+-- The previous email-notification migration created this RPC. The lifecycle
+-- migration replaces the same signature with its expanded return contract.
 create function public.claim_swayphics_booking_notifications(
     p_token text,
     p_limit integer default 10
@@ -176,6 +141,4 @@ returns integer
 language sql
 security definer
 set search_path = ''
-as $fn$
-    select 0;
-$fn$;
+as 'select 0::integer';
