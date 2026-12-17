@@ -6,12 +6,13 @@ const KEY = Buffer.from(Array.from({length:32},(_,i)=>i+1)).toString("base64");
 function fixture() {
   const values = new Map();
   let gate = Promise.resolve();
+  const kv = {
+    get(k) { return values.get(k); },
+    put(k,v) { values.set(k,v); },
+    delete(k) { return values.delete(k); }
+  };
   const ctx = {
-    storage: {
-      async get(k) { return values.get(k); },
-      async put(k,v) { values.set(k,v); },
-      async delete(k) { return values.delete(k); }
-    },
+    storage:{kv},
     blockConcurrencyWhile(fn) {
       const result = gate.then(fn,fn);
       gate = result.then(()=>undefined,()=>undefined);
