@@ -59,15 +59,16 @@ jobs:
           done < <(find supabase/functions -mindepth 2 -maxdepth 2 -type f -name index.ts ! -path "supabase/functions/sync-email-inbox/index.ts" | sort)
           (
             cd supabase/functions/sync-email-inbox
-            deno install --entrypoint index.ts --config deno.json --lock=../deno.lock --frozen=false
+            deno install --entrypoint index.ts --config deno.json --lock=deno.lock --frozen=false
           )
           test -s supabase/functions/deno.lock
+          test -s supabase/functions/sync-email-inbox/deno.lock
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/submit-enquiry/index.ts
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/swayphics-ai/index.ts
           deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/sync-email-inbox/index.ts
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/submit-enquiry/index.ts
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/swayphics-ai/index.ts
-          deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/sync-email-inbox/index.ts
+          deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/sync-email-inbox/deno.lock --frozen supabase/functions/sync-email-inbox/index.ts
 
       - name: Archive generated lockfiles
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -76,6 +77,7 @@ jobs:
           path: |
             sentry-tunnel/package-lock.json
             supabase/functions/deno.lock
+            supabase/functions/sync-email-inbox/deno.lock
             supabase/functions/deno.json
             supabase/functions/sync-email-inbox/deno.json
           if-no-files-found: error
