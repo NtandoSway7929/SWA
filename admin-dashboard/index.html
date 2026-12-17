@@ -12895,6 +12895,131 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
 }
 
+    function adminTestimonialText(value, fallback, maxLength) {
+    const text = value == null ? "" : String(value);
+    const normalized = text.trim() || fallback || "";
+    return normalized.slice(0, maxLength);
+}
+
+function adminTestimonialImageUrl(value) {
+    const raw = typeof value === "string" ? value.trim() : "";
+    if (!raw || raw.length > 2048) return "";
+
+    try {
+        const parsed = new URL(raw);
+        if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+            return "";
+        }
+        return parsed.href;
+    } catch (error) {
+        return "";
+    }
+}
+
+function createAdminTestimonialActionButton(action, testimonialId, label, className) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.dataset.testimonialAction = action;
+    button.dataset.testimonialId = testimonialId;
+    button.textContent = label;
+    return button;
+}
+
+function buildAdminTestimonialCard(testimonial) {
+    if (!testimonial || typeof testimonial !== "object") return null;
+
+    const testimonialId = String(testimonial.id || "").trim();
+    // UUID validation protects the existing delegated CSS attribute selectors.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testimonialId)) {
+        return null;
+    }
+
+    const name = adminTestimonialText(testimonial.name, "Unnamed client", 160);
+    const business = adminTestimonialText(testimonial.business, "Client testimonial", 160);
+    const role = adminTestimonialText(testimonial.role, "", 120);
+    const quote = adminTestimonialText(testimonial.quote, "", 2000);
+    const imageUrl = adminTestimonialImageUrl(testimonial.image_url);
+    const parsedRating = Number(testimonial.rating);
+    const rating = Math.min(5, Math.max(1, Number.isFinite(parsedRating) ? Math.round(parsedRating) : 5));
+    const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+    const initials = name.trim().split(/\s+/).filter(Boolean)
+        .map(function (part) { return part.charAt(0); })
+        .join("").slice(0, 2).toUpperCase() || "S";
+
+    const card = document.createElement("article");
+    card.className = "testimonial-admin-card";
+    card.dataset.testimonialId = testimonialId;
+
+    const avatar = document.createElement("div");
+    avatar.className = "testimonial-admin-avatar";
+    if (imageUrl) {
+        const image = document.createElement("img");
+        image.src = imageUrl;
+        image.alt = name || "Client";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.referrerPolicy = "no-referrer";
+        avatar.appendChild(image);
+    } else {
+        avatar.textContent = initials;
+    }
+
+    const info = document.createElement("div");
+    info.className = "testimonial-admin-info";
+    const meta = document.createElement("div");
+    meta.className = "testimonial-admin-meta";
+
+    const businessLabel = document.createElement("span");
+    businessLabel.textContent = business;
+    meta.appendChild(businessLabel);
+    if (role) {
+        const roleLabel = document.createElement("span");
+        roleLabel.textContent = "· " + role;
+        meta.appendChild(roleLabel);
+    }
+
+    const nameLabel = document.createElement("h3");
+    nameLabel.className = "testimonial-admin-name";
+    nameLabel.textContent = name;
+
+    const quoteLabel = document.createElement("p");
+    quoteLabel.className = "testimonial-admin-quote";
+    quoteLabel.textContent = "“" + quote + "”";
+
+    const ratingLabel = document.createElement("div");
+    ratingLabel.className = "testimonial-admin-rating";
+    ratingLabel.setAttribute("aria-label", rating + " out of 5 stars");
+    ratingLabel.textContent = stars;
+
+    const approved = testimonial.approved === true;
+    const status = document.createElement("span");
+    status.className = "testimonial-admin-status" + (approved ? "" : " pending");
+    status.textContent = approved ? "Approved" : "Pending review";
+
+    info.appendChild(meta);
+    info.appendChild(nameLabel);
+    info.appendChild(quoteLabel);
+    info.appendChild(ratingLabel);
+    info.appendChild(status);
+
+    const actions = document.createElement("div");
+    actions.className = "testimonial-admin-actions";
+    actions.appendChild(createAdminTestimonialActionButton("edit", testimonialId, "Edit", "testimonial-admin-action"));
+    actions.appendChild(createAdminTestimonialActionButton(
+        "toggle-approval",
+        testimonialId,
+        approved ? "Unapprove" : "Approve",
+        "testimonial-admin-action" + (approved ? "" : " approve")
+    ));
+    actions.appendChild(createAdminTestimonialActionButton("delete", testimonialId, "Delete", "testimonial-admin-action delete"));
+
+    card.appendChild(avatar);
+    card.appendChild(info);
+    card.appendChild(actions);
+    return card;
+}
+
     async function loadAdminTestimonials() {
 
     const testimonialsList =
@@ -13516,192 +13641,26 @@ if (testimonialsAdminList) {
 }
 
 
-        testimonialsList.innerHTML =
-            testimonials.map(
-                testimonial => {
+        const testimonialFragment = document.createDocumentFragment();
 
-                    const initials =
-                        (testimonial.name || "S")
-                            .trim()
-                            .split(/\s+/)
-                            .map(
-                                part =>
-                                    part.charAt(0)
-                            )
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
+        testimonials.forEach(function (testimonial) {
+            const card = buildAdminTestimonialCard(testimonial);
+            if (!card) {
+                console.warn("Skipping a testimonial with an invalid record ID.");
+                return;
+            }
+            testimonialFragment.appendChild(card);
+        });
 
+        if (testimonialFragment.childNodes.length === 0) {
+            const emptyState = document.createElement("div");
+            emptyState.className = "testimonials-admin-loading";
+            emptyState.textContent = "No valid testimonials are available.";
+            testimonialsList.replaceChildren(emptyState);
+            return;
+        }
 
-                    const rating =
-                        Math.min(
-                            5,
-                            Math.max(
-                                1,
-                                Number(
-                                    testimonial.rating
-                                ) || 5
-                            )
-                        );
-
-
-                    const stars =
-                        "★".repeat(rating) +
-                        "☆".repeat(5 - rating);
-
-
-                    return `
-
-                        <article
-                            class="testimonial-admin-card"
-                            data-testimonial-id="${testimonial.id}"
-                        >
-
-                            <div
-                                class="testimonial-admin-avatar"
-                            >
-
-                                ${
-                                    testimonial.image_url
-                                        ? `
-                                            <img
-                                                src="${testimonial.image_url}"
-                                                alt="${testimonial.name || "Client"}"
-                                                loading="lazy"
-                                            >
-                                        `
-                                        : initials
-                                }
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-info"
-                            >
-
-                                <div
-                                    class="testimonial-admin-meta"
-                                >
-
-                                    <span>
-                                        ${
-                                            testimonial.business ||
-                                            "Client testimonial"
-                                        }
-                                    </span>
-
-                                    ${
-                                        testimonial.role
-                                            ? `
-                                                <span>
-                                                    · ${testimonial.role}
-                                                </span>
-                                            `
-                                            : ""
-                                    }
-
-                                </div>
-
-
-                                <h3
-                                    class="testimonial-admin-name"
-                                >
-                                    ${
-                                        testimonial.name ||
-                                        "Unnamed client"
-                                    }
-                                </h3>
-
-
-                                <p
-                                    class="testimonial-admin-quote"
-                                >
-                                    “${testimonial.quote || ""}”
-                                </p>
-
-
-                                <div
-                                    class="testimonial-admin-rating"
-                                    aria-label="${rating} out of 5 stars"
-                                >
-                                    ${stars}
-                                </div>
-
-
-                                <span
-                                    class="
-                                        testimonial-admin-status
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "pending"
-                                        }
-                                    "
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Approved"
-                                            : "Pending review"
-                                    }
-                                </span>
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-actions"
-                            >
-
-                                <button
-                                    type="button"
-                                    class="testimonial-admin-action"
-                                    data-testimonial-action="edit"
-                                    data-testimonial-id="${testimonial.id}"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "approve"
-                                        }
-                                    "
-                                   data-testimonial-action="toggle-approval"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Unapprove"
-                                            : "Approve"
-                                    }
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        delete
-                                    "
-                                   data-testimonial-action="delete"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        </article>
-
-                    `;
-
-                }
-            ).join("");
+        testimonialsList.replaceChildren(testimonialFragment);
 
 
     } catch (error) {
@@ -13712,11 +13671,11 @@ if (testimonialsAdminList) {
         );
 
 
-        testimonialsList.innerHTML = `
-            <div class="testimonials-admin-loading">
-                ${error.message}
-            </div>
-        `;
+        const errorState = document.createElement("div");
+        errorState.className = "testimonials-admin-loading";
+        errorState.textContent =
+            "Unable to load testimonials. Please refresh the page and try again."; 
+        testimonialsList.replaceChildren(errorState);
 
     }
 

@@ -33,6 +33,9 @@ jobs:
           node --check insights/business-presence-check.js
           node --check book/booking.js
 
+      - name: Test admin testimonial safe rendering
+        run: node --test scripts/testimonial-admin-rendering-security.test.cjs
+
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
 
