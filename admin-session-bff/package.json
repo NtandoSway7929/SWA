@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.js && node --check src/handler.mjs && node --check src/session-store.js && node --check src/session-state-core.mjs && node --check ../admin-dashboard/admin-session-client.js"
+    "check": "node --check src/index.js && node --check src/handler.mjs && node --check src/session-store.js && node --check src/session-state-core.mjs && node --check ../admin-dashboard/admin-session-client.js && node --check test/browser-boundary.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.36.0"

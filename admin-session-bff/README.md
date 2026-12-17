@@ -41,7 +41,15 @@ From this directory:
     npm test
     npm run check
 
-The test suite uses Node's built-in test runner and mocked Supabase responses. It does not contact Supabase, Cloudflare APIs, or run model inference.
+The test suite uses Node's built-in test runner and mocked Supabase responses. The `test/browser-boundary.test.mjs` harness loads the real browser client in an isolated VM, simulates credentialed browser fetch and CORS preflight, keeps the `__Host-` cookie in a browser-only HttpOnly cookie jar, and runs login, session bootstrap and allowlisted workspace reads against the real BFF handler. All credentials and records are synthetic. This is a deterministic browser-boundary simulation, not a full Chromium/WebKit cookie-engine test. It does not contact Supabase, Cloudflare APIs, or run model inference.
+
+## Browser-boundary harness
+
+Run the isolated flow with:
+
+    node --test test/browser-boundary.test.mjs
+
+The harness verifies that the client never accesses `localStorage` or `sessionStorage`, never sends a browser Authorization/apikey/cookie header, receives no Supabase tokens, and does not fall back to direct Supabase when the BFF session or upstream read is unavailable. A simulated browser injects only the HttpOnly BFF cookie on credentialed requests. Real-browser cookie and CORS acceptance on the final staging origins remains a separate release gate.
 
 ## Required configuration before an approved staging deployment
 
