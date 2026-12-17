@@ -135,3 +135,27 @@ test("dependency policy is executed by both site validation and the scheduled se
   assert.match(securityWorkflow, /node --test scripts\/supply-chain-policy\.test\.cjs/);
   assert.match(securityWorkflow, /npm audit --audit-level=high/);
 });
+
+test("Sentry tunnel lockfile pins Wrangler and verifies registry integrity", () => {
+  const lock = JSON.parse(read("sentry-tunnel/package-lock.json"));
+  assert.equal(lock.lockfileVersion, 3);
+  assert.equal(lock.packages[""].devDependencies.wrangler, "4.175.0");
+  assert.equal(lock.packages["node_modules/wrangler"].version, "4.175.0");
+
+  const resolvedPackages = Object.entries(lock.packages)
+    .filter(([, item]) => Boolean(item.resolved));
+  assert.ok(resolvedPackages.length > 0, "The dependency lockfile must contain resolved packages.");
+
+  for (const [name, item] of resolvedPackages) {
+    assert.match(
+      item.resolved,
+      /^https:\/\/registry\.npmjs\.org\//,
+      name + " must resolve from the npm registry."
+    );
+    assert.match(
+      item.integrity || "",
+      /^sha512-[A-Za-z0-9+/]+=*$/,
+      name + " must carry a SHA-512 integrity digest."
+    );
+  }
+});
