@@ -404,60 +404,159 @@
     .field small { color: var(--muted); font-size: 11px; }
     .discussion-channel-fieldset {
       min-width: 0;
-      margin: 0 0 18px;
+      margin: 0 0 22px;
       padding: 0;
       border: 0;
     }
-    .discussion-channel-fieldset legend {
-      margin-bottom: 7px;
+    .discussion-channel-legend {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      margin: 0 0 6px;
       padding: 0;
     }
+    .discussion-channel-kicker {
+      color: var(--blue-dark);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      line-height: 1.4;
+    }
+    .discussion-channel-title {
+      color: var(--navy);
+      font-family: Raleway, sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .discussion-channel-required { color: var(--blue-dark); }
     .discussion-channel-intro {
-      margin: 0 0 10px;
+      max-width: 40ch;
+      margin: 0 0 14px;
       color: var(--muted);
       font-size: 11px;
-      line-height: 1.55;
+      line-height: 1.65;
     }
     .discussion-channel-options {
       display: grid;
-      gap: 8px;
+      gap: 9px;
     }
     .discussion-channel-option {
+      position: relative;
       display: grid;
-      grid-template-columns: 17px minmax(0, 1fr);
-      align-items: start;
-      gap: 10px;
-      padding: 11px 12px;
-      border: 1px solid #cbd6e5;
-      border-radius: 10px;
+      grid-template-columns: minmax(0, 1fr) 22px;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 14px 15px;
+      border: 1px solid #dce4f0;
+      border-radius: 13px;
       background: #fff;
+      color: var(--ink);
       cursor: pointer;
-      transition: border-color .18s ease, background .18s ease;
+      box-shadow: 0 3px 12px rgba(7, 22, 50, .025);
+      transition:
+        border-color .22s ease,
+        background-color .22s ease,
+        box-shadow .22s ease,
+        transform .22s ease;
+    }
+    .discussion-channel-option:hover {
+      transform: translateY(-2px);
+      border-color: #9bb7eb;
+      box-shadow: 0 8px 20px rgba(7, 22, 50, .065);
     }
     .discussion-channel-option:has(input:checked) {
       border-color: var(--blue);
-      background: #f0f5ff;
+      background: #f4f7ff;
+      box-shadow: 0 7px 18px rgba(0, 49, 197, .075);
+    }
+    .discussion-channel-option:focus-within {
+      outline: 3px solid #77c1fc;
+      outline-offset: 3px;
     }
     .discussion-channel-option input {
-      width: 16px;
-      height: 16px;
-      margin: 3px 0 0;
-      accent-color: var(--blue);
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      opacity: 0;
     }
-    .discussion-channel-option span {
+    .discussion-channel-copy {
       display: grid;
-      gap: 2px;
+      gap: 5px;
+      min-width: 0;
+    }
+    .discussion-channel-topline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
     }
     .discussion-channel-option strong {
       color: var(--navy);
-      font-size: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+    .discussion-channel-kind {
+      color: var(--blue-dark);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .11em;
       line-height: 1.4;
     }
     .discussion-channel-option small {
       color: var(--muted);
-      font-size: 10px;
-      line-height: 1.5;
+      font-size: 10.5px;
+      line-height: 1.6;
     }
+    .discussion-channel-indicator {
+      display: grid;
+      width: 21px;
+      height: 21px;
+      place-items: center;
+      border: 1px solid #b9c7d9;
+      border-radius: 6px;
+      background: #fff;
+      transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+    }
+    .discussion-channel-indicator::after {
+      width: 9px;
+      height: 5px;
+      border-bottom: 2px solid #fff;
+      border-left: 2px solid #fff;
+      content: "";
+      opacity: 0;
+      transform: rotate(-45deg) scale(.65);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .discussion-channel-option:has(input:checked) .discussion-channel-indicator {
+      border-color: var(--blue);
+      background: var(--blue);
+      transform: scale(1.04);
+    }
+    .discussion-channel-option:has(input:checked) .discussion-channel-indicator::after {
+      opacity: 1;
+      transform: rotate(-45deg) scale(1);
+    }
+    body.motion-ready .discussion-channel-option.booking-reveal {
+      transition:
+        opacity .62s cubic-bezier(.22, 1, .36, 1),
+        transform .62s cubic-bezier(.22, 1, .36, 1),
+        border-color .22s ease,
+        background-color .22s ease,
+        box-shadow .22s ease;
+    }
+    body.motion-ready .discussion-channel-option.booking-reveal:nth-child(1) { transition-delay: 0s, 0s, 0s, 0s, 0s; }
+    body.motion-ready .discussion-channel-option.booking-reveal:nth-child(2) { transition-delay: .09s, .09s, 0s, 0s, 0s; }
+    body.motion-ready .discussion-channel-option.booking-reveal:nth-child(3) { transition-delay: .18s, .18s, 0s, 0s, 0s; }
     .slot-heading {
       margin: 22px 0 9px;
       color: var(--ink);
@@ -792,30 +891,45 @@
             <label for="email">Email address *</label>
             <input id="email" name="email" type="email" maxlength="150" autocomplete="email" required>
           </div>
-          <fieldset class="discussion-channel-fieldset">
-            <legend class="field-label">Preferred discussion channel *</legend>
-            <p class="discussion-channel-intro" id="discussion-channel-help">Choose how you would prefer to speak with us. We will confirm the call details before your appointment.</p>
+          <fieldset class="discussion-channel-fieldset" aria-describedby="discussion-channel-help">
+            <legend class="discussion-channel-legend">
+              <span class="discussion-channel-kicker">YOUR PREFERRED FORMAT</span>
+              <span class="discussion-channel-title">Choose how we connect <span class="discussion-channel-required" aria-hidden="true">*</span></span>
+            </legend>
+            <p class="discussion-channel-intro" id="discussion-channel-help">Choose the format that feels most comfortable. We’ll confirm any joining details before your appointment.</p>
             <div class="discussion-channel-options">
-              <label class="discussion-channel-option">
+              <label class="discussion-channel-option booking-reveal">
                 <input type="radio" name="discussion-channel" value="google-meet" required>
-                <span>
-                  <strong>Google Meet</strong>
-                  <small>Video call. We will share the joining details before the appointment.</small>
+                <span class="discussion-channel-copy">
+                  <span class="discussion-channel-topline">
+                    <strong>Google Meet</strong>
+                    <span class="discussion-channel-kind">VIDEO CALL</span>
+                  </span>
+                  <small>A focused video conversation. Your private joining link will be shared ahead of time.</small>
                 </span>
+                <span class="discussion-channel-indicator" aria-hidden="true"></span>
               </label>
-              <label class="discussion-channel-option">
+              <label class="discussion-channel-option booking-reveal">
                 <input type="radio" name="discussion-channel" value="whatsapp" required>
-                <span>
-                  <strong>WhatsApp</strong>
-                  <small>Voice or video call using the phone number you provide.</small>
+                <span class="discussion-channel-copy">
+                  <span class="discussion-channel-topline">
+                    <strong>WhatsApp</strong>
+                    <span class="discussion-channel-kind">VOICE OR VIDEO</span>
+                  </span>
+                  <small>Connect by voice or video using the WhatsApp number you provide.</small>
                 </span>
+                <span class="discussion-channel-indicator" aria-hidden="true"></span>
               </label>
-              <label class="discussion-channel-option">
+              <label class="discussion-channel-option booking-reveal">
                 <input type="radio" name="discussion-channel" value="phone-call" required>
-                <span>
-                  <strong>Phone call</strong>
-                  <small>We will call the number you provide at the selected time.</small>
+                <span class="discussion-channel-copy">
+                  <span class="discussion-channel-topline">
+                    <strong>Phone call</strong>
+                    <span class="discussion-channel-kind">VOICE CALL</span>
+                  </span>
+                  <small>A straightforward voice call to the number you provide at your selected time.</small>
                 </span>
+                <span class="discussion-channel-indicator" aria-hidden="true"></span>
               </label>
             </div>
           </fieldset>
