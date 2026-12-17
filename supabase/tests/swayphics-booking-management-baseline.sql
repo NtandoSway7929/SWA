@@ -20,6 +20,16 @@ create table vault.secrets (
 create view vault.decrypted_secrets as
 select name, decrypted_secret, description, created_at
 from vault.secrets;
+create function vault.create_secret(
+    new_secret text,
+    new_name text,
+    new_description text default null
+)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as 'insert into vault.secrets (name, decrypted_secret, description) values ($2, $1, $3) returning id';
 
 create schema cron;
 create table cron.job (
@@ -29,6 +39,14 @@ create table cron.job (
     command text not null,
     active boolean not null default true
 );
+create function cron.schedule(job_name text, job_schedule text, job_command text)
+returns bigint
+language sql
+as 'insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid';
+create function cron.unschedule(job_id bigint)
+returns boolean
+language sql
+as 'with deleted as (delete from cron.job where jobid = $1 returning true) select coalesce((select true from deleted), false)';
 insert into cron.job (jobname, schedule, command)
 values (
     'swayphics-booking-notifications',
