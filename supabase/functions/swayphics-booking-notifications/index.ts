@@ -120,6 +120,21 @@ async function processNotification(service: any, notification: any) {
   }
 
   const isCancellation = notification.notification_type === "cancellation";
+  const requiresManagementLink = notification.notification_type === "confirmation" ||
+    notification.notification_type === "reschedule_confirmation";
+  if (requiresManagementLink && !/^[a-f0-9]{64}$/.test(String(notification.management_token ?? ""))) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "failed",
+        management_token: null,
+        last_error: "MANAGEMENT_LINK_NOT_AVAILABLE",
+      });
+    } catch {
+      console.error("Swayphics confirmation without a management link could not be stopped.");
+    }
+    return "failed";
+  }
+
   const eligible = isCancellation
     ? currentBooking?.status === "cancelled"
     : currentBooking?.status === "confirmed" &&
