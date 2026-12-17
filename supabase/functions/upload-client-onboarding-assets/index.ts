@@ -177,11 +177,19 @@ Deno.serve(async (req) => {
     const requestBody = await readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES);
     const formBody = new ArrayBuffer(requestBody.byteLength);
     new Uint8Array(formBody).set(requestBody);
-    const form = await new Request(req.url, {
-      method: "POST",
-      headers: req.headers,
-      body: formBody
-    }).formData();
+    const formHeaders = new Headers(req.headers);
+    formHeaders.delete("content-length");
+
+    let form: FormData;
+    try {
+      form = await new Request(req.url, {
+        method: "POST",
+        headers: formHeaders,
+        body: formBody
+      }).formData();
+    } catch {
+      return json({ ok: false, error: "A valid multipart upload is required." }, 400);
+    }
 
     const files = form.getAll("files").filter((value): value is File => value instanceof File);
     if (!files.length) return json({ ok: false, error: "No files selected." }, 400);
