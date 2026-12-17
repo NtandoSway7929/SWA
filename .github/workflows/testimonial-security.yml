@@ -1,0 +1,80 @@
+name: Testimonial security regression
+
+on:
+  push:
+    branches:
+      - main
+      - security/testimonial-stored-xss-remediation
+    paths:
+      - "admin-dashboard/index.html"
+      - "admin-dashboard/testimonial-renderer.js"
+      - "testimonial/**"
+      - "testimonial.html"
+      - "supabase/config.toml"
+      - "supabase/functions/submit-testimonial/**"
+      - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
+      - "supabase/staging/fixtures/**"
+      - "scripts/testimonial-security.test.cjs"
+      - "scripts/testimonial-staging-smoke.mjs"
+      - "scripts/testimonial-browser-smoke.mjs"
+      - "scripts/testimonial-public-form-browser-smoke.mjs"
+      - "scripts/testimonial-admin-dashboard-browser-smoke.mjs"
+      - ".github/workflows/testimonial-security.yml"
+  pull_request:
+    paths:
+      - "admin-dashboard/index.html"
+      - "admin-dashboard/testimonial-renderer.js"
+      - "testimonial/**"
+      - "testimonial.html"
+      - "supabase/config.toml"
+      - "supabase/functions/submit-testimonial/**"
+      - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
+      - "supabase/staging/fixtures/**"
+      - "scripts/testimonial-security.test.cjs"
+      - "scripts/testimonial-staging-smoke.mjs"
+      - "scripts/testimonial-browser-smoke.mjs"
+      - "scripts/testimonial-public-form-browser-smoke.mjs"
+      - "scripts/testimonial-admin-dashboard-browser-smoke.mjs"
+      - ".github/workflows/testimonial-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  testimonial-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check renderer syntax
+        run: node --check admin-dashboard/testimonial-renderer.js
+      - name: Check Edge Function types
+        run: deno check supabase/functions/submit-testimonial/index.ts
+      - name: Check staging HTTP smoke test syntax
+        run: node --check scripts/testimonial-staging-smoke.mjs
+      - name: Run testimonial security regressions
+        run: node scripts/testimonial-security.test.cjs
+
+  testimonial-browser:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser smoke test syntax
+        shell: pwsh
+        run: |
+          node --check scripts/testimonial-browser-smoke.mjs
+          node --check scripts/testimonial-admin-dashboard-browser-smoke.mjs
+          node --check scripts/testimonial-public-form-browser-smoke.mjs
+      - name: Run testimonial renderer browser test
+        run: node scripts/testimonial-browser-smoke.mjs
+      - name: Run complete admin dashboard browser test
+        run: node scripts/testimonial-admin-dashboard-browser-smoke.mjs
