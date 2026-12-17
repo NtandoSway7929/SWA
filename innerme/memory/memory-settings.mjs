@@ -134,8 +134,11 @@ export function normalizeInnerMeMemoryEntry(entry) {
 
   const key = typeof entry.memory_key === "string" ? entry.memory_key : "";
   const value = typeof entry.memory_value === "string" ? entry.memory_value : "";
-  const valueLabel = BUSINESS_CONTEXT_VALUE_LABELS[key] && typeof BUSINESS_CONTEXT_VALUE_LABELS[key][value] === "string"
-    ? BUSINESS_CONTEXT_VALUE_LABELS[key][value]
+  const valueMap = Object.hasOwn(BUSINESS_CONTEXT_VALUE_LABELS, key)
+    ? BUSINESS_CONTEXT_VALUE_LABELS[key]
+    : null;
+  const valueLabel = valueMap && Object.hasOwn(valueMap, value)
+    ? valueMap[value]
     : value.replace(/_/g, " ");
   const category = typeof entry.category === "string" ? entry.category : "";
   if (!key || !value || !["response_preference", "business_context"].includes(category)) {
