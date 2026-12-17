@@ -3,6 +3,9 @@ const MFA_PENDING_COOKIE = "__Host-swayphics_admin_mfa";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const MFA_PENDING_TTL_SECONDS = 10 * 60;
 const MFA_MAX_VERIFY_ATTEMPTS = 5;
+const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = 10;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_RATE_LIMIT_STORAGE_KEY = "login-rate-window";
 const ACCESS_REFRESH_SKEW_MS = 60 * 1000;
 const REFRESH_STALE_AFTER_MS = 30 * 1000;
 const MAX_LOGIN_BODY_BYTES = 16 * 1024;
@@ -476,9 +479,62 @@ async function createPendingMfaSession(env, identity, provisionalSession) {
   }, 202, { "Set-Cookie": mfaPendingCookieHeader(pendingId) });
 }
 
+async function consumeLoginRateLimit(request, env) {
+  // Cloudflare supplies CF-Connecting-IP at the Worker edge. Do not trust
+  // X-Forwarded-For or browser-provided alternatives for this security key.
+  const clientIp = String(request.headers.get("CF-Connecting-IP") || "").trim();
+  if (!clientIp || clientIp.length > 64 || /[\\s,]/.test(clientIp)) {
+    return { kind: "unavailable" };
+  }
+
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(clientIp)
+  );
+  const digestHex = Array.from(new Uint8Array(digest))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+  const objectName = "login-rate:" + digestHex;
+
+  let response;
+  try {
+    response = await sessionStub(env, objectName).fetch(
+      new Request("https://admin-session.internal/internal/login-rate-limit", {
+        method: "POST"
+      })
+    );
+  } catch {
+    return { kind: "unavailable" };
+  }
+
+  if (!response.ok) return { kind: "unavailable" };
+  const result = await parseJsonResponse(response);
+  if (!result || typeof result.allowed !== "boolean") {
+    return { kind: "unavailable" };
+  }
+  return {
+    kind: result.allowed ? "allowed" : "limited",
+    retryAfterSeconds: Number.isInteger(result.retryAfterSeconds)
+      ? result.retryAfterSeconds
+      : LOGIN_RATE_LIMIT_WINDOW_MS / 1000
+  };
+}
+
 async function handleLogin(request, env) {
   if (!isAllowedOrigin(request, env)) {
     return jsonResponse({ error: "Request origin not allowed." }, 403);
+  }
+
+  const rateLimit = await consumeLoginRateLimit(request, env);
+  if (rateLimit.kind === "unavailable") {
+    return jsonResponse({ error: "Sign-in protection is temporarily unavailable." }, 503);
+  }
+  if (rateLimit.kind === "limited") {
+    return jsonResponse(
+      { error: "Too many sign-in attempts. Wait before trying again." },
+      429,
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
   }
 
   const parsed = await readJsonLimited(request, MAX_LOGIN_BODY_BYTES);
@@ -1374,6 +1430,47 @@ export class AdminSessionDurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/internal/login-rate-limit" && request.method === "POST") {
+      const now = Date.now();
+      const result = await this.state.storage.transaction(async (transaction) => {
+        const current = await transaction.get(LOGIN_RATE_LIMIT_STORAGE_KEY);
+        const timestamps = Array.isArray(current && current.timestamps)
+          ? current.timestamps.filter((timestamp) =>
+            Number.isFinite(timestamp) &&
+            timestamp > now - LOGIN_RATE_LIMIT_WINDOW_MS &&
+            timestamp <= now
+          )
+          : [];
+
+        if (timestamps.length >= LOGIN_RATE_LIMIT_MAX_ATTEMPTS) {
+          return {
+            allowed: false,
+            retryAfterSeconds: Math.max(
+              1,
+              Math.ceil(
+                (timestamps[0] + LOGIN_RATE_LIMIT_WINDOW_MS - now) / 1000
+              )
+            )
+          };
+        }
+
+        timestamps.push(now);
+        await transaction.put(LOGIN_RATE_LIMIT_STORAGE_KEY, { timestamps });
+        return {
+          allowed: true,
+          remaining: LOGIN_RATE_LIMIT_MAX_ATTEMPTS - timestamps.length
+        };
+      });
+
+      const stored = await this.state.storage.get(LOGIN_RATE_LIMIT_STORAGE_KEY);
+      if (stored && Array.isArray(stored.timestamps) && stored.timestamps.length) {
+        await this.state.storage.setAlarm(
+          stored.timestamps[0] + LOGIN_RATE_LIMIT_WINDOW_MS
+        );
+      }
+      return jsonResponse(result);
+    }
+
     if (url.pathname === "/internal/create" && request.method === "POST") {
       const parsed = await readJsonLimited(request, MAX_LOGIN_BODY_BYTES);
       if (!parsed.ok) return jsonResponse({ error: "Invalid session payload." }, parsed.status);
@@ -1590,11 +1687,33 @@ export class AdminSessionDurableObject {
   }
 
   async alarm() {
+    const now = Date.now();
     const session = await this.state.storage.get("session");
-    if (session && session.accessToken && session.accessTokenExpiresAt > Date.now()) {
+    if (session && session.accessToken && session.accessTokenExpiresAt > now) {
       await revokeUpstreamSession(this.env, session.accessToken);
     }
     await this.state.storage.delete("session");
+
+    // Login-rate objects share this Durable Object class but use a separate
+    // storage key and object-name prefix. Expire the IP bucket after its window.
+    const rateState = await this.state.storage.get(LOGIN_RATE_LIMIT_STORAGE_KEY);
+    const liveAttempts = Array.isArray(rateState && rateState.timestamps)
+      ? rateState.timestamps.filter((timestamp) =>
+        Number.isFinite(timestamp) &&
+        timestamp > now - LOGIN_RATE_LIMIT_WINDOW_MS &&
+        timestamp <= now
+      )
+      : [];
+    if (liveAttempts.length) {
+      await this.state.storage.put(LOGIN_RATE_LIMIT_STORAGE_KEY, {
+        timestamps: liveAttempts
+      });
+      await this.state.storage.setAlarm(
+        liveAttempts[0] + LOGIN_RATE_LIMIT_WINDOW_MS
+      );
+    } else {
+      await this.state.storage.delete(LOGIN_RATE_LIMIT_STORAGE_KEY);
+    }
   }
 }
 
