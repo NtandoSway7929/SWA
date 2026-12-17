@@ -51,6 +51,10 @@ Run the isolated flow with:
 
 The harness verifies that the client never accesses `localStorage` or `sessionStorage`, never sends a browser Authorization/apikey/cookie header, receives no Supabase tokens, and does not fall back to direct Supabase when the BFF session or upstream read is unavailable. A simulated browser injects only the HttpOnly BFF cookie on credentialed requests. Real-browser cookie and CORS acceptance on the final staging origins remains a separate release gate.
 
+## Chromium browser acceptance
+
+The separate `browser-chromium-smoke.mjs` test launches Chromium against two ephemeral local HTTPS origins using an ephemeral self-signed certificate. The browser loads the real shared session client, performs credentialed CORS login and bootstrap, stores the real `__Host-` HttpOnly/Secure/SameSite=Lax cookie in Chromium, reads the two allowlisted resources, checks that JavaScript cannot see the cookie or Web Storage credentials, and verifies logout clears the cookie. Separate browser contexts verify missing-session and upstream-outage responses do not cause a direct Supabase fallback. The BFF handler and Auth/database responses are synthetic and entirely local; the test is not a deployment or a live staging acceptance test. Run it after installing Playwright Chromium and setting `PLAYWRIGHT_PACKAGE_ROOT`, `TLS_CERT_PATH` and `TLS_KEY_PATH`.
+
 ## Required configuration before an approved staging deployment
 
 wrangler.toml contains non-functional placeholders. Replace them only with values for a dedicated isolated Supabase test project and an approved staging admin origin.
