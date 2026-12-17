@@ -66,7 +66,7 @@
   };
 
   function authHeaders(extra) {
-    const token = localStorage.getItem("swayphics_admin_access_token");
+    const token = sessionStorage.getItem("swayphics_admin_access_token");
     if (!token) throw new Error("Your administrator session has expired. Sign in again.");
     return Object.assign({
       "apikey": SUPABASE_KEY,

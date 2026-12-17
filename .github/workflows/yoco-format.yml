@@ -1,4 +1,4 @@
-name: Format Yoco TypeScript
+name: Validate Yoco TypeScript Formatting
 
 on:
   push:
@@ -7,60 +7,43 @@ on:
     paths:
       - "supabase/functions/**/*.ts"
       - ".github/workflows/yoco-format.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**/*.ts"
+      - ".github/workflows/yoco-format.yml"
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
-  group: yoco-format-feature-branch
+  group: yoco-format-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   format:
-    name: Apply Deno formatting on the feature branch
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/yoco-client-payments'
+    name: Verify Deno formatting for Yoco Edge Functions
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out feature branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/yoco-client-payments
-          fetch-depth: 0
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install Deno
-        uses: denoland/setup-deno@v2
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
-          deno-version: v2.x
+          deno-version: 2.9.9
 
-      - name: Format Yoco Edge Functions and tests
+      - name: Check Yoco Edge Functions and tests formatting
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t files < <(find supabase/functions -type f -name '*.ts' \
             | grep -E '/(yoco|create-payment-checkout|get-payment-status|reconcile-payment)' \
             | sort)
-          if [ "${#files[@]}" -eq 0 ]; then
+          if [[ "${#files[@]}" -eq 0 ]]; then
             echo "No Yoco TypeScript files were found."
             exit 1
           fi
-          deno fmt "${files[@]}"
           deno fmt --check "${files[@]}"
-
-      - name: Commit formatter changes and rerun Yoco QA
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/functions
-          if git diff --cached --quiet; then
-            echo "Yoco TypeScript is already formatted."
-            exit 0
-          fi
-          git commit -m "Format Yoco TypeScript with Deno"
-          git push origin HEAD:feature/yoco-client-payments
-          gh workflow run yoco-disposable-qa.yml --ref feature/yoco-client-payments

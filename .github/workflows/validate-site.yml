@@ -1,5 +1,8 @@
 name: Validate Swayphics site
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts"]
@@ -12,7 +15,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate standalone JavaScript
         run: |
@@ -37,6 +40,26 @@ jobs:
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
+
+      - name: Verify dependency and workflow supply-chain pins
+        run: node --test scripts/supply-chain-pins.test.cjs
+
+      - name: Verify dependency and workflow security policy
+        run: node --test scripts/supply-chain-policy.test.cjs
+
+      - name: Test admin per-tab authentication storage
+        run: node --test scripts/admin-session-storage.test.cjs
+
+      - name: Test atomic website enquiry rate limiting
+        run: node --test scripts/website-enquiry-rate-limit.test.cjs
+
+      - name: Test client portal document and upload hardening
+        run: |
+          node --test scripts/client-portal-security-hardening.test.cjs
+          node scripts/client-onboarding-assets.test.cjs
+
+      - name: Test database backup and isolated restore workflow
+        run: node --test scripts/swayphics-backup-workflow.test.cjs
 
       - name: Test Swayphics Google Calendar integration
         run: node --test scripts/swayphics-google-calendar.test.cjs
@@ -246,3 +269,42 @@ jobs:
 
           print("Inline JavaScript validation passed.")
           PY
+
+  backup-recovery:
+    name: Backup and recovery script validation
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Parse PowerShell backup and recovery scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            "scripts/backup-swayphics-database.ps1",
+            "scripts/verify-swayphics-backup.ps1",
+            "scripts/restore-test-swayphics-backup.ps1"
+          )
+          foreach ($scriptPath in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $scriptPath).Path,
+              [ref]$tokens,
+              [ref]$parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_.Message }
+              throw "PowerShell parser rejected $scriptPath."
+            }
+          }
+
+      - name: Test backup and recovery workflow contracts
+        run: node --test scripts/swayphics-backup-workflow.test.cjs

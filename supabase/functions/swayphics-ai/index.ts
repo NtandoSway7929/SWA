@@ -1,5 +1,5 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.1/cors";
 import {
   formatInnerMeKnowledgeEvidence,
   INNERME_EVIDENCE_TRACEABILITY_RULES,

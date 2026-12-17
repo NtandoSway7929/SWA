@@ -1,0 +1,75 @@
+name: Verify locked dependencies
+
+on:
+  push:
+    branches:
+      - main
+      - security/p2-supply-chain-20261217
+      - security/audit-remediation-dec-2026
+    paths:
+      - "sentry-tunnel/**"
+      - "supabase/functions/**"
+      - ".github/workflows/dependency-lockfile-verification.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "sentry-tunnel/**"
+      - "supabase/functions/**"
+      - ".github/workflows/dependency-lockfile-verification.yml"
+  schedule:
+    - cron: "30 4 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-locked-dependencies-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: 2.9.9
+
+      - name: Verify Sentry tunnel npm lockfile
+        working-directory: sentry-tunnel
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm audit --audit-level=high
+
+      - name: Verify every Edge Function Deno lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t entries < <(find supabase/functions -mindepth 2 -maxdepth 2 -type f -name index.ts | sort)
+          if [[ "${#entries[@]}" -eq 0 ]]; then
+            echo "::error::No Edge Function entrypoints were found."
+            exit 1
+          fi
+
+          for entry in "${entries[@]}"; do
+            directory="$(dirname "$entry")"
+            (
+              cd "$directory"
+              test -s deno.lock
+              deno install --entrypoint index.ts --lock=deno.lock --frozen
+              deno audit --lock=deno.lock --level=high
+            )
+          done

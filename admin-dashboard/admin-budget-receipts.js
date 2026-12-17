@@ -24,7 +24,7 @@
     }
 
     function token() {
-        return localStorage.getItem("swayphics_admin_access_token") || "";
+        return sessionStorage.getItem("swayphics_admin_access_token") || "";
     }
 
     function headers(extra) {

@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { PDFDocument, PDFImage, PDFPage, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const ALLOWED_ORIGIN = "https://swayphics.co.za";
@@ -983,6 +983,58 @@ async function createAdminClient() {
   });
 }
 
+class RequestBodyTooLargeError extends Error {}
+
+async function readLimitedJsonBody(req: Request, maxBytes: number) {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
+      throw new RequestBodyTooLargeError();
+    }
+  }
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new RequestBodyTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+async function consumePortalActionRateLimit(admin: any, tokenHash: string, action: string, limit: number, windowSeconds: number) {
+  const { data, error } = await admin.rpc("consume_client_portal_action_rate_limit", {
+    p_token_hash: tokenHash,
+    p_action: action,
+    p_limit: limit,
+    p_window_seconds: windowSeconds
+  });
+  if (error) throw new Error("Portal request protection is temporarily unavailable.");
+  return data === true;
+}
+
 async function resolvePortalToken(admin: any, rawToken: string) {
   if (rawToken.length < 32 || rawToken.length > 512) return null;
   const tokenHash = await sha256Hex(rawToken);
@@ -997,7 +1049,7 @@ async function resolvePortalToken(admin: any, rawToken: string) {
   await admin.from("client_portal_tokens")
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", data.id);
-  return data;
+  return { ...data, token_hash: tokenHash };
 }
 
 async function listClientDocuments(admin: any, clientId: string) {
@@ -1130,14 +1182,44 @@ Deno.serve(async (req: Request) => {
     const origin = req.headers.get("origin");
     if (origin && origin !== ALLOWED_ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
 
-    const body = await req.json().catch(() => null);
+    let body: any = null;
+    try {
+      body = await readLimitedJsonBody(req, 16 * 1024);
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) {
+        return json({ ok: false, error: "The request body is too large." }, 413);
+      }
+      throw error;
+    }
     const action = String(body?.action || "list");
+    if (!["list", "preview", "download", "invoice-pdf"].includes(action)) {
+      return json({ ok: false, error: "Unsupported document action." }, 400);
+    }
     const token = String(body?.token || "").trim();
     if (!token) return json({ ok: false, error: "Private portal token required." }, 400);
 
     const admin = await createAdminClient();
     const portalToken = await resolvePortalToken(admin, token);
     if (!portalToken) return json({ ok: false, error: "This portal link is invalid or has expired." }, 403);
+
+    const actionLimit = action === "list"
+      ? { key: "documents-list", limit: 12, windowSeconds: 60 }
+      : action === "invoice-pdf"
+        ? { key: "invoice-pdf", limit: 5, windowSeconds: 600 }
+        : { key: "document-url", limit: 30, windowSeconds: 60 };
+    const permitted = await consumePortalActionRateLimit(
+      admin,
+      String(portalToken.token_hash),
+      actionLimit.key,
+      actionLimit.limit,
+      actionLimit.windowSeconds
+    );
+    if (!permitted) {
+      return new Response(JSON.stringify({ ok: false, error: "Too many portal requests. Please try again shortly." }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": String(actionLimit.windowSeconds) }
+      });
+    }
 
     if (action === "list") {
       const documents = await listClientDocuments(admin, String(portalToken.client_id));
