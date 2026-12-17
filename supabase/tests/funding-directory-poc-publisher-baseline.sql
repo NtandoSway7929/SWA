@@ -983,6 +983,40 @@ revoke all on function public.funding_directory_test_revision_snapshot_poc(uuid)
 grant execute on function public.funding_directory_test_revision_snapshot_poc(uuid)
   to service_role;
 
+
+-- LOCAL POC TEST HELPER ONLY. Assign a gateway-created synthetic editor to a
+-- seeded pending revision so the gateway test can verify Auth-derived ownership.
+create function public.funding_directory_test_assign_revision_editor_poc(
+  p_revision_id uuid,
+  p_editor_id uuid
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_updated integer;
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  update funding_publisher_private.programme_revisions
+  set submitted_by = p_editor_id
+  where id = p_revision_id
+    and status = 'pending_review';
+  get diagnostics v_updated = row_count;
+  if v_updated <> 1 then
+    raise exception using errcode = 'P0001', message = 'Expected one pending synthetic revision';
+  end if;
+end;
+$function$;
+revoke all on function public.funding_directory_test_assign_revision_editor_poc(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_test_assign_revision_editor_poc(uuid,uuid)
+  to service_role;
+
 insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000001', 'Synthetic Submitter', 'team_member', true),
   ('10000000-0000-4000-8000-000000000002', 'Synthetic Publisher', 'team_member', true),
