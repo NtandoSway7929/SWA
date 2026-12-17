@@ -16,8 +16,8 @@ SELECT ok(
 );
 
 SELECT ok(
-  (SELECT count(*) = 1 FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily' AND active),
-  'A daily expiry-cleanup job is installed.'
+  (SELECT count(*) = 1 FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily' AND active AND schedule = '*/15 * * * *'),
+  'A 15-minute expiry-cleanup job is installed.'
 );
 
 SELECT ok(
