@@ -1,0 +1,150 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const core = () => import("../supabase/functions/_shared/booking-notification-core.mjs");
+const booking = {
+  id: "9ea73624-7d82-4424-ae39-45a8a7d0c10b",
+  booking_reference: "SW-2026-1234",
+  appointment_type: "introductory-consultation",
+  full_name: "<Customer Name>",
+  business_name: "Example Studio",
+  email: "customer@example.com",
+  starts_at: "2026-12-21T07:00:00.000Z",
+  ends_at: "2026-12-21T07:30:00.000Z",
+  discussion_channel: "google-meet",
+  google_meet_url: "https://meet.google.com/abc-defg-hij",
+};
+
+test("confirmation is transactional, free, and timezone-aware", async () => {
+  const { buildBookingNotification } = await core();
+  const message = buildBookingNotification(booking, "confirmation");
+  assert.match(message.subject, /consultation is confirmed/);
+  assert.match(message.text, /The consultation is free/);
+  assert.match(message.text, /Monday, 21 December 2026/);
+  assert.match(message.text, /09:00–09:30 SAST/);
+  assert.match(message.text, /SW-2026-1234/);
+  assert.match(message.html, /Your consultation is confirmed/);
+});
+
+test("Google Meet link is included only for the Meet channel", async () => {
+  const { buildBookingNotification } = await core();
+  const message = buildBookingNotification(booking, "confirmation");
+  assert.match(message.html, /https:\/\/meet\.google\.com\/abc-defg-hij/);
+  assert.match(message.text, /Google Meet: https:\/\/meet\.google\.com\/abc-defg-hij/);
+
+  const phoneBooking = {
+    ...booking,
+    discussion_channel: "phone-call",
+    google_meet_url: "https://meet.google.com/abc-defg-hij",
+  };
+  const phoneMessage = buildBookingNotification(phoneBooking, "confirmation");
+  assert.doesNotMatch(phoneMessage.html, /meet\.google\.com/);
+  assert.match(phoneMessage.text, /We will call the number you provided/);
+});
+
+test("invalid meeting links are not rendered as links", async () => {
+  const { buildBookingNotification } = await core();
+  const message = buildBookingNotification({
+    ...booking,
+    google_meet_url: "https://attacker.example/phishing",
+  }, "confirmation");
+  assert.doesNotMatch(message.html, /attacker\.example/);
+  assert.match(message.text, /share the link before your consultation/);
+});
+
+test("recipient content is HTML-escaped", async () => {
+  const { buildBookingNotification } = await core();
+  const message = buildBookingNotification(booking, "confirmation");
+  assert.doesNotMatch(message.html, /<Customer Name>/);
+  assert.match(message.html, /&lt;Customer Name&gt;/);
+});
+
+test("24-hour and 1-hour reminders use distinct subjects", async () => {
+  const { buildBookingNotification } = await core();
+  const dayReminder = buildBookingNotification(booking, "reminder_24h");
+  const hourReminder = buildBookingNotification(booking, "reminder_1h");
+  assert.match(dayReminder.subject, /tomorrow/);
+  assert.match(hourReminder.subject, /Starting soon/);
+  assert.match(hourReminder.text, /reminder of your upcoming/);
+});
+
+test("Resend delivery uses the stable notification idempotency key", async () => {
+  const { deliverBookingNotification } = await core();
+  let capturedUrl = "";
+  let capturedOptions = null;
+  const id = await deliverBookingNotification({
+    resendApiKey: "re_test_key",
+    booking,
+    notificationType: "confirmation",
+    fetchImpl: async (url, options) => {
+      capturedUrl = url;
+      capturedOptions = options;
+      return new Response(JSON.stringify({ id: "resend_message_123" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  assert.equal(id, "resend_message_123");
+  assert.equal(capturedUrl, "https://api.resend.com/emails");
+  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation");
+  assert.equal(capturedOptions.headers.Authorization, "Bearer re_test_key");
+  const body = JSON.parse(capturedOptions.body);
+  assert.deepEqual(body.to, ["customer@example.com"]);
+  assert.equal(body.reply_to, "info@swayphics.co.za");
+  assert.match(body.subject, /consultation is confirmed/);
+});
+
+test("provider rejection retains its HTTP status for retry classification", async () => {
+  const { deliverBookingNotification } = await core();
+  await assert.rejects(
+    deliverBookingNotification({
+      resendApiKey: "re_test_key",
+      booking,
+      notificationType: "confirmation",
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ message: "rate limited" }), { status: 429 }),
+    }),
+    (error) => error.status === 429,
+  );
+});
+
+test("delivery worker uses the private claim RPC and retries", () => {
+  const worker = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/swayphics-booking-notifications/index.ts"),
+    "utf8",
+  );
+  assert.match(worker, /claim_swayphics_booking_notifications/);
+  assert.match(worker, /RESEND_API_KEY/);
+  assert.match(worker, /retryMinutes/);
+  assert.match(worker, /Idempotency/i);
+  assert.doesNotMatch(worker, /console\.(log|error)\([^)]*notification\.email/);
+});
+
+test("migration enqueues only future bookings and schedules the private worker", () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, "../supabase/migrations/20261217193500_swayphics_booking_email_notifications.sql"),
+    "utf8",
+  );
+  assert.match(migration, /unique \(booking_id, notification_type\)/i);
+  assert.match(migration, /after insert on public\.swayphics_bookings/i);
+  assert.match(migration, /interval '1 minute'/i);
+  assert.match(migration, /interval '24 hours'/i);
+  assert.match(migration, /interval '1 hour'/i);
+  assert.match(migration, /for update of n skip locked/i);
+  assert.match(migration, /vault\.create_secret/);
+  assert.match(migration, /cron\.schedule/);
+  assert.match(migration, /swayphics_booking_notification_cron_token/);
+  assert.doesNotMatch(migration, /insert into public\.swayphics_booking_notifications[\s\S]*booking_id[\s\S]*select/i);
+});
+
+test("calendar integration persists the generated meeting link for notification delivery", () => {
+  const bookingFunction = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
+    "utf8",
+  );
+  assert.match(bookingFunction, /update\.google_meet_url = meetUrl \|\| null/);
+  assert.match(bookingFunction, /event\.meetUrl/);
+});
