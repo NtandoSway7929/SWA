@@ -67,7 +67,10 @@ export function createReconciliationHandler(dependencies: {
       return json({ ok: false, error: "Method not allowed." }, 405);
     }
     const origin = req.headers.get("origin");
-    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
+    if (
+      origin && origin !== "https://swayphics.co.za" &&
+      origin !== "https://admin.swayphics.co.za"
+    ) {
       return json({ ok: false, error: "Origin not allowed." }, 403);
     }
 
@@ -301,7 +304,10 @@ if (import.meta.main) {
   const handler = createReconciliationHandler();
   Deno.serve(async (req) => {
     const origin = req.headers.get("origin") || "";
-    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
+    if (
+      origin && origin !== "https://swayphics.co.za" &&
+      origin !== "https://admin.swayphics.co.za"
+    ) {
       return new Response("Origin not allowed.", { status: 403 });
     }
     const response = await handler(req);
