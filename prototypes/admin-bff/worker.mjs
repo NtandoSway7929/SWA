@@ -293,6 +293,155 @@ async function callSessionObject(env, sessionId, path, method = "GET", body) {
   return stub.fetch(new Request("https://admin-session.internal" + path, init));
 }
 
+function accessTokenExpiry(tokens) {
+  const expiresIn = Number(tokens && tokens.expires_in);
+  const expiresAt = Number(tokens && tokens.expires_at);
+  return Number.isFinite(expiresAt) && expiresAt > 0
+    ? expiresAt * 1000
+    : Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : 0);
+}
+
+async function createActiveAdminSession(env, identity, tokens) {
+  const accessTokenExpiresAt = accessTokenExpiry(tokens);
+  if (!Number.isFinite(accessTokenExpiresAt) || accessTokenExpiresAt <= Date.now() ||
+      typeof tokens.access_token !== "string" ||
+      typeof tokens.refresh_token !== "string") {
+    await revokeUpstreamSession(env, tokens && tokens.access_token);
+    return jsonResponse({ error: "A verified administrator session could not be created." }, 502);
+  }
+
+  const sessionId = createSessionId();
+  const sessionExpiresAt = Date.now() + SESSION_TTL_SECONDS * 1000;
+  let created;
+  try {
+    created = await callSessionObject(env, sessionId, "/internal/create", "POST", {
+      userId: identity.user.id,
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      accessTokenExpiresAt,
+      sessionExpiresAt
+    });
+  } catch {
+    await revokeUpstreamSession(env, tokens.access_token);
+    return jsonResponse({ error: "A secure session could not be created." }, 503);
+  }
+
+  if (!created.ok) {
+    await revokeUpstreamSession(env, tokens.access_token);
+    return jsonResponse({ error: "A secure session could not be created." }, 503);
+  }
+
+  return jsonResponse(
+    {
+      authenticated: true,
+      user: identity.user,
+      expiresAt: new Date(sessionExpiresAt).toISOString()
+    },
+    200,
+    { "Set-Cookie": cookieHeader(sessionId) }
+  );
+}
+
+async function createPendingMfaSession(env, identity, provisionalSession) {
+  const factors = Array.isArray(identity.factors) ? identity.factors : [];
+  const totpFactors = factors.filter((factor) =>
+    factor && (factor.factor_type === "totp" || factor.type === "totp") &&
+    typeof factor.id === "string" && factor.id
+  );
+  const verifiedFactor = totpFactors.find((factor) => factor.status === "verified");
+  const unfinishedFactor = totpFactors.find((factor) => factor.status === "unverified");
+
+  let mode = "verify";
+  let factorId = "";
+  let qrCode = "";
+  let secret = "";
+  let friendlyName = "Authenticator app";
+
+  if (verifiedFactor) {
+    factorId = verifiedFactor.id;
+    friendlyName = typeof verifiedFactor.friendly_name === "string" &&
+      verifiedFactor.friendly_name.trim()
+      ? verifiedFactor.friendly_name.trim()
+      : "Authenticator app";
+  } else if (unfinishedFactor) {
+    // Supabase does not return the enrollment secret again after the initial
+    // enroll call. Do not create duplicate factors or claim that this flow can
+    // recover an interrupted setup.
+    await revokeUpstreamSession(env, provisionalSession.accessToken);
+    return jsonResponse({
+      error: "An unfinished authenticator setup already exists for this account. Contact the system owner to reset that unverified factor before retrying."
+    }, 409);
+  } else {
+    mode = "enroll";
+    friendlyName = "Swayphics administrator authenticator";
+    let enrollmentResponse;
+    try {
+      enrollmentResponse = await supabaseRequest(env, "/auth/v1/factors", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + provisionalSession.accessToken },
+        body: JSON.stringify({
+          factor_type: "totp",
+          friendly_name: friendlyName
+        })
+      });
+    } catch {
+      await revokeUpstreamSession(env, provisionalSession.accessToken);
+      return jsonResponse({ error: "Authenticator setup is temporarily unavailable." }, 503);
+    }
+
+    const enrollment = await parseJsonResponse(enrollmentResponse);
+    if (!enrollmentResponse.ok || !enrollment ||
+        typeof enrollment.id !== "string" || !enrollment.id ||
+        !enrollment.totp ||
+        typeof enrollment.totp.qr_code !== "string" ||
+        typeof enrollment.totp.secret !== "string") {
+      await revokeUpstreamSession(env, provisionalSession.accessToken);
+      return jsonResponse({
+        error: "Authenticator enrollment could not be started. Administrator access is blocked until MFA setup is available."
+      }, 503);
+    }
+
+    factorId = enrollment.id;
+    qrCode = enrollment.totp.qr_code;
+    secret = enrollment.totp.secret;
+  }
+
+  const pendingId = createSessionId();
+  const pendingExpiresAt = Date.now() + MFA_PENDING_TTL_SECONDS * 1000;
+  let created;
+  try {
+    created = await callSessionObject(env, pendingId, "/internal/create-pending", "POST", {
+      userId: identity.user.id,
+      accessToken: provisionalSession.accessToken,
+      accessTokenExpiresAt: provisionalSession.accessTokenExpiresAt,
+      pendingExpiresAt,
+      factorId,
+      mode,
+      qrCode,
+      secret,
+      friendlyName
+    });
+  } catch {
+    await revokeUpstreamSession(env, provisionalSession.accessToken);
+    return jsonResponse({ error: "A secure MFA challenge could not be created." }, 503);
+  }
+
+  if (!created.ok) {
+    await revokeUpstreamSession(env, provisionalSession.accessToken);
+    return jsonResponse({ error: "A secure MFA challenge could not be created." }, 503);
+  }
+
+  return jsonResponse({
+    authenticated: false,
+    mfaRequired: true,
+    mode,
+    friendlyName,
+    qrCode: qrCode || null,
+    secret: secret || null,
+    expiresAt: new Date(pendingExpiresAt).toISOString()
+  }, 202, { "Set-Cookie": mfaPendingCookieHeader(pendingId) });
+}
+
 async function handleLogin(request, env) {
   if (!isAllowedOrigin(request, env)) {
     return jsonResponse({ error: "Request origin not allowed." }, 403);
@@ -326,62 +475,230 @@ async function handleLogin(request, env) {
     return jsonResponse({ error: "Email address or password is incorrect." }, 401);
   }
 
-  const expiresIn = Number(tokens.expires_in);
-  const accessTokenExpiresAt = Number.isFinite(Number(tokens.expires_at))
-    ? Number(tokens.expires_at) * 1000
-    : Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : 0);
-
-  if (!Number.isFinite(accessTokenExpiresAt) || accessTokenExpiresAt <= Date.now()) {
-    await revokeUpstreamSession(env, tokens.access_token);
-    return jsonResponse({ error: "Sign-in could not establish a valid session." }, 502);
-  }
-
   const provisionalSession = {
     userId: tokens.user.id,
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token,
-    accessTokenExpiresAt
+    accessTokenExpiresAt: accessTokenExpiry(tokens)
   };
-  const verification = await verifyAdminSession(env, provisionalSession);
 
-  if (verification.kind !== "authorized") {
+  if (!Number.isFinite(provisionalSession.accessTokenExpiresAt) ||
+      provisionalSession.accessTokenExpiresAt <= Date.now()) {
     await revokeUpstreamSession(env, tokens.access_token);
-    if (verification.kind === "upstream_error") {
+    return jsonResponse({ error: "Sign-in could not establish a valid session." }, 502);
+  }
+
+  // Verify the identity and administrator role before allowing any MFA
+  // enrollment or challenge. A first-factor session never becomes an active
+  // BFF session.
+  const identity = await verifyAdminIdentity(env, provisionalSession);
+  if (identity.kind !== "authorized") {
+    await revokeUpstreamSession(env, tokens.access_token);
+    if (identity.kind === "upstream_error") {
       return jsonResponse({ error: "Administrator access could not be verified." }, 503);
     }
     return jsonResponse({ error: "This account does not have Swayphics administrator access." }, 403);
   }
 
-  const sessionId = createSessionId();
-  const sessionExpiresAt = Date.now() + SESSION_TTL_SECONDS * 1000;
-  let created;
+  if (getAuthenticatorAssuranceLevel(tokens.access_token) === "aal2") {
+    const verification = await verifyAdminSession(env, provisionalSession);
+    if (verification.kind !== "authorized") {
+      await revokeUpstreamSession(env, tokens.access_token);
+      return jsonResponse({ error: "A second-factor administrator session could not be verified." }, 403);
+    }
+    return createActiveAdminSession(env, verification, tokens);
+  }
+
+  return createPendingMfaSession(env, identity, provisionalSession);
+}
+
+async function handleMfaStatus(request, env) {
+  const pendingId = getCookie(request, MFA_PENDING_COOKIE);
+  if (!isValidSessionId(pendingId)) {
+    return jsonResponse({ mfaRequired: false });
+  }
+
+  let pendingResponse;
   try {
-    created = await callSessionObject(env, sessionId, "/internal/create", "POST", {
-      userId: verification.user.id,
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      accessTokenExpiresAt,
-      sessionExpiresAt
-    });
+    pendingResponse = await callSessionObject(env, pendingId, "/internal/pending");
   } catch {
-    await revokeUpstreamSession(env, tokens.access_token);
-    return jsonResponse({ error: "A secure session could not be created." }, 503);
+    return jsonResponse({ error: "The MFA challenge is temporarily unavailable." }, 503);
   }
 
-  if (!created.ok) {
-    await revokeUpstreamSession(env, tokens.access_token);
-    return jsonResponse({ error: "A secure session could not be created." }, 503);
+  if (!pendingResponse.ok) {
+    return jsonResponse(
+      { mfaRequired: false },
+      200,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
   }
 
-  return jsonResponse(
+  const pending = await parseJsonResponse(pendingResponse);
+  if (!pending || pending.status !== "mfa_pending") {
+    await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+    return jsonResponse(
+      { mfaRequired: false },
+      200,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
+  }
+
+  return jsonResponse({
+    mfaRequired: true,
+    mode: pending.mode,
+    friendlyName: pending.friendlyName,
+    qrCode: pending.qrCode || null,
+    secret: pending.secret || null,
+    expiresAt: new Date(pending.pendingExpiresAt).toISOString()
+  });
+}
+
+async function handleMfaVerify(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return jsonResponse({ error: "Request origin not allowed." }, 403);
+  }
+
+  const pendingId = getCookie(request, MFA_PENDING_COOKIE);
+  if (!isValidSessionId(pendingId)) {
+    return jsonResponse(
+      { error: "Your MFA setup session has expired. Sign in again." },
+      401,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
+  }
+
+  const parsed = await readJsonLimited(request, 4 * 1024);
+  if (!parsed.ok) return jsonResponse({ error: "Enter a valid authenticator code." }, parsed.status);
+  const code = typeof parsed.value.code === "string" ? parsed.value.code.trim() : "";
+  if (!/^\d{6,8}$/.test(code)) {
+    return jsonResponse({ error: "Enter the current six- to eight-digit authenticator code." }, 400);
+  }
+
+  let pendingResponse;
+  try {
+    pendingResponse = await callSessionObject(env, pendingId, "/internal/pending");
+  } catch {
+    return jsonResponse({ error: "The MFA challenge is temporarily unavailable." }, 503);
+  }
+  if (!pendingResponse.ok) {
+    return jsonResponse(
+      { error: "Your MFA setup session has expired. Sign in again." },
+      401,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
+  }
+  const pending = await parseJsonResponse(pendingResponse);
+  if (!pending || pending.status !== "mfa_pending" ||
+      typeof pending.factorId !== "string" ||
+      typeof pending.challengeId !== "string" ||
+      typeof pending.accessToken !== "string") {
+    await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+    return jsonResponse(
+      { error: "The MFA challenge is invalid. Sign in again." },
+      401,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
+  }
+
+  const verificationResponse = await supabaseRequest(
+    env,
+    "/auth/v1/factors/" + encodeURIComponent(pending.factorId) + "/verify",
     {
-      authenticated: true,
-      user: verification.user,
-      expiresAt: new Date(sessionExpiresAt).toISOString()
-    },
-    200,
-    { "Set-Cookie": cookieHeader(sessionId) }
-  );
+      method: "POST",
+      headers: { Authorization: "Bearer " + pending.accessToken },
+      body: JSON.stringify({ challenge_id: pending.challengeId, code })
+    }
+  ).catch(() => null);
+
+  if (!verificationResponse) {
+    return jsonResponse({ error: "MFA verification is temporarily unavailable." }, 503);
+  }
+
+  const verifiedTokens = await parseJsonResponse(verificationResponse);
+  if (!verificationResponse.ok || !verifiedTokens ||
+      typeof verifiedTokens.access_token !== "string" ||
+      typeof verifiedTokens.refresh_token !== "string") {
+    if (verificationResponse.status >= 500 || verificationResponse.status === 429) {
+      return jsonResponse(
+        { error: "MFA verification is temporarily unavailable. Please try again." },
+        verificationResponse.status === 429 ? 429 : 503,
+        verificationResponse.headers.get("Retry-After")
+          ? { "Retry-After": verificationResponse.headers.get("Retry-After") }
+          : {}
+      );
+    }
+
+    let attemptResponse;
+    try {
+      attemptResponse = await callSessionObject(env, pendingId, "/internal/mfa-attempt", "POST");
+    } catch {
+      attemptResponse = null;
+    }
+    const attempts = attemptResponse ? await parseJsonResponse(attemptResponse) : null;
+    if (attempts && attempts.locked === true) {
+      await revokeUpstreamSession(env, pending.accessToken);
+      await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+      return jsonResponse(
+        { error: "Too many incorrect authenticator codes. Sign in again to restart MFA." },
+        429,
+        { "Set-Cookie": expiredMfaPendingCookieHeader() }
+      );
+    }
+    return jsonResponse(
+      { error: "That authenticator code could not be verified. Check the code and try again." },
+      400
+    );
+  }
+
+  const verifiedSession = {
+    userId: pending.userId,
+    accessToken: verifiedTokens.access_token,
+    refreshToken: verifiedTokens.refresh_token,
+    accessTokenExpiresAt: accessTokenExpiry(verifiedTokens)
+  };
+  const identity = await verifyAdminSession(env, verifiedSession);
+  if (identity.kind !== "authorized") {
+    await revokeUpstreamSession(env, verifiedTokens.access_token);
+    await revokeUpstreamSession(env, pending.accessToken);
+    await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+    const status = identity.kind === "not_admin" ? 403 : 401;
+    return jsonResponse(
+      { error: "The second-factor administrator session could not be verified. Sign in again." },
+      status,
+      { "Set-Cookie": expiredMfaPendingCookieHeader() }
+    );
+  }
+
+  const response = await createActiveAdminSession(env, identity, verifiedTokens);
+  if (response.status === 200) {
+    await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+    response.headers.append("Set-Cookie", expiredMfaPendingCookieHeader());
+  }
+  return response;
+}
+
+async function handleMfaCancel(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return jsonResponse({ error: "Request origin not allowed." }, 403);
+  }
+
+  const pendingId = getCookie(request, MFA_PENDING_COOKIE);
+  if (isValidSessionId(pendingId)) {
+    try {
+      const response = await callSessionObject(env, pendingId, "/internal/pending");
+      if (response.ok) {
+        const pending = await parseJsonResponse(response);
+        if (pending && typeof pending.accessToken === "string") {
+          await revokeUpstreamSession(env, pending.accessToken);
+        }
+      }
+    } catch {
+      // Local pending-session deletion is still mandatory.
+    }
+    await callSessionObject(env, pendingId, "/internal/delete", "POST").catch(() => {});
+  }
+
+  return emptyResponse(204, { "Set-Cookie": expiredMfaPendingCookieHeader() });
 }
 
 async function requireAdminSession(request, env) {
