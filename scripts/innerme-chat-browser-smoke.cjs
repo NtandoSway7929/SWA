@@ -56,6 +56,8 @@ const metrics = {
   mockedChatRequests: 0,
   cancelledResponses: 0,
   retryRequests: 0,
+  localAdminHostRequestsObserved: 0,
+  localAdminHostRequestsRouted: 0,
   unexpectedExternalRequests: [],
   pageErrors: []
 };
@@ -275,6 +277,16 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       markerUserId: welcomeTest.markerUserId || null,
       seedMarker: welcomeTest.seedMarker === true
     } : null
+  });
+
+  // Admin sign-in redirects to admin.swayphics.co.za. Keep this mocked UI test
+  // isolated by mapping that request back to the branch's local static server.
+  await context.route("https://admin.swayphics.co.za/**", async route => {
+    const url = new URL(route.request().url());
+    metrics.localAdminHostRequestsRouted += 1;
+    return route.continue({
+      url: "http://127.0.0.1:4173" + url.pathname + url.search
+    });
   });
 
   await context.route(SUPABASE_ORIGIN + "/**", async (route) => {
@@ -1007,7 +1019,8 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
   page.on("pageerror", error => metrics.pageErrors.push("welcome-auth: " + error.message));
   page.on("request", request => {
     const url = new URL(request.url());
-    if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+    if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
       metrics.unexpectedExternalRequests.push(request.url());
     }
   });
@@ -1509,7 +1522,8 @@ async function main() {
     desktopPage.on("pageerror", error => metrics.pageErrors.push("desktop: " + error.message));
     desktopPage.on("request", request => {
       const url = new URL(request.url());
-      if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+      if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
         metrics.unexpectedExternalRequests.push(request.url());
       }
     });
@@ -1580,7 +1594,8 @@ async function main() {
     mobilePage.on("pageerror", error => metrics.pageErrors.push("mobile: " + error.message));
     mobilePage.on("request", request => {
       const url = new URL(request.url());
-      if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+      if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
         metrics.unexpectedExternalRequests.push(request.url());
       }
     });
@@ -1736,6 +1751,11 @@ async function main() {
 
     await testWelcomeAuthBrowserFlow(browser, metrics);
 
+    assert.equal(
+      metrics.localAdminHostRequestsObserved,
+      metrics.localAdminHostRequestsRouted,
+      "every admin-subdomain request must be rewritten to the local test server"
+    );
     assert.equal(metrics.pageErrors.length, 0, "Browser must not produce uncaught page errors: " + metrics.pageErrors.join("; "));
     assert.equal(metrics.unexpectedExternalRequests.length, 0, "Browser attempted an unapproved external request: " + metrics.unexpectedExternalRequests.join(", "));
     assert.ok(metrics.mockedChatRequests >= 2, "Desktop and mobile should both exercise mocked streaming");
