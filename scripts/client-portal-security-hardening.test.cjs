@@ -84,5 +84,11 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   assert.ok(handler.indexOf("await tokenClient(token)") < handler.indexOf("consume_client_portal_action_rate_limit"));
   assert.ok(handler.indexOf("consume_client_portal_action_rate_limit") < handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)"));
   assert.match(upload, /Access-Control-Allow-Headers/);
-  assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
+  assert.match(upload, /x-client-portal-token/);
+  const uploadStart = portal.indexOf("/functions/v1/upload-client-onboarding-assets");
+  assert.notEqual(uploadStart, -1, "onboarding upload endpoint must be present");
+  const uploadEnd = portal.indexOf("loadAssets();", uploadStart);
+  const uploadRequest = portal.slice(uploadStart, uploadEnd === -1 ? undefined : uploadEnd);
+  assert.match(uploadRequest, /"x-client-portal-token":token/);
+  assert.doesNotMatch(uploadRequest, /formData\.append\("token",\s*token\)/);
 });
