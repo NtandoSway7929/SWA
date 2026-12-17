@@ -174,7 +174,15 @@ function buildEventDescription(booking) {
   if (booking.businessName) lines.push("Business: " + booking.businessName);
   if (booking.phone) lines.push("Phone: " + booking.phone);
   if (booking.discussionChannel) {
-    lines.push("Preferred discussion channel: " + booking.discussionChannel);
+    const channelLabels = {
+      "google-meet": "Google Meet",
+      "whatsapp": "WhatsApp",
+      "phone-call": "Phone call",
+    };
+    lines.push(
+      "Preferred discussion channel: " +
+      (channelLabels[booking.discussionChannel] || booking.discussionChannel),
+    );
   }
   if (booking.notes) lines.push("", "Prospect notes:", booking.notes);
   return lines.join("\n");
@@ -317,9 +325,6 @@ export async function createOrGetGoogleCalendarEvent({
 
   if (!result.id || !result.htmlLink) {
     throw new GoogleCalendarError("GOOGLE_CALENDAR_EVENT_RESPONSE_INVALID");
-  }
-  if (booking.discussionChannel === "google-meet" && !result.meetUrl) {
-    throw new GoogleCalendarError("GOOGLE_MEET_LINK_NOT_READY");
   }
   return result;
 }
