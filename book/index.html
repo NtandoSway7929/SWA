@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Book a free introductory, brand, website or project consultation with Swayphics. Weekdays from 09:00 to 17:00 South African time.">
+  <meta name="theme-color" content="#071632">
+  <title>Book an Appointment | Swayphics</title>
+  <link rel="canonical" href="https://swayphics.co.za/book/">
+  <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp?v=20260926">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #071632;
+      --ink: #14213b;
+      --muted: #58657b;
+      --blue: #0152F4;
+      --blue-dark: #0031C5;
+      --line: #dce4f0;
+      --surface: #ffffff;
+      --page: #f5f8fd;
+      --success: #12633d;
+      --danger: #a52828;
+      --radius: 18px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    a { color: var(--blue-dark); }
+    button, input, textarea { font: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid #77c1fc;
+      outline-offset: 3px;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      width: min(1160px, calc(100% - 44px));
+      min-height: 78px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand img { display: block; width: 142px; height: auto; }
+    .back-link {
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .page-shell {
+      width: min(1080px, calc(100% - 44px));
+      margin: 0 auto;
+      padding: 68px 0 88px;
+    }
+    .intro { max-width: 720px; margin-bottom: 34px; }
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 13px;
+      color: var(--blue-dark);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { font-family: Raleway, sans-serif; color: var(--navy); }
+    h1 {
+      max-width: 720px;
+      margin: 0 0 15px;
+      font-size: clamp(2.65rem, 6vw, 4.7rem);
+      line-height: 1.02;
+      letter-spacing: -.045em;
+    }
+    .intro-copy {
+      max-width: 640px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .availability-note {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      margin-top: 20px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .availability-note span { display: inline-flex; align-items: center; gap: 8px; }
+    .availability-note span::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .booking-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 14px 40px rgba(7, 22, 50, .045);
+      padding: 28px;
+    }
+    .panel + .panel { margin-top: 22px; }
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      margin-bottom: 18px;
+    }
+    .step-number {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      border-radius: 50%;
+      background: #eaf1ff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .section-heading h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      line-height: 1.25;
+    }
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .booking-layout > div > .panel {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .booking-layout > div > .panel + .panel {
+      margin-top: 38px;
+      padding-top: 31px;
+      border-top: 1px solid var(--line);
+    }
+    .appointment-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .appointment-option {
+      display: grid;
+      grid-template-columns: minmax(190px, .85fr) minmax(0, 1.2fr) max-content;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+      min-height: 84px;
+      padding: 15px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease;
+    }
+    .appointment-option:hover { background: #f7faff; }
+    .appointment-option[aria-pressed="true"] {
+      border-bottom-color: var(--blue);
+      background: #eff5ff;
+    }
+    .appointment-option strong {
+      display: block;
+      margin: 0;
+      color: var(--navy);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .appointment-option span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .option-meta {
+      margin: 0;
+      color: var(--blue-dark) !important;
+      font-size: 10px !important;
+      font-weight: 800;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .date-field { max-width: 260px; }
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 15px;
+    }
+    .field label, .field-label {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      min-height: 47px;
+      padding: 11px 13px;
+      border: 1px solid #cbd6e5;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--navy);
+    }
+    .field textarea { min-height: 104px; resize: vertical; }
+    .field input::placeholder, .field textarea::placeholder { color: #78869a; }
+    .field small { color: var(--muted); font-size: 11px; }
+    .slot-heading {
+      margin: 22px 0 9px;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      min-height: 42px;
+    }
+    .slot-button {
+      min-height: 43px;
+      border: 1px solid #cbd6e5;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slot-button:hover { border-color: var(--blue); color: var(--blue-dark); }
+    .slot-button[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+    .slot-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .contact-panel { position: sticky; top: 18px; }
+    .selected-summary {
+      margin: 0 0 20px;
+      padding: 0 0 15px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .selected-summary strong { display: block; color: var(--navy); font-size: 13px; }
+    .consent {
+      display: grid;
+      grid-template-columns: 17px 1fr;
+      align-items: start;
+      gap: 10px;
+      margin: 17px 0 18px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .consent input { width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--blue); }
+    .submit-button {
+      width: 100%;
+      min-height: 50px;
+      padding: 13px 18px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .16s ease;
+    }
+    .submit-button:hover { background: var(--blue-dark); }
+    .submit-button:disabled { background: #8294b5; cursor: not-allowed; }
+    .form-status {
+      min-height: 22px;
+      margin: 12px 0 0;
+      color: var(--danger);
+      font-size: 12px;
+    }
+    .form-status:empty { display: none; }
+    .form-status[data-state="success"] { color: var(--success); }
+    .privacy-note {
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .success-panel {
+      margin-top: 22px;
+      padding: 25px;
+      border: 1px solid #b9dfcb;
+      border-radius: var(--radius);
+      background: #f3fbf6;
+      color: #16492f;
+    }
+    .success-panel h2 { margin: 0 0 7px; color: #16492f; font-size: 24px; }
+    .success-panel p { margin: 6px 0; font-size: 13px; }
+    .success-reference {
+      display: inline-block;
+      margin: 12px 0 6px;
+      padding: 8px 12px;
+      border: 1px solid #b9dfcb;
+      border-radius: 7px;
+      background: #fff;
+      color: #16492f;
+      font-weight: 800;
+      letter-spacing: .06em;
+    }
+    .trap {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+    }
+    .footer {
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+    .footer-inner {
+      width: min(1080px, calc(100% - 44px));
+      margin: 0 auto;
+      padding: 23px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .footer a { font-weight: 700; text-decoration: none; }
+    [hidden] { display: none !important; }
+    @media (max-width: 820px) {
+      .booking-layout { grid-template-columns: 1fr; }
+      .contact-panel { position: static; }
+    }
+    @media (max-width: 560px) {
+      .topbar-inner, .page-shell, .footer-inner { width: min(100% - 30px, 1080px); }
+      .topbar-inner { min-height: 68px; }
+      .brand img { width: 122px; }
+      .page-shell { padding: 45px 0 62px; }
+      h1 { font-size: clamp(2.55rem, 13vw, 3.5rem); }
+      .intro-copy { font-size: 14px; }
+      .panel { padding: 19px; border-radius: 14px; }
+      .appointment-options { grid-template-columns: 1fr; }
+      .appointment-option {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        min-height: auto;
+        padding: 15px 10px;
+      }
+      .option-meta { text-align: left; white-space: normal; }
+      .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer-inner { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Swayphics home">
+        <img src="/swayphics-logo.png" alt="Swayphics" width="200" height="48">
+      </a>
+      <a class="back-link" href="/">Back to Swayphics</a>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Swayphics · Client appointments</p>
+      <h1 id="page-title">Start with a conversation.</h1>
+      <p class="intro-copy">Choose the conversation that best fits what you are working on, then select a time that suits you. Every appointment is complimentary.</p>
+      <div class="availability-note" aria-label="Booking availability">
+        <span>Monday to Friday</span>
+        <span>09:00–17:00 SAST</span>
+        <span>30 minutes</span>
+        <span>No booking fee</span>
+      </div>
+    </section>
+
+    <div class="booking-layout">
+      <div>
+        <section class="panel" aria-labelledby="appointment-heading">
+          <div class="section-heading">
+            <span class="step-number" aria-hidden="true">1</span>
+            <div>
+              <h2 id="appointment-heading">Choose an appointment</h2>
+              <p>Select the topic you would like to discuss.</p>
+            </div>
+          </div>
+          <div class="appointment-options" id="appointment-options">
+            <button class="appointment-option" type="button" data-appointment-type="introductory-consultation" aria-pressed="true">
+              <strong>Introductory Consultation</strong>
+              <span>A first conversation about your business, priorities and where Swayphics could help.</span>
+              <span class="option-meta">30 minutes · Complimentary</span>
+            </button>
+            <button class="appointment-option" type="button" data-appointment-type="brand-design-consultation" aria-pressed="false">
+              <strong>Brand &amp; Design Consultation</strong>
+              <span>Discuss your brand identity, creative direction and design requirements.</span>
+              <span class="option-meta">30 minutes · Complimentary</span>
+            </button>
+            <button class="appointment-option" type="button" data-appointment-type="website-digital-consultation" aria-pressed="false">
+              <strong>Website &amp; Digital Consultation</strong>
+              <span>Explore your website, customer journey and useful digital tools.</span>
+              <span class="option-meta">30 minutes · Complimentary</span>
+            </button>
+            <button class="appointment-option" type="button" data-appointment-type="general-project-consultation" aria-pressed="false">
+              <strong>General Project Consultation</strong>
+              <span>Talk through a specific business idea, challenge or service requirement.</span>
+              <span class="option-meta">30 minutes · Complimentary</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="time-heading">
+          <div class="section-heading">
+            <span class="step-number" aria-hidden="true">2</span>
+            <div>
+              <h2 id="time-heading">Select a date and time</h2>
+              <p>Available times are shown in South African Standard Time.</p>
+            </div>
+          </div>
+          <div class="field date-field">
+            <label for="booking-date">Appointment date</label>
+            <input id="booking-date" type="date" required>
+            <small>Bookings are available Monday to Friday.</small>
+          </div>
+          <p class="slot-heading" id="slot-heading">Available times</p>
+          <div class="slots" id="booking-slots" aria-live="polite"></div>
+          <p class="slot-message" id="slot-message" role="status">Loading available times…</p>
+        </section>
+      </div>
+
+      <section class="panel contact-panel" aria-labelledby="details-heading">
+        <div class="section-heading">
+          <span class="step-number" aria-hidden="true">3</span>
+          <div>
+            <h2 id="details-heading">Your details</h2>
+            <p>Tell us how to reach you about the appointment.</p>
+          </div>
+        </div>
+        <div class="selected-summary" id="selected-summary">
+          <strong>Introductory Consultation</strong>
+          30 minutes · Complimentary
+          <div id="selected-time-summary">Select an available time.</div>
+        </div>
+
+        <form id="booking-form">
+          <div class="field">
+            <label for="full-name">Full name *</label>
+            <input id="full-name" name="full_name" type="text" maxlength="80" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="business-name">Business name</label>
+            <input id="business-name" name="business_name" type="text" maxlength="120" autocomplete="organization">
+          </div>
+          <div class="field">
+            <label for="email">Email address *</label>
+            <input id="email" name="email" type="email" maxlength="150" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" maxlength="32" autocomplete="tel" placeholder="+27">
+          </div>
+          <div class="field">
+            <label for="notes">What would you like to discuss?</label>
+            <textarea id="notes" name="notes" maxlength="1000" placeholder="A brief note helps us prepare."></textarea>
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label for="website">Leave this field empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <label class="consent" for="privacy-consent">
+            <input id="privacy-consent" type="checkbox" required>
+            <span>I agree that Swayphics may use these details to arrange this appointment and contact me about it. See the <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+          </label>
+          <button class="submit-button" id="submit-booking" type="submit" disabled>Confirm appointment</button>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          <p class="privacy-note">Your details are used to manage this appointment. This does not subscribe you to marketing communications.</p>
+        </form>
+      </section>
+    </div>
+
+    <section class="success-panel" id="booking-success" hidden aria-live="polite">
+      <p class="eyebrow">Booking saved</p>
+      <h2>Your appointment is booked.</h2>
+      <p id="success-details"></p>
+      <div class="success-reference" id="success-reference"></div>
+      <p>Keep this reference for your records. The Swayphics team will contact you if any details need to be adjusted.</p>
+      <p><a href="/">Return to Swayphics</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>© 2026 Swayphics · Empowering through design.</span>
+      <span><a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms-and-conditions/">Terms &amp; Conditions</a></span>
+    </div>
+  </footer>
+
+  <script src="/book/booking.js" defer></script>
+</body>
+</html>
