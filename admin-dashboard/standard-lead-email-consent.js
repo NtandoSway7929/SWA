@@ -13,7 +13,7 @@
   let observer = null;
 
   function authHeaders(extra) {
-    const accessToken = sessionStorage.getItem(475);
+    const accessToken = sessionStorage.getItem("swayphics_admin_access_token");
     if (!accessToken) throw new Error("Your administrator session has expired. Sign in again.");
     return Object.assign({
       apikey: SUPABASE_KEY,
