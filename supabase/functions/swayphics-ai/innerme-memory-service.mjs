@@ -65,6 +65,21 @@ function evaluateState(principal, state) {
   });
 }
 
+function memberConsentSummary(consent) {
+  if (!isObject(consent)) return null;
+
+  // Return only the consent facts the member needs to review. Database row IDs,
+  // owner UUIDs and internal policy metadata stay inside the service boundary.
+  return {
+    purpose: typeof consent.purpose === "string" ? consent.purpose : null,
+    notice_version: typeof consent.notice_version === "string" ? consent.notice_version : null,
+    status: typeof consent.status === "string" ? consent.status : null,
+    granted_at: typeof consent.granted_at === "string" ? consent.granted_at : null,
+    expires_at: typeof consent.expires_at === "string" ? consent.expires_at : null,
+    revoked_at: typeof consent.revoked_at === "string" ? consent.revoked_at : null,
+  };
+}
+
 function memoryStateResponse(state, memoryPolicy) {
   return result(200, {
     ok: true,
@@ -74,7 +89,7 @@ function memoryStateResponse(state, memoryPolicy) {
       policy_version: memoryPolicy.policyVersion,
       missing_requirements: memoryPolicy.missingRequirements,
     },
-    consent: state.consent,
+    consent: memberConsentSummary(state.consent),
     active_entry_count: state.activeEntryCount,
   });
 }
