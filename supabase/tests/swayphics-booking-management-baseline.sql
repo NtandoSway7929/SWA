@@ -1,5 +1,5 @@
--- Minimal isolated baseline for the Swayphics booking lifecycle migration.
--- This is a test database only. Vault, cron and net interfaces are reduced mocks.
+-- Minimal pre-lifecycle production schema for isolated migration tests.
+-- This models the booking system after the existing email-notification migration.
 
 create role anon nologin;
 create role authenticated nologin;
@@ -21,47 +21,6 @@ create view vault.decrypted_secrets as
 select name, decrypted_secret, description, created_at
 from vault.secrets;
 
-create function vault.create_secret(
-    new_secret text,
-    new_name text,
-    new_description text default null
-)
-returns uuid
-language plpgsql
-security definer
-set search_path = ''
-as $
-declare
-    secret_id uuid;
-begin
-    insert into vault.secrets (name, decrypted_secret, description)
-    values (new_name, new_secret, new_description)
-    returning id into secret_id;
-    return secret_id;
-end;
-$;
-
-create table innerme_private.swayphics_booking_notification_token_hashes (
-    token_hash bytea primary key,
-    created_at timestamptz not null default now()
-);
-alter table innerme_private.swayphics_booking_notification_token_hashes
-    enable row level security;
-revoke all on table innerme_private.swayphics_booking_notification_token_hashes
-    from public, anon, authenticated;
-grant usage on schema innerme_private to service_role;
-grant select on table innerme_private.swayphics_booking_notification_token_hashes
-    to service_role;
-
-insert into vault.secrets (name, decrypted_secret, description)
-values (
-    'swayphics_booking_notification_cron_token',
-    repeat('c', 64),
-    'Test-only Vault token for the booking notification scheduler.'
-);
-insert into innerme_private.swayphics_booking_notification_token_hashes (token_hash)
-values (extensions.digest(repeat('c', 64), 'sha256'));
-
 create schema cron;
 create table cron.job (
     jobid bigint generated always as identity primary key,
@@ -73,7 +32,7 @@ create table cron.job (
 create function cron.schedule(job_name text, job_schedule text, job_command text)
 returns bigint
 language plpgsql
-as $$
+as $fn$
 declare
     result_id bigint;
 begin
@@ -82,16 +41,16 @@ begin
     returning jobid into result_id;
     return result_id;
 end;
-$$;
+$fn$;
 create function cron.unschedule(job_id bigint)
 returns boolean
 language sql
-as $$
+as $fn$
     with deleted as (
         delete from cron.job where jobid = job_id returning true
     )
     select coalesce((select true from deleted), false);
-$$;
+$fn$;
 
 create schema net;
 create function net.http_post(
@@ -102,9 +61,9 @@ create function net.http_post(
 )
 returns bigint
 language sql
-as $$
+as $fn$
     select 1::bigint;
-$$;
+$fn$;
 
 create table public.swayphics_bookings (
     id uuid primary key default gen_random_uuid(),
@@ -144,10 +103,8 @@ create table public.swayphics_bookings (
     constraint swayphics_bookings_discussion_channel_phone_check check (
         discussion_channel not in ('whatsapp', 'phone-call')
         or nullif(btrim(phone), '') is not null
-    ),
-    constraint swayphics_bookings_google_meet_url_check check (
-        google_meet_url is null
-        or google_meet_url ~ '^https://meet\\.google\\.com/[A-Za-z0-9-]+/?([?][A-Za-z0-9_=&%-]*)?
+    )
+);
 
 create index swayphics_bookings_active_starts_at_idx
     on public.swayphics_bookings (starts_at)
@@ -209,8 +166,8 @@ select cron.schedule(
     'select 1;'
 );
 
--- The prior email-notification migration created this RPC. The lifecycle
--- migration replaces its signature with the expanded result contract.
+-- The preceding email-notification migration created this RPC. The lifecycle
+-- migration replaces its signature and return contract.
 create function public.claim_swayphics_booking_notifications(
     p_token text,
     p_limit integer default 10
@@ -222,40 +179,3 @@ set search_path = ''
 as $fn$
     select 0;
 $fn$;
-
-
-    )
-);
-
-create index swayphics_bookings_active_starts_at_idx
-    on public.swayphics_bookings (starts_at)
-    where status = 'confirmed';
-
-create table public.swayphics_booking_notifications (
-    id uuid primary key default gen_random_uuid(),
-    booking_id uuid not null
-        references public.swayphics_bookings(id) on delete cascade,
-    notification_type text not null
-        check (notification_type in ('confirmation', 'reminder_24h', 'reminder_1h')),
-    status text not null default 'pending'
-        check (status in ('pending', 'processing', 'sent', 'failed', 'skipped')),
-    scheduled_for timestamptz not null,
-    attempt_count integer not null default 0 check (attempt_count >= 0),
-    last_attempt_at timestamptz,
-    sent_at timestamptz,
-    provider_message_id text,
-    last_error text,
-    created_at timestamptz not null default now(),
-    updated_at timestamptz not null default now(),
-    constraint swayphics_booking_notifications_booking_type_unique
-        unique (booking_id, notification_type)
-);
-
-create index swayphics_booking_notifications_due_idx
-    on public.swayphics_booking_notifications (scheduled_for, created_at)
-    where status in ('pending', 'processing');
-
-alter table public.swayphics_booking_notifications enable row level security;
-revoke all on table public.swayphics_booking_notifications
-    from public, anon, authenticated;
-grant all on table public.swayphics_booking_notifications to service_role;
