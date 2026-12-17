@@ -13,6 +13,11 @@ const APPOINTMENT_TYPES: Record<string, string> = {
   "website-digital-consultation": "Website & Digital Consultation",
   "general-project-consultation": "General Project Consultation",
 };
+const DISCUSSION_CHANNELS: Record<string, string> = {
+  "google-meet": "Google Meet",
+  "whatsapp": "WhatsApp",
+  "phone-call": "Phone call",
+};
 const DURATION_MINUTES = 30;
 const MINIMUM_BOOKING_NOTICE_MS = 24 * 60 * 60 * 1000;
 const MAX_BOOKING_DAYS_AHEAD = 60;
@@ -231,6 +236,8 @@ Deno.serve(async (request: Request) => {
 
     const appointmentType = cleanText(body?.appointmentType, 80);
     const appointmentTitle = APPOINTMENT_TYPES[appointmentType];
+    const discussionChannel = cleanText(body?.discussionChannel, 40);
+    const discussionChannelTitle = DISCUSSION_CHANNELS[discussionChannel];
     const fullName = cleanText(body?.fullName, 80);
     const businessName = cleanText(body?.businessName, 120);
     const email = cleanText(body?.email, 150).toLowerCase();
@@ -242,6 +249,12 @@ Deno.serve(async (request: Request) => {
 
     if (!appointmentTitle) {
       return jsonResponse({ ok: false, error: "Choose a valid appointment type." }, 400, origin);
+    }
+    if (!discussionChannelTitle) {
+      return jsonResponse({ ok: false, error: "Choose a valid discussion channel." }, 400, origin);
+    }
+    if ((discussionChannel === "whatsapp" || discussionChannel === "phone-call") && !phone) {
+      return jsonResponse({ ok: false, error: "Enter a phone number for WhatsApp or a phone call." }, 400, origin);
     }
     if (fullName.length < 2) {
       return jsonResponse({ ok: false, error: "Enter your full name." }, 400, origin);
@@ -297,6 +310,7 @@ Deno.serve(async (request: Request) => {
       p_email: email,
       p_phone: phone || null,
       p_notes: notes || null,
+      p_discussion_channel: discussionChannel,
       p_starts_at: startsAt.toISOString(),
       p_privacy_acknowledged: privacyAcknowledged,
     });
@@ -334,6 +348,7 @@ Deno.serve(async (request: Request) => {
       ok: true,
       bookingReference: booking.booking_reference,
       appointmentTitle,
+      discussionChannel: discussionChannelTitle,
       date: dateValue,
       time: timeValue,
       durationMinutes: DURATION_MINUTES,

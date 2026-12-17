@@ -12,6 +12,7 @@ const page = read("book/index.html");
 const browser = read("book/booking.js");
 const api = read("supabase/functions/swayphics-bookings/index.ts");
 const migration = read("supabase/migrations/20261217150000_swayphics_booking_24_hour_notice.sql");
+const channelMigration = read("supabase/migrations/20261217170000_swayphics_booking_discussion_channel.sql");
 
 test("booking page uses the approved service-page hero treatment without a redundant brand credit", () => {
   assert.doesNotMatch(page, /Swayphics\s*·\s*Client appointments/i);
@@ -55,4 +56,43 @@ test("database trigger guards new and rescheduled confirmed bookings", () => {
   assert.match(migration, /new\.starts_at < pg_catalog\.now\(\) \+ interval '24 hours'/);
   assert.match(migration, /before insert on public\.swayphics_bookings/i);
   assert.match(migration, /before update of starts_at, status on public\.swayphics_bookings/i);
+});
+
+test("booking form offers only the three approved discussion channels", () => {
+  assert.match(page, /Preferred discussion channel \*<\/legend>/);
+  assert.match(page, /value="google-meet" required/);
+  assert.match(page, /value="whatsapp" required/);
+  assert.match(page, /value="phone-call" required/);
+  assert.doesNotMatch(page, /value="in-person"|In person/i);
+  assert.match(page, /selected-channel-summary/);
+});
+
+test("discussion channel is required and phone requirements follow the selected channel", () => {
+  assert.match(browser, /let selectedChannel = ""/);
+  assert.match(browser, /submitButton\.disabled = !selectedTime \|\| !selectedChannel/);
+  assert.match(browser, /phoneInput\.required = requiresPhone/);
+  assert.match(browser, /selectedChannel === "whatsapp" \|\| selectedChannel === "phone-call"/);
+  assert.match(browser, /discussionChannel: selectedChannel/);
+  assert.match(browser, /CHANNELS\[selectedChannel\]/);
+});
+
+test("booking API validates and persists only supported discussion channels", () => {
+  assert.match(api, /DISCUSSION_CHANNELS/);
+  assert.match(api, /Choose a valid discussion channel/);
+  assert.match(api, /Enter a phone number for WhatsApp or a phone call/);
+  assert.match(api, /p_discussion_channel: discussionChannel/);
+});
+
+test("database stores the channel, enforces phone requirements and surfaces the preference to admins", () => {
+  assert.match(channelMigration, /add column discussion_channel text not null default 'google-meet'/i);
+  assert.match(channelMigration, /discussion_channel in \('google-meet', 'whatsapp', 'phone-call'\)/i);
+  assert.match(channelMigration, /discussion_channel not in \('whatsapp', 'phone-call'\)\s+or\s+nullif\(btrim\(phone\), ''\) is not null/i);
+  assert.match(channelMigration, /create or replace function public\.create_swayphics_prospect_booking/i);
+  assert.match(channelMigration, /p_discussion_channel text/i);
+  assert.match(channelMigration, /Preferred discussion channel:/);
+  assert.match(channelMigration, /grant select \(source, email, message\)[\s\S]*to service_role/i);
+  assert.match(channelMigration, /grant update \(message\)[\s\S]*to service_role/i);
+  assert.match(channelMigration, /E'\\n\\n'/);
+  assert.match(channelMigration, /revoke all on function public\.create_swayphics_prospect_booking/i);
+  assert.match(channelMigration, /grant execute on function public\.create_swayphics_prospect_booking/i);
 });
