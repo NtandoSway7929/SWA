@@ -1,5 +1,8 @@
 const SESSION_COOKIE = "__Host-swayphics_admin_session";
+const MFA_PENDING_COOKIE = "__Host-swayphics_admin_mfa";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const MFA_PENDING_TTL_SECONDS = 10 * 60;
+const MFA_MAX_VERIFY_ATTEMPTS = 5;
 const ACCESS_REFRESH_SKEW_MS = 60 * 1000;
 const REFRESH_STALE_AFTER_MS = 30 * 1000;
 const MAX_LOGIN_BODY_BYTES = 16 * 1024;
@@ -40,6 +43,17 @@ function cookieHeader(sessionId) {
 function expiredCookieHeader() {
   return SESSION_COOKIE +
     "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT";
+}
+
+function mfaPendingCookieHeader(pendingId) {
+  return MFA_PENDING_COOKIE + "=" + pendingId +
+    "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=" +
+    String(MFA_PENDING_TTL_SECONDS);
+}
+
+function expiredMfaPendingCookieHeader() {
+  return MFA_PENDING_COOKIE +
+    "=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT";
 }
 
 function getCookie(request, name) {
@@ -178,7 +192,33 @@ async function revokeUpstreamSession(env, accessToken) {
   }
 }
 
-async function verifyAdminSession(env, session) {
+function decodeJwtPayload(token) {
+  if (typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[1]) return null;
+
+  try {
+    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+function getAuthenticatorAssuranceLevel(accessToken) {
+  // The caller first verifies the bearer token with Supabase /auth/v1/user.
+  // Only then is its signed AAL claim used for the BFF authorization decision.
+  const payload = decodeJwtPayload(accessToken);
+  return payload && payload.aal === "aal2" ? "aal2" : "aal1";
+}
+
+async function verifyAdminIdentity(env, session) {
   let userResponse;
   try {
     userResponse = await supabaseRequest(env, "/auth/v1/user", {
@@ -224,8 +264,18 @@ async function verifyAdminSession(env, session) {
     user: {
       id: user.id,
       email: typeof user.email === "string" ? user.email : null
-    }
+    },
+    factors: Array.isArray(user.factors) ? user.factors : []
   };
+}
+
+async function verifyAdminSession(env, session) {
+  const identity = await verifyAdminIdentity(env, session);
+  if (identity.kind !== "authorized") return identity;
+  if (getAuthenticatorAssuranceLevel(session.accessToken) !== "aal2") {
+    return { kind: "mfa_required", user: identity.user };
+  }
+  return identity;
 }
 
 function sessionStub(env, sessionId) {
