@@ -317,7 +317,6 @@ export function buildInnerMeSafeProposalPayload(lead, assessment) {
 export function compactInnerMePublicChatHistory(history) {
   if (!Array.isArray(history)) return [];
   return history
-    .slice(-4)
     .map((item) => {
       const role = item?.role === "assistant" || item?.role === "user"
         ? item.role
@@ -327,7 +326,8 @@ export function compactInnerMePublicChatHistory(history) {
         : "";
       return role && content ? { role, content } : null;
     })
-    .filter((item) => item !== null);
+    .filter((item) => item !== null)
+    .slice(-4);
 }
 
 /**
