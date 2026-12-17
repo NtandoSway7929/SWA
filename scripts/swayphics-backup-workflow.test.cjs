@@ -22,6 +22,7 @@ test('backup credentials use hidden input and a restricted temporary PGPASSFILE'
   assert.match(source, /Read-Host[^\n]*-AsSecureString/);
   assert.match(source, /PGPASSFILE/);
   assert.match(source, /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(source, /SetEnvironmentVariable\('SWAYPHICS_DATABASE_URL',\$null,'Process'\)/);
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(source, /Password\s*=\s*\$connection\.Password/);
   assert.match(source, /storageObjectBytesIncluded=\$false/);
@@ -62,7 +63,7 @@ test('restore test is isolated to a separate loopback-only PostgreSQL cluster', 
 
 test('runbook documents non-database exclusions and validation steps', () => {
   const docs = read('docs/disaster-recovery-backup-runbook.md');
-  assert.match(docs, /rejects non-zero pg_dump exits and any warning/i);
+  assert.match(docs, /rejects non-zero exits and any warning in the pg_dump log/i);
   assert.match(docs, /Storage object bytes/i);
   assert.match(docs, /deployed Edge Function/i);
   assert.match(docs, /do not restore to production/i);
