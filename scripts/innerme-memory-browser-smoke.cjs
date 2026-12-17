@@ -255,6 +255,34 @@ async function main() {
       await context.close();
     }
 
+    // Dismissing the destructive confirmation must not call the delete action.
+    {
+      const { context, page } = await createPage(browser, { mode: "enabled" });
+      await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+      await page.getByText("Persistent memory enabled", { exact: true }).waitFor();
+      await page.getByText("concise", { exact: true }).waitFor();
+
+      let confirmationType = "";
+      const dismissed = page.waitForEvent("dialog").then(async dialog => {
+        confirmationType = dialog.type();
+        await dialog.dismiss();
+      });
+      await page.getByRole("button", { name: "Revoke consent and delete my memory" }).click();
+      await dismissed;
+
+      const calls = await page.evaluate(() => window.__innerMeMemoryQA.calls);
+      assert.equal(confirmationType, "confirm");
+      assert.deepEqual(
+        calls.map(call => call.action),
+        ["innerme_memory_state", "innerme_memory_read_entries"],
+        "Dismissing deletion must not send a revoke/delete request",
+      );
+      assert.equal(await page.getByText("concise", { exact: true }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: "Revoke consent and delete my memory" }).isEnabled(), true);
+      results.push("PASS dismissing deletion confirmation leaves saved memory untouched");
+      await context.close();
+    }
+
     // Enabled test state: read/export, confirmation and revoke/delete with fake data only.
     {
       const { context, page } = await createPage(browser, { mode: "enabled" });
@@ -280,11 +308,12 @@ async function main() {
       await fs.rm(exportPath, { force: true });
 
       let confirmationSeen = false;
-      page.once("dialog", async dialog => {
-        confirmationSeen = dialog.type === "confirm";
+      const confirmationHandled = page.waitForEvent("dialog").then(async dialog => {
+        confirmationSeen = dialog.type() === "confirm";
         await dialog.accept();
       });
       await page.getByRole("button", { name: "Revoke consent and delete my memory" }).click();
+      await confirmationHandled;
       await page.getByText(/Deletion completed\. 1 saved item/).waitFor();
       assert.equal(confirmationSeen, true);
 
