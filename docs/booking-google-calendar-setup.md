@@ -1,0 +1,60 @@
+# Swayphics Google Calendar connection
+
+The booking service uses the dedicated **Swayphics | Client Appointments** calendar in the `Africa/Johannesburg` time zone.
+
+## What the integration does
+
+- Checks existing events on the dedicated calendar when calculating available booking slots.
+- Combines those events with active bookings in Supabase. Cancelled events and events marked as free do not block a slot.
+- Creates one private Google Calendar event after a new booking is committed.
+- Creates a separate Google Meet conference only when the prospect selects Google Meet.
+- Does not add the prospect as a calendar attendee or send a calendar invitation. The booking remains private to the Swayphics calendar. The calendar event and Meet link are added to the matching admin enquiry for the team to share separately.
+- Uses a deterministic Google Calendar event ID so a retry can recover an event created before an earlier request failed.
+- Stores the sync state in `swayphics_bookings.calendar_sync_status` and the event ID in `calendar_event_id`.
+
+The public booking flow remains successful if a calendar write fails. The booking is retained in Supabase and its calendar state is marked `failed` or `not_configured`.
+
+## One-time Google authorisation
+
+The Google Calendar connection available inside ChatGPT is not a credential that Supabase can use. Supabase needs its own server-side Google OAuth refresh token.
+
+1. In Google Cloud Console, create or select a project and enable the **Google Calendar API**.
+2. Configure the OAuth consent screen and create an OAuth 2.0 Client ID for a **Web application**.
+3. Add this authorised redirect URI to the OAuth client:
+
+   `https://developers.google.com/oauthplayground`
+
+4. Open [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Open its settings, enable **Use your own OAuth credentials**, and enter the OAuth client ID and client secret created above.
+5. In Step 1, request this scope:
+
+   `https://www.googleapis.com/auth/calendar.events.owned`
+
+   This scope allows the application to view, create, change and delete events on calendars owned by the authorised Google account. The integration uses only the Swayphics appointments calendar ID configured in the Edge Function.
+6. Authorise the scope using the Google account that owns the Swayphics appointments calendar. In Step 2, exchange the authorisation code for tokens and copy the **refresh token**. Do not copy the access token.
+7. In the Supabase Dashboard for project `sqifhribgsqfaxgtobsa`, open **Edge Functions → Secrets** and add these secrets:
+
+   | Secret name | Value |
+   |---|---|
+   | `GOOGLE_CALENDAR_CLIENT_ID` | OAuth client ID |
+   | `GOOGLE_CALENDAR_CLIENT_SECRET` | OAuth client secret |
+   | `GOOGLE_CALENDAR_REFRESH_TOKEN` | Offline refresh token |
+
+   The default calendar ID is already configured in the source. It can be overridden with `GOOGLE_CALENDAR_ID` if the dedicated calendar is replaced.
+
+8. Keep the secrets in Supabase only. Never commit them to Git, place them in the booking page, or send them in chat.
+
+## Important OAuth publishing detail
+
+Google documents that refresh tokens for an external OAuth app left in **Testing** expire after seven days when the app requests scopes such as Calendar access. Before relying on this integration for unattended production use, set the consent screen publishing status to **In production** and complete any verification Google requires for the requested scope. A Testing-mode token is suitable only for a short connection test.
+
+## Verification
+
+After the secrets are saved:
+
+- The next availability request checks Google Calendar events as well as Supabase bookings.
+- The next new booking creates a private calendar event.
+- Google Meet appointments request a unique conference.
+- If a sync fails, an authenticated active Swayphics administrator can retry by calling `swayphics-bookings` with `{"action":"retry-calendar-sync","bookingId":"..." }` and their Supabase user access token.
+- The retry action never changes a booking's confirmed/cancelled state.
+
+Existing bookings are not backfilled automatically. The single pre-existing booking remains unchanged until an administrator explicitly retries its calendar sync after the Google connection is configured.
