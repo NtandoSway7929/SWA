@@ -243,3 +243,6 @@ The main workspace task form is now covered for create and edit. Both operations
 ## 21. Follow-up form write coverage — 18 December 2026
 
 Follow-up create/edit is now enabled with exact form columns and constraints: required schedule date, at least one lead/client relation, optional assigned administrator, fixed channel/status enumerations and bounded note text. Completion still uses its separate trigger-driven route. Follow-up DELETE remains blocked.
+
+
+The follow-up write validator uses the same title-case channel values emitted by the existing form: `WhatsApp`, `Phone`, `Email`, `Meeting`, `Other`.

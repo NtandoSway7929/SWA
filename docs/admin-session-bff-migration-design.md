@@ -658,3 +658,8 @@ Follow-up creation and editing are now available through exact request shapes:
 The body is restricted to `lead_id`, `client_id`, `assigned_to`, `scheduled_for`, `channel`, `status` and `note`. At least one lead/client relationship is required, the schedule is a valid calendar date, channel is one of WhatsApp/Phone/Email/Meeting/Other, status is pending/completed/skipped, and related IDs are UUID or null. The authenticated caller JWT remains in the upstream request, preserving active-admin RLS, foreign keys and existing follow-up triggers.
 
 The separate completion endpoint continues to set `status=completed` and `completed_at`, allowing the database trigger to update the linked lead's contact clock and business-day follow-up sequence. The generic follow-up edit route does not add DELETE.
+
+
+### Follow-up channel casing correction — 18 December 2026
+
+The current follow-up editor submits the title-case values `WhatsApp`, `Phone`, `Email`, `Meeting` and `Other`. The BFF allowlist and fixtures were aligned to those exact submitted values after source inspection. The server does not lowercase or otherwise transform the stored channel.

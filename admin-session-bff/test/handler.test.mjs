@@ -455,14 +455,14 @@ test("main workspace follow-up create and edit require a linked lead or client a
         assert.equal(url,"https://test-project.supabase.co/rest/v1/follow_ups");
         assert.deepEqual(JSON.parse(init.body),{
           lead_id:leadId,client_id:null,assigned_to:"11111111-1111-4111-8111-111111111111",
-          scheduled_for:"2026-12-22",channel:"whatsapp",status:"pending",note:"Call to confirm requirements."
+          scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:"Call to confirm requirements."
         });
         return Response.json([{id:followupId,lead_id:leadId,status:"pending"}],{status:201});
       }
       assert.equal(url,"https://test-project.supabase.co/rest/v1/follow_ups?id=eq."+followupId);
       assert.deepEqual(JSON.parse(init.body),{
         lead_id:null,client_id:clientId,assigned_to:null,
-        scheduled_for:"2026-12-23",channel:"phone",status:"pending",note:"Call the client."
+        scheduled_for:"2026-12-23",channel:"Phone",status:"pending",note:"Call the client."
       });
       return Response.json([{id:followupId,client_id:clientId,status:"pending"}]);
     }
@@ -472,7 +472,7 @@ test("main workspace follow-up create and edit require a linked lead or client a
     method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
     body:{
       lead_id:leadId,client_id:null,assigned_to:"11111111-1111-4111-8111-111111111111",
-      scheduled_for:"2026-12-22",channel:"whatsapp",status:"pending",note:"Call to confirm requirements."
+      scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:"Call to confirm requirements."
     }
   }),env);
   assert.equal(created.status,201);
@@ -482,7 +482,7 @@ test("main workspace follow-up create and edit require a linked lead or client a
     method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
     body:{
       lead_id:null,client_id:clientId,assigned_to:null,
-      scheduled_for:"2026-12-23",channel:"phone",status:"pending",note:"Call the client."
+      scheduled_for:"2026-12-23",channel:"Phone",status:"pending",note:"Call the client."
     }
   }),env);
   assert.equal(edited.status,200);
@@ -505,7 +505,7 @@ test("follow-up create and edit reject missing relationships, invalid dates, cha
   const id="22222222-2222-4222-8222-222222222222";
   const base={
     lead_id:"33333333-3333-4333-8333-333333333333",client_id:null,assigned_to:null,
-    scheduled_for:"2026-12-22",channel:"whatsapp",status:"pending",note:""
+    scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:""
   };
   const cases=[
     [{...base,lead_id:null},400],
