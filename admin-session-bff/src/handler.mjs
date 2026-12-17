@@ -608,7 +608,7 @@ async function handleLogout(request, env, origin) {
 
 const WORKSPACE_READ_POLICIES = Object.freeze({
   admin_users: { maxRows: 100, select: "user_id,full_name,email,role,active,created_at", order: ["created_at.asc"] },
-  admin_user_preferences: { maxRows: 1, select: "user_id,greeting_name", filters: ["user_id"] },
+  admin_user_preferences: { maxRows: 1, select: "user_id,greeting_name", filters: ["user_id"], requiredFilters: ["user_id"] },
   tasks: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   leads: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   follow_ups: { maxRows: 500, select: "*", order: ["scheduled_for.asc"] },
@@ -621,7 +621,7 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   site_announcements: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   invoices: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   services: { maxRows: 500, select: "*", order: ["name.asc"] },
-  invoice_settings: { maxRows: 1, select: "*", filters: ["id"] },
+  invoice_settings: { maxRows: 1, select: "*", filters: ["id"], requiredFilters: ["id"] },
   client_portal_requests: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   lead_proposals: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   client_documents: { maxRows: 500, select: "*", order: ["created_at.desc"] },
@@ -666,7 +666,9 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   for (const filter of policy.filters || []) {
     const value = url.searchParams.get(filter);
     if (value === null) {
-      if (filter === "user_id") return { error: "required_filter_missing", status: 400 };
+      if ((policy.requiredFilters || []).includes(filter)) {
+        return { error: "required_filter_missing", status: 400 };
+      }
       continue;
     }
     if (filter === "user_id" && value !== "eq." + userId) {
@@ -715,17 +717,6 @@ async function readUpstreamJsonBounded(response) {
   } finally {
     try { reader.releaseLock(); } catch { /* Stream may already be closed. */ }
   }
-}
-
-function forwardedWorkspaceHeaders(response) {
-  const headers = corsHeaders(response.headers.get("x-swayphics-origin") || "");
-  const contentType = response.headers.get("content-type");
-  const contentRange = response.headers.get("content-range");
-  const etag = response.headers.get("etag");
-  if (contentType && contentType.toLowerCase().startsWith("application/json")) headers["content-type"] = contentType;
-  if (contentRange) headers["content-range"] = contentRange;
-  if (etag) headers.etag = etag;
-  return headers;
 }
 
 async function handleWorkspaceRead(request, env, origin, url, table) {

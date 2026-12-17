@@ -184,7 +184,7 @@ test("CORS preflight allows only the declared headers",async()=>{
 
 test("unknown routes are not exposed as a generic Supabase proxy",async()=>{
   const {env,calls}=environment();
-  const response=await handleRequest(req("/v1/rest/v1/leads"),env);
+  const response=await handleRequest(req("/v1/rest/v1/arbitrary_table?select=*"),env);
   assert.equal(response.status,404);
   assert.equal(calls.filter(x=>x.kind==="fetch").length,0);
 });
@@ -302,6 +302,7 @@ test("workspace reads are restricted to exact resources, selections, filters and
     ["/v1/rest/v1/leads?select=*&limit=501",400],
     ["/v1/rest/v1/admin_user_preferences?select=user_id%2Cgreeting_name&user_id=eq.22222222-2222-4222-8222-222222222222&limit=1",403],
     ["/v1/rest/v1/invoice_settings?select=*&id=eq.2",403],
+    ["/v1/rest/v1/invoice_settings?select=*",400],
     ["/v1/rest/v1/leads?select=*&unknown=eq.value",400]
   ];
   for(const [path,status] of cases){
@@ -339,7 +340,7 @@ test("workspace proxy invalidates an upstream-rejected access token",async()=>{
   assert.equal(response.status,401);
   assert.equal((await response.json()).error,"session_expired");
   assert.equal(stub.record,null);
-  assert.match(response.headers.get("set-cookie")||"","Max-Age=0");
+  assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
 });
 
 test("workspace proxy fails closed on oversized and malformed upstream responses",async()=>{
