@@ -92,25 +92,84 @@ function cookiePair(response) {
   return cookie.split(";")[0];
 }
 
+function makeJwt(aal, userId = "admin-user-1") {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    aal,
+    exp: 4102444800
+  })).toString("base64url");
+  return "header." + payload + ".signature";
+}
+
 function createUpstream(options = {}) {
   const calls = [];
+  const userFactors = options.userFactors || (options.verifiedFactors
+    ? [{
+        id: "factor-1",
+        factor_type: "totp",
+        status: "verified",
+        friendly_name: "Work authenticator"
+      }]
+    : []);
   const fetcher = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url);
-    calls.push({ path: url.pathname + url.search, method: init.method || "GET", body: init.body, headers: new Headers(init.headers || {}) });
+    const method = init.method || "GET";
+    const requestBody = typeof init.body === "string"
+      ? (() => { try { return JSON.parse(init.body); } catch { return null; } })()
+      : null;
+    calls.push({
+      path: url.pathname + url.search,
+      method,
+      body: init.body,
+      headers: new Headers(init.headers || {})
+    });
 
     if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
-      if (options.loginStatus && options.loginStatus !== 200) return json({ error: "invalid credentials" }, options.loginStatus);
+      if (options.loginStatus && options.loginStatus !== 200) {
+        return json({ error: "invalid credentials" }, options.loginStatus);
+      }
       return json({
-        access_token: "access-token-test",
+        access_token: makeJwt("aal1"),
         refresh_token: "refresh-token-test",
         expires_in: 3600,
         user: { id: "admin-user-1", email: "admin@example.test" }
       });
     }
-    if (url.pathname === "/auth/v1/user") {
-      return json({ id: "admin-user-1", email: "admin@example.test" });
+    if (url.pathname === "/auth/v1/user" && method === "GET") {
+      return json({
+        id: "admin-user-1",
+        email: "admin@example.test",
+        factors: userFactors
+      });
     }
-    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
+    if (url.pathname === "/auth/v1/factors" && method === "POST") {
+      return json({
+        id: "factor-1",
+        factor_type: "totp",
+        status: "unverified",
+        friendly_name: "Swayphics administrator authenticator",
+        totp: {
+          qr_code: "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
+          secret: "SYNTHETIC-TOTP-SECRET"
+        }
+      });
+    }
+    if (/^\/auth\/v1\/factors\/[^/]+\/challenge$/.test(url.pathname) && method === "POST") {
+      return json({ id: "challenge-1", expires_at: "2099-01-01T00:00:00Z" });
+    }
+    if (/^\/auth\/v1\/factors\/[^/]+\/verify$/.test(url.pathname) && method === "POST") {
+      if (!requestBody || requestBody.challenge_id !== "challenge-1" ||
+          requestBody.code !== (options.correctCode || "123456")) {
+        return json({ message: "Invalid TOTP code." }, 400);
+      }
+      return json({
+        access_token: makeJwt(options.verifiedAal || "aal2"),
+        refresh_token: "refresh-token-mfa-test",
+        expires_in: 3600,
+        user: { id: "admin-user-1", email: "admin@example.test" }
+      });
+    }
+    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin" && method === "POST") {
       const adminResult = typeof options.isAdmin === "function" ? options.isAdmin() : options.isAdmin !== false;
       return json(adminResult === true);
     }
@@ -123,7 +182,7 @@ function createUpstream(options = {}) {
     if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
       if (options.refresh) return options.refresh(input, init);
       return json({
-        access_token: "access-token-rotated",
+        access_token: makeJwt("aal2"),
         refresh_token: "refresh-token-rotated",
         expires_in: 3600
       });
@@ -131,6 +190,31 @@ function createUpstream(options = {}) {
     return json({ error: "unexpected upstream request" }, 404);
   };
   return { fetcher, calls };
+}
+
+async function loginAndVerify(env, code = "123456") {
+  const login = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+  assert.equal(login.status, 202);
+  const pendingCookie = cookiePair(login);
+
+  const status = await worker.fetch(request("/api/admin/session/mfa", { cookie: pendingCookie }), env);
+  assert.equal(status.status, 200);
+  assert.equal((await status.json()).mfaRequired, true);
+
+  const verification = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie,
+    body: { code }
+  }), env);
+  assert.equal(verification.status, 200);
+  return { login, status, verification, cookie: cookiePair(verification) };
 }
 
 function createEnvironment(upstream) {
