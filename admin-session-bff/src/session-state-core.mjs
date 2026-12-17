@@ -87,7 +87,9 @@ async function decryptRecord(value, encodedKey) {
   try {
     plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
   } catch {
-    throw new Error("Stored session could not be authenticated.");
+    const authenticationError = new Error("Stored session could not be authenticated.");
+    authenticationError.name = "SessionAuthenticationError";
+    throw authenticationError;
   }
 
   let record;
@@ -158,7 +160,7 @@ export class SessionStateCore {
     try {
       return await decryptRecord(sealed, this.env.SESSION_ENCRYPTION_KEY);
     } catch (error) {
-      if (error?.name === "SessionStoreConfigurationError") throw error;
+      if (error?.name === "SessionStoreConfigurationError" || error?.name === "SessionAuthenticationError") throw error;
       await this.ctx.storage.delete(STORAGE_KEY);
       return null;
     }
