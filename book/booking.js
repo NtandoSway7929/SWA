@@ -82,6 +82,12 @@
 
   function updateSummary() {
     const label = TYPES[selectedType];
+    typeButtons.forEach((button) => {
+      const indicator = button.querySelector(".option-status");
+      if (indicator) {
+        indicator.textContent = button.dataset.appointmentType === selectedType ? "Selected" : "";
+      }
+    });
     selectedSummary.querySelector("strong").textContent = label;
     selectedTimeSummary.textContent = selectedTime
       ? formatDate(dateInput.value) + " · " + selectedTime + " SAST"
