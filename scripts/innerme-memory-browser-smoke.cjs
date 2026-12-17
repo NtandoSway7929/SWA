@@ -353,7 +353,7 @@ async function main() {
       assert.equal(deleteCall.headers["x-region"], "eu-west-1");
       assert.equal(finalState.deleted, true);
       assert.equal(await page.evaluate(() => document.activeElement.matches("[data-memory-content]")), true);
-      assert.deepEqual 
+      assert.deepEqual(
         finalState.calls.map(call => call.action),
         [
           "innerme_memory_state",
