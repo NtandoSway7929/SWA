@@ -685,6 +685,7 @@ async function invokeDraftProposalWithMockedProvider(
     requests.push({
       host: url.host,
       path: url.pathname,
+      search: url.search,
       method,
       ...(providerPayload ? { providerPayload } : {}),
       ...(telemetryPayload ? { telemetryPayload } : {}),
