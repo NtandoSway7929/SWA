@@ -21451,5 +21451,27 @@ footer .footer-legal-links button:hover {
     }
   }
 </style>
+
+<style id="testimonial-horizontal-rule-removal">
+/* Remove horizontal rules around testimonial content only. */
+.testimonials,
+.testimonials-header,
+.testimonials .testimonial-card,
+.testimonials .testimonial-card blockquote,
+.testimonials .testimonial-author,
+.testimonials .testimonials-cta {
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+}
+
+.testimonials .testimonial-card::after {
+    display: none !important;
+}
+
+.testimonials .testimonial-author {
+    padding-top: 0 !important;
+}
+</style>
+
 </body>
 </html>
