@@ -137,8 +137,14 @@ for (const page of ["testimonial/index.html", "testimonial.html"]) {
     assert.ok(!html.includes('"Prefer"'), page + " must not send an unapproved CORS request header");
 }
 
+const rendererScriptIndex = adminHtml.search(
+    /<script\s+src=["']testimonial-renderer\.js[^"']*["']\s*><\/script>/i
+);
+const dashboardScriptIndex = rendererScriptIndex < 0
+    ? -1
+    : adminHtml.indexOf("<script", rendererScriptIndex + 1);
 assert.ok(
-    adminHtml.indexOf('src="testimonial-renderer.js') < adminHtml.indexOf("<script>\n\n    /*"),
+    rendererScriptIndex >= 0 && dashboardScriptIndex > rendererScriptIndex,
     "the safe renderer must load before the dashboard script"
 );
 assert.ok(
