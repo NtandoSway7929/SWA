@@ -113,8 +113,8 @@ try {
     $dump = Join-Path $backup 'database.dump'
     $dumpLog = Join-Path $backup 'pg_dump.log'
     $validationLog = Join-Path $backup 'pg_restore-validation.log'
-    $dumpVersion = ((& $pgDump --version 2>&1) -join ' ')
-    if ($LASTEXITCODE -ne 0 -or $dumpVersion -notmatch '(\d+)\.\d+') { throw 'Cannot determine pg_dump version.' }
+    $dumpVersion = ((Invoke-Pg $pgDump @('--version') $validationLog) -join ' ')
+    if ($dumpVersion -notmatch '(\d+)\.\d+') { throw 'Cannot determine pg_dump version.' }
     $clientMajor = [int]$Matches[1]
     $serverLine = Invoke-Pg $psql @('-X','-A','-t','--no-password','-h',$connection.Host,'-p',[string]$connection.Port,'-U',$username,'-d',$connection.Database,'-c','SHOW server_version;') $validationLog
     $serverVersion = (($serverLine | Select-Object -Last 1) -as [string]).Trim()
