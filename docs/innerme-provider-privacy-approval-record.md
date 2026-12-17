@@ -1244,3 +1244,22 @@ On exact code/test head `200353dacc033b41f31f69683296d876a2cd9f62`, **Validate I
 Aliases reduce direct identifier exposure but do not anonymise the business data being processed. Statuses, amounts, due dates, step metadata, proposal purpose/message text and other generated content may remain Confidential or Restricted depending on their source. This is a field-minimisation control, not DLP, provider approval or a lawful-processing determination.
 
 No provider inference, email send, live proposal write, staging deployment or production deployment was performed for this code change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 61. Cloudflare writing route state and model/quota reconciliation — 17 December 2026
+
+A follow-up source trace clarified the precise Cloudflare disposition after the Phase 4 contract matrix described the route too broadly.
+
+### Verified current code state
+
+- `isCloudflareEligibleWritingRequest()` in `innerme-provider-routing.mjs` always returns `false`. The Edge Function derives `cloudflareWritingEligible` directly from this predicate. Therefore the authenticated Cloudflare writing gateway branch and the subsequent Gemini copywriting fallback branch are unreachable in the current source snapshot.
+- `CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED` is `false`, and `tryCloudflareFallbackForGeminiQuota()` returns `null` without invoking its callback. Direct Cloudflare workspace fallback is disabled separately.
+- The Cloudflare gateway Worker fixes its model to `@cf/google/gemma-4-26b-a4b-it`. The Edge Function's `CLOUDFLARE_MODEL` constant matches that value.
+- The shared quota SQL still permits only `@cf/meta/llama-3.1-8b-instruct-fp8` for Cloudflare, with 8,000-byte and 100-request/day limits. A Gemma reservation would fail with `model_not_approved`.
+- A raw-message Gemini copywriting fallback helper has a syntactic call site behind `cloudflareWritingEligible && !result`. Since the eligibility predicate is always false, that call site is not reached now. It sends the raw `message` if the gate were changed; it must not be re-enabled without a separately constrained and privacy-reviewed input contract.
+
+### Decision
+
+No Cloudflare or fallback Gemini traffic was run as part of this review. No quota migration, model change, gateway deployment or provider configuration was changed. The current hard-false writing gate and disabled direct workspace fallback remain in place. Do not change the quota allowlist simply to make this dormant route work. Any future activation requires provider/privacy approval, a safe fallback design, a reconciled model/quota contract and provider-payload regression tests.
+
+The Phase 4 provider contract matrix has been corrected to distinguish active, dormant and hard-disabled paths. Privacy approval remains **NOT GRANTED**.

@@ -202,13 +202,16 @@ No provider-facing free-text schema is approved for feedback, corrections, sourc
 
 ### 3.11 Cloudflare Workers AI writing/workspace fallback
 
-**Current status:** Disabled:
-- \`isCloudflareEligibleWritingRequest\` always returns false.
-- \`CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED\` is false.
-- The Gemini-quota fallback helper never invokes Cloudflare.
-- The minimal raw-message Gemini copywriting helper is defined but has no active call site in the reviewed snapshot. Do not wire it in as a generic fallback without a constrained input contract and regression coverage.
+**Current disposition: fail-closed and dormant in the reviewed source snapshot.**
+- \`isCloudflareEligibleWritingRequest\` always returns \`false\`. The Edge Function derives \`cloudflareWritingEligible\` directly from this predicate, so the writing-gateway branch and the subsequent Gemini copywriting fallback branch are both unreachable with the current implementation.
+- \`CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED\` is \`false\`, and \`tryCloudflareFallbackForGeminiQuota\` returns \`null\` without invoking its callback. The direct workspace fallback is disabled separately.
+- The authenticated Cloudflare gateway request code exists in \`index.ts\`, and the gateway Worker is configured with a fixed model, but the caller cannot enter that path while the eligibility function remains hard-false.
+- A \`requestGeminiCopywritingFallback\` helper has a syntactic call site inside the same hard-false writing branch. If eligibility were changed, it would place the raw administrator \`message\` directly into a Gemini prompt without the workspace-chat screening contract. It is unreachable today, but must not be re-enabled or treated as an approved fallback without a new constrained input contract, DLP review and regression coverage.
+- The isolated Gemini-quota workspace fallback helper remains disabled separately.
 
-The code model constant is \`@cf/google/gemma-4-26b-a4b-it\`. The shared quota SQL currently allows a different Cloudflare model, \`@cf/meta/llama-3.1-8b-instruct-fp8\`, with an 8,000-byte/100-request quota. This mismatch is a reactivation blocker. The route's disabled state remains fail-closed.
+**Model/quota discrepancy:** \`CLOUDFLARE_MODEL\` in \`innerme-provider-routing.mjs\` and the model fixed in \`innerme-ai-gateway/src/index.js\` are both \`@cf/google/gemma-4-26b-a4b-it\`. The shared quota SQL currently permits only \`@cf/meta/llama-3.1-8b-instruct-fp8\`, with 8,000-byte and 100-request/day limits. A Gemma reservation would fail with \`model_not_approved\`. This is fail-closed today, not a live provider route.
+
+**Reactivation rule:** Keep the eligibility function hard-false and workspace fallback disabled. Do not change the SQL allowlist simply to make the dormant route work. Before any activation, first obtain provider/privacy approval, replace or separately approve the raw-message Gemini fallback, reconcile code/Worker/quota model identifiers and limits, then add exact provider-payload and routing tests.
 
 ### 3.12 Isolated paired-model routing experiment
 
