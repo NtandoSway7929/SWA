@@ -150,35 +150,51 @@
       color: var(--muted);
       font-size: 12px;
     }
+    .booking-layout > div > .panel {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .booking-layout > div > .panel + .panel {
+      margin-top: 38px;
+      padding-top: 31px;
+      border-top: 1px solid var(--line);
+    }
     .appointment-options {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 11px;
+      grid-template-columns: 1fr;
+      gap: 0;
     }
     .appointment-option {
+      display: grid;
+      grid-template-columns: minmax(190px, .85fr) minmax(0, 1.2fr) max-content;
+      align-items: center;
+      gap: 18px;
       width: 100%;
-      min-height: 154px;
-      padding: 17px;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: #fff;
+      min-height: 84px;
+      padding: 15px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
       color: var(--ink);
       text-align: left;
       cursor: pointer;
-      transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+      transition: background .16s ease, border-color .16s ease;
     }
-    .appointment-option:hover { border-color: #8aaefb; }
+    .appointment-option:hover { background: #f7faff; }
     .appointment-option[aria-pressed="true"] {
-      border-color: var(--blue);
-      background: #f5f8ff;
-      box-shadow: inset 0 0 0 1px var(--blue);
+      border-bottom-color: var(--blue);
+      background: #eff5ff;
     }
     .appointment-option strong {
       display: block;
-      margin-bottom: 8px;
+      margin: 0;
       color: var(--navy);
       font-size: 14px;
-      line-height: 1.35;
+      line-height: 1.4;
     }
     .appointment-option span {
       display: block;
@@ -187,10 +203,12 @@
       line-height: 1.55;
     }
     .option-meta {
-      margin-top: 12px;
+      margin: 0;
       color: var(--blue-dark) !important;
-      font-size: 11px !important;
+      font-size: 10px !important;
       font-weight: 800;
+      text-align: right;
+      white-space: nowrap;
     }
     .date-field { max-width: 260px; }
     .field {
@@ -251,9 +269,10 @@
     .contact-panel { position: sticky; top: 18px; }
     .selected-summary {
       margin: 0 0 20px;
-      padding: 13px 14px;
-      border-left: 3px solid var(--blue);
-      background: #f4f7fd;
+      padding: 0 0 15px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
       color: var(--ink);
       font-size: 12px;
     }
@@ -355,7 +374,13 @@
       .intro-copy { font-size: 14px; }
       .panel { padding: 19px; border-radius: 14px; }
       .appointment-options { grid-template-columns: 1fr; }
-      .appointment-option { min-height: auto; }
+      .appointment-option {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        min-height: auto;
+        padding: 15px 10px;
+      }
+      .option-meta { text-align: left; white-space: normal; }
       .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .footer-inner { flex-direction: column; }
     }
