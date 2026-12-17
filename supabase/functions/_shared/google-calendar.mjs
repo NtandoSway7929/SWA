@@ -162,7 +162,7 @@ async function sha256Hex(value) {
 export async function googleCalendarEventId(bookingId) {
   const digest = await sha256Hex("swayphics-calendar-booking:" + String(bookingId));
   // Google Calendar event IDs permit lowercase letters a-v and digits 0-9.
-  return "sw" + digest;
+  return "sv" + digest;
 }
 
 function buildEventDescription(booking) {
