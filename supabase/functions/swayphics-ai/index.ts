@@ -9616,14 +9616,13 @@ Deno.serve(async (req) => {
     const knowledge = decisionProviderPayload.knowledge;
     // Authoritative IDs are held only in these server-side maps.
     const workspaceRecordIdMap: Record<string, string> = decisionProviderPayload.recordIdMap;
-    const workspaceSourceRefToAlias: Record<string, string> = decisionProviderPayload.sourceRefToAlias;
 
     const prompt = [
       "You are InnerMe Decision Intelligence for Swayphics.",
       "Generate up to 5 ranked decision candidates from CURRENT workspace evidence.",
       "A decision is a choice the admin can make, not an observation or generic task.",
       "Use workspace data first. Verified knowledge may interpret the data but may not create workspace facts.",
-      "Every decision must cite at least one supplied workspace record by exact type and ID.",
+      "Every decision must cite at least one supplied workspace record by exact type and opaque alias. Never output or reconstruct database UUIDs.",
       "Do not invent names, amounts, dates, causes, customer intent, market facts or expected revenue.",
       "Do not recommend changing Swayphics prices unless explicitly requested.",
       "Prefer high-impact, actionable, measurable and reversible decisions.",
