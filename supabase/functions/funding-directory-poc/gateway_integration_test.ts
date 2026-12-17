@@ -113,6 +113,21 @@ Deno.test("funding directory function is protected and reachable through the loc
     });
     if (!publisherGrant.ok) throw new Error(`Private publisher fixture grant failed: ${publisherGrant.status}`);
 
+    // Reassign only these synthetic follow-up parents to the Auth-created
+    // editor used in this gateway test. The helper is service-role-only and
+    // exists only in the disposable fixture.
+    for (const parentRevisionId of [
+      "30000000-0000-4000-8000-000000000007",
+      "30000000-0000-4000-8000-000000000013",
+    ]) {
+      const assignParent = await fetch(`${url}/rest/v1/rpc/funding_directory_test_assign_revision_editor_poc`, {
+        method: "POST",
+        headers: serviceHeaders,
+        body: JSON.stringify({ p_revision_id: parentRevisionId, p_editor_id: editorId }),
+      });
+      if (!assignParent.ok) throw new Error(`Synthetic parent editor assignment failed: ${assignParent.status}`);
+    }
+
     // A malformed token must not reach a successful handler response.
     const malformedToken = await invoke("not-a-valid-jwt", { action: "editor-check" });
     assertNotEquals(malformedToken.status, 200);
