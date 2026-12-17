@@ -17,8 +17,21 @@ function Get-PgTool([string]$Name) {
     throw "Cannot find $Name. Set -PostgresBin to the PostgreSQL bin directory."
 }
 function Invoke-Pg([string]$Tool,[string[]]$Arguments,[string]$Log) {
-    $output = @(& $Tool @Arguments 2>&1)
-    $exitCode = $LASTEXITCODE
+    # Windows PowerShell 5.1 can promote redirected native stderr to a
+    # NativeCommandError that terminates the script when the preference is Stop.
+    # PostgreSQL writes informational output to stderr too; capture it, then
+    # decide success from the process exit code rather than the stream.
+    $output = @()
+    $exitCode = -1
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = @(& $Tool @Arguments 2>&1)
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
     if ($output.Count) { $output | ForEach-Object { [string]$_ } | Add-Content -LiteralPath $Log -Encoding UTF8 }
     if ($exitCode -ne 0) { throw "$(Split-Path -Leaf $Tool) failed (exit $exitCode). Review $Log." }
     return $output
