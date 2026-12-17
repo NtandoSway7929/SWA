@@ -188,8 +188,8 @@ test("memory settings page provides keyboard skip navigation and named async reg
   assert.match(memoryPageHtml, /id="im-auth-title" tabindex="-1"/);
   assert.match(memoryPageHtml, /id="im-memory-content" data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true" tabindex="-1"/);
   assert.match(memoryPageHtml, /role="status" aria-live="polite"/);
-  assert.match(memoryPageHtml, /memory-settings\.css\?v=20261217-phase1-memory-ui-2/);
-  assert.match(memoryPageHtml, /memory-settings\.mjs\?v=20261217-phase1-memory-ui-2/);
+  assert.match(memoryPageHtml, /memory-settings\.css\?v=20261218-phase1-memory-ui-3/);
+  assert.match(memoryPageHtml, /memory-settings\.mjs\?v=20261218-phase1-memory-ui-3/);
   assert.match(memoryPageCss, /\.im-skip-link:focus-visible\s*\{/);
   assert.match(memoryPageCss, /main:focus,/);
   assert.match(memoryPageCss, /\.im-visually-hidden\s*\{/);
