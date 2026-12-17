@@ -1905,7 +1905,7 @@ Deno.serve(async (req) => {
 
         try {
           const response = await fetch(
-            supabaseUrl.replace(/\\/+$/, "") + "/rest/v1/rpc/" + encodeURIComponent(name),
+            supabaseUrl.replace(/\/+$/, "") + "/rest/v1/rpc/" + encodeURIComponent(name),
             {
               method: "POST",
               headers,
