@@ -1370,6 +1370,24 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     await page.locator("#admin-theme-toggle").click();
     await page.waitForFunction(() => !document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
 
+    // The sign-in form and dashboard must share the admin origin so both
+    // locally stored session tokens survive the Worker-style redirect.
+    const sessionOriginState = await page.evaluate(() => ({
+      origin: window.location.origin,
+      accessTokenPresent: Boolean(localStorage.getItem("swayphics_admin_access_token")),
+      refreshTokenPresent: Boolean(localStorage.getItem("swayphics_admin_refresh_token"))
+    }));
+    assert.equal(
+      sessionOriginState.origin,
+      "https://admin.swayphics.co.za",
+      "sign-in and dashboard must remain on the dedicated admin origin"
+    );
+    assert.equal(
+      sessionOriginState.refreshTokenPresent,
+      true,
+      "successful mocked login must store its refresh token on the admin origin"
+    );
+
     // A routine token refresh must not emit or animate the welcome again.
     const refreshOutcome = await page.evaluate(async () => {
       if (typeof window.swayphicsRefreshAdminSession !== "function") {
