@@ -236,4 +236,6 @@ test("booking domain worker maps the manage page and script to the GitHub Pages 
   assert.match(worker, /pathname === "\/manage\/"/);
   assert.match(worker, /"\/book\/manage\/"/);
   assert.match(worker, /"\/book\/manage\/manage\.js"/);
+  assert.match(worker, /isManagementPage/);
+  assert.match(worker, /upstreamUrl\.search = isManagementPage \? "" : incomingUrl\.search/);
 });
