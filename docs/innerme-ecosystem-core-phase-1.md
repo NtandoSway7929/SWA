@@ -184,3 +184,12 @@ A dedicated member settings page is implemented at `/innerme/memory/` on the Pha
 - The page is kept off public homepage navigation until InnerMe is approved for launch. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
 
 The page is source-level only on this branch. The new memory actions have not been deployed to the production Edge Function. Until the backend release is approved and deployed, the page handles an unavailable memory endpoint without claiming that settings have been changed. Persistent memory remains disabled, and the page does not collect or store new consent.
+
+
+### Privacy governance preparation (17 December 2026)
+
+An internal draft, `docs/innerme-memory-privacy-governance-review.md`, now records the proposed data flow, preliminary privacy impact/risk assessment, data-minimisation concerns, draft member notice and release checklist. It is explicitly marked **not approved and not for publication**.
+
+The draft identifies release facts that cannot be guessed: the responsible party's registered name/address, registered Information Officer, approved retention period, Supabase storage/support locations, operator/sub-processor terms, cross-border transfer basis, backup deletion window, and initial child/third-party data scope. It recommends reconsidering the current free-text business-context memory fields because pattern checks cannot guarantee that personal or special personal information is excluded.
+
+This is preparation work only. It is not a completed or approved PIIA, does not set a database notice version or retention duration, and does not authorise persistent-memory deployment. The public Swayphics Privacy Policy remains unchanged while the feature is unreleased.
