@@ -36,16 +36,23 @@ const GOOGLE_CALENDAR_CONFIG = getGoogleCalendarConfiguration({
 
 function corsHeaders(origin = "") {
   const headers: Record<string, string> = {
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
   return headers;
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200, origin = "") {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  origin = "",
+) {
   return Response.json(body, {
     status,
     headers: {
@@ -96,7 +103,9 @@ function dateIsWithinBookingWindow(dateValue: string) {
 
 function validSlot(dateValue: string, timeValue: string) {
   if (!dateIsWithinBookingWindow(dateValue)) return false;
-  if (localDateDay(dateValue) === 0 || localDateDay(dateValue) === 6) return false;
+  if (localDateDay(dateValue) === 0 || localDateDay(dateValue) === 6) {
+    return false;
+  }
   if (!/^(?:09|1[0-6]):(?:00|30)$/.test(timeValue)) return false;
 
   const start = new Date(dateValue + "T" + timeValue + ":00+02:00");
@@ -178,7 +187,9 @@ async function writeCalendarDetailsToEnquiry(
     .maybeSingle();
 
   if (error || !enquiry) {
-    console.error("Swayphics calendar enquiry update could not find its booking record.");
+    console.error(
+      "Swayphics calendar enquiry update could not find its booking record.",
+    );
     return;
   }
 
@@ -189,7 +200,10 @@ async function writeCalendarDetailsToEnquiry(
     ? currentMessage.slice(0, markerIndex)
     : currentMessage;
   const lines = [
-    "Google Calendar sync: " + (state === "synced" ? "Synced" : "Needs attention. An administrator can retry the sync."),
+    "Google Calendar sync: " +
+    (state === "synced"
+      ? "Synced"
+      : "Needs attention. An administrator can retry the sync."),
   ];
   if (eventUrl) lines.push("Calendar event: " + eventUrl);
   if (meetUrl) lines.push("Google Meet: " + meetUrl);
@@ -202,7 +216,9 @@ async function writeCalendarDetailsToEnquiry(
     .eq("message", currentMessage);
 
   if (updateError) {
-    console.error("Swayphics calendar details could not be added to the admin enquiry.");
+    console.error(
+      "Swayphics calendar details could not be added to the admin enquiry.",
+    );
   }
 }
 
@@ -223,7 +239,9 @@ async function syncBookingToGoogleCalendar(
   },
 ) {
   if (!GOOGLE_CALENDAR_CONFIG.configured) {
-    const state = GOOGLE_CALENDAR_CONFIG.incomplete ? "failed" : "not_configured";
+    const state = GOOGLE_CALENDAR_CONFIG.incomplete
+      ? "failed"
+      : "not_configured";
     await updateCalendarSyncStatus(service, booking.id, state);
     if (state === "failed") {
       await writeCalendarDetailsToEnquiry(service, booking, "failed");
@@ -259,7 +277,11 @@ async function syncBookingToGoogleCalendar(
       event.id,
     );
     if (!updated) {
-      return { status: "failed", eventUrl: event.htmlLink, meetUrl: event.meetUrl };
+      return {
+        status: "failed",
+        eventUrl: event.htmlLink,
+        meetUrl: event.meetUrl,
+      };
     }
 
     await writeCalendarDetailsToEnquiry(
@@ -293,12 +315,22 @@ async function retryCalendarSync(
     .replace(/^Bearer\s+/i, "")
     .trim();
   if (!token || token.length < 100) {
-    return jsonResponse({ ok: false, error: "Administrator authentication is required." }, 401, origin);
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
   }
 
-  const { data: userData, error: userError } = await service.auth.getUser(token);
+  const { data: userData, error: userError } = await service.auth.getUser(
+    token,
+  );
   if (userError || !userData.user) {
-    return jsonResponse({ ok: false, error: "Administrator authentication is required." }, 401, origin);
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
   }
 
   const { data: adminUser, error: adminError } = await service
@@ -310,38 +342,70 @@ async function retryCalendarSync(
     .maybeSingle();
 
   if (adminError || !adminUser) {
-    return jsonResponse({ ok: false, error: "An active Swayphics administrator account is required." }, 403, origin);
+    return jsonResponse(
+      {
+        ok: false,
+        error: "An active Swayphics administrator account is required.",
+      },
+      403,
+      origin,
+    );
   }
 
   const bookingId = cleanText(body.bookingId, 64);
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)) {
-    return jsonResponse({ ok: false, error: "Choose a valid booking record." }, 400, origin);
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      .test(bookingId)
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Choose a valid booking record." },
+      400,
+      origin,
+    );
   }
   if (!GOOGLE_CALENDAR_CONFIG.configured) {
-    return jsonResponse({
-      ok: false,
-      error: GOOGLE_CALENDAR_CONFIG.incomplete
-        ? "Google Calendar credentials are incomplete."
-        : "Google Calendar has not been connected yet.",
-    }, 409, origin);
+    return jsonResponse(
+      {
+        ok: false,
+        error: GOOGLE_CALENDAR_CONFIG.incomplete
+          ? "Google Calendar credentials are incomplete."
+          : "Google Calendar has not been connected yet.",
+      },
+      409,
+      origin,
+    );
   }
 
   const { data: booking, error: bookingError } = await service
     .from("swayphics_bookings")
-    .select("id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,discussion_channel,status")
+    .select(
+      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,discussion_channel,status",
+    )
     .eq("id", bookingId)
     .maybeSingle();
 
   if (bookingError || !booking) {
-    return jsonResponse({ ok: false, error: "The booking record could not be found." }, 404, origin);
+    return jsonResponse(
+      { ok: false, error: "The booking record could not be found." },
+      404,
+      origin,
+    );
   }
   if (booking.status !== "confirmed") {
-    return jsonResponse({ ok: false, error: "Only confirmed bookings can be synchronised." }, 409, origin);
+    return jsonResponse(
+      { ok: false, error: "Only confirmed bookings can be synchronised." },
+      409,
+      origin,
+    );
   }
 
   const appointmentTitle = APPOINTMENT_TYPES[booking.appointment_type];
   if (!appointmentTitle) {
-    return jsonResponse({ ok: false, error: "The booking appointment type is invalid." }, 409, origin);
+    return jsonResponse(
+      { ok: false, error: "The booking appointment type is invalid." },
+      409,
+      origin,
+    );
   }
 
   const result = await syncBookingToGoogleCalendar(service, {
@@ -358,14 +422,20 @@ async function retryCalendarSync(
     discussionChannel: booking.discussion_channel,
   });
 
-  return jsonResponse({
-    ok: result.status === "synced",
-    bookingReference: booking.booking_reference,
-    calendarSyncStatus: result.status,
-    calendarEventUrl: result.eventUrl || undefined,
-    googleMeetUrl: result.meetUrl || undefined,
-    error: result.status === "synced" ? undefined : "Google Calendar synchronisation needs attention.",
-  }, result.status === "synced" ? 200 : 503, origin);
+  return jsonResponse(
+    {
+      ok: result.status === "synced",
+      bookingReference: booking.booking_reference,
+      calendarSyncStatus: result.status,
+      calendarEventUrl: result.eventUrl || undefined,
+      googleMeetUrl: result.meetUrl || undefined,
+      error: result.status === "synced"
+        ? undefined
+        : "Google Calendar synchronisation needs attention.",
+    },
+    result.status === "synced" ? 200 : 503,
+    origin,
+  );
 }
 
 async function availabilityResponse(
@@ -376,20 +446,34 @@ async function availabilityResponse(
   const dateValue = requestUrl.searchParams.get("date") ?? "";
   const appointmentType = requestUrl.searchParams.get("appointmentType") ?? "";
 
-  if (!Object.prototype.hasOwnProperty.call(APPOINTMENT_TYPES, appointmentType)) {
-    return jsonResponse({ ok: false, error: "Choose a valid appointment type." }, 400, origin);
+  if (
+    !Object.prototype.hasOwnProperty.call(APPOINTMENT_TYPES, appointmentType)
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Choose a valid appointment type." },
+      400,
+      origin,
+    );
   }
   if (!dateIsWithinBookingWindow(dateValue)) {
-    return jsonResponse({ ok: false, error: "Choose a date within the next 60 days." }, 400, origin);
+    return jsonResponse(
+      { ok: false, error: "Choose a date within the next 60 days." },
+      400,
+      origin,
+    );
   }
   if (localDateDay(dateValue) === 0 || localDateDay(dateValue) === 6) {
-    return jsonResponse({
-      ok: true,
-      date: dateValue,
-      timeZone: TIME_ZONE,
-      durationMinutes: DURATION_MINUTES,
-      slots: [],
-    }, 200, origin);
+    return jsonResponse(
+      {
+        ok: true,
+        date: dateValue,
+        timeZone: TIME_ZONE,
+        durationMinutes: DURATION_MINUTES,
+        slots: [],
+      },
+      200,
+      origin,
+    );
   }
 
   const dayStart = new Date(dateValue + "T00:00:00+02:00");
@@ -403,12 +487,20 @@ async function availabilityResponse(
 
   if (error) {
     console.error("Swayphics availability query failed:", error.message);
-    return jsonResponse({ ok: false, error: "Availability is temporarily unavailable." }, 503, origin);
+    return jsonResponse(
+      { ok: false, error: "Availability is temporarily unavailable." },
+      503,
+      origin,
+    );
   }
 
   if (GOOGLE_CALENDAR_CONFIG.incomplete) {
     console.error("Swayphics Google Calendar credentials are incomplete.");
-    return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+    return jsonResponse(
+      { ok: false, error: "Calendar availability is temporarily unavailable." },
+      503,
+      origin,
+    );
   }
 
   let calendarIntervals: Array<{ start: number; end: number }> = [];
@@ -420,9 +512,19 @@ async function availabilityResponse(
         endTime: dayEnd.toISOString(),
       });
     } catch (error) {
-      const code = googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
+      const code = googleErrorCode(
+        error,
+        "GOOGLE_CALENDAR_AVAILABILITY_FAILED",
+      );
       console.error("Swayphics Google Calendar availability failed:", code);
-      return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Calendar availability is temporarily unavailable.",
+        },
+        503,
+        origin,
+      );
     }
   }
 
@@ -432,12 +534,18 @@ async function availabilityResponse(
   })).concat(calendarIntervals);
   const slots: string[] = [];
 
-  for (let minutes = 9 * 60; minutes + DURATION_MINUTES <= 17 * 60; minutes += 30) {
+  for (
+    let minutes = 9 * 60;
+    minutes + DURATION_MINUTES <= 17 * 60;
+    minutes += 30
+  ) {
     const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
     const minute = String(minutes % 60).padStart(2, "0");
     const timeValue = hour + ":" + minute;
     const slotStart = new Date(dateValue + "T" + timeValue + ":00+02:00");
-    const slotEnd = new Date(slotStart.getTime() + DURATION_MINUTES * 60 * 1000);
+    const slotEnd = new Date(
+      slotStart.getTime() + DURATION_MINUTES * 60 * 1000,
+    );
     if (slotStart.getTime() < Date.now() + MINIMUM_BOOKING_NOTICE_MS) continue;
 
     const overlaps = reserved.some((booking) =>
@@ -446,14 +554,18 @@ async function availabilityResponse(
     if (!overlaps) slots.push(timeValue);
   }
 
-  return jsonResponse({
-    ok: true,
-    date: dateValue,
-    timeZone: TIME_ZONE,
-    durationMinutes: DURATION_MINUTES,
-    appointmentTitle: APPOINTMENT_TYPES[appointmentType],
-    slots,
-  }, 200, origin);
+  return jsonResponse(
+    {
+      ok: true,
+      date: dateValue,
+      timeZone: TIME_ZONE,
+      durationMinutes: DURATION_MINUTES,
+      appointmentTitle: APPOINTMENT_TYPES[appointmentType],
+      slots,
+    },
+    200,
+    origin,
+  );
 }
 
 Deno.serve(async (request: Request) => {
@@ -463,41 +575,69 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
-    return jsonResponse({ ok: false, error: "Request origin is not allowed." }, 403, origin);
+    return jsonResponse(
+      { ok: false, error: "Request origin is not allowed." },
+      403,
+      origin,
+    );
   }
   if (request.method !== "GET" && request.method !== "POST") {
-    return jsonResponse({ ok: false, error: "Method not allowed." }, 405, origin);
+    return jsonResponse(
+      { ok: false, error: "Method not allowed." },
+      405,
+      origin,
+    );
   }
 
   let service: ReturnType<typeof createClient>;
   try {
     service = createServiceClient();
   } catch {
-    return jsonResponse({ ok: false, error: "Booking service is temporarily unavailable." }, 503, origin);
+    return jsonResponse(
+      { ok: false, error: "Booking service is temporarily unavailable." },
+      503,
+      origin,
+    );
   }
 
   if (request.method === "GET") {
     const url = new URL(request.url);
     if (url.searchParams.get("action") !== "availability") {
-      return jsonResponse({ ok: false, error: "Unknown booking action." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Unknown booking action." },
+        400,
+        origin,
+      );
     }
     try {
       return await availabilityResponse(url, service, origin);
     } catch (error) {
       console.error("Swayphics availability failed:", error);
-      return jsonResponse({ ok: false, error: "Availability is temporarily unavailable." }, 503, origin);
+      return jsonResponse(
+        { ok: false, error: "Availability is temporarily unavailable." },
+        503,
+        origin,
+      );
     }
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (contentLength > 8000) {
-    return jsonResponse({ ok: false, error: "The booking details are too large." }, 413, origin);
+    return jsonResponse(
+      { ok: false, error: "The booking details are too large." },
+      413,
+      origin,
+    );
   }
 
   try {
     const rawBody = await request.text();
     if (rawBody.length > 8000) {
-      return jsonResponse({ ok: false, error: "The booking details are too large." }, 413, origin);
+      return jsonResponse(
+        { ok: false, error: "The booking details are too large." },
+        413,
+        origin,
+      );
     }
     const body = JSON.parse(rawBody);
 
@@ -505,12 +645,20 @@ Deno.serve(async (request: Request) => {
       return await retryCalendarSync(request, body, service, origin);
     }
     if (body?.action) {
-      return jsonResponse({ ok: false, error: "Unknown booking action." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Unknown booking action." },
+        400,
+        origin,
+      );
     }
 
     const honeypot = cleanText(body?.website, 160);
     if (honeypot) {
-      return jsonResponse({ ok: true, message: "Thank you. Your appointment has been received." }, 201, origin);
+      return jsonResponse(
+        { ok: true, message: "Thank you. Your appointment has been received." },
+        201,
+        origin,
+      );
     }
 
     const appointmentType = cleanText(body?.appointmentType, 80);
@@ -527,36 +675,89 @@ Deno.serve(async (request: Request) => {
     const privacyAcknowledged = body?.privacyAcknowledged === true;
 
     if (!appointmentTitle) {
-      return jsonResponse({ ok: false, error: "Choose a valid appointment type." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Choose a valid appointment type." },
+        400,
+        origin,
+      );
     }
     if (!discussionChannelTitle) {
-      return jsonResponse({ ok: false, error: "Choose a valid discussion channel." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Choose a valid discussion channel." },
+        400,
+        origin,
+      );
     }
-    if ((discussionChannel === "whatsapp" || discussionChannel === "phone-call") && !phone) {
-      return jsonResponse({ ok: false, error: "Enter a phone number for WhatsApp or a phone call." }, 400, origin);
+    if (
+      (discussionChannel === "whatsapp" ||
+        discussionChannel === "phone-call") && !phone
+    ) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Enter a phone number for WhatsApp or a phone call.",
+        },
+        400,
+        origin,
+      );
     }
     if (fullName.length < 2) {
-      return jsonResponse({ ok: false, error: "Enter your full name." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Enter your full name." },
+        400,
+        origin,
+      );
     }
     if (!validEmail(email)) {
-      return jsonResponse({ ok: false, error: "Enter a valid email address." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Enter a valid email address." },
+        400,
+        origin,
+      );
     }
     if (phone && !/^[0-9+().\-\s]{7,32}$/.test(phone)) {
-      return jsonResponse({ ok: false, error: "Enter a valid phone number or leave it blank." }, 400, origin);
+      return jsonResponse(
+        { ok: false, error: "Enter a valid phone number or leave it blank." },
+        400,
+        origin,
+      );
     }
     if (!privacyAcknowledged) {
-      return jsonResponse({ ok: false, error: "Please acknowledge the appointment privacy notice." }, 400, origin);
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Please acknowledge the appointment privacy notice.",
+        },
+        400,
+        origin,
+      );
     }
-    const requestedStart = new Date(dateValue + "T" + timeValue + ":00+02:00").getTime();
-    if (Number.isFinite(requestedStart) &&
-      requestedStart < Date.now() + MINIMUM_BOOKING_NOTICE_MS) {
-      return jsonResponse({
-        ok: false,
-        error: "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
-      }, 409, origin);
+    const requestedStart = new Date(dateValue + "T" + timeValue + ":00+02:00")
+      .getTime();
+    if (
+      Number.isFinite(requestedStart) &&
+      requestedStart < Date.now() + MINIMUM_BOOKING_NOTICE_MS
+    ) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
+        },
+        409,
+        origin,
+      );
     }
     if (!validSlot(dateValue, timeValue)) {
-      return jsonResponse({ ok: false, error: "That date or time is not available. Please select another slot." }, 409, origin);
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "That date or time is not available. Please select another slot.",
+        },
+        409,
+        origin,
+      );
     }
 
     const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
@@ -573,81 +774,157 @@ Deno.serve(async (request: Request) => {
         { p_identifier_hash: rateHash },
       );
       if (rateError) {
-        console.error("Swayphics booking rate limit failed:", rateError.message);
-        return jsonResponse({ ok: false, error: "Booking is temporarily unavailable." }, 503, origin);
+        console.error(
+          "Swayphics booking rate limit failed:",
+          rateError.message,
+        );
+        return jsonResponse(
+          { ok: false, error: "Booking is temporarily unavailable." },
+          503,
+          origin,
+        );
       }
       if (permitted !== true) {
-        return jsonResponse({ ok: false, error: "Too many booking attempts. Please try again later." }, 429, origin);
+        return jsonResponse(
+          {
+            ok: false,
+            error: "Too many booking attempts. Please try again later.",
+          },
+          429,
+          origin,
+        );
       }
     }
 
     const startsAt = new Date(dateValue + "T" + timeValue + ":00+02:00");
     if (GOOGLE_CALENDAR_CONFIG.incomplete) {
-      return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+      return jsonResponse(
+        {
+          ok: false,
+          error: "Calendar availability is temporarily unavailable.",
+        },
+        503,
+        origin,
+      );
     }
     if (GOOGLE_CALENDAR_CONFIG.configured) {
       try {
         const calendarBusy = await listGoogleCalendarBusyIntervals({
           config: GOOGLE_CALENDAR_CONFIG,
           startTime: startsAt.toISOString(),
-          endTime: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000).toISOString(),
+          endTime: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000)
+            .toISOString(),
         });
         const requestedEnd = startsAt.getTime() + DURATION_MINUTES * 60 * 1000;
         const overlapsCalendarEvent = calendarBusy.some((interval) =>
           interval.start < requestedEnd && interval.end > startsAt.getTime()
         );
         if (overlapsCalendarEvent) {
-          return jsonResponse({
-            ok: false,
-            error: "That time is no longer available. Please choose another slot.",
-          }, 409, origin);
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                "That time is no longer available. Please choose another slot.",
+            },
+            409,
+            origin,
+          );
         }
       } catch (error) {
-        const code = googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
-        console.error("Swayphics Google Calendar pre-booking check failed:", code);
-        return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+        const code = googleErrorCode(
+          error,
+          "GOOGLE_CALENDAR_AVAILABILITY_FAILED",
+        );
+        console.error(
+          "Swayphics Google Calendar pre-booking check failed:",
+          code,
+        );
+        return jsonResponse(
+          {
+            ok: false,
+            error: "Calendar availability is temporarily unavailable.",
+          },
+          503,
+          origin,
+        );
       }
     }
 
-    const { data, error } = await service.rpc("create_swayphics_prospect_booking", {
-      p_appointment_type: appointmentType,
-      p_full_name: fullName,
-      p_business_name: businessName || null,
-      p_email: email,
-      p_phone: phone || null,
-      p_notes: notes || null,
-      p_discussion_channel: discussionChannel,
-      p_starts_at: startsAt.toISOString(),
-      p_privacy_acknowledged: privacyAcknowledged,
-    });
+    const { data, error } = await service.rpc(
+      "create_swayphics_prospect_booking",
+      {
+        p_appointment_type: appointmentType,
+        p_full_name: fullName,
+        p_business_name: businessName || null,
+        p_email: email,
+        p_phone: phone || null,
+        p_notes: notes || null,
+        p_discussion_channel: discussionChannel,
+        p_starts_at: startsAt.toISOString(),
+        p_privacy_acknowledged: privacyAcknowledged,
+      },
+    );
 
     if (error) {
-      if (String(error.message ?? "").includes("BOOKING_MINIMUM_NOTICE_NOT_MET")) {
-        return jsonResponse({
-          ok: false,
-          error: "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
-        }, 409, origin);
+      if (
+        String(error.message ?? "").includes("BOOKING_MINIMUM_NOTICE_NOT_MET")
+      ) {
+        return jsonResponse(
+          {
+            ok: false,
+            error:
+              "Bookings must be made at least 24 hours before the appointment. Please choose a later time.",
+          },
+          409,
+          origin,
+        );
       }
       if (String(error.message ?? "").includes("BOOKING_SLOT_TAKEN")) {
-        return jsonResponse({
-          ok: false,
-          error: "That time has just been booked. Please choose another available slot.",
-        }, 409, origin);
+        return jsonResponse(
+          {
+            ok: false,
+            error:
+              "That time has just been booked. Please choose another available slot.",
+          },
+          409,
+          origin,
+        );
       }
       if (String(error.message ?? "").includes("no longer available")) {
-        return jsonResponse({
-          ok: false,
-          error: "That time is no longer available. Please choose another slot.",
-        }, 409, origin);
+        return jsonResponse(
+          {
+            ok: false,
+            error:
+              "That time is no longer available. Please choose another slot.",
+          },
+          409,
+          origin,
+        );
       }
       console.error("Swayphics booking insert failed:", error.message);
-      return jsonResponse({ ok: false, error: "We could not save your booking. Please try again." }, 503, origin);
+      return jsonResponse(
+        {
+          ok: false,
+          error: "We could not save your booking. Please try again.",
+        },
+        503,
+        origin,
+      );
     }
 
     const booking = Array.isArray(data) ? data[0] : data;
     if (!booking?.booking_reference || !booking?.booking_id) {
-      console.error("Swayphics booking RPC returned no booking reference or id.");
-      return jsonResponse({ ok: false, error: "We could not confirm your booking. Please contact Swayphics." }, 503, origin);
+      console.error(
+        "Swayphics booking RPC returned no booking reference or id.",
+      );
+      return jsonResponse(
+        {
+          ok: false,
+          error: "We could not confirm your booking. Please contact Swayphics.",
+        },
+        503,
+        origin,
+      );
     }
 
     await syncBookingToGoogleCalendar(service, {
@@ -660,22 +937,34 @@ Deno.serve(async (request: Request) => {
       phone,
       notes,
       startsAt: startsAt.toISOString(),
-      endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000).toISOString(),
+      endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000)
+        .toISOString(),
       discussionChannel,
     });
 
-    return jsonResponse({
-      ok: true,
-      bookingReference: booking.booking_reference,
-      appointmentTitle,
-      discussionChannel: discussionChannelTitle,
-      date: dateValue,
-      time: timeValue,
-      durationMinutes: DURATION_MINUTES,
-      timeZone: TIME_ZONE,
-    }, 201, origin);
+    return jsonResponse(
+      {
+        ok: true,
+        bookingReference: booking.booking_reference,
+        appointmentTitle,
+        discussionChannel: discussionChannelTitle,
+        date: dateValue,
+        time: timeValue,
+        durationMinutes: DURATION_MINUTES,
+        timeZone: TIME_ZONE,
+      },
+      201,
+      origin,
+    );
   } catch (error) {
     console.error("Swayphics booking request failed:", error);
-    return jsonResponse({ ok: false, error: "We could not process your booking. Please try again." }, 400, origin);
+    return jsonResponse(
+      {
+        ok: false,
+        error: "We could not process your booking. Please try again.",
+      },
+      400,
+      origin,
+    );
   }
 });

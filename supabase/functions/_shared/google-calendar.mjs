@@ -17,9 +17,11 @@ export function getGoogleCalendarConfiguration(values = {}) {
   const clientId = String(values.clientId || "").trim();
   const clientSecret = String(values.clientSecret || "").trim();
   const refreshToken = String(values.refreshToken || "").trim();
-  const calendarId = String(values.calendarId || DEFAULT_GOOGLE_CALENDAR_ID).trim();
+  const calendarId = String(values.calendarId || DEFAULT_GOOGLE_CALENDAR_ID)
+    .trim();
 
-  const supplied = [clientId, clientSecret, refreshToken].filter(Boolean).length;
+  const supplied =
+    [clientId, clientSecret, refreshToken].filter(Boolean).length;
   const configured = supplied === 3;
 
   return {
@@ -67,7 +69,10 @@ export async function getGoogleAccessToken({
     body: body.toString(),
     signal: AbortSignal.timeout(10_000),
   });
-  const payload = await parseResponse(response, "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED");
+  const payload = await parseResponse(
+    response,
+    "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED",
+  );
 
   if (typeof payload.access_token !== "string" || !payload.access_token) {
     throw new GoogleCalendarError("GOOGLE_CALENDAR_TOKEN_RESPONSE_INVALID");
@@ -115,7 +120,7 @@ export async function listGoogleCalendarBusyIntervals({
   do {
     const url = new URL(
       GOOGLE_CALENDAR_API + "/calendars/" +
-      encodeURIComponent(config.calendarId) + "/events",
+        encodeURIComponent(config.calendarId) + "/events",
     );
     url.searchParams.set("timeMin", startTime);
     url.searchParams.set("timeMax", endTime);
@@ -123,7 +128,10 @@ export async function listGoogleCalendarBusyIntervals({
     url.searchParams.set("showDeleted", "false");
     url.searchParams.set("orderBy", "startTime");
     url.searchParams.set("maxResults", "2500");
-    url.searchParams.set("fields", "nextPageToken,items(start,end,status,transparency)");
+    url.searchParams.set(
+      "fields",
+      "nextPageToken,items(start,end,status,transparency)",
+    );
     if (pageToken) url.searchParams.set("pageToken", pageToken);
 
     const response = await fetcher(url.toString(), {
@@ -131,10 +139,15 @@ export async function listGoogleCalendarBusyIntervals({
       headers: { Authorization: "Bearer " + accessToken },
       signal: AbortSignal.timeout(10_000),
     });
-    const payload = await parseResponse(response, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
+    const payload = await parseResponse(
+      response,
+      "GOOGLE_CALENDAR_AVAILABILITY_FAILED",
+    );
 
     for (const event of Array.isArray(payload.items) ? payload.items : []) {
-      if (event.status === "cancelled" || event.transparency === "transparent") continue;
+      if (
+        event.status === "cancelled" || event.transparency === "transparent"
+      ) continue;
       const interval = intervalFromEvent(event);
       if (interval) intervals.push(interval);
     }
@@ -142,7 +155,9 @@ export async function listGoogleCalendarBusyIntervals({
     pageToken = String(payload.nextPageToken || "");
     pageCount += 1;
     if (pageToken && pageCount >= 5) {
-      throw new GoogleCalendarError("GOOGLE_CALENDAR_AVAILABILITY_TOO_MANY_EVENTS");
+      throw new GoogleCalendarError(
+        "GOOGLE_CALENDAR_AVAILABILITY_TOO_MANY_EVENTS",
+      );
     }
   } while (pageToken);
 
@@ -160,7 +175,9 @@ async function sha256Hex(value) {
 }
 
 export async function googleCalendarEventId(bookingId) {
-  const digest = await sha256Hex("swayphics-calendar-booking:" + String(bookingId));
+  const digest = await sha256Hex(
+    "swayphics-calendar-booking:" + String(bookingId),
+  );
   // Google Calendar event IDs permit lowercase letters a-v and digits 0-9.
   return "sv" + digest;
 }
@@ -183,7 +200,7 @@ function buildEventDescription(booking) {
     };
     lines.push(
       "Preferred discussion channel: " +
-      (channelLabels[booking.discussionChannel] || booking.discussionChannel),
+        (channelLabels[booking.discussionChannel] || booking.discussionChannel),
     );
   }
   if (booking.notes) lines.push("", "Prospect notes:", booking.notes);
@@ -205,7 +222,8 @@ export async function buildGoogleCalendarEvent(booking) {
 
   const event = {
     id: eventId,
-    summary: "Swayphics | " + booking.appointmentTitle + " | " + booking.fullName,
+    summary: "Swayphics | " + booking.appointmentTitle + " | " +
+      booking.fullName,
     description: buildEventDescription(booking),
     start: {
       dateTime: start.toISOString(),
@@ -243,14 +261,17 @@ export async function buildGoogleCalendarEvent(booking) {
 
 function eventResult(event) {
   const videoEntry = Array.isArray(event?.conferenceData?.entryPoints)
-    ? event.conferenceData.entryPoints.find((entry) => entry.entryPointType === "video")
+    ? event.conferenceData.entryPoints.find((entry) =>
+      entry.entryPointType === "video"
+    )
     : null;
 
   return {
     id: event?.id || "",
     htmlLink: event?.htmlLink || "",
     meetUrl: event?.hangoutLink || videoEntry?.uri || "",
-    conferenceStatus: event?.conferenceData?.createRequest?.status?.statusCode ||
+    conferenceStatus:
+      event?.conferenceData?.createRequest?.status?.statusCode ||
       event?.conferenceData?.createRequest?.status ||
       "",
   };
@@ -277,7 +298,8 @@ export async function createOrGetGoogleCalendarEvent({
   config,
   booking,
   fetcher = fetch,
-  sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  sleep = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds)),
 }) {
   if (!config?.configured) {
     throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
@@ -287,7 +309,7 @@ export async function createOrGetGoogleCalendarEvent({
   const accessToken = await getGoogleAccessToken({ config, fetcher });
   const url = new URL(
     GOOGLE_CALENDAR_API + "/calendars/" +
-    encodeURIComponent(config.calendarId) + "/events",
+      encodeURIComponent(config.calendarId) + "/events",
   );
   url.searchParams.set("conferenceDataVersion", "1");
 
@@ -310,7 +332,10 @@ export async function createOrGetGoogleCalendarEvent({
       fetcher,
     });
   } else {
-    savedEvent = await parseResponse(response, "GOOGLE_CALENDAR_EVENT_CREATE_FAILED");
+    savedEvent = await parseResponse(
+      response,
+      "GOOGLE_CALENDAR_EVENT_CREATE_FAILED",
+    );
   }
 
   let result = eventResult(savedEvent);
@@ -322,8 +347,8 @@ export async function createOrGetGoogleCalendarEvent({
   ) {
     const retryUrl = new URL(
       GOOGLE_CALENDAR_API + "/calendars/" +
-      encodeURIComponent(config.calendarId) + "/events/" +
-      encodeURIComponent(event.id),
+        encodeURIComponent(config.calendarId) + "/events/" +
+        encodeURIComponent(event.id),
     );
     retryUrl.searchParams.set("conferenceDataVersion", "1");
     const retryResponse = await fetcher(retryUrl.toString(), {
@@ -351,7 +376,10 @@ export async function createOrGetGoogleCalendarEvent({
 
   if (booking.discussionChannel === "google-meet" && !result.meetUrl) {
     for (let attempt = 0; attempt < 3 && !result.meetUrl; attempt += 1) {
-      if (result.conferenceStatus !== "pending" && result.conferenceStatus !== "failure") {
+      if (
+        result.conferenceStatus !== "pending" &&
+        result.conferenceStatus !== "failure"
+      ) {
         break;
       }
       await sleep(350 * (attempt + 1));
