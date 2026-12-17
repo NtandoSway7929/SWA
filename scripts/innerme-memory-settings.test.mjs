@@ -57,7 +57,8 @@ test("request builder rejects unsupported actions, admin surface and unsafe path
   }), TypeError);
   assert.throws(() => normalizeMemoryPagePath("https://evil.example/path"), TypeError);
   assert.throws(() => normalizeMemoryPagePath("//evil.example/path"), TypeError);
-  assert.throws(() => normalizeMemoryPagePath("/safe/\\u0000path"), TypeError);
+  assert.throws(() => normalizeMemoryPagePath("/safe/" + String.fromCharCode(0) + "path"), TypeError);
+  assert.throws(() => normalizeMemoryPagePath("/safe" + String.fromCharCode(92) + "path"), TypeError);
 });
 
 test("default view model remains session-only when no approved memory state exists", () => {
