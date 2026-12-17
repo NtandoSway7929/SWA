@@ -551,6 +551,7 @@ async function manageCustomerBooking(
         ok: true,
         booking: {
           reference: booking.booking_reference,
+          appointmentType: booking.appointment_type,
           appointmentTitle: APPOINTMENT_TYPES[booking.appointment_type],
           startsAt: booking.starts_at,
           endsAt: booking.ends_at,
