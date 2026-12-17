@@ -215,10 +215,18 @@ test("database enforces the 24-hour cutoff, slot lock, one-use cancellation and 
   assert.match(migration, /revoke all on function public\.reschedule_swayphics_customer_booking/);
   assert.match(migration, /drop function if exists public\.claim_swayphics_booking_notifications/);
   assert.match(migration, /pg_catalog\.encode\(/);
-  assert.match(migration, /insert into innerme_private\.swayphics_booking_notification_token_hashes/);
-  assert.match(migration, /vault\.create_secret/);
-  assert.match(migration, /cron\.schedule/);
-  assert.match(migration, /swayphics-booking-notifications/);
+  assert.doesNotMatch(migration, /create table innerme_private\.swayphics_booking_notification_token_hashes/);
+  assert.doesNotMatch(migration, /vault\.create_secret|cron\.schedule/);
+
+  const baseline = fs.readFileSync(
+    path.join(__dirname, "../supabase/tests/swayphics-booking-management-baseline.sql"),
+    "utf8",
+  );
+  assert.match(baseline, /create table innerme_private\.swayphics_booking_notification_token_hashes/);
+  assert.match(baseline, /swayphics_booking_notification_cron_token/);
+  assert.match(baseline, /create function public\.claim_swayphics_booking_notifications/);
+  assert.match(baseline, /create function cron\.schedule/);
+  assert.match(baseline, /create function cron\.unschedule/);
 });
 
 test("management page protects the bearer link and exposes both self-service actions accessibly", () => {
