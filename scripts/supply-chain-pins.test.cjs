@@ -84,7 +84,7 @@ test("Yoco formatting workflow uses read-only permissions and never pushes gener
 
 test("every Edge Function has a committed Deno lockfile and the Sentry tunnel has an npm lockfile", () => {
   assert.ok(fs.existsSync(path.join(root, "sentry-tunnel/package-lock.json")));
-  const entrypoints = walk("supabase/functions").filter(file => /\/index\\.ts$/i.test(file));
+  const entrypoints = walk("supabase/functions").filter(file => file.endsWith("/index.ts"));
   assert.ok(entrypoints.length > 0, "Edge Function entrypoints must be discoverable");
   for (const entrypoint of entrypoints) {
     const lockfile = path.posix.join(path.posix.dirname(entrypoint), "deno.lock");
