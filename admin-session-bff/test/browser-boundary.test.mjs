@@ -260,13 +260,16 @@ test("browser boundary: login, bootstrap and allowlisted workspace reads use the
   });
   assert.equal(login.ok, true);
   assert.equal(login.user.id, USER_ID);
+  assert.equal(login.user.email, "synthetic-admin@example.test");
+  assert.deepEqual(Object.keys(login.user), ["id", "email"]);
   assert.equal(JSON.stringify(login).includes(ACCESS_TOKEN), false);
   assert.equal(JSON.stringify(login).includes(REFRESH_TOKEN), false);
 
   const session = await client.bootstrap();
   assert.equal(session.ok, true);
   assert.equal(session.user.id, USER_ID);
-  assert.equal(session.user.email, undefined);
+  assert.equal(session.user.email, "synthetic-admin@example.test");
+  assert.deepEqual(Object.keys(session.user), ["id", "email"]);
   assert.ok(Object.isFrozen(session.user));
 
   const tasksResponse = await client.request("rest", "/rest/v1/tasks?select=*&order=created_at.desc");
