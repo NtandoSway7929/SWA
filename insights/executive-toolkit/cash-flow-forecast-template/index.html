@@ -36,7 +36,7 @@
       <h1>Business Cash Flow Forecasting &amp; Monitoring Template</h1>
       <p class="cashflow-deck">A practical 13-week view of expected cash receipts and payments, designed to help business owners anticipate pressure points, plan commitments and make decisions with better visibility.</p>
       <div class="cashflow-meta"><span>For small-business owners and managers</span><span>Version 1.0</span><span>Updated 11 December 2026</span></div>
-      <div class="cashflow-actions"><button type="button" onclick="window.print()">Print or save as PDF</button><span>Enter figures in the forecast below. Calculations happen in this browser only.</span></div>
+      <div class="cashflow-actions"><button type="button" id="cashflow-print-button">Print or save as PDF</button><span>Enter figures in the forecast below. Calculations happen in this browser only.</span></div>
     </header>
 
     <section class="cashflow-intro">
@@ -167,6 +167,8 @@
   </footer>
   <script>
     (function(){
+      const printButton=document.getElementById("cashflow-print-button");
+      if(printButton)printButton.addEventListener("click",function(){window.print();});
       const header=document.querySelector(".insights-header"),toggle=document.querySelector(".menu-toggle"),nav=document.querySelector(".primary-navigation");
       if(header&&toggle&&nav){
         function closeMenu(){header.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}
