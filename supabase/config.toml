@@ -64,3 +64,8 @@ verify_jwt = true
 # Resend delivery callbacks are authenticated using the Svix signing secret in the handler.
 [functions.resend-receipt-webhook]
 verify_jwt = false
+
+# Public prospect appointment booking. The function validates origin, rate limits,
+# appointment details and privacy acknowledgement inside its handler.
+[functions.swayphics-bookings]
+verify_jwt = false
