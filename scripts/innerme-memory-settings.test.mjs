@@ -82,6 +82,15 @@ test("view model enables revocation when consent or saved entries exist", () => 
   assert.equal(model.activeEntryCount, 2);
 });
 
+test("a revoked or expired consent record alone does not keep the delete action active", () => {
+  const model = getInnerMeMemoryViewModel({
+    persistent_memory: { enabled: false, mode: "session_only" },
+    consent: { status: "revoked" },
+    active_entry_count: 0
+  });
+  assert.equal(model.canRevokeAndDelete, false);
+});
+
 test("memory entries are normalised only from the structured backend fields", () => {
   assert.deepEqual(normalizeInnerMeMemoryEntry({
     entry_id: "entry-1",
