@@ -117,6 +117,18 @@ Use Sentry's legacy `report-uri` directive for the first compatibility pass, bec
 
 The existing first-party Sentry tunnel is **not** the CSP reporting endpoint. It accepts Sentry envelope payloads at the DSN-derived path, validates an envelope DSN, and forwards only to the event-ingest endpoint. It does not implement the Sentry Security Headers `/security/` report handler and must not be pointed to browser CSP reports.
 
+
+### Proposed initial report-only policy
+
+After the Sentry endpoint has been verified and a controlled test report has arrived, start with this short discovery policy on the public marketing and Insights route group:
+
+```http
+Content-Security-Policy-Report-Only: default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; report-uri <VERIFIED_SENTRY_SECURITY_REPORT_URI>
+```
+
+The placeholder must be replaced with the exact URL copied from Sentry Project Settings → Security Headers. Do not deploy the literal placeholder or the unverified DSN-derived candidate. This policy is intentionally a **report-only discovery baseline**, not an enforcement policy: it will report external resource loads and inline execution that fall outside the same-origin fallback while leaving current page behaviour unchanged. It is expected to produce violations; that is the purpose of the initial inventory.
+
+Roll this baseline out in separate Cloudflare rules for marketing and Insights first. Apply a separate rule to the booking hostname only after inspecting the booking Worker response path and its runtime dependencies. Add the admin dashboard and client portal after the lower-risk groups have been observed and the Sentry collector is known to work. Keep the same report URI across hostnames only if each hostname can be correlated through the report's document URI; otherwise use a verified environment/group tag in the endpoint query string. Do not introduce unsafe-inline, unsafe-eval, nonce placeholders or a final source allow-list as part of this discovery step.
 ### Reporting endpoint acceptance test
 
 Before any report-only header is applied:
