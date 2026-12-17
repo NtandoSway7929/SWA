@@ -65,6 +65,7 @@ export async function getGoogleAccessToken({
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
+    signal: AbortSignal.timeout(10_000),
   });
   const payload = await parseResponse(response, "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED");
 
@@ -128,6 +129,7 @@ export async function listGoogleCalendarBusyIntervals({
     const response = await fetcher(url.toString(), {
       method: "GET",
       headers: { Authorization: "Bearer " + accessToken },
+      signal: AbortSignal.timeout(10_000),
     });
     const payload = await parseResponse(response, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
 
@@ -265,6 +267,7 @@ async function readCalendarEvent({
   const response = await fetcher(url, {
     method: "GET",
     headers: { Authorization: "Bearer " + accessToken },
+    signal: AbortSignal.timeout(10_000),
   });
   return parseResponse(response, "GOOGLE_CALENDAR_EVENT_READ_FAILED");
 }
@@ -294,6 +297,7 @@ export async function createOrGetGoogleCalendarEvent({
       "Content-Type": "application/json",
     },
     body: JSON.stringify(event),
+    signal: AbortSignal.timeout(10_000),
   });
 
   let savedEvent;
