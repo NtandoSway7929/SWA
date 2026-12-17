@@ -28,6 +28,7 @@ export const INNERME_TASKS = Object.freeze([
   "funding_discovery",
   "service_guidance",
   "booking_assistance",
+  "memory_management",
   "admin_assistance",
 ]);
 
@@ -205,6 +206,10 @@ export function normalizeInnerMeClientContext(input, options = {}) {
 
   if (task === "admin_assistance" && surface !== "admin") {
     return fail("admin_task_requires_admin_surface");
+  }
+
+  if (task === "memory_management" && surface === "admin") {
+    return fail("memory_management_requires_member_surface");
   }
 
   if (surface === "admin" && task !== "admin_assistance") {
