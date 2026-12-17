@@ -287,7 +287,7 @@ test("an MFA response that is not aal2 fails closed and stores no token", async 
   assert.equal(harness.localStorage.getItem(ACCESS_KEY), null);
   assert.equal(harness.localStorage.getItem(REFRESH_KEY), null);
   assert.match(
-    harness.document.getElementById("login-status").textContent,
+    harness.document.getElementById("mfa-status").textContent,
     /second-factor session/
   );
   assert.equal(harness.browserWindow.location.href, "");
