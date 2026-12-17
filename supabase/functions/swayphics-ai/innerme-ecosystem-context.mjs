@@ -100,7 +100,9 @@ const RESOURCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
  *   ok: true,
  *   enabled: boolean,
  *   mode: "persistent_user" | "session_only",
- *   scope: string | null
+ *   scope: string | null,
+ *   reason?: string,
+ *   expiresAt?: string
  * } | { ok: false, code: string }} InnerMeMemoryPolicyResult
  */
 
