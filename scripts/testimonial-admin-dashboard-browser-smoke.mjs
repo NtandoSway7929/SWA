@@ -133,7 +133,13 @@ if (process.platform !== "win32") {
 
       const server = createServer(async (request, response) => {
         const requestUrl = new URL(request.url || "/", "http://127.0.0.1");
-        if (requestUrl.pathname === "/admin-dashboard/index.html") {
+        console.log("[dashboard browser test server]", request.method, requestUrl.pathname);
+
+        if (
+          requestUrl.pathname === "/admin-dashboard/index.html" ||
+          requestUrl.pathname === "/admin-dashboard/" ||
+          requestUrl.pathname === "/admin-dashboard"
+        ) {
           response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
           response.end(html);
           return;
@@ -192,6 +198,17 @@ if (process.platform !== "win32") {
         const localOrigin = "http://127.0.0.1:" + address.port;
         html = html.replaceAll("__SWAYPHICS_LOCAL_ORIGIN__", localOrigin);
         const dashboardUrl = localOrigin + "/admin-dashboard/index.html";
+
+        const probe = await fetch(dashboardUrl, { redirect: "manual" });
+        const probeHtml = await probe.text();
+        if (!probe.ok || !probeHtml.includes('id="testimonials-admin-list"')) {
+          throw new Error(
+            "Local dashboard route self-check failed: HTTP " + probe.status +
+            "; expected the dashboard testimonial list markup. Preview: " +
+            probeHtml.slice(0, 240)
+          );
+        }
+        console.log("PASS: local dashboard route self-check returned the expected page.");
 
         const browser = await new Promise((resolve, reject) => {
           const child = spawn(edgePath, [
