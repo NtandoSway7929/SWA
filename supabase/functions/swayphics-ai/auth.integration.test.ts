@@ -631,7 +631,7 @@ type ProposalContractMockResult = {
   requests: Array<{
     host: string;
     path: string;
-    search: string;
+    search?: string;
     method: string;
     providerPayload?: Record<string, unknown>;
     telemetryPayload?: Record<string, unknown>;
@@ -884,7 +884,7 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
   const leadLookup = result.requests.find((request) => request.path === "/rest/v1/leads" && request.method === "GET");
   assert(!!leadLookup, "Server must fetch the lead through Supabase before provider generation");
   assert(
-    new URLSearchParams(leadLookup.search).get("id") === "eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    new URLSearchParams(leadLookup.search || "").get("id") === "eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "Server lead lookup must be constrained to the requested lead ID",
   );
   assertEqual(
