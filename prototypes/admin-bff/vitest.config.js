@@ -1,6 +1,15 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
+function makeRuntimeJwt(aal) {
+  const payload = btoa(JSON.stringify({
+    sub: "runtime-admin-user",
+    aal,
+    exp: 4102444800
+  })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return "header." + payload + ".runtime-signature";
+}
+
 function supabaseMock(request) {
   return (async () => {
     const url = new URL(request.url);
@@ -17,7 +26,7 @@ function supabaseMock(request) {
         request.method === "POST") {
       const body = await request.json();
       return json({
-        access_token: "runtime-access-token",
+        access_token: makeRuntimeJwt("aal1"),
         refresh_token: "runtime-refresh-token",
         expires_in: body.email === "refresh-admin@example.test" ? 1 : 3600,
         user: { id: "runtime-admin-user", email: body.email }
@@ -29,7 +38,7 @@ function supabaseMock(request) {
         request.method === "POST") {
       await new Promise((resolve) => setTimeout(resolve, 750));
       return json({
-        access_token: "durable-object-rotated-access-token",
+        access_token: makeRuntimeJwt("aal2"),
         refresh_token: "durable-object-rotated-refresh-token",
         expires_in: 3600
       });
@@ -40,6 +49,48 @@ function supabaseMock(request) {
       return json({
         id: "runtime-admin-user",
         email: "runtime-admin@example.test"
+      });
+    }
+
+    if (url.pathname === "/rest/v1/auth/factors" && request.method === "GET") {
+      if (!bearerPresent || apiKey !== "sb_publishable_test_only") {
+        return json({ error: "missing authorization" }, 401);
+      }
+      return json([]);
+    }
+
+    if (url.pathname === "/auth/v1/factors" && request.method === "POST") {
+      if (!bearerPresent) return json({ error: "missing bearer" }, 401);
+      return json({
+        id: "runtime-totp-factor",
+        factor_type: "totp",
+        status: "unverified",
+        friendly_name: "Runtime authenticator",
+        totp: {
+          qr_code: "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
+          secret: "RUNTIME-TOTP-SECRET"
+        }
+      });
+    }
+
+    if (url.pathname === "/auth/v1/factors/runtime-totp-factor/challenge" &&
+        request.method === "POST") {
+      if (!bearerPresent) return json({ error: "missing bearer" }, 401);
+      return json({ id: "runtime-totp-challenge" });
+    }
+
+    if (url.pathname === "/auth/v1/factors/runtime-totp-factor/verify" &&
+        request.method === "POST") {
+      if (!bearerPresent) return json({ error: "missing bearer" }, 401);
+      const body = await request.json();
+      if (body.challenge_id !== "runtime-totp-challenge" || body.code !== "123456") {
+        return json({ error: "invalid TOTP" }, 400);
+      }
+      return json({
+        access_token: makeRuntimeJwt("aal2"),
+        refresh_token: "runtime-refresh-token-mfa",
+        expires_in: 3600,
+        user: { id: "runtime-admin-user", email: "runtime-admin@example.test" }
       });
     }
 
