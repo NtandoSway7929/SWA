@@ -86,6 +86,11 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
+main:focus {
+  outline: 3px solid var(--im-focus);
+  outline-offset: 4px;
+}
+
 .im-topbar {
   min-height: 78px;
   padding: 12px max(24px, calc((100vw - 1120px) / 2));
