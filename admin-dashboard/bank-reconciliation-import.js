@@ -5,14 +5,14 @@ const KEY="sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
 const ACCESS="swayphics_admin_access_token",REFRESH="swayphics_admin_refresh_token";
 const $=id=>document.getElementById(id);
 let busy=false;
-function token(){try{return sessionStorage.getItem(311)||"";}catch(_){return "";}}
+function token(){try{return sessionStorage.getItem(ACCESS)||"";}catch(_){return "";}}
 async function refresh(){
- let value="";try{value=sessionStorage.getItem(417)||"";}catch(_){}
+ let value="";try{value=sessionStorage.getItem(REFRESH)||"";}catch(_){}
  if(!value)return false;
  const response=await fetch(URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:value})});
  if(!response.ok)return false;
  const data=await response.json();if(!data.access_token||!data.refresh_token)return false;
- sessionStorage.setItem(803,data.access_token);sessionStorage.setItem(850,data.refresh_token);return true;
+ sessionStorage.setItem(ACCESS,data.access_token);sessionStorage.setItem(REFRESH,data.refresh_token);return true;
 }
 async function request(path,options,retried){
  const access=token();if(!access)throw new Error("Your administrator session is missing. Sign in to the dashboard, then reopen this page.");
