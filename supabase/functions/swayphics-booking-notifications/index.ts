@@ -35,13 +35,22 @@ function safeErrorCode(error: unknown) {
       : 0,
   );
   if (status > 0) return "RESEND_HTTP_" + status;
-  if (error instanceof Error && error.message === "Booking details are incomplete.") {
+  if (
+    error instanceof Error &&
+    error.message === "Booking details are incomplete."
+  ) {
     return "BOOKING_DETAILS_INCOMPLETE";
   }
-  if (error instanceof Error && error.message === "Booking recipient details are invalid.") {
+  if (
+    error instanceof Error &&
+    error.message === "Booking recipient details are invalid."
+  ) {
     return "BOOKING_RECIPIENT_INVALID";
   }
-  if (error instanceof Error && error.message === "Resend email delivery is not configured.") {
+  if (
+    error instanceof Error &&
+    error.message === "Resend email delivery is not configured."
+  ) {
     return "RESEND_NOT_CONFIGURED";
   }
   return "BOOKING_EMAIL_DELIVERY_FAILED";
@@ -154,7 +163,10 @@ Deno.serve(async (request: Request) => {
       error.code === "42501" ||
       String(error.message ?? "").includes("BOOKING_NOTIFICATION_UNAUTHORIZED")
     ) {
-      return jsonResponse({ ok: false, error: "Authentication required." }, 401);
+      return jsonResponse(
+        { ok: false, error: "Authentication required." },
+        401,
+      );
     }
     console.error("Swayphics booking notification queue could not be claimed.");
     return jsonResponse(
@@ -165,9 +177,7 @@ Deno.serve(async (request: Request) => {
 
   const rows = Array.isArray(notifications) ? notifications : [];
   const outcomes = await Promise.all(
-    rows.map((notification: any) =>
-      processNotification(service, notification)
-    ),
+    rows.map((notification: any) => processNotification(service, notification)),
   );
 
   return jsonResponse({

@@ -32,8 +32,8 @@ function validMeetUrl(value) {
   try {
     const url = new URL(String(value ?? ""));
     return url.protocol === "https:" &&
-      url.hostname === "meet.google.com" &&
-      /^\/[a-z0-9-]+\/?$/i.test(url.pathname)
+        url.hostname === "meet.google.com" &&
+        /^\/[a-z0-9-]+\/?$/i.test(url.pathname)
       ? url.toString()
       : "";
   } catch {
@@ -44,7 +44,9 @@ function validMeetUrl(value) {
 function appointmentSchedule(startsAt, endsAt) {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+  if (
+    Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start
+  ) {
     throw new Error("Booking schedule is invalid.");
   }
 
@@ -93,13 +95,13 @@ export function buildBookingNotification(booking, notificationType) {
   const heading = isConfirmation
     ? "Your consultation is confirmed."
     : isDayReminder
-      ? "Your consultation is tomorrow."
-      : "Your consultation starts in about an hour.";
+    ? "Your consultation is tomorrow."
+    : "Your consultation starts in about an hour.";
   const subject = isConfirmation
     ? "Your Swayphics consultation is confirmed | " + bookingReference
     : isDayReminder
-      ? "Reminder: your Swayphics consultation is tomorrow"
-      : "Starting soon: your Swayphics consultation";
+    ? "Reminder: your Swayphics consultation is tomorrow"
+    : "Starting soon: your Swayphics consultation";
   const safeMeetUrl = booking.discussion_channel === "google-meet"
     ? validMeetUrl(booking.google_meet_url)
     : "";
@@ -110,7 +112,8 @@ export function buildBookingNotification(booking, notificationType) {
       ? "Join your consultation using the Google Meet link below."
       : "We are preparing your Google Meet details and will share the link before your consultation.";
   } else if (booking.discussion_channel === "whatsapp") {
-    connectionText = "We will connect with you on WhatsApp using the number you provided.";
+    connectionText =
+      "We will connect with you on WhatsApp using the number you provided.";
   } else {
     connectionText = "We will call the number you provided.";
   }
@@ -167,7 +170,8 @@ export function buildBookingNotification(booking, notificationType) {
       '" style="display:inline-block;background:#0152F4;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:13px;padding:13px 18px;border-radius:8px;">Join Google Meet</a></p>'
     : "";
 
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+  const html =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
     '<body style="margin:0;padding:28px 12px;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#081533;">' +
     '<div style="max-width:620px;margin:0 auto;background:#FFFFFF;border:1px solid #E1E7F0;border-radius:16px;overflow:hidden;">' +
     '<div style="height:5px;background:#0152F4;"></div>' +
@@ -184,7 +188,7 @@ export function buildBookingNotification(booking, notificationType) {
     rows +
     '</table><p style="font-size:13px;line-height:1.7;color:#56627A;margin:22px 0 0;">' +
     escapeHtml(connectionText) +
-    '</p>' + meetMarkup +
+    "</p>" + meetMarkup +
     '<p style="font-size:12px;line-height:1.7;color:#7B8799;margin:22px 0 0;">Need to make a change? Reply to this email or contact <a href="mailto:info@swayphics.co.za" style="color:#0152F4;">info@swayphics.co.za</a>.</p>' +
     '<p style="font-size:13px;line-height:1.7;color:#56627A;margin:26px 0 0;">Kind regards,<br><strong style="color:#081533;">Lesego Gumede</strong><br>Swayphics</p></div>' +
     '<div style="padding:17px 28px;background:#F7FAFF;border-top:1px solid #E7ECF4;font-size:10px;line-height:1.6;color:#7B8799;">' +
@@ -201,7 +205,9 @@ export async function deliverBookingNotification({
   notificationType,
   fetchImpl = fetch,
 }) {
-  if (!resendApiKey) throw new Error("Resend email delivery is not configured.");
+  if (!resendApiKey) {
+    throw new Error("Resend email delivery is not configured.");
+  }
   const email = String(booking?.email ?? "").trim().toLowerCase();
   const message = buildBookingNotification(booking, notificationType);
   const response = await fetchImpl("https://api.resend.com/emails", {
@@ -209,7 +215,8 @@ export async function deliverBookingNotification({
     headers: {
       Authorization: "Bearer " + resendApiKey,
       "Content-Type": "application/json",
-      "Idempotency-Key": "swayphics-booking-" + booking.id + "-" + notificationType,
+      "Idempotency-Key": "swayphics-booking-" + booking.id + "-" +
+        notificationType,
     },
     body: JSON.stringify({
       from: fromEmail,
