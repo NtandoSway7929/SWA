@@ -2,9 +2,11 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 type BookingServiceClient = SupabaseClient<any>;
 
 import {
+  cancelGoogleCalendarEvent,
   createOrGetGoogleCalendarEvent,
   getGoogleCalendarConfiguration,
   listGoogleCalendarBusyIntervals,
+  updateGoogleCalendarEvent,
 } from "../_shared/google-calendar.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -330,6 +332,440 @@ async function syncBookingToGoogleCalendar(
     await writeCalendarDetailsToEnquiry(service, booking, "failed");
     return { status: "failed", eventUrl: "", meetUrl: "" };
   }
+}
+
+
+function createBookingManagementToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function loadManagedBooking(
+  service: BookingServiceClient,
+  manageToken: string,
+) {
+  const tokenHash = await sha256Hex(manageToken);
+  const { data, error } = await service
+    .from("swayphics_bookings")
+    .select(
+      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,discussion_channel,calendar_sync_status,calendar_event_id,google_meet_url,management_token_expires_at",
+    )
+    .eq("management_token_hash", tokenHash)
+    .gt("management_token_expires_at", new Date().toISOString())
+    .maybeSingle();
+
+  if (error) {
+    console.error("Swayphics customer booking lookup failed:", error.message);
+    return null;
+  }
+  return data;
+}
+
+async function syncManagedBookingToCalendar(
+  service: BookingServiceClient,
+  bookingId: string,
+) {
+  const { data: booking, error } = await service
+    .from("swayphics_bookings")
+    .select(
+      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,discussion_channel,calendar_event_id",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (error || !booking) {
+    console.error("Swayphics updated booking could not be reloaded for Calendar sync.");
+    return { status: "failed", eventUrl: "", meetUrl: "" };
+  }
+
+  if (booking.status === "cancelled") {
+    if (!booking.calendar_event_id) {
+      await updateCalendarSyncStatus(service, booking.id, "not_configured");
+      return { status: "not_configured", eventUrl: "", meetUrl: "" };
+    }
+    if (!GOOGLE_CALENDAR_CONFIG.configured) {
+      await updateCalendarSyncStatus(service, booking.id, "failed");
+      return { status: "failed", eventUrl: "", meetUrl: "" };
+    }
+    try {
+      await cancelGoogleCalendarEvent({
+        config: GOOGLE_CALENDAR_CONFIG,
+        eventId: booking.calendar_event_id,
+      });
+      await updateCalendarSyncStatus(
+        service,
+        booking.id,
+        "synced",
+        booking.calendar_event_id,
+        "",
+      );
+      await writeCalendarDetailsToEnquiry(
+        service,
+        {
+          bookingReference: booking.booking_reference,
+          email: booking.email,
+        },
+        "synced",
+      );
+      return { status: "synced", eventUrl: "", meetUrl: "" };
+    } catch (error) {
+      console.error(
+        "Swayphics cancelled booking Calendar event needs attention:",
+        googleErrorCode(error, "GOOGLE_CALENDAR_DELETE_FAILED"),
+      );
+      await updateCalendarSyncStatus(service, booking.id, "failed");
+      return { status: "failed", eventUrl: "", meetUrl: "" };
+    }
+  }
+
+  if (!GOOGLE_CALENDAR_CONFIG.configured) {
+    const state = GOOGLE_CALENDAR_CONFIG.incomplete ? "failed" : "not_configured";
+    await updateCalendarSyncStatus(service, booking.id, state);
+    return { status: state, eventUrl: "", meetUrl: "" };
+  }
+
+  const appointmentTitle = APPOINTMENT_TYPES[booking.appointment_type];
+  if (!appointmentTitle) {
+    await updateCalendarSyncStatus(service, booking.id, "failed");
+    return { status: "failed", eventUrl: "", meetUrl: "" };
+  }
+
+  const calendarBooking = {
+    id: booking.id,
+    bookingReference: booking.booking_reference,
+    appointmentTitle,
+    fullName: booking.full_name,
+    businessName: booking.business_name,
+    email: booking.email,
+    phone: booking.phone,
+    notes: booking.notes,
+    startsAt: booking.starts_at,
+    endsAt: booking.ends_at,
+    discussionChannel: booking.discussion_channel,
+  };
+
+  try {
+    await updateCalendarSyncStatus(service, booking.id, "pending");
+    const event = booking.calendar_event_id
+      ? await updateGoogleCalendarEvent({
+        config: GOOGLE_CALENDAR_CONFIG,
+        booking: calendarBooking,
+        eventId: booking.calendar_event_id,
+      })
+      : await createOrGetGoogleCalendarEvent({
+        config: GOOGLE_CALENDAR_CONFIG,
+        booking: calendarBooking,
+      });
+
+    const meetUrlRequired = booking.discussion_channel === "google-meet";
+    if (meetUrlRequired && !event.meetUrl) {
+      await updateCalendarSyncStatus(
+        service,
+        booking.id,
+        "failed",
+        event.id,
+        event.meetUrl,
+      );
+      return { status: "failed", eventUrl: event.htmlLink, meetUrl: "" };
+    }
+
+    await updateCalendarSyncStatus(
+      service,
+      booking.id,
+      "synced",
+      event.id,
+      event.meetUrl,
+    );
+    await writeCalendarDetailsToEnquiry(
+      service,
+      {
+        bookingReference: booking.booking_reference,
+        email: booking.email,
+      },
+      "synced",
+      event.htmlLink,
+      event.meetUrl,
+    );
+    return {
+      status: "synced",
+      eventUrl: event.htmlLink,
+      meetUrl: event.meetUrl,
+    };
+  } catch (error) {
+    console.error(
+      "Swayphics rescheduled booking Calendar sync failed:",
+      googleErrorCode(error, "GOOGLE_CALENDAR_SYNC_FAILED"),
+    );
+    await updateCalendarSyncStatus(service, booking.id, "failed");
+    await writeCalendarDetailsToEnquiry(
+      service,
+      {
+        bookingReference: booking.booking_reference,
+        email: booking.email,
+      },
+      "failed",
+    );
+    return { status: "failed", eventUrl: "", meetUrl: "" };
+  }
+}
+
+async function manageCustomerBooking(
+  body: Record<string, unknown>,
+  service: BookingServiceClient,
+  origin: string,
+) {
+  const manageToken = cleanText(body.manageToken, 80).toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(manageToken)) {
+    return jsonResponse(
+      { ok: false, error: "This appointment link is invalid or has expired." },
+      401,
+      origin,
+    );
+  }
+
+  const operation = cleanText(body.operation, 24);
+  if (!["get", "cancel", "reschedule"].includes(operation)) {
+    return jsonResponse(
+      { ok: false, error: "Choose a valid appointment action." },
+      400,
+      origin,
+    );
+  }
+
+  const booking = await loadManagedBooking(service, manageToken);
+  if (!booking) {
+    return jsonResponse(
+      { ok: false, error: "This appointment link is invalid or has expired. Open the latest booking email or contact Swayphics." },
+      404,
+      origin,
+    );
+  }
+
+  if (operation === "get") {
+    const changeDeadline = Date.parse(booking.starts_at) -
+      MINIMUM_BOOKING_NOTICE_MS;
+    return jsonResponse(
+      {
+        ok: true,
+        booking: {
+          reference: booking.booking_reference,
+          appointmentTitle: APPOINTMENT_TYPES[booking.appointment_type],
+          startsAt: booking.starts_at,
+          endsAt: booking.ends_at,
+          status: booking.status,
+          discussionChannel: DISCUSSION_CHANNELS[booking.discussion_channel],
+          canChange: booking.status === "confirmed" &&
+            Date.now() < changeDeadline,
+          changeDeadline: new Date(changeDeadline).toISOString(),
+        },
+      },
+      200,
+      origin,
+    );
+  }
+
+  if (booking.status !== "confirmed") {
+    return jsonResponse(
+      { ok: false, error: "This appointment is no longer active." },
+      409,
+      origin,
+    );
+  }
+
+  if (
+    Date.parse(booking.starts_at) <=
+    Date.now() + MINIMUM_BOOKING_NOTICE_MS
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Appointments can only be cancelled or rescheduled at least 24 hours before the scheduled start. Please contact Swayphics for assistance." },
+      409,
+      origin,
+    );
+  }
+
+  if (operation === "cancel") {
+    const { data, error } = await service.rpc(
+      "cancel_swayphics_customer_booking",
+      { p_manage_token: manageToken },
+    );
+    if (error) {
+      const message = String(error.message ?? "");
+      if (message.includes("BOOKING_CHANGE_WINDOW_CLOSED")) {
+        return jsonResponse(
+          { ok: false, error: "The 24-hour change window has closed. Please contact Swayphics for assistance." },
+          409,
+          origin,
+        );
+      }
+      if (
+        message.includes("BOOKING_MANAGEMENT_LINK_INVALID") ||
+        error.code === "42501"
+      ) {
+        return jsonResponse(
+          { ok: false, error: "This appointment link is invalid or has expired." },
+          401,
+          origin,
+        );
+      }
+      console.error("Swayphics customer cancellation failed:", message);
+      return jsonResponse(
+        { ok: false, error: "Your appointment could not be cancelled. Please try again or contact Swayphics." },
+        503,
+        origin,
+      );
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    const calendar = await syncManagedBookingToCalendar(
+      service,
+      booking.id,
+    );
+    return jsonResponse(
+      {
+        ok: true,
+        operation: "cancel",
+        bookingReference: row?.booking_reference || booking.booking_reference,
+        calendarSyncStatus: calendar.status,
+        message: "Your appointment has been cancelled. A confirmation email will be sent to the email address used when booking.",
+        calendarWarning: calendar.status === "failed"
+          ? "The appointment was cancelled, but the calendar update needs administrator attention."
+          : undefined,
+      },
+      200,
+      origin,
+    );
+  }
+
+  const dateValue = cleanText(body.date, 10);
+  const timeValue = cleanText(body.time, 5);
+  if (!validSlot(dateValue, timeValue)) {
+    return jsonResponse(
+      { ok: false, error: "Choose a weekday time at least 24 hours ahead, within the next 60 days." },
+      400,
+      origin,
+    );
+  }
+
+  const startsAt = new Date(
+    dateValue + "T" + timeValue + ":00+02:00",
+  );
+  const endsAt = new Date(
+    startsAt.getTime() + DURATION_MINUTES * 60 * 1000,
+  );
+
+  if (GOOGLE_CALENDAR_CONFIG.incomplete) {
+    return jsonResponse(
+      { ok: false, error: "Calendar availability is temporarily unavailable. Please try again later." },
+      503,
+      origin,
+    );
+  }
+
+  if (GOOGLE_CALENDAR_CONFIG.configured) {
+    try {
+      const busy = await listGoogleCalendarBusyIntervals({
+        config: GOOGLE_CALENDAR_CONFIG,
+        startTime: startsAt.toISOString(),
+        endTime: endsAt.toISOString(),
+        ignoreEventId: booking.calendar_event_id || "",
+      });
+      if (busy.some((interval) =>
+        interval.start < endsAt.getTime() &&
+        interval.end > startsAt.getTime()
+      )) {
+        return jsonResponse(
+          { ok: false, error: "That time is no longer available. Please choose another slot." },
+          409,
+          origin,
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Swayphics reschedule Calendar availability failed:",
+        googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED"),
+      );
+      return jsonResponse(
+        { ok: false, error: "Calendar availability is temporarily unavailable. Please try again later." },
+        503,
+        origin,
+      );
+    }
+  }
+
+  const { data, error } = await service.rpc(
+    "reschedule_swayphics_customer_booking",
+    {
+      p_manage_token: manageToken,
+      p_new_starts_at: startsAt.toISOString(),
+    },
+  );
+
+  if (error) {
+    const message = String(error.message ?? "");
+    if (message.includes("BOOKING_SLOT_TAKEN")) {
+      return jsonResponse(
+        { ok: false, error: "That time has just been booked. Please choose another available slot." },
+        409,
+        origin,
+      );
+    }
+    if (message.includes("BOOKING_CHANGE_WINDOW_CLOSED")) {
+      return jsonResponse(
+        { ok: false, error: "The 24-hour change window has closed. Please contact Swayphics for assistance." },
+        409,
+        origin,
+      );
+    }
+    if (
+      message.includes("BOOKING_MANAGEMENT_LINK_INVALID") ||
+      error.code === "42501"
+    ) {
+      return jsonResponse(
+        { ok: false, error: "This appointment link is invalid or has expired." },
+        401,
+        origin,
+      );
+    }
+    if (message.includes("BOOKING_NEW_TIME")) {
+      return jsonResponse(
+        { ok: false, error: "Choose a valid weekday time within the next 60 days and at least 24 hours ahead." },
+        400,
+        origin,
+      );
+    }
+    console.error("Swayphics customer reschedule failed:", message);
+    return jsonResponse(
+      { ok: false, error: "Your appointment could not be rescheduled. Please try again or contact Swayphics." },
+      503,
+      origin,
+    );
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  const calendar = await syncManagedBookingToCalendar(
+    service,
+    booking.id,
+  );
+  const updatedBooking = await loadManagedBooking(service, manageToken);
+  return jsonResponse(
+    {
+      ok: true,
+      operation: "reschedule",
+      bookingReference: row?.booking_reference || booking.booking_reference,
+      startsAt: row?.starts_at || startsAt.toISOString(),
+      endsAt: row?.ends_at || endsAt.toISOString(),
+      calendarSyncStatus: calendar.status,
+      message: "Your appointment has been rescheduled. A confirmation email with the updated details will be sent shortly.",
+      calendarWarning: calendar.status === "failed"
+        ? "Your appointment was moved, but its calendar update needs administrator attention."
+        : undefined,
+      googleMeetReady: Boolean(updatedBooking?.google_meet_url),
+    },
+    200,
+    origin,
+  );
 }
 
 async function retryCalendarSync(
@@ -671,6 +1107,9 @@ Deno.serve(async (request: Request) => {
     if (body?.action === "retry-calendar-sync") {
       return await retryCalendarSync(request, body, service, origin);
     }
+    if (body?.action === "manage-booking") {
+      return await manageCustomerBooking(body, service, origin);
+    }
     if (body?.action) {
       return jsonResponse(
         { ok: false, error: "Unknown booking action." },
@@ -824,6 +1263,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const startsAt = new Date(dateValue + "T" + timeValue + ":00+02:00");
+    const managementToken = createBookingManagementToken();
     if (GOOGLE_CALENDAR_CONFIG.incomplete) {
       return jsonResponse(
         {
@@ -951,6 +1391,20 @@ Deno.serve(async (request: Request) => {
         },
         503,
         origin,
+      );
+    }
+
+    const { error: managementError } = await service.rpc(
+      "prepare_swayphics_booking_management",
+      {
+        p_booking_id: booking.booking_id,
+        p_manage_token: managementToken,
+      },
+    );
+    if (managementError) {
+      console.error(
+        "Swayphics booking was saved but its customer management link could not be prepared:",
+        managementError.message,
       );
     }
 
