@@ -317,6 +317,9 @@ async function handleLogin(request, env, origin) {
       },
     );
   } catch {
+    try { await stub.deleteSession(); } catch {
+      // An unreachable session object must never create a browser-visible session.
+    }
     try {
       await fetchImpl(env)(
         auth.url + "/auth/v1/logout",
@@ -410,7 +413,10 @@ async function handleLogout(request, env, origin) {
   try {
     session = await loadSession(request, env);
   } catch {
-    return noContent({ ...corsHeaders(origin), "set-cookie": clearSessionCookie() });
+    return json({ error: "session_unavailable" }, 503, corsHeaders(origin));
+  }
+  if (session.status === "unavailable") {
+    return json({ error: "session_unavailable" }, 503, corsHeaders(origin));
   }
   if (session.status !== "ok") {
     return noContent({ ...corsHeaders(origin), "set-cookie": clearSessionCookie() });

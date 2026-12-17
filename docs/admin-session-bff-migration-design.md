@@ -342,3 +342,34 @@ The Supabase documentation describes refresh tokens as single-use by default, wi
 **Implementation status: not started.** No Worker, Durable Object, database table, secret, DNS entry, cookie policy, frontend auth code or Supabase configuration was changed as part of this design.
 
 **Release status: HOLD.** The current localStorage token flow remains in the code. Do not describe the R2 finding as fixed. Do not use production credentials or customer data for BFF development or validation. PR #442 remains open, draft and unmerged.
+
+
+## 11. Foundation implementation — 17 December 2026
+
+The first isolated code foundation is now present under admin-session-bff/, separate from innerme-ai-gateway/.
+
+### Implemented in source
+
+- A dedicated Worker entry point and a SQLite-backed Durable Object class.
+- Per-session random handles with one-way SHA-256-derived Durable Object names.
+- AES-256-GCM encryption of the complete session record before it is written to Durable Object storage. Supabase access/refresh tokens and CSRF hashes are never stored as plaintext in the Durable Object storage value.
+- Serialized per-session refresh transitions; the rotated access/refresh pair is saved as one encrypted value.
+- Password login followed by server-side /auth/v1/user identity verification.
+- Host-only __Host- cookie attributes, exact-origin credentialed CORS, strict preflight allowlists and CSRF validation.
+- Login, session bootstrap, refresh and logout endpoints. Unknown routes do not proxy to Supabase.
+- Mock-based Node regression tests and an isolated CI workflow.
+
+### Explicit gaps
+
+- This is not yet connected to the static admin frontend.
+- No general authenticated REST/RPC/Edge Function/Storage route has been implemented. Do not add a wildcard proxy.
+- Platform-level login rate limiting is not implemented and is a blocker before staging.
+- Cloudflare domain, Durable Object plan/limits and account cost remain unverified.
+- The proposed 8-hour absolute / 30-minute idle policy remains subject to owner approval.
+- Browser end-to-end testing, full token-consumer migration, telemetry review and route allowlist implementation remain open.
+
+### Validation and deployment boundary
+
+The new CI job validates only local mocked authentication/session logic and JavaScript syntax. It does not contact Supabase, Cloudflare, a provider or the production dashboard. workers_dev is explicitly disabled in the Worker configuration; no route or custom domain is configured.
+
+**Disposition:** foundation implemented; staging deployment remains blocked. The existing localStorage-based admin login and dashboard are unchanged. Risk R2 remains open and is not fixed by this foundation alone.

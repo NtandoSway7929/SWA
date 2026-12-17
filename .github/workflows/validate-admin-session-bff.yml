@@ -1,0 +1,29 @@
+name: Validate Admin Session BFF
+
+on:
+  pull_request:
+    paths:
+      - "admin-session-bff/**"
+      - ".github/workflows/validate-admin-session-bff.yml"
+  push:
+    paths:
+      - "admin-session-bff/**"
+      - ".github/workflows/validate-admin-session-bff.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run BFF unit and mocked-auth tests
+        run: npm test --prefix admin-session-bff
+      - name: Check JavaScript syntax
+        run: npm run check --prefix admin-session-bff

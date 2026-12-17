@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleRequest } from "../src/handler.mjs";
+
+const ORIGIN="https://swayphics.co.za";
+const ACCESS="server-only-access-token-sentinel";
+const REFRESH="server-only-refresh-token-sentinel";
+const CSRF="test-csrf-token-value-that-is-at-least-forty-characters-long";
+
+function environment(overrides={}) {
+  const calls=[];
+  const stub={
+    record:null,
+    async createSession(input){this.record={...input};},
+    async getValidSession(){
+      return this.record ? {status:"ok",userId:this.record.userId,accessToken:this.record.accessToken} : {status:"missing"};
+    },
+    async issueCsrfToken(){return CSRF;},
+    async validateCsrfToken(token){return token===CSRF;},
+    async deleteSession(){this.record=null;return {ok:true};}
+  };
+  const env={
+    SUPABASE_URL:"https://test-project.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY:"test-publishable-key",
+    SESSION_ENCRYPTION_KEY:"test-only-placeholder",
+    ADMIN_ALLOWED_ORIGINS:ORIGIN,
+    SESSIONS:{idFromName(name){return {name};},get(id){calls.push({kind:"stub",name:id.name});return stub;}},
+    AUTH_FETCH:async (input,init={})=>{
+      const url=String(input); calls.push({kind:"fetch",url,init});
+      if(url.endsWith("/auth/v1/token?grant_type=password")) return Response.json({
+        access_token:ACCESS,refresh_token:REFRESH,expires_in:3600,
+        expires_at:Math.floor((Date.now()+3600000)/1000),user:{id:"synthetic-user"}
+      });
+      if(url.endsWith("/auth/v1/user")) return Response.json({id:"synthetic-user"});
+      if(url.endsWith("/auth/v1/logout")) return new Response(null,{status:204});
+      throw new Error("Unexpected upstream request");
+    },
+    ...overrides
+  };
+  return {env,calls,stub};
+}
+function req(path,{method="GET",body,headers={}}={}) {
+  return new Request("https://admin-api.invalid"+path,{
+    method,
+    headers:{origin:ORIGIN,...(body===undefined?{}:{"content-type":"application/json"}),...headers},
+    ...(body===undefined?{}:{body:JSON.stringify(body)})
+  });
+}
+const COOKIE="__Host-swayphics_admin_session=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
+
+test("login verifies identity, issues an HttpOnly host cookie and never returns Supabase tokens",async()=>{
+  const {env,calls,stub}=environment();
+  const response=await handleRequest(req("/v1/session/login",{method:"POST",body:{email:"admin@example.test",password:"synthetic-password"}}),env);
+  assert.equal(response.status,201);
+  const cookie=response.headers.get("set-cookie")||"";
+  assert.match(cookie,/^__Host-swayphics_admin_session=/);
+  for(const part of ["Path=/","Secure","HttpOnly","SameSite=Lax"]) assert.ok(cookie.includes(part));
+  assert.equal(/Domain=/i.test(cookie),false);
+  const body=await response.json();
+  assert.equal(body.user.id,"synthetic-user");
+  assert.equal(body.csrf_token,CSRF);
+  assert.equal(JSON.stringify(body).includes(ACCESS),false);
+  assert.equal(JSON.stringify(body).includes(REFRESH),false);
+  assert.equal(stub.record.accessToken,ACCESS);
+  assert.equal(stub.record.refreshToken,REFRESH);
+  assert.equal(calls.filter(x=>x.kind==="fetch").length,2);
+  assert.equal(response.headers.get("cache-control"),"no-store");
+});
+
+test("session bootstrap returns metadata and CSRF, never tokens",async()=>{
+  const {env,stub}=environment();
+  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.equal(body.user.id,"synthetic-user");
+  assert.equal(body.csrf_token,CSRF);
+  assert.equal(JSON.stringify(body).includes(ACCESS),false);
+});
+
+test("CSRF protects state-changing session routes",async()=>{
+  const {env,stub}=environment();
+  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session/refresh",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":"wrong"},body:{}
+  }),env);
+  assert.equal(response.status,403);
+});
+
+test("logout revokes upstream session and clears local session and cookie",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"synthetic-user",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session/logout",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  assert.equal(response.status,204);
+  assert.equal(stub.record,null);
+  assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
+  const call=calls.find(x=>x.kind==="fetch"&&x.url.endsWith("/auth/v1/logout"));
+  assert.ok(call);
+  assert.equal(call.init.headers.authorization,"Bearer "+ACCESS);
+});
+
+test("logout reports unavailable instead of claiming success if session storage fails",async()=>{
+  const {env}=environment({SESSIONS:{idFromName(){return {};},get(){throw new Error("offline");}}});
+  const response=await handleRequest(req("/v1/session/logout",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  assert.equal(response.status,503);
+  assert.equal(response.headers.get("set-cookie"),null);
+});
+
+test("unapproved Origin is rejected before any Supabase call",async()=>{
+  const {env,calls}=environment();
+  const response=await handleRequest(req("/v1/session/login",{
+    method:"POST",headers:{origin:"https://attacker.invalid"},body:{email:"a@b.test",password:"secret"}
+  }),env);
+  assert.equal(response.status,403);
+  assert.equal(calls.filter(x=>x.kind==="fetch").length,0);
+  assert.equal(response.headers.get("access-control-allow-origin"),null);
+});
+
+test("CORS preflight allows only the declared headers",async()=>{
+  const {env}=environment();
+  const okay=await handleRequest(new Request("https://admin-api.invalid/v1/session",{
+    method:"OPTIONS",headers:{origin:ORIGIN,"access-control-request-method":"POST","access-control-request-headers":"content-type,x-csrf-token"}
+  }),env);
+  assert.equal(okay.status,204);
+  assert.equal(okay.headers.get("access-control-allow-credentials"),"true");
+  const denied=await handleRequest(new Request("https://admin-api.invalid/v1/session",{
+    method:"OPTIONS",headers:{origin:ORIGIN,"access-control-request-method":"POST","access-control-request-headers":"authorization"}
+  }),env);
+  assert.equal(denied.status,403);
+});
+
+test("unknown routes are not exposed as a generic Supabase proxy",async()=>{
+  const {env,calls}=environment();
+  const response=await handleRequest(req("/v1/rest/v1/leads"),env);
+  assert.equal(response.status,404);
+  assert.equal(calls.filter(x=>x.kind==="fetch").length,0);
+});
+
+test("upstream credential errors are generic and do not leak response details",async()=>{
+  const {env}=environment({AUTH_FETCH:async()=>new Response(JSON.stringify({message:"sensitive upstream error"}),{status:400})});
+  const response=await handleRequest(req("/v1/session/login",{
+    method:"POST",body:{email:"admin@example.test",password:"secret-password"}
+  }),env);
+  assert.equal(response.status,401);
+  const body=await response.text();
+  assert.equal(body.includes("sensitive upstream error"),false);
+  assert.equal(body.includes("secret-password"),false);
+});
+
+test("missing cookie is rejected and cleared",async()=>{
+  const {env}=environment();
+  const response=await handleRequest(req("/v1/session"),env);
+  assert.equal(response.status,401);
+  assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
+});

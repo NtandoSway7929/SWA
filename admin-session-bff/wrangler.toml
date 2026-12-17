@@ -1,7 +1,7 @@
 name = "swayphics-admin-session-bff-staging"
 main = "src/index.js"
 compatibility_date = "2026-12-17"
-workers_dev = true
+workers_dev = false
 
 [[durable_objects.bindings]]
 name = "SESSIONS"

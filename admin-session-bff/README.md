@@ -1,0 +1,67 @@
+# Swayphics Admin Session BFF (staging foundation)
+
+**State: un-deployed foundation only.** This Worker is separate from the InnerMe AI Gateway. It is not yet wired into the static dashboard and has no Supabase data-proxy routes.
+
+## Included in this foundation
+
+- Server-side Supabase password exchange and /auth/v1/user identity verification.
+- Opaque __Host-swayphics_admin_session cookie with Secure, HttpOnly, SameSite=Lax, Path=/, no Domain.
+- A 256-bit random session handle. Only its SHA-256 digest is used to locate the per-session Durable Object.
+- A SQLite-backed Durable Object storing one AES-256-GCM-encrypted session record through its storage API.
+- Server-side access and refresh tokens; browser responses never contain either token.
+- A per-session serialized refresh transition. Supabase refresh is performed inside the Durable Object's narrow concurrency gate, and the rotated token pair is persisted atomically as one encrypted value.
+- 8-hour absolute and 30-minute idle session limits (proposed policy; requires owner approval before staging).
+- Hashed CSRF-token history so multiple open tabs can bootstrap without invalidating each other's in-memory token.
+- Exact-origin credentialed CORS, strict preflight header/method handling, origin checks, bounded login body, no-store responses and generic upstream errors.
+- Server-side Supabase logout followed by local Durable Object invalidation. Local invalidation still occurs when upstream logout fails.
+
+## Routes currently implemented
+
+| Route | Method | Behaviour |
+|---|---|---|
+| /v1/session/login | POST | Supabase password exchange, identity verification, create session, set cookie |
+| /v1/session | GET | Validate session, refresh near expiry if needed, return user metadata and a CSRF token |
+| /v1/session/refresh | POST | Validate session and CSRF; refresh is handled by the shared session store |
+| /v1/session/logout | POST | Validate session and CSRF, attempt Supabase logout, delete local session, clear cookie |
+
+Unknown paths and methods fail closed. There is intentionally no generic PostgREST, RPC, Edge Function or Storage proxy yet.
+
+## Local checks
+
+From this directory:
+
+    npm test
+    npm run check
+
+The test suite uses Node's built-in test runner and mocked Supabase responses. It does not contact Supabase, Cloudflare APIs, or run model inference.
+
+## Required configuration before an approved staging deployment
+
+wrangler.toml contains non-functional placeholders. Replace them only with values for a dedicated isolated Supabase test project and an approved staging admin origin.
+
+Set SESSION_ENCRYPTION_KEY as a Worker secret, never as a source-controlled variable. Generate a 32-byte key using an approved secure method, for example:
+
+    openssl rand -base64 32
+
+Then store it with Wrangler against the staging Worker only. Do not run secret or deploy commands against production.
+
+The current Worker config sets workers_dev = false and has no custom domain, route or production zone binding.
+
+## Blocking gaps before staging
+
+1. Verify the Cloudflare zone/custom-domain capability and Workers/Durable Objects plan, limits and projected costs for this account.
+2. Implement platform-level login rate limiting. It is intentionally not approximated with a process-local counter.
+3. Complete the source-wide request inventory and add a narrow route/method allowlist for the required PostgREST, RPC, Edge Function and Storage calls.
+4. Add admin authorization/active-admin checks at the BFF boundary where required, while preserving Supabase RLS and each existing Edge Function's own authorization.
+5. Add browser integration tests, CSRF threat review, logout/revocation tests and token-leak scans.
+6. Review cookie SameSite/CORS behaviour against the final real HTTPS frontend and API subdomains.
+7. Review logs, Sentry and telemetry to verify that passwords, cookies, session handles, CSRF tokens and Supabase tokens are never recorded.
+
+## Security notes
+
+- The BFF does not use the Supabase service-role key and does not impersonate administrators.
+- The BFF currently implements authentication/session routes only; it does not grant access to business data.
+- The encryption key must be independent from Supabase keys and kept outside version control.
+- A BFF reduces direct token extraction from browser storage, but XSS can still make authenticated requests through the administrator's live browser session. CSP, dependency integrity and DOM-XSS remediation remain complementary controls.
+- Supabase refresh tokens are single-use by default, with a short reuse interval for retry/concurrency tolerance. The Durable Object serializes refreshes to avoid simultaneous reuse.
+- No production code, Supabase project, secret, DNS record, Worker deployment or browser auth flow was modified.
