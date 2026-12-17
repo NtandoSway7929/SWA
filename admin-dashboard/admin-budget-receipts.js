@@ -24,7 +24,7 @@
     }
 
     function token() {
-        return sessionStorage.getItem(852) || "";
+        return sessionStorage.getItem("swayphics_admin_access_token") || "";
     }
 
     function headers(extra) {
