@@ -28,3 +28,12 @@ assert.match(adminUi, /sway-client360-modal/);
 assert.match(adminUi, /sway-client360-assets/);
 assert.match(adminUi, /data-client360/);
 assert.match(adminUi, /data-notification-entity-id/);
+
+assert.match(portal, /"x-client-portal-token":\s*token/);
+const uploadFormStart = portal.indexOf('const formData=new FormData();files.forEach(function(file){formData.append("files",file,file.name)});');
+assert.notEqual(uploadFormStart, -1, "onboarding upload form must be present");
+const uploadRequestEnd = portal.indexOf("const result=await response.json()", uploadFormStart);
+const uploadRequest = portal.slice(uploadFormStart, uploadRequestEnd === -1 ? undefined : uploadRequestEnd);
+assert.match(uploadRequest, /"x-client-portal-token":token/);
+assert.doesNotMatch(uploadRequest, /formData\\.append\\("token",\\s*token\\)/);
+assert.match(upload, /req\.headers\.get\("x-client-portal-token"\)/);

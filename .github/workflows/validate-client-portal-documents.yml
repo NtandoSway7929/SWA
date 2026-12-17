@@ -4,16 +4,26 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "client-portal/index.html"
       - "supabase/functions/client-portal-documents/**"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/migrations/20261217183000_client_portal_action_rate_limits.sql"
       - "supabase/config.toml"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "scripts/client-portal-security-hardening.test.cjs"
+      - "scripts/client-onboarding-assets.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
   pull_request:
     branches: ["main"]
     paths:
+      - "client-portal/index.html"
       - "supabase/functions/client-portal-documents/**"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/migrations/20261217183000_client_portal_action_rate_limits.sql"
       - "supabase/config.toml"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "scripts/client-portal-security-hardening.test.cjs"
+      - "scripts/client-onboarding-assets.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
 
 permissions:
@@ -26,17 +36,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Deno
-        uses: denoland/setup-deno@v2
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
-          deno-version: v2.x
+          deno-version: 2.9.9
 
-      - name: Type-check client portal document Edge Function
-        run: deno check --no-lock supabase/functions/client-portal-documents/index.ts
+      - name: Type-check client portal Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/client-portal-documents/index.ts
+          deno check --no-lock supabase/functions/upload-client-onboarding-assets/index.ts
 
-      - name: Test client document and invoice security contracts
+      - name: Test client document and upload security contracts
         run: |
           node --check scripts/client-portal-phase-5.test.cjs
           node --test scripts/client-portal-phase-5.test.cjs
+          node --check scripts/client-portal-security-hardening.test.cjs
+          node --test scripts/client-portal-security-hardening.test.cjs
+          node --check scripts/client-onboarding-assets.test.cjs
+          node scripts/client-onboarding-assets.test.cjs

@@ -1,17 +1,18 @@
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://swayphics.co.za",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-client-portal-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin"
 };
 const BUCKET = "swayphics-client-files";
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
-const MAX_BATCH_BYTES = 100 * 1024 * 1024;
+const MAX_BATCH_BYTES = 32 * 1024 * 1024;
+const MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES + 256 * 1024;
 const ALLOWED = new Set([
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml",
+  "image/jpeg", "image/png", "image/webp", "image/gif",
   "application/pdf", "application/zip", "application/x-zip-compressed",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/msword"
@@ -26,7 +27,69 @@ function json(body: unknown, status = 200) {
 function safeName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 120) || "file";
 }
+async function readBoundedRequestBody(req: Request, maxBytes: number) {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
+      throw new RangeError("Request body exceeds the upload limit.");
+    }
+  }
+  if (!req.body) throw new Error("Upload body is empty.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Request body exceeds the upload limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+async function hasAllowedFileSignature(file: File, mimeType: string) {
+  const bytes = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+  const starts = (...signature: number[]) => signature.every((value, index) => bytes[index] === value);
+  const text = new TextDecoder("latin1").decode(bytes);
+  switch (mimeType) {
+    case "image/jpeg":
+      return starts(0xff, 0xd8, 0xff);
+    case "image/png":
+      return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/webp":
+      return text.slice(0, 4) === "RIFF" && text.slice(8, 12) === "WEBP";
+    case "image/gif":
+      return text.startsWith("GIF87a") || text.startsWith("GIF89a");
+    case "application/pdf":
+      return text.startsWith("%PDF-");
+    case "application/zip":
+    case "application/x-zip-compressed":
+      return starts(0x50, 0x4b) && [0x03, 0x05, 0x07].includes(bytes[2]) && [0x04, 0x06, 0x08].includes(bytes[3]);
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      return starts(0x50, 0x4b, 0x03, 0x04) &&
+        text.includes("[Content_Types].xml") && text.includes("word/document.xml");
+    case "application/msword":
+      return starts(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+    default:
+      return false;
+  }
+}
 async function tokenClient(token: string) {
+  if (token.length < 32 || token.length > 512) return null;
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const admin = createClient(
     supabaseUrl,
@@ -56,23 +119,55 @@ Deno.serve(async (req) => {
 
   const uploadedPaths: string[] = [];
   try {
-    const form = await req.formData();
-    const token = String(form.get("token") || "").trim();
-    if (!token) return json({ ok: false, error: "Portal token required." }, 400);
+    // Authenticate and rate-limit before reading or buffering the multipart body.
+    const token = String(req.headers.get("x-client-portal-token") || "").trim();
+    if (token.length < 32 || token.length > 512) {
+      return json({ ok: false, error: "Portal token required." }, 400);
+    }
     const auth = await tokenClient(token);
     if (!auth) return json({ ok: false, error: "Invalid or expired portal link." }, 403);
 
+    const tokenHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: permitted, error: limitError } = await auth.admin.rpc("consume_client_portal_action_rate_limit", {
+      p_token_hash: tokenHash,
+      p_action: "upload-assets",
+      p_limit: 3,
+      p_window_seconds: 600
+    });
+    if (limitError) throw new Error("The upload service is temporarily unavailable.");
+    if (permitted !== true) {
+      return new Response(JSON.stringify({ ok: false, error: "Too many upload attempts. Please try again later." }), {
+        status: 429,
+        headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "600" }
+      });
+    }
+
+    let requestBody: Uint8Array;
+    try {
+      requestBody = await readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES);
+    } catch (error) {
+      if (error instanceof RangeError) return json({ ok: false, error: "The upload request exceeds the 32 MB batch limit." }, 413);
+      throw error;
+    }
+    const formBody = new ArrayBuffer(requestBody.byteLength);
+    new Uint8Array(formBody).set(requestBody);
+    const formRequest = new Request(req.url, { method: "POST", headers: req.headers, body: formBody });
+    const form = await formRequest.formData();
     const files = form.getAll("files").filter((value): value is File => value instanceof File);
     if (!files.length) return json({ ok: false, error: "No files selected." }, 400);
     if (files.length > MAX_FILES) return json({ ok: false, error: "You can upload up to 20 files at a time." }, 400);
     const total = files.reduce((sum, file) => sum + file.size, 0);
-    if (total > MAX_BATCH_BYTES) return json({ ok: false, error: "The selected files exceed the 100 MB batch limit." }, 400);
+    if (total > MAX_BATCH_BYTES) return json({ ok: false, error: "The selected files exceed the 32 MB batch limit." }, 400);
 
     for (const file of files) {
-      const type = file.type || "application/octet-stream";
+      const type = String(file.type || "application/octet-stream").toLowerCase();
       if (!file.size) return json({ ok: false, error: file.name + " is empty." }, 400);
       if (file.size > MAX_FILE_BYTES) return json({ ok: false, error: file.name + " is larger than 15 MB." }, 400);
       if (!ALLOWED.has(type)) return json({ ok: false, error: file.name + " is not a supported file type." }, 400);
+      if (!(await hasAllowedFileSignature(file, type))) {
+        return json({ ok: false, error: file.name + " does not match its declared file type." }, 400);
+      }
     }
 
     const onboarding = await auth.admin.from("client_onboarding").select("id")
