@@ -12193,6 +12193,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
 </main>
 
 
+<script src="testimonial-renderer.js?v=20261217-stored-xss-1"></script>
+
 <script>
 
     /* =========================================================
@@ -12980,19 +12982,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
             await response.json();
 
 
-        if (
-            !Array.isArray(testimonials) ||
-            testimonials.length === 0
-        ) {
-
-            testimonialsList.innerHTML = `
-                <div class="testimonials-admin-loading">
-                    No testimonials found.
-                </div>
-            `;
-
-            return;
-
+        if (!Array.isArray(testimonials)) {
+            throw new Error("The testimonial service returned an invalid response.");
         }
 
        async function toggleTestimonialApproval(testimonialId) {
@@ -13516,192 +13507,7 @@ if (testimonialsAdminList) {
 }
 
 
-        testimonialsList.innerHTML =
-            testimonials.map(
-                testimonial => {
-
-                    const initials =
-                        (testimonial.name || "S")
-                            .trim()
-                            .split(/\s+/)
-                            .map(
-                                part =>
-                                    part.charAt(0)
-                            )
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-
-
-                    const rating =
-                        Math.min(
-                            5,
-                            Math.max(
-                                1,
-                                Number(
-                                    testimonial.rating
-                                ) || 5
-                            )
-                        );
-
-
-                    const stars =
-                        "★".repeat(rating) +
-                        "☆".repeat(5 - rating);
-
-
-                    return `
-
-                        <article
-                            class="testimonial-admin-card"
-                            data-testimonial-id="${testimonial.id}"
-                        >
-
-                            <div
-                                class="testimonial-admin-avatar"
-                            >
-
-                                ${
-                                    testimonial.image_url
-                                        ? `
-                                            <img
-                                                src="${testimonial.image_url}"
-                                                alt="${testimonial.name || "Client"}"
-                                                loading="lazy"
-                                            >
-                                        `
-                                        : initials
-                                }
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-info"
-                            >
-
-                                <div
-                                    class="testimonial-admin-meta"
-                                >
-
-                                    <span>
-                                        ${
-                                            testimonial.business ||
-                                            "Client testimonial"
-                                        }
-                                    </span>
-
-                                    ${
-                                        testimonial.role
-                                            ? `
-                                                <span>
-                                                    · ${testimonial.role}
-                                                </span>
-                                            `
-                                            : ""
-                                    }
-
-                                </div>
-
-
-                                <h3
-                                    class="testimonial-admin-name"
-                                >
-                                    ${
-                                        testimonial.name ||
-                                        "Unnamed client"
-                                    }
-                                </h3>
-
-
-                                <p
-                                    class="testimonial-admin-quote"
-                                >
-                                    “${testimonial.quote || ""}”
-                                </p>
-
-
-                                <div
-                                    class="testimonial-admin-rating"
-                                    aria-label="${rating} out of 5 stars"
-                                >
-                                    ${stars}
-                                </div>
-
-
-                                <span
-                                    class="
-                                        testimonial-admin-status
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "pending"
-                                        }
-                                    "
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Approved"
-                                            : "Pending review"
-                                    }
-                                </span>
-
-                            </div>
-
-
-                            <div
-                                class="testimonial-admin-actions"
-                            >
-
-                                <button
-                                    type="button"
-                                    class="testimonial-admin-action"
-                                    data-testimonial-action="edit"
-                                    data-testimonial-id="${testimonial.id}"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        ${
-                                            testimonial.approved
-                                                ? ""
-                                                : "approve"
-                                        }
-                                    "
-                                   data-testimonial-action="toggle-approval"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    ${
-                                        testimonial.approved
-                                            ? "Unapprove"
-                                            : "Approve"
-                                    }
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="
-                                        testimonial-admin-action
-                                        delete
-                                    "
-                                   data-testimonial-action="delete"
-                                   data-testimonial-id="${testimonial.id}"
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        </article>
-
-                    `;
-
-                }
-            ).join("");
+        renderAdminTestimonialsList(testimonialsList, testimonials);
 
 
     } catch (error) {
@@ -13712,11 +13518,10 @@ if (testimonialsAdminList) {
         );
 
 
-        testimonialsList.innerHTML = `
-            <div class="testimonials-admin-loading">
-                ${error.message}
-            </div>
-        `;
+        const errorState = document.createElement("div");
+        errorState.className = "testimonials-admin-loading";
+        errorState.textContent = error.message || "Unable to load testimonials.";
+        testimonialsList.replaceChildren(errorState);
 
     }
 
