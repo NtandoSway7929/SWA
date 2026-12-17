@@ -17,6 +17,13 @@ test("booking page uses the approved service-page hero treatment without a redun
   assert.doesNotMatch(page, /Swayphics\s*·\s*Client appointments/i);
   assert.doesNotMatch(page, /Photo by/i);
   assert.match(page, /booking-hero__eyebrow">Client appointments<\/p>/);
+  assert.match(page, /Choose the conversation that best fits what you are working on, then select a time that suits you\./);
+  assert.match(page, /booking-hero__complimentary">Every appointment is complimentary\.<\/p>/);
+  assert.doesNotMatch(page, /step-number|aria-hidden="true">0?[1-3]<\/span>/);
+  assert.doesNotMatch(page, /linear-gradient\(to right/i, "side fades must be absent");
+  assert.match(page, /linear-gradient\(to bottom/i, "top and bottom fades must remain");
+  assert.match(page, /option-status/);
+  assert.match(page, /appointment-option\[aria-pressed="true"\]/);
   assert.match(page, /booking-duotone/);
   assert.match(page, /linear-gradient\(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%\)/);
   assert.match(page, /@keyframes booking-hero-drift/);
@@ -24,6 +31,7 @@ test("booking page uses the approved service-page hero treatment without a redun
 });
 
 test("browser date selection and submission require a full 24 hours of notice", () => {
+  assert.match(browser, /indicator\.textContent = button\.dataset\.appointmentType === selectedType \? "Selected" : ""/);
   assert.match(browser, /MINIMUM_NOTICE_MS = 24 \* 60 \* 60 \* 1000/);
   assert.match(browser, /nextWeekday\(sastDateAt\(Date\.now\(\) \+ MINIMUM_NOTICE_MS\)\)/);
   assert.match(browser, /selectedStartsAt < Date\.now\(\) \+ MINIMUM_NOTICE_MS/);
