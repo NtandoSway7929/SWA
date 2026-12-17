@@ -158,3 +158,12 @@ The migration creates a dedicated, non-exposed `innerme_memory_private` schema c
 Read-only verification on InnerMe Test confirmed all three tables have RLS, no API role has direct table access, only service_role can execute the gateway RPCs, the RPCs pin `search_path`, and the expiry job is scheduled. A rolled-back service-role test exercised grant, structured write, read isolation, PII rejection, revoke/delete and post-revocation write denial. Repeatable disposable-database coverage is added in `.github/workflows/validate-innerme-memory-db.yml`.
 
 The remaining release work is the member-facing consent and memory-management interface, Edge Function routing to these RPCs, approval of the published notice and retention duration, plus a final security/CI review. The storage layer is not yet wired into a live user-facing workflow.
+
+
+### Member memory gateway boundary
+
+The existing `swayphics-ai` Edge Function now recognises five member memory actions: state, grant consent, save a structured item, read/export entries, and revoke-and-delete. They run only after Supabase Auth `getUser(token)` succeeds, use the server-derived user ID, require a `memory_management` context on Website, Insights or Booking, and use a server-only service-role client. They execute before the administrator-only workspace guard, so ordinary signed-in members do not need admin access for their own memory settings.
+
+Memory-management actions do not call Gemini. State can be read while persistence is disabled; grant/save/read are locked until the database release policy, current notice, expiry cleanup and code release switch all permit them. Revocation/deletion remains available as a safety control and requires explicit confirmation. The user ID, source surface and role are not accepted from client payload fields.
+
+These actions are source-level and test-backed on the feature branch. They have not been deployed to the test or production Edge Function, and the frontend is not yet wired to them.
