@@ -75,6 +75,19 @@ test("document list, signed URL and invoice PDF actions use atomic token-scoped 
   assert.match(documents, /Retry-After/);
 });
 
+test("document endpoint applies action limits before writing token activity", () => {
+  const resolverStart = documents.indexOf("async function resolvePortalToken");
+  const resolverEnd = documents.indexOf("async function listClientDocuments", resolverStart);
+  assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, "portal token resolver must be present");
+  assert.doesNotMatch(documents.slice(resolverStart, resolverEnd), /last_used_at/);
+
+  const handler = documents.slice(documents.indexOf("Deno.serve(async (req: Request)"));
+  const limitIndex = handler.indexOf("consumePortalActionRateLimit(");
+  const activityIndex = handler.indexOf("markPortalTokenUsed(admin, portalToken)");
+  assert.ok(limitIndex >= 0 && activityIndex > limitIndex,
+    "token activity must only be written after the action rate limit passes");
+});
+
 test("multipart upload body is bounded before formData parsing", () => {
   assert.match(portal, /Maximum 15 MB per file and 32 MB per upload batch/);
   assert.match(upload, /MAX_BATCH_BYTES = 32 \* 1024 \* 1024/);
