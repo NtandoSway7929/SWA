@@ -396,8 +396,11 @@ test("greeting hour explicitly requests the Africa/Johannesburg timezone", () =>
 });
 
 test("session verification records the server-returned user ID", async () => {
-  const storage = makeStorage({ [MARKER_KEY]: "pending" });
-  const removed = [];
+  const storage = makeStorage({
+    [MARKER_KEY]: "pending",
+    swayphics_admin_access_token: "expired-token",
+    swayphics_admin_refresh_token: "bad-refresh-token"
+  });
   const window = {
     sessionStorage: storage,
     setTimeout,
@@ -411,7 +414,7 @@ test("session verification records the server-returned user ID", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    localStorage: { removeItem(key) { removed.push(key); } },
+    localStorage: { removeItem() {} },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "server-user-123" }) }),
     console: { error() {}, warn() {} }
@@ -511,7 +514,8 @@ test("failed session verification clears marker, tokens and verified identity", 
   assert.equal(await verify(), false);
   assert.equal(window.swayphicsVerifiedAdminUserId, null);
   assert.equal(storage.getItem(MARKER_KEY), null);
-  assert.deepEqual(removed.sort(), ["swayphics_admin_access_token", "swayphics_admin_refresh_token"]);
+  assert.equal(storage.getItem("swayphics_admin_access_token"), null);
+  assert.equal(storage.getItem("swayphics_admin_refresh_token"), null);
   assert.equal(window.location.href, "../admin/");
 });
 
