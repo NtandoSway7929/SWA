@@ -135,3 +135,14 @@ The current source review confirms these identity dependencies:
 The BFF's minimal `{ id, email? }` projection is sufficient for `currentUser`; do not expose broad Supabase Auth metadata. The current sign-in page still stores access/refresh tokens in `localStorage`; the dashboard still verifies and refreshes them directly; `admin-workspace.js` still creates direct Supabase bearer requests. The client and startup adapter are loaded but inert.
 
 **Cut-over is not ready.** The BFF currently implements session endpoints and 28 named GET-only workspace REST resources. Mutations, RPC, Edge Functions and Storage operations used across the 22 standalone modules and inline dashboard code still need explicit request policies and tests. Complete those operation families, verify the actual staging origin/cookie behaviour, and approve the release before changing sign-in, dashboard bootstrap and data transport together. Do not enable a login-only or bootstrap-only path and do not add a legacy-token fallback.
+
+
+## 8. Owner-sensitive operation trace — 18 December 2026
+
+The first owner-authorization trace covers administrator management, service catalogue writes, invoice settings, business workflow settings, communication templates and the archived-invoice purge RPC.
+
+The source repository defines owner RLS on `admin_users` writes, `services` writes and `invoice_settings` updates. The archived-invoice RPC checks the active owner inside its private database helper, and its SQL regression test rejects non-owner calls and incorrect invoice-number confirmation. Business workflow settings and communication templates also have owner-only policies in a versioned migration.
+
+Do not rely on the frontend's `currentAdmin.role === "owner"` checks. The BFF must forward the authenticated user's JWT and leave RLS/function authorization intact. The effective policy state must be inspected in the dedicated staging database before these write paths are exposed because some policy definitions are in standalone SQL setup files and the old base schema contains a more permissive `admin_users` policy. The live database state is not confirmed by this source review.
+
+This is a partial trace. Remaining owner-specific UI branches and all sensitive payment/refund, reconciliation, bank import, consent and proposal operations still require source-to-database authorization mapping before their BFF operations are enabled.

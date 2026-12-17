@@ -476,3 +476,22 @@ The sign-in, dashboard bootstrap and data-request transport must change as one r
 ### 15.5 Current transition state
 
 The BFF client and startup adapter are loaded before the inline dashboard authentication bootstrap, but no creation call appears in either HTML page. The sign-in page still posts to Supabase Auth and stores the token pair; the dashboard still uses the direct Supabase verifier and legacy request wrapper. The adapter's purpose at this stage is to fix and test the identity contract, not to switch runtime behaviour.
+
+
+### 15.6 Source-traced owner authorization findings — 18 December 2026
+
+A targeted source review traced selected owner-only workspace operations to their database policy or RPC definitions:
+
+| Dashboard operation | Existing source-side control | Migration treatment |
+|---|---|---|
+| Create/edit/deactivate administrator | `admin_users` SELECT uses `is_swayphics_admin()`; INSERT/UPDATE/DELETE policies in `swayphics-admin-workspace-security-fix.sql` require `is_swayphics_owner()`. | Preserve the user's JWT and RLS. Confirm the owner-only policies are present in the actual staging database before enabling `PATCH/POST admin_users`. |
+| Create/update/delete service catalogue | `swayphics-invoicing.sql` defines owner-only INSERT/UPDATE/DELETE on `services`; the security-fix SQL reasserts the owner-only DELETE policy. | Keep server route exact and preserve RLS. Confirm all three policies are present in staging. |
+| Update invoice settings | `swayphics-invoicing.sql` defines active-admin SELECT and owner-only UPDATE on `invoice_settings`. | Read may remain available to active admins; every write must preserve the user JWT and database owner check. |
+| Permanently purge archived invoice test data | Migration `20261126163829_admin_archived_invoice_permanent_delete.sql` exposes a SECURITY INVOKER public RPC wrapper over a SECURITY DEFINER private helper. The helper requires `auth.uid()` and `is_swayphics_owner()`, requires an archived invoice and exact invoice-number confirmation, and retains financial-ledger trigger protections. | Add only as an exact POST RPC route after separate server allowlisting and preserve the caller's JWT. Its SQL tests explicitly reject a non-owner and a wrong confirmation value. |
+| Business workflow settings and shared communication templates | Migration `20261024193000_admin_settings_workspace.sql` specifies owner-only UPDATE/management policies. | Trace the specific REST/RPC callers and preserve owner checks when adding operation policies. |
+
+The owner predicate is based on the authenticated user having an active `admin_users` row with `role = 'owner'`. The existing active-admin helper is not equivalent to the owner predicate. Do not infer owner access from a generic active-admin session.
+
+**Important applied-state caveat:** some policy definitions above are in standalone SQL setup files (including `swayphics-admin-workspace-security-fix.sql` and `swayphics-invoicing.sql`), not versioned migrations. The base `swayphics-admin-workspace.sql` contains an older `admin_users` policy allowing any active admin to manage rows. The newer security-fix file drops that policy and replaces it with owner-only INSERT/UPDATE/DELETE, but this source review cannot prove that the file was applied to the target database. Before staging any owner-sensitive write route, use read-only catalog/policy introspection on the dedicated staging database to verify the effective policies and helper function definitions. Do not run or replay these setup SQL files against production as part of this BFF work.
+
+This is a selected-path audit, not a complete audit of all 14 owner-gated UI branches, RPCs, Functions, financial controls or current database policies. Continue tracing the remaining branches before enabling their methods.
