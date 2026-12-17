@@ -260,7 +260,7 @@ async function main() {
       const { context, page } = await createPage(browser, { mode: "enabled" });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.getByText("Persistent memory enabled", { exact: true }).waitFor();
-      await page.getByText("Concise", { exact: true }).waitFor();
+      await page.getByText("concise", { exact: true }).waitFor();
 
       const callsBeforeExport = await page.evaluate(() => window.__innerMeMemoryQA.calls.length);
       assert.deepEqual(
@@ -276,7 +276,7 @@ async function main() {
       const exported = JSON.parse(await fs.readFile(exportPath, "utf8"));
       assert.equal(exported.product, "InnerMe");
       assert.equal(exported.entries.length, 1);
-      assert.equal(exported.entries[0].value, "Concise");
+      assert.equal(exported.entries[0].value, "concise");
       await fs.rm(exportPath, { force: true });
 
       let confirmationSeen = false;
