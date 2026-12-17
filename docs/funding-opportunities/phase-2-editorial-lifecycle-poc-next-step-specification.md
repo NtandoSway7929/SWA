@@ -108,7 +108,7 @@ Do not make audit records editable by browser roles. Any fixture helper used to 
 - Historical revisions, review decisions, source evidence, and audit records remain preserved.
 
 ### Regression and race conditions
-- Existing 106-test CI suite remains green.
+- Full 237-test CI suite passes (run #124).
 - Concurrent submit/withdraw and publish/withdraw scenarios do not produce stale public state.
 - Revocation committed before the protected transaction is observed and denied; revocation racing after row locks waits until the operation commits.
 - Duplicate requests do not duplicate revisions, decisions, public records, or audit events.
@@ -156,3 +156,34 @@ GitHub Actions [run #106](https://github.com/NtandoSway7929/SWA/actions/runs/495
 4. Re-run the full isolated workflow and update this specification only after all new assertions pass.
 
 No production migration, hosted SQL, live Edge Function deployment, frontend integration, merge, or public launch is authorised by this checkpoint. Legal/privacy review, source verification and explicit release approval remain outstanding.
+
+
+## 10. Follow-up revision and withdrawal checkpoint — CI run #124
+
+The full disposable editorial lifecycle is now implemented and verified:
+
+**Follow-up revisions**
+- Only the original submitting editor can create a follow-up for a revision in `changes_requested` state.
+- A unique self-reference links the new draft to its reviewed parent, preventing more than one follow-up for the same parent.
+- The previous revision, review decision and reviewer reason remain immutable and preserved.
+- The new draft clones the previous content and private editorial context into a separate private revision.
+- The programme row is locked before revision-number allocation. A real local-gateway test creates two follow-up revisions concurrently for different parents in the same programme and confirms distinct sequential revision numbers.
+
+**Withdrawal**
+- Only an active publisher can withdraw a currently published programme.
+- A private reason is mandatory and length-limited.
+- Programme and revision locks serialize withdrawal against publication using the same lock order.
+- The public read-model row is deleted, the historical revision is marked withdrawn, withdrawal actor/time/reason are recorded, and one audit event is appended in the same transaction.
+- Repeated withdrawal is rejected. The original approval decision and private revision snapshot remain preserved.
+- Anonymous/public reads no longer return the withdrawn record.
+
+**Validation result**
+
+GitHub Actions [run #124](https://github.com/NtandoSway7929/SWA/actions/runs/50054451138) passed **237 tests/assertions** on commit `5bda9a8558b128946780d399aa4e7f98a99873e1`:
+- 34 Edge Function handler unit tests.
+- 200 pgTAP assertions across the read model, private membership, publisher workflow, draft lifecycle, review lifecycle, follow-up/withdrawal and publication-concurrency suites.
+- 3 local Auth, Data API and real JWT-verified Edge Function gateway integration tests.
+
+The end-to-end gateway test covers concurrent follow-up revision allocation, a publish-versus-withdrawal race, a dedicated publish-then-withdraw sequence, repeated withdrawal rejection, concurrent duplicate publication and publisher revocation. The CI run completed all steps and discarded its disposable local Supabase stack.
+
+**Remaining work is outside this local editorial lifecycle tranche.** Before any production implementation, inspect the live administrator schema and lifecycle, design a reviewed production migration and exposure boundary, complete independent security and legal/privacy reviews (including POPIA section 72 assessment as applicable), validate official funder source data and obtain explicit release authorization. The isolated POC does not authorise hosted SQL, production migrations, live Edge Function deployment, frontend integration, merge or public launch.
