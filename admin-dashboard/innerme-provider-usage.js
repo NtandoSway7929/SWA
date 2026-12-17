@@ -229,7 +229,7 @@
     if (!panel || loading) return;
     if (!manual && !active(panel)) return;
     let accessToken = "";
-    try { accessToken = sessionStorage.getItem(11553) || ""; } catch (_) {}
+    try { accessToken = sessionStorage.getItem(ACCESS_TOKEN_KEY) || ""; } catch (_) {}
     if (!accessToken) {
       setStatus(panel, "Your admin session was not found. Sign in again, then refresh this view.", "error");
       return;
