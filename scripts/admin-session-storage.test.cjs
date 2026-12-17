@@ -23,6 +23,9 @@ test("admin authentication tokens are never read or written through persistent l
   for (const file of files) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
     for (const [index, line] of source.split(/\r?\n/).entries()) {
+      if (/sessionStorage\.(?:getItem|setItem|removeItem)\s*\(\s*\d+/.test(line)) {
+        offenders.push(file + ":" + (index + 1) + ": numeric sessionStorage key " + line.trim());
+      }
       if (/localStorage\.(?:getItem|setItem)\s*\(/.test(line) && tokenKeys.test(line)) {
         offenders.push(file + ":" + (index + 1) + ": " + line.trim());
       }
