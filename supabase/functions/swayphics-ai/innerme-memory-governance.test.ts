@@ -17,74 +17,95 @@ function assertEqual(actual: unknown, expected: unknown, message: string) {
 }
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
+const NOW_MS = Date.parse("2026-12-17T12:00:00.000Z");
+const VALID_CONSENT = {
+  user_id: USER_ID,
+  purpose: "persistent_innerme_memory",
+  status: "granted",
+  policy_version: INNERME_MEMORY_POLICY_VERSION,
+  granted_at: "2026-12-17T11:00:00.000Z",
+  revoked_at: null,
+  expires_at: "2027-03-17T11:00:00.000Z",
+};
+const OPERATIONAL_GATES = {
+  retentionPolicyApproved: true,
+  retentionDaysFromApprovedPolicy: 90,
+  automatedExpiryCleanupAvailable: true,
+  userDeletionControlAvailable: true,
+  consentRevocationControlAvailable: true,
+};
 
 Deno.test("InnerMe memory enablement is fail-closed", async (t) => {
   await t.step("defaults guests and members without consent to session-only mode", () => {
     for (const principalKind of ["guest_session", "authenticated_user"]) {
-      const result = evaluateInnerMeMemoryEnablement({ principalKind });
+      const result = evaluateInnerMeMemoryEnablement({ principalKind, userId: USER_ID });
       assert(result.ok, "Policy evaluation should return a result.");
       assertEqual(result.enabled, false, "Persistent memory defaults off");
       assertEqual(result.mode, "session_only", "Session-only mode");
     }
   });
 
-  await t.step("requires the current persisted consent version", () => {
-    const result = evaluateInnerMeMemoryEnablement({
-      principalKind: "authenticated_user",
-      consentEnabledFromDatabase: true,
-      consentVersionFromDatabase: "older-version",
-      retentionPolicyApproved: true,
-      retentionDaysFromApprovedPolicy: 90,
-      automatedExpiryCleanupAvailable: true,
-      userDeletionControlAvailable: true,
-      consentRevocationControlAvailable: true,
-    });
-    assert(!result.enabled, "Stale consent must not enable memory.");
-    assert(result.missingRequirements.includes("current_consent_version_required"), "Version gate");
+  await t.step("requires a current, user-bound, purpose-specific consent record", () => {
+    const invalidRecords = [
+      { ...VALID_CONSENT, policy_version: "older-version" },
+      { ...VALID_CONSENT, user_id: "22222222-2222-4222-8222-222222222222" },
+      { ...VALID_CONSENT, purpose: "analytics_cookies" },
+      { ...VALID_CONSENT, status: "revoked" },
+      { ...VALID_CONSENT, revoked_at: "2026-12-17T11:30:00.000Z" },
+      { ...VALID_CONSENT, expires_at: "2026-12-17T11:30:00.000Z" },
+      { ...VALID_CONSENT, granted_at: "2026-12-17T13:00:00.000Z" },
+      { ...VALID_CONSENT, expires_at: null },
+    ];
+
+    for (const consentRecord of invalidRecords) {
+      const result = evaluateInnerMeMemoryEnablement({
+        principalKind: "authenticated_user",
+        userId: USER_ID,
+        consentRecord,
+        nowMs: NOW_MS,
+        ...OPERATIONAL_GATES,
+      });
+      assert(!result.enabled, "Invalid consent must block persistent memory.");
+      assertEqual(result.mode, "session_only", "Invalid consent stays session-only");
+    }
   });
 
   await t.step("requires approved retention and an actual expiry cleanup mechanism", () => {
     const result = evaluateInnerMeMemoryEnablement({
       principalKind: "authenticated_user",
-      consentEnabledFromDatabase: true,
-      consentVersionFromDatabase: INNERME_MEMORY_POLICY_VERSION,
-      retentionPolicyApproved: true,
-      retentionDaysFromApprovedPolicy: 90,
+      userId: USER_ID,
+      consentRecord: VALID_CONSENT,
+      nowMs: NOW_MS,
+      ...OPERATIONAL_GATES,
       automatedExpiryCleanupAvailable: false,
-      userDeletionControlAvailable: true,
-      consentRevocationControlAvailable: true,
     });
     assert(!result.enabled, "No scheduled cleanup means persistent memory stays off.");
     assert(result.missingRequirements.includes("automated_expiry_cleanup_required"), "Cleanup gate");
   });
 
-  await t.step("enables only when all operational and consent gates are satisfied", () => {
+  await t.step("remains disabled until the explicit release switch is approved", () => {
     const result = evaluateInnerMeMemoryEnablement({
       principalKind: "authenticated_user",
-      consentEnabledFromDatabase: true,
-      consentVersionFromDatabase: INNERME_MEMORY_POLICY_VERSION,
-      retentionPolicyApproved: true,
-      retentionDaysFromApprovedPolicy: 90,
-      automatedExpiryCleanupAvailable: true,
-      userDeletionControlAvailable: true,
-      consentRevocationControlAvailable: true,
+      userId: USER_ID,
+      consentRecord: VALID_CONSENT,
+      nowMs: NOW_MS,
+      ...OPERATIONAL_GATES,
     });
-    assert(result.enabled, "All approved gates should enable the policy.");
-    assertEqual(result.mode, "persistent_user", "Persistent user mode");
-    assertEqual(result.retentionDays, 90, "Retention days are taken from the approved policy");
+    assert(result.ok, "Policy should resolve.");
+    assert(!result.enabled, "The current release switch must keep persistent storage disabled.");
+    assertEqual(result.mode, "session_only", "Current policy mode");
+    assert(result.missingRequirements.includes("persistent_memory_release_not_authorised"), "Release gate");
   });
 
   await t.step("rejects zero, negative, non-integer and over-one-year retention", () => {
     for (const retentionDays of [0, -1, 1.5, 366, "90"]) {
       const result = evaluateInnerMeMemoryEnablement({
         principalKind: "authenticated_user",
-        consentEnabledFromDatabase: true,
-        consentVersionFromDatabase: INNERME_MEMORY_POLICY_VERSION,
-        retentionPolicyApproved: true,
+        userId: USER_ID,
+        consentRecord: VALID_CONSENT,
+        nowMs: NOW_MS,
+        ...OPERATIONAL_GATES,
         retentionDaysFromApprovedPolicy: retentionDays as number,
-        automatedExpiryCleanupAvailable: true,
-        userDeletionControlAvailable: true,
-        consentRevocationControlAvailable: true,
       });
       assert(!result.enabled, "Invalid retention period must block memory.");
     }
@@ -95,7 +116,14 @@ Deno.test("InnerMe memory entry validation", async (t) => {
   const base = {
     principalKind: "authenticated_user",
     userId: USER_ID,
-    memoryEnabledFromServer: true,
+    memoryPolicyFromServer: {
+      ok: true,
+      enabled: true,
+      mode: "persistent_user",
+      scope: USER_ID,
+      policyVersion: INNERME_MEMORY_POLICY_VERSION,
+      retentionDays: 90,
+    },
     explicitUserConfirmation: true,
     sourceSurface: "insights",
   };
@@ -121,10 +149,13 @@ Deno.test("InnerMe memory entry validation", async (t) => {
     assert(result.ok, "Business industry memory should be accepted.");
   });
 
-  await t.step("rejects writes without explicit user confirmation or enabled consent", () => {
+  await t.step("rejects writes without explicit user confirmation or an owner-bound server policy", () => {
     for (const overrides of [
       { explicitUserConfirmation: false },
-      { memoryEnabledFromServer: false },
+      { memoryPolicyFromServer: null },
+      { memoryPolicyFromServer: { ok: true, enabled: false, mode: "session_only", scope: USER_ID, policyVersion: INNERME_MEMORY_POLICY_VERSION } },
+      { memoryPolicyFromServer: { ok: true, enabled: true, mode: "persistent_user", scope: "22222222-2222-4222-8222-222222222222", policyVersion: INNERME_MEMORY_POLICY_VERSION } },
+      { memoryPolicyFromServer: { ok: true, enabled: true, mode: "persistent_user", scope: USER_ID, policyVersion: "older-version" } },
     ]) {
       const result = validateInnerMeMemoryEntry({
         ...base,
