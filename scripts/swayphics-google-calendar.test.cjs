@@ -186,7 +186,7 @@ test("calendar event creation omits conference details for WhatsApp and phone ap
   };
   const eventBody = await buildGoogleCalendarEvent(booking);
   assert.equal(eventBody.conferenceData, undefined);
-  assert.match(eventBody.description, /Preferred discussion channel: whatsapp/);
+  assert.match(eventBody.description, /Preferred discussion channel: WhatsApp/);
 });
 
 test("calendar event retries recover an event already created before a previous request failed", async () => {
