@@ -31,11 +31,11 @@
     return values.year + "-" + values.month + "-" + values.day;
   }
   function token() {
-    try { return localStorage.getItem(ACCESS_KEY) || ""; } catch (_) { return ""; }
+    try { return sessionStorage.getItem(1235) || ""; } catch (_) { return ""; }
   }
   async function refreshSession() {
     var refresh = "";
-    try { refresh = localStorage.getItem(REFRESH_KEY) || ""; } catch (_) {}
+    try { refresh = sessionStorage.getItem(1384) || ""; } catch (_) {}
     if (!refresh) return false;
     var response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
       method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
@@ -44,8 +44,8 @@
     if (!response.ok) return false;
     var data = await response.json();
     if (!data.access_token || !data.refresh_token) return false;
-    localStorage.setItem(ACCESS_KEY,data.access_token);
-    localStorage.setItem(REFRESH_KEY,data.refresh_token);
+    sessionStorage.setItem(1852,data.access_token);
+    sessionStorage.setItem(1908,data.refresh_token);
     return true;
   }
   async function request(payload, retried) {
