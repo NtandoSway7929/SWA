@@ -17,14 +17,337 @@ test('database backup uses native custom format and rejects incomplete dumps', (
   assert.doesNotMatch(source, /--schema(?:=|\s+)public\b/i);
 });
 
-test('native PostgreSQL stderr does not abort successful commands in Windows PowerShell 5.1', () => {
+test('native PostgreSQL stderr is handled across backup, verification and restore in Windows PowerShell 5.1', () => {
+  const cases = [
+    ['scripts/backup-swayphics-database.ps1', '$exitCode'],
+    ['scripts/verify-swayphics-backup.ps1', '$exitCode'],
+    ['scripts/restore-test-swayphics-backup.ps1', '$code'],
+  ];
+  for (const [file, exitVariable] of cases) {
+    const source = read(file);
+    assert.match(source, /\\$previousErrorActionPreference\\s*=\\s*\\$ErrorActionPreference/, file);
+    assert.match(source, /\\$ErrorActionPreference\\s*=\\s*'Continue'/, file);
+    assert.match(source, new RegExp(exitVariable.replace('
+
+test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
   const source = read('scripts/backup-swayphics-database.ps1');
-  assert.match(source, /\$previousErrorActionPreference\s*=\s*\$ErrorActionPreference/);
-  assert.match(source, /\$ErrorActionPreference\s*=\s*'Continue'/);
-  assert.match(source, /\$exitCode\s*=\s*\$LASTEXITCODE/);
-  assert.match(source, /\$ErrorActionPreference\s*=\s*\$previousErrorActionPreference/);
-  assert.match(source, /\$exitCode\s*-ne\s*0/);
-  assert.match(source, /Length\s*-le\s*0/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /PGPASSFILE/);
+  assert.match(source, /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(source, /SetEnvironmentVariable\('SWAYPHICS_DATABASE_URL',\$null,'Process'\)/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /Password\s*=\s*\$connection\.Password/);
+  assert.match(source, /storageObjectBytesIncluded=\$false/);
+  assert.match(source, /completePlatformRecovery=\$false/);
+});
+
+test('source archive includes functions, migrations and Supabase config', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  for (const value of ['supabase\\functions', 'supabase\\migrations', 'supabase\\config.toml']) {
+    assert.ok(source.includes(value), 'missing source path ' + value);
+  }
+  assert.match(source, /platform-source\.zip/);
+  assert.match(source, /deployedFunctionParityVerified=\$false/);
+});
+
+test('integrity verifier checks SHA-256, archive entries and source ZIP', () => {
+  const source = read('scripts/verify-swayphics-backup.ps1');
+  assert.match(source, /Get-FileHash[^\n]*SHA256/);
+  assert.match(source, /--list/);
+  assert.match(source, /--file 'NUL'/);
+  assert.match(source, /ZipFile\]::OpenRead/);
+  assert.match(source, /sequenceDefinitionCount/);
+  assert.match(source, /extensionCount/);
+  assert.match(source, /FullName -eq 'config.toml'/);
+});
+
+test('restore test is isolated to a separate loopback-only PostgreSQL cluster', () => {
+  const source = read('scripts/restore-test-swayphics-backup.ps1');
+  assert.match(source, /initdb/);
+  assert.match(source, /pg_ctl/);
+  assert.match(source, /127\.0\.0\.1/);
+  assert.match(source, /pg-control\.log/);
+  assert.match(source, /Invoke-LocalPg \$pgCtl[\s\S]*?stop/);
+  assert.match(source, /--single-transaction/);
+  assert.match(source, /restore-test-/);
+  assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
+});
+
+test('runbook documents non-database exclusions and validation steps', () => {
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(docs, /rejects non-zero exits and any warning in the pg_dump log/i);
+  assert.match(docs, /Storage object bytes/i);
+  assert.match(docs, /deployed Edge Function/i);
+  assert.match(docs, /do not restore to production/i);
+  assert.match(docs, /verify-swayphics-backup\.ps1/);
+  assert.match(docs, /restore-test-swayphics-backup\.ps1/);
+});
+
+
+test('managed backup inventory uses only the read-only Management API', () => {
+  const source = read('scripts/get-supabase-backup-inventory.ps1');
+  assert.match(source, /api\.supabase\.com\/v1\/projects/);
+  assert.match(source, /database\/backups/);
+  assert.match(source, /-Method Get/);
+  assert.match(source, /database:read/);
+  assert.match(source, /backups_read/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /readOnly = \$true/);
+  assert.match(source, /pointInTimeRecoveryEnabled/);
+  assert.match(source, /latestCompletedBackupUtc/);
+  assert.doesNotMatch(source, /-Method Post|restore-pitr|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test('managed backup inventory is included in PowerShell parsing and runbook instructions', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /read-only Supabase Management API token/i);
+  assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
+});
+, '\\\\
+
+test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /PGPASSFILE/);
+  assert.match(source, /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(source, /SetEnvironmentVariable\('SWAYPHICS_DATABASE_URL',\$null,'Process'\)/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /Password\s*=\s*\$connection\.Password/);
+  assert.match(source, /storageObjectBytesIncluded=\$false/);
+  assert.match(source, /completePlatformRecovery=\$false/);
+});
+
+test('source archive includes functions, migrations and Supabase config', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  for (const value of ['supabase\\functions', 'supabase\\migrations', 'supabase\\config.toml']) {
+    assert.ok(source.includes(value), 'missing source path ' + value);
+  }
+  assert.match(source, /platform-source\.zip/);
+  assert.match(source, /deployedFunctionParityVerified=\$false/);
+});
+
+test('integrity verifier checks SHA-256, archive entries and source ZIP', () => {
+  const source = read('scripts/verify-swayphics-backup.ps1');
+  assert.match(source, /Get-FileHash[^\n]*SHA256/);
+  assert.match(source, /--list/);
+  assert.match(source, /--file 'NUL'/);
+  assert.match(source, /ZipFile\]::OpenRead/);
+  assert.match(source, /sequenceDefinitionCount/);
+  assert.match(source, /extensionCount/);
+  assert.match(source, /FullName -eq 'config.toml'/);
+});
+
+test('restore test is isolated to a separate loopback-only PostgreSQL cluster', () => {
+  const source = read('scripts/restore-test-swayphics-backup.ps1');
+  assert.match(source, /initdb/);
+  assert.match(source, /pg_ctl/);
+  assert.match(source, /127\.0\.0\.1/);
+  assert.match(source, /pg-control\.log/);
+  assert.match(source, /Invoke-LocalPg \$pgCtl[\s\S]*?stop/);
+  assert.match(source, /--single-transaction/);
+  assert.match(source, /restore-test-/);
+  assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
+});
+
+test('runbook documents non-database exclusions and validation steps', () => {
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(docs, /rejects non-zero exits and any warning in the pg_dump log/i);
+  assert.match(docs, /Storage object bytes/i);
+  assert.match(docs, /deployed Edge Function/i);
+  assert.match(docs, /do not restore to production/i);
+  assert.match(docs, /verify-swayphics-backup\.ps1/);
+  assert.match(docs, /restore-test-swayphics-backup\.ps1/);
+});
+
+
+test('managed backup inventory uses only the read-only Management API', () => {
+  const source = read('scripts/get-supabase-backup-inventory.ps1');
+  assert.match(source, /api\.supabase\.com\/v1\/projects/);
+  assert.match(source, /database\/backups/);
+  assert.match(source, /-Method Get/);
+  assert.match(source, /database:read/);
+  assert.match(source, /backups_read/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /readOnly = \$true/);
+  assert.match(source, /pointInTimeRecoveryEnabled/);
+  assert.match(source, /latestCompletedBackupUtc/);
+  assert.doesNotMatch(source, /-Method Post|restore-pitr|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test('managed backup inventory is included in PowerShell parsing and runbook instructions', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /read-only Supabase Management API token/i);
+  assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
+});
+) + '\\\\s*=\\\\s*\\\\$LASTEXITCODE'), file);
+    assert.match(source, /\\$ErrorActionPreference\\s*=\\s*\\$previousErrorActionPreference/, file);
+    assert.match(source, new RegExp(exitVariable.replace('
+
+test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /PGPASSFILE/);
+  assert.match(source, /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(source, /SetEnvironmentVariable\('SWAYPHICS_DATABASE_URL',\$null,'Process'\)/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /Password\s*=\s*\$connection\.Password/);
+  assert.match(source, /storageObjectBytesIncluded=\$false/);
+  assert.match(source, /completePlatformRecovery=\$false/);
+});
+
+test('source archive includes functions, migrations and Supabase config', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  for (const value of ['supabase\\functions', 'supabase\\migrations', 'supabase\\config.toml']) {
+    assert.ok(source.includes(value), 'missing source path ' + value);
+  }
+  assert.match(source, /platform-source\.zip/);
+  assert.match(source, /deployedFunctionParityVerified=\$false/);
+});
+
+test('integrity verifier checks SHA-256, archive entries and source ZIP', () => {
+  const source = read('scripts/verify-swayphics-backup.ps1');
+  assert.match(source, /Get-FileHash[^\n]*SHA256/);
+  assert.match(source, /--list/);
+  assert.match(source, /--file 'NUL'/);
+  assert.match(source, /ZipFile\]::OpenRead/);
+  assert.match(source, /sequenceDefinitionCount/);
+  assert.match(source, /extensionCount/);
+  assert.match(source, /FullName -eq 'config.toml'/);
+});
+
+test('restore test is isolated to a separate loopback-only PostgreSQL cluster', () => {
+  const source = read('scripts/restore-test-swayphics-backup.ps1');
+  assert.match(source, /initdb/);
+  assert.match(source, /pg_ctl/);
+  assert.match(source, /127\.0\.0\.1/);
+  assert.match(source, /pg-control\.log/);
+  assert.match(source, /Invoke-LocalPg \$pgCtl[\s\S]*?stop/);
+  assert.match(source, /--single-transaction/);
+  assert.match(source, /restore-test-/);
+  assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
+});
+
+test('runbook documents non-database exclusions and validation steps', () => {
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(docs, /rejects non-zero exits and any warning in the pg_dump log/i);
+  assert.match(docs, /Storage object bytes/i);
+  assert.match(docs, /deployed Edge Function/i);
+  assert.match(docs, /do not restore to production/i);
+  assert.match(docs, /verify-swayphics-backup\.ps1/);
+  assert.match(docs, /restore-test-swayphics-backup\.ps1/);
+});
+
+
+test('managed backup inventory uses only the read-only Management API', () => {
+  const source = read('scripts/get-supabase-backup-inventory.ps1');
+  assert.match(source, /api\.supabase\.com\/v1\/projects/);
+  assert.match(source, /database\/backups/);
+  assert.match(source, /-Method Get/);
+  assert.match(source, /database:read/);
+  assert.match(source, /backups_read/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /readOnly = \$true/);
+  assert.match(source, /pointInTimeRecoveryEnabled/);
+  assert.match(source, /latestCompletedBackupUtc/);
+  assert.doesNotMatch(source, /-Method Post|restore-pitr|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test('managed backup inventory is included in PowerShell parsing and runbook instructions', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /read-only Supabase Management API token/i);
+  assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
+});
+, '\\\\
+
+test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /PGPASSFILE/);
+  assert.match(source, /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(source, /SetEnvironmentVariable\('SWAYPHICS_DATABASE_URL',\$null,'Process'\)/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(source, /Password\s*=\s*\$connection\.Password/);
+  assert.match(source, /storageObjectBytesIncluded=\$false/);
+  assert.match(source, /completePlatformRecovery=\$false/);
+});
+
+test('source archive includes functions, migrations and Supabase config', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  for (const value of ['supabase\\functions', 'supabase\\migrations', 'supabase\\config.toml']) {
+    assert.ok(source.includes(value), 'missing source path ' + value);
+  }
+  assert.match(source, /platform-source\.zip/);
+  assert.match(source, /deployedFunctionParityVerified=\$false/);
+});
+
+test('integrity verifier checks SHA-256, archive entries and source ZIP', () => {
+  const source = read('scripts/verify-swayphics-backup.ps1');
+  assert.match(source, /Get-FileHash[^\n]*SHA256/);
+  assert.match(source, /--list/);
+  assert.match(source, /--file 'NUL'/);
+  assert.match(source, /ZipFile\]::OpenRead/);
+  assert.match(source, /sequenceDefinitionCount/);
+  assert.match(source, /extensionCount/);
+  assert.match(source, /FullName -eq 'config.toml'/);
+});
+
+test('restore test is isolated to a separate loopback-only PostgreSQL cluster', () => {
+  const source = read('scripts/restore-test-swayphics-backup.ps1');
+  assert.match(source, /initdb/);
+  assert.match(source, /pg_ctl/);
+  assert.match(source, /127\.0\.0\.1/);
+  assert.match(source, /pg-control\.log/);
+  assert.match(source, /Invoke-LocalPg \$pgCtl[\s\S]*?stop/);
+  assert.match(source, /--single-transaction/);
+  assert.match(source, /restore-test-/);
+  assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
+});
+
+test('runbook documents non-database exclusions and validation steps', () => {
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(docs, /rejects non-zero exits and any warning in the pg_dump log/i);
+  assert.match(docs, /Storage object bytes/i);
+  assert.match(docs, /deployed Edge Function/i);
+  assert.match(docs, /do not restore to production/i);
+  assert.match(docs, /verify-swayphics-backup\.ps1/);
+  assert.match(docs, /restore-test-swayphics-backup\.ps1/);
+});
+
+
+test('managed backup inventory uses only the read-only Management API', () => {
+  const source = read('scripts/get-supabase-backup-inventory.ps1');
+  assert.match(source, /api\.supabase\.com\/v1\/projects/);
+  assert.match(source, /database\/backups/);
+  assert.match(source, /-Method Get/);
+  assert.match(source, /database:read/);
+  assert.match(source, /backups_read/);
+  assert.match(source, /Read-Host[^\n]*-AsSecureString/);
+  assert.match(source, /readOnly = \$true/);
+  assert.match(source, /pointInTimeRecoveryEnabled/);
+  assert.match(source, /latestCompletedBackupUtc/);
+  assert.doesNotMatch(source, /-Method Post|restore-pitr|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+
+test('managed backup inventory is included in PowerShell parsing and runbook instructions', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const docs = read('docs/disaster-recovery-backup-runbook.md');
+  assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /get-supabase-backup-inventory\.ps1/);
+  assert.match(docs, /read-only Supabase Management API token/i);
+  assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
+});
+) + '\\\\s*-ne\\\\s*0'), file);
+  }
+  assert.match(read('scripts/backup-swayphics-database.ps1'), /Length\\s*-le\\s*0/);
 });
 
 test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
