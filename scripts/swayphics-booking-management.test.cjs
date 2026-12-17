@@ -26,8 +26,8 @@ test("confirmation email carries a secure management link without exposing the b
     ...booking,
     management_token: token,
   }, "confirmation");
-  assert.match(message.text, new RegExp("https://booking\\.swayphics\\.co\\.za/manage/\\?token=" + token));
-  assert.match(message.html, new RegExp("https://booking\\.swayphics\\.co\\.za/manage/\\?token=" + token));
+  assert.match(message.text, new RegExp("https://booking\\.swayphics\\.co\\.za/manage/\\#token=" + token));
+  assert.match(message.html, new RegExp("https://booking\\.swayphics\\.co\\.za/manage/\\#token=" + token));
   assert.match(message.html, /Manage appointment/);
   assert.match(message.text, /24 hours before your appointment/);
 });
