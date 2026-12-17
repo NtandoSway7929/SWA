@@ -4,6 +4,8 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../../admin-dashboard/admin-session-client.js", import.meta.url), "utf8");
+const loginPage = await readFile(new URL("../../admin/index.html", import.meta.url), "utf8");
+const dashboardPage = await readFile(new URL("../../admin-dashboard/index.html", import.meta.url), "utf8");
 
 function loadClient() {
   const sandbox = {
@@ -226,4 +228,14 @@ test("Storage requests preserve raw Response bodies for file workflows", async (
 
 test("BFF client source never accesses browser credential storage", () => {
   assert.equal(/localStorage|sessionStorage/.test(source), false);
+});
+
+
+test("shared client factory is loaded before dashboard modules but remains inactive", () => {
+  assert.ok(loginPage.includes('src="../admin-dashboard/admin-session-client.js?v=20261217-bff-client-contract-1"'));
+  const factoryIndex = dashboardPage.indexOf('src="admin-session-client.js?v=20261217-bff-client-contract-1"');
+  const workspaceIndex = dashboardPage.indexOf('src="admin-workspace.js');
+  assert.ok(factoryIndex >= 0);
+  assert.ok(workspaceIndex > factoryIndex);
+  assert.equal(/createAdminSessionClient\s*\(/.test(loginPage + dashboardPage), false);
 });

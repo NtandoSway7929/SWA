@@ -102,7 +102,7 @@ Do not turn the current dynamic REST/RPC path helpers into a wildcard proxy. Som
 5. **Finance and storage:** receipts, manual payments, bank transfers, reconciliation and Yoco workflows only with request-specific regression tests.
 6. **Retire legacy auth:** remove all token keys, independent refresh flows, bearer construction, direct authenticated requests, and storage-event auth listeners only after a static scan and browser acceptance tests pass.
 
-The current shared client is deliberately not activated in either HTML entry point. Its presence does not change login, dashboard data access, or production session behaviour. The existing browser token flow remains a known unresolved risk until a complete staged migration and separately authorised cut-over are performed.
+The shared client factory is loaded by both HTML entry pages but deliberately not instantiated or called. Its presence does not change login, dashboard data access, or production session behaviour. The existing browser token flow remains a known unresolved risk until a complete staged migration and separately authorised cut-over are performed.
 
 ## 6. Explicitly unresolved items
 
