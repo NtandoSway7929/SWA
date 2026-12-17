@@ -483,17 +483,34 @@ async function consumeLoginRateLimit(request, env) {
   // Cloudflare supplies CF-Connecting-IP at the Worker edge. Do not trust
   // X-Forwarded-For or browser-provided alternatives for this security key.
   const clientIp = String(request.headers.get("CF-Connecting-IP") || "").trim();
-  if (!clientIp || clientIp.length > 64 || /[\\s,]/.test(clientIp)) {
+  const hmacSecret = typeof env.ADMIN_LOGIN_RATE_LIMIT_SECRET === "string"
+    ? env.ADMIN_LOGIN_RATE_LIMIT_SECRET
+    : "";
+  if (!clientIp || clientIp.length > 64 || /[\\s,]/.test(clientIp) ||
+      hmacSecret.length < 32) {
     return { kind: "unavailable" };
   }
 
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(clientIp)
-  );
-  const digestHex = Array.from(new Uint8Array(digest))
-    .map((value) => value.toString(16).padStart(2, "0"))
-    .join("");
+  let digestHex;
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(hmacSecret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const digest = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(clientIp)
+    );
+    digestHex = Array.from(new Uint8Array(digest))
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    return { kind: "unavailable" };
+  }
   const objectName = "login-rate:" + digestHex;
 
   let response;
