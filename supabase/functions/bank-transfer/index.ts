@@ -593,7 +593,8 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
       const contentType = String(req.headers.get("content-type") || "")
         .toLowerCase();
       if (contentType.startsWith("multipart/form-data")) {
-        const token = String(req.headers.get("x-client-portal-token") || "").trim();
+        const token = String(req.headers.get("x-client-portal-token") || "")
+          .trim();
         if (!token) {
           return json(
             { ok: false, error: "Private portal token required." },
