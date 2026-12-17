@@ -112,6 +112,7 @@ function isSafeShortText(value) {
  *   principalKind?: string,
  *   userId?: string,
  *   consentRecord?: unknown,
+ *   noticeVersionFromApprovedPolicy?: string,
  *   nowMs?: number,
  *   retentionPolicyApproved?: boolean,
  *   retentionDaysFromApprovedPolicy?: number,
@@ -145,6 +146,13 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
   if (!UUID_PATTERN.test(userId)) {
     missing.push("valid_user_id_required");
   }
+  const approvedNoticeVersion = typeof input.noticeVersionFromApprovedPolicy === "string"
+    ? input.noticeVersionFromApprovedPolicy.trim()
+    : "";
+  if (!approvedNoticeVersion) {
+    missing.push("approved_notice_version_required");
+  }
+
   if (!consent) {
     missing.push("explicit_persisted_consent_required");
   } else {
@@ -157,6 +165,9 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
     }
     if (consent.policy_version !== INNERME_MEMORY_POLICY_VERSION) {
       missing.push("current_consent_version_required");
+    }
+    if (consent.notice_version !== approvedNoticeVersion) {
+      missing.push("current_notice_version_required");
     }
 
     const grantedAtMs = typeof consent.granted_at === "string"
