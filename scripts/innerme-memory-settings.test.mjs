@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildInnerMeMemoryInvokeOptions,
   buildInnerMeMemoryRequest,
   getInnerMeMemoryViewModel,
+  INNERME_MEMORY_FUNCTION_REGION,
   normalizeInnerMeMemoryEntry,
   normalizeMemoryPagePath
 } from "../innerme/memory/memory-settings.mjs";
@@ -21,6 +23,21 @@ test("memory state requests carry the versioned website memory-management contex
       resource: null
     }
   });
+});
+
+test("member memory invoke options pin requests to the database region", () => {
+  const body = buildInnerMeMemoryRequest("innerme_memory_state", {
+    surface: "website",
+    path: "/innerme/memory/"
+  });
+  const options = buildInnerMeMemoryInvokeOptions(body);
+
+  assert.equal(INNERME_MEMORY_FUNCTION_REGION, "eu-west-1");
+  assert.deepEqual(options, {
+    body,
+    headers: { "x-region": "eu-west-1" }
+  });
+  assert.throws(() => buildInnerMeMemoryInvokeOptions({ action: "public_chat" }), TypeError);
 });
 
 test("the member context can be reused by supported ecosystem surfaces", () => {
