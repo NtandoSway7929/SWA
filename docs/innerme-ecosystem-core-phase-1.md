@@ -181,6 +181,6 @@ A dedicated member settings page is implemented at `/innerme/memory/` on the Pha
 - If the server later reports persistent memory as enabled, the page can list structured entries and export the current account's entries as JSON.
 - The revoke-and-delete control requires a browser confirmation and also sends the explicit-confirmation flag expected by the gateway. It is enabled only where consent or saved items are reported.
 - User-provided and server-returned strings are rendered with DOM text nodes. The page is excluded from search indexing and includes links to the Swayphics privacy and terms pages.
-- The homepage footer links to the settings page. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
+- The page is kept off public homepage navigation until InnerMe is approved for launch. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
 
 The page is source-level only on this branch. The new memory actions have not been deployed to the production Edge Function. Until the backend release is approved and deployed, the page handles an unavailable memory endpoint without claiming that settings have been changed. Persistent memory remains disabled, and the page does not collect or store new consent.
