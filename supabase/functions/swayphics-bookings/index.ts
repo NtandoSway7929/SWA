@@ -193,7 +193,10 @@ function replaceEnquiryMessageSection(
 
   let end = currentMessage.length;
   for (const candidate of headings) {
-    const next = currentMessage.indexOf("\n\n" + candidate, start + marker.length);
+    const next = currentMessage.indexOf(
+      "\n\n" + candidate,
+      start + marker.length,
+    );
     if (next >= 0 && next < end) end = next;
   }
 
@@ -266,18 +269,18 @@ async function writeBookingLifecycleToEnquiry(
       ? [
         "Booking lifecycle: Cancelled by customer.",
         "Previous appointment: " +
-          formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
+        formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
         "Cancellation recorded: " + new Date().toISOString(),
       ]
       : [
         "Booking lifecycle: Rescheduled by customer.",
         "Previous appointment: " +
-          formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
+        formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
         "New appointment: " +
-          formatBookingTimeSast(
-            details.startsAt || "",
-            details.endsAt || "",
-          ),
+        formatBookingTimeSast(
+          details.startsAt || "",
+          details.endsAt || "",
+        ),
         "Change recorded: " + new Date().toISOString(),
       ];
 
