@@ -17,7 +17,7 @@ test("portal token is removed from the address bar after same-tab session storag
   assert.match(portal, /<meta name="referrer" content="no-referrer">/);
   assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
   assert.match(portal, /params\.delete\("token"\)/);
-  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl\)/);
+  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl(?:\.toString\(\))?\)/);
 });
 
 test("document endpoint bounds JSON request size before parsing", () => {
@@ -61,8 +61,8 @@ test("upload endpoint rate-limits each valid portal token and verifies file sign
 test("migration grants the atomic limiter only to service_role and constrains the private bucket", () => {
   assert.match(migration, /create table if not exists public\.client_portal_action_rate_limits/i);
   assert.match(migration, /enable row level security/i);
-  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits from public, anon, authenticated/i);
-  assert.match(migration, /grant all on table public\.client_portal_action_rate_limits to service_role/i);
+  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits\s+from public, anon, authenticated/i);
+  assert.match(migration, /grant all on table public\.client_portal_action_rate_limits\s+to service_role/i);
   assert.match(migration, /on conflict \(token_hash, action, window_started_at\)/i);
   assert.match(migration, /security invoker/i);
   assert.match(migration, /set search_path = ''/i);
