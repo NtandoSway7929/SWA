@@ -91,5 +91,5 @@ test("client portal boot retry uses an event listener instead of an inline handl
   assert.match(portal, /id="portal-boot-retry"/);
   assert.match(portal, /retryButton\.addEventListener\("click"/);
   assert.match(portal, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(portal, /\\sonclick\\s*=/i);
+  assert.doesNotMatch(portal, /\sonclick\s*=/i);
 });
