@@ -382,11 +382,23 @@ async function syncManagedBookingToCalendar(
 
   if (booking.status === "cancelled") {
     if (!booking.calendar_event_id) {
-      await updateCalendarSyncStatus(service, booking.id, "not_configured");
+      await updateCalendarSyncStatus(
+        service,
+        booking.id,
+        "not_configured",
+        undefined,
+        "",
+      );
       return { status: "not_configured", eventUrl: "", meetUrl: "" };
     }
     if (!GOOGLE_CALENDAR_CONFIG.configured) {
-      await updateCalendarSyncStatus(service, booking.id, "failed");
+      await updateCalendarSyncStatus(
+        service,
+        booking.id,
+        "failed",
+        undefined,
+        "",
+      );
       return { status: "failed", eventUrl: "", meetUrl: "" };
     }
     try {
@@ -394,13 +406,16 @@ async function syncManagedBookingToCalendar(
         config: GOOGLE_CALENDAR_CONFIG,
         eventId: booking.calendar_event_id,
       });
-      await updateCalendarSyncStatus(
+      const updated = await updateCalendarSyncStatus(
         service,
         booking.id,
         "synced",
         booking.calendar_event_id,
         "",
       );
+      if (!updated) {
+        return { status: "failed", eventUrl: "", meetUrl: "" };
+      }
       await writeCalendarDetailsToEnquiry(
         service,
         {
@@ -471,13 +486,20 @@ async function syncManagedBookingToCalendar(
       return { status: "failed", eventUrl: event.htmlLink, meetUrl: "" };
     }
 
-    await updateCalendarSyncStatus(
+    const updated = await updateCalendarSyncStatus(
       service,
       booking.id,
       "synced",
       event.id,
       event.meetUrl,
     );
+    if (!updated) {
+      return {
+        status: "failed",
+        eventUrl: event.htmlLink,
+        meetUrl: event.meetUrl,
+      };
+    }
     await writeCalendarDetailsToEnquiry(
       service,
       {
