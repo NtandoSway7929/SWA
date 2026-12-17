@@ -37,6 +37,13 @@ function resolveAdminFile(pathname, repositoryRoot) {
   let filePath = pathModule.resolve(root, relativePath);
   if (!filePath.startsWith(root + pathModule.sep)) return null;
 
+  if (relativePath.startsWith("admin-dashboard/")) {
+    const dashboardRoot = pathModule.resolve(root, "admin-dashboard");
+    if (filePath !== dashboardRoot && !filePath.startsWith(dashboardRoot + pathModule.sep)) {
+      return null;
+    }
+  }
+
   if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
     filePath = pathModule.join(filePath, "index.html");
   }
