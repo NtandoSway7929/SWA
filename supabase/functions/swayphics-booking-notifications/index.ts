@@ -78,6 +78,64 @@ async function updateDelivery(
 }
 
 async function processNotification(service: any, notification: any) {
+  const { data: current, error: currentError } = await service
+    .from("swayphics_booking_notifications")
+    .select("status")
+    .eq("id", notification.notification_id)
+    .maybeSingle();
+
+  if (currentError) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "pending",
+        scheduled_for: new Date(Date.now() + 60_000).toISOString(),
+        last_error: "NOTIFICATION_STATE_RECHECK_FAILED",
+      });
+    } catch {
+      console.error("Swayphics booking notification recheck could not be recorded.");
+    }
+    return "retrying";
+  }
+  if (!current || current.status !== "processing") return "skipped";
+
+  const { data: currentBooking, error: bookingStateError } = await service
+    .from("swayphics_bookings")
+    .select("status,starts_at")
+    .eq("id", notification.booking_id)
+    .maybeSingle();
+
+  if (bookingStateError) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "pending",
+        scheduled_for: new Date(Date.now() + 60_000).toISOString(),
+        last_error: "BOOKING_STATE_RECHECK_FAILED",
+      });
+    } catch {
+      console.error("Swayphics booking state recheck could not be recorded.");
+    }
+    return "retrying";
+  }
+
+  const isCancellation = notification.notification_type === "cancellation";
+  const eligible = isCancellation
+    ? currentBooking?.status === "cancelled"
+    : currentBooking?.status === "confirmed" &&
+      Date.parse(currentBooking.starts_at) > Date.now();
+
+  if (!eligible) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "skipped",
+        management_token: null,
+        last_error: "BOOKING_CHANGED_BEFORE_EMAIL_DELIVERY",
+      });
+    } catch {
+      console.error("Stale Swayphics booking notification could not be skipped.");
+    }
+    return "skipped";
+  }
+
   try {
     const providerMessageId = await deliverBookingNotification({
       resendApiKey: RESEND_API_KEY,
