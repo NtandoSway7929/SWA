@@ -251,6 +251,7 @@ async function syncBookingToGoogleCalendar(
     startsAt: string;
     endsAt: string;
     discussionChannel: string;
+    changeVersion?: number;
   },
 ) {
   if (!GOOGLE_CALENDAR_CONFIG.configured) {
@@ -459,6 +460,7 @@ async function syncManagedBookingToCalendar(
     startsAt: booking.starts_at,
     endsAt: booking.ends_at,
     discussionChannel: booking.discussion_channel,
+    changeVersion: booking.change_version,
   };
 
   try {
@@ -1422,6 +1424,7 @@ Deno.serve(async (request: Request) => {
         endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000)
           .toISOString(),
         discussionChannel,
+        changeVersion: 0,
       });
     } catch (error) {
       console.error(
