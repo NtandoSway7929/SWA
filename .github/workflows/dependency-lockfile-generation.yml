@@ -62,6 +62,9 @@ jobs:
             deno install --entrypoint index.ts --config deno.json --lock=../deno.lock --frozen=false
           )
           test -s supabase/functions/deno.lock
+          deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/submit-enquiry/index.ts
+          deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/swayphics-ai/index.ts
+          deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/deno.lock --frozen=false supabase/functions/sync-email-inbox/index.ts
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/submit-enquiry/index.ts
           deno check --config supabase/functions/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/swayphics-ai/index.ts
           deno check --config supabase/functions/sync-email-inbox/deno.json --lock=supabase/functions/deno.lock --frozen supabase/functions/sync-email-inbox/index.ts
