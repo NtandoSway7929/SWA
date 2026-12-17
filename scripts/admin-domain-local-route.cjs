@@ -72,7 +72,7 @@ async function serveAdminDomainRequest(route, repositoryRoot, onRequest = () => 
   if (url.pathname === "/") {
     return route.fulfill({
       status: 302,
-      headers: { ...commonHeaders, Location: "/admin/" },
+      headers: { ...commonHeaders, Location: "/admin/" + url.search },
       body: ""
     });
   }
