@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -97,29 +97,57 @@ try {
 
   const address = server.address();
   const testUrl = "http://127.0.0.1:" + address.port + "/test";
-  const browser = spawnSync(edgePath, [
-    "--headless=new",
-    "--disable-gpu",
-    "--disable-background-networking",
-    "--disable-extensions",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--user-data-dir=" + profilePath,
-    "--virtual-time-budget=1800",
-    "--dump-dom",
-    testUrl,
-  ], {
-    encoding: "utf8",
-    timeout: 60000,
-    maxBuffer: 5 * 1024 * 1024,
-    windowsHide: true,
+  // Use asynchronous spawn: spawnSync would block this process's event loop,
+  // preventing the local HTTP server above from answering Edge's requests.
+  const browser = await new Promise((resolve, reject) => {
+    const child = spawn(edgePath, [
+      "--headless=new",
+      "--disable-gpu",
+      "--disable-background-networking",
+      "--disable-extensions",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--user-data-dir=" + profilePath,
+      "--virtual-time-budget=1800",
+      "--dump-dom",
+      testUrl,
+    ], {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    const stdout = [];
+    const stderr = [];
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, 60000);
+
+    child.stdout.on("data", (chunk) => stdout.push(chunk));
+    child.stderr.on("data", (chunk) => stderr.push(chunk));
+    child.once("error", (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    child.once("close", (code, signal) => {
+      clearTimeout(timeout);
+      resolve({
+        code,
+        signal,
+        timedOut,
+        stdout: Buffer.concat(stdout).toString("utf8"),
+        stderr: Buffer.concat(stderr).toString("utf8"),
+      });
+    });
   });
 
-  if (browser.error) {
-    console.error("FAIL: Could not launch Edge: " + browser.error.message);
+  if (browser.timedOut) {
+    console.error("FAIL: Edge did not finish within 60 seconds; the browser process was stopped.");
+    if (browser.stderr) console.error(browser.stderr.trim());
     process.exitCode = 1;
-  } else if (browser.status !== 0) {
-    console.error("FAIL: Edge exited with status " + browser.status);
+  } else if (browser.code !== 0) {
+    console.error("FAIL: Edge exited with status " + browser.code + (browser.signal ? " (signal " + browser.signal + ")" : ""));
     if (browser.stderr) console.error(browser.stderr.trim());
     process.exitCode = 1;
   } else if (/id="testimonial-browser-result"[^>]*data-result="PASS"/.test(browser.stdout)) {
