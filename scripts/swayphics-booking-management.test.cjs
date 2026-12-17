@@ -215,6 +215,10 @@ test("database enforces the 24-hour cutoff, slot lock, one-use cancellation and 
   assert.match(migration, /revoke all on function public\.reschedule_swayphics_customer_booking/);
   assert.match(migration, /drop function if exists public\.claim_swayphics_booking_notifications/);
   assert.match(migration, /pg_catalog\.encode\(/);
+  assert.match(migration, /create table innerme_private\.swayphics_booking_notification_token_hashes/);
+  assert.match(migration, /vault\.create_secret/);
+  assert.match(migration, /cron\.schedule/);
+  assert.match(migration, /swayphics-booking-notifications/);
 });
 
 test("management page protects the bearer link and exposes both self-service actions accessibly", () => {
