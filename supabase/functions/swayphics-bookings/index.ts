@@ -259,20 +259,25 @@ Deno.serve(async (request: Request) => {
     }
 
     const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
-    const clientIp = request.headers.get("cf-connecting-ip") ??
-      forwardedFor.split(",")[0].trim() ??
+    const clientIp = request.headers.get("cf-connecting-ip")?.trim() ||
+      forwardedFor.split(",")[0]?.trim() ||
       "unknown";
-    const rateHash = await sha256Hex(clientIp + "|" + email);
-    const { data: permitted, error: rateError } = await service.rpc(
-      "consume_swayphics_booking_rate_limit",
-      { p_identifier_hash: rateHash },
-    );
-    if (rateError) {
-      console.error("Swayphics booking rate limit failed:", rateError.message);
-      return jsonResponse({ ok: false, error: "Booking is temporarily unavailable." }, 503, origin);
-    }
-    if (permitted !== true) {
-      return jsonResponse({ ok: false, error: "Too many booking attempts. Please try again later." }, 429, origin);
+    const rateHashes = await Promise.all([
+      sha256Hex("ip|" + clientIp),
+      sha256Hex("email|" + email),
+    ]);
+    for (const rateHash of rateHashes) {
+      const { data: permitted, error: rateError } = await service.rpc(
+        "consume_swayphics_booking_rate_limit",
+        { p_identifier_hash: rateHash },
+      );
+      if (rateError) {
+        console.error("Swayphics booking rate limit failed:", rateError.message);
+        return jsonResponse({ ok: false, error: "Booking is temporarily unavailable." }, 503, origin);
+      }
+      if (permitted !== true) {
+        return jsonResponse({ ok: false, error: "Too many booking attempts. Please try again later." }, 429, origin);
+      }
     }
 
     const startsAt = new Date(dateValue + "T" + timeValue + ":00+02:00");
