@@ -176,6 +176,32 @@ export function redactInnerMeProviderText(value, maxLength, sensitiveValues = []
 }
 
 /**
+ * Screen free-text values in an already allowlisted provider context while
+ * preserving database ID fields used for exact joins and evidence references.
+ * This is best-effort minimisation, not comprehensive PII detection.
+ */
+export function redactInnerMeProviderContext(value, sensitiveValues = []) {
+  function visit(current, key = "") {
+    if (typeof current === "string") {
+      if (/^(?:id|.+_id)$/i.test(key)) return current;
+      return redactExecutionPlanFreeText(current, sensitiveValues, current.length);
+    }
+    if (Array.isArray(current)) {
+      return current.map((item) => visit(item, key));
+    }
+    if (current && typeof current === "object") {
+      const output = {};
+      for (const [childKey, childValue] of Object.entries(current)) {
+        output[childKey] = visit(childValue, childKey);
+      }
+      return output;
+    }
+    return current;
+  }
+  return visit(value);
+}
+
+/**
  * Decision intelligence uses the same request-local workspace aliases as
  * execution planning. Free text is minimised separately; server maps never
  * enter the provider prompt.

@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafeDecisionIntelligencePayload, redactInnerMeProviderText, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafeDecisionIntelligencePayload, redactInnerMeProviderText, redactInnerMeProviderContext, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
@@ -11922,10 +11922,59 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
 
   async function requestGemini(model: string) {
     const progressiveWorkspaceAssemblyStartedAt = performance.now();
+    const providerSensitiveValues: string[] = [];
+    const sensitiveCollections: Record<string, unknown> = {
+      leads: safeContext.leads,
+      followups: safeContext.followups,
+      clients: safeContext.clients,
+      projects: safeContext.projects,
+      tasks: safeContext.tasks,
+      quotes: safeContext.quotes,
+      payments: safeContext.payments,
+      enquiries: safeContext.enquiries,
+      invoices: safeContext.invoices,
+      portal_requests: safeContext.portal_requests,
+      communications: safeContext.communications,
+      activities: safeContext.activities,
+      email_messages: safeContext.email_messages,
+      innerme_decisions: safeContext.innerme_business_brain?.decisions,
+      innerme_playbooks: safeContext.innerme_business_brain?.playbooks,
+      innerme_experiments: safeContext.innerme_business_brain?.active_experiments,
+      innerme_insights: safeContext.innerme_business_brain?.insights,
+    };
+    for (const [collectionName, rows] of Object.entries(sensitiveCollections)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows as any[]) {
+        if (!row || typeof row !== "object") continue;
+        for (const [key, value] of Object.entries(row)) {
+          const isKnownContactField =
+            /(?:contact.*name|person.*name|owner.*name|sender.*name|recipient.*name|from_name|to_name|email|phone|mobile|telephone|address)/i.test(key) ||
+            (collectionName === "enquiries" && key === "name");
+          if (
+            isKnownContactField &&
+            typeof value === "string" &&
+            value.trim().length >= 3 &&
+            value.trim().length <= 160
+          ) {
+            providerSensitiveValues.push(value.trim());
+          }
+        }
+      }
+    }
+    const providerMessage = redactInnerMeProviderText(message, 4000, providerSensitiveValues);
+    const providerHistory = conversationHistory.map((item) => ({
+      role: item.role,
+      content: redactInnerMeProviderText(item.content, 600, providerSensitiveValues),
+    }));
+    const providerSystemPrompt = redactInnerMeProviderText(
+      systemPrompt,
+      systemPrompt.length,
+      providerSensitiveValues,
+    );
     const modelWorkspace = buildInnerMeWorkspaceContextForModel(safeContext, message);
     const progressiveWorkspace: Record<string, any> = buildInnerMeProgressiveContext(modelWorkspace, message, conversationHistory) as Record<string, any>;
     const providerWorkspace = omitInnerMeDuplicatedChatHistory(progressiveWorkspace);
-    const workspaceForPrompt = {
+    const workspaceForPrompt = redactInnerMeProviderContext({
       ...providerWorkspace,
       workspace_model_context_record_counts: {
         tasks: Array.isArray(providerWorkspace.tasks) ? providerWorkspace.tasks.length : 0,
@@ -11942,7 +11991,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
         activities: Array.isArray(providerWorkspace.activities) ? providerWorkspace.activities.length : 0,
         email_messages: Array.isArray(providerWorkspace.email_messages) ? providerWorkspace.email_messages.length : 0,
       },
-    };
+    }, providerSensitiveValues) as Record<string, any>;
     progressiveWorkspaceAssemblyLatencyMsForRequest = Math.max(
       0,
       Math.round(performance.now() - progressiveWorkspaceAssemblyStartedAt),
@@ -11966,12 +12015,12 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
           systemInstruction: {
             parts: [
               {
-                text: systemPrompt,
+                text: providerSystemPrompt,
               },
             ],
           },
           contents: [
-            ...conversationHistory.map(function (item) {
+            ...providerHistory.map(function (item) {
               return {
                 role:
                   item.role === "assistant"
@@ -11990,7 +12039,7 @@ ${INNERME_INTELLIGENT_UI_FORMAT_RULES}`;
                 {
                   text:
                     "ADMIN QUESTION:\n" +
-                    message +
+                    providerMessage +
                     "\n\nFOCUSED RECORD DIRECTIVE:\n" +
                     (
                       safeContext.focused_record

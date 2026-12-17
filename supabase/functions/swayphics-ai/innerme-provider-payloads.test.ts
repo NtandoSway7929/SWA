@@ -8,6 +8,7 @@ import {
   buildInnerMeSafeExecutionPlanKnowledgePayload,
   buildInnerMeSafeDecisionIntelligencePayload,
   redactInnerMeProviderText,
+  redactInnerMeProviderContext,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
   buildInnerMeSafeBenchmarkPayload,
@@ -523,4 +524,41 @@ Deno.test("decision-intelligence generated-text screening removes known direct i
   ]) {
     assert(!result.includes(value), "decision text screening leaked " + value);
   }
+});
+
+Deno.test("provider workspace text screening preserves join IDs and business context", () => {
+  const leadId = "923e4567-e89b-42d3-a456-426614174000";
+  const source = {
+    leads: [{
+      id: leadId,
+      business_name: "Example Beauty Studio",
+      note: "Speak to Chat Private Owner at chat.owner@example.test or +27 83 123 4567.",
+    }],
+    email_messages: [{
+      id: "a23e4567-e89b-42d3-a456-426614174000",
+      lead_id: leadId,
+      subject: "Private owner reply from Chat Private Owner",
+      text_body: "Please call Chat Private Owner on +27 83 123 4567. Email chat.owner@example.test. See https://example.test/private/thread/123e4567-e89b-42d3-a456-426614174000.",
+    }],
+  };
+  const safe = redactInnerMeProviderContext(source, [
+    "Chat Private Owner",
+    "chat.owner@example.test",
+    "+27 83 123 4567",
+  ]);
+  const serialized = JSON.stringify(safe);
+
+  for (const sentinel of [
+    "Chat Private Owner",
+    "chat.owner@example.test",
+    "+27 83 123 4567",
+    "https://example.test",
+    "123e4567-e89b-42d3-a456-426614174000",
+  ]) {
+    assert(!serialized.includes(sentinel), "provider workspace text leaked " + sentinel);
+  }
+  assert(safe.leads[0].id === leadId, "database record IDs must remain unchanged for joins");
+  assert(safe.email_messages[0].lead_id === leadId, "foreign keys must remain unchanged for joins");
+  assert(safe.leads[0].business_name === "Example Beauty Studio", "business identity needed for context should remain");
+  assert(source.leads[0].note.includes("Chat Private Owner"), "source workspace must remain unchanged");
 });
