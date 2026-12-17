@@ -1,0 +1,87 @@
+name: Validate Swayphics booking lifecycle database
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "supabase/migrations/*_swayphics_booking_self_service_management.sql"
+      - "supabase/tests/swayphics-booking-management-baseline.sql"
+      - "supabase/tests/swayphics-booking-management-lifecycle.test.sql"
+      - ".github/workflows/validate-booking-management-database.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "supabase/migrations/*_swayphics_booking_self_service_management.sql"
+      - "supabase/tests/swayphics-booking-management-baseline.sql"
+      - "supabase/tests/swayphics-booking-management-lifecycle.test.sql"
+      - ".github/workflows/validate-booking-management-database.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: Apply lifecycle migration and execute transaction tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+
+      - name: Create isolated booking schema baseline
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/tests/swayphics-booking-management-baseline.sql
+
+      - name: Apply customer lifecycle migration
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261217195000_swayphics_booking_self_service_management.sql
+
+      - name: Exercise booking cancellation, rescheduling, token and reminder transactions
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/tests/swayphics-booking-management-lifecycle.test.sql
+
+      - name: Verify test transaction left no booking or queue data behind
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          result="$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c "
+            select
+              (select count(*) from public.swayphics_bookings) || ':' ||
+              (select count(*) from public.swayphics_booking_notifications) || ':' ||
+              (select count(*) from cron.job where jobname = 'swayphics-booking-notifications');
+          ")"
+          echo "$result"
+          test "$result" = "0:0:1"
