@@ -345,6 +345,8 @@ const consentVersionMigration = fs.readFileSync(
 assert.match(consentScript, /POLICY_VERSION = "2026-12-10"/);
 assert.match(serviceConsent, /POLICY_VERSION = "2026-12-10"/);
 assert.match(insightsConsent, /POLICY_VERSION = "2026-12-10"/);
+assert.match(consentVersionMigration, /alter table public\\.swayphics_cookie_consent_events/i);
+assert.doesNotMatch(consentVersionMigration, /alter table public\\.cookie_consent_events\\b/i);
 assert.match(consentVersionMigration, /policy_version set default '2026-12-10'/i);
 
 console.log("Cookie consent analytics tests passed (7 scenarios plus policy-accuracy assertions).");
