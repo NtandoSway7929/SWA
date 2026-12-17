@@ -94,6 +94,8 @@ jobs:
             echo "All verified dependency lockfiles are already committed."
           else
             git commit -m "chore(deps): commit verified npm and Deno lockfiles"
+            git fetch origin rebase/p2-supply-chain-eeb79ff
+            git rebase origin/rebase/p2-supply-chain-eeb79ff
             git push origin HEAD:rebase/p2-supply-chain-eeb79ff
           fi
 
