@@ -287,6 +287,7 @@ test("Google Calendar connection diagnostics are admin-only and read-only", () =
   assert.ok(start >= 0 && end > start);
   const handler = source.slice(start, end);
 
+  assert.ok(handler.includes(String.raw`.replace(/^Bearer\s+/i, "")`));
   assert.match(handler, /service\.auth\.getUser\(\s*token,\s*\)/);
   assert.ok(handler.includes('from("admin_users")'));
   assert.ok(handler.includes('.eq("active", true)'));
