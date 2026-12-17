@@ -54,11 +54,39 @@ The existing private `swayphics-ai` route continues to require a valid Supabase 
 ## Memory policy
 
 The Phase 1 contract defines:
-- A user memory namespace keyed by the validated Supabase Auth user ID, allowing the same account to be recognised across Swayphics surfaces after each surface has established its own authenticated session.
-- Guest memory scoped to a surface and a server-hashed session identifier.
-- A default-deny memory policy. Persistent user memory is policy-eligible only when consent is read from a trusted server-side preference record.
+- A user namespace keyed by the validated Supabase Auth user ID. The same account can be recognised across surfaces after the user has authenticated on each origin.
+- Guest state scoped to one surface and a server-generated SHA-256 session hash.
+- A default-deny policy requiring a server-read, user-bound, purpose-specific, versioned, unrevoked and unexpired consent record.
 
-**Persistent memory is not enabled by this foundation change.** Before enabling storage, Swayphics must implement and test consent capture/revocation, access and deletion, retention limits, purpose limitation, and appropriate privacy notices. Guest memory remains session-only. No conversation content is added to provider telemetry.
+**Persistent memory is not released.** The code-level release switch is hard-disabled. Even a valid-looking consent record cannot enable persistence while the storage release gate is false. A boolean, request-body flag, profile value, or cookie-analytics decision is never sufficient.
+
+The current consent policy version is deliberately marked `pending-approval`. There is no released notice text to consent to, and no production path currently reads or writes a memory-consent record.
+
+### Verified database boundary (17 December 2026)
+
+Read-only schema and policy inspection was performed against the active production project (`sqifhribgsqfaxgtobsa`) and the active InnerMe Test project (`ofqofhnlzbouclvvrmzd`).
+
+- Production `insights_profiles` stores only a user's display name and timestamps. Its profile is publicly readable; authenticated users can create/update their own profile. It is not a private memory or consent record.
+- Production `admin_user_preferences` stores the admin greeting name and is protected by own-user RLS policies. It is tied to `admin_users` and is not a general member preference store.
+- Production `innerme_preferences` is an administrator-managed workspace preference table, not a per-user consent ledger.
+- Production `swayphics_cookie_consent_events` records analytics-cookie decisions without a user identity column. Those decisions do not authorise InnerMe conversation retention.
+- Production `innerme_feedback` is governed by an administrator-only policy and is a feedback workflow, not a personal memory store.
+- InnerMe Test also has an administrator-only `innerme_preferences` table, with no user-owned memory records.
+
+No per-user InnerMe memory table, dedicated memory-consent ledger, user memory export/deletion operation, or scheduled memory-expiry cleanup was found in either inspected schema. The existing tables must not be repurposed for memory.
+
+### Consent and storage release requirements
+
+Before persistent memory is enabled, a separately reviewed migration and backend workflow must provide all of the following:
+
+1. A dedicated consent record bound to `auth.users.id`, storing purpose, policy version, grant timestamp, revocation timestamp, and a server-set expiry timestamp.
+2. A separate memory-entry store with a strict owner relationship, explicit structured fields, content-size limits, and no raw conversation transcript persistence.
+3. RLS and grants that prevent anon or ordinary authenticated clients from reading/writing the private memory store directly. Server-side operations must still validate the Supabase user and bind every read/write/delete to that user.
+4. Consent revocation that blocks new writes immediately and makes existing memories inaccessible/deleted according to the approved deletion policy.
+5. User-visible access, export and deletion workflows, plus a verified retention-cleanup mechanism.
+6. Tests for cross-user access, revoked consent, expired consent, account deletion, expiry cleanup, and non-interference with ordinary chat.
+
+The database migration has not been created or applied. There is no persistent memory runtime implementation in this PR. Guest memory remains session-only. Provider telemetry continues to exclude prompts and completions.
 
 ## Authentication across subdomains
 
