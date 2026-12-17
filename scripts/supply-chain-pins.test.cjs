@@ -49,6 +49,14 @@ test("Supabase JavaScript SDK imports use the explicitly reviewed 2.120.1 releas
   assert.ok(found.length > 0, "Supabase SDK imports must be discoverable");
 });
 
+test("booking lifecycle database workflow pins the checkout action immutably", () => {
+  const workflow = read(".github/workflows/validate-booking-management-database.yml");
+  assert.match(
+    workflow,
+    /uses:\s*actions\\/checkout@11d5960a326750d5838078e36cf38b85af677262/
+  );
+});
+
 test("the admin browser Supabase CDN import is version-pinned", () => {
   assert.match(
     read("admin-dashboard/index.html"),
