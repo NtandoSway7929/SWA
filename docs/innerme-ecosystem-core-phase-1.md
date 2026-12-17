@@ -140,3 +140,21 @@ No per-user memory table, consent ledger, deletion RPC, or scheduled expiry clea
 ### Security inventory note
 
 The Supabase security scan flagged `innerme_private.phase30_test_results` in InnerMe Test and `innerme_private.yoco_test_payment_cleanup_audit` in production as tables with RLS disabled. Metadata checks found no `anon` schema access or `anon`/`authenticated` SELECT or INSERT table grants on either table at inspection time. The scan warning is therefore a control-hygiene issue, but the observed grants do not support a claim that these tables were directly readable through the Data API. Review their intended access model before adding RLS policies; do not enable RLS without the required service-role or test-harness policy.
+
+
+## Database-backed memory lifecycle (17 December 2026)
+
+A forward-only migration, `20261217202131_innerme_memory_consent_storage_lifecycle.sql`, is now included in this branch and has been applied to **Swayphics InnerMe Test only** for schema validation.
+
+The migration creates a dedicated, non-exposed `innerme_memory_private` schema containing:
+- A management-controlled release-policy row. It starts `approved=false`, with `notice_version=NULL` and `retention_days=NULL`.
+- Per-user, purpose-specific consent history linked to `auth.users` with cascading account deletion, explicit grant/revoke/expiry states and server-set expiry timestamps.
+- A separate structured memory-entry table with per-user field allowlists, constrained values, a 40-entry limit, and cascading deletion.
+- Service-role-only public RPCs for consent state, grant, upsert, read/export and atomic revoke-and-delete. Direct table privileges are revoked from anon, authenticated and service_role; RLS is enabled on all three tables.
+- A private expiry function scheduled daily through `pg_cron`. It marks expired consent rows and deletes expired or consent-invalid entries.
+
+**The storage release remains disabled.** There is no published user notice version or management-approved retention duration. The database cannot grant consent or store an entry until a reviewed policy row is approved. The Deno release switch also remains false. No production database or production Edge Function was changed, and no user memory rows were created.
+
+Read-only verification on InnerMe Test confirmed all three tables have RLS, no API role has direct table access, only service_role can execute the gateway RPCs, the RPCs pin `search_path`, and the expiry job is scheduled. A rolled-back service-role test exercised grant, structured write, read isolation, PII rejection, revoke/delete and post-revocation write denial. Repeatable disposable-database coverage is added in `.github/workflows/validate-innerme-memory-db.yml`.
+
+The remaining release work is the member-facing consent and memory-management interface, Edge Function routing to these RPCs, approval of the published notice and retention duration, plus a final security/CI review. The storage layer is not yet wired into a live user-facing workflow.
