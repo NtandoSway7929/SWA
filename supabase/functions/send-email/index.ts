@@ -1186,6 +1186,9 @@ Deno.serve(async (req) => {
         activity_logged: activityLogged,
         recipient: recipientEmail,
         communication_logged: communicationLogged,
+        communication_log_error: communicationLogged
+          ? null
+          : "The email was sent, but its communication log write was not confirmed. Do not resend; reconcile the email and contact history.",
         audit_complete: communicationLogged && emailMessageLogged && activityLogged,
         email_consent_recorded: emailConsentRecorded,
         email_consent_record_error: emailConsentRecordError,

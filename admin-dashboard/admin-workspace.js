@@ -18964,19 +18964,22 @@ function simpleBars(items, color) {
                     } else if (
                         !isCampaignProspect &&
                         result &&
-                        result.communication_logged ===
-                            false
+                        (
+                            result.communication_logged === false ||
+                            result.email_message_logged === false ||
+                            result.activity_logged === false
+                        )
                     ) {
+                        const missingAuditRecords = [];
+                        if (result.communication_logged === false) missingAuditRecords.push("communication history");
+                        if (result.email_message_logged === false) missingAuditRecords.push("email message ledger");
+                        if (result.activity_logged === false) missingAuditRecords.push("activity log");
                         swayAlert(
                             "Email sent to " +
                             targetEmail +
-                            ", but the communication log could not be saved." +
-                            (
-                                result.communication_log_error
-                                    ? " " +
-                                      result.communication_log_error
-                                    : ""
-                            )
+                            ", but audit records were not confirmed (" +
+                            missingAuditRecords.join(", ") +
+                            "). Do not resend; reconcile the existing email and history records first."
                         );
                     } else {
                         swayAlert(
