@@ -68,14 +68,14 @@ function responseJson(body, status) {
   };
 }
 
-function makeTestAccessToken(userId, email) {
+function makeTestAccessToken(userId, email, aal = "aal2") {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
   const payload = encode({
     sub: userId,
     email: email || "welcome-test@example.invalid",
     role: "authenticated",
-    aal: "aal2",
+    aal,
     exp: Math.floor(Date.now() / 1000) + 3600
   });
   return header + "." + payload + ".ui-smoke-signature";
@@ -409,13 +409,66 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       }
 
       return route.fulfill(responseJson({
-        access_token: makeTestAccessToken(TEST_USER_ID, loginPayload.email),
+        access_token: makeTestAccessToken(TEST_USER_ID, loginPayload.email, "aal1"),
         refresh_token: "isolated-welcome-test-refresh-token",
         token_type: "bearer",
         expires_in: 3600,
         user: {
           id: TEST_USER_ID,
           email: loginPayload.email || "welcome-test@example.invalid",
+          role: "authenticated"
+        }
+      }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors" &&
+      method === "POST"
+    ) {
+      return route.fulfill(responseJson({
+        id: "welcome-test-totp-factor",
+        factor_type: "totp",
+        status: "unverified",
+        totp: {
+          qr_code: "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
+          secret: "WELCOME-TEST-TOTP-SECRET"
+        }
+      }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors/welcome-test-totp-factor/challenge" &&
+      method === "POST"
+    ) {
+      return route.fulfill(responseJson({ id: "welcome-test-totp-challenge" }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors/welcome-test-totp-factor/verify" &&
+      method === "POST"
+    ) {
+      const verification = request.postDataJSON() || {};
+      if (
+        verification.challenge_id !== "welcome-test-totp-challenge" ||
+        verification.code !== "123456"
+      ) {
+        return route.fulfill(responseJson({ message: "Synthetic invalid MFA code." }, 400));
+      }
+
+      return route.fulfill(responseJson({
+        access_token: makeTestAccessToken(TEST_USER_ID, "welcome-test@example.invalid", "aal2"),
+        refresh_token: "isolated-welcome-test-refresh-token-mfa",
+        token_type: "bearer",
+        expires_in: 3600,
+        user: {
+          id: TEST_USER_ID,
+          email: "welcome-test@example.invalid",
           role: "authenticated"
         }
       }));
@@ -447,10 +500,14 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
     }
 
     if (url.pathname === "/auth/v1/user") {
+      mfaUserReads += 1;
       return route.fulfill(responseJson({
         id: TEST_USER_ID,
         email: "innerme-ui-smoke@example.invalid",
-        role: "authenticated"
+        role: "authenticated",
+        ...(welcomeTest && welcomeTest.simulateLogin === true && mfaUserReads === 1
+          ? { factors: [] }
+          : {})
       }));
     }
 
@@ -994,6 +1051,7 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
 }
 
 async function testWelcomeAuthBrowserFlow(browser, metrics) {
+  let mfaUserReads = 0;
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     serviceWorkers: "block"
@@ -1019,9 +1077,18 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
 
+    await page.locator("#login-button").click();
+    await page.locator("#admin-mfa-panel").waitFor({ state: "visible", timeout: 10000 });
+    assert.equal(
+      await page.locator("#mfa-heading").textContent(),
+      "Set up your authenticator",
+      "first-time admin sign-in must require TOTP enrollment"
+    );
+    await page.locator("#mfa-code").fill("123456");
+
     await Promise.all([
       page.waitForURL(url => url.pathname.startsWith("/admin-dashboard/"), { timeout: 15000 }),
-      page.locator("#login-button").click()
+      page.locator("#mfa-verify-button").click()
     ]);
 
     await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
