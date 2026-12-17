@@ -282,7 +282,7 @@ Deno.serve(async (request) => {
   } catch (error) {
     console.error(
       "Swayphics enquiry function failed:",
-      error?.message || error,
+      error instanceof Error ? error.message : "Unknown error",
     );
 
     return errorResponse(
