@@ -238,3 +238,40 @@ jobs:
 
           print("Inline JavaScript validation passed.")
           PY
+
+  backup-recovery:
+    name: Backup and recovery script validation
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Parse PowerShell backup and recovery scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            "scripts/backup-swayphics-database.ps1",
+            "scripts/verify-swayphics-backup.ps1",
+            "scripts/restore-test-swayphics-backup.ps1"
+          )
+          foreach ($scriptPath in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $scriptPath).Path,
+              [ref]$tokens,
+              [ref]$parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_.Message }
+              throw "PowerShell parser rejected $scriptPath."
+            }
+          }
+
+      - name: Test backup and recovery workflow contracts
+        run: node --test scripts/swayphics-backup-workflow.test.cjs
