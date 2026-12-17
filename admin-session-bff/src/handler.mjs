@@ -1136,7 +1136,8 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
       !Number.isFinite(Date.parse(body.scheduled_for + "T00:00:00.000Z")) ||
       new Date(body.scheduled_for + "T00:00:00.000Z").toISOString().slice(0, 10) !== body.scheduled_for ||
       !["WhatsApp", "Phone", "Email", "Meeting", "Other"].includes(body.channel) ||
-      !["pending", "completed", "skipped"].includes(body.status) ||
+      (method === "POST" && body.status !== "pending") ||
+      (method === "PATCH" && !["pending", "skipped"].includes(body.status)) ||
       (body.note !== null &&
        (typeof body.note !== "string" || body.note.length > 4000 ||
         /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(body.note)))

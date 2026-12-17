@@ -663,3 +663,8 @@ The separate completion endpoint continues to set `status=completed` and `comple
 ### Follow-up channel casing correction — 18 December 2026
 
 The current follow-up editor submits the title-case values `WhatsApp`, `Phone`, `Email`, `Meeting` and `Other`. The BFF allowlist and fixtures were aligned to those exact submitted values after source inspection. The server does not lowercase or otherwise transform the stored channel.
+
+
+### Follow-up completion route separation
+
+To preserve the database completion trigger, the generic follow-up create/edit schema cannot create or edit a row into `completed`. POST permits only `pending`; PATCH permits `pending` or `skipped`. The only completion route is the dedicated exact PATCH containing both `status=completed` and a valid `completed_at` timestamp. This prevents the general form from bypassing the completion-clock contract.

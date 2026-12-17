@@ -246,3 +246,6 @@ Follow-up create/edit is now enabled with exact form columns and constraints: re
 
 
 The follow-up write validator uses the same title-case channel values emitted by the existing form: `WhatsApp`, `Phone`, `Email`, `Meeting`, `Other`.
+
+
+Follow-up completion is restricted to the dedicated status/timestamp operation. Generic form create can only create pending records; generic edit can retain pending or mark skipped, not completed.

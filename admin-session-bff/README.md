@@ -189,3 +189,6 @@ The BFF now supports task creation and edit using the task form's exact fields: 
 ### Main workspace follow-up create/edit
 
 The BFF now supports follow-up creation and edit with the exact form fields: linked lead, linked client, assignee, scheduled date, channel, status and note. At least one of lead/client must be selected; both are allowed to preserve the existing schema. The scheduled date is mandatory and calendar-validated. Channel and status are enumerated, assignee/link IDs are UUID-or-null, and notes are bounded. The existing completion route remains a separate exact PATCH so its database trigger continues to calculate the next lead follow-up date. Follow-up deletion remains unavailable.
+
+
+**Completion integrity:** generic follow-up POST may only create `pending` items. Generic PATCH may retain `pending` or move an item to `skipped`; it cannot mark an item completed. Completion must use the dedicated exact PATCH with both `status=completed` and `completed_at`, preserving the database trigger's completion timestamp and lead-clock effects.

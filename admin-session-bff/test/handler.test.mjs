@@ -512,6 +512,7 @@ test("follow-up create and edit reject missing relationships, invalid dates, cha
     [{...base,scheduled_for:"2027-02-30"},400],
     [{...base,channel:"SMS"},400],
     [{...base,status:"in_progress"},400],
+    [{...base,status:"completed"},400],
     [{...base,system_role:"owner"},400],
   ];
   for(const [body,status] of cases){
