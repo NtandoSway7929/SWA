@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -18,6 +19,44 @@ test("portal token is removed from the address bar after same-tab session storag
   assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
   assert.match(portal, /params\.delete\("token"\)/);
   assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl(?:\.toString\(\))?\)/);
+});
+
+test("portal token is scrubbed from the URL even when sessionStorage is unavailable", () => {
+  const start = portal.indexOf('const params=new URLSearchParams(window.location.search);');
+  const end = portal.indexOf('let portalDocuments=[];', start);
+  assert.ok(start >= 0 && end > start, "portal token bootstrap must be present");
+  const bootstrap = portal.slice(start, end);
+  assert.doesNotMatch(bootstrap, /portalTokenStored/);
+
+  const windowRef = {
+    location: {
+      search: "?token=private-portal-token",
+      href: "https://swayphics.co.za/client-portal/?token=private-portal-token"
+    },
+    history: {
+      state: { existing: true },
+      replaceState(_state, _title, url) {
+        windowRef.location.href = String(url);
+      }
+    }
+  };
+  const context = {
+    window: windowRef,
+    URL,
+    URLSearchParams,
+    sessionStorage: {
+      setItem() {
+        throw new Error("Storage is unavailable.");
+      },
+      getItem() {
+        return null;
+      }
+    }
+  };
+
+  vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
+  assert.equal(context.capturedPortalToken, "private-portal-token");
+  assert.equal(windowRef.location.href, "https://swayphics.co.za/client-portal/");
 });
 
 test("document endpoint bounds JSON request size before parsing", () => {
