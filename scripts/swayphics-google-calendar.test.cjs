@@ -267,10 +267,10 @@ test("calendar retry action requires a valid Supabase user and active administra
     "utf8",
   );
 
-  assert.ok(source.includes("service.auth.getUser(token)"));
+  assert.match(source, /service\.auth\.getUser\(\s*token,\s*\)/);
   assert.ok(source.includes('from("admin_users")'));
   assert.ok(source.includes('.eq("active", true)'));
-  assert.ok(source.includes('action === "retry-calendar-sync"'));
+  assert.ok(source.includes('body?.action === "retry-calendar-sync"'));
   assert.ok(source.includes("Only confirmed bookings can be synchronised"));
 });
 
