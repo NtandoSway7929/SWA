@@ -35,7 +35,7 @@ Deno.env.set("SUPABASE_ANON_KEY", "test-publishable-key");
 Deno.env.delete("GEMINI_API_KEY");
 
 type Scenario = "invalid-token" | "non-admin" | "admin-missing-proposal";
-type RecordedRequest = { path: string; method: string };
+type RecordedRequest = { path: string; method: string; host: string };
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -77,7 +77,7 @@ async function invoke(
       : new URL(String(input));
     const method = (init?.method ||
       (input instanceof Request ? input.method : "GET")).toUpperCase();
-    requests.push({ path: requestUrl.pathname, method });
+    requests.push({ path: requestUrl.pathname, method, host: requestUrl.host });
 
     if (requestUrl.pathname === "/auth/v1/user") {
       if (scenario === "invalid-token") {
