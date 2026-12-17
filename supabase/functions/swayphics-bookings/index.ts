@@ -1028,7 +1028,7 @@ async function checkCalendarConnection(
   origin: string,
 ) {
   const token = (request.headers.get("authorization") ?? "")
-    .replace(/^Bearer\\s+/i, "")
+    .replace(/^Bearer\s+/i, "")
     .trim();
   if (!token || token.length < 100) {
     return jsonResponse(
