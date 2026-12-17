@@ -6638,18 +6638,48 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "draft_proposal") {
-    const lead = body.lead || {};
-    const assessment = body.assessment || {};
     const leadId = String(body.lead_id || "").trim();
 
-    if (!leadId || !lead.business_name) {
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(leadId)) {
       return json(
-        { error: "A lead and business name are required to draft a proposal." },
+        { error: "A valid lead ID is required to draft a proposal." },
         400,
         origin,
       );
     }
 
+    // Never trust browser-supplied lead or assessment fields for proposal content.
+    // Load the authoritative row through the caller's authenticated/RLS-scoped client.
+    const { data: lead, error: leadLookupError } = await authSupabase
+      .from("leads")
+      .select("id,business_name,service_interest,estimated_value,business_assessment,research_findings,swayphics_solution,recommended_services,research_sources")
+      .eq("id", leadId)
+      .maybeSingle();
+
+    if (leadLookupError) {
+      console.error("InnerMe proposal lead lookup failed.");
+      return json(
+        { error: "InnerMe could not verify the selected lead." },
+        500,
+        origin,
+      );
+    }
+
+    if (!lead) {
+      return json(
+        { error: "The selected lead could not be found or accessed." },
+        404,
+        origin,
+      );
+    }
+
+    const assessment = {
+      business_assessment: lead.business_assessment || "",
+      research_findings: lead.research_findings || "",
+      swayphics_solution: lead.swayphics_solution || "",
+      recommended_services: lead.recommended_services || "",
+      research_sources: lead.research_sources || "",
+    };
     const safeProposalInput = buildInnerMeSafeProposalPayload(lead, assessment);
     const safeAssessment = safeProposalInput.assessment;
     const assessmentText = [
@@ -6665,10 +6695,10 @@ Deno.serve(async (req) => {
       .join("\n\n");
 
     const meaningfulAssessment = [
-      assessment.business_assessment,
-      assessment.research_findings,
-      assessment.swayphics_solution,
-      assessment.recommended_services,
+      safeAssessment.business_assessment,
+      safeAssessment.research_findings,
+      safeAssessment.swayphics_solution,
+      safeAssessment.recommended_services,
     ].some(function (value) {
       return String(value || "").trim().length >= 20;
     });
@@ -6939,6 +6969,7 @@ Deno.serve(async (req) => {
           content: proposal.content.trim(),
         },
         lead_id: leadId,
+        assessment_snapshot: safeAssessment,
         provider_model: proposalModel,
         approval_required: true,
       },

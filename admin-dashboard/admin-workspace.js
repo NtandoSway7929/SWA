@@ -22703,26 +22703,25 @@ function simpleBars(items, color) {
                     }),
                     body: JSON.stringify({
                         action: "draft_proposal",
-                        lead_id: lead.id,
-                        lead: {
-                            business_name: lead.business_name || "",
-                            contact_name: lead.contact_name || "",
-                            email: lead.email || "",
-                            service_interest: lead.service_interest || "",
-                            estimated_value: lead.estimated_value || 0
-                        },
-                        assessment: assessment
+                        lead_id: lead.id
                     })
                 }
             );
 
-            if (!result || !result.proposal) {
+            if (
+                !result ||
+                !result.proposal ||
+                result.lead_id !== lead.id ||
+                !result.assessment_snapshot ||
+                typeof result.assessment_snapshot !== "object"
+            ) {
                 throw new Error(
-                    "InnerMe did not return a proposal draft."
+                    "InnerMe did not return a proposal draft bound to the selected lead."
                 );
             }
 
             const proposal = result.proposal;
+            const proposalAssessmentSnapshot = result.assessment_snapshot;
 
             const saved = await api(
                 "/rest/v1/lead_proposals",
@@ -22733,7 +22732,7 @@ function simpleBars(items, color) {
                         "Prefer": "return=representation"
                     }),
                     body: JSON.stringify({
-                        lead_id: lead.id,
+                        lead_id: result.lead_id,
                         title:
                             proposal.title ||
                             ("Swayphics Proposal | " + (lead.business_name || "Lead")),
@@ -22742,7 +22741,7 @@ function simpleBars(items, color) {
                             ("Swayphics | Proposal for " + (lead.business_name || "Your business")),
                         content: proposal.content || "",
                         status: "draft",
-                        assessment_snapshot: assessment,
+                        assessment_snapshot: proposalAssessmentSnapshot,
                         created_by:
                             state.currentUser &&
                             state.currentUser.id
