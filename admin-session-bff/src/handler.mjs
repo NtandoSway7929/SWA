@@ -1867,7 +1867,7 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
   if (policy.response === "iso_date") {
     if (
       typeof payload !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(payload) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(payload) ||
       !Number.isFinite(Date.parse(payload + "T00:00:00.000Z")) ||
       new Date(payload + "T00:00:00.000Z").toISOString().slice(0, 10) !== payload
     ) {

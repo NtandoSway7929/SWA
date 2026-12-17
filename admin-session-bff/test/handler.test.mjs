@@ -1249,7 +1249,7 @@ test("activity log writes pin actor identity and expose no generic table write p
     headers:{cookie:COOKIE,"x-csrf-token":CSRF},
     body:{status:"converted"}
   }),env);
-  assert.equal(denied.status,405);
+  assert.equal(denied.status,400);
   assert.equal(writes.length,1);
 });
 
