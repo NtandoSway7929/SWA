@@ -138,9 +138,11 @@ function createUpstream(options = {}) {
     if (url.pathname === "/auth/v1/user" && method === "GET") {
       return json({
         id: "admin-user-1",
-        email: "admin@example.test",
-        factors: userFactors
+        email: "admin@example.test"
       });
+    }
+    if (url.pathname === "/rest/v1/auth/factors" && method === "GET") {
+      return json(userFactors);
     }
     if (url.pathname === "/auth/v1/factors" && method === "POST") {
       return json({
@@ -332,7 +334,7 @@ test("an existing verified TOTP factor is challenged without creating a second f
   assert.equal(body.mode, "verify");
   assert.equal(body.qrCode, null);
   assert.equal(body.secret, null);
-  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/factors/factor-1/challenge"));
+  assert.ok(upstream.calls.some((call) => call.path.startsWith("/rest/v1/auth/factors?")));
   assert.equal(upstream.calls.some((call) =>
     call.path === "/auth/v1/factors" && call.method === "POST"
   ), false);
@@ -346,6 +348,7 @@ test("an existing verified TOTP factor is challenged without creating a second f
   }), env);
   assert.equal(verification.status, 200);
   assert.match(verification.headers.get("Set-Cookie"), /^__Host-swayphics_admin_session=/);
+  assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/factors/factor-1/challenge"));
   assert.equal(objects.size, 2);
 });
 
