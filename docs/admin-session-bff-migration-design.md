@@ -524,3 +524,12 @@ Two owner-gated table families have now been added as exact write routes after t
 Team-member PATCH is not allowed to change the current owner's own row, preventing self-deactivation or self-demotion through the BFF. Arbitrary query parameters, unknown payload properties, methods and resources remain denied. Caller-supplied auth/forwarding headers are ignored; the BFF constructs the upstream request and passes only the server-held user JWT and configured publishable key.
 
 The server-side role lookup is deliberately separate from the ordinary active-admin check. This is important because a role value rendered in the browser or a generic active-admin session is not evidence of owner authority. The underlying RLS checks continue to be required and effective policy state must still be verified in the dedicated staging database.
+
+
+## 18. Owner-only invoice identity update — 18 December 2026
+
+The business-and-invoices settings form in `admin-settings-expanded.js` performs a PATCH to exactly `invoice_settings?id=eq.1`. The BFF now provides this single-row operation with a server-verified active-owner check and the existing owner-only database RLS policy preserved.
+
+The request schema is limited to the form's business name, slogan, business email, phone, website, address, bank name, account holder, account number, account type, branch code, SWIFT/BIC, payment instructions, VAT registration flag, VAT number and optional update timestamp. The BFF fixes the row filter to `id=eq.1`; caller-supplied `id` and all unknown fields or extra query parameters are rejected. Bank account numbers remain strings so leading zeroes are preserved. Multi-line address and payment-instruction text is allowed with control-character filtering. Website/email values are syntax-checked, VAT status must be boolean, and a VAT number is required when VAT registration is enabled.
+
+The upstream request uses the user's session JWT, not service-role credentials. The route does not provide reads beyond the existing named GET read policy, does not support arbitrary invoice-settings writes, and has not been wired into the browser settings module.

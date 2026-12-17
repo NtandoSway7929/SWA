@@ -109,3 +109,8 @@ The next explicit server policies add:
 - `POST/PATCH/DELETE /v1/rest/v1/services` only for active owners; create accepts one service object or a bounded array of up to 50, patch/delete require exactly one UUID target, and the body is restricted to the service-catalogue schema.
 
 The BFF performs an additional role lookup using the current user's JWT before forwarding these requests. The underlying Supabase RLS policies are still expected to enforce owner-only inserts/updates/deletes. No generic CRUD method is enabled for any other resource.
+
+
+### Owner-only invoice identity settings
+
+The BFF also supports exactly one update: `PATCH /v1/rest/v1/invoice_settings?id=eq.1`. It is owner-verified server-side and restricted to the business identity, contact, address, banking, payment-instruction and VAT columns actually used by the existing business-settings form. The route rejects any other row/filter, unknown field, malformed email/website, non-boolean VAT flag, and enabling VAT without a VAT number. Banking account numbers are treated as strings to preserve leading zeroes. The request continues to use the caller's JWT so the database's owner-only RLS policy remains in force.

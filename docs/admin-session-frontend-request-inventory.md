@@ -170,3 +170,8 @@ The BFF's write allowlist now includes `admin_users` and `services`, both restri
 The server's owner lookup does not replace database RLS. The caller's user JWT is still forwarded so the owner-only SQL policies remain active. Existing standalone SQL policy files must be confirmed as applied in the dedicated staging database before staging a write test.
 
 All other writes remain unavailable, including invoice settings, invoices, quotes, payments, budget entries/allocations, refunds, RPC, Functions and Storage.
+
+
+## 11. Invoice identity write policy — 18 December 2026
+
+The BFF adds a single owner-only update operation for the existing business settings form: `PATCH /v1/rest/v1/invoice_settings?id=eq.1`. It accepts only the named fields displayed by the form, rejects arbitrary filters and extra columns, validates the VAT and contact fields, and preserves bank account numbers as strings. The owner-role lookup and database RLS both apply. No other invoice-settings rows or mutation methods are available.

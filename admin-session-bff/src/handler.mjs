@@ -836,6 +836,7 @@ const WORKSPACE_WRITE_POLICIES = Object.freeze({
   activity_log: Object.freeze({ methods: Object.freeze(["POST"]) }),
   admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
   services: Object.freeze({ methods: Object.freeze(["POST", "PATCH", "DELETE"]), ownerOnly: true }),
+  invoice_settings: Object.freeze({ methods: Object.freeze(["PATCH"]), ownerOnly: true }),
 });
 const WRITE_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -1074,6 +1075,102 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
       method,
       body: null,
       prefer: "return=minimal",
+      ownerOnly: true,
+    };
+  }
+
+
+  if (table === "invoice_settings" && method === "PATCH") {
+    if (
+      entries.length !== 1 ||
+      url.searchParams.get("id") !== "eq.1" ||
+      !hasOnlyKeys(
+        body,
+        [
+          "business_name", "slogan", "email", "phone", "website", "address",
+          "bank_name", "account_name", "account_number", "account_type",
+          "branch_code", "swift_bic", "payment_instructions", "vat_registered",
+          "vat_number", "updated_at"
+        ],
+        ["business_name", "vat_registered"]
+      ) ||
+      typeof body.business_name !== "string" ||
+      body.business_name.trim().length < 1 ||
+      body.business_name.length > 160 ||
+      /[\u0000-\u001f\u007f]/.test(body.business_name) ||
+      typeof body.vat_registered !== "boolean"
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+
+    const stringLimits = {
+      slogan: 240,
+      email: 254,
+      phone: 80,
+      website: 2048,
+      address: 1200,
+      bank_name: 120,
+      account_name: 160,
+      account_number: 80,
+      account_type: 80,
+      branch_code: 40,
+      swift_bic: 20,
+      payment_instructions: 4000,
+      vat_number: 60,
+    };
+    const multilineFields = new Set(["address", "payment_instructions"]);
+    for (const [key, maxLength] of Object.entries(stringLimits)) {
+      if (body[key] === undefined) continue;
+      if (
+        typeof body[key] !== "string" ||
+        body[key].length > maxLength ||
+        (multilineFields.has(key)
+          ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(body[key])
+          : /[\u0000-\u001f\u007f]/.test(body[key]))
+      ) {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+    }
+    if (
+      body.email !== undefined &&
+      body.email !== "" &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    if (body.website !== undefined && body.website !== "") {
+      try {
+        const website = new URL(body.website);
+        if (
+          !["https:", "http:"].includes(website.protocol) ||
+          website.username ||
+          website.password
+        ) {
+          return { error: "write_payload_not_allowed", status: 400 };
+        }
+      } catch {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+    }
+    if (
+      body.vat_registered &&
+      (typeof body.vat_number !== "string" || !body.vat_number.trim())
+    ) {
+      return { error: "vat_number_required", status: 400 };
+    }
+    if (
+      body.updated_at !== undefined &&
+      (typeof body.updated_at !== "string" ||
+       body.updated_at.length > 40 ||
+       !Number.isFinite(Date.parse(body.updated_at)))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/invoice_settings?id=eq.1",
+      method,
+      body,
+      prefer: "return=representation",
       ownerOnly: true,
     };
   }

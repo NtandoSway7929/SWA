@@ -474,6 +474,93 @@ test("owner-only workspace writes verify role, protect self-membership and prese
   assert.equal(writes[0].init.headers.prefer,"return=minimal");
 });
 
+
+test("invoice settings writes are owner-only and pinned to the single business row",async()=>{
+  let ownerRole="team_member";
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role:ownerRole}]);
+      writes.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/invoice_settings?id=eq.1");
+      assert.equal(init.method,"PATCH");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      assert.equal(init.headers.prefer,"return=representation");
+      assert.equal(JSON.parse(init.body).account_number,"000123456789");
+      return Response.json([{id:1,business_name:"Swayphics"}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const payload={
+    business_name:"Swayphics",
+    slogan:"Empowering through design.",
+    email:"info@swayphics.co.za",
+    phone:"",
+    website:"https://swayphics.co.za",
+    address:"Pretoria, South Africa",
+    bank_name:"Synthetic Bank",
+    account_name:"Swayphics (Pty) Ltd",
+    account_number:"000123456789",
+    account_type:"Business Current",
+    branch_code:"123456",
+    swift_bic:"",
+    payment_instructions:"Use the invoice number as reference.",
+    vat_registered:false,
+    vat_number:"",
+    updated_at:"2026-12-18T10:00:00.000Z"
+  };
+
+  const denied=await handleRequest(req("/v1/rest/v1/invoice_settings?id=eq.1",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:payload
+  }),env);
+  assert.equal(denied.status,403);
+  assert.equal((await denied.json()).error,"owner_access_required");
+  assert.equal(writes.length,0);
+
+  ownerRole="owner";
+  const saved=await handleRequest(req("/v1/rest/v1/invoice_settings?id=eq.1",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF,authorization:"Bearer attacker",apikey:"attacker"},
+    body:payload
+  }),env);
+  assert.equal(saved.status,200);
+  assert.deepEqual(await saved.json(),[{id:1,business_name:"Swayphics"}]);
+  assert.equal(writes.length,1);
+});
+
+test("invoice settings writes reject alternate rows, extra fields and invalid VAT or URLs",async()=>{
+  let writes=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role:"owner"}]);
+      writes++;
+      return Response.json([{id:1}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const base={business_name:"Swayphics",vat_registered:false};
+  const cases=[
+    ["/v1/rest/v1/invoice_settings?id=eq.2",{...base},400],
+    ["/v1/rest/v1/invoice_settings?id=eq.1",{...base,service_role_key:"not-allowed"},400],
+    ["/v1/rest/v1/invoice_settings?id=eq.1",{...base,vat_registered:true,vat_number:""},400],
+    ["/v1/rest/v1/invoice_settings?id=eq.1",{...base,website:"javascript:alert(1)"},400],
+    ["/v1/rest/v1/invoice_settings?id=eq.1&limit=1",{...base},400]
+  ];
+  for(const [path,body,status] of cases){
+    const response=await handleRequest(req(path,{
+      method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body
+    }),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(writes,0);
+});
+
 test("service catalogue writes enforce owner role, exact fields, array limits and fixed URLs",async()=>{
   let ownerRole="owner";
   const writes=[];
