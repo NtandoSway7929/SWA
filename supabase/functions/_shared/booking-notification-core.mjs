@@ -135,7 +135,7 @@ export function buildBookingNotification(booking, notificationType) {
   if (!isCancellation && booking.discussion_channel === "google-meet") {
     connectionText = safeMeetUrl
       ? "Join your consultation using the Google Meet link below."
-      : "We are preparing your Google Meet details and will share the link before your consultation.";
+      : "Your Google Meet joining link is not included in this email. Please contact info@swayphics.co.za before the consultation to confirm the joining details.";
   } else if (!isCancellation && booking.discussion_channel === "whatsapp") {
     connectionText =
       "We will connect with you on WhatsApp using the number you provided.";
