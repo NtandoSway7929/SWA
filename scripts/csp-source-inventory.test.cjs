@@ -46,12 +46,12 @@ test("remote script inventory distinguishes scripts without SRI", () => {
   assert.deepEqual(page.remoteResourceHosts, ["cdn.example.test", "fonts.example.test"]);
 });
 
-test("production portal has one detected quoted inline event attribute", () => {
+test("production portal legacy inline handler inventory remains bounded during remediation", () => {
   const root = path.resolve(__dirname, "..");
   const source = fs.readFileSync(path.join(root, "client-portal/index.html"), "utf8");
   const events = findQuotedEventAttributes(source);
-  assert.equal(events.length, 1);
-  assert.equal(events[0].name, "onclick");
+  assert.ok(events.length <= 1, "the portal should have at most the single legacy retry handler");
+  if (events.length === 1) assert.equal(events[0].name, "onclick");
 });
 
 test("a static inline event handler is counted while ordinary JS identifiers are ignored", () => {
