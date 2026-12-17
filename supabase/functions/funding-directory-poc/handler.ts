@@ -114,7 +114,8 @@ export function createHandler(deps: Dependencies) {
     let draftFields: Record<string, unknown> | null = null;
 
     if (action === "publish-revision" || action === "update-draft" ||
-        action === "submit-revision" || action === "review-revision") {
+        action === "submit-revision" || action === "review-revision" ||
+        action === "withdraw-programme") {
       if (typeof body.revision_id !== "string" || !UUID_PATTERN.test(body.revision_id)) {
         return json({ error: "A valid revision identifier is required." }, 400);
       }
