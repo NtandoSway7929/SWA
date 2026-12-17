@@ -89,7 +89,7 @@ test("Resend delivery uses the stable notification idempotency key", async () =>
   });
   assert.equal(id, "resend_message_123");
   assert.equal(capturedUrl, "https://api.resend.com/emails");
-  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation");
+  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation-initial");
   assert.equal(capturedOptions.headers.Authorization, "Bearer re_test_key");
   const body = JSON.parse(capturedOptions.body);
   assert.deepEqual(body.to, ["customer@example.com"]);
