@@ -51,24 +51,16 @@ async function loginAndVerify(email) {
 
 describe("Cloudflare Workers runtime integration", () => {
   it("runs login, Durable Object session storage, admin verification, BOF read and logout in workerd", async () => {
-    const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
-      method: "POST",
-      origin: APP_ORIGIN,
-      body: {
-        email: "runtime-admin@example.test",
-        password: "synthetic-password-only"
-      }
-    }));
+    const { login, verification, cookie } = await loginAndVerify("runtime-admin@example.test");
+    expect(login.status).toBe(202);
+    expect(login.headers.get("Set-Cookie")).toMatch(/^__Host-swayphics_admin_mfa=/);
+    expect(verification.headers.get("Set-Cookie")).toMatch(/^__Host-swayphics_admin_session=/);
+    expect(verification.headers.get("Set-Cookie")).toMatch(/Secure/);
+    expect(verification.headers.get("Set-Cookie")).toMatch(/HttpOnly/);
+    expect(verification.headers.get("Set-Cookie")).toMatch(/SameSite=Lax/);
+    expect(verification.headers.get("Set-Cookie")).not.toMatch(/Domain=/i);
 
-    expect(login.status).toBe(200);
-    const cookie = login.headers.get("Set-Cookie");
-    expect(cookie).toMatch(/^__Host-swayphics_admin_session=[a-f0-9]{64};/);
-    expect(cookie).toMatch(/Secure/);
-    expect(cookie).toMatch(/HttpOnly/);
-    expect(cookie).toMatch(/SameSite=Lax/);
-    expect(cookie).not.toMatch(/Domain=/i);
-
-    const cookieValue = cookiePair(login);
+    const cookieValue = cookie;
     const session = await exports.default.fetch(workerRequest("/api/admin/session", {
       cookie: cookieValue
     }));
