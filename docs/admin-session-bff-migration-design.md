@@ -668,3 +668,77 @@ The current follow-up editor submits the title-case values `WhatsApp`, `Phone`, 
 ### Follow-up completion route separation
 
 To preserve the database completion trigger, the generic follow-up create/edit schema cannot create or edit a row into `completed`. POST permits only `pending`; PATCH permits `pending` or `skipped`. The only completion route is the dedicated exact PATCH containing both `status=completed` and a valid `completed_at` timestamp. This prevents the general form from bypassing the completion-clock contract.
+
+
+## 29. Lead create/edit source and authorization review — 18 December 2026
+
+**Review status:** The browser request contract, database authorization definitions, lead lifecycle triggers and existing BFF routes have been traced. General lead create/edit routes are intentionally not enabled by this review. The current UI request combines editable business information with lifecycle fields whose effects are controlled by separate database workflows.
+
+### 29.1 Existing browser request contract
+
+The lead form is defined in `admin-dashboard/admin-workspace.js` under `configs.leads` and submitted by `createOrEdit("leads", id)`.
+
+The form currently sends:
+
+- Required `business_name`; optional `contact_name`, `email`, `phone`, `service_interest` and `source`.
+- `status`, `estimated_value`, `assigned_to` and `next_follow_up`.
+- The assessment fields `business_assessment`, `research_findings`, `swayphics_solution`, `recommended_services` and `research_sources`.
+- `notes`.
+
+The source selector is restricted in the UI to Email, WhatsApp, Phone, Facebook, Instagram, TikTok, Website, Referral and Other. The status selector currently includes New, Contacted, Follow-up, Interested, Proposal sent, Negotiating, Won, Lost and Dormant.
+
+Creation uses `POST /rest/v1/leads`; editing uses `PATCH /rest/v1/leads?id=eq.<uuid>`. Both request `return=representation`. The frontend also adds `assessment_updated_at` and `assessment_updated_by` on every lead save, using browser-generated values. The server must not trust either value, and the current behaviour marks assessment metadata as updated even when the user only changed contact or commercial fields.
+
+The editor's blank number value is sent as JSON null. Blank assignee values are sent as null. Other optional text inputs can be submitted as empty strings. Server validation must account for these actual form semantics rather than assuming all optional values arrive as omitted properties.
+
+### 29.2 Authorization boundary
+
+The checked-in workspace security SQL grants the authenticated role lead table privileges and defines the lead write policy through `public.is_swayphics_admin()`. That helper checks for an active `admin_users` row matching `auth.uid()`. The lead policy is active-admin access, not owner-only access.
+
+Accordingly, any future lead write route must:
+- Require a valid BFF session, active-admin verification and CSRF validation.
+- Forward the authenticated user's session JWT so Supabase RLS and database constraints remain authoritative.
+- Avoid service-role access and avoid introducing an owner-only rule that differs from the existing lead policy.
+- Construct the upstream path, method, query and `Prefer` header on the server; reject all unapproved fields and filters.
+
+This source review establishes the policy defined in the repository. It does not verify the effective policy state of the live Supabase database.
+
+### 29.3 Database lifecycle invariants
+
+The lead write surface cannot be treated as ordinary CRUD:
+
+- `record_lead_stage_change()` runs after lead insertion or status updates and records the previous/new status with `auth.uid()` as `changed_by`. The browser must not supply stage-history actor fields.
+- The lead contact-clock triggers set `last_contacted_at` when a lead enters a contacted/progressed stage and calculate `next_follow_up` using South African business days. A later trigger recalculates the date when its required status/contact-clock conditions change.
+- The two-stage follow-up migration includes triggers that complete the automatic first-contact reminder when a lead leaves New, skip pending follow-ups for terminal states, and apply the follow-up sequence when a follow-up is completed. Direct status or date writes can therefore alter related records.
+- Manual contact is already handled by the exact `set_swayphics_lead_manual_contact` RPC. Do not permit generic edits to `contacted_manually`, `contacted_manually_at`, `contacted_manually_by` or `last_contacted_at`.
+- Lead-to-client conversion is handled by `convert_swayphics_lead_to_client`, which checks active-admin access, locks the lead and performs the linked client conversion before marking the lead Won. A generic edit must not set Won or `converted_client_id`.
+- Not Interested is handled by the dedicated `mark_swayphics_lead_not_interested` RPC, which updates the lead and its six-month re-engagement follow-up atomically. It must not be represented as an ordinary status patch.
+- `next_follow_up` is also derived and updated by the follow-up workflow. The generic lead form's direct date field can diverge from the corresponding `follow_ups` row. New scheduling must use the existing follow-up create/edit operations, not an unrestricted lead date update.
+
+### 29.4 Schema and UI mismatch requiring resolution
+
+The current lead form exposes `dormant`, and the current BFF lead-transition test fixture accepts that value. However, the checked-in Yoco production-schema baseline, captured on 12 November 2026, defines the lead status constraint without `dormant`. The base workspace SQL also lacks this value. The status evolution in `swayphics-business-flow.sql` and the Not Interested migration adds the other documented lifecycle values, but no checked-in lead status migration in this review adds `dormant`.
+
+The live database constraint has not been queried in this review, so its current effective value cannot be confirmed. A mocked BFF test returning HTTP 204 does not prove that the production database accepts the status. Do not enable or rely on a Dormant write until the intended status is confirmed against the dedicated staging database and, if required, introduced through a versioned migration. Alternatively, remove the unsupported UI state and its BFF test case.
+
+The UI's generic status selector also includes Won, Lost, Follow-up and Contacted even though those values have distinct conversion, terminal-state, contact-clock or automation semantics. The dedicated Not Interested RPC is not represented in that selector. Generic lead PATCH must not silently supersede these explicit lifecycle operations.
+
+### 29.5 Approved design boundary for future lead routes
+
+Subject to a frontend contract update and staging-schema confirmation:
+
+**Create** should be a no-query `POST /v1/rest/v1/leads`. Require a non-empty bounded business name. Permit only the form's ordinary contact, source, estimated-value, assignee, notes and assessment fields, with strict type, length, email, decimal, enum and UUID validation. Status must be fixed to New (or omitted so the database default applies); the caller must not set IDs, conversion links, stage history, contact clocks, follow-up dates, timestamps or assessment attribution.
+
+**Edit** should be a single-row `PATCH /v1/rest/v1/leads?id=eq.<uuid>` with a non-empty subset of the same ordinary contact/commercial/assessment fields. Do not include status, `next_follow_up`, conversion links, manual-contact fields, contact-clock fields, created/updated timestamps or stage-history columns in this generic schema. The frontend must stop sending lifecycle fields with the general form. If assessment fields change, the BFF must derive `assessment_updated_at` and pin `assessment_updated_by` to the verified session user; the frontend should distinguish assessment changes from ordinary contact edits.
+
+Lifecycle operations remain separate: use the existing exact bin/restore transitions, contact RPC, Not Interested RPC, conversion RPCs and follow-up routes. Generic lead DELETE remains unavailable. The current dashboard delete action issues a table DELETE, while the schema defines lead-linked follow-ups with `ON DELETE CASCADE`; enabling that operation would risk removing follow-up history and must receive a separate retention/authorization review.
+
+### 29.6 Completion gate
+
+Before implementing these create/edit routes:
+1. Confirm the intended lead status set against the dedicated staging database and reconcile the Dormant UI/BFF/schema mismatch.
+2. Separate ordinary lead fields from lifecycle fields in the frontend form; remove direct `next_follow_up` editing and prevent generic status changes from bypassing the dedicated operations.
+3. Stop sending client-controlled assessment actor/time values. Submit assessment fields only when they are actually being edited.
+4. Add POST/PATCH allowlists and regression tests for exact filters, payload types, field bounds, invalid status/lifecycle fields, spoofed actor/timestamps, missing CSRF, inactive admins and upstream RLS failures.
+
+The current BFF still permits only its narrow lead PATCH transition shapes; it does not permit lead POST or the generic lead editor payload. No lead create/edit route, frontend cut-over, database change or deployment was made by this review.
