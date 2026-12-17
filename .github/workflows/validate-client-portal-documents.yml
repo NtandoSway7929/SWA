@@ -6,7 +6,9 @@ on:
     paths:
       - "supabase/functions/client-portal-documents/**"
       - "supabase/config.toml"
+      - "client-portal/index.html"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "scripts/client-portal-security-hardening.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
   pull_request:
     branches: ["main"]
@@ -31,7 +33,7 @@ jobs:
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          deno-version: v2.9.9
 
       - name: Type-check client portal document Edge Function
         run: deno check --no-lock supabase/functions/client-portal-documents/index.ts
@@ -40,3 +42,5 @@ jobs:
         run: |
           node --check scripts/client-portal-phase-5.test.cjs
           node --test scripts/client-portal-phase-5.test.cjs
+          node --check scripts/client-portal-security-hardening.test.cjs
+          node --test scripts/client-portal-security-hardening.test.cjs
