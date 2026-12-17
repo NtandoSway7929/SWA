@@ -402,6 +402,62 @@
     .field textarea { min-height: 104px; resize: vertical; }
     .field input::placeholder, .field textarea::placeholder { color: #78869a; }
     .field small { color: var(--muted); font-size: 11px; }
+    .discussion-channel-fieldset {
+      min-width: 0;
+      margin: 0 0 18px;
+      padding: 0;
+      border: 0;
+    }
+    .discussion-channel-fieldset legend {
+      margin-bottom: 7px;
+      padding: 0;
+    }
+    .discussion-channel-intro {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .discussion-channel-options {
+      display: grid;
+      gap: 8px;
+    }
+    .discussion-channel-option {
+      display: grid;
+      grid-template-columns: 17px minmax(0, 1fr);
+      align-items: start;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid #cbd6e5;
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color .18s ease, background .18s ease;
+    }
+    .discussion-channel-option:has(input:checked) {
+      border-color: var(--blue);
+      background: #f0f5ff;
+    }
+    .discussion-channel-option input {
+      width: 16px;
+      height: 16px;
+      margin: 3px 0 0;
+      accent-color: var(--blue);
+    }
+    .discussion-channel-option span {
+      display: grid;
+      gap: 2px;
+    }
+    .discussion-channel-option strong {
+      color: var(--navy);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .discussion-channel-option small {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.5;
+    }
     .slot-heading {
       margin: 22px 0 9px;
       color: var(--ink);
@@ -720,6 +776,7 @@
           <strong>Introductory Consultation</strong>
           30 minutes · Complimentary
           <div id="selected-time-summary">Select an available time.</div>
+          <div id="selected-channel-summary">Choose a discussion channel.</div>
         </div>
 
         <form id="booking-form">
@@ -735,9 +792,37 @@
             <label for="email">Email address *</label>
             <input id="email" name="email" type="email" maxlength="150" autocomplete="email" required>
           </div>
+          <fieldset class="discussion-channel-fieldset">
+            <legend class="field-label">Preferred discussion channel *</legend>
+            <p class="discussion-channel-intro" id="discussion-channel-help">Choose how you would prefer to speak with us. We will confirm the call details before your appointment.</p>
+            <div class="discussion-channel-options">
+              <label class="discussion-channel-option">
+                <input type="radio" name="discussion-channel" value="google-meet" required>
+                <span>
+                  <strong>Google Meet</strong>
+                  <small>Video call. We will share the joining details before the appointment.</small>
+                </span>
+              </label>
+              <label class="discussion-channel-option">
+                <input type="radio" name="discussion-channel" value="whatsapp" required>
+                <span>
+                  <strong>WhatsApp</strong>
+                  <small>Voice or video call using the phone number you provide.</small>
+                </span>
+              </label>
+              <label class="discussion-channel-option">
+                <input type="radio" name="discussion-channel" value="phone-call" required>
+                <span>
+                  <strong>Phone call</strong>
+                  <small>We will call the number you provide at the selected time.</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <div class="field">
-            <label for="phone">Phone number</label>
-            <input id="phone" name="phone" type="tel" maxlength="32" autocomplete="tel" placeholder="+27">
+            <label for="phone" id="phone-label">Phone number</label>
+            <input id="phone" name="phone" type="tel" maxlength="32" autocomplete="tel" placeholder="+27" aria-describedby="phone-hint">
+            <small id="phone-hint">Optional for Google Meet. Required for WhatsApp or a phone call.</small>
           </div>
           <div class="field">
             <label for="notes">What would you like to discuss?</label>
