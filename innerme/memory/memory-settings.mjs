@@ -1,6 +1,10 @@
 const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
 
+// Keep member-memory processing in the same region as the Swayphics database.
+export const INNERME_MEMORY_FUNCTION_REGION = "eu-west-1";
+
+
 const MEMORY_ACTIONS = new Set([
   "innerme_memory_state",
   "innerme_memory_read_entries",
@@ -73,6 +77,17 @@ export function normalizeMemoryPagePath(value) {
     throw new TypeError("Only same-site relative page paths are allowed.");
   }
   return parsed.pathname || "/";
+}
+
+export function buildInnerMeMemoryInvokeOptions(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !MEMORY_ACTIONS.has(body.action)) {
+    throw new TypeError("A valid member memory request is required.");
+  }
+
+  return {
+    body,
+    headers: { "x-region": INNERME_MEMORY_FUNCTION_REGION }
+  };
 }
 
 export function buildInnerMeMemoryRequest(action, options = {}) {
@@ -339,7 +354,7 @@ function startMemorySettings() {
       payload.explicit_user_confirmation = body.explicit_user_confirmation;
     }
 
-    const result = await client.functions.invoke("swayphics-ai", { body: payload });
+    const result = await client.functions.invoke("swayphics-ai", buildInnerMeMemoryInvokeOptions(payload));
     if (result.error) {
       throw new Error("The memory-management service is not available on this site yet.");
     }
