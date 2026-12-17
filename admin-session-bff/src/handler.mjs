@@ -730,10 +730,12 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   admin_user_preferences: { maxRows: 1, select: "user_id,greeting_name", filters: ["user_id"], requiredFilters: ["user_id"] },
   tasks: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   leads: {
-    maxRows: 1000,
+    maxRows: 500,
+    filteredMaxRows: 1000,
     select: "*",
     selects: ["*", "id,status,created_at,updated_at"],
     filters: ["created_at"],
+    requiredFilters: ["created_at"],
     filterRules: {
       created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
     },
@@ -743,10 +745,12 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   clients: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   client_projects: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   quotes: {
-    maxRows: 1000,
+    maxRows: 500,
+    filteredMaxRows: 1000,
     select: "*",
     selects: ["*", "id,status,created_at,amount"],
     filters: ["created_at"],
+    requiredFilters: ["created_at"],
     filterRules: {
       created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
     },
@@ -757,10 +761,12 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   activity_log: { maxRows: 20, select: "*", order: ["created_at.desc"] },
   site_announcements: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   invoices: {
-    maxRows: 1000,
+    maxRows: 500,
+    filteredMaxRows: 1000,
     select: "*",
     selects: ["*", "id,status,issue_date,total,archived"],
     filters: ["issue_date", "archived"],
+    requiredFilters: ["issue_date", "archived"],
     filterRules: {
       issue_date: { pattern: /^gte\.\d{4}-\d{2}-\d{2}$/ },
       archived: { values: ["eq.false"] },
@@ -826,11 +832,16 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   }
 
   const requestedLimit = url.searchParams.get("limit");
+  const hasRequiredScorecardFilters =
+    Boolean(policy.filteredMaxRows) &&
+    (policy.requiredFilters || []).length > 0 &&
+    (policy.requiredFilters || []).every((filter) => url.searchParams.has(filter));
+  const maxAllowedRows = hasRequiredScorecardFilters ? policy.filteredMaxRows : policy.maxRows;
   let limit = policy.maxRows;
   if (requestedLimit !== null) {
     if (!/^\d{1,4}$/.test(requestedLimit)) return { error: "invalid_limit", status: 400 };
     limit = Number(requestedLimit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > policy.maxRows) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > maxAllowedRows) {
       return { error: "limit_exceeded", status: 400 };
     }
   }
