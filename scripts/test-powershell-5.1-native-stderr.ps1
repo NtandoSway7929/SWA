@@ -65,6 +65,8 @@ try {
         }
         if (-not $failedAsExpected) { throw "Non-zero native exit was accepted by $($case.File)." }
     }
+    # A caught probe failure leaves LASTEXITCODE non-zero; the test process itself passed.
+    $global:LASTEXITCODE = 0
     Write-Host 'Windows PowerShell 5.1 native stderr regression test passed.' -ForegroundColor Green
 } finally {
     Remove-Item -LiteralPath $temporaryRoot -Recurse -Force -ErrorAction SilentlyContinue
