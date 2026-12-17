@@ -247,6 +247,7 @@ async function main() {
       results.push("PASS signed-out state exposes sign-in but does not call memory actions");
       await page.evaluate(() => window.__innerMeMemoryQA.signIn());
       await page.getByRole("heading", { name: "Memory status" }).waitFor();
+      await page.waitForFunction(() => document.activeElement.matches("[data-memory-content]"));
       assert.equal(await page.evaluate(() => document.activeElement.matches("[data-memory-content]")), true);
       results.push("PASS successful sign-in moves focus to the memory settings region");
       await context.close();
@@ -272,6 +273,7 @@ async function main() {
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.getByRole("button", { name: "Sign out" }).click();
       await page.getByRole("heading", { name: "Sign in to your account" }).waitFor();
+      await page.waitForFunction(() => document.activeElement.id === "im-auth-title");
       assert.equal(await page.evaluate(() => document.activeElement.id), "im-auth-title");
       results.push("PASS successful sign-out moves focus to the sign-in heading");
       await context.close();
@@ -337,6 +339,11 @@ async function main() {
       await page.getByRole("button", { name: "Revoke consent and delete my memory" }).click();
       await confirmationHandled;
       await page.getByText(/Deletion completed\. 1 saved item/).waitFor();
+      await page.waitForFunction(() => {
+        const region = document.querySelector("[data-memory-content]");
+        return region?.getAttribute("aria-busy") === "false"
+          && document.activeElement.matches("[data-memory-content]");
+      });
       assert.equal(confirmationSeen, true);
 
       const finalState = await page.evaluate(() => window.__innerMeMemoryQA);
