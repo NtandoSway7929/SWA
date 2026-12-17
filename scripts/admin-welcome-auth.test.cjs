@@ -156,6 +156,21 @@ function makeAal2Token(userId) {
   return "header." + payload + ".signature";
 }
 
+function wireAdminMfaSessionHelpers(sandbox) {
+  sandbox.getAdminSessionAssuranceLevel = compileFunction(
+    dashboardHtml,
+    "getAdminSessionAssuranceLevel",
+    { atob }
+  );
+  sandbox.requireAdminMfaSession = function () {
+    if (sandbox.getAdminSessionAssuranceLevel(sandbox.accessToken) !== "aal2") {
+      const error = new Error("Administrator MFA is required.");
+      error.code = "SWAYPHICS_ADMIN_MFA_REQUIRED";
+      throw error;
+    }
+  };
+}
+
 test("administrator login requires MFA before storing tokens or creating the welcome marker", () => {
   assert.match(loginHtml, /admin-mfa-login\.js/);
   assert.match(loginHtml, /id="admin-mfa-panel"/);
@@ -436,6 +451,7 @@ test("session verification records the server-returned user ID", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -486,6 +502,7 @@ test("session verification retries after a 401 and records the refreshed identit
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -521,6 +538,7 @@ test("failed session verification clears marker, tokens and verified identity", 
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -572,6 +590,7 @@ test("missing server user ID fails verification", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
