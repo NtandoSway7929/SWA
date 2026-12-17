@@ -91,6 +91,6 @@ test('managed backup inventory is included in PowerShell parsing and runbook ins
   const docs = read('docs/disaster-recovery-backup-runbook.md');
   assert.match(workflow, /get-supabase-backup-inventory\.ps1/);
   assert.match(docs, /get-supabase-backup-inventory\.ps1/);
-  assert.match(docs, /read-only Management API token/i);
-  assert.match(docs, /does not download, create, restore a project or connect to Postgres/i);
+  assert.match(docs, /read-only Supabase Management API token/i);
+  assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
 });
