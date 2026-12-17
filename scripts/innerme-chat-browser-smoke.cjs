@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
 
 const BASE_URL = "http://127.0.0.1:4173/admin-dashboard/index.html";
 const SUPABASE_ORIGIN = "https://sqifhribgsqfaxgtobsa.supabase.co";
@@ -279,13 +280,11 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
     } : null
   });
 
-  // Admin sign-in redirects to admin.swayphics.co.za. Keep this mocked UI test
-  // isolated by mapping that request back to the branch's local static server.
+  // Admin sign-in redirects to admin.swayphics.co.za. Emulate that Worker
+  // locally so the mocked browser never contacts Cloudflare or production.
   await context.route("https://admin.swayphics.co.za/**", async route => {
-    const url = new URL(route.request().url());
-    metrics.localAdminHostRequestsRouted += 1;
-    return route.continue({
-      url: "http://127.0.0.1:4173" + url.pathname + url.search
+    return serveAdminDomainRequest(route, REPO_ROOT, () => {
+      metrics.localAdminHostRequestsRouted += 1;
     });
   });
 
@@ -1751,10 +1750,9 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
 
     await testWelcomeAuthBrowserFlow(browser, metrics);
 
-    assert.equal(
-      metrics.localAdminHostRequestsObserved,
-      metrics.localAdminHostRequestsRouted,
-      "every admin-subdomain request must be rewritten to the local test server"
+    assert.ok(
+      metrics.localAdminHostRequestsObserved <= metrics.localAdminHostRequestsRouted,
+      "no admin-subdomain request may escape the local Worker emulator"
     );
     assert.equal(metrics.pageErrors.length, 0, "Browser must not produce uncaught page errors: " + metrics.pageErrors.join("; "));
     assert.equal(metrics.unexpectedExternalRequests.length, 0, "Browser attempted an unapproved external request: " + metrics.unexpectedExternalRequests.join(", "));
