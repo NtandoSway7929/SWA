@@ -183,7 +183,7 @@ async function readLimitedJson(request) {
     }
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const value = JSON.parse(text);
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || (Array.isArray(value) && !allowArray)) {
       return { error: "invalid_body", status: 400 };
     }
     return { value };
@@ -328,6 +328,65 @@ async function verifyActiveAdmin(env, auth, userId, accessToken) {
   return rows.some((row) => row?.user_id === userId && row?.active === true)
     ? "active"
     : "inactive";
+}
+
+
+async function verifyOwnerAdmin(env, auth, userId, accessToken) {
+  if (
+    typeof userId !== "string" ||
+    !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)
+  ) {
+    return "inactive";
+  }
+  const url = new URL(auth.url + "/rest/v1/admin_users");
+  url.searchParams.set("select", "user_id,role,active");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("limit", "1");
+
+  let response;
+  try {
+    response = await fetchImpl(env)(url.toString(), {
+      method: "GET",
+      headers: {
+        apikey: auth.publishableKey,
+        authorization: "Bearer " + accessToken,
+        accept: "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return "unavailable";
+  }
+  if (response.status === 401) return "unauthenticated";
+  if (!response.ok) return "unavailable";
+
+  let rows;
+  try { rows = await response.json(); } catch { return "unavailable"; }
+  if (!Array.isArray(rows) || rows.length > 1) return "unavailable";
+  const row = rows[0];
+  if (!row || row.user_id !== userId || row.active !== true) return "inactive";
+  return row.role === "owner" ? "owner" : "not_owner";
+}
+
+async function enforceOwnerAdminSession(session, env, origin) {
+  const auth = authConfiguration(env);
+  if (!auth) return json({ error: "admin_authorization_unavailable" }, 503, corsHeaders(origin));
+  const status = await verifyOwnerAdmin(env, auth, session.userId, session.accessToken);
+  if (status === "owner") return null;
+  if (status === "unavailable") {
+    return json({ error: "admin_authorization_unavailable" }, 503, corsHeaders(origin));
+  }
+  if (status === "unauthenticated" || status === "inactive") {
+    try { await session.stub.deleteSession(); } catch {
+      return json({ error: "session_invalidation_failed" }, 503, corsHeaders(origin));
+    }
+    return json(
+      { error: status === "unauthenticated" ? "session_expired" : "active_swayphics_admin_required" },
+      status === "unauthenticated" ? 401 : 403,
+      { ...corsHeaders(origin), "set-cookie": clearSessionCookie() },
+    );
+  }
+  return json({ error: "owner_access_required" }, 403, corsHeaders(origin));
 }
 
 async function enforceActiveAdminSession(session, env, origin) {
@@ -775,10 +834,12 @@ async function readUpstreamJsonBounded(response) {
 const WORKSPACE_WRITE_POLICIES = Object.freeze({
   admin_user_preferences: Object.freeze({ methods: Object.freeze(["POST", "DELETE"]) }),
   activity_log: Object.freeze({ methods: Object.freeze(["POST"]) }),
+  admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
+  services: Object.freeze({ methods: Object.freeze(["POST", "PATCH", "DELETE"]), ownerOnly: true }),
 });
 const WRITE_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function readWorkspaceWriteJson(request) {
+async function readWorkspaceWriteJson(request, allowArray = false) {
   if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
     return { error: "unsupported_media_type", status: 415 };
   }
@@ -882,6 +943,141 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
     };
   }
 
+
+  if (table === "admin_users" && method === "POST") {
+    if (
+      entries.length !== 0 ||
+      !hasOnlyKeys(body, ["user_id", "full_name", "email", "role", "active"], ["user_id", "full_name", "role", "active"]) ||
+      typeof body.user_id !== "string" || !WRITE_UUID_PATTERN.test(body.user_id) ||
+      typeof body.full_name !== "string" || body.full_name.trim().length < 1 || body.full_name.length > 120 ||
+      /[\u0000-\u001f\u007f]/.test(body.full_name) ||
+      !["owner", "team_member"].includes(body.role) ||
+      typeof body.active !== "boolean"
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    if (
+      body.email !== undefined &&
+      body.email !== null &&
+      (typeof body.email !== "string" || body.email.length > 254 || /[\u0000-\u001f\u007f]/.test(body.email) ||
+       (body.email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/admin_users",
+      method,
+      body,
+      prefer: "return=minimal",
+      ownerOnly: true,
+    };
+  }
+
+  if (table === "admin_users" && method === "PATCH") {
+    const target = url.searchParams.get("user_id");
+    if (
+      entries.length !== 1 ||
+      typeof target !== "string" ||
+      !target.startsWith("eq.") ||
+      !WRITE_UUID_PATTERN.test(target.slice(3)) ||
+      target.slice(3) === userId
+    ) {
+      return { error: "target_not_allowed", status: 403 };
+    }
+    if (
+      !hasOnlyKeys(body, ["user_id", "full_name", "email", "role", "active"]) ||
+      Object.keys(body).every((key) => key === "user_id") ||
+      (body.user_id !== undefined && body.user_id !== target.slice(3)) ||
+      (body.full_name !== undefined &&
+       (typeof body.full_name !== "string" || body.full_name.trim().length < 1 ||
+        body.full_name.length > 120 || /[\u0000-\u001f\u007f]/.test(body.full_name))) ||
+      (body.role !== undefined && !["owner", "team_member"].includes(body.role)) ||
+      (body.active !== undefined && typeof body.active !== "boolean") ||
+      (body.email !== undefined && body.email !== null &&
+       (typeof body.email !== "string" || body.email.length > 254 || /[\u0000-\u001f\u007f]/.test(body.email) ||
+        (body.email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    const cleanBody = { ...body };
+    delete cleanBody.user_id;
+    return {
+      url: "/rest/v1/admin_users?user_id=eq." + encodeURIComponent(target.slice(3)),
+      method,
+      body: cleanBody,
+      prefer: "return=minimal",
+      ownerOnly: true,
+    };
+  }
+
+  if (table === "services" && ["POST", "PATCH"].includes(method)) {
+    let targetId = null;
+    if (method === "POST") {
+      if (entries.length !== 0) return { error: "query_parameter_not_allowed", status: 400 };
+    } else {
+      const target = url.searchParams.get("id");
+      if (
+        entries.length !== 1 || typeof target !== "string" || !target.startsWith("eq.") ||
+        !WRITE_UUID_PATTERN.test(target.slice(3))
+      ) {
+        return { error: "target_not_allowed", status: 400 };
+      }
+      targetId = target.slice(3);
+    }
+
+    const rows = Array.isArray(body) ? body : [body];
+    if (method === "POST" && (rows.length < 1 || rows.length > 50)) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    if (method === "PATCH" && rows.length !== 1) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    const allowed = ["name", "description", "category", "pricing_type", "default_price", "minimum_price", "maximum_price", "price_label", "recurring_interval", "active"];
+    for (const row of rows) {
+      if (
+        !hasOnlyKeys(row, allowed, method === "POST" ? ["name", "pricing_type"] : []) ||
+        (method === "PATCH" && Object.keys(row).length === 0) ||
+        (row.name !== undefined && (typeof row.name !== "string" || row.name.trim().length < 1 || row.name.length > 160)) ||
+        (row.description !== undefined && row.description !== null && (typeof row.description !== "string" || row.description.length > 4000)) ||
+        (row.category !== undefined && row.category !== null && (typeof row.category !== "string" || row.category.length > 120)) ||
+        (row.pricing_type !== undefined && !["fixed", "range", "from", "custom"].includes(row.pricing_type)) ||
+        (row.recurring_interval !== undefined && !["none", "monthly", "yearly"].includes(row.recurring_interval)) ||
+        (row.price_label !== undefined && row.price_label !== null && (typeof row.price_label !== "string" || row.price_label.length > 120)) ||
+        (row.active !== undefined && typeof row.active !== "boolean") ||
+        ["default_price", "minimum_price", "maximum_price"].some((key) =>
+          row[key] !== undefined && row[key] !== null &&
+          (typeof row[key] !== "number" || !Number.isFinite(row[key]) || row[key] < 0 || row[key] > 1000000000)
+        )
+      ) {
+        return { error: "write_payload_not_allowed", status: 400 };
+      }
+    }
+    return {
+      url: method === "POST" ? "/rest/v1/services" : "/rest/v1/services?id=eq." + encodeURIComponent(targetId),
+      method,
+      body: Array.isArray(body) ? rows : rows[0],
+      prefer: "return=minimal",
+      ownerOnly: true,
+    };
+  }
+
+  if (table === "services" && method === "DELETE") {
+    const target = url.searchParams.get("id");
+    if (
+      entries.length !== 1 || typeof target !== "string" || !target.startsWith("eq.") ||
+      !WRITE_UUID_PATTERN.test(target.slice(3))
+    ) {
+      return { error: "target_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/services?id=eq." + encodeURIComponent(target.slice(3)),
+      method,
+      body: null,
+      prefer: "return=minimal",
+      ownerOnly: true,
+    };
+  }
+
   if (table === "activity_log" && method === "POST") {
     if (
       entries.length !== 0 ||
@@ -940,9 +1136,14 @@ async function handleWorkspaceWrite(request, env, origin, url, table) {
   }
   if (!validCsrf) return json({ error: "csrf_validation_failed" }, 403, corsHeaders(origin));
 
+  if (policy.ownerOnly) {
+    const ownerDenial = await enforceOwnerAdminSession(session, env, origin);
+    if (ownerDenial) return ownerDenial;
+  }
+
   let body = null;
   if (request.method !== "DELETE") {
-    const parsed = await readWorkspaceWriteJson(request);
+    const parsed = await readWorkspaceWriteJson(request, table === "services" && request.method === "POST");
     if (parsed.error) return json({ error: parsed.error }, parsed.status, corsHeaders(origin));
     body = parsed.value;
   } else if (request.body !== null) {

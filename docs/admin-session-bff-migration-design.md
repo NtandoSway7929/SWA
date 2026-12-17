@@ -510,3 +510,17 @@ Two narrowly scoped write families are implemented as an incremental transport m
 Every write route first validates the BFF session and active-admin membership, then validates the CSRF token. The server builds the fixed PostgREST URL and headers; it does not proxy caller headers or arbitrary resource paths. Bodies are capped at 64 KiB. The upstream response uses the existing 2 MiB bounded JSON reader. CORS permits only the required GET/POST/PATCH/DELETE method set and the existing two request headers.
 
 This is not a general-purpose mutation proxy. POST/PATCH/DELETE on leads, clients, tasks, invoices, payments, service catalogue, administrator records and all other tables remains rejected. RPC, Edge Functions and Storage remain unimplemented. Existing dashboard request call sites have not been switched to the BFF.
+
+
+## 17. Owner-only team and service-catalogue write policies — 18 December 2026
+
+Two owner-gated table families have now been added as exact write routes after the source-level policy review:
+
+| Operation | Methods | Request constraints | Authorization |
+|---|---|---|---|
+| `admin_users` | POST, PATCH | POST creates only one existing Auth-user membership row with `user_id`, `full_name`, `role`, `active` and optional email. PATCH is scoped to exactly one non-current `user_id`; only `full_name`, `email`, `role`, `active` are forwarded. | Active session + server-side role lookup confirms `role=owner`; database owner RLS remains in force. |
+| `services` | POST, PATCH, DELETE | POST accepts one service or a bounded array of up to 50; PATCH/DELETE require an exact UUID `id` filter. Only service catalogue fields are allowed, with bounded strings, finite non-negative prices and enumerated pricing/recurrence values. | Active session + server-side role lookup confirms `role=owner`; database owner RLS remains in force. |
+
+Team-member PATCH is not allowed to change the current owner's own row, preventing self-deactivation or self-demotion through the BFF. Arbitrary query parameters, unknown payload properties, methods and resources remain denied. Caller-supplied auth/forwarding headers are ignored; the BFF constructs the upstream request and passes only the server-held user JWT and configured publishable key.
+
+The server-side role lookup is deliberately separate from the ordinary active-admin check. This is important because a role value rendered in the browser or a generic active-admin session is not evidence of owner authority. The underlying RLS checks continue to be required and effective policy state must still be verified in the dedicated staging database.

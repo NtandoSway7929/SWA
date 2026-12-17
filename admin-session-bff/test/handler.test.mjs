@@ -429,6 +429,93 @@ test("secondary workspace reads expose stage history and only non-secret portal 
   assert.equal(upstreamCalls.filter(x=>x.url.includes("/rest/v1/client_portal_tokens?")).length,beforeDenied);
 });
 
+
+test("owner-only workspace writes verify role, protect self-membership and preserve caller JWT",async()=>{
+  let ownerRole="team_member";
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role:ownerRole}]);
+      writes.push({url,init});
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      return new Response(null,{status:204});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const nonOwner=await handleRequest(req("/v1/rest/v1/admin_users?user_id=eq.22222222-2222-4222-8222-222222222222",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{active:false}
+  }),env);
+  assert.equal(nonOwner.status,403);
+  assert.equal((await nonOwner.json()).error,"owner_access_required");
+  assert.equal(writes.length,0);
+
+  ownerRole="owner";
+  const selfChange=await handleRequest(req("/v1/rest/v1/admin_users?user_id=eq.11111111-1111-4111-8111-111111111111",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{active:false,role:"team_member"}
+  }),env);
+  assert.equal(selfChange.status,403);
+  assert.equal(writes.length,0);
+
+  const teamUpdate=await handleRequest(req("/v1/rest/v1/admin_users?user_id=eq.22222222-2222-4222-8222-222222222222",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{user_id:"22222222-2222-4222-8222-222222222222",active:false,role:"team_member"}
+  }),env);
+  assert.equal(teamUpdate.status,204);
+  assert.equal(writes[0].url,"https://test-project.supabase.co/rest/v1/admin_users?user_id=eq.22222222-2222-4222-8222-222222222222");
+  assert.deepEqual(JSON.parse(writes[0].init.body),{active:false,role:"team_member"});
+  assert.equal(writes[0].init.headers.prefer,"return=minimal");
+});
+
+test("service catalogue writes enforce owner role, exact fields, array limits and fixed URLs",async()=>{
+  let ownerRole="owner";
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role:ownerRole}]);
+      writes.push({url,init});
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.prefer,"return=minimal");
+      return new Response(null,{status:201});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const seed=await handleRequest(req("/v1/rest/v1/services",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:[
+      {name:"Logo Design",pricing_type:"range",default_price:2150,minimum_price:1800,maximum_price:2500,active:true},
+      {name:"Website Care",pricing_type:"fixed",default_price:650,active:true}
+    ]
+  }),env);
+  assert.equal(seed.status,201);
+  assert.equal(writes[0].url,"https://test-project.supabase.co/rest/v1/services");
+  assert.equal(JSON.parse(writes[0].init.body).length,2);
+
+  const invalid=await handleRequest(req("/v1/rest/v1/services",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{name:"Injected",pricing_type:"fixed",admin_only:true}
+  }),env);
+  assert.equal(invalid.status,400);
+  assert.equal(writes.length,1);
+
+  const removed=await handleRequest(req("/v1/rest/v1/services?id=eq.22222222-2222-4222-8222-222222222222",{
+    method:"DELETE",headers:{cookie:COOKIE,"x-csrf-token":CSRF}
+  }),env);
+  assert.equal(removed.status,201);
+  assert.equal(writes[1].url,"https://test-project.supabase.co/rest/v1/services?id=eq.22222222-2222-4222-8222-222222222222");
+  assert.equal(writes[1].init.method,"DELETE");
+});
+
 test("workspace writes allow only own greeting preference upsert and delete with CSRF",async()=>{
   const upstreamCalls=[];
   const {env,stub}=environment({

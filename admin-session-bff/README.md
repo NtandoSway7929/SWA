@@ -99,3 +99,13 @@ The BFF now includes a deliberately small write slice in addition to the GET-onl
 All write operations require the HttpOnly BFF session, a current active-admin check and a valid in-memory CSRF token. The BFF constructs upstream URLs, HTTP methods, headers and preference directives; caller-supplied authorization, API key, cookie, origin and forwarding headers are never forwarded. The original user JWT is forwarded so database RLS remains authoritative. JSON bodies are capped at 64 KiB and responses use the existing 2 MiB bounded JSON reader. Every other table write, every RPC, Function and Storage operation remains rejected.
 
 These routes are code-only and do not switch the existing dashboard modules to BFF transport. The existing browser Supabase flow remains active until a separately reviewed coordinated migration.
+
+
+### Owner-only workspace write slice
+
+The next explicit server policies add:
+
+- `POST/PATCH /v1/rest/v1/admin_users` only for active owners; creation requires an existing Auth user UUID, full name, role and active state. Updates are pinned to one non-current `user_id`; the submitted identity field, when present, must match the path and is stripped before forwarding. The owner cannot demote or deactivate their own current account through this route.
+- `POST/PATCH/DELETE /v1/rest/v1/services` only for active owners; create accepts one service object or a bounded array of up to 50, patch/delete require exactly one UUID target, and the body is restricted to the service-catalogue schema.
+
+The BFF performs an additional role lookup using the current user's JWT before forwarding these requests. The underlying Supabase RLS policies are still expected to enforce owner-only inserts/updates/deletes. No generic CRUD method is enabled for any other resource.

@@ -158,3 +158,15 @@ The first write-enabled resources are deliberately limited to:
 The BFF verifies an active admin session and the CSRF token before forwarding writes. It constructs the upstream request itself and forwards only the server-held user JWT plus the publishable key. Database RLS remains authoritative.
 
 All other mutation methods remain denied. In particular, this does not yet support the main workspace's generic create/edit/delete forms, administrator team management, service catalogue changes, invoice settings, invoices, quotes, payments, bank reconciliation, proposals, email/consent, RPC, Edge Function or Storage operations. The main workspace still uses the legacy direct Supabase transport.
+
+
+## 10. Owner-only BFF write operations — 18 December 2026
+
+The BFF's write allowlist now includes `admin_users` and `services`, both restricted to an active owner verified server-side from the authenticated user's administrator row:
+
+- `admin_users`: POST membership for an existing Auth UUID; PATCH one non-current user's row using a fixed `user_id` filter and strict field allowlist. DELETE remains unavailable.
+- `services`: POST one or up to 50 validated service rows; PATCH/DELETE one service using an exact UUID `id` filter.
+
+The server's owner lookup does not replace database RLS. The caller's user JWT is still forwarded so the owner-only SQL policies remain active. Existing standalone SQL policy files must be confirmed as applied in the dedicated staging database before staging a write test.
+
+All other writes remain unavailable, including invoice settings, invoices, quotes, payments, budget entries/allocations, refunds, RPC, Functions and Storage.
