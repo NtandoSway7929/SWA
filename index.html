@@ -20650,24 +20650,34 @@ if (formStatus) {
     width: calc(100% + 14.0%);
     max-width: none;
     margin: 0 -7% !important;
-    padding: clamp(64px, 8vw, 108px) 7% 112px;
+    padding: 286px 7% 88px;
     color: #FFFFFF;
     background: #0152F4;
     position: relative;
     isolation: isolate;
+    overflow: hidden;
 }
-.testimonials-header::after {
-    content: "S";
+.testimonials-header::before {
+    content: "";
     position: absolute;
     z-index: -1;
-    right: 8%;
-    bottom: -0.42em;
-    color: rgba(255,255,255,0.07);
-    font-family: "Raleway", sans-serif;
-    font-size: clamp(18rem, 38vw, 34rem);
-    font-weight: 800;
-    line-height: 1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 246px;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(0, 32, 150, 0.16) 0%,
+            rgba(0, 49, 197, 0.26) 70%,
+            #0152F4 100%
+        ),
+        url("/assets/testimonials-photo-strip.webp") center top / cover no-repeat;
     pointer-events: none;
+}
+.testimonials-header::after {
+    content: none !important;
+    display: none !important;
 }
 .testimonials-kicker {
     color: #FFFFFF;
@@ -20803,7 +20813,7 @@ if (formStatus) {
     .testimonials-header {
         width: calc(100% + 12%);
         margin: 0 -6% !important;
-        padding: 66px 6% 104px;
+        padding: 148px 6% 72px;
     }
     .testimonials-header::after {
         display: none;
