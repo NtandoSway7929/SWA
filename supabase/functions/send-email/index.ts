@@ -1043,77 +1043,34 @@ Deno.serve(async (req) => {
         ),
       );
 
-    let communicationInsert =
-      canLogContact
-        ? await supabase
-            .from("communication_logs")
-            .insert({
-              client_id:
-                resolvedContactType === "client"
-                  ? contact.id
-                  : null,
-              lead_id:
-                resolvedContactType === "lead"
-                  ? contact.id
-                  : null,
-              channel: "Email",
-              direction: "outbound",
-              subject,
-              message,
-              contacted_at:
-                new Date().toISOString(),
-              created_by:
-                userData.user.id,
-            })
-        : {
-            error: {
-              message:
-                "The email was sent, but the selected contact record could not be resolved for communication logging.",
-            },
-          };
-
-    // Retry once using the normalized contact type. This protects against
-    // stale client/lead selections after a contact has been converted.
-    if (communicationInsert.error && canLogContact) {
-      const retryContactedAt = new Date().toISOString();
-      if (resolvedContactType === "client") {
-        communicationInsert = await supabase
+    let communicationLogged = false;
+    try {
+      if (canLogContact) {
+        const communicationInsert = await supabase
           .from("communication_logs")
           .insert({
-            client_id: contact.id,
-            lead_id: null,
+            client_id: resolvedContactType === "client" ? contact.id : null,
+            lead_id: resolvedContactType === "lead" ? contact.id : null,
             channel: "Email",
             direction: "outbound",
             subject,
             message,
-            contacted_at: retryContactedAt,
+            contacted_at: new Date().toISOString(),
             created_by: userData.user.id,
           });
-      } else {
-        communicationInsert = await supabase
-          .from("communication_logs")
-          .insert({
-            client_id: null,
-            lead_id: contact.id,
-            channel: "Email",
-            direction: "outbound",
-            subject,
-            message,
-            contacted_at: retryContactedAt,
-            created_by: userData.user.id,
-          });
+        communicationLogged = !communicationInsert.error;
       }
+    } catch {
+      communicationLogged = false;
     }
 
-    if (communicationInsert.error) {
-      console.error(
-        "Email sent but communication log insert failed:",
-        communicationInsert.error,
-      );
+    if (!communicationLogged) {
+      console.error("Email was sent, but its communication log was not confirmed.");
     }
 
-    const emailMessageInsert =
-      await supabase
+    let emailMessageLogged = false;
+    try {
+      const emailMessageInsert = await supabase
         .from("email_messages")
         .insert({
           direction:
@@ -1175,17 +1132,20 @@ Deno.serve(async (req) => {
           created_by:
             userData.user.id
         });
-
-    if (emailMessageInsert.error) {
-      console.error(
-        "Email sent but email message insert failed:",
-        emailMessageInsert.error,
-      );
+      emailMessageLogged = !emailMessageInsert.error;
+    } catch {
+      emailMessageLogged = false;
     }
 
-    await supabase
-      .from("activity_log")
-      .insert({
+    if (!emailMessageLogged) {
+      console.error("Email was sent, but its email-message ledger write was not confirmed.");
+    }
+
+    let activityLogged = false;
+    try {
+      const activityInsert = await supabase
+        .from("activity_log")
+        .insert({
         actor_id:
           userData.user.id,
         action:
@@ -1207,12 +1167,14 @@ Deno.serve(async (req) => {
             ? contact.id
             : null,
       });
+      activityLogged = !activityInsert.error;
+    } catch {
+      activityLogged = false;
+    }
 
-    const communicationError = communicationInsert.error;
-    const communicationErrorDetails =
-      communicationError && "details" in communicationError
-        ? communicationError.details
-        : null;
+    if (!activityLogged) {
+      console.error("Email was sent, but its activity-log write was not confirmed.");
+    }
 
     return Response.json(
       {
@@ -1220,20 +1182,11 @@ Deno.serve(async (req) => {
         email_id: emailId,
         message_id:
           resendMessageId,
-        email_message_logged:
-          !emailMessageInsert.error,
-        recipient:
-          recipientEmail,
-        communication_logged:
-          !communicationInsert.error,
-        communication_log_error:
-          communicationInsert.error
-            ? String(
-                communicationInsert.error.message ||
-                communicationErrorDetails ||
-                "Communication log insert failed."
-              )
-            : null,
+        email_message_logged: emailMessageLogged,
+        activity_logged: activityLogged,
+        recipient: recipientEmail,
+        communication_logged: communicationLogged,
+        audit_complete: communicationLogged && emailMessageLogged && activityLogged,
         email_consent_recorded: emailConsentRecorded,
         email_consent_record_error: emailConsentRecordError,
       },

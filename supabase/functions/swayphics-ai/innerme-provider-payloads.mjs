@@ -145,6 +145,74 @@ export function buildInnerMeSafeStrategicPayload(source) {
   }
   return { generated_at: safeDate(source?.generated_at), metrics: safeMetrics, detail_rows_included: false };
 }
+const EXECUTION_PLAN_COLLECTIONS = [
+  { key: "leads", type: "lead", limit: 40, valueKeys: ["estimated_value"], dateKeys: ["next_follow_up", "created_at"] },
+  { key: "followups", type: "follow_up", limit: 60, valueKeys: ["estimated_value", "amount"], dateKeys: ["next_follow_up", "due_date", "created_at"] },
+  { key: "quotes", type: "quote", limit: 40, valueKeys: ["amount", "total"], dateKeys: ["valid_until", "created_at"] },
+  { key: "invoices", type: "invoice", limit: 60, valueKeys: ["amount", "total"], dateKeys: ["due_date", "created_at"] },
+  { key: "enquiries", type: "enquiry", limit: 40, valueKeys: [], dateKeys: ["created_at"] },
+  { key: "communications", type: "communication", limit: 60, valueKeys: [], dateKeys: ["contacted_at", "created_at"] },
+  { key: "email_messages", type: "email", limit: 60, valueKeys: [], dateKeys: ["received_at", "created_at"] },
+  { key: "tasks", type: "task", limit: 50, valueKeys: [], dateKeys: ["due_date", "created_at"] },
+  { key: "clients", type: "client", limit: 40, valueKeys: [], dateKeys: ["created_at"] },
+  { key: "projects", type: "project", limit: 40, valueKeys: [], dateKeys: ["created_at"] },
+  { key: "payments", type: "payment", limit: 40, valueKeys: ["amount", "paid_amount"], dateKeys: ["paid_at", "created_at"] },
+  { key: "active_experiments", type: "experiment", limit: 20, valueKeys: [], dateKeys: ["started_at", "created_at"] },
+  { key: "existing_decisions", type: "decision", limit: 20, valueKeys: [], dateKeys: ["created_at"] },
+  { key: "existing_insights", type: "insight", limit: 20, valueKeys: [], dateKeys: ["created_at"] },
+];
+
+/**
+ * Prepare the execution-plan workspace for an external model.
+ * The provider receives only opaque per-request aliases plus controlled status,
+ * numeric value, and date metadata. UUIDs remain in server-only lookup maps.
+ */
+export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {
+  const input = source && typeof source === "object" ? source : {};
+  const workspace = {};
+  const recordIdMap = {};
+  const sourceRefToAlias = {};
+
+  for (const collection of EXECUTION_PLAN_COLLECTIONS) {
+    const rows = Array.isArray(input[collection.key]) ? input[collection.key] : [];
+    const safeRows = [];
+    let aliasIndex = 0;
+
+    for (const row of rows.slice(0, collection.limit)) {
+      const id = safeUuid(row?.id);
+      if (!id) continue;
+
+      aliasIndex += 1;
+      const alias = collection.type + "_" + aliasIndex;
+      const value = collection.valueKeys
+        .map((key) => safeWorkflowNumber(row?.[key]))
+        .find((candidate) => candidate !== null) ?? null;
+      const date = collection.dateKeys
+        .map((key) => safeDate(row?.[key]))
+        .find(Boolean) ?? "";
+
+      safeRows.push({
+        id: alias,
+        status: safeWorkflowStatus(row?.status),
+        value,
+        date,
+      });
+      recordIdMap[collection.type + ":" + alias] = id;
+      sourceRefToAlias[collection.type + ":" + id] = alias;
+    }
+
+    workspace[collection.key] = safeRows;
+  }
+
+  const decisionId = safeUuid(activeDecisionId);
+  if (decisionId) {
+    recordIdMap["decision:decision_active"] = decisionId;
+    sourceRefToAlias["decision:" + decisionId] = "decision_active";
+  }
+
+  return { workspace, recordIdMap, sourceRefToAlias };
+}
+
 export function buildInnerMeSafeActionPlanningPayload(source) {
   const plan = source?.plan && typeof source.plan === "object" ? source.plan : {};
   const rows = (value, limit) => Array.isArray(value) ? value.slice(0, limit) : [];

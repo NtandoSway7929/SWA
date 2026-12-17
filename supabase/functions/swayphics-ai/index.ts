@@ -18,7 +18,8 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeEmailActionResult } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
   hashInnerMeBenchmarkCaseManifest,
@@ -9786,47 +9787,93 @@ Deno.serve(async (req) => {
       );
     }
 
-    const workspace = {
-      leads: compactRows(safeContext.leads || [], 40),
-      followups: compactRows(safeContext.followups || [], 60),
-      quotes: compactRows(safeContext.quotes || [], 40),
-      invoices: compactRows(safeContext.invoices || [], 60),
-      enquiries: compactRows(safeContext.enquiries || [], 40),
-      communications: compactRows(safeContext.communications || [], 60),
-      email_messages: compactRows(safeContext.email_messages || [], 60),
-      tasks: compactRows(safeContext.tasks || [], 50),
-      clients: compactRows(safeContext.clients || [], 40),
-      projects: compactRows(safeContext.projects || [], 40),
-      payments: compactRows(safeContext.payments || [], 40),
-      active_experiments: compactRows(
-        safeContext.innerme_business_brain?.active_experiments || [],
-        20,
-      ),
-      existing_decisions: compactRows(
-        safeContext.innerme_business_brain?.decisions || [],
-        20,
-      ),
-      existing_insights: compactRows(
-        safeContext.innerme_business_brain?.insights || [],
-        20,
-      ),
+    const executionWorkspaceSource = {
+      leads: safeContext.leads || [],
+      followups: safeContext.followups || [],
+      quotes: safeContext.quotes || [],
+      invoices: safeContext.invoices || [],
+      enquiries: safeContext.enquiries || [],
+      communications: safeContext.communications || [],
+      email_messages: safeContext.email_messages || [],
+      tasks: safeContext.tasks || [],
+      clients: safeContext.clients || [],
+      projects: safeContext.projects || [],
+      payments: safeContext.payments || [],
+      active_experiments: safeContext.innerme_business_brain?.active_experiments || [],
+      existing_decisions: safeContext.innerme_business_brain?.decisions || [],
+      existing_insights: safeContext.innerme_business_brain?.insights || [],
+    };
+    const providerWorkspace = buildInnerMeSafeExecutionPlanPayload(
+      executionWorkspaceSource,
+      decision.id,
+    );
+    const workspace = providerWorkspace.workspace;
+    // These ID maps remain server-side; only opaque aliases enter the provider prompt.
+    const workspaceRecordIdMap: Record<string, string> = providerWorkspace.recordIdMap;
+    const workspaceSourceRefToAlias: Record<string, string> = providerWorkspace.sourceRefToAlias;
+
+    const knowledgeRecordIdMap: Record<string, string> = {};
+    const knowledgeSourceIdToAlias: Record<string, string> = {};
+    const knowledge = innermeKnowledgeMatches.slice(0, 10).map((item: any, index: number) => {
+      const sourceId = String(item?.id || "").trim();
+      const alias = "knowledge_" + (index + 1);
+      if (sourceId) {
+        knowledgeRecordIdMap[alias] = sourceId;
+        knowledgeSourceIdToAlias[sourceId] = alias;
+      }
+      return {
+        id: alias,
+        title: cleanForModel(item?.title || "", 160),
+        evidence_level: cleanForModel(item?.evidence_level || "", 40),
+        constraints: cleanForModel(item?.constraints || "", 500),
+        application: cleanForModel(item?.application || "", 500),
+        similarity: Number(Number(item?.similarity || 0).toFixed(3)),
+      };
+    }).filter((item: any) => Boolean(knowledgeRecordIdMap[item.id]));
+
+    const decisionEvidenceForModel = (Array.isArray(decision.evidence) ? decision.evidence : [])
+      .slice(0, 8)
+      .map((item: any) => {
+        const type = String(item?.type || "").trim();
+        const source = item?.source === "knowledge" ? "knowledge" : "workspace";
+        const sourceId = String(item?.id || "").trim();
+        const alias = source === "knowledge"
+          ? knowledgeSourceIdToAlias[sourceId]
+          : workspaceSourceRefToAlias[type + ":" + sourceId];
+        if (!alias) return null;
+        return { source, type, id: alias };
+      })
+      .filter(Boolean) as Array<{source:string;type:string;id:string}>;
+
+    if (!decisionEvidenceForModel.some((item) =>
+      item.source === "workspace" && item.type === "decision" && item.id === "decision_active"
+    )) {
+      decisionEvidenceForModel.unshift({
+        source: "workspace",
+        type: "decision",
+        id: "decision_active",
+      });
+    }
+
+    // Forward only the approved goal and bounded strategic fields. Internal UUIDs,
+    // source conversation identifiers and audit metadata remain server-side.
+    const decisionForModel = {
+      id: "decision_active",
+      title: cleanForModel(decision.title || "", 160)
+        .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]"),
+      decision: cleanForModel(decision.decision || "", 700)
+        .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]"),
+      evidence: decisionEvidenceForModel,
+      expected_impact: cleanForModel(decision.expected_impact || "", 400),
+      effort: ["low", "medium", "high"].includes(String(decision.effort || "")) ? decision.effort : "medium",
+      urgency: ["critical", "high", "normal", "low"].includes(String(decision.urgency || "")) ? decision.urgency : "normal",
+      confidence: ["high", "medium", "low"].includes(String(decision.confidence || "")) ? decision.confidence : "medium",
+      priority: Number.isSafeInteger(decision.priority) ? Math.max(1, Math.min(100, decision.priority)) : 50,
+      status: "active",
     };
 
-    const knowledge = innermeKnowledgeMatches.map((item: any) => ({
-      id: String(item?.id || ""),
-      title: cleanForModel(item?.title || "", 160),
-
-      evidence_level: cleanForModel(item?.evidence_level || "", 40),
-      constraints: cleanForModel(item?.constraints || "", 500),
-      application: cleanForModel(item?.application || "", 500),
-      similarity: Number(Number(item?.similarity || 0).toFixed(3)),
-    })).filter((item: any) => item.id);
-
-    const decisionEvidence = Array.isArray(decision.evidence)
-      ? decision.evidence.slice(0, 8)
-      : [];
-
-    const executionContract = buildInnerMeExecutionContract(decision);
+    const decisionEvidence = decisionEvidenceForModel;
+    const executionContract = buildInnerMeExecutionContract(decisionForModel);
 
     const prompt = [
       "You are InnerMe Execution Intelligence for Swayphics.",
@@ -9837,7 +9884,7 @@ Deno.serve(async (req) => {
       "Do not invent customer intent, names, amounts, dates, causes, market facts, availability, or results.",
       "Do not assume a task, email, quote, invoice, lead update, payment, or other workspace mutation has happened.",
       "Do not recommend changing Swayphics prices unless the approved decision itself explicitly requires pricing analysis.",
-      "Use exact workspace record IDs when citing evidence. Verified knowledge may guide interpretation, but it cannot create workspace facts.",
+      "Cite workspace and knowledge evidence only with the exact opaque aliases supplied below. Never invent, reconstruct, or output database UUIDs.",
       "Do not create a plan that duplicates an existing active or approved plan. None exists for this decision in the current request.",
       "Use relative timing with due_offset_days rather than inventing calendar dates.",
       "The execution contract below is binding. Do not skip, silently relax, or guess any required condition.",
@@ -9845,18 +9892,18 @@ Deno.serve(async (req) => {
       "EXECUTION CONTRACT (Goal, Constraints, Output Format, Failure Conditions):",
       JSON.stringify(executionContract),
       "Return JSON only in this exact shape:",
-      '{"plan":{"plan_key":"decision-id","title":"...","objective":"...","rationale":"...","evidence":[{"source":"workspace|knowledge","type":"lead|follow_up|quote|invoice|enquiry|communication|email|task|client|project|payment|decision|insight|knowledge","id":"...","why":"..."}],"success_metric":"...","completion_criteria":["..."],"expected_outcome":"...","duration_days":7,"effort":"low|medium|high","urgency":"critical|high|normal|low","confidence":"high|medium|low","risk":"..."},"steps":[{"step_order":1,"title":"...","action":"...","purpose":"...","owner_role":"Swayphics admin","due_offset_days":0,"depends_on_step_order":null,"success_signal":"...","verification_method":"...","risk_level":"low|medium|high","notes":"..."}]}',
+      '{"plan":{"plan_key":"decision-id","title":"...","objective":"...","rationale":"...","evidence":[{"source":"workspace|knowledge","type":"lead|follow_up|quote|invoice|enquiry|communication|email|task|client|project|payment|experiment|decision|insight|knowledge","id":"opaque-alias","why":"..."}],"success_metric":"...","completion_criteria":["..."],"expected_outcome":"...","duration_days":7,"effort":"low|medium|high","urgency":"critical|high|normal|low","confidence":"high|medium|low","risk":"..."},"steps":[{"step_order":1,"title":"...","action":"...","purpose":"...","owner_role":"Swayphics admin","due_offset_days":0,"depends_on_step_order":null,"success_signal":"...","verification_method":"...","risk_level":"low|medium|high","notes":"..."}]}',
       "plan_key is supplied by the server and must not be invented or relied on by the model.",
       "duration_days must be an integer from 0 to 365.",
       "due_offset_days must be an integer from 0 to 365.",
       "The first step should be the highest-confidence immediate move. Later steps should depend on earlier steps when appropriate.",
       "CURRENT ACTIVE DECISION:",
-      JSON.stringify(decision),
-      "DECISION EVIDENCE CARRIED FROM PHASE 8:",
+      JSON.stringify(decisionForModel),
+      "DECISION EVIDENCE CARRIED FROM PHASE 8 (opaque aliases only):",
       JSON.stringify(decisionEvidence),
-      "CURRENT SWAYPHICS WORKSPACE:",
+      "CURRENT SWAYPHICS WORKSPACE (bounded status/value/date metadata only):",
       JSON.stringify(workspace),
-      "VERIFIED INNERME KNOWLEDGE:",
+      "VERIFIED INNERME KNOWLEDGE (opaque aliases; bounded content):",
       JSON.stringify(knowledge),
     ].join("\n\n");
 
@@ -9943,18 +9990,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    const workspaceAvailable = new Set<string>();
-    for (const [type, rows] of Object.entries(workspace)) {
-      if (!Array.isArray(rows)) continue;
-      for (const row of rows as any[]) {
-        const id = String(row?.id || "").trim();
-        if (id) workspaceAvailable.add(type + ":" + id);
-      }
-    }
-
-    const knowledgeAvailable = new Set(
-      knowledge.map((item: any) => String(item.id || "")),
-    );
+    const workspaceAvailable = new Set(Object.values(workspaceRecordIdMap));
+    const knowledgeAvailable = new Set(Object.values(knowledgeRecordIdMap));
 
     const allowedEvidenceTypes = new Set([
       "lead",
@@ -9968,6 +10005,7 @@ Deno.serve(async (req) => {
       "client",
       "project",
       "payment",
+      "experiment",
       "decision",
       "insight",
       "knowledge",
@@ -9975,24 +10013,23 @@ Deno.serve(async (req) => {
 
     const evidence = Array.isArray(planInput?.evidence)
       ? planInput.evidence
-          .map((item: any) => ({
-            source:
-              item?.source === "knowledge" ? "knowledge" : "workspace",
-            type: String(item?.type || "").trim(),
-            id: String(item?.id || "").trim(),
-            why: cleanForModel(item?.why || "", 260),
-          }))
-          .filter(function (item: any) {
-            if (!allowedEvidenceTypes.has(item.type) || !item.id || !item.why) {
-              return false;
-            }
-
-            if (item.source === "knowledge") {
-              return item.type === "knowledge" && knowledgeAvailable.has(item.id);
-            }
-
-            return workspaceAvailable.has(item.type + ":" + item.id);
+          .map((item: any) => {
+            const source = item?.source === "knowledge" ? "knowledge" : "workspace";
+            const type = String(item?.type || "").trim();
+            const providerAlias = String(item?.id || "").trim();
+            const id = source === "knowledge"
+              ? knowledgeRecordIdMap[providerAlias]
+              : workspaceRecordIdMap[type + ":" + providerAlias];
+            return { source, type, id: id || "", why: cleanForModel(item?.why || "", 260) };
           })
+          .filter((item: any) =>
+            allowedEvidenceTypes.has(item.type) &&
+            Boolean(item.id) &&
+            Boolean(item.why) &&
+            (item.source === "knowledge"
+              ? item.type === "knowledge" && knowledgeAvailable.has(item.id)
+              : workspaceAvailable.has(item.id))
+          )
           .slice(0, 8)
       : [];
 
@@ -10572,6 +10609,7 @@ Deno.serve(async (req) => {
         normalizedPayload = {
           contact_type: contactType,
           contact_id: contactId,
+          recipient_email: String(contact.email || "").trim().toLowerCase(),
           subject,
           message: messageText,
           proposal_type: proposalType,
@@ -10989,10 +11027,15 @@ Deno.serve(async (req) => {
           throw new Error("The selected email recipient no longer exists.");
         }
 
-        const recipientEmail = String(contactCheck.data.email || "").trim();
-        if (!recipientEmail) {
-          throw new Error("The selected email recipient no longer has an email address.");
+        const currentRecipientEmail = String(contactCheck.data.email || "").trim().toLowerCase();
+        const approvedRecipientEmail = String(payload?.recipient_email || "").trim().toLowerCase();
+        if (!approvedRecipientEmail) {
+          throw new Error("The approved email proposal has no recipient-address snapshot. Re-prepare and review the action before sending.");
         }
+        if (!currentRecipientEmail || currentRecipientEmail !== approvedRecipientEmail) {
+          throw new Error("The contact email address changed after approval. The email was not sent. Re-prepare and review the action with the current recipient.");
+        }
+        const recipientEmail = approvedRecipientEmail;
 
         sideEffectStarted = true;
         const sendResponse = await fetch(
@@ -11007,7 +11050,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               contact_type: contactType,
               contact_id: contactId,
-              recipient_email: recipientEmail,
+              recipient_email: approvedRecipientEmail,
               subject: cleanForModel(payload?.subject || proposal.title, 180),
               message: cleanForModel(payload?.message || "", 6000),
               proposal_type: [
@@ -11025,7 +11068,7 @@ Deno.serve(async (req) => {
           return null;
         });
 
-        if (!sendResponse.ok) {
+        if (!sendResponse.ok || sendData?.success !== true) {
           throw new Error(
             sendData && (sendData.message || sendData.error || sendData.hint)
               ? String(sendData.message || sendData.error || sendData.hint)
@@ -11033,13 +11076,11 @@ Deno.serve(async (req) => {
           );
         }
 
-        resultPayload = {
-          kind: "email_sent",
-          email_id: sendData?.email_id || null,
+        resultPayload = buildInnerMeEmailActionResult(sendData, {
           recipient: recipientEmail,
           contact_type: contactType,
           contact_id: contactId,
-        };
+        });
 
         const { data: updatedStep, error: updateStepError } = await authSupabase
           .from("innerme_execution_steps")

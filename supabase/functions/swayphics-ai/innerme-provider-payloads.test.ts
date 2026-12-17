@@ -3,6 +3,7 @@ import {
   buildInnerMeSafeFollowupDraftPayload,
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
+  buildInnerMeSafeExecutionPlanPayload,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
   buildInnerMeSafeBenchmarkPayload,
@@ -265,3 +266,82 @@ Deno.test("benchmark provider payload bounds free-text cases and retrieved evide
   assert(sourceCase.prompt.length === 1600, "source case must remain unchanged");
   assert(sourceEvidence[0].statement.length === 1200, "source evidence must remain unchanged");
 });
+
+Deno.test("execution-plan provider workspace exposes only bounded metadata and opaque record aliases", () => {
+  const leadId = "123e4567-e89b-42d3-a456-426614174000";
+  const communicationId = "223e4567-e89b-42d3-a456-426614174000";
+  const decisionId = "323e4567-e89b-42d3-a456-426614174000";
+  const source = {
+    leads: [{
+      id: leadId,
+      status: "qualified",
+      estimated_value: 4800,
+      next_follow_up: "2026-12-20",
+      business_name: "SENTINEL_BUSINESS",
+      contact_name: "SENTINEL_CONTACT",
+      email: "sentinel@example.test",
+      phone: "+27123456789",
+      notes: "SENTINEL_LEAD_NOTE",
+    }],
+    communications: [{
+      id: communicationId,
+      status: "sent",
+      contacted_at: "2026-12-16T10:00:00Z",
+      message: "SENTINEL_COMMUNICATION_BODY",
+      subject: "SENTINEL_COMMUNICATION_SUBJECT",
+      contact_email: "communication@example.test",
+    }],
+    email_messages: [{
+      id: "423e4567-e89b-42d3-a456-426614174000",
+      from_email: "sender@example.test",
+      to_email: "recipient@example.test",
+      subject: "SENTINEL_EMAIL_SUBJECT",
+      text_body: "SENTINEL_EMAIL_BODY",
+    }],
+    payments: [{
+      id: "523e4567-e89b-42d3-a456-426614174000",
+      amount: 1200,
+      paid_at: "2026-12-15",
+      reference: "SENTINEL_PAYMENT_REFERENCE",
+    }],
+    active_experiments: [{
+      id: "623e4567-e89b-42d3-a456-426614174000",
+      status: "active",
+      narrative: "SENTINEL_EXPERIMENT_NARRATIVE",
+    }],
+  };
+
+  const result = buildInnerMeSafeExecutionPlanPayload(source, decisionId);
+  const providerJson = JSON.stringify(result.workspace);
+  for (const sentinel of [
+    leadId,
+    communicationId,
+    decisionId,
+    "SENTINEL_BUSINESS",
+    "SENTINEL_CONTACT",
+    "sentinel@example.test",
+    "+27123456789",
+    "SENTINEL_LEAD_NOTE",
+    "SENTINEL_COMMUNICATION_BODY",
+    "SENTINEL_COMMUNICATION_SUBJECT",
+    "communication@example.test",
+    "sender@example.test",
+    "recipient@example.test",
+    "SENTINEL_EMAIL_SUBJECT",
+    "SENTINEL_EMAIL_BODY",
+    "SENTINEL_PAYMENT_REFERENCE",
+    "SENTINEL_EXPERIMENT_NARRATIVE",
+  ]) {
+    assert(!providerJson.includes(sentinel), "execution-plan provider workspace leaked " + sentinel);
+  }
+
+  assert(result.workspace.leads[0].id === "lead_1", "lead must use an opaque request-local alias");
+  assert(result.workspace.leads[0].status === "qualified", "controlled status must remain");
+  assert(result.workspace.leads[0].value === 4800, "approved numeric value must remain");
+  assert(result.workspace.communications[0].id === "communication_1", "communications must use opaque aliases");
+  assert(result.recordIdMap["lead:lead_1"] === leadId, "server-side lookup must resolve original lead UUID");
+  assert(result.recordIdMap["decision:decision_active"] === decisionId, "active decision alias must resolve server-side");
+  assert(result.sourceRefToAlias["communication:" + communicationId] === "communication_1", "existing evidence references must map to provider aliases");
+  assert(source.leads[0].business_name === "SENTINEL_BUSINESS", "source workspace must not be mutated");
+});
+

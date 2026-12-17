@@ -1478,6 +1478,7 @@
                         if(item.action_type==="send_email"){
                             return '<div class="sway-ai-ki-execution-action-payload">' +
                                 '<span>Recipient</span><strong>'+esc(payload.contact_type||"contact")+' · '+esc(payload.contact_id||"")+'</strong>' +
+                                '<span>Approved email address</span><strong>'+esc(payload.recipient_email||"Recipient snapshot missing")+'</strong>' +
                                 '<span>Subject</span><strong>'+esc(payload.subject||"")+'</strong>' +
                                 '<span>Message</span><p>'+esc(payload.message||"")+'</p>' +
                             '</div>';
@@ -1525,6 +1526,9 @@
                                     gateHtml +
                                     renderActionPayload(item) +
                                     (item.error_message ? '<div class="sway-ai-ki-execution-action-error">'+esc(item.error_message)+'</div>' : "") +
+                                    (item.action_type==="send_email" && item.execution_result && item.execution_result.audit && item.execution_result.audit.status==="incomplete"
+                                        ? '<div class="sway-ai-ki-execution-action-error">Email sent, but one or more audit records were not confirmed ('+esc((Array.isArray(item.execution_result.audit.missing_records)?item.execution_result.audit.missing_records:[]).join(", "))+'). Do not resend. Reconcile the existing execution log and missing records first.</div>'
+                                        : "") +
                                     (item.executed_at ? '<div class="sway-ai-ki-execution-action-result">Executed '+esc(new Date(item.executed_at).toLocaleString())+'</div>' : "") +
                                     '<div class="sway-ai-ki-execution-actions">'+actionButtons+'</div>' +
                                 '</article>';
@@ -1850,7 +1854,12 @@
                         throw new Error(data && (data.message || data.error || data.hint) ? String(data.message || data.error || data.hint) : "Controlled action execution failed.");
                     }
                     await refreshExecutionPlans();
-                    window.alert(data.action_type==="send_email" ? "Approved email action executed and recorded." : "Approved task action executed and recorded.");
+                    if(data.action_type==="send_email" && data.result && data.result.audit && data.result.audit.status==="incomplete"){
+                        const missing=Array.isArray(data.result.audit.missing_records)?data.result.audit.missing_records:[];
+                        window.alert("The email was sent, but one or more audit records were not confirmed."+(missing.length ? "\\n\\nMissing: "+missing.join(", ") : "")+"\\n\\nDo not resend. Reconcile the existing execution log and missing records first.");
+                    }else{
+                        window.alert(data.action_type==="send_email" ? "Email sent and all expected audit records were confirmed." : "Approved task action executed and recorded.");
+                    }
                 }catch(error){
                     actionExecute.disabled=false;
                     actionExecute.textContent="Execute action";
