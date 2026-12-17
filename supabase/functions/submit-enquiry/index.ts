@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY =
@@ -282,7 +282,7 @@ Deno.serve(async (request) => {
   } catch (error) {
     console.error(
       "Swayphics enquiry function failed:",
-      error?.message || error,
+      error instanceof Error ? error.message : "Unknown error",
     );
 
     return errorResponse(

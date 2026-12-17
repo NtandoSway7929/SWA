@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate standalone JavaScript
         run: |
@@ -32,6 +32,9 @@ jobs:
           node --check insights/experience.js
           node --check insights/business-presence-check.js
           node --check book/booking.js
+
+      - name: Verify dependency and workflow supply-chain pins
+        run: node --test scripts/supply-chain-pins.test.cjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
