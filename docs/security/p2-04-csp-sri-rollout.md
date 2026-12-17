@@ -95,6 +95,44 @@ The two SRI findings are separate from the dynamically imported Sentry module de
 These are source-scan findings from the tested commit, not a live browser request trace. The two URLs above are the pre-pin baseline: PR #499 changes both references in its branch to the exact version `2.120.1`, but that PR is not merged and the pinned scripts still require independently verified SRI digests. Re-run the scanner after PRs #501 and #503 are merged; the inline-handler page count should then fall from five to zero only if both remediations are present and no new handlers have been introduced. Re-run it after PR #499 lands to confirm the final script URLs and SRI state.
 
 
+## CSP reporting collector selection
+
+**Preferred collector: Sentry Security Headers / CSP reporting.** Swayphics already sends browser error events to a Sentry SaaS project, and Sentry's current SaaS guidance supports browser-generated CSP reports as a separate event type. Once reports arrive, use `event.type:csp` in Issues or Discover and inspect the `effective-directive`, `blocked-uri`, and `blocked-host` tags. Sentry also exposes project-level CSP ignored-source filters; keep these unset during the initial baseline so that real violations are not hidden.
+
+Sentry's exact CSP report endpoint is displayed in **Project Settings → Security Headers**. The inspected Swayphics dashboard code contains this public DSN:
+
+- Ingest host: `o4512540092923904.ingest.us.sentry.io`
+- Project ID: `4512540160425984`
+- Public key: `053e32b61ce722dd31d64ec27cbd613a`
+
+From those DSN fields, the expected endpoint format is:
+
+```text
+https://o4512540092923904.ingest.us.sentry.io/api/4512540160425984/security/?sentry_key=053e32b61ce722dd31d64ec27cbd613a
+```
+
+**This is a derived candidate, not a verified project setting.** Do not put it into a response-header rule until it has been compared byte-for-byte with the URL Sentry displays in Project Settings → Security Headers. The connected Sentry account was not available for a read-only settings check in this assessment. If the project settings show a different host, project ID, key, or endpoint, the Sentry UI value is authoritative.
+
+Use Sentry's legacy `report-uri` directive for the first compatibility pass, because Sentry's SaaS guidance documents that hook and notes browser support limitations for the newer `report-to` path. Include the verified endpoint in the report-only policy only after a real test report has arrived in Sentry. CSP reports are sent directly by the browser, not by the JavaScript SDK: they do not automatically inherit the SDK's release or environment. Sentry documents optional `sentry_release` and `sentry_environment` query parameters; only add a release value once Swayphics has selected a consistent web release identifier.
+
+The existing first-party Sentry tunnel is **not** the CSP reporting endpoint. It accepts Sentry envelope payloads at the DSN-derived path, validates an envelope DSN, and forwards only to the event-ingest endpoint. It does not implement the Sentry Security Headers `/security/` report handler and must not be pointed to browser CSP reports.
+
+### Reporting endpoint acceptance test
+
+Before any report-only header is applied:
+
+1. Copy the exact Security Headers report URI from the intended Sentry project and compare it with the DSN-derived candidate above.
+2. Send a deliberately triggered, non-sensitive CSP test violation from a controlled test page / test environment using the report-only header. Do not use a real customer journey as the first endpoint test.
+3. Confirm the event appears in the intended Sentry project as `event.type:csp`, with the expected document URI, effective directive and blocked host.
+4. Confirm the endpoint does not require the JavaScript SDK to be loaded and that the event is not being routed through the normal Sentry envelope tunnel.
+5. Record the endpoint, project owner, test timestamp, retention choice and any source filters before extending reporting to production route groups.
+
+Sentry references:
+- https://docs.sentry.io/product/security-policy-reporting/
+- https://www.sentry.help/en/articles/13964205-how-do-i-check-csp-reports-in-sentry
+- https://www.sentry.help/en/articles/13964218-why-does-the-csp-report-not-contain-a-release-tag
+- https://www.sentry.help/en/articles/13964292-how-do-i-filter-csp-reports
+
 ## Why not deploy one strict policy immediately?
 
 A strict CSP blocks inline scripts, inline event handlers, and inline style attributes unless explicitly authorised. The portal's large inline application scripts and its dynamically generated inline `onclick` handler are incompatible with a simple `script-src 'self'` policy. The source scan was refined to exclude JavaScript identifiers such as `onlineUnavailable` and `onAnimationEnd`, which a simple text search had initially miscounted as HTML event-handler attributes. Adding `'unsafe-inline'` globally would allow the current code to continue running, but it would substantially weaken CSP's XSS protection.
@@ -110,10 +148,10 @@ CSP report-only mode must be delivered as an HTTP response header. It cannot be 
 
 ### Stage 1 — establish reporting and route groups
 
-1. Select and test a CSP reporting endpoint. It must accept browser CSP reports, impose request-size and rate limits, avoid retaining unnecessary personal data, and not expose a public write surface to arbitrary payloads.
+1. Verify the exact Sentry Security Headers report URI and complete the controlled acceptance test above. Do not use the derived URL until it has been checked against Project Settings → Security Headers.
 2. Deliver a **report-only** policy through Cloudflare response-header rules. Keep the policy scoped to route groups instead of one global allow-list.
 3. Include the booking hostname in the inventory and test its Worker response independently. Do not expand existing production rules until a reviewed change is approved.
-4. Capture reports and browser-console violations from real flows, including logged-in admin and portal journeys.
+4. Capture reports and browser-console violations from real flows, including logged-in admin and portal journeys. Avoid filtering reports during the initial baseline.
 
 ### Stage 2 — reduce inline execution and pin browser dependencies
 
