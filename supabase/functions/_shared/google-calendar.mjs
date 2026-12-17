@@ -252,7 +252,9 @@ export async function buildGoogleCalendarEvent(booking) {
   if (booking.discussionChannel === "google-meet") {
     event.conferenceData = {
       createRequest: {
-        requestId: "swayphics-" + globalThis.crypto.randomUUID(),
+        requestId: "swayphics-" +
+          String(booking.id).replaceAll("-", "") +
+          "-v" + (Number.isInteger(booking.changeVersion) ? booking.changeVersion : 0),
         conferenceSolutionKey: { type: "hangoutsMeet" },
       },
     };
