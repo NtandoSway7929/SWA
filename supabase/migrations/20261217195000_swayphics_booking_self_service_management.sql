@@ -60,22 +60,6 @@ comment on table public.swayphics_booking_notifications is
     'Private idempotent delivery queue for booking confirmations, reminders, cancellations and reschedules.';
 
 
-create table if not exists innerme_private.swayphics_booking_notification_token_hashes (
-    token_hash bytea primary key,
-    created_at timestamptz not null default now()
-);
-
-alter table innerme_private.swayphics_booking_notification_token_hashes
-    enable row level security;
-
-revoke all on table innerme_private.swayphics_booking_notification_token_hashes
-    from public, anon, authenticated;
-
-grant usage on schema innerme_private to service_role;
-grant select on table innerme_private.swayphics_booking_notification_token_hashes
-    to service_role;
-
-
 create or replace function public.enqueue_swayphics_booking_notifications()
 returns trigger
 language plpgsql
@@ -766,70 +750,3 @@ revoke all on function public.claim_swayphics_booking_notifications(text, intege
     from public, anon, authenticated;
 grant execute on function public.claim_swayphics_booking_notifications(text, integer)
     to service_role;
-
-
--- The dedicated worker token is stored in Vault; only its hash is stored
--- in the private validation table. The inbox-sync token is not reused.
-do $fn$
-declare
-    v_token text;
-    v_job_id bigint;
-begin
-    select decrypted_secret
-      into v_token
-      from vault.decrypted_secrets
-     where name = 'swayphics_booking_notification_cron_token'
-     order by created_at desc
-     limit 1;
-
-    if v_token is null then
-        v_token := pg_catalog.encode(
-            extensions.gen_random_bytes(32),
-            'hex'
-        );
-        perform vault.create_secret(
-            v_token,
-            'swayphics_booking_notification_cron_token',
-            'Private bearer token used only by the Swayphics booking notification worker.'
-        );
-    end if;
-
-    insert into innerme_private.swayphics_booking_notification_token_hashes (
-        token_hash
-    )
-    values (extensions.digest(v_token, 'sha256'))
-    on conflict do nothing;
-
-    for v_job_id in
-        select jobid
-          from cron.job
-         where jobname = 'swayphics-booking-notifications'
-    loop
-        perform cron.unschedule(v_job_id);
-    end loop;
-
-    perform cron.schedule(
-        'swayphics-booking-notifications',
-        '* * * * *',
-        $cron$
-            select net.http_post(
-                url := 'https://sqifhribgsqfaxgtobsa.supabase.co/functions/v1/swayphics-booking-notifications',
-                headers := jsonb_build_object(
-                    'Content-Type', 'application/json',
-                    'apikey', 'sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB',
-                    'Authorization',
-                        'Bearer ' || (
-                            select decrypted_secret
-                              from vault.decrypted_secrets
-                             where name = 'swayphics_booking_notification_cron_token'
-                             order by created_at desc
-                             limit 1
-                        )
-                ),
-                body := '{}'::jsonb,
-                timeout_milliseconds := 30000
-            );
-        $cron$
-    );
-end;
-$fn$;
