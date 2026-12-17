@@ -617,3 +617,15 @@ This is not a generic CRUD route for tasks, follow-ups or leads. Create/edit, ar
 The main workspace's confirmed Not Interested action now has one exact BFF route: `POST /v1/rest/v1/rpc/mark_swayphics_lead_not_interested`, requiring exactly one UUID argument `p_lead_id`.
 
 The BFF requires a valid active-admin session and CSRF token, forwards the user's JWT, and accepts only a valid ISO `YYYY-MM-DD` scalar result. The SQL function independently verifies active-admin access, locks the lead row, rejects won/lost leads, updates the lead's status and six-month follow-up date, skips superseded pending reminders, and creates or reuses the long-term re-engagement reminder. The function does not send customer messages. The browser's confirmation dialog remains the explicit trigger; it is not called during page load.
+
+
+## 25. Atomic enquiry and lead conversion RPCs — 18 December 2026
+
+The CRM conversion actions are now exposed through two exact RPC contracts:
+
+| RPC | Input | Result | SQL-side effect |
+|---|---|---|---|
+| `convert_swayphics_enquiry_to_lead` | `p_enquiry_id` UUID | UUID lead ID | Locks the enquiry, returns an existing conversion if present, reuses a matching lead or creates one, then stores the enquiry's converted lead link. |
+| `convert_swayphics_lead_to_client` | `p_lead_id` UUID | UUID client ID | Locks the lead, returns its existing conversion if present, reuses a matching client or creates one, then marks the lead won and records the client link. |
+
+Both SQL functions independently check active-admin authorization. Their definitions are in `supabase/swayphics-business-flow.sql` and the hardened search path is pinned by `20261128170000_harden_admin_lead_rpc_search_paths.sql`. The BFF requires the HttpOnly session and CSRF, forwards the user's JWT and accepts only the exact UUID input and UUID scalar result. No arbitrary RPC is enabled.

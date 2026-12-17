@@ -165,3 +165,12 @@ All require the BFF session and CSRF token, use a fixed ID filter and return-min
 The BFF also exposes the existing lead action as one exact operation: `POST /v1/rest/v1/rpc/mark_swayphics_lead_not_interested` with only `p_lead_id` (UUID). It requires the active-admin session and CSRF token, forwards the user's JWT, and returns only a valid ISO date string.
 
 The SQL function locks the selected lead, rejects won/lost leads, marks the lead Not Interested, supersedes its other pending reminders, and creates or updates one pending six-month re-engagement follow-up. It sends no outbound message. No general RPC forwarding is enabled.
+
+
+### Lead and enquiry conversion RPCs
+
+Two more exact conversion routes are available:
+- `POST /v1/rest/v1/rpc/convert_swayphics_enquiry_to_lead` with only `p_enquiry_id` (UUID), returning a UUID;
+- `POST /v1/rest/v1/rpc/convert_swayphics_lead_to_client` with only `p_lead_id` (UUID), returning a UUID.
+
+Both require an active-admin BFF session and CSRF token. The SQL functions themselves check `is_swayphics_admin()`, lock the source row and perform their conversion atomically. Enquiry conversion reuses a matching existing lead and is safe to retry after a successful conversion. Lead conversion reuses a matching client or creates one, then records the client link and marks the lead won. The BFF only permits these two fixed RPC names and validates UUID arguments and results.

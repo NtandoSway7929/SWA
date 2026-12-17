@@ -583,6 +583,83 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 
 
 
+
+test("enquiry-to-lead and lead-to-client RPCs accept only one UUID and return UUID scalars",async()=>{
+  const calls=[];
+  const enquiryId="22222222-2222-4222-8222-222222222222";
+  const leadId="33333333-3333-4333-8333-333333333333";
+  const clientId="44444444-4444-4444-8444-444444444444";
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls.push({url,init});
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      if(url.endsWith("/rpc/convert_swayphics_enquiry_to_lead")){
+        assert.deepEqual(JSON.parse(init.body),{p_enquiry_id:enquiryId});
+        return Response.json(leadId);
+      }
+      if(url.endsWith("/rpc/convert_swayphics_lead_to_client")){
+        assert.deepEqual(JSON.parse(init.body),{p_lead_id:leadId});
+        return Response.json(clientId);
+      }
+      throw new Error("Unexpected conversion RPC: "+url);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const enquiry=await handleRequest(req("/v1/rest/v1/rpc/convert_swayphics_enquiry_to_lead",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{p_enquiry_id:enquiryId}
+  }),env);
+  assert.equal(enquiry.status,200);
+  assert.equal(await enquiry.json(),leadId);
+
+  const lead=await handleRequest(req("/v1/rest/v1/rpc/convert_swayphics_lead_to_client",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{p_lead_id:leadId}
+  }),env);
+  assert.equal(lead.status,200);
+  assert.equal(await lead.json(),clientId);
+  assert.equal(calls.length,2);
+});
+
+test("conversion RPCs reject missing or extra UUID arguments and invalid scalar responses",async()=>{
+  let calls=0,mode="bad";
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls++;
+      return Response.json(mode==="bad"?"not-a-uuid":"44444444-4444-4444-8444-444444444444");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const noArg=await handleRequest(req("/v1/rest/v1/rpc/convert_swayphics_lead_to_client",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  const extra=await handleRequest(req("/v1/rest/v1/rpc/convert_swayphics_enquiry_to_lead",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_enquiry_id:"22222222-2222-4222-8222-222222222222",extra:true}
+  }),env);
+  assert.equal(noArg.status,400);
+  assert.equal(extra.status,400);
+  assert.equal(calls,0);
+
+  const invalid=await handleRequest(req("/v1/rest/v1/rpc/convert_swayphics_lead_to_client",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"33333333-3333-4333-8333-333333333333"}
+  }),env);
+  assert.equal(invalid.status,502);
+  assert.equal(calls,1);
+});
+
 test("Not Interested RPC requires one lead UUID, active session and CSRF and returns a date",async()=>{
   const calls=[];
   const {env,stub}=environment({

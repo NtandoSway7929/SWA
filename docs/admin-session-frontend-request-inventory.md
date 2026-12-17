@@ -223,3 +223,8 @@ Each request is scoped to one UUID row and one exact payload shape. CSRF and act
 ## 17. Confirmed Not Interested transition coverage — 18 December 2026
 
 The Not Interested action is exposed only through an exact POST RPC with a single UUID lead ID, CSRF and active-admin checks, and a date-only result. The SQL function locks the lead, disallows won/lost transitions and schedules the six-month re-engagement reminder without outbound messaging.
+
+
+## 18. CRM conversion RPC coverage — 18 December 2026
+
+The enquiry-to-lead and lead-to-client conversions are now available as two exact, authenticated RPC operations. Each accepts one UUID, requires active-admin session and CSRF, forwards the user's JWT, and returns one validated UUID. Their SQL implementations retain row locking, matching/reuse and transaction-level conversion semantics.

@@ -1672,6 +1672,8 @@ const WORKSPACE_RPC_POLICIES = Object.freeze({
   get_swayphics_automation_run_history: Object.freeze({ args: "limit", response: "governance_history" }),
   process_swayphics_stale_leads: Object.freeze({ args: "none", response: "integer" }),
   mark_swayphics_lead_not_interested: Object.freeze({ args: "lead_id", response: "iso_date" }),
+  convert_swayphics_enquiry_to_lead: Object.freeze({ args: "uuid", argName: "p_enquiry_id", response: "uuid" }),
+  convert_swayphics_lead_to_client: Object.freeze({ args: "uuid", argName: "p_lead_id", response: "uuid" }),
 });
 
 
@@ -1806,6 +1808,17 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
     }
     args = { p_lead_id: parsed.value.p_lead_id };
+  } else if (policy.args === "uuid") {
+    const argName = policy.argName;
+    const value = parsed.value && parsed.value[argName];
+    if (
+      !hasOnlyKeys(parsed.value, [argName], [argName]) ||
+      typeof value !== "string" ||
+      !WRITE_UUID_PATTERN.test(value)
+    ) {
+      return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
+    }
+    args = { [argName]: value };
   } else {
     return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
   }
@@ -1871,6 +1884,12 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       !Number.isFinite(Date.parse(payload + "T00:00:00.000Z")) ||
       new Date(payload + "T00:00:00.000Z").toISOString().slice(0, 10) !== payload
     ) {
+      return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+    }
+    return json(payload, upstream.status, corsHeaders(origin));
+  }
+  if (policy.response === "uuid") {
+    if (typeof payload !== "string" || !WRITE_UUID_PATTERN.test(payload)) {
       return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
     }
     return json(payload, upstream.status, corsHeaders(origin));
