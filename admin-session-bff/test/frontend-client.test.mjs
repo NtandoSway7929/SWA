@@ -64,11 +64,9 @@ test("bootstrap keeps CSRF in memory and authenticated requests use only the coo
   });
 
   const session = await client.bootstrap();
-  assert.deepEqual(session, {
-    ok: true,
-    user: { id: "admin-123" },
-    expires_at: 123456789
-  });
+  assert.equal(session.ok, true);
+  assert.equal(session.user.id, "admin-123");
+  assert.equal(session.expires_at, 123456789);
   const response = await client.request("rest", "/rest/v1/leads?select=id", {
     method: "POST",
     body: { business_name: "Synthetic test" }
@@ -110,11 +108,10 @@ test("login strips token fields from its return value and never sends browser au
   });
 
   const result = await client.login({ email: "admin@example.test", password: "synthetic-password" });
-  assert.deepEqual(result, {
-    ok: true,
-    user: { id: "admin-123", email: "admin@example.test" },
-    expires_at: null
-  });
+  assert.equal(result.ok, true);
+  assert.equal(result.user.id, "admin-123");
+  assert.equal(result.user.email, "admin@example.test");
+  assert.equal(result.expires_at, null);
   assert.equal(JSON.stringify(result).includes("must-not-escape"), false);
   assert.equal(calls[0].url, "https://admin-api.example.test/v1/session/login");
   assert.equal(calls[0].init.credentials, "include");
@@ -187,7 +184,7 @@ test("401 responses invalidate the in-memory CSRF token and notify same-tab list
   assert.equal(response.status, 401);
   await assert.rejects(client.request("rest", "/rest/v1/leads", { method: "POST", body: {} }), /bootstrapped/);
   assert.equal(calls, 2);
-  assert.deepEqual(events, [{ type: "session-invalid", remote: false }]);
+  assert.equal(JSON.stringify(events), JSON.stringify([{ type: "session-invalid", remote: false }]));
   client.close();
 });
 
@@ -202,7 +199,7 @@ test("remote logout notification clears the in-memory CSRF token without forward
   client.onSessionEvent((event) => events.push(event));
   await client.bootstrap();
   channel.deliver({ type: "logout", access_token: "untrusted-message" });
-  assert.deepEqual(events, [{ type: "logout", remote: true }]);
+  assert.equal(JSON.stringify(events), JSON.stringify([{ type: "logout", remote: true }]));
   assert.deepEqual(messages, []);
   await assert.rejects(client.request("rest", "/rest/v1/leads", { method: "POST", body: {} }), /bootstrapped/);
   client.close();

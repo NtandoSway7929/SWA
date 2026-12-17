@@ -54,7 +54,7 @@
     function isPlainObject(value) {
         if (!value || Object.prototype.toString.call(value) !== "[object Object]") return false;
         var prototype = Object.getPrototypeOf(value);
-        return prototype === Object.prototype || prototype === null;
+        return prototype === null || Object.getPrototypeOf(prototype) === null;
     }
 
     function safeError(payload, status) {
@@ -125,6 +125,15 @@
             if (typeof path !== "string" || !path.startsWith("/")) {
                 throw new Error("Admin BFF paths must be absolute-path references.");
             }
+            // Validate the original upstream family and the resolved same-origin URL.
+            var expectedInputPrefix = kind === "rest"
+                ? "/rest/v1/"
+                : kind === "functions"
+                    ? "/functions/v1/"
+                    : "/storage/v1/";
+            if (!path.startsWith(expectedInputPrefix)) {
+                throw new Error("Admin BFF request path is outside the selected route family.");
+            }
             var target;
             try {
                 target = new URL(path, baseOrigin);
@@ -136,23 +145,13 @@
                 target.username ||
                 target.password ||
                 target.hash ||
-                !target.pathname.startsWith("/" + kind + "/v1/") &&
-                    !target.pathname.startsWith("/rest/v1/") &&
-                    !target.pathname.startsWith("/functions/v1/") &&
-                    !target.pathname.startsWith("/storage/v1/")
+                !target.pathname.startsWith(expectedInputPrefix)
             ) {
                 throw new Error("Admin BFF request path is outside the selected route family.");
             }
 
             // Route names in the BFF are fixed; the upstream API family is preserved after the prefix.
-            var expectedInputPrefix = kind === "rest"
-                ? "/rest/v1/"
-                : kind === "functions"
-                    ? "/functions/v1/"
-                    : "/storage/v1/";
-            if (!target.pathname.startsWith(expectedInputPrefix)) {
-                throw new Error("Admin BFF request path is outside the selected route family.");
-            }
+
             target.pathname = prefix.replace(/\/$/, "") + target.pathname.slice(expectedInputPrefix.length - 1);
             return target;
         }
@@ -245,9 +244,13 @@
             ) {
                 throw new Error("The admin BFF returned an invalid session response.");
             }
-            if (typeof payload.csrf_token === "string" && payload.csrf_token.length >= 40) {
-                csrfToken = payload.csrf_token;
+            if (
+                typeof payload.csrf_token !== "string" ||
+                !/^[A-Za-z0-9_-]{40,60}$/.test(payload.csrf_token)
+            ) {
+                throw new Error("The admin BFF did not issue a valid CSRF token.");
             }
+            csrfToken = payload.csrf_token;
             return Object.freeze({
                 ok: true,
                 user: Object.freeze({
@@ -310,6 +313,11 @@
             logout: async function () {
                 var response = await sessionRequest("/v1/session/logout", "POST", {}, true);
                 if (!response.ok) {
+                    if (response.status === 401) {
+                        csrfToken = null;
+                        emit("session-invalid", false);
+                        broadcast("session-invalid");
+                    }
                     var payload = null;
                     try { payload = await response.json(); } catch (error) {}
                     throw safeError(payload, response.status);
