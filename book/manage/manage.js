@@ -8,7 +8,9 @@
   const MINIMUM_NOTICE_MS = 24 * 60 * 60 * 1000;
   const MAX_DAYS_AHEAD = 60;
 
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(
+    String(window.location.hash || "").replace(/^#/, ""),
+  );
   const manageToken = params.get("token") || "";
   if (window.history && window.history.replaceState) {
     window.history.replaceState({}, document.title, window.location.pathname);
