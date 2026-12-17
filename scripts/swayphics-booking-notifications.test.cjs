@@ -51,7 +51,7 @@ test("invalid meeting links are not rendered as links", async () => {
     google_meet_url: "https://attacker.example/phishing",
   }, "confirmation");
   assert.doesNotMatch(message.html, /attacker\.example/);
-  assert.match(message.text, /share the link before your consultation/);
+  assert.match(message.text, /contact info@swayphics\.co\.za before the consultation/);
 });
 
 test("recipient content is HTML-escaped", async () => {
