@@ -64,49 +64,136 @@
     .page-shell {
       width: min(1080px, calc(100% - 44px));
       margin: 0 auto;
-      padding: 68px 0 88px;
-    }
-    .intro { max-width: 720px; margin-bottom: 34px; }
-    .eyebrow {
-      display: inline-block;
-      margin: 0 0 13px;
-      color: var(--blue-dark);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: .14em;
-      text-transform: uppercase;
+      padding: 48px 0 88px;
     }
     h1, h2, h3 { font-family: Raleway, sans-serif; color: var(--navy); }
-    h1 {
-      max-width: 720px;
-      margin: 0 0 15px;
-      font-size: clamp(2.65rem, 6vw, 4.7rem);
-      line-height: 1.02;
-      letter-spacing: -.045em;
+    .booking-hero {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: clamp(300px, 35vw, 430px);
+      padding: 58px 24px 62px;
+      overflow: hidden;
+      background: #fff;
+      border-bottom: 0;
     }
-    .intro-copy {
-      max-width: 640px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 16px;
+    .booking-hero::before,
+    .booking-hero::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
+    .booking-hero::before {
+      z-index: -2;
+      inset: 0;
+      background-image: url("https://images.unsplash.com/photo-1769596722510-b92780d03424?auto=format&fit=crop&w=2200&q=85");
+      background-size: cover;
+      background-position: center 48%;
+      background-repeat: no-repeat;
+      filter: grayscale(1) contrast(1.12);
+      opacity: .43;
+      transform: scale(1.045);
+      animation: booking-hero-drift 24s ease-in-out infinite alternate;
+    }
+    .booking-hero::after {
+      z-index: -1;
+      inset: 0;
+      background:
+        linear-gradient(to right,
+          #FFFFFF 0%, rgba(255,255,255,.94) 4%,
+          rgba(255,255,255,.62) 16%, rgba(255,255,255,.12) 35%,
+          rgba(255,255,255,.12) 65%, rgba(255,255,255,.62) 84%,
+          rgba(255,255,255,.94) 96%, #FFFFFF 100%),
+        linear-gradient(to bottom,
+          #FFFFFF 0%, rgba(255,255,255,.90) 8%,
+          rgba(255,255,255,.25) 29%, rgba(255,255,255,0) 45%,
+          rgba(255,255,255,0) 57%, rgba(255,255,255,.22) 73%,
+          rgba(255,255,255,.90) 93%, #FFFFFF 100%),
+        linear-gradient(115deg,
+          rgba(0,32,150,.16) 0%,
+          rgba(1,82,244,.13) 48%,
+          rgba(119,193,252,.24) 100%),
+        linear-gradient(120deg,
+          rgba(255,255,255,.18) 0%,
+          rgba(255,255,255,.10) 100%);
+    }
+    .booking-hero__inner {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      text-align: center;
+    }
+    .booking-hero__eyebrow {
+      display: inline-block;
+      margin: 0 0 13px;
+      color: #0031C5;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      animation: booking-hero-rise .65s cubic-bezier(.22,1,.36,1) both;
+    }
+    .booking-hero__title {
+      max-width: 900px;
+      margin: 0 auto 15px;
+      color: #0152F4;
+      background: linear-gradient(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: Raleway, sans-serif;
+      font-size: clamp(2.55rem, 6.1vw, 4.7rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -.055em;
+      text-wrap: balance;
+      animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .07s both;
+    }
+    .booking-hero__copy {
+      max-width: 650px;
+      margin: 0 auto;
+      color: #34445f;
+      font-size: clamp(14px, 1.5vw, 16px);
+      line-height: 1.7;
+      animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .15s both;
     }
     .availability-note {
       display: flex;
+      align-items: center;
+      justify-content: center;
       flex-wrap: wrap;
-      gap: 10px 24px;
-      margin-top: 20px;
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 700;
+      gap: 9px 0;
+      margin: 21px auto 0;
+      color: #172847;
+      font-size: 11px;
+      font-weight: 800;
+      animation: booking-hero-rise .78s cubic-bezier(.22,1,.36,1) .23s both;
     }
-    .availability-note span { display: inline-flex; align-items: center; gap: 8px; }
-    .availability-note span::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      flex: 0 0 7px;
-      border-radius: 50%;
-      background: var(--blue);
+    .availability-note span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 16px;
+      padding: 0 15px;
+    }
+    .availability-note span + span {
+      border-left: 1px solid rgba(0,49,197,.28);
+    }
+    @keyframes booking-hero-rise {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes booking-hero-drift {
+      from { transform: scale(1.045) translate3d(0,0,0); }
+      to { transform: scale(1.095) translate3d(0,-.35%,0); }
+    }
+    body.motion-ready .booking-reveal {
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity .68s cubic-bezier(.22,1,.36,1), transform .68s cubic-bezier(.22,1,.36,1);
+    }
+    body.motion-ready .booking-reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
     }
     .booking-layout {
       display: grid;
@@ -384,8 +471,31 @@
       .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .footer-inner { flex-direction: column; }
     }
+    @media (max-width: 700px) {
+      .booking-hero {
+        min-height: 330px;
+        padding: 52px 18px 56px;
+      }
+      .booking-hero::before { opacity: .38; }
+      .booking-hero::after {
+        background:
+          linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,.80) 10%, rgba(255,255,255,.18) 36%, rgba(255,255,255,.18) 64%, rgba(255,255,255,.80) 90%, #FFFFFF 100%),
+          linear-gradient(to bottom, #FFFFFF 0%, rgba(255,255,255,.82) 9%, rgba(255,255,255,.12) 35%, rgba(255,255,255,0) 54%, rgba(255,255,255,.28) 78%, #FFFFFF 100%),
+          linear-gradient(115deg, rgba(0,32,150,.16), rgba(1,82,244,.13), rgba(119,193,252,.22));
+      }
+      .availability-note { max-width: 350px; row-gap: 12px; }
+      .availability-note span { padding: 0 9px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition-duration: .01ms !important;
+      }
+      body.motion-ready .booking-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
@@ -399,20 +509,22 @@
     </div>
   </header>
 
-  <main class="page-shell">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">Swayphics · Client appointments</p>
-      <h1 id="page-title">Start with a conversation.</h1>
-      <p class="intro-copy">Choose the conversation that best fits what you are working on, then select a time that suits you. Every appointment is complimentary.</p>
+  <section class="booking-hero" aria-labelledby="page-title">
+    <div class="booking-hero__inner">
+      <p class="booking-hero__eyebrow">Client appointments</p>
+      <h1 class="booking-hero__title" id="page-title">Start with a conversation.</h1>
+      <p class="booking-hero__copy">Choose the conversation that best fits what you are working on, then select a time that suits you. Every appointment is complimentary.</p>
       <div class="availability-note" aria-label="Booking availability">
         <span>Monday to Friday</span>
         <span>09:00–17:00 SAST</span>
         <span>30 minutes</span>
-        <span>No booking fee</span>
+        <span>Book at least 24 hours ahead</span>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <div class="booking-layout">
+  <main class="page-shell">
+    <div class="booking-layout booking-reveal">
       <div>
         <section class="panel" aria-labelledby="appointment-heading">
           <div class="section-heading">
@@ -457,7 +569,7 @@
           <div class="field date-field">
             <label for="booking-date">Appointment date</label>
             <input id="booking-date" type="date" required>
-            <small>Bookings are available Monday to Friday.</small>
+            <small>Choose a weekday at least 24 hours in advance.</small>
           </div>
           <p class="slot-heading" id="slot-heading">Available times</p>
           <div class="slots" id="booking-slots" aria-live="polite"></div>
@@ -465,7 +577,7 @@
         </section>
       </div>
 
-      <section class="panel contact-panel" aria-labelledby="details-heading">
+      <section class="panel contact-panel booking-reveal" aria-labelledby="details-heading">
         <div class="section-heading">
           <span class="step-number" aria-hidden="true">3</span>
           <div>
