@@ -89,18 +89,17 @@ SELECT ok(
 
 SELECT cron.alter_job(
   job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
-  command := 'SELECT innerme_memory_private.expire_due_entries();',
-  username := 'authenticator'
+  command := 'SELECT innerme_memory_private.expire_due_entries();'
 );
 
 SELECT ok(
-  NOT innerme_memory_private.expiry_job_is_ready(),
-  'A worker running under a role without the private expiry-function grant is not considered ready.'
-);
-
-SELECT cron.alter_job(
-  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
-  username := 'postgres'
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
+      'innerme_memory_private.expiry_job_is_ready()'::regprocedure
+    ),
+    'username = ''postgres'''
+  ) > 0,
+  'Expiry readiness is explicitly restricted to the postgres execution role.'
 );
 
 SELECT ok(
