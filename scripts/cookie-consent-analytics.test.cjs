@@ -335,4 +335,16 @@ assert.ok(cookiePolicy.includes("Cookies that are inaccessible to the page"),
 assert.ok(!cookiePolicy.includes("does not automatically delete Analytics cookies"),
   "the Cookie Policy must not retain the outdated claim that no cookie-removal attempt is made");
 
+
+const serviceConsent = fs.readFileSync(path.join(__dirname, "..", "service-pages.js"), "utf8");
+const insightsConsent = fs.readFileSync(path.join(__dirname, "..", "insights", "analytics.js"), "utf8");
+const consentVersionMigration = fs.readFileSync(
+  path.join(__dirname, "..", "supabase", "migrations", "20261217190000_align_cookie_consent_policy_version.sql"),
+  "utf8"
+);
+assert.match(consentScript, /POLICY_VERSION = "2026-12-10"/);
+assert.match(serviceConsent, /POLICY_VERSION = "2026-12-10"/);
+assert.match(insightsConsent, /POLICY_VERSION = "2026-12-10"/);
+assert.match(consentVersionMigration, /policy_version set default '2026-12-10'/i);
+
 console.log("Cookie consent analytics tests passed (7 scenarios plus policy-accuracy assertions).");
