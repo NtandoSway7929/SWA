@@ -119,7 +119,6 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   }
 
   const form = new FormData();
-  form.append("token", "x".repeat(40));
   form.append("invoice_id", "123e4567-e89b-42d3-a456-426614174000");
   form.append("amount", "100.00");
   form.append("bank_reference", "TEST-REF");
@@ -130,6 +129,7 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   const upload = await handler(
     new Request("https://functions.test/bank-transfer", {
       method: "POST",
+      headers: { "x-client-portal-token": "x".repeat(40) },
       body: form,
     }),
   );
