@@ -623,6 +623,8 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   services: { maxRows: 500, select: "*", order: ["name.asc"] },
   invoice_settings: { maxRows: 1, select: "*", filters: ["id"], requiredFilters: ["id"] },
   client_portal_requests: { maxRows: 500, select: "*", order: ["created_at.desc"] },
+  lead_stage_history: { maxRows: 500, select: "*", order: ["changed_at.asc"] },
+  client_portal_tokens: { maxRows: 200, select: "id,client_id,active,expires_at,last_used_at,created_at", order: ["created_at.desc"] },
   lead_proposals: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   client_documents: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   communication_logs: { maxRows: 500, select: "*", order: ["contacted_at.desc"] },

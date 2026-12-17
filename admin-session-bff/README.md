@@ -32,7 +32,7 @@ See `docs/admin-session-frontend-request-inventory.md` for the source-derived mi
 | /v1/session/logout | POST | Validate session and CSRF, attempt Supabase logout, delete local session, clear cookie |
 | /v1/rest/v1/{workspace-table} | GET | Strictly allowlisted main-workspace read-only PostgREST tables; active-admin check, restricted query parameters, row/response-size limits |
 
-Unknown paths and methods fail closed. A deliberately read-only PostgREST slice now supports the main workspace bootstrap tables listed in `WORKSPACE_READ_POLICIES`; every other resource is rejected. RPC, Edge Function and Storage proxy routes remain unimplemented.
+Unknown paths and methods fail closed. A deliberately read-only PostgREST slice now supports 28 explicitly allowlisted main-workspace resources, including the primary/deferred refresh reads plus lead-stage history and a metadata-only client-portal-token projection. The portal-token projection excludes the stored token hash. Onboarding records/assets and mailbox messages remain excluded pending field-level data review. RPC, Edge Function and Storage proxy routes remain unimplemented.
 
 ## Local checks
 
@@ -59,7 +59,7 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 
 1. Verify the Cloudflare zone/custom-domain capability and Workers/Durable Objects/Rate Limiting plan, limits and projected costs for this account.
 2. Confirm the Rate Limiting namespace ID is unique within the Cloudflare account. The configured binding is a first-layer control only: Cloudflare documents its counters as approximate and local to each Cloudflare location, so it is not a strict global lockout. Review account-level Supabase Auth throttling and consider a stronger global control if the risk profile requires it.
-3. Expand the read-only PostgREST allowlist only after tracing the required source calls. The current allowlist covers the main workspace refreshData/startup reads; remaining dashboard/module tables, RPC, Edge Function and Storage calls are still out of scope.
+3. Expand the read-only PostgREST allowlist only after tracing the required source calls. The current 28-resource allowlist covers primary/deferred workspace refresh reads and two secondary reads. Onboarding records/assets, mailbox messages and InnerMe-specific resources remain out of scope pending field-level minimisation; RPC, Edge Function and Storage calls remain unsupported.
 4. Add admin authorization to each future BFF data route, preserving Supabase RLS and each existing Edge Function's own authorization. Login and session bootstrap already verify the user's active public.admin_users row.
 5. Add browser integration tests, CSRF threat review, logout/revocation tests and token-leak scans.
 6. Review cookie SameSite/CORS behaviour against the final real HTTPS frontend and API subdomains.
@@ -68,7 +68,7 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 ## Security notes
 
 - The BFF does not use the Supabase service-role key and does not impersonate administrators.
-- The BFF currently implements authentication/session routes only; it does not grant access to business data.
+- The BFF exposes only the named read-only workspace resources listed in `WORKSPACE_READ_POLICIES`. It does not support business-data mutations, RPCs, Edge Functions or Storage.
 - The session encryption key and login rate-limit HMAC key are separate, must be independent from Supabase keys and each other, and must remain outside version control.
 - A BFF reduces direct token extraction from browser storage, but XSS can still make authenticated requests through the administrator's live browser session. CSP, dependency integrity and DOM-XSS remediation remain complementary controls.
 - Supabase refresh tokens are single-use by default, with a short reuse interval for retry/concurrency tolerance. The Durable Object serializes refreshes to avoid simultaneous reuse.

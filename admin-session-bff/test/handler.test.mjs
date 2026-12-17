@@ -312,6 +312,72 @@ test("workspace reads are restricted to exact resources, selections, filters and
   assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
 });
 
+test("secondary workspace reads expose stage history and only non-secret portal token metadata",async()=>{
+  const {env,stub}=environment();
+  const upstreamCalls=[];
+  env.AUTH_FETCH=async(input,init={})=>{
+    const url=String(input);
+    upstreamCalls.push({url,init});
+    if(url.includes("/rest/v1/admin_users?")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+    if(url.includes("/rest/v1/lead_stage_history?")) return Response.json([{
+      id:"22222222-2222-4222-8222-222222222222",
+      lead_id:"33333333-3333-4333-8333-333333333333",
+      from_status:"new",
+      to_status:"contacted",
+      changed_at:"2026-12-17T10:00:00Z",
+      changed_by:"11111111-1111-4111-8111-111111111111"
+    }]);
+    if(url.includes("/rest/v1/client_portal_tokens?")) return Response.json([{
+      id:"44444444-4444-4444-8444-444444444444",
+      client_id:"55555555-5555-4555-8555-555555555555",
+      active:true,
+      expires_at:"2027-03-17T10:00:00Z",
+      last_used_at:null,
+      created_at:"2026-12-17T10:00:00Z"
+    }]);
+    throw new Error("Unexpected upstream request");
+  };
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const history=await handleRequest(req("/v1/rest/v1/lead_stage_history?select=*&order=changed_at.asc",{
+    headers:{cookie:COOKIE}
+  }),env);
+  assert.equal(history.status,200);
+  assert.equal((await history.json())[0].to_status,"contacted");
+
+  const tokens=await handleRequest(req("/v1/rest/v1/client_portal_tokens?select=id%2Cclient_id%2Cactive%2Cexpires_at%2Clast_used_at%2Ccreated_at&order=created_at.desc",{
+    headers:{cookie:COOKIE}
+  }),env);
+  assert.equal(tokens.status,200);
+  const tokenRows=await tokens.json();
+  assert.equal(tokenRows[0].active,true);
+  assert.equal(Object.hasOwn(tokenRows[0],"token_hash"),false);
+
+  const historyCall=upstreamCalls.find(x=>x.url.includes("/rest/v1/lead_stage_history?"));
+  assert.ok(historyCall);
+  const historyUrl=new URL(historyCall.url);
+  assert.equal(historyUrl.searchParams.get("select"),"*");
+  assert.equal(historyUrl.searchParams.get("order"),"changed_at.asc");
+  assert.equal(historyUrl.searchParams.get("limit"),"500");
+  assert.equal(historyCall.init.headers.authorization,"Bearer "+ACCESS);
+
+  const tokenCall=upstreamCalls.find(x=>x.url.includes("/rest/v1/client_portal_tokens?"));
+  assert.ok(tokenCall);
+  const tokenUrl=new URL(tokenCall.url);
+  assert.equal(tokenUrl.searchParams.get("select"),"id,client_id,active,expires_at,last_used_at,created_at");
+  assert.equal(tokenUrl.searchParams.get("order"),"created_at.desc");
+  assert.equal(tokenUrl.searchParams.get("limit"),"200");
+  assert.equal(tokenUrl.searchParams.get("select").includes("token_hash"),false);
+
+  const beforeDenied=upstreamCalls.filter(x=>x.url.includes("/rest/v1/client_portal_tokens?")).length;
+  const denied=await handleRequest(req("/v1/rest/v1/client_portal_tokens?select=*",{
+    headers:{cookie:COOKIE}
+  }),env);
+  assert.equal(denied.status,403);
+  assert.equal((await denied.json()).error,"select_not_allowed");
+  assert.equal(upstreamCalls.filter(x=>x.url.includes("/rest/v1/client_portal_tokens?")).length,beforeDenied);
+});
+
 test("workspace read routes reject every non-GET method",async()=>{
   const {env,calls}=environment();
   const response=await handleRequest(req("/v1/rest/v1/leads",{method:"POST",headers:{cookie:COOKIE},body:{business_name:"must not write"}}),env);
