@@ -40,36 +40,6 @@ create table cron.job (
     active boolean not null default true
 );
 
-create function cron.schedule(
-    job_name text,
-    job_schedule text,
-    job_command text
-)
-returns bigint
-language plpgsql
-as $
-declare
-    result_id bigint;
-begin
-    insert into cron.job (jobname, schedule, command)
-    values (job_name, job_schedule, job_command)
-    returning jobid into result_id;
-    return result_id;
-end;
-$;
-
-create function cron.unschedule(job_id bigint)
-returns boolean
-language plpgsql
-as $
-declare
-    deleted_count integer;
-begin
-    delete from cron.job where jobid = $1;
-    get diagnostics deleted_count = row_count;
-    return deleted_count > 0;
-end;
-$;
 create function cron.schedule(job_name text, job_schedule text, job_command text)
 returns bigint
 language sql
