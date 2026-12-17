@@ -1156,3 +1156,24 @@ On code commit `0277989a0fe8a2e340d3fb7d409bcec540c9e167`, **Validate InnerMe Ed
 The source record, source excerpt and source-verification status intentionally remain stored after this workflow. This change does not delete valid, human-reviewed source work and does not create a generated knowledge draft or publish live knowledge. The Edge Function still fails closed for every provider-based free-text learning/drafting path.
 
 No provider inference, database write, staging deployment or production deployment was performed for this code change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 58. Phase 3 data classification and risk assessment — 17 December 2026
+
+A source- and schema-based classification register has been added at `docs/innerme-data-classification-and-risk-register.md`. It classifies the InnerMe data estate using four internal levels: Public (C0), Internal (C1), Confidential (C2) and Restricted (C3). Direct identifiers, authentication credentials, payment/banking identifiers and unreviewed free text are treated as C3. CRM/commercial records and unpublished knowledge are C2 unless they contain C3 fields.
+
+### Key findings
+
+- Authenticated chat, proposal assessments, public visitor messages, feedback and some decision/knowledge text remain C3 because arbitrary personal or sensitive content may be embedded in free text. Pattern screening is not a complete DLP control and does not downgrade the source classification.
+- Business names, CRM statuses, amounts and other commercial workspace metadata remain C2 even when record UUIDs are replaced with aliases. Aliases are pseudonyms, not anonymisation.
+- Embeddings inherit the classification of their source text. The `innerme-knowledge-embed` Edge Function reads active `embedding_text` records and generates `gte-small` vectors through the Supabase AI runtime; vectorisation is not treated as de-identification.
+- Generated outputs inherit the highest classification of their inputs. Proposals, decisions and answers may reproduce source information and remain subject to human review before sharing or execution.
+- Provider telemetry is classified C1 in the reviewed schema because it stores routing/usage metadata rather than prompts, answers, client records or credentials. Retention and privileged-access monitoring still require confirmation.
+- The main admin login and dashboard source still persist access/refresh JWTs in `localStorage`. This remains a separate high-priority session/XSS risk; no claim is made that the Phase 2 provider payload controls mitigate it.
+- The provider privacy/contract, retention, location/subprocessor, deletion, staging-parity, benchmark-provenance and admin-session gates remain open.
+
+### Decision and limitations
+
+Phase 3's initial classification and qualitative risk prioritisation are recorded. The actual deployed database and sample records were not inspected, and no production query or mutation was made. Accordingly, the register is not a legal classification opinion or proof that any data class is absent from a particular record. Unknown text is handled conservatively as C3.
+
+**Release decision remains HOLD:** customer-personal-information use, live provider inference and production routing remain blocked. Privacy approval remains **NOT GRANTED**. PR #442 remains open, draft and unmerged.
