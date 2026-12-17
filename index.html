@@ -21083,5 +21083,30 @@ footer .footer-legal-links button:hover {
 }
 </style>
 
+
+<style id="homepage-footer-vertical-links">
+  /* Keep footer navigation readable as a vertical list. */
+  footer .footer-legal-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+  footer .footer-legal-links > span {
+    display: none !important;
+  }
+  footer .footer-legal-links a,
+  footer .footer-legal-links button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    text-align: left;
+  }
+</style>
 </body>
 </html>
