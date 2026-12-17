@@ -25,6 +25,29 @@ function cookiePair(response) {
   return cookie.split(";")[0];
 }
 
+async function loginAndVerify(email) {
+  const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    body: { email, password: "synthetic-password-only" }
+  }));
+  expect(login.status).toBe(202);
+  const pendingCookie = cookiePair(login);
+  const pending = await exports.default.fetch(workerRequest("/api/admin/session/mfa", {
+    cookie: pendingCookie
+  }));
+  expect(pending.status).toBe(200);
+  expect((await pending.json()).mfaRequired).toBe(true);
+  const verification = await exports.default.fetch(workerRequest("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }));
+  expect(verification.status).toBe(200);
+  return { login, verification, cookie: cookiePair(verification) };
+}
+
 
 describe("Cloudflare Workers runtime integration", () => {
   it("runs login, Durable Object session storage, admin verification, BOF read and logout in workerd", async () => {
