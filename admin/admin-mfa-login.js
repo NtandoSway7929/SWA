@@ -300,15 +300,24 @@
 
             // The initial password session remains in memory only. It is never
             // written to localStorage or sessionStorage before AAL2 succeeds.
-            const factorData = await authRequest("/auth/v1/factors", {
+            // Supabase's listFactors() SDK method is backed by GET /user and
+            // categorises the authenticated user's user.factors array. Use the
+            // same response shape instead of assuming a separate /factors GET.
+            const userData = await authRequest("/auth/v1/user", {
                 accessToken: session.access_token
             });
 
-            const totpFactors = Array.isArray(factorData.totp)
-                ? factorData.totp
+            if (!userData || userData.id !== pendingUserId) {
+                throw new Error("The signed-in identity could not be confirmed before MFA setup.");
+            }
+
+            const userFactors = Array.isArray(userData.factors)
+                ? userData.factors
                 : [];
-            const verifiedFactors = totpFactors.filter(function (factor) {
-                return factor && factor.status === "verified" &&
+            const verifiedFactors = userFactors.filter(function (factor) {
+                return factor &&
+                    (factor.factor_type === "totp" || factor.type === "totp") &&
+                    factor.status === "verified" &&
                     typeof factor.id === "string";
             });
 
