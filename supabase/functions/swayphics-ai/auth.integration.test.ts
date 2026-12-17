@@ -335,8 +335,7 @@ async function invokePublicBoundary(
         },
         body: JSON.stringify({
           action: "public_chat",
-          message: options.message || "I need help deciding what my business needs.",
-          history: options.history || [],
+          message: "I need help deciding what my business needs.",
         }),
       }),
     );
@@ -526,7 +525,8 @@ async function invokeMockedPublicSuccess(options: {
         },
         body: JSON.stringify({
           action: "public_chat",
-          message: "I need help deciding what my business needs.",
+          message: options.message || "I need help deciding what my business needs.",
+          history: options.history || [],
         }),
       }),
     );
