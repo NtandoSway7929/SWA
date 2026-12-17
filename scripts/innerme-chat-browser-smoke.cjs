@@ -134,6 +134,7 @@ function buildSseResponse() {
 }
 
 async function configureIsolatedContext(context, initialView, theme, welcomeTest) {
+  let mfaUserReads = 0;
   await context.addInitScript(({ testUserId, view, storedTheme, welcomeTest }) => {
     const payload = {
       sub: testUserId,
@@ -1051,7 +1052,6 @@ async function verifyKeyboardAndFallbackPaths(page, metrics) {
 }
 
 async function testWelcomeAuthBrowserFlow(browser, metrics) {
-  let mfaUserReads = 0;
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     serviceWorkers: "block"
