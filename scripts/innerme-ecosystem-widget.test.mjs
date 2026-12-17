@@ -28,7 +28,7 @@ test("ecosystem widget uses the documented session identifier but does not persi
 });
 
 test("ecosystem widget renders messages as text, not injected HTML", () => {
-  assert.match(widget, /textContent = content/);
+  assert.match(widget, /node\.textContent = text/);
   assert.doesNotMatch(widget, /innerHTML\s*=\s*(?:messageText|answer|payload)/);
 });
 
