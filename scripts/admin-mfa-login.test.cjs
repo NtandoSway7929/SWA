@@ -159,23 +159,20 @@ function makeHarness({
         payload = pendingSession;
       }
     } else if (pathname.endsWith("/auth/v1/user")) {
-      const userRequests = calls.filter(call => call.pathname.endsWith("/auth/v1/user")).length;
-      if (userRequests === 1) {
-        payload = {
-          id: userId,
-          factors: disableMfa
-            ? null
-            : (verifiedFactors
-              ? [{
-                  id: "factor-1",
-                  factor_type: "totp",
-                  status: "verified",
-                  friendly_name: "Work authenticator"
-                }]
-              : [])
-        };
+      payload = { id: userId };
+    } else if (pathname === "/rest/v1/auth/factors" && method === "GET") {
+      if (disableMfa) {
+        status = 403;
+        payload = { code: "mfa_disabled", message: "MFA enrollment is not enabled" };
       } else {
-        payload = { id: userId };
+        payload = verifiedFactors
+          ? [{
+              id: "factor-1",
+              factor_type: "totp",
+              status: "verified",
+              friendly_name: "Work authenticator"
+            }]
+          : [];
       }
     } else if (pathname.endsWith("/auth/v1/factors") && method === "POST") {
       if (disableMfa) {
