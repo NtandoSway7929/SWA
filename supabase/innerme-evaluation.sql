@@ -48,6 +48,7 @@ create table if not exists public.innerme_evaluation_results (
   passed boolean not null default false,
   judge_rationale text,
   provider_model text,
+  execution_error_at timestamptz,
   created_at timestamptz not null default now(),
   unique (run_id, case_id)
 );
@@ -135,6 +136,9 @@ create index if not exists innerme_eval_runs_regression_idx
   on public.innerme_evaluation_runs (regression_status, started_at desc);
 create index if not exists innerme_eval_results_case_run_idx
   on public.innerme_evaluation_results (case_id, run_id, passed);
+
+comment on column public.innerme_evaluation_results.execution_error_at is
+  'Timestamp of the latest retryable execution error for this benchmark case; NULL when the case has no current execution error.';
 
 -- Partial benchmark runs are explicitly marked inconclusive.
 alter table public.innerme_evaluation_runs
