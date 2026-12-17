@@ -217,12 +217,15 @@ function startMemorySettings() {
   const memberEmail = document.querySelector("[data-member-email]");
   const signOutButton = document.querySelector("[data-sign-out]");
   const feedback = document.querySelector("[data-feedback]");
+  const announcement = document.querySelector("[data-announcement]");
+  const authTitle = document.getElementById("im-auth-title");
 
-  if (!authPanel || !authRoot || !memoryPanel || !memoryContent || !memberEmail || !feedback) {
+  if (!authPanel || !authRoot || !memoryPanel || !memoryContent || !memberEmail || !feedback || !announcement || !authTitle) {
     return;
   }
 
   if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    announcement.textContent = "Account sign-in is temporarily unavailable.";
     authRoot.setAttribute("aria-busy", "false");
     authRoot.replaceChildren(element("p", "im-muted", "Account sign-in is temporarily unavailable. Please refresh this page and try again."));
     return;
@@ -247,6 +250,12 @@ function startMemorySettings() {
 
   let authEventVersion = 0;
 
+  function announce(message) {
+    announcement.textContent = message || "";
+  }
+
+  announce("Checking your sign-in status…");
+
   function setFeedback(message, isError = false) {
     feedback.textContent = message || "";
     feedback.classList.toggle("is-error", Boolean(isError));
@@ -256,9 +265,8 @@ function startMemorySettings() {
 
   function setMemoryLoading(message) {
     memoryContent.setAttribute("aria-busy", "true");
+    announce(message);
     const status = element("p", "im-muted", message);
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
     memoryContent.replaceChildren(status);
   }
 
@@ -269,9 +277,8 @@ function startMemorySettings() {
     authRoot.replaceChildren();
 
     const copy = element("p", "im-muted", "Sign in or create an account to manage your InnerMe memory settings.");
-    copy.setAttribute("role", "status");
-    copy.setAttribute("aria-live", "polite");
     authRoot.appendChild(copy);
+    announce(copy.textContent);
 
     const socialActions = element("div", "im-auth-actions");
     const googleButton = makeButton("Continue with Google", "im-button-secondary", async function () {
@@ -499,7 +506,8 @@ function startMemorySettings() {
           const deleted = Number.isSafeInteger(result.deleted_entries) ? result.deleted_entries : 0;
           const revoked = Number.isSafeInteger(result.revoked_consents) ? result.revoked_consents : 0;
           setFeedback("Deletion completed. " + deleted + " saved item(s) deleted and " + revoked + " consent record(s) revoked.");
-          await loadMemory(state.requestVersion);
+          await loadMemory(state.requestVersion, { announceReady: false });
+          memoryContent.focus();
         } catch (error) {
           setFeedback(error && error.message ? error.message : "InnerMe could not delete your saved memory. Please try again.", true);
           deleteButton.disabled = false;
@@ -517,7 +525,7 @@ function startMemorySettings() {
     memoryContent.setAttribute("aria-busy", "false");
   }
 
-  async function loadMemory(requestVersion) {
+  async function loadMemory(requestVersion, { announceReady = true } = {}) {
     if (!state.user || requestVersion !== state.requestVersion) return;
 
     setMemoryLoading("Loading your memory settings…");
@@ -537,6 +545,7 @@ function startMemorySettings() {
       state.snapshot = snapshot;
       state.entries = entries;
       renderMemory(snapshot, entries);
+      if (announceReady) announce("Memory settings loaded.");
     } catch (error) {
       if (requestVersion !== state.requestVersion || !state.user) return;
       memoryContent.replaceChildren();
@@ -548,10 +557,12 @@ function startMemorySettings() {
         : "The memory service could not be reached. Your account has not been changed."));
       memoryContent.appendChild(unavailable);
       memoryContent.appendChild(element("p", "im-auth-note", "No consent, memory or deletion request has been submitted."));
+      announce("Memory settings could not be loaded.");
     }
   }
 
   async function applySession(user) {
+    const isSessionTransition = state.userId !== undefined;
     const nextUserId = user && typeof user.id === "string" ? user.id : "";
     if (state.userId === nextUserId) {
       state.user = user || null;
@@ -568,6 +579,7 @@ function startMemorySettings() {
     if (!state.user) {
       renderSignedOut();
       setFeedback("");
+      if (isSessionTransition) authTitle.focus();
       return;
     }
 
@@ -576,7 +588,8 @@ function startMemorySettings() {
     memberEmail.textContent = state.user.email || "Signed-in Swayphics member";
     setMemoryLoading("Loading your memory settings…");
     setFeedback("");
-    await loadMemory(state.requestVersion);
+    await loadMemory(state.requestVersion, { announceReady: !isSessionTransition });
+    if (isSessionTransition) memoryContent.focus();
   }
 
   if (signOutButton) {
