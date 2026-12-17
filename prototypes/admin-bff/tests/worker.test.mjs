@@ -459,18 +459,32 @@ test("login rejects a foreign origin before contacting Supabase", async () => {
   assert.equal(upstream.calls.length, 0);
 });
 
-test("login rejects non-admin users and revokes the just-created Supabase session", async () => {
+test("non-admin users cannot obtain an active BFF session after completing TOTP", async () => {
   const upstream = createUpstream({ isAdmin: false });
   const { env, objects } = createEnvironment(upstream);
-  const response = await worker.fetch(request("/api/admin/session/login", {
+  const login = await worker.fetch(request("/api/admin/session/login", {
     method: "POST",
     origin: APP_ORIGIN,
+    fetchSite: "same-origin",
     body: { email: "user@example.test", password: "test-password" }
   }), env);
 
-  assert.equal(response.status, 403);
-  assert.equal(response.headers.get("Set-Cookie"), null);
-  assert.equal(objects.size, 0);
+  assert.equal(login.status, 202);
+  const pendingCookie = cookiePair(login);
+  const pendingId = pendingCookie.split("=")[1].split(";")[0];
+
+  const verification = await worker.fetch(request("/api/admin/session/mfa/verify", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    cookie: pendingCookie,
+    body: { code: "123456" }
+  }), env);
+
+  assert.equal(verification.status, 403);
+  assert.equal(verification.headers.get("Set-Cookie").includes("__Host-swayphics_admin_session="), false);
+  assert.match(verification.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(await objects.get(pendingId).state.storage.get("session"), undefined);
   assert.ok(upstream.calls.some((call) => call.path === "/auth/v1/logout"));
 });
 
