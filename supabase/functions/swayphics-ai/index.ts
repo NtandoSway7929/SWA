@@ -10492,31 +10492,25 @@ Deno.serve(async (req) => {
     );
 
     const contacts = [
-      ...(Array.isArray(safeContext.leads) ? safeContext.leads : []).map(
-        (item: any) => ({
-          type: "lead",
-          id: String(item?.id || ""),
-          business_name: cleanForModel(item?.business_name || "", 160),
-          contact_name: cleanForModel(item?.contact_name || "", 160),
-          email: cleanForModel(item?.email || "", 200),
-          phone: cleanForModel(item?.phone || "", 80),
-          status: cleanForModel(item?.status || "", 80),
-        }),
-      ),
-      ...(Array.isArray(safeContext.clients) ? safeContext.clients : []).map(
-        (item: any) => ({
-          type: "client",
-          id: String(item?.id || ""),
-          business_name: cleanForModel(item?.business_name || "", 160),
-          contact_name: cleanForModel(item?.contact_name || "", 160),
-          email: cleanForModel(item?.email || "", 200),
-          phone: cleanForModel(item?.phone || "", 80),
-          status: cleanForModel(item?.status || "", 80),
-        }),
-      ),
-    ].filter(function (item) {
-      return Boolean(item.id);
-    });
+      ...(Array.isArray(safeContext.leads) ? safeContext.leads : []).map((item: any) => ({
+        type: "lead",
+        id: String(item?.id || ""),
+        business_name: cleanForModel(item?.business_name || "", 160),
+        contact_name: cleanForModel(item?.contact_name || "", 160),
+        email: cleanForModel(item?.email || "", 200),
+        phone: cleanForModel(item?.phone || "", 80),
+        status: cleanForModel(item?.status || "", 80),
+      })),
+      ...(Array.isArray(safeContext.clients) ? safeContext.clients : []).map((item: any) => ({
+        type: "client",
+        id: String(item?.id || ""),
+        business_name: cleanForModel(item?.business_name || "", 160),
+        contact_name: cleanForModel(item?.contact_name || "", 160),
+        email: cleanForModel(item?.email || "", 200),
+        phone: cleanForModel(item?.phone || "", 80),
+        status: cleanForModel(item?.status || "", 80),
+      })),
+    ].filter((item) => Boolean(item.id));
 
     const workspace = {
       leads: compactRows(safeContext.leads || [], 40),
@@ -10529,6 +10523,38 @@ Deno.serve(async (req) => {
       enquiries: compactRows(safeContext.enquiries || [], 40),
     };
 
+    const providerActionPlanningPayload = buildInnerMeSafeActionPlanningPayload({
+      plan,
+      steps: stepRows,
+      workspace,
+      knowledge: innermeKnowledgeMatches,
+    });
+    const actionPlanningRecordIdMap: Record<string, string> =
+      providerActionPlanningPayload.recordIdMap;
+    const actionPlanningSourceRefToAlias: Record<string, string> =
+      providerActionPlanningPayload.sourceRefToAlias;
+    const resolveActionPlanningRecordId = (type: string, alias: string) =>
+      actionPlanningRecordIdMap[type + ":" + alias] || "";
+
+    const providerContacts = contacts.map((item: any) => {
+      const alias = actionPlanningSourceRefToAlias[item.type + ":" + item.id];
+      return alias
+        ? { type: item.type, id: alias, status: safeWorkflowStatus(item.status) }
+        : null;
+    }).filter(Boolean);
+
+    const contactMap = new Map(
+      contacts.map((item: any) => [item.type + ":" + item.id, item]),
+    );
+    const workspaceIds = new Set<string>();
+    for (const [type, rows] of Object.entries(workspace)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows as any[]) {
+        const id = String(row?.id || "").trim();
+        if (id) workspaceIds.add(type + ":" + id);
+      }
+    }
+
     const prompt = [
       "You are InnerMe Controlled Action Planner for Swayphics.",
       "Convert approved execution steps into concrete action proposals.",
@@ -10537,32 +10563,25 @@ Deno.serve(async (req) => {
       "Prefer one action proposal per step and do not create more than one proposal for a step.",
       "Only propose an action when the step genuinely requires a workspace or client-facing mutation.",
       "Use current workspace data first. Never invent recipient identities, email addresses, amounts, dates, causes or outcomes.",
-      "For send_email, identify an exact lead or client record by id. Do not supply a guessed recipient email.",
-      "For create_task, include exact client_id, project_id or lead_id only when that record is actually supplied.",
+      "For send_email, identify an exact lead or client record using its supplied opaque contact alias. Do not supply a guessed recipient email or database UUID.",
+      "For create_task, include client_id, project_id or lead_id only as the exact opaque aliases supplied in the current workspace.",
       "Use due_offset_days for task timing rather than inventing a calendar date.",
       "Return JSON only:",
       '{"actions":[{"step_order":1,"action_type":"create_task|send_email","title":"...","purpose":"...","payload":{},"evidence":[{"source":"workspace|knowledge","type":"lead|client|project|task|follow_up|quote|invoice|enquiry|decision|knowledge","id":"...","why":"..."}],"requires_confirmation":true}]}',
-      "create_task payload shape: {\"title\":\"...\",\"description\":\"...\",\"priority\":\"low|medium|high\",\"due_offset_days\":0,\"client_id\":\"uuid|null\",\"project_id\":\"uuid|null\",\"lead_id\":\"uuid|null\"}.",
-      "send_email payload shape: {\"contact_type\":\"lead|client\",\"contact_id\":\"uuid\",\"subject\":\"...\",\"message\":\"...\",\"proposal_type\":\"improv-website|no-website|not-website-related\"}.",
+      "create_task payload shape: {\"title\":\"...\",\"description\":\"...\",\"priority\":\"low|medium|high\",\"due_offset_days\":0,\"client_id\":\"opaque-alias|null\",\"project_id\":\"opaque-alias|null\",\"lead_id\":\"opaque-alias|null\"}.",
+      "send_email payload shape: {\"contact_type\":\"lead|client\",\"contact_id\":\"opaque-contact-alias\",\"subject\":\"...\",\"message\":\"...\",\"proposal_type\":\"improv-website|no-website|not-website-related\"}.",
       "Only return proposals that can be grounded in the supplied plan steps and workspace records.",
       "CURRENT EXECUTION PLAN:",
-      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).plan),
+      JSON.stringify(providerActionPlanningPayload.plan),
       "EXECUTION STEPS:",
-      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).steps),
+      JSON.stringify(providerActionPlanningPayload.steps),
       "CONTACT DIRECTORY:",
-      JSON.stringify(contacts.map((item: any) => ({ type: item.type, id: item.id, status: item.status }))),
+      JSON.stringify(providerContacts),
       "CURRENT WORKSPACE:",
-      JSON.stringify(buildInnerMeSafeActionPlanningPayload({ plan, steps: stepRows, workspace }).workspace),
+      JSON.stringify(providerActionPlanningPayload.workspace),
       "VERIFIED KNOWLEDGE:",
       JSON.stringify(
-        innermeKnowledgeMatches.map(function (item: any) {
-          return {
-            id: String(item?.id || ""),
-
-
-            evidence_level: cleanForModel(item?.evidence_level || "", 40),
-          };
-        }),
+        providerActionPlanningPayload.knowledge,
       ),
     ].join("\n\n");
 
@@ -10682,10 +10701,14 @@ Deno.serve(async (req) => {
               ? Math.max(0, Math.min(Math.round(Number(step.due_offset_days)), 365))
               : null;
 
-        const clientId = String(payload?.client_id || "").trim();
-        const projectId = String(payload?.project_id || "").trim();
-        const leadId = String(payload?.lead_id || "").trim();
+        const clientAlias = String(payload?.client_id || "").trim();
+        const projectAlias = String(payload?.project_id || "").trim();
+        const leadAlias = String(payload?.lead_id || "").trim();
+        const clientId = clientAlias ? resolveActionPlanningRecordId("client", clientAlias) : "";
+        const projectId = projectAlias ? resolveActionPlanningRecordId("project", projectAlias) : "";
+        const leadId = leadAlias ? resolveActionPlanningRecordId("lead", leadAlias) : "";
 
+        if ((clientAlias && !clientId) || (projectAlias && !projectId) || (leadAlias && !leadId)) continue;
         if (clientId && !workspaceIds.has("clients:" + clientId)) continue;
         if (projectId && !workspaceIds.has("projects:" + projectId)) continue;
         if (leadId && !workspaceIds.has("leads:" + leadId)) continue;
@@ -10706,8 +10729,9 @@ Deno.serve(async (req) => {
             : String(payload?.contact_type || "").trim() === "lead"
               ? "lead"
               : "";
-        const contactId = String(payload?.contact_id || "").trim();
-        const contact = contactMap.get(contactType + ":" + contactId);
+        const contactAlias = String(payload?.contact_id || "").trim();
+        const contactId = resolveActionPlanningRecordId(contactType, contactAlias);
+        const contact = contactId ? contactMap.get(contactType + ":" + contactId) : null;
         if (!contact || !contact.email) continue;
 
         const subject = cleanForModel(payload?.subject || title, 180);
@@ -10734,11 +10758,13 @@ Deno.serve(async (req) => {
       const evidence = Array.isArray(item?.evidence)
         ? item.evidence
             .map(function (entry: any) {
+              const source = entry?.source === "knowledge" ? "knowledge" : "workspace";
+              const type = String(entry?.type || "").trim();
+              const alias = String(entry?.id || "").trim();
               return {
-                source:
-                  entry?.source === "knowledge" ? "knowledge" : "workspace",
-                type: String(entry?.type || "").trim(),
-                id: String(entry?.id || "").trim(),
+                source,
+                type,
+                id: resolveActionPlanningRecordId(type, alias),
                 why: cleanForModel(entry?.why || "", 260),
               };
             })
@@ -10747,6 +10773,7 @@ Deno.serve(async (req) => {
               if (entry.source === "knowledge") {
                 return (
                   entry.type === "knowledge" &&
+                  Boolean(entry.id) &&
                   innermeKnowledgeMatches.some(
                     (item: any) => String(item?.id || "") === entry.id,
                   )

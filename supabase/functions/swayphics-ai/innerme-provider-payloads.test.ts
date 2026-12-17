@@ -164,20 +164,70 @@ Deno.test("strategic intelligence payload is aggregate-only", () => {
   assert(serialized.includes('"statuses":{"open":2}'), "approved status counts must remain while custom labels are removed");
 });
 
-Deno.test("action-planning payload excludes free text and direct identifiers", () => {
-  const uuid = "123e4567-e89b-42d3-a456-426614174000";
+Deno.test("action-planning provider payload uses opaque aliases and keeps identifier maps server-side", () => {
+  const planId = "123e4567-e89b-42d3-a456-426614174000";
+  const decisionId = "223e4567-e89b-42d3-a456-426614174000";
+  const stepId = "323e4567-e89b-42d3-a456-426614174000";
+  const taskId = "423e4567-e89b-42d3-a456-426614174000";
+  const leadId = "523e4567-e89b-42d3-a456-426614174000";
+  const clientId = "623e4567-e89b-42d3-a456-426614174000";
+  const projectId = "723e4567-e89b-42d3-a456-426614174000";
+  const followupId = "823e4567-e89b-42d3-a456-426614174000";
+  const quoteId = "923e4567-e89b-42d3-a456-426614174000";
+  const invoiceId = "a23e4567-e89b-42d3-a456-426614174000";
+  const enquiryId = "b23e4567-e89b-42d3-a456-426614174000";
+  const knowledgeId = "c23e4567-e89b-42d3-a456-426614174000";
   const source = {
-    plan: { id: uuid, title: "SENTINEL_PLAN_TITLE", rationale: "SENTINEL_RATIONALE", objective: "SENTINEL_OBJECTIVE", status: "approved", effort: "medium", urgency: "high", confidence: "medium", duration_days: 14 },
-    steps: [{ id: uuid, step_order: 1, title: "SENTINEL_STEP_TITLE", action: "SENTINEL_STEP_ACTION", notes: "SENTINEL_STEP_NOTES", status: "in_progress", due_offset_days: 2 }],
-    workspace: { leads: [{ id: uuid, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }], projects: [{ id: "not-a-uuid", status: "open" }] },
+    plan: { id: planId, decision_id: decisionId, title: "SENTINEL_PLAN_TITLE", rationale: "SENTINEL_RATIONALE", objective: "SENTINEL_OBJECTIVE", status: "approved", effort: "medium", urgency: "high", confidence: "medium", duration_days: 14 },
+    steps: [{ id: stepId, step_order: 1, title: "SENTINEL_STEP_TITLE", action: "SENTINEL_STEP_ACTION", notes: "SENTINEL_STEP_NOTES", status: "in_progress", due_offset_days: 2, linked_task_id: taskId }],
+    workspace: {
+      leads: [{ id: leadId, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }],
+      clients: [{ id: clientId, status: "active" }],
+      projects: [{ id: projectId, status: "open" }],
+      tasks: [{ id: taskId, status: "in_progress" }],
+      followups: [{ id: followupId, status: "pending" }],
+      quotes: [{ id: quoteId, status: "sent" }],
+      invoices: [{ id: invoiceId, status: "overdue" }],
+      enquiries: [{ id: enquiryId, status: "new" }],
+    },
+    knowledge: [{ id: knowledgeId, evidence_level: "verified", title: "SENTINEL_KNOWLEDGE_TITLE" }],
   };
-  const serialized = JSON.stringify(buildInnerMeSafeActionPlanningPayload(source));
-  for (const value of ["SENTINEL_PLAN_TITLE", "SENTINEL_RATIONALE", "SENTINEL_OBJECTIVE", "SENTINEL_STEP_TITLE", "SENTINEL_STEP_ACTION", "SENTINEL_STEP_NOTES", "SENTINEL_BUSINESS", "SENTINEL_CONTACT", "sentinel@example.test", "+27123456789", "SENTINEL_WORKSPACE_NOTE"]) {
-    assert(!serialized.includes(value), "action-planning payload leaked " + value);
+  const result = buildInnerMeSafeActionPlanningPayload(source);
+  const providerPayload = {
+    plan: result.plan,
+    steps: result.steps,
+    workspace: result.workspace,
+    knowledge: result.knowledge,
+  };
+  const serialized = JSON.stringify(providerPayload);
+
+  for (const value of [
+    planId, decisionId, stepId, taskId, leadId, clientId, projectId,
+    followupId, quoteId, invoiceId, enquiryId, knowledgeId,
+    "SENTINEL_PLAN_TITLE", "SENTINEL_RATIONALE", "SENTINEL_OBJECTIVE",
+    "SENTINEL_STEP_TITLE", "SENTINEL_STEP_ACTION", "SENTINEL_STEP_NOTES",
+    "SENTINEL_BUSINESS", "SENTINEL_CONTACT", "sentinel@example.test",
+    "+27123456789", "SENTINEL_WORKSPACE_NOTE", "SENTINEL_KNOWLEDGE_TITLE",
+  ]) {
+    assert(!serialized.includes(value), "action-planning provider payload leaked " + value);
   }
-  assert(serialized.includes(uuid), "opaque record reference must remain for server-side matching");
-  assert(!serialized.includes("not-a-uuid"), "malformed record identifiers must be omitted");
-  assert(serialized.includes('"value":5000'), "numeric business value must remain");
+  assert(result.plan.id === "plan_active", "plan must use an opaque alias");
+  assert(result.plan.decision_id === "decision_active", "decision must use an opaque alias");
+  assert(result.steps[0].id === "step_1", "step must use an opaque alias");
+  assert(result.steps[0].linked_task_id === "task_1", "linked task must use the workspace task alias");
+  assert(result.workspace.leads[0].id === "lead_1", "lead must use an opaque alias");
+  assert(result.workspace.clients[0].id === "client_1", "client must use an opaque alias");
+  assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
+  assert(result.workspace.leads[0].value === 5000, "approved commercial value must remain");
+  assert(result.recordIdMap["plan:plan_active"] === planId, "plan UUID must resolve server-side");
+  assert(result.recordIdMap["decision:decision_active"] === decisionId, "decision UUID must resolve server-side");
+  assert(result.recordIdMap["step:step_1"] === stepId, "step UUID must resolve server-side");
+  assert(result.recordIdMap["lead:lead_1"] === leadId, "lead UUID must resolve server-side");
+  assert(result.recordIdMap["knowledge:knowledge_1"] === knowledgeId, "knowledge UUID must resolve server-side");
+  assert(result.sourceRefToAlias["client:" + clientId] === "client_1", "contact lookup must use the client alias");
+  assert(!serialized.includes("not-a-uuid"), "malformed identifiers must be omitted");
+  assert(source.plan.id === planId, "source plan must remain unchanged");
+  assert(source.workspace.leads[0].business_name === "SENTINEL_BUSINESS", "source workspace must remain unchanged");
 });
 
 Deno.test("free-text learning and knowledge-drafting provider paths remain disabled pending review", () => {

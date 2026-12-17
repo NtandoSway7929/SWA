@@ -389,16 +389,86 @@ export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {
 export function buildInnerMeSafeActionPlanningPayload(source) {
   const plan = source?.plan && typeof source.plan === "object" ? source.plan : {};
   const rows = (value, limit) => Array.isArray(value) ? value.slice(0, limit) : [];
-  const cleanRows = (items, limit) => rows(items, limit).map((row) => ({
-    id: safeUuid(row?.id),
-    status: safeWorkflowStatus(row?.status),
-    value: safeWorkflowNumber(row?.value ?? row?.estimated_value ?? row?.amount),
-    due_date: safeDate(row?.due_date ?? row?.next_follow_up),
-  })).filter((row) => row.id);
+  /** @type {Record<string, string>} */
+  const recordIdMap = {};
+  /** @type {Record<string, string>} */
+  const sourceRefToAlias = {};
+
+  const registerAlias = (type, rawId, alias) => {
+    const id = safeUuid(rawId);
+    if (!id) return "";
+    recordIdMap[type + ":" + alias] = id;
+    sourceRefToAlias[type + ":" + id] = alias;
+    return alias;
+  };
+
+  const planAlias = registerAlias("plan", plan.id, "plan_active");
+  const decisionAlias = registerAlias("decision", plan.decision_id, "decision_active");
+
+  const collectionSpecs = [
+    { key: "leads", type: "lead", limit: 40 },
+    { key: "clients", type: "client", limit: 40 },
+    { key: "projects", type: "project", limit: 40 },
+    { key: "tasks", type: "task", limit: 50 },
+    { key: "followups", type: "follow_up", limit: 60 },
+    { key: "quotes", type: "quote", limit: 40 },
+    { key: "invoices", type: "invoice", limit: 60 },
+    { key: "enquiries", type: "enquiry", limit: 40 },
+  ];
+  const workspace = {};
+
+  for (const spec of collectionSpecs) {
+    const safeRows = [];
+    let aliasIndex = 0;
+    for (const row of rows(source?.workspace?.[spec.key], spec.limit)) {
+      const sourceId = safeUuid(row?.id);
+      if (!sourceId) continue;
+      aliasIndex += 1;
+      const alias = spec.type + "_" + aliasIndex;
+      registerAlias(spec.type, sourceId, alias);
+      safeRows.push({
+        id: alias,
+        status: safeWorkflowStatus(row?.status),
+        value: safeWorkflowNumber(row?.value ?? row?.estimated_value ?? row?.amount),
+        due_date: safeDate(row?.due_date ?? row?.next_follow_up),
+      });
+    }
+    workspace[spec.key] = safeRows;
+  }
+
+  const steps = [];
+  for (const step of rows(source?.steps, 12)) {
+    const sourceId = safeUuid(step?.id);
+    if (!sourceId) continue;
+    const alias = "step_" + (steps.length + 1);
+    registerAlias("step", sourceId, alias);
+    const linkedTaskId = safeUuid(step?.linked_task_id);
+    steps.push({
+      id: alias,
+      step_order: Number.isSafeInteger(step?.step_order) ? step.step_order : null,
+      due_offset_days: Number.isSafeInteger(step?.due_offset_days) ? Math.max(0, Math.min(365, step.due_offset_days)) : null,
+      risk_level: ["low","medium","high","critical"].includes(String(step?.risk_level)) ? step.risk_level : "",
+      status: safeWorkflowStatus(step?.status),
+      linked_task_id: linkedTaskId ? (sourceRefToAlias["task:" + linkedTaskId] || null) : null,
+    });
+  }
+
+  const knowledge = [];
+  for (const item of rows(source?.knowledge, 10)) {
+    const sourceId = safeUuid(item?.id);
+    if (!sourceId) continue;
+    const alias = "knowledge_" + (knowledge.length + 1);
+    registerAlias("knowledge", sourceId, alias);
+    knowledge.push({
+      id: alias,
+      evidence_level: typeof item?.evidence_level === "string" ? item.evidence_level.slice(0, 40) : "",
+    });
+  }
+
   return {
     plan: {
-      id: safeUuid(plan.id),
-      decision_id: safeUuid(plan.decision_id),
+      id: planAlias,
+      decision_id: decisionAlias,
       duration_days: Number.isSafeInteger(plan.duration_days) ? Math.max(0, Math.min(365, plan.duration_days)) : null,
       effort: ["low","medium","high"].includes(String(plan.effort)) ? plan.effort : "",
       urgency: ["low","normal","high","critical"].includes(String(plan.urgency)) ? plan.urgency : "",
@@ -406,24 +476,12 @@ export function buildInnerMeSafeActionPlanningPayload(source) {
       risk: ["low","medium","high","critical"].includes(String(plan.risk)) ? plan.risk : "",
       status: safeWorkflowStatus(plan.status),
     },
-    steps: rows(source?.steps, 12).map((step) => ({
-      id: safeUuid(step?.id),
-      step_order: Number.isSafeInteger(step?.step_order) ? step.step_order : null,
-      due_offset_days: Number.isSafeInteger(step?.due_offset_days) ? Math.max(0, Math.min(365, step.due_offset_days)) : null,
-      risk_level: ["low","medium","high","critical"].includes(String(step?.risk_level)) ? step.risk_level : "",
-      status: safeWorkflowStatus(step?.status),
-      linked_task_id: safeUuid(step?.linked_task_id),
-    })).filter((step) => step.id),
-    workspace: {
-      leads: cleanRows(source?.workspace?.leads, 40),
-      clients: cleanRows(source?.workspace?.clients, 40),
-      projects: cleanRows(source?.workspace?.projects, 40),
-      tasks: cleanRows(source?.workspace?.tasks, 50),
-      followups: cleanRows(source?.workspace?.followups, 60),
-      quotes: cleanRows(source?.workspace?.quotes, 40),
-      invoices: cleanRows(source?.workspace?.invoices, 60),
-      enquiries: cleanRows(source?.workspace?.enquiries, 40),
-    },
+    steps,
+    workspace,
+    knowledge,
+    // Server-only maps. Never serialize these into a provider prompt.
+    recordIdMap,
+    sourceRefToAlias,
   };
 }
 
