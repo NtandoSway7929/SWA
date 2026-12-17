@@ -522,6 +522,11 @@
       font-weight: 700;
       text-shadow: none;
     }
+
+    /* Match the homepage CTA blue across testimonial controls. */
+    .submit-button { background:#0152F4; color:#FFFFFF; border-color:#0152F4; }
+    .submit-button:hover:not(:disabled) { background:#0152F4; color:#FFFFFF; }
+    .rating-options input:checked + label { border-color:#0152F4; background:#EDF3FF; color:#0152F4; }
 </style>
 </head>
 <body>
@@ -745,7 +750,7 @@
                     class="submit-button"
                     id="submit-button"
                 >
-                    Submit your story →
+                    Submit your story
                 </button>
 
 
@@ -911,7 +916,7 @@
                     false;
 
                 submitButton.textContent =
-                    "Submit your story →";
+                    "Submit your story";
 
             }
 
