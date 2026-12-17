@@ -415,6 +415,7 @@ export function buildInnerMeSafeActionPlanningPayload(source) {
     { key: "invoices", type: "invoice", limit: 60 },
     { key: "enquiries", type: "enquiry", limit: 40 },
   ];
+  /** @type {Record<string, Array<{id: string, status: string, value: number | null, due_date: string}>>} */
   const workspace = {};
 
   for (const spec of collectionSpecs) {

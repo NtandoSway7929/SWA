@@ -183,7 +183,7 @@ Deno.test("action-planning provider payload uses opaque aliases and keeps identi
     workspace: {
       leads: [{ id: leadId, business_name: "SENTINEL_BUSINESS", contact_name: "SENTINEL_CONTACT", email: "sentinel@example.test", phone: "+27123456789", status: "open", notes: "SENTINEL_WORKSPACE_NOTE", estimated_value: 5000 }],
       clients: [{ id: clientId, status: "active" }],
-      projects: [{ id: projectId, status: "open" }],
+      projects: [{ id: projectId, status: "open" }, { id: "not-a-uuid", status: "invalid" }],
       tasks: [{ id: taskId, status: "in_progress" }],
       followups: [{ id: followupId, status: "pending" }],
       quotes: [{ id: quoteId, status: "sent" }],
@@ -217,6 +217,7 @@ Deno.test("action-planning provider payload uses opaque aliases and keeps identi
   assert(result.steps[0].linked_task_id === "task_1", "linked task must use the workspace task alias");
   assert(result.workspace.leads[0].id === "lead_1", "lead must use an opaque alias");
   assert(result.workspace.clients[0].id === "client_1", "client must use an opaque alias");
+  assert(result.workspace.projects.length === 1, "malformed workspace identifiers must be omitted");
   assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
   assert(result.workspace.leads[0].value === 5000, "approved commercial value must remain");
   assert(result.recordIdMap["plan:plan_active"] === planId, "plan UUID must resolve server-side");
