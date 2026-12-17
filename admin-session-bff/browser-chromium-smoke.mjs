@@ -15,7 +15,7 @@ const KEY_PATH = process.env.TLS_KEY_PATH;
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const ACCESS_TOKEN = "chromium-synthetic-server-only-access-token";
 const REFRESH_TOKEN = "chromium-synthetic-server-only-refresh-token";
-const CSRF_TOKEN = "chromium-synthetic-csrf-token-long-enough-for-the-browser-test";
+const CSRF_TOKEN = "chromium-csrf-token-long-enough-0123456789";
 const COOKIE_NAME = "__Host-swayphics_admin_session";
 const ARTIFACT_DIRECTORY = join(currentDirectory, "artifacts", "admin-session-bff-chromium");
 
