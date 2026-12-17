@@ -5,15 +5,29 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/client-portal-documents/**"
-      - "supabase/config.toml"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "supabase/migrations/20261217183000_client_portal_action_rate_limits.sql"
+      - "client-portal/index.html"
+      - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "scripts/client-portal-security-hardening.test.cjs"
+      - "scripts/bank-transfer-review.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "supabase/functions/client-portal-documents/**"
-      - "supabase/config.toml"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "supabase/migrations/20261217183000_client_portal_action_rate_limits.sql"
+      - "client-portal/index.html"
+      - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "scripts/client-portal-security-hardening.test.cjs"
+      - "scripts/bank-transfer-review.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
 
 permissions:
@@ -33,10 +47,18 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check client portal document Edge Function
-        run: deno check --no-lock supabase/functions/client-portal-documents/index.ts
+      - name: Type-check client portal and upload Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/client-portal-documents/index.ts
+          deno check --no-lock supabase/functions/upload-client-onboarding-assets/index.ts
+          deno check --no-lock supabase/functions/bank-transfer/index.ts
 
-      - name: Test client document and invoice security contracts
+      - name: Test client portal and upload security contracts
         run: |
           node --check scripts/client-portal-phase-5.test.cjs
-          node --test scripts/client-portal-phase-5.test.cjs
+          node --check scripts/client-portal-security-hardening.test.cjs
+          node --check scripts/bank-transfer-review.test.cjs
+          node --test scripts/client-portal-phase-5.test.cjs scripts/client-portal-security-hardening.test.cjs scripts/bank-transfer-review.test.cjs
+
+      - name: Test bank-transfer proof authentication and validation
+        run: deno test --allow-env --allow-net supabase/functions/tests/bank-transfer.test.ts
