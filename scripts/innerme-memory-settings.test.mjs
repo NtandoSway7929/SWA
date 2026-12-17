@@ -229,12 +229,12 @@ test("sign-out button is restored and failures are announced", () => {
 
 test("every static aria-labelledby reference resolves to an element id", () => {
   const ids = new Set(
-    [...memoryPageHtml.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]),
+    [...memoryPageHtml.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]),
   );
-  const labelledBy = [...memoryPageHtml.matchAll(/\\baria-labelledby="([^"]+)"/g)];
+  const labelledBy = [...memoryPageHtml.matchAll(/\baria-labelledby="([^"]+)"/g)];
   assert.ok(labelledBy.length > 0, "Expected named semantic sections");
   for (const reference of labelledBy) {
-    for (const id of reference[1].split(/\\s+/)) {
+    for (const id of reference[1].split(/\s+/)) {
       assert.ok(ids.has(id), `aria-labelledby references missing id "${id}"`);
     }
   }
