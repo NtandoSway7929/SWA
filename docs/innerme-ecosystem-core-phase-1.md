@@ -89,3 +89,26 @@ The new contract test suite verifies:
 - Prompt hints contain only allowlisted navigation metadata.
 
 Passing unit tests validates the contract module, not a production deployment or end-to-end ecosystem integration. Phase 1 is complete only after the matching CI run passes and the backend integration is reviewed. Production deployment remains a separate, explicit release step.
+\n
+## Memory lifecycle governance — current gate
+
+The Phase 1 memory work now has a code-level governance contract, but **persistent memory remains disabled**.
+
+Enablement requires every item below to be proven by server-side state or deployed controls:
+- The authenticated user has actively opted in to the current notice version.
+- Management has approved a retention period between 1 and 365 days.
+- An automated expiry-cleanup mechanism is deployed and verified.
+- The user can revoke consent and delete all stored entries.
+- Revocation and deletion execute atomically; content-free evidence records only the revocation event and timestamp.
+
+Memory writes are deliberately constrained to explicit user-confirmed structured fields. Full transcripts, prompts, model completions, credentials, contact details, and sensitive personal information are not accepted by the governance helper. The content filter is a reduction control, not a complete data-loss-prevention guarantee.
+
+### Existing schema boundary
+
+The InnerMe Test project contains `public.innerme_preferences`, but that table is an administrator-only workspace preference store (its current read policy checks `is_swayphics_admin()`). It is not a per-user consent or memory table and must not be repurposed.
+
+No per-user memory table, consent ledger, deletion RPC, or scheduled expiry cleanup was present in the inspected InnerMe Test schema. Therefore the governance helper is not wired to persistent storage and its success-path tests do not establish database or runtime behaviour.
+
+### Security inventory note
+
+The Supabase security scan flagged `innerme_private.phase30_test_results` in InnerMe Test and `innerme_private.yoco_test_payment_cleanup_audit` in production as tables with RLS disabled. Metadata checks found no `anon` schema access or `anon`/`authenticated` SELECT or INSERT table grants on either table at inspection time. The scan warning is therefore a control-hygiene issue, but the observed grants do not support a claim that these tables were directly readable through the Data API. Review their intended access model before adding RLS policies; do not enable RLS without the required service-role or test-harness policy.
