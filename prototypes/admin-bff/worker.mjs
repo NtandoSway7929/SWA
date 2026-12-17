@@ -302,7 +302,7 @@ async function verifyAdminIdentity(env, session) {
 
   const isAdmin = await parseJsonResponse(adminResponse);
   if (isAdmin !== true) return { kind: "not_admin" };
-  return identity;
+  return { ...identity, kind: "authorized" };
 }
 
 async function verifyAdminSession(env, session) {
