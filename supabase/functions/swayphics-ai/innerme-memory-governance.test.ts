@@ -23,11 +23,13 @@ const VALID_CONSENT = {
   purpose: "persistent_innerme_memory",
   status: "granted",
   policy_version: INNERME_MEMORY_POLICY_VERSION,
+  notice_version: "innerme-memory-test-v1",
   granted_at: "2026-12-17T11:00:00.000Z",
   revoked_at: null,
   expires_at: "2027-03-17T11:00:00.000Z",
 };
 const OPERATIONAL_GATES = {
+  noticeVersionFromApprovedPolicy: "innerme-memory-test-v1",
   retentionPolicyApproved: true,
   retentionDaysFromApprovedPolicy: 90,
   automatedExpiryCleanupAvailable: true,
@@ -48,6 +50,7 @@ Deno.test("InnerMe memory enablement is fail-closed", async (t) => {
   await t.step("requires a current, user-bound, purpose-specific consent record", () => {
     const invalidRecords = [
       { ...VALID_CONSENT, policy_version: "older-version" },
+      { ...VALID_CONSENT, notice_version: "older-notice" },
       { ...VALID_CONSENT, user_id: "22222222-2222-4222-8222-222222222222" },
       { ...VALID_CONSENT, purpose: "analytics_cookies" },
       { ...VALID_CONSENT, status: "revoked" },
