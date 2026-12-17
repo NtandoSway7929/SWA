@@ -1079,7 +1079,7 @@ nav.scrolled .logo img {
 
 .about-content .section-title {
     margin-bottom:
-        38px;
+        20px;
 
     color:
         var(--text-dark);
@@ -7863,7 +7863,7 @@ body {
             -2.5px;
 
         margin-bottom:
-            30px;
+            16px;
     }
 
     .about-content p {
@@ -16478,7 +16478,6 @@ section[id] {
         <li><a href="#selected-work">Our Work</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="https://insights.swayphics.co.za/">Insights</a></li>
-        <li><a href="https://booking.swayphics.co.za/">Book a Consultation</a></li>
         <li><a href="#contact">Let's Talk</a></li>
     </ul>
 
@@ -17838,9 +17837,18 @@ section[id] {
     </label>
 </div>
         
-        <button type="submit" class="btn btn-primary">
-            Send Enquiry
-        </button>
+        <div class="project-form-actions">
+            <button type="submit" class="btn btn-primary">
+                Send Enquiry
+            </button>
+            <a
+                href="https://booking.swayphics.co.za/"
+                class="appointment-booking-link"
+                aria-label="Book an online appointment with Swayphics"
+            >
+                Book an online appointment
+            </a>
+        </div>
 
     </form>
 
@@ -17967,27 +17975,34 @@ section[id] {
 
     </main>
 
-    <footer>
+    <footer class="site-footer">
+        <div class="site-footer-main">
+            <div class="footer-link-group" aria-labelledby="footer-explore-heading">
+                <h2 id="footer-explore-heading">Explore</h2>
+                <div class="footer-group-links">
+                    <a href="#services">Our Services</a>
+                    <a href="#about">About Swayphics</a>
+                    <a href="https://insights.swayphics.co.za/">Swayphics Insights</a>
+                    <a href="#contact">Start a Project</a>
+                </div>
+            </div>
 
-            <div class="footer-legal-links">
-    <a href="https://insights.swayphics.co.za/">Insights</a>
-    <span>·</span>
-    <a href="privacy-policy/">Privacy Policy</a>
-    <span>·</span>
-    <a href="cookie-policy/">Cookie Policy</a>
-    <span>·</span>
-    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
-    <span>·</span>
-    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
-    <span>·</span>
-    <a href="paia-manual/">PAIA Manual</a>
-</div>
+            <div class="footer-link-group footer-legal-group" aria-labelledby="footer-legal-heading">
+                <h2 id="footer-legal-heading">Legal &amp; Policies</h2>
+                <div class="footer-legal-links">
+                    <a href="privacy-policy/">Privacy Policy</a>
+                    <a href="cookie-policy/">Cookie Policy</a>
+                    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
+                    <a href="paia-manual/">PAIA Manual</a>
+                    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
+                </div>
+            </div>
+        </div>
 
-    <div class="footer-right">
-        <span>© 2026 Swayphics</span>
-    </div>
-
-</footer>
+        <div class="site-footer-bottom">
+            <span>© 2026 Swayphics. All rights reserved.</span>
+        </div>
+    </footer>
 
 <script>
 
@@ -20635,24 +20650,35 @@ if (formStatus) {
     width: calc(100% + 14.0%);
     max-width: none;
     margin: 0 -7% !important;
-    padding: clamp(64px, 8vw, 108px) 7% 112px;
+    padding: clamp(112px, 14vw, 168px) 7% 92px;
     color: #FFFFFF;
     background: #0152F4;
     position: relative;
     isolation: isolate;
+    overflow: hidden;
+}
+.testimonials-header::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background:
+        linear-gradient(
+            115deg,
+            rgba(0, 32, 150, 0.42) 0%,
+            rgba(1, 82, 244, 0.34) 55%,
+            rgba(0, 32, 150, 0.40) 100%
+        ),
+        url("/assets/testimonials-photo-strip.webp") center center / cover no-repeat;
+    pointer-events: none;
+}
+.testimonials-header > * {
+    position: relative;
+    z-index: 1;
 }
 .testimonials-header::after {
-    content: "S";
-    position: absolute;
-    z-index: -1;
-    right: 8%;
-    bottom: -0.42em;
-    color: rgba(255,255,255,0.07);
-    font-family: "Raleway", sans-serif;
-    font-size: clamp(18rem, 38vw, 34rem);
-    font-weight: 800;
-    line-height: 1;
-    pointer-events: none;
+    content: none !important;
+    display: none !important;
 }
 .testimonials-kicker {
     color: #FFFFFF;
@@ -20788,7 +20814,7 @@ if (formStatus) {
     .testimonials-header {
         width: calc(100% + 12%);
         margin: 0 -6% !important;
-        padding: 66px 6% 104px;
+        padding: 104px 6% 72px;
     }
     .testimonials-header::after {
         display: none;
@@ -21078,6 +21104,394 @@ footer .footer-legal-links button:hover {
 }
 
 .testimonial-author {
+    border-top: 0 !important;
+    padding-top: 0 !important;
+}
+</style>
+
+
+<style id="homepage-footer-layout-and-booking-actions">
+  /* Keep the enquiry and appointment actions together and clearly differentiated. */
+  .project-form-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .project-form-actions .btn.btn-primary {
+    width: auto !important;
+    min-width: 170px;
+    min-height: 52px;
+    margin-top: 0 !important;
+    padding: 0 24px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .appointment-booking-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid #0152F4;
+    border-radius: 999px;
+    background: #0152F4;
+    color: #FFFFFF !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .appointment-booking-link:hover {
+    border-color: #0031C5;
+    background: #0031C5;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+  }
+
+  .appointment-booking-link:focus-visible {
+    outline: 3px solid #77C1FC;
+    outline-offset: 3px;
+  }
+
+  /* Arrange footer navigation by purpose rather than as one long link list. */
+  footer {
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 32px !important;
+  }
+
+  .footer-groups {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(44px, 7vw, 96px);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .footer-link-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .footer-link-group h2 {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  footer .footer-group-links,
+  footer .footer-legal-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: 0;
+    flex-wrap: nowrap !important;
+  }
+
+  footer .footer-link-group a,
+  footer .footer-link-group button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  footer .footer-link-group button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  footer .footer-link-group a:hover,
+  footer .footer-link-group button:hover {
+    color: #77C1FC !important;
+  }
+
+  footer .footer-right {
+    align-self: flex-end;
+    margin-top: auto;
+    padding-top: 4px;
+    color: rgba(255, 255, 255, 0.72) !important;
+  }
+
+  @media (max-width: 768px) {
+    .project-form-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .project-form-actions .btn.btn-primary,
+    .project-form-actions .appointment-booking-link {
+      width: 100% !important;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 54px;
+      box-sizing: border-box;
+    }
+  }
+
+  @media (max-width: 700px) {
+    footer {
+      align-items: flex-start !important;
+      flex-direction: column !important;
+      gap: 26px !important;
+    }
+
+    .footer-groups {
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+    }
+
+    footer .footer-right {
+      align-self: flex-start;
+      margin-top: 0;
+      padding-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .appointment-booking-link {
+      transition: none;
+    }
+  }
+</style>
+
+<style id="homepage-footer-premium-refinement">
+  .site-footer {
+    display: block !important;
+    width: 100%;
+    padding: 64px 7% 22px !important;
+    background: #202936 !important;
+    border-top: 2px solid rgba(1, 82, 244, 0.72) !important;
+    color: #FFFFFF !important;
+  }
+
+  .site-footer-main,
+  .site-footer-bottom {
+    width: min(100%, 1180px);
+    margin-inline: auto;
+  }
+
+  .site-footer-main {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.75fr) minmax(210px, 0.9fr);
+    align-items: start;
+    column-gap: clamp(36px, 6vw, 88px);
+    row-gap: 38px;
+    padding-bottom: 48px;
+  }
+
+  .site-footer .footer-link-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 16px;
+  }
+
+  .site-footer .footer-link-group h2 {
+    position: relative;
+    margin: 0;
+    padding-bottom: 12px;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .site-footer .footer-link-group h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 28px;
+    height: 2px;
+    border-radius: 2px;
+    background: #2C91FC;
+  }
+
+  .site-footer .footer-group-links,
+  .site-footer .footer-legal-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .site-footer .footer-link-group a,
+  .site-footer .footer-link-group button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    max-width: 100%;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.72) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.55;
+    text-align: left;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+
+  .site-footer .footer-link-group button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .site-footer .footer-link-group a:hover,
+  .site-footer .footer-link-group button:hover {
+    color: #77C1FC !important;
+    transform: translateX(2px);
+  }
+
+  .site-footer .footer-link-group a:focus-visible,
+  .site-footer .footer-link-group button:focus-visible {
+    outline: 2px solid #77C1FC;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .site-footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 28px;
+    flex-wrap: wrap;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.58);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .footer-bottom-note {
+    color: rgba(255, 255, 255, 0.46);
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 800px) {
+    .site-footer-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 42px;
+      row-gap: 36px;
+    }
+
+  }
+
+  @media (max-width: 520px) {
+    .site-footer {
+      padding: 48px 6% 20px !important;
+    }
+
+    .site-footer-main {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 30px;
+      padding-bottom: 34px;
+    }
+
+    .site-footer .footer-link-group {
+      gap: 13px;
+    }
+
+    .site-footer .footer-group-links,
+    .site-footer .footer-legal-links {
+      gap: 8px !important;
+    }
+
+    .site-footer-bottom {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer .footer-link-group a,
+    .site-footer .footer-link-group button {
+      transition: none;
+    }
+  }
+</style>
+
+<style id="testimonial-horizontal-rule-removal">
+/* Remove decorative rules around testimonial content and quote bubbles. */
+.testimonials,
+.testimonials-header,
+.testimonials .testimonial-card,
+.testimonials .testimonial-card blockquote,
+.testimonials .testimonial-author,
+.testimonials .testimonials-cta {
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+}
+
+.testimonials .testimonial-card::after {
+    content: none !important;
+    display: none !important;
+}
+
+.testimonials .testimonial-card blockquote {
+    border: 0 !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+}
+
+.testimonials .testimonial-card blockquote::before {
+    content: none !important;
+    display: none !important;
+}
+
+.testimonials .testimonial-author {
     border-top: 0 !important;
     padding-top: 0 !important;
 }

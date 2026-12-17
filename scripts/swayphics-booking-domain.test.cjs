@@ -32,7 +32,7 @@ test("booking page sends company navigation and policy links to the main website
 });
 
 test("main website booking CTA points to the dedicated booking hostname", () => {
-  assert.match(home, /<li><a href="https:\/\/booking\.swayphics\.co\.za\/">Book a Consultation<\/a><\/li>/);
+  assert.match(home, /<a\s+href="https:\/\/booking\.swayphics\.co\.za\/"\s+class="appointment-booking-link"\s+aria-label="Book an online appointment with Swayphics"\s*>\s*Book an online appointment\s*<\/a>/);
   assert.doesNotMatch(home, /<li><a href="\/book\/">Book a Consultation<\/a><\/li>/);
 });
 

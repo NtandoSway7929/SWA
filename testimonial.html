@@ -1,805 +1,572 @@
-<!DOCTYPE html>
-<html lang="en">
-
+<!doctype html>
+<html lang="en-ZA">
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <meta
-        name="description"
-        content="Share your experience with Swayphics."
-    >
-
-    <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp?v=20260926">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <title>
-        Share Your Story - Swayphics
-    </title>
-
-
-    <style>
-
-        :root {
-
-            --sway-dark:
-                #081533;
-
-            --sway-blue:
-                #0152F4;
-
-            --sway-deep:
-                #002096;
-
-            --sway-light:
-                #77C1FC;
-
-            --text-muted:
-                #56627A;
-
-            --border:
-                rgba(0,32,150,0.10);
-
-        }
-
-
-        * {
-            box-sizing:
-                border-box;
-
-            margin:
-                0;
-
-            padding:
-                0;
-        }
-
-
-        body {
-
-            min-height:
-                100vh;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #FFFFFF 0%,
-                    #F8FBFF 48%,
-                    #EDF6FF 100%
-                );
-
-            color:
-                var(--sway-dark);
-
-            font-family: 'Plus Jakarta Sans', sans-serif;
-
-            -webkit-font-smoothing:
-                antialiased;
-        }
-
-
-        /* =====================================================
-           PAGE
-           ===================================================== */
-
-        .testimonial-page {
-
-            width:
-                100%;
-
-            min-height:
-                100vh;
-
-            display:
-                flex;
-
-            align-items:
-                center;
-
-            justify-content:
-                center;
-
-            padding:
-                70px 24px;
-        }
-
-
-        .testimonial-container {
-
-            width:
-                min(760px, 100%);
-
-            margin:
-                0 auto;
-        }
-
-
-        /* =====================================================
-           BRAND
-           ===================================================== */
-
-        .brand {
-
-            display:
-                flex;
-
-            justify-content:
-                center;
-
-            margin-bottom:
-                52px;
-        }
-
-
-        .brand img {
-
-            width:
-                150px;
-
-            height:
-                auto;
-
-            display:
-                block;
-        }
-
-
-        /* =====================================================
-           INTRO
-           ===================================================== */
-
-        .testimonial-intro {
-
-            text-align:
-                center;
-
-            margin-bottom:
-                38px;
-        }
-
-
-        .section-label {
-
-            display:
-                block;
-
-            margin-bottom:
-                14px;
-
-            color:
-                var(--sway-blue);
-
-            font-size:
-                0.68rem;
-
-            font-weight:
-                800;
-
-            letter-spacing:
-                0.2em;
-
-            text-transform:
-                uppercase;
-        }
-
-
-        .testimonial-intro h1 {
-
-            margin:
-                0 auto 18px;
-
-            max-width:
-                700px;
-
-            color:
-                var(--sway-dark);
-
-            font-size:
-                clamp(2.6rem, 7vw, 5rem);
-
-            line-height:
-                0.98;
-
-            letter-spacing:
-                -0.06em;
-        }
-
-
-        .testimonial-intro h1 span {
-
-            color:
-                var(--sway-blue);
-        }
-
-
-        .testimonial-intro p {
-
-            max-width:
-                610px;
-
-            margin:
-                0 auto;
-
-            color:
-                var(--text-muted);
-
-            font-size:
-                1rem;
-
-            line-height:
-                1.7;
-        }
-
-
-        /* =====================================================
-           FORM CARD
-           ===================================================== */
-
-        .testimonial-card {
-
-            width:
-                100%;
-
-            padding:
-                44px;
-
-            border:
-                1px solid var(--border);
-
-            border-radius:
-                30px;
-
-            background:
-                rgba(255,255,255,0.88);
-
-            box-shadow:
-                0 25px 70px
-                rgba(0,32,150,0.09);
-
-            backdrop-filter:
-                blur(20px);
-
-            -webkit-backdrop-filter:
-                blur(20px);
-        }
-
-
-        /* =====================================================
-           FORM
-           ===================================================== */
-
-        .testimonial-form {
-
-            display:
-                grid;
-
-            gap:
-                24px;
-        }
-
-
-        .form-row {
-
-            display:
-                grid;
-
-            grid-template-columns:
-                1fr 1fr;
-
-            gap:
-                18px;
-        }
-
-
-        .form-group {
-
-            display:
-                flex;
-
-            flex-direction:
-                column;
-
-            gap:
-                8px;
-        }
-
-
-        .form-group label {
-
-            color:
-                var(--sway-dark);
-
-            font-size:
-                0.78rem;
-
-            font-weight:
-                800;
-
-            letter-spacing:
-                0.04em;
-        }
-
-
-        .form-group input,
-        .form-group textarea,
-        .form-group select {
-
-            width:
-                100%;
-
-            border:
-                1px solid
-                rgba(0,32,150,0.13);
-
-            border-radius:
-                14px;
-
-            padding:
-                15px 16px;
-
-            background:
-                #FFFFFF;
-
-            color:
-                var(--sway-dark);
-
-           font-family: 'Plus Jakarta Sans', sans-serif;
-
-            font-size:
-                0.95rem;
-
-            outline:
-                none;
-
-            transition:
-                border-color 0.2s ease,
-                box-shadow 0.2s ease;
-        }
-
-
-        .form-group textarea {
-
-            min-height:
-                170px;
-
-            resize:
-                vertical;
-
-            line-height:
-                1.6;
-        }
-
-
-        .form-group input:focus,
-        .form-group textarea:focus,
-        .form-group select:focus {
-
-            border-color:
-                var(--sway-blue);
-
-            box-shadow:
-                0 0 0 4px
-                rgba(1,82,244,0.08);
-        }
-
-
-        .consent-group {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            margin: 4px 0 22px;
-        }
-
-        .consent-group input {
-            flex: 0 0 18px;
-            width: 18px;
-            height: 18px;
-            margin: 3px 0 0;
-            accent-color: var(--sway-blue);
-            cursor: pointer;
-        }
-
-        .consent-group label {
-            color: var(--sway-dark);
-            font-size: 0.82rem;
-            font-weight: 500;
-            letter-spacing: 0;
-            line-height: 1.6;
-            cursor: pointer;
-        }
-
-        .consent-group a {
-            color: var(--sway-blue);
-            text-decoration: underline;
-            text-underline-offset: 2px;
-        }
-
-        /* =====================================================
-           RATING
-           ===================================================== */
-
-        .rating-group {
-
-            display:
-                flex;
-
-            flex-direction:
-                column;
-
-            gap:
-                10px;
-        }
-
-
-        .rating-options {
-
-            display:
-                flex;
-
-            gap:
-                8px;
-        }
-
-
-        .rating-options input {
-
-            position:
-                absolute;
-
-            opacity:
-                0;
-
-            pointer-events:
-                none;
-        }
-
-
-        .rating-options label {
-
-            width:
-                48px;
-
-            height:
-                44px;
-
-            display:
-                flex;
-
-            align-items:
-                center;
-
-            justify-content:
-                center;
-
-            border:
-                1px solid
-                rgba(0,32,150,0.12);
-
-            border-radius:
-                12px;
-
-            background:
-                #FFFFFF;
-
-            color:
-                #AAB3C3;
-
-            font-size:
-                1.2rem;
-
-            cursor:
-                pointer;
-
-            transition:
-                all 0.2s ease;
-        }
-
-
-        .rating-options label:hover {
-
-            border-color:
-                rgba(1,82,244,0.35);
-
-            color:
-                var(--sway-blue);
-        }
-
-
-        .rating-options input:checked + label {
-
-            border-color:
-                var(--sway-blue);
-
-            background:
-                rgba(1,82,244,0.08);
-
-            color:
-                var(--sway-blue);
-        }
-
-
-        /* =====================================================
-           SUBMIT
-           ===================================================== */
-
-        .submit-button {
-
-            width:
-                100%;
-
-            border:
-                none;
-
-            border-radius:
-                14px;
-
-            padding:
-                16px 22px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    var(--sway-deep),
-                    var(--sway-blue)
-                );
-
-            color:
-                #FFFFFF;
-
-            font-family: 'Plus Jakarta Sans', sans-serif;
-
-            font-size:
-                0.88rem;
-
-            font-weight:
-                800;
-
-            letter-spacing:
-                0.04em;
-
-            cursor:
-                pointer;
-
-            transition:
-                transform 0.2s ease,
-                box-shadow 0.2s ease;
-        }
-
-
-        .submit-button:hover {
-
-            transform:
-                translateY(-2px);
-
-            box-shadow:
-                0 12px 30px
-                rgba(1,82,244,0.22);
-        }
-
-
-        .submit-button:disabled {
-
-            opacity:
-                0.65;
-
-            cursor:
-                wait;
-
-            transform:
-                none;
-        }
-
-
-        /* =====================================================
-           STATUS
-           ===================================================== */
-
-        .form-status {
-
-            padding:
-                14px 16px;
-
-            border-radius:
-                12px;
-
-            font-size:
-                0.88rem;
-
-            line-height:
-                1.5;
-
-            text-align:
-                center;
-        }
-
-
-        .form-status.success {
-
-            background:
-                rgba(1,82,244,0.07);
-
-            color:
-                var(--sway-deep);
-        }
-
-
-        .form-status.error {
-
-            background:
-                rgba(180,30,30,0.07);
-
-            color:
-                #9B1C1C;
-        }
-
-
-        /* =====================================================
-           FOOTER
-           ===================================================== */
-
-        .page-footer {
-
-            margin-top:
-                30px;
-
-            text-align:
-                center;
-
-            color:
-                var(--text-muted);
-
-            font-size:
-                0.72rem;
-
-            letter-spacing:
-                0.03em;
-        }
-
-
-        /* =====================================================
-           MOBILE
-           ===================================================== */
-
-        @media (max-width: 700px) {
-
-            .testimonial-page {
-
-                padding:
-                    45px 18px;
-            }
-
-
-            .brand {
-
-                margin-bottom:
-                    38px;
-            }
-
-
-            .brand img {
-
-                width:
-                    125px;
-            }
-
-
-            .testimonial-intro {
-
-                margin-bottom:
-                    28px;
-            }
-
-
-            .testimonial-intro h1 {
-
-                font-size:
-                    clamp(2.4rem, 13vw, 3.7rem);
-
-                letter-spacing:
-                    -0.05em;
-            }
-
-
-            .testimonial-intro p {
-
-                font-size:
-                    0.95rem;
-            }
-
-
-            .testimonial-card {
-
-                padding:
-                    28px 22px;
-
-                border-radius:
-                    24px;
-            }
-
-
-            .form-row {
-
-                grid-template-columns:
-                    1fr;
-            }
-
-
-            .rating-options label {
-
-                width:
-                    44px;
-
-                height:
-                    42px;
-            }
-
-        }
-
-    </style>
-
-    <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Share your experience working with Swayphics. Your feedback helps future clients understand the process and the work.">
+  <meta name="theme-color" content="#071632">
+  <title>Share Your Experience | Swayphics</title>
+  <link rel="canonical" href="https://swayphics.co.za/testimonial/">
+  <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp?v=20260926">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #071632;
+      --ink: #14213b;
+      --muted: #58657b;
+      --blue: #0152F4;
+      --blue-dark: #0031C5;
+      --line: #dce4f0;
+      --surface: #ffffff;
+      --page: #f5f8fd;
+      --success: #12633d;
+      --danger: #a52828;
+      --radius: 18px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--page);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--blue-dark); }
+    button, input, textarea, select { font: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible,
+    textarea:focus-visible, select:focus-visible {
+      outline: 3px solid #77c1fc;
+      outline-offset: 3px;
+    }
+
+    .booking-filter-definitions {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      width: min(1160px, calc(100% - 44px));
+      min-height: 78px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand img {
+      display: block;
+      width: 142px;
+      height: auto;
+    }
+
+    .back-link {
+      color: var(--blue-dark);
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .back-link:hover { color: var(--blue); }
+
+    .testimonial-hero {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: clamp(300px, 34vw, 405px);
+      padding: 56px 24px 60px;
+      overflow: hidden;
+      background: #fff;
+      text-align: center;
+    }
+
+    .testimonial-hero::before,
+    .testimonial-hero::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+    }
+
+    .testimonial-hero::before {
+      z-index: -2;
+      background-image: url("https://images.unsplash.com/photo-1769596722510-b92780d03424?auto=format&fit=crop&w=2200&q=85");
+      background-size: cover;
+      background-position: center 48%;
+      background-repeat: no-repeat;
+      filter: grayscale(1) contrast(1.12) url(#testimonial-duotone);
+      opacity: .41;
+      transform: scale(1.045);
+      animation: testimonial-hero-drift 24s ease-in-out infinite alternate;
+    }
+
+    .testimonial-hero::after {
+      z-index: -1;
+      background:
+        linear-gradient(to bottom,
+          #fff 0%, rgba(255,255,255,.90) 8%,
+          rgba(255,255,255,.25) 29%, rgba(255,255,255,.06) 46%,
+          rgba(255,255,255,.06) 60%, rgba(255,255,255,.25) 76%,
+          rgba(255,255,255,.91) 94%, #fff 100%),
+        linear-gradient(115deg,
+          rgba(0,32,150,.15) 0%,
+          rgba(1,82,244,.12) 48%,
+          rgba(119,193,252,.22) 100%);
+    }
+
+    .testimonial-hero__inner {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+    }
+
+    .testimonial-hero__eyebrow {
+      display: inline-block;
+      margin: 0 0 13px;
+      color: var(--blue-dark);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      animation: testimonial-hero-rise .65s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    .testimonial-hero h1 {
+      max-width: 900px;
+      margin: 0 auto 15px;
+      color: var(--blue);
+      background: linear-gradient(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: Raleway, sans-serif;
+      font-size: clamp(2.55rem, 6.1vw, 4.7rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -.055em;
+      text-wrap: balance;
+      animation: testimonial-hero-rise .78s cubic-bezier(.22,1,.36,1) .07s both;
+    }
+
+    .testimonial-hero__copy {
+      max-width: 690px;
+      margin: 0 auto;
+      color: #172847;
+      font-size: clamp(14px, 1.55vw, 17px);
+      font-weight: 600;
+      line-height: 1.75;
+      text-wrap: pretty;
+      text-shadow: 0 1px 0 rgba(255,255,255,.65);
+      animation: testimonial-hero-rise .78s cubic-bezier(.22,1,.36,1) .15s both;
+    }
+
+    .testimonial-hero__note {
+      margin: 15px 0 0;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 800;
+      animation: testimonial-hero-rise .78s cubic-bezier(.22,1,.36,1) .21s both;
+    }
+
+    @keyframes testimonial-hero-rise {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes testimonial-hero-drift {
+      from { transform: scale(1.045) translate3d(0,0,0); }
+      to { transform: scale(1.095) translate3d(0,-.35%,0); }
+    }
+
+    .page-shell {
+      width: min(820px, calc(100% - 44px));
+      margin: 0 auto;
+      padding: 0 0 78px;
+      flex: 1;
+    }
+
+    .testimonial-card {
+      width: 100%;
+      padding: clamp(24px, 4.2vw, 42px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 14px 40px rgba(7,22,50,.05);
+    }
+
+    .testimonial-form-heading {
+      margin-bottom: 24px;
+      padding-bottom: 21px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .form-step-label {
+      color: var(--blue-dark);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .testimonial-form-heading h2 {
+      margin: 8px 0 5px;
+      color: var(--navy);
+      font-family: Raleway, sans-serif;
+      font-size: clamp(21px, 3vw, 26px);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -.025em;
+    }
+
+    .testimonial-form-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .testimonial-form {
+      display: grid;
+      gap: 21px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-group label,
+    .rating-group > label {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 13px;
+      border: 1px solid #cbd6e5;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--navy);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .form-group textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder { color: #78869a; }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(1,82,244,.12);
+    }
+
+    .rating-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .rating-options {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rating-options input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .rating-options label {
+      display: flex;
+      width: 46px;
+      height: 44px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #cbd6e5;
+      border-radius: 9px;
+      background: #fff;
+      color: #7b8799;
+      font-size: 21px;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .2s ease, background-color .2s ease, color .2s ease, transform .2s ease;
+    }
+
+    .rating-options label:hover {
+      transform: translateY(-2px);
+      border-color: #9bb7eb;
+      color: var(--blue-dark);
+    }
+
+    .rating-options input:checked + label {
+      border-color: var(--blue);
+      background: #edf3ff;
+      color: var(--blue-dark);
+    }
+
+    .rating-options input:focus-visible + label {
+      outline: 3px solid #77c1fc;
+      outline-offset: 3px;
+    }
+
+    .consent-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 1px 0 0;
+    }
+
+    .consent-group input {
+      flex: 0 0 17px;
+      width: 17px;
+      height: 17px;
+      margin: 3px 0 0;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .consent-group label {
+      display: block;
+      color: #536078;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.7;
+      cursor: pointer;
+    }
+
+    .consent-group label strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .consent-group a {
+      color: var(--blue-dark);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .submit-button {
+      width: 100%;
+      min-height: 50px;
+      padding: 13px 18px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--blue);
+      color: #fff;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .submit-button:hover:not(:disabled) {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .submit-button:disabled {
+      background: #8294b5;
+      cursor: wait;
+    }
+
+    .form-status {
+      padding: 13px 15px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .form-status.success {
+      border-color: #c8e2d2;
+      background: #f3fbf6;
+      color: #16492f;
+    }
+
+    .form-status.error {
+      border-color: #edcccc;
+      background: #fff5f5;
+      color: #8c2020;
+    }
+
+    [hidden] { display: none !important; }
+
+    .page-footer {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px 16px;
+      padding: 22px 18px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .page-footer a {
+      color: var(--blue-dark);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .page-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      .topbar-inner {
+        width: min(100% - 32px, 1160px);
+        min-height: 68px;
+        gap: 12px;
+      }
+
+      .brand img { width: 126px; }
+      .back-link { font-size: 11px; }
+
+      .testimonial-hero {
+        min-height: 300px;
+        padding: 43px 19px 48px;
+      }
+
+      .testimonial-hero h1 {
+        font-size: clamp(2.35rem, 10vw, 3.1rem);
+      }
+
+      .page-shell {
+        width: min(100% - 32px, 820px);
+        padding-bottom: 54px;
+      }
+
+      .form-row { grid-template-columns: 1fr; }
+      .testimonial-card { padding: 24px 19px; }
+      .testimonial-form { gap: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .testimonial-hero::before,
+      .testimonial-hero__eyebrow,
+      .testimonial-hero h1,
+      .testimonial-hero__copy,
+      .testimonial-hero__note {
+        animation: none !important;
+      }
+
+      .rating-options label,
+      .submit-button { transition: none; }
+    }
+  
+    /* Improve hero-description contrast over the photographic background. */
+    .testimonial-hero::before { opacity: .34; }
+    .testimonial-hero::after {
+      background:
+        linear-gradient(rgba(255,255,255,.92), rgba(255,255,255,.92)),
+        linear-gradient(115deg, rgba(0,32,150,.06), rgba(1,82,244,.05), rgba(119,193,252,.10));
+    }
+    .testimonial-hero__copy {
+      color: #14213b;
+      font-weight: 700;
+      text-shadow: none;
+    }
+
+    /* Match the homepage CTA blue across testimonial controls. */
+    .submit-button { background:#0152F4; color:#FFFFFF; border-color:#0152F4; }
+    .submit-button:hover:not(:disabled) { background:#0152F4; color:#FFFFFF; }
+    .rating-options input:checked + label { border-color:#0152F4; background:#EDF3FF; color:#0152F4; }
+</style>
 </head>
-
-
 <body>
+  <svg class="booking-filter-definitions" aria-hidden="true" focusable="false">
+    <filter id="testimonial-duotone" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0 0.4667"/>
+        <feFuncG type="table" tableValues="0.1255 0.7569"/>
+        <feFuncB type="table" tableValues="0.5882 0.9882"/>
+      </feComponentTransfer>
+    </filter>
+  </svg>
 
-<main class="testimonial-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="https://swayphics.co.za/" aria-label="Swayphics home">
+        <img src="/swayphics-logo.png" alt="Swayphics" width="200" height="48">
+      </a>
+      <a class="back-link" href="https://swayphics.co.za/">Back to Swayphics</a>
+    </div>
+  </header>
 
-    <div class="testimonial-container">
+  <section class="testimonial-hero" aria-labelledby="page-title">
+    <div class="testimonial-hero__inner">
+      <p class="testimonial-hero__eyebrow">Your experience matters</p>
+      <h1 id="page-title">Help us tell the real story.</h1>
+      <p class="testimonial-hero__copy">Your perspective gives future clients a clearer idea of what it is like to work with Swayphics. Share the project, the process and the details that mattered to you.</p>
+      <p class="testimonial-hero__note">Honest feedback is more useful than polished praise.</p>
+    </div>
+  </section>
 
-
-        <!-- BRAND -->
-
-        <div class="brand">
-
-            <a href="/">
-
-                <img
-                    src="swayphics-logo.png"
-                    alt="Swayphics — Empowering through design"
-                >
-
-            </a>
-
-        </div>
-
-
-        <!-- INTRO -->
-
-        <header class="testimonial-intro">
-
-            <span class="section-label">
-                Your experience matters
-            </span>
-
-            <h1>
-                Tell us what<br>
-                <span>you think.</span>
-            </h1>
-
-            <p>
-                We'd love to hear about your experience working
-                with Swayphics. Your feedback helps us improve,
-                grow and help more businesses build something
-                worth remembering.
-            </p>
-
-        </header>
-
-
-        <!-- FORM -->
-
-        <section class="testimonial-card">
-
-            <form
+  <main class="page-shell">
+    <section class="testimonial-card" aria-labelledby="testimonial-form-title">
+      <div class="testimonial-form-heading">
+        <span class="form-step-label">Your words, in your own way</span>
+        <h2 id="testimonial-form-title">Share your experience</h2>
+        <p>Tell us what mattered to you. Required fields are clearly marked.</p>
+      </div>
+      <form
                 class="testimonial-form"
                 id="testimonial-form"
             >
@@ -972,7 +739,8 @@
                         required
                     >
                     <label for="publication-consent">
-                        I give Swayphics permission to publish my testimonial and the identifying details I provide (name, business name and role) on the Swayphics website and official social media channels. I understand that I can request removal by contacting Swayphics. Read our
+                        <strong>Publication permission (required)</strong>
+                        I give Swayphics permission to publish my testimonial and the identifying details I provide, including my name, business name and role, on the Swayphics website and official social media channels. I understand that I can request removal by contacting Swayphics. Read our
                         <a href="https://swayphics.co.za/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
                     </label>
                 </div>
@@ -982,7 +750,7 @@
                     class="submit-button"
                     id="submit-button"
                 >
-                    Submit your story →
+                    Submit your story
                 </button>
 
 
@@ -995,23 +763,15 @@
 
 
             </form>
+    </section>
+  </main>
 
-        </section>
+  <footer class="page-footer">
+    <span>© 2026 Swayphics · Empowering through design.</span>
+    <span><a href="https://booking.swayphics.co.za/">Book an appointment</a> · <a href="https://swayphics.co.za/privacy-policy/">Privacy Policy</a> · <a href="https://swayphics.co.za/terms-and-conditions/">Terms &amp; Conditions</a></span>
+  </footer>
 
-
-        <div class="page-footer">
-
-            Swayphics · Empowering through design.
-
-        </div>
-
-
-    </div>
-
-</main>
-
-
-<script>
+  <script>
 
     /* =====================================================
        SUPABASE
@@ -1156,7 +916,7 @@
                     false;
 
                 submitButton.textContent =
-                    "Submit your story →";
+                    "Submit your story";
 
             }
 
@@ -1164,8 +924,6 @@
     );
 
 </script>
-
-    <script src="/swayphics-motion.js?v=20261121-motion-system-1" defer></script>
+  <script src="/swayphics-motion.js?v=20261121-motion-system-1" defer></script>
 </body>
-
 </html>

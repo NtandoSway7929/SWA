@@ -739,7 +739,27 @@
         transform: none !important;
       }
     }
-  </style>
+  
+    /* Improve hero-description contrast over the photographic background. */
+    .booking-hero::before { opacity: .34; }
+    .booking-hero::after {
+      background:
+        linear-gradient(rgba(255,255,255,.92), rgba(255,255,255,.92)),
+        linear-gradient(115deg, rgba(0,32,150,.06), rgba(1,82,244,.05), rgba(119,193,252,.10));
+    }
+    .booking-hero__copy {
+      color: #14213b;
+      font-weight: 700;
+      text-shadow: none;
+    }
+
+    /* Match the homepage CTA blue across booking actions. */
+    .submit-button { background:#0152F4; color:#FFFFFF; border-color:#0152F4; }
+    .submit-button:hover:not(:disabled) { background:#0152F4; color:#FFFFFF; }
+    .slot-button { border-color:rgba(1,82,244,.28); color:#0152F4; }
+    .slot-button:hover { border-color:#0152F4; background:#F4F7FF; color:#0152F4; }
+    .slot-button[aria-pressed="true"] { border-color:#0152F4; background:#0152F4; color:#FFFFFF; }
+</style>
 </head>
 <body>
   <svg class="booking-filter-definitions" aria-hidden="true" focusable="false">
