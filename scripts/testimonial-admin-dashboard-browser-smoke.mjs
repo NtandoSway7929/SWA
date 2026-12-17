@@ -62,7 +62,7 @@ if (process.platform !== "win32") {
 
       const preload = [
         "<script>",
-        "localStorage.setItem('swayphics_admin_access_token', 'local-dashboard-test-session');",
+        "localStorage.setItem('swayphics_admin_access_token', 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJleHAiOjQxMDI0NDQ4MDB9.');",
         "localStorage.removeItem('swayphics_admin_refresh_token');",
         "window.__testimonialXssExecuted = false;",
         "</script>"
@@ -158,6 +158,22 @@ if (process.platform !== "win32") {
         if (requestUrl.pathname.startsWith("/rest/v1/")) {
           response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
           response.end("[]");
+          return;
+        }
+
+        if (requestUrl.pathname === "/auth/v1/user" && request.method === "GET") {
+          response.writeHead(200, {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          });
+          response.end(JSON.stringify({
+            id: fixtureId,
+            aud: "authenticated",
+            role: "authenticated",
+            email: "dashboard-browser-test@example.invalid",
+            app_metadata: {},
+            user_metadata: {}
+          }));
           return;
         }
 
