@@ -60,9 +60,15 @@ if (process.platform !== "win32") {
         .replace(urlPattern, (_, prefix) => prefix + JSON.stringify("__SWAYPHICS_LOCAL_ORIGIN__") + ";")
         .replace(keyPattern, (_, prefix) => prefix + JSON.stringify("sb_publishable_local_dashboard_browser_test") + ";");
 
+      const testAccessToken = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0." +
+        Buffer.from(JSON.stringify({
+          sub: fixtureId,
+          aal: "aal2",
+          exp: 4102444800
+        })).toString("base64url") + ".";
       const preload = [
         "<script>",
-        "localStorage.setItem('swayphics_admin_access_token', 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJleHAiOjQxMDI0NDQ4MDB9.');",
+        "localStorage.setItem('swayphics_admin_access_token', " + JSON.stringify(testAccessToken) + ");",
         "localStorage.removeItem('swayphics_admin_refresh_token');",
         "window.__testimonialXssExecuted = false;",
         "</script>"
