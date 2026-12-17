@@ -60,7 +60,7 @@ comment on table public.swayphics_booking_notifications is
     'Private idempotent delivery queue for booking confirmations, reminders, cancellations and reschedules.';
 
 
-create table innerme_private.swayphics_booking_notification_token_hashes (
+create table if not exists innerme_private.swayphics_booking_notification_token_hashes (
     token_hash bytea primary key,
     created_at timestamptz not null default now()
 );
