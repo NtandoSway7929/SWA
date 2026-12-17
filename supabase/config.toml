@@ -73,3 +73,7 @@ verify_jwt = false
 # Public testimonial submission validates input, consent, origin and rate limits in the handler.
 [functions.submit-testimonial]
 verify_jwt = false
+
+# Private scheduled worker validates a dedicated Vault-backed bearer token.
+[functions.swayphics-booking-notifications]
+verify_jwt = false

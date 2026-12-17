@@ -1,0 +1,190 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { deliverBookingNotification } from "../_shared/booking-notification-core.mjs";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const RESEND_FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") ??
+  "Swayphics <info@swayphics.co.za>";
+const MAX_ATTEMPTS = 5;
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json; charset=utf-8",
+    },
+  });
+}
+
+function isRetryable(error: unknown) {
+  const status = Number(
+    typeof error === "object" && error !== null && "status" in error
+      ? (error as Record<string, unknown>).status
+      : 0,
+  );
+  return status === 0 || status === 408 || status === 409 || status === 425 ||
+    status === 429 || status >= 500;
+}
+
+function safeErrorCode(error: unknown) {
+  const status = Number(
+    typeof error === "object" && error !== null && "status" in error
+      ? (error as Record<string, unknown>).status
+      : 0,
+  );
+  if (status > 0) return "RESEND_HTTP_" + status;
+  if (
+    error instanceof Error &&
+    error.message === "Booking details are incomplete."
+  ) {
+    return "BOOKING_DETAILS_INCOMPLETE";
+  }
+  if (
+    error instanceof Error &&
+    error.message === "Booking recipient details are invalid."
+  ) {
+    return "BOOKING_RECIPIENT_INVALID";
+  }
+  if (
+    error instanceof Error &&
+    error.message === "Resend email delivery is not configured."
+  ) {
+    return "RESEND_NOT_CONFIGURED";
+  }
+  return "BOOKING_EMAIL_DELIVERY_FAILED";
+}
+
+async function updateDelivery(
+  service: any,
+  notificationId: string,
+  values: Record<string, unknown>,
+) {
+  const { data, error } = await service
+    .from("swayphics_booking_notifications")
+    .update({
+      ...values,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", notificationId)
+    .eq("status", "processing")
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    throw new Error("Notification delivery state could not be saved.");
+  }
+}
+
+async function processNotification(service: any, notification: any) {
+  try {
+    const providerMessageId = await deliverBookingNotification({
+      resendApiKey: RESEND_API_KEY,
+      fromEmail: RESEND_FROM_EMAIL,
+      booking: notification,
+      notificationType: notification.notification_type,
+    });
+
+    await updateDelivery(service, notification.notification_id, {
+      status: "sent",
+      provider_message_id: providerMessageId,
+      sent_at: new Date().toISOString(),
+      last_error: null,
+    });
+    return "sent";
+  } catch (error) {
+    const attemptCount = Number(notification.attempt_count ?? 0);
+    const retry = isRetryable(error) && attemptCount < MAX_ATTEMPTS;
+    const retryMinutes = Math.min(
+      60,
+      5 * 2 ** Math.max(0, attemptCount - 1),
+    );
+    const status = retry ? "pending" : "failed";
+    const errorCode = safeErrorCode(error);
+
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status,
+        scheduled_for: retry
+          ? new Date(Date.now() + retryMinutes * 60 * 1000).toISOString()
+          : notification.scheduled_for,
+        last_error: errorCode,
+      });
+    } catch {
+      console.error("Swayphics booking notification state update failed.");
+    }
+
+    return retry ? "retrying" : "failed";
+  }
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== "POST") {
+    return jsonResponse({ ok: false, error: "Method not allowed." }, 405);
+  }
+
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    return jsonResponse(
+      { ok: false, error: "Notification service is not configured." },
+      503,
+    );
+  }
+
+  if (!RESEND_API_KEY) {
+    return jsonResponse(
+      { ok: false, error: "Transactional email delivery is not configured." },
+      503,
+    );
+  }
+
+  const token = (request.headers.get("authorization") ?? "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+  if (token.length < 32 || token.length > 512) {
+    return jsonResponse({ ok: false, error: "Authentication required." }, 401);
+  }
+
+  const service: any = createClient<any>(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+
+  const { data: notifications, error } = await service.rpc(
+    "claim_swayphics_booking_notifications",
+    { p_token: token, p_limit: 10 },
+  );
+
+  if (error) {
+    if (
+      error.code === "42501" ||
+      String(error.message ?? "").includes("BOOKING_NOTIFICATION_UNAUTHORIZED")
+    ) {
+      return jsonResponse(
+        { ok: false, error: "Authentication required." },
+        401,
+      );
+    }
+    console.error("Swayphics booking notification queue could not be claimed.");
+    return jsonResponse(
+      { ok: false, error: "Notification queue is temporarily unavailable." },
+      503,
+    );
+  }
+
+  const rows = Array.isArray(notifications) ? notifications : [];
+  const outcomes = await Promise.all(
+    rows.map((notification: any) => processNotification(service, notification)),
+  );
+
+  return jsonResponse({
+    ok: true,
+    processed: rows.length,
+    sent: outcomes.filter((result) => result === "sent").length,
+    retrying: outcomes.filter((result) => result === "retrying").length,
+    failed: outcomes.filter((result) => result === "failed").length,
+  });
+});
