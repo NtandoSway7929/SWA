@@ -86,7 +86,7 @@ test("booking API validates and persists only supported discussion channels", ()
 test("database stores the channel, enforces phone requirements and surfaces the preference to admins", () => {
   assert.match(channelMigration, /add column discussion_channel text not null default 'google-meet'/i);
   assert.match(channelMigration, /discussion_channel in \('google-meet', 'whatsapp', 'phone-call'\)/i);
-  assert.match(channelMigration, /discussion_channel not in \('whatsapp', 'phone-call'\) or nullif\(btrim\(phone\), ''\) is not null/i);
+  assert.match(channelMigration, /discussion_channel not in \('whatsapp', 'phone-call'\)\s+or\s+nullif\(btrim\(phone\), ''\) is not null/i);
   assert.match(channelMigration, /create or replace function public\.create_swayphics_prospect_booking/i);
   assert.match(channelMigration, /p_discussion_channel text/i);
   assert.match(channelMigration, /Preferred discussion channel:/);
