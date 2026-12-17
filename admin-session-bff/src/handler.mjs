@@ -1064,6 +1064,19 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
       taskBody = validateTaskPayload(body, ["title", "priority", "status"]);
     } else {
       if (!hasExactIdFilter) return { error: "target_not_allowed", status: 400 };
+      if (
+        hasOnlyKeys(body, ["status", "completed_at"], ["status", "completed_at"]) &&
+        Object.keys(body).length === 2 &&
+        body.status === "completed" &&
+        validTimestamp(body.completed_at)
+      ) {
+        return {
+          url: "/rest/v1/tasks?id=eq." + encodeURIComponent(targetId.slice(3)),
+          method,
+          body,
+          prefer: "return=minimal",
+        };
+      }
       taskBody = validateTaskPayload(body, []);
     }
     if (!taskBody || Object.keys(taskBody).length === 0) {
