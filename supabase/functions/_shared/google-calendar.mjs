@@ -1,0 +1,325 @@
+const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const GOOGLE_CALENDAR_API = "https://www.googleapis.com/calendar/v3";
+export const DEFAULT_GOOGLE_CALENDAR_ID =
+  "fc435112a186c8fdeb781aef7cda6b493c961a8b10b753ee9758653f3cebca63@group.calendar.google.com";
+export const SWAYPHICS_TIME_ZONE = "Africa/Johannesburg";
+
+export class GoogleCalendarError extends Error {
+  constructor(code, status = 0) {
+    super(code);
+    this.name = "GoogleCalendarError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export function getGoogleCalendarConfiguration(values = {}) {
+  const clientId = String(values.clientId || "").trim();
+  const clientSecret = String(values.clientSecret || "").trim();
+  const refreshToken = String(values.refreshToken || "").trim();
+  const calendarId = String(values.calendarId || DEFAULT_GOOGLE_CALENDAR_ID).trim();
+
+  const supplied = [clientId, clientSecret, refreshToken].filter(Boolean).length;
+  const configured = supplied === 3;
+
+  return {
+    configured,
+    incomplete: supplied > 0 && !configured,
+    clientId,
+    clientSecret,
+    refreshToken,
+    calendarId,
+  };
+}
+
+async function parseResponse(response, errorCode) {
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new GoogleCalendarError(errorCode, response.status);
+  }
+
+  if (!response.ok) {
+    throw new GoogleCalendarError(errorCode, response.status);
+  }
+  return payload;
+}
+
+export async function getGoogleAccessToken({
+  config,
+  fetcher = fetch,
+}) {
+  if (!config?.configured) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
+  }
+
+  const body = new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    refresh_token: config.refreshToken,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetcher(GOOGLE_TOKEN_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  });
+  const payload = await parseResponse(response, "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED");
+
+  if (typeof payload.access_token !== "string" || !payload.access_token) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_TOKEN_RESPONSE_INVALID");
+  }
+  return payload.access_token;
+}
+
+function parseCalendarDate(value) {
+  if (typeof value !== "string" || !value) return NaN;
+
+  // Calendar all-day event end dates are exclusive. South Africa uses UTC+02:00.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return Date.parse(value + "T00:00:00+02:00");
+  }
+  return Date.parse(value);
+}
+
+function intervalFromEvent(event) {
+  const startValue = event?.start?.dateTime || event?.start?.date;
+  const endValue = event?.end?.dateTime || event?.end?.date;
+  const start = parseCalendarDate(startValue);
+  const end = parseCalendarDate(endValue);
+
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return null;
+  }
+  return { start, end };
+}
+
+export async function listGoogleCalendarBusyIntervals({
+  config,
+  startTime,
+  endTime,
+  fetcher = fetch,
+}) {
+  if (!config?.configured) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
+  }
+
+  const accessToken = await getGoogleAccessToken({ config, fetcher });
+  const intervals = [];
+  let pageToken = "";
+  let pageCount = 0;
+
+  do {
+    const url = new URL(
+      GOOGLE_CALENDAR_API + "/calendars/" +
+      encodeURIComponent(config.calendarId) + "/events",
+    );
+    url.searchParams.set("timeMin", startTime);
+    url.searchParams.set("timeMax", endTime);
+    url.searchParams.set("singleEvents", "true");
+    url.searchParams.set("showDeleted", "false");
+    url.searchParams.set("orderBy", "startTime");
+    url.searchParams.set("maxResults", "2500");
+    url.searchParams.set("fields", "nextPageToken,items(start,end,status,transparency)");
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+    const response = await fetcher(url.toString(), {
+      method: "GET",
+      headers: { Authorization: "Bearer " + accessToken },
+    });
+    const payload = await parseResponse(response, "GOOGLE_CALENDAR_AVAILABILITY_FAILED");
+
+    for (const event of Array.isArray(payload.items) ? payload.items : []) {
+      if (event.status === "cancelled" || event.transparency === "transparent") continue;
+      const interval = intervalFromEvent(event);
+      if (interval) intervals.push(interval);
+    }
+
+    pageToken = String(payload.nextPageToken || "");
+    pageCount += 1;
+    if (pageToken && pageCount >= 5) {
+      throw new GoogleCalendarError("GOOGLE_CALENDAR_AVAILABILITY_TOO_MANY_EVENTS");
+    }
+  } while (pageToken);
+
+  return intervals;
+}
+
+async function sha256Hex(value) {
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export async function googleCalendarEventId(bookingId) {
+  const digest = await sha256Hex("swayphics-calendar-booking:" + String(bookingId));
+  // Google Calendar event IDs permit lowercase letters a-v and digits 0-9.
+  return "sw" + digest;
+}
+
+function buildEventDescription(booking) {
+  const lines = [
+    "Swayphics appointment",
+    "Booking reference: " + booking.bookingReference,
+    "Contact: " + booking.fullName,
+    "Email: " + booking.email,
+  ];
+
+  if (booking.businessName) lines.push("Business: " + booking.businessName);
+  if (booking.phone) lines.push("Phone: " + booking.phone);
+  if (booking.discussionChannel) {
+    lines.push("Preferred discussion channel: " + booking.discussionChannel);
+  }
+  if (booking.notes) lines.push("", "Prospect notes:", booking.notes);
+  return lines.join("\n");
+}
+
+export async function buildGoogleCalendarEvent(booking) {
+  const eventId = await googleCalendarEventId(booking.id);
+  const start = new Date(booking.startsAt);
+  const end = new Date(booking.endsAt);
+
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    end.getTime() <= start.getTime()
+  ) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_BOOKING_TIME_INVALID");
+  }
+
+  const event = {
+    id: eventId,
+    summary: "Swayphics | " + booking.appointmentTitle + " | " + booking.fullName,
+    description: buildEventDescription(booking),
+    start: {
+      dateTime: start.toISOString(),
+      timeZone: SWAYPHICS_TIME_ZONE,
+    },
+    end: {
+      dateTime: end.toISOString(),
+      timeZone: SWAYPHICS_TIME_ZONE,
+    },
+    visibility: "private",
+    transparency: "opaque",
+    reminders: {
+      useDefault: false,
+      overrides: [{ method: "popup", minutes: 15 }],
+    },
+    extendedProperties: {
+      private: {
+        swayphicsBookingId: String(booking.id),
+        swayphicsBookingReference: String(booking.bookingReference),
+      },
+    },
+  };
+
+  if (booking.discussionChannel === "google-meet") {
+    event.conferenceData = {
+      createRequest: {
+        requestId: "swayphics-" + eventId,
+      },
+    };
+  }
+
+  return event;
+}
+
+function eventResult(event) {
+  const videoEntry = Array.isArray(event?.conferenceData?.entryPoints)
+    ? event.conferenceData.entryPoints.find((entry) => entry.entryPointType === "video")
+    : null;
+
+  return {
+    id: event?.id || "",
+    htmlLink: event?.htmlLink || "",
+    meetUrl: event?.hangoutLink || videoEntry?.uri || "",
+    conferenceStatus: event?.conferenceData?.createRequest?.status?.statusCode ||
+      event?.conferenceData?.createRequest?.status ||
+      "",
+  };
+}
+
+async function readCalendarEvent({
+  config,
+  accessToken,
+  eventId,
+  fetcher,
+}) {
+  const url = GOOGLE_CALENDAR_API + "/calendars/" +
+    encodeURIComponent(config.calendarId) + "/events/" +
+    encodeURIComponent(eventId);
+  const response = await fetcher(url, {
+    method: "GET",
+    headers: { Authorization: "Bearer " + accessToken },
+  });
+  return parseResponse(response, "GOOGLE_CALENDAR_EVENT_READ_FAILED");
+}
+
+export async function createOrGetGoogleCalendarEvent({
+  config,
+  booking,
+  fetcher = fetch,
+  sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+}) {
+  if (!config?.configured) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
+  }
+
+  const event = await buildGoogleCalendarEvent(booking);
+  const accessToken = await getGoogleAccessToken({ config, fetcher });
+  const url = new URL(
+    GOOGLE_CALENDAR_API + "/calendars/" +
+    encodeURIComponent(config.calendarId) + "/events",
+  );
+  url.searchParams.set("conferenceDataVersion", "1");
+
+  const response = await fetcher(url.toString(), {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(event),
+  });
+
+  let savedEvent;
+  if (response.status === 409) {
+    savedEvent = await readCalendarEvent({
+      config,
+      accessToken,
+      eventId: event.id,
+      fetcher,
+    });
+  } else {
+    savedEvent = await parseResponse(response, "GOOGLE_CALENDAR_EVENT_CREATE_FAILED");
+  }
+
+  let result = eventResult(savedEvent);
+
+  if (booking.discussionChannel === "google-meet" && !result.meetUrl) {
+    for (let attempt = 0; attempt < 3 && !result.meetUrl; attempt += 1) {
+      await sleep(350 * (attempt + 1));
+      savedEvent = await readCalendarEvent({
+        config,
+        accessToken,
+        eventId: event.id,
+        fetcher,
+      });
+      result = eventResult(savedEvent);
+    }
+  }
+
+  if (!result.id || !result.htmlLink) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_EVENT_RESPONSE_INVALID");
+  }
+  if (booking.discussionChannel === "google-meet" && !result.meetUrl) {
+    throw new GoogleCalendarError("GOOGLE_MEET_LINK_NOT_READY");
+  }
+  return result;
+}
