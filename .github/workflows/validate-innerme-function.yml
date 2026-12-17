@@ -5,6 +5,8 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme/memory/**"
+      - "scripts/innerme-memory-settings.test.mjs"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
@@ -36,6 +38,8 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme/memory/**"
+      - "scripts/innerme-memory-settings.test.mjs"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
@@ -84,6 +88,11 @@ jobs:
 
       - name: Verify Edge Function secret-key dependency boundaries
         run: node --test scripts/edge-function-secret-key-rotation.test.mjs
+
+      - name: Validate the member memory settings interface
+        run: |
+          node --check innerme/memory/memory-settings.mjs
+          node --test scripts/innerme-memory-settings.test.mjs
 
       - name: Type-check admin push and knowledge embedding functions
         run: |
