@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
       - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
       - "supabase/migrations/*_innerme_memory_concurrency_and_state_privacy.sql"
+      - "supabase/migrations/*_innerme_memory_context_allowlists.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
   push:
@@ -15,6 +16,7 @@ on:
       - "supabase/migrations/*_innerme_memory_consent_storage_lifecycle.sql"
       - "supabase/migrations/*_innerme_memory_expiry_quarter_hourly.sql"
       - "supabase/migrations/*_innerme_memory_concurrency_and_state_privacy.sql"
+      - "supabase/migrations/*_innerme_memory_context_allowlists.sql"
       - "supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql"
       - ".github/workflows/validate-innerme-memory-db.yml"
 
@@ -54,6 +56,7 @@ jobs:
           cp supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/migrations/20261217203201_innerme_memory_concurrency_and_state_privacy.sql "$SUPABASE_WORKDIR/supabase/migrations/"
+          cp supabase/migrations/20261217213000_innerme_memory_context_allowlists.sql "$SUPABASE_WORKDIR/supabase/migrations/"
           cp supabase/tests/innerme_memory_consent_storage_lifecycle.test.sql "$SUPABASE_WORKDIR/supabase/tests/"
 
       - name: Start isolated Supabase
