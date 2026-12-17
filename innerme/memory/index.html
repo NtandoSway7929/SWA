@@ -36,13 +36,15 @@
       <p>Review the memory settings connected to your Swayphics account. You remain in control of what InnerMe is permitted to retain.</p>
     </div>
 
+    <p class="im-visually-hidden" data-announcement role="status" aria-live="polite" aria-atomic="true"></p>
+
     <section class="im-panel im-auth-panel" data-auth-panel aria-labelledby="im-auth-title">
       <div class="im-panel-heading">
-        <h2 id="im-auth-title">Sign in to your account</h2>
+        <h2 id="im-auth-title" tabindex="-1">Sign in to your account</h2>
         <p>Use your Swayphics account to access your own InnerMe privacy settings.</p>
       </div>
       <div data-auth-root aria-busy="true">
-        <p class="im-muted" role="status" aria-live="polite">Checking your sign-in status…</p>
+        <p class="im-muted">Checking your sign-in status…</p>
       </div>
     </section>
 
@@ -54,8 +56,8 @@
         </div>
         <button class="im-button im-button-secondary" type="button" data-sign-out>Sign out</button>
       </div>
-      <div data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true">
-        <p class="im-muted" role="status" aria-live="polite">Loading your memory settings…</p>
+      <div id="im-memory-content" data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true" tabindex="-1">
+        <p class="im-muted">Loading your memory settings…</p>
       </div>
     </section>
 
