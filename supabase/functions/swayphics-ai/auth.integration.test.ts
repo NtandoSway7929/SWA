@@ -59,6 +59,7 @@ async function invoke(
   includeAuthorization = true,
   action = "execute_innerme_action",
   message = "Run the read-only workspace runtime check.",
+  serviceKeyOverride = "test-service-role-key",
 ): Promise<{
   status: number;
   body: Record<string, unknown>;
@@ -68,7 +69,7 @@ async function invoke(
   const originalFetch = globalThis.fetch;
   const originalServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (action.startsWith("innerme_memory_")) {
-    Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
+    Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", serviceKeyOverride);
   }
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -102,8 +103,12 @@ async function invoke(
 
     if (requestUrl.pathname === "/rest/v1/rpc/innerme_memory_get_state" && method === "POST") {
       const rpcHeaders = new Headers(init?.headers);
-      assertEqual(rpcHeaders.get("apikey"), "test-service-role-key", "Memory RPC service key is sent as apikey");
-      assertEqual(rpcHeaders.get("Authorization"), "Bearer test-service-role-key", "Legacy service-role JWT uses Bearer auth");
+      assertEqual(rpcHeaders.get("apikey"), serviceKeyOverride, "Memory RPC service key is sent as apikey");
+      assertEqual(
+        rpcHeaders.get("Authorization"),
+        serviceKeyOverride.startsWith("sb_secret_") ? null : "Bearer " + serviceKeyOverride,
+        "Only legacy service-role JWTs use Bearer auth",
+      );
       const rpcPayload = typeof init?.body === "string" ? JSON.parse(init.body) : {};
       assertEqual(
         rpcPayload.p_user_id,
@@ -1088,6 +1093,23 @@ Deno.test("InnerMe member memory state is authenticated but does not require adm
   assert(
     !result.requests.some((request) => request.host === "generativelanguage.googleapis.com"),
     "Member memory management must not invoke a language model.",
+  );
+});
+
+Deno.test("InnerMe memory RPC does not send sb_secret_ API keys as Bearer tokens", async () => {
+  const secretKey = "sb_secret_mock-memory-key";
+  const result = await invoke(
+    null,
+    true,
+    "innerme_memory_state",
+    undefined,
+    secretKey,
+  );
+
+  assertEqual(result.status, 200, "Member memory state status with modern secret key");
+  assert(
+    result.requests.some((request) => request.path === "/rest/v1/rpc/innerme_memory_get_state"),
+    "Memory state is read using the server-only service key.",
   );
 });
 
