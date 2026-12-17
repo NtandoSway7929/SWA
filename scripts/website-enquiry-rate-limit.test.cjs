@@ -27,7 +27,7 @@ test("email and IP identifiers are HMACed with a server-only key", () => {
   assert.match(endpoint, /hash\("email", email\)/);
   assert.match(endpoint, /hash\("ip", ip\)/);
   assert.match(endpoint, /cf-connecting-ip/);
-  assert.match(endpoint, /x-forwarded-for/);
+  assert.doesNotMatch(endpoint, /x-forwarded-for|x-real-ip/i, "do not trust caller-controlled forwarding headers for rate limits");
   assert.doesNotMatch(endpoint, /console\.(?:log|error)\([^\n]*(?:email|clientIp)/i);
 });
 
