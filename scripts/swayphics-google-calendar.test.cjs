@@ -271,7 +271,7 @@ test("calendar retry action requires a valid Supabase user and active administra
   assert.ok(source.includes('from("admin_users")'));
   assert.ok(source.includes('.eq("active", true)'));
   assert.ok(source.includes('body?.action === "retry-calendar-sync"'));
-  assert.ok(source.includes("Only confirmed bookings can be synchronised"));
+  assert.ok(source.includes('["confirmed", "cancelled"].includes(booking.status)'));
 });
 
 test("Google Calendar credentials never enter the public booking JavaScript", () => {

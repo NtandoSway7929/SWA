@@ -78,6 +78,89 @@ async function updateDelivery(
 }
 
 async function processNotification(service: any, notification: any) {
+  const { data: current, error: currentError } = await service
+    .from("swayphics_booking_notifications")
+    .select("status")
+    .eq("id", notification.notification_id)
+    .maybeSingle();
+
+  if (currentError) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "pending",
+        scheduled_for: new Date(Date.now() + 60_000).toISOString(),
+        last_error: "NOTIFICATION_STATE_RECHECK_FAILED",
+      });
+    } catch {
+      console.error(
+        "Swayphics booking notification recheck could not be recorded.",
+      );
+    }
+    return "retrying";
+  }
+  if (!current || current.status !== "processing") return "skipped";
+
+  const { data: currentBooking, error: bookingStateError } = await service
+    .from("swayphics_bookings")
+    .select("status,starts_at")
+    .eq("id", notification.booking_id)
+    .maybeSingle();
+
+  if (bookingStateError) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "pending",
+        scheduled_for: new Date(Date.now() + 60_000).toISOString(),
+        last_error: "BOOKING_STATE_RECHECK_FAILED",
+      });
+    } catch {
+      console.error("Swayphics booking state recheck could not be recorded.");
+    }
+    return "retrying";
+  }
+
+  const isCancellation = notification.notification_type === "cancellation";
+  const requiresManagementLink =
+    notification.notification_type === "confirmation" ||
+    notification.notification_type === "reschedule_confirmation";
+  if (
+    requiresManagementLink &&
+    !/^[a-f0-9]{64}$/.test(String(notification.management_token ?? ""))
+  ) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "failed",
+        management_token: null,
+        last_error: "MANAGEMENT_LINK_NOT_AVAILABLE",
+      });
+    } catch {
+      console.error(
+        "Swayphics confirmation without a management link could not be stopped.",
+      );
+    }
+    return "failed";
+  }
+
+  const eligible = isCancellation
+    ? currentBooking?.status === "cancelled"
+    : currentBooking?.status === "confirmed" &&
+      Date.parse(currentBooking.starts_at) > Date.now();
+
+  if (!eligible) {
+    try {
+      await updateDelivery(service, notification.notification_id, {
+        status: "skipped",
+        management_token: null,
+        last_error: "BOOKING_CHANGED_BEFORE_EMAIL_DELIVERY",
+      });
+    } catch {
+      console.error(
+        "Stale Swayphics booking notification could not be skipped.",
+      );
+    }
+    return "skipped";
+  }
+
   try {
     const providerMessageId = await deliverBookingNotification({
       resendApiKey: RESEND_API_KEY,
@@ -91,6 +174,7 @@ async function processNotification(service: any, notification: any) {
       provider_message_id: providerMessageId,
       sent_at: new Date().toISOString(),
       last_error: null,
+      management_token: null,
     });
     return "sent";
   } catch (error) {
@@ -110,6 +194,7 @@ async function processNotification(service: any, notification: any) {
           ? new Date(Date.now() + retryMinutes * 60 * 1000).toISOString()
           : notification.scheduled_for,
         last_error: errorCode,
+        management_token: retry ? notification.management_token : null,
       });
     } catch {
       console.error("Swayphics booking notification state update failed.");

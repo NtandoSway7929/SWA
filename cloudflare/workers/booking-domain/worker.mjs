@@ -4,6 +4,8 @@ const WEBSITE_ORIGIN = "https://swayphics.co.za";
 function resolveWebsitePath(pathname) {
   if (pathname === "/") return "/book/";
   if (pathname === "/booking.js") return "/book/booking.js";
+  if (pathname === "/manage" || pathname === "/manage/") return "/book/manage/";
+  if (pathname === "/manage.js") return "/book/manage/manage.js";
   return pathname;
 }
 
@@ -23,17 +25,33 @@ async function proxyBookingRequest(request) {
 
   const upstreamUrl = new URL(WEBSITE_ORIGIN);
   upstreamUrl.pathname = resolveWebsitePath(incomingUrl.pathname);
-  upstreamUrl.search = incomingUrl.search;
+  const isManagementPage = incomingUrl.pathname === "/manage" ||
+    incomingUrl.pathname === "/manage/";
+  upstreamUrl.search = isManagementPage ? "" : incomingUrl.search;
 
   const headers = new Headers(request.headers);
   headers.delete("host");
 
   try {
-    return await fetch(upstreamUrl.toString(), {
+    const response = await fetch(upstreamUrl.toString(), {
       method: request.method,
       headers,
       redirect: "follow",
     });
+
+    if (isManagementPage) {
+      const responseHeaders = new Headers(response.headers);
+      responseHeaders.set("Cache-Control", "no-store, max-age=0");
+      responseHeaders.set("Referrer-Policy", "no-referrer");
+      responseHeaders.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders,
+      });
+    }
+
+    return response;
   } catch {
     return new Response("Booking is temporarily unavailable. Please try again shortly.", {
       status: 502,

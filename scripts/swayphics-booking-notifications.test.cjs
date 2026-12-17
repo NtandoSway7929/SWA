@@ -51,7 +51,7 @@ test("invalid meeting links are not rendered as links", async () => {
     google_meet_url: "https://attacker.example/phishing",
   }, "confirmation");
   assert.doesNotMatch(message.html, /attacker\.example/);
-  assert.match(message.text, /share the link before your consultation/);
+  assert.match(message.text, /contact info@swayphics\.co\.za before the consultation/);
 });
 
 test("recipient content is HTML-escaped", async () => {
@@ -89,7 +89,7 @@ test("Resend delivery uses the stable notification idempotency key", async () =>
   });
   assert.equal(id, "resend_message_123");
   assert.equal(capturedUrl, "https://api.resend.com/emails");
-  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation");
+  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation-initial");
   assert.equal(capturedOptions.headers.Authorization, "Bearer re_test_key");
   const body = JSON.parse(capturedOptions.body);
   assert.deepEqual(body.to, ["customer@example.com"]);
