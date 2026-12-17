@@ -32,6 +32,8 @@ jobs:
           node --check insights/experience.js
           node --check insights/business-presence-check.js
           node --check book/booking.js
+          node --check book/manage/manage.js
+          node --check supabase/functions/_shared/booking-notification-core.mjs
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
 
@@ -40,6 +42,9 @@ jobs:
 
       - name: Test Swayphics Google Calendar integration
         run: node --test scripts/swayphics-google-calendar.test.cjs
+
+      - name: Test customer booking management lifecycle
+        run: node --test scripts/swayphics-booking-management.test.cjs
 
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
