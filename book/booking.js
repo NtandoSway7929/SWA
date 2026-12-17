@@ -173,10 +173,6 @@
     button.addEventListener("click", () => selectType(button.dataset.appointmentType));
   });
 
-  const today = todayInSast();
-  dateInput.min = today;
-  dateInput.max = addDays(today, 60);
-  dateInput.value = nextWeekday(today);
   dateInput.addEventListener("change", () => {
     setStatus("", "");
     loadAvailableTimes();
