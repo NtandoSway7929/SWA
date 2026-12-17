@@ -33,7 +33,7 @@ $uriPointer = [IntPtr]::Zero
 $passFile = $null
 $connection = $null
 $oldEnvironment = @{}
-foreach ($key in @('PGPASSFILE','PGSSLMODE','PGCONNECT_TIMEOUT','PGAPPNAME','PGPASSWORD')) {
+foreach ($key in @('PGPASSFILE','PGSSLMODE','PGCONNECT_TIMEOUT','PGAPPNAME','PGPASSWORD','SWAYPHICS_DATABASE_URL')) {
     $oldEnvironment[$key] = [Environment]::GetEnvironmentVariable($key,'Process')
 }
 try {
@@ -68,6 +68,7 @@ try {
     }
     $uri = $null
     $connectionUri = $null
+    [Environment]::SetEnvironmentVariable('SWAYPHICS_DATABASE_URL',$null,'Process')
 
     if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) { throw "Project root not found: $ProjectRoot" }
     foreach ($relative in @('supabase\functions','supabase\migrations','supabase\config.toml')) {
