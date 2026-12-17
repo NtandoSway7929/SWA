@@ -26,7 +26,8 @@ test("client portal offers EFT only for invoices with a remaining balance", () =
 
 test("client uploads use a portal token and do not write to the payments ledger", () => {
   assert.match(portal, /functions\/v1\/bank-transfer/);
-  assert.match(portal, /formData\.append\("token",token\)/);
+  assert.match(portal, /headers\["x-client-portal-token"\]=token/);
+  assert.match(edge, /req\.headers\.get\("x-client-portal-token"\)/);
   assert.match(edge, /resolvePortalToken/);
   assert.match(edge, /admin\.from\("bank_transfer_submissions"\)[\s\S]*?\.insert\(/);
   assert.doesNotMatch(edge, /admin\.from\("payments"\)\.insert/);
