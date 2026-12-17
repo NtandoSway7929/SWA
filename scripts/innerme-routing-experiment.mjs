@@ -10,6 +10,8 @@ import { pathToFileURL } from "node:url";
 export const TEST_SUPABASE_URL = "https://ofqofhnlzbouclvvrmzd.supabase.co";
 export const MAX_PROVIDER_CALLS = 8;
 export const PROVIDER_TIMEOUT_MS = 40000;
+export const MAX_PROVIDER_REQUEST_BYTES = 4096;
+export const MAX_PROVIDER_OUTPUT_TOKENS = 256;
 export const SUITE_VERSION = 1;
 export const MODELS = Object.freeze(["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
 
@@ -158,22 +160,50 @@ async function supabaseRequest(path, key, method, body) {
   return response.status === 204 ? [] : await response.json();
 }
 
+export function buildGeminiRequest(model, prompt, apiKey) {
+  if (!MODELS.includes(model)) {
+    throw new ExperimentError("MODEL_NOT_APPROVED", "The requested model is not approved for this isolated experiment.");
+  }
+  if (typeof prompt !== "string" || !prompt.trim()) {
+    throw new ExperimentError("INVALID_PROMPT", "A non-empty synthetic prompt is required.");
+  }
+  if (typeof apiKey !== "string" || !apiKey.trim()) {
+    throw new ExperimentError("MISSING_PROVIDER_KEY", "The dedicated isolated experiment provider key is required.");
+  }
+
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: MAX_PROVIDER_OUTPUT_TOKENS },
+  });
+  const requestBytes = new TextEncoder().encode(body).byteLength;
+  if (requestBytes > MAX_PROVIDER_REQUEST_BYTES) {
+    throw new ExperimentError("PROVIDER_REQUEST_TOO_LARGE", "Synthetic request exceeds the isolated experiment byte limit.");
+  }
+
+  return {
+    url: "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) + ":generateContent",
+    init: {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body,
+    },
+    request_bytes: requestBytes,
+  };
+}
+
 async function callGemini(model, prompt, apiKey) {
   const started = performance.now();
   let response;
   try {
-    response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey),
-      {
-        method: "POST",
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 256 },
-        }),
-      },
-    );
+    const request = buildGeminiRequest(model, prompt, apiKey);
+    response = await fetch(request.url, {
+      ...request.init,
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
   } catch (error) {
     if (error?.name === "TimeoutError" || error?.name === "AbortError") {
       throw new ExperimentError("PROVIDER_TIMEOUT", "Gemini request timed out; no retry was attempted.");
