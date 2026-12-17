@@ -592,3 +592,6 @@ The route applies the same active-admin session and CSRF protections as all writ
 - does not send email, WhatsApp or other outbound messages.
 
 This remains an explicit admin-triggered action, not part of login, bootstrap, or unattended browser startup. No generic RPC path is added.
+
+
+The invoice identity settings read now accepts the precise projection used by the current Settings module (business identity, contact, address, banking and VAT fields) in addition to the primary workspace's named `select=*` contract. The read remains fixed to `id=eq.1` and one row.

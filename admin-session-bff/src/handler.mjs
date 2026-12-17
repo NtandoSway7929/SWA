@@ -783,7 +783,16 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
     order: ["created_at.desc"],
   },
   services: { maxRows: 500, select: "*", order: ["name.asc"] },
-  invoice_settings: { maxRows: 1, select: "*", filters: ["id"], requiredFilters: ["id"] },
+  invoice_settings: {
+    maxRows: 1,
+    select: "*",
+    selects: [
+      "*",
+      "id,business_name,slogan,email,phone,website,address,bank_name,account_name,account_number,account_type,branch_code,swift_bic,payment_instructions,vat_registered,vat_number",
+    ],
+    filters: ["id"],
+    requiredFilters: ["id"],
+  },
   workflow_settings: {
     maxRows: 1,
     select: "id,monthly_revenue_target,monthly_new_leads_target,monthly_proposals_target,monthly_wins_target,target_conversion_rate,quote_validity_days,invoice_payment_terms_days,default_project_duration_days,default_project_task_template,review_link,updated_at",

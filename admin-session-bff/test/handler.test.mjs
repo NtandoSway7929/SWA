@@ -836,6 +836,7 @@ test("settings read routes are restricted to explicit selections and session-own
   stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
   const requests=[
     "/v1/rest/v1/workflow_settings?id=eq.1&limit=1",
+    "/v1/rest/v1/invoice_settings?select=id%2Cbusiness_name%2Cslogan%2Cemail%2Cphone%2Cwebsite%2Caddress%2Cbank_name%2Caccount_name%2Caccount_number%2Caccount_type%2Cbranch_code%2Cswift_bic%2Cpayment_instructions%2Cvat_registered%2Cvat_number&id=eq.1&limit=1",
     "/v1/rest/v1/admin_notification_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
     "/v1/rest/v1/admin_dashboard_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
     "/v1/rest/v1/communication_templates?order=name.asc",
@@ -845,7 +846,7 @@ test("settings read routes are restricted to explicit selections and session-own
     const response=await handleRequest(req(path,{method:"GET",headers:{cookie:COOKIE}}),env);
     assert.equal(response.status,200,path);
   }
-  assert.equal(reads.length,5);
+  assert.equal(reads.length,6);
   assert.ok(reads.some(url=>url.includes("/rest/v1/workflow_settings?")&&url.includes("id=eq.1")));
   assert.ok(reads.some(url=>url.includes("/rest/v1/admin_notification_preferences?")&&url.includes("user_id=eq.11111111-1111-4111-8111-111111111111")));
   const bad=await handleRequest(req("/v1/rest/v1/admin_notification_preferences?user_id=eq.22222222-2222-4222-8222-222222222222",{
