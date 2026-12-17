@@ -59,16 +59,6 @@ jobs:
       - name: Start isolated Supabase
         run: supabase start --workdir "$SUPABASE_WORKDIR"
 
-      - name: Apply the memory lifecycle migration
-        shell: bash
-        run: |
-          set -euo pipefail
-          DB_URL="$(supabase status --workdir "$SUPABASE_WORKDIR" -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
-          test -n "$DB_URL"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202131_innerme_memory_consent_storage_lifecycle.sql"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217202535_innerme_memory_expiry_quarter_hourly.sql"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$SUPABASE_WORKDIR/supabase/migrations/20261217203201_innerme_memory_concurrency_and_state_privacy.sql"
-
       - name: Install PgTAP in the disposable database
         shell: bash
         run: |
