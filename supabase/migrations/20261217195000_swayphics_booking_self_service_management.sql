@@ -295,13 +295,13 @@ begin
            management_token = null,
            updated_at = v_now
      where n.booking_id = v_booking.id
-       and notification_type in (
+       and n.notification_type in (
            'confirmation',
            'reminder_24h',
            'reminder_1h',
            'reschedule_confirmation'
        )
-       and status in ('pending', 'processing');
+       and n.status in ('pending', 'processing');
 
     insert into public.swayphics_booking_notifications (
         booking_id,
@@ -463,13 +463,13 @@ begin
            management_token = null,
            updated_at = v_now
      where n.booking_id = v_booking.id
-       and notification_type in (
+       and n.notification_type in (
            'confirmation',
            'reminder_24h',
            'reminder_1h',
            'reschedule_confirmation'
        )
-       and status in ('pending', 'processing');
+       and n.status in ('pending', 'processing');
 
     update public.swayphics_bookings
        set starts_at = p_new_starts_at,
