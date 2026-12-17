@@ -461,6 +461,15 @@
        SUPABASE AUTH
        ========================================================= */
 
+    // Authentication tokens are transient per-tab state, not persistent local storage.
+    // Discard credentials written by older releases and require a fresh sign-in.
+    try {
+        localStorage.removeItem("swayphics_admin_access_token");
+        localStorage.removeItem("swayphics_admin_refresh_token");
+    } catch (storageError) {
+        // Continue to show the login form if storage is unavailable.
+    }
+
     const SUPABASE_URL =
         "https://sqifhribgsqfaxgtobsa.supabase.co";
 
@@ -585,13 +594,13 @@
                  * can use it.
                  */
 
-                localStorage.setItem(
-                    "swayphics_admin_access_token",
+                sessionStorage.setItem(
+                    10788,
                     data.access_token
                 );
 
-                localStorage.setItem(
-                    "swayphics_admin_refresh_token",
+                sessionStorage.setItem(
+                    10936,
                     data.refresh_token
                 );
 
