@@ -344,18 +344,18 @@ Deno.test("funding directory function is protected and reachable through the loc
 
     const withdrawPublished = await invoke(publisherToken, {
       action: "withdraw-programme",
-      revision_id: "30000000-0000-4000-8000-000000000001",
+      revision_id: "30000000-0000-4000-8000-000000000015",
       withdrawal_reason: "The official funder confirmed this programme is discontinued.",
       publisher_id: outsiderId,
     });
     const withdrawPayload = await withdrawPublished.json();
     assertEquals(withdrawPublished.status, 200);
     assertEquals(withdrawPayload.actor_id, publisherId);
-    assertEquals(withdrawPayload.revision_id, "30000000-0000-4000-8000-000000000001");
+    assertEquals(withdrawPayload.revision_id, "30000000-0000-4000-8000-000000000015");
     assertEquals(withdrawPayload.status, "withdrawn");
 
     const withdrawnPublicRecord = await fetch(
-      url + "/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000001&select=programme_id",
+      url + "/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000013&select=programme_id",
       { headers: { apikey: anonKey } },
     );
     if (!withdrawnPublicRecord.ok) throw new Error("Withdrawn programme read failed: " + withdrawnPublicRecord.status);
@@ -363,7 +363,7 @@ Deno.test("funding directory function is protected and reachable through the loc
 
     const repeatedWithdrawal = await invoke(publisherToken, {
       action: "withdraw-programme",
-      revision_id: "30000000-0000-4000-8000-000000000001",
+      revision_id: "30000000-0000-4000-8000-000000000015",
       withdrawal_reason: "Repeated withdrawal should not create another audit event.",
     });
     assertEquals(repeatedWithdrawal.status, 409);
