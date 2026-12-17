@@ -927,11 +927,37 @@ async function buildPdf(
 
 
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
+    headers: { ...corsHeaders, ...extraHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
+}
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+async function readLimitedBody(req: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) return null;
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
 }
 
 async function sha256Hex(value: string) {
@@ -1130,7 +1156,15 @@ Deno.serve(async (req: Request) => {
     const origin = req.headers.get("origin");
     if (origin && origin !== ALLOWED_ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
 
-    const body = await req.json().catch(() => null);
+    const rawBody = await readLimitedBody(req, MAX_REQUEST_BODY_BYTES);
+    if (rawBody === null) return json({ ok: false, error: "The document request is too large or empty." }, 413);
+    let body: any;
+    try {
+      body = JSON.parse(new TextDecoder().decode(rawBody));
+    } catch {
+      return json({ ok: false, error: "Invalid JSON request." }, 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid request body." }, 400);
     const action = String(body?.action || "list");
     const token = String(body?.token || "").trim();
     if (!token) return json({ ok: false, error: "Private portal token required." }, 400);
@@ -1138,6 +1172,20 @@ Deno.serve(async (req: Request) => {
     const admin = await createAdminClient();
     const portalToken = await resolvePortalToken(admin, token);
     if (!portalToken) return json({ ok: false, error: "This portal link is invalid or has expired." }, 403);
+    const tokenHash = await sha256Hex(token);
+    const { data: permitted, error: limitError } = await admin.rpc("consume_client_portal_action_rate_limit", {
+      p_token_hash: tokenHash,
+      p_action: "client_portal_documents",
+      p_limit: 30,
+      p_window_seconds: 600
+    });
+    if (limitError) {
+      console.error("Client portal document rate-limit check failed.", limitError.message);
+      return json({ ok: false, error: "The document service is temporarily unavailable." }, 503);
+    }
+    if (permitted !== true) {
+      return json({ ok: false, error: "Too many document requests. Please try again in 10 minutes." }, 429, { "Retry-After": "600" });
+    }
 
     if (action === "list") {
       const documents = await listClientDocuments(admin, String(portalToken.client_id));
