@@ -1,5 +1,8 @@
 name: Validate Swayphics site
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts"]
@@ -12,7 +15,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate standalone JavaScript
         run: |
@@ -36,6 +39,16 @@ jobs:
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
+      
+      - name: Test client portal action hardening
+        run: node --test scripts/client-portal-action-hardening.test.cjs
+
+      - name: Test dependency and workflow pinning policy
+        run: node --test scripts/supply-chain-policy.test.cjs
+
+      - name: Test admin per-tab authentication storage
+        run: node --test scripts/admin-session-storage.test.cjs
+
 
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs

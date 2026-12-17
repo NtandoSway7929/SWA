@@ -18,8 +18,8 @@ Relevant entry points:
 ## Existing session flow
 
 1. The login page sends the username/password to Supabase Auth's password-token endpoint.
-2. On success, it writes `swayphics_admin_access_token` and `swayphics_admin_refresh_token` to same-origin `localStorage`.
-3. The dashboard reads those keys, keeps the access and refresh tokens in JavaScript variables, refreshes near-expiry sessions through the Supabase refresh-token endpoint, and persists the rotated tokens back to `localStorage`.
+2. On success, it writes `swayphics_admin_access_token` and `swayphics_admin_refresh_token` to same-origin `sessionStorage` (per-tab, cleared when the tab session ends).
+3. The dashboard reads those keys, keeps the access and refresh tokens in JavaScript variables, refreshes near-expiry sessions through the Supabase refresh-token endpoint, and persists the rotated tokens back to `sessionStorage`.
 4. The dashboard verifies the user through `/auth/v1/user`. The BOF assessment page additionally verifies the Swayphics admin predicate before reading assessment records.
 5. The primary dashboard logout and the Settings sign-out flow call Supabase logout, remove both token keys and return to the login page.
 
@@ -74,3 +74,12 @@ These changes are not implemented here. They require a planned authentication ar
 ## Change-control boundary
 
 All changes described in this review remain on the isolated candidate branch. No production migration, deployment, merge, secret change or production Supabase operation was performed. Do not describe the cross-tab guard as a complete fix for localStorage token exposure or as a production security certification.
+
+
+## Interim mitigation – 17 December 2026
+
+The current remediation branch moves the administrator access and refresh tokens from persistent `localStorage` to per-tab `sessionStorage` across the login page, dashboard shell and token-consuming dashboard modules. On page load, the legacy persistent token keys are removed. This reduces persistence after the tab session ends and reduces accidental exposure through long-lived browser storage.
+
+**This is not an HttpOnly-session solution.** Both localStorage and sessionStorage are readable by same-origin JavaScript. A successful XSS or compromised third-party script running in the page can still read a live sessionStorage token. The target architecture remains a server-side session/BFF using a Secure, HttpOnly, SameSite cookie, CSRF protection, short-lived server-managed Supabase credentials and an audited allow-list of backend operations. This is not complete until the dashboard API calls are routed through that server-side boundary and the worker is deployed with protected secrets.
+
+The per-tab approach also means a new tab requires its own sign-in; do not reintroduce shared localStorage token persistence to restore cross-tab convenience.

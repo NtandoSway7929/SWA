@@ -42,7 +42,7 @@
     `;
     document.head.appendChild(el);
   }
-  function token() { try { return localStorage.getItem("swayphics_admin_access_token") || ""; } catch (_) { return ""; } }
+  function token() { try { return sessionStorage.getItem(5211) || ""; } catch (_) { return ""; } }
   async function request(clientId) {
     const jwt = token();
     if (!jwt) throw new Error("Your admin session is missing. Please sign in again.");

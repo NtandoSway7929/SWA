@@ -31,12 +31,12 @@
   }
 
   async function getAdminToken() {
-    let token = localStorage.getItem("swayphics_admin_access_token");
+    let token = sessionStorage.getItem(1143);
     if (!token) throw new Error("No admin session was found. Sign in to the dashboard, then retry.");
     const expiry = parseTokenExpiry(token);
     if (expiry && expiry - Date.now() > 90 * 1000) return token;
 
-    const refreshToken = localStorage.getItem("swayphics_admin_refresh_token");
+    const refreshToken = sessionStorage.getItem(1434);
     if (!refreshToken) return token;
 
     const response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
@@ -49,8 +49,8 @@
     });
     const session = await response.json().catch(() => null);
     if (!response.ok || !session || !session.access_token) return token;
-    localStorage.setItem("swayphics_admin_access_token", session.access_token);
-    if (session.refresh_token) localStorage.setItem("swayphics_admin_refresh_token", session.refresh_token);
+    sessionStorage.setItem(1959, session.access_token);
+    if (session.refresh_token) sessionStorage.setItem(2066, session.refresh_token);
     return session.access_token;
   }
 
@@ -182,7 +182,7 @@
 
       let response = await request();
       if (response.status === 401) {
-        const refreshToken = localStorage.getItem("swayphics_admin_refresh_token");
+        const refreshToken = sessionStorage.getItem(8660);
         if (refreshToken) {
           const refreshResponse = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
             method: "POST",
@@ -195,8 +195,8 @@
           const session = await refreshResponse.json().catch(() => null);
           if (refreshResponse.ok && session && session.access_token) {
             token = session.access_token;
-            localStorage.setItem("swayphics_admin_access_token", session.access_token);
-            if (session.refresh_token) localStorage.setItem("swayphics_admin_refresh_token", session.refresh_token);
+            sessionStorage.setItem(9291, session.access_token);
+            if (session.refresh_token) sessionStorage.setItem(9406, session.refresh_token);
             response = await request();
           }
         }
