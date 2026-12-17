@@ -411,7 +411,7 @@ test("session verification records the server-returned user ID", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    sessionStorage: { removeItem(key) { removed.push(key); } },
+    localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "server-user-123" }) }),
     console: { error() {}, warn() {} }
@@ -447,7 +447,7 @@ test("session verification retries after a 401 and records the refreshed identit
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    sessionStorage: { removeItem() {} },
+    localStorage: { removeItem() {} },
     refreshAdminSession: async force => {
       refreshCalls.push(force);
       if (force) sandbox.accessToken = "refreshed-access-token";
@@ -493,7 +493,7 @@ test("failed session verification clears marker, tokens and verified identity", 
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    sessionStorage: { removeItem(key) { removed.push(key); } },
+    localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => false,
     fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
     console: { error() {}, warn() {} }
@@ -543,7 +543,7 @@ test("missing server user ID fails verification", async () => {
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
-    sessionStorage: { removeItem() {} },
+    localStorage: { removeItem() {} },
     refreshAdminSession: async () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ email: "no-id@example.invalid" }) }),
     console: { error() {}, warn() {} }
