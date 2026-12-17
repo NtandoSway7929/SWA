@@ -135,7 +135,7 @@ begin
         management_token = excluded.management_token,
         scheduled_for = excluded.scheduled_for,
         status = case
-            when public.swayphics_booking_notifications.status = 'sent'
+            when swayphics_booking_notifications.status = 'sent'
                 then 'sent'
             else 'pending'
         end,
