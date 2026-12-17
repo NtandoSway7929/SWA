@@ -17,7 +17,7 @@
 
     function token() {
         try {
-            return localStorage.getItem(ACCESS_TOKEN_KEY) || "";
+            return sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
         } catch (error) {
             return "";
         }

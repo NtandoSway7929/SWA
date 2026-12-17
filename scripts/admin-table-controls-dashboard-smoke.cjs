@@ -438,7 +438,7 @@ async function main() {
   });
 
   await context.addInitScript(({ token }) => {
-    localStorage.setItem("swayphics_admin_access_token", token);
+    sessionStorage.setItem("swayphics_admin_access_token", token);
     localStorage.setItem("swayphics_admin_current_view", "overview");
     localStorage.setItem("swayphics_admin_theme", "light");
     localStorage.removeItem("swayphics_admin_workspace_snapshot_" + "11111111-1111-4111-8111-111111111111");

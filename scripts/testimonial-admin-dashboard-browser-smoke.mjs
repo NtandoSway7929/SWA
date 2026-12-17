@@ -62,8 +62,8 @@ if (process.platform !== "win32") {
 
       const preload = [
         "<script>",
-        "localStorage.setItem('swayphics_admin_access_token', 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJleHAiOjQxMDI0NDQ4MDB9.');",
-        "localStorage.removeItem('swayphics_admin_refresh_token');",
+        "sessionStorage.setItem('swayphics_admin_access_token', 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJleHAiOjQxMDI0NDQ4MDB9.');",
+        "sessionStorage.removeItem('swayphics_admin_refresh_token');",
         "window.__testimonialXssExecuted = false;",
         "</script>"
       ].join("\n");

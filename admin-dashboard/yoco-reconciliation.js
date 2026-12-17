@@ -19,11 +19,11 @@
     return Number.isFinite(n) ? (currency || "ZAR") + " " + (n / 100).toFixed(2) : "Amount unavailable";
   }
   function getToken() {
-    try { return localStorage.getItem(ACCESS) || ""; } catch (_) { return ""; }
+    try { return sessionStorage.getItem(ACCESS) || ""; } catch (_) { return ""; }
   }
   async function refreshToken() {
     var r = "";
-    try { r = localStorage.getItem(REFRESH) || ""; } catch (_) {}
+    try { r = sessionStorage.getItem(REFRESH) || ""; } catch (_) {}
     if (!r) return false;
     var response = await fetch(URL + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
@@ -33,8 +33,8 @@
     if (!response.ok) return false;
     var session = await response.json();
     if (!session.access_token || !session.refresh_token) return false;
-    localStorage.setItem(ACCESS, session.access_token);
-    localStorage.setItem(REFRESH, session.refresh_token);
+    sessionStorage.setItem(ACCESS, session.access_token);
+    sessionStorage.setItem(REFRESH, session.refresh_token);
     return true;
   }
   async function request(path, options, retried) {
