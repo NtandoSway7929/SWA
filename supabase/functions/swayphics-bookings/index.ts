@@ -370,7 +370,7 @@ async function syncManagedBookingToCalendar(
   const { data: booking, error } = await service
     .from("swayphics_bookings")
     .select(
-      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,discussion_channel,calendar_event_id",
+      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,discussion_channel,calendar_event_id,change_version",
     )
     .eq("id", bookingId)
     .maybeSingle();
