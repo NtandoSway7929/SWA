@@ -12,7 +12,7 @@
 
   function adminToken() {
     try {
-      return localStorage.getItem("swayphics_admin_access_token") || "";
+      return sessionStorage.getItem(395) || "";
     } catch (_) {
       return "";
     }
