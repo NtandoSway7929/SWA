@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status --workdir "$SUPABASE_WORKDIR" -o env | sed -n 's/^DB_URL="\\([^"]*\\)"$/\\1/p')"
+          DB_URL="$(supabase status --workdir "$SUPABASE_WORKDIR" -o env | awk -F'"' '/^DB_URL=/ {print $2}')"
           test -n "$DB_URL"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;'
 
