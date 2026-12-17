@@ -126,6 +126,7 @@ const functionSource = fs.readFileSync(path.join(root, "supabase", "functions", 
 const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217100000_testimonial_submission_security.sql"), "utf8");
 const config = fs.readFileSync(path.join(root, "supabase", "config.toml"), "utf8");
 const stagingFixture = fs.readFileSync(path.join(root, "supabase", "staging", "fixtures", "testimonial_baseline.sql"), "utf8");
+const stagingSmoke = fs.readFileSync(path.join(root, "scripts", "testimonial-staging-smoke.mjs"), "utf8");
 
 for (const page of ["testimonial/index.html", "testimonial.html"]) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
@@ -168,6 +169,10 @@ assert.ok(stagingFixture.includes("DO NOT apply this fixture to production"), "t
 assert.ok(stagingFixture.includes('create policy "Admin can manage testimonials"'), "the fixture must recreate the legacy owner policy for removal testing");
 assert.ok(stagingFixture.includes('create policy "Swayphics admins can manage testimonials"'), "the fixture must preserve active-admin policy coverage");
 assert.ok(stagingFixture.includes("create table public.testimonials"), "the fixture must provide the testimonial table absent from the BOF-only staging baseline");
+assert.ok(stagingSmoke.includes("SWAYPHICS_STAGING_SUPABASE_URL") && stagingSmoke.includes("SWAYPHICS_STAGING_PUBLISHABLE_KEY"), "the HTTP smoke test must require staging-only URL and public key inputs");
+assert.ok(stagingSmoke.includes("publication_consent: false"), "the HTTP smoke test must use a rejected no-consent submission");
+assert.ok(stagingSmoke.includes("automated-smoke-test"), "the HTTP smoke test must exercise the no-write honeypot path");
+assert.ok(!stagingSmoke.includes("SUPABASE_SERVICE_ROLE_KEY"), "the HTTP smoke test must not require or use a service-role secret");
 
 assert.ok(migration.includes('drop policy if exists "Public can submit testimonials"'), "direct public insert policy must be removed");
 assert.ok(migration.includes('drop policy if exists "Admin can manage testimonials"'), "hard-coded administrator policy must be removed");
