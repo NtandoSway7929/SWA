@@ -79,7 +79,7 @@ const RESOURCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
  * @typedef {{
  *   version: 1,
  *   surface: "website" | "insights" | "booking" | "admin",
- *   task: "general_chat" | "article_summary" | "article_question" | "funding_discovery" | "service_guidance" | "booking_assistance" | "admin_assistance",
+ *   task: "general_chat" | "article_summary" | "article_question" | "funding_discovery" | "service_guidance" | "booking_assistance" | "memory_management" | "admin_assistance",
  *   page: { type: string, path: string },
  *   resource: { type: string, id: string | null } | null
  * }} InnerMeClientContext
