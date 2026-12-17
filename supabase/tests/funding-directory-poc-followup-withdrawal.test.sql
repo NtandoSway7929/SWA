@@ -2,7 +2,7 @@
 -- Run after the publisher, private-membership and lifecycle fixtures on a disposable local stack.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(49);
+select extensions.plan(51);
 
 select ok((select prosecdef = false from pg_proc
   where oid = 'funding_publisher_private.create_followup_revision(uuid,uuid)'::regprocedure),
