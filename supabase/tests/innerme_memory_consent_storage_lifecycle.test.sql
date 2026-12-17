@@ -36,29 +36,33 @@ SELECT ok(
 );
 
 SELECT ok(
-  pg_catalog.position(
-    'pg_advisory_xact_lock' IN pg_catalog.pg_get_functiondef(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'public.innerme_memory_upsert_entry(uuid,text,text,text,text,boolean)'::regprocedure
-    )
+    ),
+    'pg_advisory_xact_lock'
   ) > 0
-  AND pg_catalog.position(
-    'FOR UPDATE' IN pg_catalog.pg_get_functiondef(
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'public.innerme_memory_upsert_entry(uuid,text,text,text,text,boolean)'::regprocedure
-    )
+    ),
+    'FOR UPDATE'
   ) > 0,
   'Memory saves serialize with consent revocation and lock the active consent row.'
 );
 
 SELECT ok(
-  pg_catalog.position(
-    'v_policy.approved IS TRUE' IN pg_catalog.pg_get_functiondef(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'public.innerme_memory_get_state(uuid)'::regprocedure
-    )
+    ),
+    'v_policy.approved IS TRUE'
   ) > 0
-  AND pg_catalog.position(
-    'c.status = ''granted''' IN pg_catalog.pg_get_functiondef(
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'public.innerme_memory_get_state(uuid)'::regprocedure
-    )
+    ),
+    'c.status = ''granted'''
   ) > 0,
   'Memory state counts require the currently approved policy and active consent.'
 );
