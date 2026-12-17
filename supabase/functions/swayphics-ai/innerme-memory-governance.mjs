@@ -8,6 +8,11 @@
  */
 
 export const INNERME_MEMORY_POLICY_VERSION = "2026-12-v1";
+/**
+ * Persistent memory remains unreleased until an approved notice, RLS-backed
+ * storage, retention cleanup, user deletion and consent revocation are live.
+ */
+export const INNERME_MEMORY_PERSISTENCE_RELEASED = false;
 export const INNERME_MEMORY_MAX_ENTRIES_PER_USER = 40;
 export const INNERME_MEMORY_MAX_VALUE_CHARS = 160;
 export const INNERME_MEMORY_MAX_VALUE_BYTES = 512;
@@ -99,22 +104,21 @@ function isSafeShortText(value) {
 }
 
 /**
- * Enablement requires evidence of every independent operational control.
- * Missing or invalid evidence always results in session-only mode.
+ * Enablement requires a server-read, user-bound, purpose-specific consent row
+ * and evidence of every independent operational control. The release switch
+ * is currently false, so even a complete synthetic row remains session-only.
  *
  * @param {{
  *   principalKind?: string,
- *   consentEnabledFromDatabase?: boolean,
- *   consentVersionFromDatabase?: string | null,
+ *   userId?: string,
+ *   consentRecord?: unknown,
+ *   nowMs?: number,
  *   retentionPolicyApproved?: boolean,
  *   retentionDaysFromApprovedPolicy?: number,
  *   automatedExpiryCleanupAvailable?: boolean,
  *   userDeletionControlAvailable?: boolean,
  *   consentRevocationControlAvailable?: boolean
  * }} input
- */
-/**
- * @param {object} [input]
  * @returns {{
  *   ok: true,
  *   enabled: boolean,
@@ -126,16 +130,57 @@ function isSafeShortText(value) {
  */
 export function evaluateInnerMeMemoryEnablement(input = {}) {
   const missing = [];
+  const userId = typeof input.userId === "string" ? input.userId.trim() : "";
+  const consent = input.consentRecord && typeof input.consentRecord === "object" &&
+      !Array.isArray(input.consentRecord)
+    ? /** @type {Record<string, unknown>} */ (input.consentRecord)
+    : null;
+  const nowMs = typeof input.nowMs === "number" && Number.isFinite(input.nowMs)
+    ? input.nowMs
+    : Date.now();
 
   if (input.principalKind !== "authenticated_user") {
     missing.push("authenticated_user_required");
   }
-  if (input.consentEnabledFromDatabase !== true) {
+  if (!UUID_PATTERN.test(userId)) {
+    missing.push("valid_user_id_required");
+  }
+  if (!consent) {
     missing.push("explicit_persisted_consent_required");
+  } else {
+    if (consent.user_id !== userId) missing.push("memory_consent_owner_mismatch");
+    if (consent.purpose !== "persistent_innerme_memory") {
+      missing.push("memory_consent_purpose_mismatch");
+    }
+    if (consent.status !== "granted" || consent.revoked_at !== null) {
+      missing.push("active_memory_consent_required");
+    }
+    if (consent.policy_version !== INNERME_MEMORY_POLICY_VERSION) {
+      missing.push("current_consent_version_required");
+    }
+
+    const grantedAtMs = typeof consent.granted_at === "string"
+      ? Date.parse(consent.granted_at)
+      : NaN;
+    const expiresAtMs = typeof consent.expires_at === "string"
+      ? Date.parse(consent.expires_at)
+      : NaN;
+
+    if (
+      !Number.isFinite(grantedAtMs) ||
+      grantedAtMs > nowMs + 5 * 60 * 1000
+    ) {
+      missing.push("valid_consent_grant_timestamp_required");
+    }
+    if (
+      !Number.isFinite(expiresAtMs) ||
+      expiresAtMs <= nowMs ||
+      (Number.isFinite(grantedAtMs) && expiresAtMs <= grantedAtMs)
+    ) {
+      missing.push("active_consent_expiry_required");
+    }
   }
-  if (input.consentVersionFromDatabase !== INNERME_MEMORY_POLICY_VERSION) {
-    missing.push("current_consent_version_required");
-  }
+
   if (input.retentionPolicyApproved !== true) {
     missing.push("approved_retention_policy_required");
   }
@@ -155,13 +200,16 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
   if (input.consentRevocationControlAvailable !== true) {
     missing.push("consent_revocation_control_required");
   }
+  if (!INNERME_MEMORY_PERSISTENCE_RELEASED) {
+    missing.push("persistent_memory_release_not_authorised");
+  }
 
   if (missing.length) {
     return {
       ok: true,
       enabled: false,
       mode: "session_only",
-      missingRequirements: missing,
+      missingRequirements: [...new Set(missing)],
       policyVersion: INNERME_MEMORY_POLICY_VERSION,
     };
   }
@@ -183,7 +231,7 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
  * @param {{
  *   principalKind?: string,
  *   userId?: string,
- *   memoryEnabledFromServer?: boolean,
+ *   memoryPolicyFromServer?: unknown,
  *   explicitUserConfirmation?: boolean,
  *   category?: string,
  *   key?: string,
@@ -213,7 +261,20 @@ export function validateInnerMeMemoryEntry(input = {}) {
   const userId = typeof input.userId === "string" ? input.userId.trim() : "";
   if (!UUID_PATTERN.test(userId)) return fail("valid_user_id_required");
 
-  if (input.memoryEnabledFromServer !== true) {
+  const memoryPolicy = input.memoryPolicyFromServer &&
+      typeof input.memoryPolicyFromServer === "object" &&
+      !Array.isArray(input.memoryPolicyFromServer)
+    ? /** @type {Record<string, unknown>} */ (input.memoryPolicyFromServer)
+    : null;
+  if (
+    !memoryPolicy ||
+    memoryPolicy.ok !== true ||
+    memoryPolicy.enabled !== true ||
+    memoryPolicy.mode !== "persistent_user" ||
+    memoryPolicy.scope !== userId ||
+    memoryPolicy.policyVersion !== INNERME_MEMORY_POLICY_VERSION ||
+    INNERME_MEMORY_PERSISTENCE_RELEASED !== true
+  ) {
     return fail("persistent_memory_not_enabled");
   }
   if (input.explicitUserConfirmation !== true) {
