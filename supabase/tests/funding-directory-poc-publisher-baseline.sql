@@ -1037,7 +1037,8 @@ insert into funding_publisher_private.programmes (id, internal_notes) values
   ('20000000-0000-4000-8000-000000000009', 'PRIVATE NO PUBLISHER GRANT TEST PROGRAMME'),
   ('20000000-0000-4000-8000-000000000010', 'PRIVATE INACTIVE SUBMITTER TEST PROGRAMME'),
   ('20000000-0000-4000-8000-000000000011', 'PRIVATE LONG REASON TEST PROGRAMME'),
-  ('20000000-0000-4000-8000-000000000012', 'PRIVATE PUBLISH WITHDRAW RACE PROGRAMME');
+  ('20000000-0000-4000-8000-000000000012', 'PRIVATE PUBLISH WITHDRAW RACE PROGRAMME'),
+  ('20000000-0000-4000-8000-000000000013', 'PRIVATE DEDICATED WITHDRAWAL TEST PROGRAMME');
 
 insert into funding_publisher_private.programme_revisions (
   id, programme_id, revision_number, submitted_by, status, funder_name,
@@ -1192,6 +1193,16 @@ insert into funding_publisher_private.programme_revisions (
   'grant',array['national'],'unconfirmed',
   'https://example.invalid/publish-withdraw-race',now(),
   'PRIVATE PUBLISH WITHDRAW RACE NOTE','{}'::jsonb
+),
+(
+  '30000000-0000-4000-8000-000000000015',
+  '20000000-0000-4000-8000-000000000013',
+  1,'10000000-0000-4000-8000-000000000001','pending_review',
+  'Synthetic Funder','https://example.invalid','Synthetic Dedicated Withdrawal Test',
+  'Synthetic programme used for the standalone gateway withdrawal test.',
+  'grant',array['national'],'unconfirmed',
+  'https://example.invalid/dedicated-withdrawal',now(),
+  'PRIVATE DEDICATED WITHDRAWAL NOTE','{}'::jsonb
 ),
 (
   '30000000-0000-4000-8000-000000000005',
