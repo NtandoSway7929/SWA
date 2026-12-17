@@ -233,7 +233,7 @@ export async function processInnerMeMemoryAction(input) {
         ok: memoryPolicy.ok,
         enabled: memoryPolicy.enabled,
         mode: memoryPolicy.mode,
-        scope: "user:" + userId,
+        scope: userId,
         policyVersion: memoryPolicy.policyVersion,
       },
       explicitUserConfirmation: true,
