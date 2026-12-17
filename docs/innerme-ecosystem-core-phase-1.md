@@ -77,7 +77,7 @@ No per-user InnerMe memory table, dedicated memory-consent ledger, user memory e
 
 ### Consent and storage release requirements
 
-Before persistent memory is enabled, a separately reviewed migration and backend workflow must provide all of the following:
+The branch now implements the database and gateway controls below. They remain release-gated and are not deployed to a live Edge Function. Persistent memory cannot be enabled until the approved notice, retention period, deployment evidence and management release decision are in place:
 
 1. A dedicated consent record bound to `auth.users.id`, storing purpose, policy version, grant timestamp, revocation timestamp, and a server-set expiry timestamp.
 2. A separate memory-entry store with a strict owner relationship, explicit structured fields, content-size limits, and no raw conversation transcript persistence.
@@ -86,7 +86,7 @@ Before persistent memory is enabled, a separately reviewed migration and backend
 5. User-visible access, export and deletion workflows, plus a verified retention-cleanup mechanism.
 6. Tests for cross-user access, revoked consent, expired consent, account deletion, expiry cleanup, and non-interference with ordinary chat.
 
-The database migration has not been created or applied. There is no persistent memory runtime implementation in this PR. Guest memory remains session-only. Provider telemetry continues to exclude prompts and completions.
+The dedicated memory schema and gateway implementation now exist in this PR; the original three migrations are applied to Swayphics InnerMe Test, while the fourth allowlist migration has passed in disposable CI only. The Edge Function changes have not been deployed, and persistent memory remains hard-disabled. Guest memory remains session-only. Provider telemetry continues to exclude prompts and completions.
 
 ## Authentication across subdomains
 
@@ -101,8 +101,8 @@ The current gateway retains its existing provider-routing policy, quota guard, p
 - Frontend integrations in the Insights and Booking repositories (Phase 2).
 - Article summarisation, article Q&A, and action-plan generation (Phase 3).
 - Funding matching against the FBO catalogue (Phase 4).
-- Persistent conversation or user-memory storage.
-- New production tables or migrations.
+- Persistent conversation or user-memory activation for real members.
+- Production database migrations or production Edge Function deployment. The test/disposable memory schema is implemented and validated separately; no production schema change is included or authorised.
 - Production Supabase deployment or Cloudflare deployment.
 
 ## Verification and release criteria
@@ -135,7 +135,7 @@ Memory writes are deliberately constrained to explicit user-confirmed structured
 
 The InnerMe Test project contains `public.innerme_preferences`, but that table is an administrator-only workspace preference store (its current read policy checks `is_swayphics_admin()`). It is not a per-user consent or memory table and must not be repurposed.
 
-No per-user memory table, consent ledger, deletion RPC, or scheduled expiry cleanup was present in the inspected InnerMe Test schema. Therefore the governance helper is not wired to persistent storage and its success-path tests do not establish database or runtime behaviour.
+Historical baseline: before the Phase 1 memory migrations were applied, the inspected InnerMe Test project had no per-user memory table, consent ledger, deletion RPC or scheduled expiry cleanup. The branch now adds those database objects, and the original three migrations have been applied to InnerMe Test. The fourth allowlist migration has passed in the disposable database workflow but has not been applied to hosted InnerMe Test. The gateway implementation calls the service-only RPCs in source and is covered by unit and disposable-database tests, but the updated Edge Function has not been deployed. Accordingly, no live member-memory workflow or production persistence is claimed.
 
 ### Security inventory note
 
@@ -166,14 +166,14 @@ The existing `swayphics-ai` Edge Function now recognises five member memory acti
 
 Memory-management actions do not call Gemini. State can be read while persistence is disabled; grant/save/read are locked until the database release policy, current notice, expiry cleanup and code release switch all permit them. Revocation/deletion remains available as a safety control and requires explicit confirmation. The user ID, source surface and role are not accepted from client payload fields.
 
-These actions are source-level and test-backed on the feature branch. They have not been deployed to the test or production Edge Function, and the frontend is not yet wired to them.
+These actions are source-level and test-backed on the feature branch. They have not been deployed to the test or production Edge Function. The member page is wired to the state action; consent grant and save controls are intentionally not exposed in the UI, and read/export/revoke/delete depend on a backend-reported enabled memory state. No live member-memory workflow is claimed.
 
 The follow-up concurrency migration serializes member writes with consent grant/revocation using a per-user transaction advisory lock, locks the active consent row during writes, and gates the state entry count on the currently approved policy and matching active consent. The disposable database test checks those function contracts as well as the access and expiry controls.
 
 
-### Member-facing memory and privacy interface (17 December 2026)
+### Member-facing Memory & Privacy interface (17 December 2026)
 
-A dedicated member settings page is implemented at `/innerme/memory/` on the Phase 1 feature branch.
+A dedicated member Memory & Privacy status/management page is implemented at `/innerme/memory/` on the Phase 1 feature branch.
 
 - The page reuses the existing Swayphics Supabase Auth project and supports the current email magic-link, Google and Facebook sign-in options.
 - It calls the existing `swayphics-ai` Edge Function with the versioned `website / memory_management` context. It does not send a user ID, role, consent state or tenant identifier; the gateway derives the account owner from the validated bearer token.
@@ -182,6 +182,7 @@ A dedicated member settings page is implemented at `/innerme/memory/` on the Pha
 - If the server later reports persistent memory as enabled, the page can list structured entries and export the current account's entries as JSON.
 - The revoke-and-delete control requires a browser confirmation and also sends the explicit-confirmation flag expected by the gateway. It is enabled only where consent or saved items are reported.
 - User-provided and server-returned strings are rendered with DOM text nodes. The page is excluded from search indexing and includes links to the Swayphics privacy and terms pages.
+- The page includes a keyboard-visible skip link, a focusable main-content target, a named memory-settings region, live loading/status announcements and explicit busy-state updates. The Node regression suite checks these accessibility contracts and computes WCAG AA contrast for ten normal-text/control colour pairs; all ten passed. This is source/automated contract verification, not a substitute for manual browser, keyboard-only and screen-reader testing.
 - The page is kept off public homepage navigation until InnerMe is approved for launch. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
 
 The page is source-level only on this branch. The memory Edge Function changes have not been deployed to any live project. The page reads the server-side state, displays the locked/session-only mode, and is structured to display/export entries or revoke/delete them when enabled. It does not yet offer a consent-grant or save-entry UI; those actions remain withheld until the Information Officer and management approve the notice and retention policy. Persistent memory remains disabled, and no new consent or memory entries are collected.
@@ -201,3 +202,10 @@ This is preparation work only. It is not a completed or approved PIIA, does not 
 The Phase 1 branch now restricts `business_industry`, `business_goal` and `primary_market` to finite values rather than arbitrary user-entered text. The same value sets are enforced in `innerme-memory-governance.mjs` and in the new `20261217213000_innerme_memory_context_allowlists.sql` migration through the RPC and a table CHECK constraint. The disposable Supabase memory workflow now copies and applies this fourth migration.
 
 The member settings page resolves the internal choice codes to readable labels. The member-memory request explicitly sends `x-region: eu-west-1`; the gateway CORS allow-list accepts it. Actual runtime region verification is still required after test deployment. The option taxonomy still requires product review. Finite values reduce arbitrary text collection but do not establish anonymity or remove the values from POPIA where they relate to an identifiable member. The fourth migration and its allowlist rejection tests passed in the disposable Supabase database workflow on code head `272ae595bc13e7eac677e34747a6e5c87b5adbc6`. The hosted InnerMe Test migration history still contains only the original three memory migrations; the fourth has not been applied to the hosted test project or production. Read-only production migration history contains no InnerMe memory migrations.
+
+
+### Latest verification snapshot (17 December 2026)
+
+All seven GitHub Actions workflows passed on exact PR head `581d79c386c4bb13e50f847b3a9b26d0b8017cab`: `Validate InnerMe Edge Function` (run `50163392002`), `Validate Swayphics site` (`50163391768`), `Validate InnerMe memory database lifecycle` (`50163391735`), `InnerMe Authenticated Runtime Smoke Test` (`50163391729`), plus Paystack, Yoco and email/push QA. The Edge Function job ran `node --check` and `node --test scripts/innerme-memory-settings.test.mjs`. The database job started a disposable Supabase instance, applied all four memory migrations, executed the lifecycle/access-boundary/expiry tests, and stopped the disposable services successfully.
+
+The latest member-page tests cover keyboard skip navigation, named/live loading regions, cache-version assertions and ten WCAG AA contrast pairs. A browser context was not available for a live, manual keyboard or screen-reader review, and the branch page is not deployed. These remain separate release QA tasks; CI success is not represented as manual assistive-technology verification.
