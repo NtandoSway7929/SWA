@@ -18,6 +18,10 @@ on:
       - "supabase/functions/swayphics-bookings/**"
       - "supabase/functions/_shared/google-calendar.mjs"
       - "scripts/swayphics-google-calendar.test.cjs"
+      - "supabase/functions/swayphics-booking-notifications/**"
+      - "supabase/functions/_shared/booking-notification-core.mjs"
+      - "supabase/migrations/*_swayphics_booking_email_notifications.sql"
+      - "scripts/swayphics-booking-notifications.test.cjs"
       - ".github/workflows/validate-booking-backend.yml"
 
 permissions:
