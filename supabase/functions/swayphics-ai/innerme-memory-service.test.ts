@@ -148,6 +148,10 @@ Deno.test("InnerMe member memory service action contract", async (t) => {
     assertEqual(response.payload.consent.granted_at, "2026-12-01T12:00:00.000Z", "Grant timestamp");
     assertEqual(response.payload.consent.expires_at, "2027-01-01T12:00:00.000Z", "Expiry timestamp");
     assertEqual(response.payload.consent.revoked_at, "2026-12-17T12:00:00.000Z", "Revocation timestamp");
+    assertEqual(response.payload.persistent_memory.enabled, false, "Release remains disabled");
+    assertEqual(response.payload.persistent_memory.mode, "session_only", "Session-only response mode");
+    assert(!("policy_version" in response.payload.persistent_memory), "Internal policy version is not exposed");
+    assert(!("missing_requirements" in response.payload.persistent_memory), "Internal release-gate details are not exposed");
     assert(!("id" in response.payload.consent), "Database consent row ID is not exposed");
     assert(!("user_id" in response.payload.consent), "Member owner UUID is not echoed");
     assert(!("policy_version" in response.payload.consent), "Internal policy version is not exposed");
