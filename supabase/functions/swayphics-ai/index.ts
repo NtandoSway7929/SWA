@@ -11051,7 +11051,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               contact_type: contactType,
               contact_id: contactId,
-              recipient_email: approvedRecipientEmail,
+              recipient_email: recipientEmail,
               subject: cleanForModel(payload?.subject || proposal.title, 180),
               message: cleanForModel(payload?.message || "", 6000),
               proposal_type: [
