@@ -1,4 +1,6 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+type BookingServiceClient = SupabaseClient<any>;
+
 import {
   createOrGetGoogleCalendarEvent,
   getGoogleCalendarConfiguration,
@@ -128,11 +130,11 @@ async function sha256Hex(value: string) {
     .join("");
 }
 
-function createServiceClient() {
+function createServiceClient(): BookingServiceClient {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     throw new Error("Booking service configuration is unavailable.");
   }
-  return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  return createClient<any>(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
@@ -146,7 +148,7 @@ function googleErrorCode(error: unknown, fallback: string) {
 }
 
 async function updateCalendarSyncStatus(
-  service: ReturnType<typeof createClient>,
+  service: BookingServiceClient,
   bookingId: string,
   status: "not_configured" | "pending" | "synced" | "failed",
   eventId?: string,
@@ -169,7 +171,7 @@ async function updateCalendarSyncStatus(
 }
 
 async function writeCalendarDetailsToEnquiry(
-  service: ReturnType<typeof createClient>,
+  service: BookingServiceClient,
   booking: {
     bookingReference: string;
     email: string;
@@ -223,7 +225,7 @@ async function writeCalendarDetailsToEnquiry(
 }
 
 async function syncBookingToGoogleCalendar(
-  service: ReturnType<typeof createClient>,
+  service: BookingServiceClient,
   booking: {
     id: string;
     bookingReference: string;
@@ -308,7 +310,7 @@ async function syncBookingToGoogleCalendar(
 async function retryCalendarSync(
   request: Request,
   body: Record<string, unknown>,
-  service: ReturnType<typeof createClient>,
+  service: BookingServiceClient,
   origin: string,
 ) {
   const token = (request.headers.get("authorization") ?? "")
@@ -440,7 +442,7 @@ async function retryCalendarSync(
 
 async function availabilityResponse(
   requestUrl: URL,
-  service: ReturnType<typeof createClient>,
+  service: BookingServiceClient,
   origin: string,
 ) {
   const dateValue = requestUrl.searchParams.get("date") ?? "";
@@ -589,7 +591,7 @@ Deno.serve(async (request: Request) => {
     );
   }
 
-  let service: ReturnType<typeof createClient>;
+  let service: BookingServiceClient;
   try {
     service = createServiceClient();
   } catch {
