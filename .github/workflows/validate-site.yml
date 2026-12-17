@@ -53,6 +53,9 @@ jobs:
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
+      - name: Test admin cross-tab session invalidation
+        run: node --test scripts/admin-session-guard.test.cjs
+
       - name: Test administrator TOTP MFA enrollment and sign-in
         run: node --test scripts/admin-mfa-login.test.cjs
 
