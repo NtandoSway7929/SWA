@@ -9,8 +9,17 @@ test("isolated BOF pilot uses only the same-origin BFF session and BOF routes", 
   assert.match(client, /credentials:\s*"same-origin"/);
   assert.match(client, /cache:\s*"no-store"/);
   assert.match(client, /\/api\/admin\/session\/login/);
+  assert.match(client, /\/api\/admin\/session\/mfa/);
+  assert.match(client, /\/api\/admin\/session\/mfa\/verify/);
+  assert.match(client, /\/api\/admin\/session\/mfa\/cancel/);
+  assert.match(client, /showMfa/);
+  assert.match(client, /mfaRequired === true/);
   assert.match(client, /\/api\/admin\/session/);
   assert.match(client, /\/api\/admin\/session\/logout/);
+  assert.match(page, /id="mfa-panel"/);
+  assert.match(page, /id="mfa-qr"/);
+  assert.match(page, /id="mfa-secret"/);
+  assert.match(page, /autocomplete="one-time-code"/);
   assert.match(client, /\/api\/admin\/bof\/assessments/);
   assert.match(client, /\/linked-enquiry/);
   assert.match(client, /\/evidence/);
