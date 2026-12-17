@@ -67,7 +67,7 @@ export function createReconciliationHandler(dependencies: {
       return json({ ok: false, error: "Method not allowed." }, 405);
     }
     const origin = req.headers.get("origin");
-    if (origin && origin !== "https://swayphics.co.za") {
+    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
       return json({ ok: false, error: "Origin not allowed." }, 403);
     }
 
@@ -284,4 +284,27 @@ export function createReconciliationHandler(dependencies: {
   };
 }
 
-if (import.meta.main) Deno.serve(createReconciliationHandler());
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin === "https://swayphics.co.za" || origin === "https://admin.swayphics.co.za") {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+if (import.meta.main) {
+  const handler = createReconciliationHandler();
+  Deno.serve(async (req) => {
+    const origin = req.headers.get("origin") || "";
+    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
+      return new Response("Origin not allowed.", { status: 403 });
+    }
+    const response = await handler(req);
+    return withAdminSubdomainCors(response, origin);
+  });
+}
