@@ -23,6 +23,7 @@
         ["security", "Account & security"],
         ["preferences", "Dashboard preferences"],
         ["website", "Website & reputation"],
+        ["calendar", "Calendar integration"],
         ["innerme", "InnerMe operations"],
         ["governance", "Governance & audit"]
     ];
@@ -432,6 +433,23 @@
             formCard("website", "Website and reputation", "Manage the destination used by the existing post-project review request workflow.", field("review_link", "Customer review link", "url", "This is used by the current review-request email.", 'required data-wide'), "Save reputation settings", true) +
             '<div class="swe-card"><h3>Review-request safety</h3><p>Saving the link changes the destination for future requests. It does not send review requests or alter requests already queued.</p></div></section>';
 
+        var calendarPanel =
+            '<section class="swe-panel" role="tabpanel" id="swe-panel-calendar" aria-labelledby="swe-tab-calendar" data-settings-panel="calendar" hidden>' +
+            '<div class="swe-card"><h3>Google Calendar connection</h3>' +
+            '<p>Verify that Swayphics can refresh its server-side Google OAuth credentials and read events from the dedicated appointments calendar.</p>' +
+            '<div class="swe-status-grid">' +
+            '<div class="swe-stat"><span>Connection</span><strong data-calendar-connection-state>Not checked</strong></div>' +
+            '<div class="swe-stat"><span>Calendar</span><strong>Swayphics | Client Appointments</strong></div>' +
+            '<div class="swe-stat"><span>Time zone</span><strong>Africa/Johannesburg</strong></div>' +
+            '<div class="swe-stat"><span>Last check</span><strong data-calendar-checked-at>Not checked</strong></div>' +
+            '</div>' +
+            '<div class="swe-actions"><button type="button" class="swe-button swe-button-primary" data-action="check-calendar-connection">Check connection</button></div>' +
+            '<p class="swe-status" data-calendar-connection-status role="status" aria-live="polite"></p>' +
+            '<div class="swe-notice"><strong>Read-only check:</strong> it refreshes the Google OAuth token and reads the next 24 hours of calendar events. It does not create, change or delete events, send invitations, or modify bookings.</div>' +
+            '<div class="swe-notice"><strong>Credential boundary:</strong> add the OAuth client ID, client secret and offline refresh token only under Supabase Edge Function Secrets. Never paste these values into this dashboard, GitHub or chat.</div>' +
+            '<p class="swe-help"><a href="https://github.com/NtandoSway7929/SWA/blob/main/docs/booking-google-calendar-setup.md" target="_blank" rel="noopener noreferrer">Open the Google Calendar setup instructions</a></p>' +
+            '</div></section>';
+
         var innermePanel =
             '<section class="swe-panel" role="tabpanel" id="swe-panel-innerme" aria-labelledby="swe-tab-innerme" data-settings-panel="innerme" hidden>' +
             '<div class="swe-card"><h3>InnerMe service health</h3><p>Run the existing authenticated operational check for the dashboard database workspace. This check does not send a chat prompt or call the model provider.</p>' +
@@ -448,7 +466,7 @@
             '<h2>Settings</h2><p class="swe-description">Control the business workflow, invoice identity, alerts, reusable communication and your administrator experience from one place.</p></div></header>' +
             '<div class="swe-tabs" role="tablist" aria-label="Settings sections">' + nav + '</div>' +
             '<div class="swe-panels">' + salesPanel + performancePanel + commercialPanel + deliveryPanel + businessPanel + notificationsPanel +
-            templatesPanel + securityPanel + preferencesPanel + websitePanel + innermePanel + governancePanel + '</div>' +
+            templatesPanel + securityPanel + preferencesPanel + websitePanel + calendarPanel + innermePanel + governancePanel + '</div>' +
             '<p class="swe-status" data-settings-global-status role="status" aria-live="polite"></p></div>';
     }
 
@@ -1365,6 +1383,53 @@
                 setStatus(formStatus(form), "Copied template text, including placeholders, to the clipboard.", "success");
             } catch (error) {
                 setStatus(formStatus(form), "Clipboard access was blocked by the browser. Select the subject and body, then copy manually.", "error");
+            }
+        });
+
+        var calendarButton = root.querySelector('[data-action="check-calendar-connection"]');
+        if (calendarButton) calendarButton.addEventListener("click", async function () {
+            var state = root.querySelector("[data-calendar-connection-state]");
+            var checkedAt = root.querySelector("[data-calendar-checked-at]");
+            var status = root.querySelector("[data-calendar-connection-status]");
+            calendarButton.disabled = true;
+            setStatus(status, "Checking Google OAuth and calendar read access…", "");
+            if (state) state.textContent = "Checking…";
+            try {
+                var result = await request("/functions/v1/swayphics-bookings", {
+                    method: "POST",
+                    body: { action: "check-calendar-connection" }
+                });
+                if (checkedAt) checkedAt.textContent = result.checkedAt
+                    ? new Date(result.checkedAt).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }) + " SAST"
+                    : "Just checked";
+
+                if (result.connected === true) {
+                    if (state) state.textContent = "Connected";
+                    setStatus(status,
+                        "Google OAuth refresh succeeded and Swayphics can read the appointments calendar. " +
+                        Number(result.busyIntervalsChecked || 0) +
+                        " busy interval(s) found in the next 24 hours. No calendar changes were made.",
+                        "success");
+                } else if (result.status === "not_configured" || result.status === "incomplete") {
+                    if (state) state.textContent = result.status === "incomplete" ? "Credentials incomplete" : "Not configured";
+                    var missing = Array.isArray(result.missingSecrets) ? result.missingSecrets : [];
+                    setStatus(status,
+                        missing.length
+                            ? "Add these missing Supabase Edge Function secrets: " + missing.join(", ") + ". Then run this check again."
+                            : "Google Calendar credentials are not configured. Follow the setup instructions below, then run this check again.",
+                        "error");
+                } else {
+                    if (state) state.textContent = "Connection failed";
+                    setStatus(status,
+                        (result.message || "Google Calendar could not be reached.") +
+                        (result.code ? " Diagnostic code: " + result.code + "." : ""),
+                        "error");
+                }
+            } catch (error) {
+                if (state) state.textContent = "Check unavailable";
+                setStatus(status, error.message || "The Google Calendar connection check failed.", "error");
+            } finally {
+                calendarButton.disabled = false;
             }
         });
 
