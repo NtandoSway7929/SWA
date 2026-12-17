@@ -532,24 +532,6 @@ test("concurrent login attempts cannot exceed the per-IP allowance", async () =>
   assert.equal(upstream.calls.length, 0);
 });
 
-test("concurrent login requests are serialized by the per-IP Durable Object", async () => {
-  const upstream = createUpstream();
-  const { env } = createEnvironment(upstream);
-  const responses = await Promise.all(Array.from({ length: 12 }, () =>
-    worker.fetch(request("/api/admin/session/login", {
-      method: "POST",
-      origin: APP_ORIGIN,
-      fetchSite: "same-origin",
-      clientIp: "203.0.113.20",
-      body: "{invalid-json"
-    }), env)
-  ));
-
-  assert.equal(responses.filter(response => response.status === 400).length, 10);
-  assert.equal(responses.filter(response => response.status === 429).length, 2);
-  assert.equal(upstream.calls.length, 0);
-});
-
 test("login fails closed if the HMAC rate-limit secret is missing", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
