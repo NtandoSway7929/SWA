@@ -190,6 +190,13 @@ The page is source-level only on this branch. The new memory actions have not be
 
 An internal draft, `docs/innerme-memory-privacy-governance-review.md`, now records the proposed data flow, preliminary privacy impact/risk assessment, data-minimisation concerns, draft member notice and release checklist. It is explicitly marked **not approved and not for publication**.
 
-The draft identifies release facts that cannot be guessed: the responsible party's registered name/address, registered Information Officer, approved retention period, Supabase storage/support locations, operator/sub-processor terms, cross-border transfer basis, backup deletion window, and initial child/third-party data scope. It recommends reconsidering the current free-text business-context memory fields because pattern checks cannot guarantee that personal or special personal information is excluded.
+The draft identifies release facts that cannot be guessed: the responsible party's registered name/address, registered Information Officer, approved retention period, Supabase storage/support locations, operator/sub-processor terms, cross-border transfer basis, backup deletion window, and initial child/third-party data scope. It also records the code-level change replacing free-text business-context values with finite options enforced in the Edge Function validator and proposed database migration. Product validation of the option taxonomy remains outstanding; selected values may still be personal information when linked to an identifiable account.
 
 This is preparation work only. It is not a completed or approved PIIA, does not set a database notice version or retention duration, and does not authorise persistent-memory deployment. The public Swayphics Privacy Policy remains unchanged while the feature is unreleased.
+
+
+### Business-context memory minimisation (17 December 2026)
+
+The Phase 1 branch now restricts `business_industry`, `business_goal` and `primary_market` to finite values rather than arbitrary user-entered text. The same value sets are enforced in `innerme-memory-governance.mjs` and in the new `20261217213000_innerme_memory_context_allowlists.sql` migration through the RPC and a table CHECK constraint. The disposable Supabase memory workflow now copies and applies this fourth migration.
+
+The member settings page resolves the internal choice codes to readable labels. The option taxonomy still requires product review. Finite values reduce arbitrary text collection but do not establish anonymity or remove the values from POPIA where they relate to an identifiable member. The new migration has not been applied to the hosted InnerMe Test or production projects.
