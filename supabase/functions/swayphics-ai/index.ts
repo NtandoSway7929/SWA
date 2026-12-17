@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
@@ -9803,6 +9803,23 @@ Deno.serve(async (req) => {
       existing_decisions: safeContext.innerme_business_brain?.decisions || [],
       existing_insights: safeContext.innerme_business_brain?.insights || [],
     };
+    const executionPlanSensitiveValues: string[] = [];
+    for (const rows of Object.values(executionWorkspaceSource)) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows as any[]) {
+        if (!row || typeof row !== "object") continue;
+        for (const [key, value] of Object.entries(row)) {
+          if (
+            typeof value === "string" &&
+            /(?:name|email|phone|mobile|telephone|address)/i.test(key) &&
+            value.trim().length >= 3 &&
+            value.trim().length <= 160
+          ) {
+            executionPlanSensitiveValues.push(value.trim());
+          }
+        }
+      }
+    }
     const providerWorkspace = buildInnerMeSafeExecutionPlanPayload(
       executionWorkspaceSource,
       decision.id,
@@ -9812,36 +9829,30 @@ Deno.serve(async (req) => {
     const workspaceRecordIdMap: Record<string, string> = providerWorkspace.recordIdMap;
     const workspaceSourceRefToAlias: Record<string, string> = providerWorkspace.sourceRefToAlias;
 
-    const knowledgeRecordIdMap: Record<string, string> = {};
-    const knowledgeSourceIdToAlias: Record<string, string> = {};
-    const knowledge = innermeKnowledgeMatches.slice(0, 10).map((item: any, index: number) => {
-      const sourceId = String(item?.id || "").trim();
-      const alias = "knowledge_" + (index + 1);
-      if (sourceId) {
-        knowledgeRecordIdMap[alias] = sourceId;
-        knowledgeSourceIdToAlias[sourceId] = alias;
-      }
-      return {
-        id: alias,
-        title: cleanForModel(item?.title || "", 160),
-        evidence_level: cleanForModel(item?.evidence_level || "", 40),
-        constraints: cleanForModel(item?.constraints || "", 500),
-        application: cleanForModel(item?.application || "", 500),
-        similarity: Number(Number(item?.similarity || 0).toFixed(3)),
-      };
-    }).filter((item: any) => Boolean(knowledgeRecordIdMap[item.id]));
+    const providerKnowledge = buildInnerMeSafeExecutionPlanKnowledgePayload(
+      innermeKnowledgeMatches.slice(0, 10),
+    );
+    const knowledge = providerKnowledge.knowledge;
+    const knowledgeRecordIdMap: Record<string, string> = providerKnowledge.recordIdMap;
+    const knowledgeSourceIdToAlias: Record<string, string> = providerKnowledge.sourceIdToAlias;
 
+    const allowedExecutionEvidenceTypes = new Set([
+      "lead", "follow_up", "quote", "invoice", "enquiry", "communication",
+      "email", "task", "client", "project", "payment", "experiment",
+      "decision", "insight",
+    ]);
     const decisionEvidenceForModel = (Array.isArray(decision.evidence) ? decision.evidence : [])
       .slice(0, 8)
       .map((item: any) => {
-        const type = String(item?.type || "").trim();
-        const source = item?.source === "knowledge" ? "knowledge" : "workspace";
+        const isKnowledge = item?.source === "knowledge";
+        const type = isKnowledge ? "knowledge" : String(item?.type || "").trim();
+        if (!isKnowledge && !allowedExecutionEvidenceTypes.has(type)) return null;
         const sourceId = String(item?.id || "").trim();
-        const alias = source === "knowledge"
+        const alias = isKnowledge
           ? knowledgeSourceIdToAlias[sourceId]
           : workspaceSourceRefToAlias[type + ":" + sourceId];
         if (!alias) return null;
-        return { source, type, id: alias };
+        return { source: isKnowledge ? "knowledge" : "workspace", type, id: alias };
       })
       .filter(Boolean) as Array<{source:string;type:string;id:string}>;
 
@@ -9855,22 +9866,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Forward only the approved goal and bounded strategic fields. Internal UUIDs,
-    // source conversation identifiers and audit metadata remain server-side.
-    const decisionForModel = {
-      id: "decision_active",
-      title: cleanForModel(decision.title || "", 160)
-        .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]"),
-      decision: cleanForModel(decision.decision || "", 700)
-        .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]"),
-      evidence: decisionEvidenceForModel,
-      expected_impact: cleanForModel(decision.expected_impact || "", 400),
-      effort: ["low", "medium", "high"].includes(String(decision.effort || "")) ? decision.effort : "medium",
-      urgency: ["critical", "high", "normal", "low"].includes(String(decision.urgency || "")) ? decision.urgency : "normal",
-      confidence: ["high", "medium", "low"].includes(String(decision.confidence || "")) ? decision.confidence : "medium",
-      priority: Number.isSafeInteger(decision.priority) ? Math.max(1, Math.min(100, decision.priority)) : 50,
-      status: "active",
-    };
+    // Keep the planning intent while screening known workspace identifiers and
+    // common direct-contact patterns. Knowledge source text is withheld entirely.
+    const decisionForModel = buildInnerMeSafeExecutionPlanDecisionPayload(
+      decision,
+      decisionEvidenceForModel,
+      executionPlanSensitiveValues,
+    );
 
     const decisionEvidence = decisionEvidenceForModel;
     const executionContract = buildInnerMeExecutionContract(decisionForModel);
@@ -9903,7 +9905,7 @@ Deno.serve(async (req) => {
       JSON.stringify(decisionEvidence),
       "CURRENT SWAYPHICS WORKSPACE (bounded status/value/date metadata only):",
       JSON.stringify(workspace),
-      "VERIFIED INNERME KNOWLEDGE (opaque aliases; bounded content):",
+      "VERIFIED INNERME KNOWLEDGE (opaque aliases and similarity metadata only; source text is withheld):",
       JSON.stringify(knowledge),
     ].join("\n\n");
 

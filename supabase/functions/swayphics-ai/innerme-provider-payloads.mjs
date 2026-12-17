@@ -168,6 +168,94 @@ const EXECUTION_PLAN_COLLECTIONS = [
  * The provider receives only opaque per-request aliases plus controlled status,
  * numeric value, and date metadata. UUIDs remain in server-only lookup maps.
  */
+
+function redactExecutionPlanFreeText(value, sensitiveValues, maxLength) {
+  let output = typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, maxLength)
+    : "";
+
+  // Remove known identifiers found in the server-side workspace before text
+  // derived from an approved decision is sent to the provider.
+  const knownValues = Array.isArray(sensitiveValues)
+    ? sensitiveValues.filter((item) => typeof item === "string" && item.trim().length >= 3 && item.trim().length <= 160)
+      .map((item) => item.trim())
+      .sort((a, b) => b.length - a.length)
+    : [];
+  for (const item of knownValues) {
+    const escaped = item.replace(/[.*+?^$()|[\]\\{}]/g, "\\export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {");
+    const pattern = new RegExp("(^|[^A-Za-z0-9])" + escaped + "(?=$|[^A-Za-z0-9])", "gi");
+    output = output.replace(pattern, "$1[workspace reference omitted]");
+  }
+
+  return output
+    .replace(/https?:\/\/[^\s<>"']+/gi, "[URL omitted]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
+    .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]")
+    .replace(/(?:\+?\d[\d().\s-]{7,}\d)/g, (match) => {
+      const digits = match.replace(/\D/g, "");
+      return digits.length >= 9 && digits.length <= 15 ? "[phone omitted]" : match;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Retain the approved decision's planning intent while removing direct
+ * identifiers known from the loaded workspace and common contact patterns.
+ * This is minimisation, not comprehensive PII detection.
+ */
+export function buildInnerMeSafeExecutionPlanDecisionPayload(decision, evidence, sensitiveValues = []) {
+  const cleanEnum = (value, allowed, fallback) => {
+    const candidate = typeof value === "string" ? value.trim().toLowerCase() : "";
+    return allowed.has(candidate) ? candidate : fallback;
+  };
+  const priority = Number(decision?.priority);
+  return {
+    id: "decision_active",
+    title: redactExecutionPlanFreeText(decision?.title, sensitiveValues, 160),
+    decision: redactExecutionPlanFreeText(decision?.decision, sensitiveValues, 700),
+    evidence: Array.isArray(evidence) ? evidence.slice(0, 8).map((item) => ({
+      source: item?.source === "knowledge" ? "knowledge" : "workspace",
+      type: typeof item?.type === "string" ? item.type : "",
+      id: typeof item?.id === "string" ? item.id : "",
+    })).filter((item) => item.type && /^(?:decision_active|(?:lead|follow_up|quote|invoice|enquiry|communication|email|task|client|project|payment|experiment|decision|insight|knowledge)_\d+)$/.test(item.id)) : [],
+    expected_impact: redactExecutionPlanFreeText(decision?.expected_impact, sensitiveValues, 400),
+    effort: cleanEnum(decision?.effort, new Set(["low", "medium", "high"]), "medium"),
+    urgency: cleanEnum(decision?.urgency, new Set(["critical", "high", "normal", "low"]), "normal"),
+    confidence: cleanEnum(decision?.confidence, new Set(["high", "medium", "low"]), "medium"),
+    priority: Number.isSafeInteger(priority) ? Math.max(1, Math.min(100, priority)) : 50,
+    status: "active",
+  };
+}
+
+/**
+ * Knowledge text can contain arbitrary source material. Send aliases and
+ * bounded similarity metadata only; retain authoritative IDs in server maps.
+ */
+export function buildInnerMeSafeExecutionPlanKnowledgePayload(matches) {
+  const knowledge = [];
+  /** @type {Record<string, string>} */
+  const recordIdMap = {};
+  /** @type {Record<string, string>} */
+  const sourceIdToAlias = {};
+  if (!Array.isArray(matches)) return { knowledge, recordIdMap, sourceIdToAlias };
+
+  for (const [index, item] of matches.slice(0, 10).entries()) {
+    const sourceId = typeof item?.id === "string" ? item.id.trim() : "";
+    if (!sourceId || sourceId.length > 100) continue;
+    const alias = "knowledge_" + (index + 1);
+    const rawSimilarity = Number(item?.similarity);
+    const similarity = Number.isFinite(rawSimilarity)
+      ? Math.max(0, Math.min(1, Number(rawSimilarity.toFixed(3))))
+      : 0;
+    knowledge.push({ id: alias, similarity });
+    recordIdMap[alias] = sourceId;
+    sourceIdToAlias[sourceId] = alias;
+  }
+
+  return { knowledge, recordIdMap, sourceIdToAlias };
+}
+
 export function buildInnerMeSafeExecutionPlanPayload(source, activeDecisionId) {
   const input = source && typeof source === "object" ? source : {};
   /** @type {Record<string, Array<{id: string, status: string, value: number | null, date: string}>>} */

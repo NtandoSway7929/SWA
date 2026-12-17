@@ -4,6 +4,8 @@ import {
   buildInnerMeSafeStrategicPayload,
   buildInnerMeSafeActionPlanningPayload,
   buildInnerMeSafeExecutionPlanPayload,
+  buildInnerMeSafeExecutionPlanDecisionPayload,
+  buildInnerMeSafeExecutionPlanKnowledgePayload,
   buildInnerMeSafePublicDiagnosticContext,
   buildInnerMeSafeProposalPayload,
   buildInnerMeSafeBenchmarkPayload,
@@ -351,3 +353,66 @@ Deno.test("execution-plan provider workspace exposes only bounded metadata and o
   assert(source.leads[0].business_name === "SENTINEL_BUSINESS", "source workspace must not be mutated");
 });
 
+
+Deno.test("execution-plan decision text screens known workspace identifiers and direct contact patterns", () => {
+  const source = {
+    title: "Prepare a follow-up strategy for Maisha Beauty",
+    decision: "Contact Nokuthula Ndlovu at nokuthula@example.test or +27 82 123 4567. See https://example.test/customer/123e4567-e89b-42d3-a456-426614174000.",
+    expected_impact: "Improve the relationship with Maisha Beauty at 17 Main Road.",
+    effort: "high",
+    urgency: "normal",
+    confidence: "medium",
+    priority: 70,
+  };
+  const knownWorkspaceIdentifiers = [
+    "Maisha Beauty",
+    "Nokuthula Ndlovu",
+    "17 Main Road",
+  ];
+  const safe = buildInnerMeSafeExecutionPlanDecisionPayload(source, [{
+    source: "workspace",
+    type: "lead",
+    id: "lead_1",
+  }], knownWorkspaceIdentifiers);
+  const serialized = JSON.stringify(safe);
+
+  for (const sentinel of [
+    "Maisha Beauty",
+    "Nokuthula Ndlovu",
+    "nokuthula@example.test",
+    "+27 82 123 4567",
+    "https://example.test/customer",
+    "123e4567-e89b-42d3-a456-426614174000",
+    "17 Main Road",
+  ]) {
+    assert(!serialized.includes(sentinel), "decision payload leaked " + sentinel);
+  }
+  assert(safe.id === "decision_active", "decision ID must remain opaque");
+  assert(safe.effort === "high", "controlled decision effort must remain");
+  assert(safe.priority === 70, "bounded decision priority must remain");
+  assert(source.decision.includes("Nokuthula Ndlovu"), "source decision must remain unchanged");
+});
+
+Deno.test("execution-plan knowledge payload excludes arbitrary source text and retains server-side alias maps", () => {
+  const result = buildInnerMeSafeExecutionPlanKnowledgePayload([{
+    id: "knowledge-source-uuid",
+    title: "SENTINEL_KNOWLEDGE_TITLE",
+    statement: "SENTINEL_KNOWLEDGE_STATEMENT",
+    constraints: "SENTINEL_KNOWLEDGE_CONSTRAINT",
+    application: "SENTINEL_KNOWLEDGE_APPLICATION",
+    similarity: 0.92345,
+  }]);
+  const serialized = JSON.stringify(result.knowledge);
+  for (const sentinel of [
+    "knowledge-source-uuid",
+    "SENTINEL_KNOWLEDGE_TITLE",
+    "SENTINEL_KNOWLEDGE_STATEMENT",
+    "SENTINEL_KNOWLEDGE_CONSTRAINT",
+    "SENTINEL_KNOWLEDGE_APPLICATION",
+  ]) {
+    assert(!serialized.includes(sentinel), "knowledge provider payload leaked " + sentinel);
+  }
+  assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
+  assert(result.knowledge[0].similarity === 0.923, "bounded similarity metadata must remain");
+  assert(result.recordIdMap.knowledge_1 === "knowledge-source-uuid", "real knowledge ID must remain server-side");
+});
