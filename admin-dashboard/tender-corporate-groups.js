@@ -66,7 +66,7 @@
   };
 
   function authHeaders(extra) {
-    const token = sessionStorage.getItem(1921);
+    const token = sessionStorage.getItem("swayphics_admin_access_token");
     if (!token) throw new Error("Your administrator session has expired. Sign in again.");
     return Object.assign({
       "apikey": SUPABASE_KEY,
@@ -914,7 +914,13 @@
     const observer = new MutationObserver(scheduleMount);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     scheduleMount();
-    }
+    window.addEventListener("storage", event => {
+      if (event.key === "swayphics_admin_access_token" && !event.newValue) {
+        state.loaded = false;
+        state.prospects = [];
+      }
+    });
+  }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
