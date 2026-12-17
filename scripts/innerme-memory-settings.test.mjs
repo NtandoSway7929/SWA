@@ -112,6 +112,23 @@ test("memory entries are normalised only from the structured backend fields", ()
     createdAt: "2026-12-17T20:00:00.000Z",
     expiresAt: "2027-01-17T20:00:00.000Z"
   });
+  assert.deepEqual(normalizeInnerMeMemoryEntry({
+    entry_id: "entry-2",
+    category: "business_context",
+    memory_key: "business_industry",
+    memory_value: "creative_media",
+    source_surface: "website"
+  }), {
+    id: "entry-2",
+    category: "business_context",
+    categoryLabel: "Business context",
+    key: "business_industry",
+    label: "Business industry",
+    value: "Creative and media",
+    sourceSurface: "website",
+    createdAt: null,
+    expiresAt: null
+  });
   assert.equal(normalizeInnerMeMemoryEntry({
     category: "conversation",
     memory_key: "transcript",
