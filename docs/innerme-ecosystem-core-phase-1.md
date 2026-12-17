@@ -53,14 +53,14 @@ The existing private `swayphics-ai` route continues to require a valid Supabase 
 
 ## Memory policy
 
-The Phase 1 contract defines:
+The Phase 1 contracts define:
 - A user namespace keyed by the validated Supabase Auth user ID. The same account can be recognised across surfaces after the user has authenticated on each origin.
 - Guest state scoped to one surface and a server-generated SHA-256 session hash.
-- A default-deny policy requiring a server-read, user-bound, purpose-specific, versioned, unrevoked and unexpired consent record.
+- A default-deny policy in `innerme-memory-governance.mjs` requiring a server-read, user-bound, purpose-specific, versioned, unrevoked and unexpired consent record, approved retention, an expiry-cleanup mechanism, user deletion and revocation controls.
 
 **Persistent memory is not released.** The code-level release switch is hard-disabled. Even a valid-looking consent record cannot enable persistence while the storage release gate is false. A boolean, request-body flag, profile value, or cookie-analytics decision is never sufficient.
 
-No memory-consent policy version is currently accepted (`null` in the code contract). There is no released notice text to consent to, and no production path currently reads or writes a memory-consent record. A placeholder or client-provided version cannot satisfy this gate.
+The dedicated memory-governance helper has an internal policy version (`2026-12-v1`), but that string is not evidence that a user has accepted a published notice. There is no released consent notice or production memory-consent record, and the `INNERME_MEMORY_PERSISTENCE_RELEASED` switch remains hard-disabled. A version string or client-provided field cannot satisfy this gate.
 
 ### Verified database boundary (17 December 2026)
 
