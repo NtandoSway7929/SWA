@@ -23450,11 +23450,11 @@ function simpleBars(items, color) {
         }
 
         const maxBytes =
-            20 * 1024 * 1024;
+            15 * 1024 * 1024;
 
         if (file.size > maxBytes) {
             throw new Error(
-                "Files must be 20 MB or smaller."
+                "Files must be 15 MB or smaller."
             );
         }
 
@@ -23742,8 +23742,8 @@ function simpleBars(items, color) {
                     "</div>" +
                     '<div class="sway-form-field full">' +
                         '<label for="sway-document-file">File</label>' +
-                        '<input type="file" id="sway-document-file" required>' +
-                        '<small>Private storage · maximum 20 MB.</small>' +
+                        '<input type="file" id="sway-document-file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,application/zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" required>' +
+                        '<small>Private storage · supported documents and images · maximum 15 MB.</small>' +
                     "</div>" +
                     '<div class="sway-form-field full">' +
                         '<div class="sway-modal-actions">' +
