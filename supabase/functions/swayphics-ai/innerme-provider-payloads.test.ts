@@ -270,6 +270,9 @@ Deno.test("benchmark provider payload bounds free-text cases and retrieved evide
 Deno.test("execution-plan provider workspace exposes only bounded metadata and opaque record aliases", () => {
   const leadId = "123e4567-e89b-42d3-a456-426614174000";
   const communicationId = "223e4567-e89b-42d3-a456-426614174000";
+  const emailMessageId = "423e4567-e89b-42d3-a456-426614174000";
+  const paymentId = "523e4567-e89b-42d3-a456-426614174000";
+  const experimentId = "623e4567-e89b-42d3-a456-426614174000";
   const decisionId = "323e4567-e89b-42d3-a456-426614174000";
   const source = {
     leads: [{
@@ -292,20 +295,20 @@ Deno.test("execution-plan provider workspace exposes only bounded metadata and o
       contact_email: "communication@example.test",
     }],
     email_messages: [{
-      id: "423e4567-e89b-42d3-a456-426614174000",
+      id: emailMessageId,
       from_email: "sender@example.test",
       to_email: "recipient@example.test",
       subject: "SENTINEL_EMAIL_SUBJECT",
       text_body: "SENTINEL_EMAIL_BODY",
     }],
     payments: [{
-      id: "523e4567-e89b-42d3-a456-426614174000",
+      id: paymentId,
       amount: 1200,
       paid_at: "2026-12-15",
       reference: "SENTINEL_PAYMENT_REFERENCE",
     }],
     active_experiments: [{
-      id: "623e4567-e89b-42d3-a456-426614174000",
+      id: experimentId,
       status: "active",
       narrative: "SENTINEL_EXPERIMENT_NARRATIVE",
     }],
@@ -316,6 +319,9 @@ Deno.test("execution-plan provider workspace exposes only bounded metadata and o
   for (const sentinel of [
     leadId,
     communicationId,
+    emailMessageId,
+    paymentId,
+    experimentId,
     decisionId,
     "SENTINEL_BUSINESS",
     "SENTINEL_CONTACT",
