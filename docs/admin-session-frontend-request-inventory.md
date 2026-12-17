@@ -1,0 +1,115 @@
+# Admin Session BFF: Frontend Request Inventory
+
+**Status:** Source-derived inventory and transport contract. This does not enable the BFF, change browser authentication, or claim that every request has been fully allowlisted.  
+**Reviewed:** 17 December 2026  
+**Branch:** \`feat/innerme-serverless-ai-gateway-poc\`
+
+## 1. Current-state scan
+
+The scan covered all 35 JavaScript files under \`admin-dashboard/\`, the two authentication HTML entry pages, and the existing BFF migration design. It searched for the legacy access/refresh-token storage keys, refresh helpers, bearer-header construction, and Supabase Auth, REST, Function and Storage URL patterns.
+
+Direct legacy token handling is present in:
+
+- \`admin/index.html\`: password grant to Supabase Auth, then writes both access and refresh tokens to \`localStorage\`.
+- \`admin-dashboard/index.html\`: reads and refreshes tokens, verifies the Supabase identity, logs out, clears both keys, and contains inline authenticated REST/Storage requests.
+- 22 standalone admin modules listed below.
+
+The count is a source scan, not a claim that each module has only the route families listed. Some modules construct paths dynamically or call shared helpers. Full endpoint allowlisting still requires call-site tracing for every request and method.
+
+## 2. Runtime consumer inventory
+
+| Runtime file | Existing auth/request behaviour found | Required BFF transport family |
+|---|---|---|
+| \`admin-dashboard/admin-workspace.js\` | Reads access token; has its own fallback refresh path as well as the page-level refresh helper. Central \`apiRequest\` wrapper calls Auth, REST and RPC; other paths call Functions and Storage. | Session, REST/RPC, Functions, Storage |
+| \`admin-dashboard/admin-settings-expanded.js\` | Reads both token keys, calls the page refresh helper, and has its own authenticated request wrapper for Auth, REST and RPC. Password recovery calls the public Auth recovery endpoint directly. | Session, REST/RPC; assess a narrowly scoped public password-recovery route |
+| \`admin-dashboard/innerme-workspace-health.js\` | Reads access and refresh tokens; independently refreshes; calls the InnerMe Edge Function. | Session, Functions |
+| \`admin-dashboard/innerme-autonomy.js\` | Reads access token and calls the InnerMe autonomy Function. | Session, Functions |
+| \`admin-dashboard/innerme-knowledge-intelligence.js\` | Reads access token; uses REST, RPC and \`swayphics-ai\` Function paths. | Session, REST/RPC, Functions |
+| \`admin-dashboard/innerme-predictive-intelligence.js\` | Reads access token and uses prediction REST/RPC paths. | Session, REST/RPC |
+| \`admin-dashboard/innerme-provider-usage.js\` | Reads access token and calls the provider health RPC. | Session, RPC |
+| \`admin-dashboard/innerme-incidents.js\` | Reads access token; uses multiple incident REST/RPC paths and the interventions Function. | Session, REST/RPC, Functions |
+| \`admin-dashboard/innerme-trust-calibration.js\` | Reads access token; uses REST and dynamically named RPC calls. | Session, REST/RPC |
+| \`admin-dashboard/innerme-monitoring.js\` | Reads access token and calls the monitoring Function. | Session, Functions |
+| \`admin-dashboard/proposal-delivery.js\` | Reads access token; uses REST/RPC plus the email-sending Function. | Session, REST/RPC, Functions |
+| \`admin-dashboard/proposal-sales-handoff.js\` | Reads access token and uses REST/RPC for quote and agreement workflows. | Session, REST/RPC |
+| \`admin-dashboard/standard-lead-email-consent.js\` | Reads access token and makes authenticated REST requests. | Session, REST |
+| \`admin-dashboard/admin-onboarding-assets.js\` | Reads access token; calls onboarding-assets Function and validates signed Storage URLs. | Session, Functions, Storage |
+| \`admin-dashboard/admin-budget-receipts.js\` | Reads access token; uses REST and Storage uploads/signing/downloads. | Session, REST, Storage |
+| \`admin-dashboard/payment-receipts.js\` | Reads both token keys; independently refreshes; calls Functions and RPC. | Session, Functions, RPC |
+| \`admin-dashboard/admin-manual-payments.js\` | Reads both token keys; independently refreshes; calls manual-payment Function. | Session, Functions |
+| \`admin-dashboard/bank-transfer-review.js\` | Reads both token keys; independently refreshes; calls bank-transfer Function and signed Storage URL workflows. | Session, Functions, Storage |
+| \`admin-dashboard/bank-reconciliation-import.js\` | Reads both token keys; independently refreshes; uses REST and bank import/review RPCs. | Session, REST, RPC |
+| \`admin-dashboard/yoco-invoice-settings.js\` | Reads both token keys; independently refreshes; calls Auth identity, REST and RPC. | Session, REST, RPC |
+| \`admin-dashboard/yoco-reconciliation.js\` | Reads both token keys; independently refreshes; calls reconciliation Function and RPC. | Session, Functions, RPC |
+| \`admin-dashboard/tender-corporate-groups.js\` | Reads access token for REST calls; listens for localStorage removal of the access-token key. | Session, REST; replace storage event with non-secret session event |
+
+Other \`admin-dashboard/\` JavaScript files were included in the scan; they did not contain a direct reference to the known token keys or a matched bearer/refresh construction pattern in this pass. This does not exclude indirect calls through shared globals.
+
+## 3. Auth lifecycle contract
+
+The current BFF routes cover only the session lifecycle:
+
+| Operation | Browser contract | Current server implementation |
+|---|---|---|
+| Login | \`POST /v1/session/login\`, credentials in JSON, \`credentials: include\`; browser receives only safe user metadata and CSRF token. | Implemented |
+| Bootstrap | \`GET /v1/session\`, \`credentials: include\`; CSRF token is retained in page memory only. | Implemented |
+| Refresh | \`POST /v1/session/refresh\` with in-memory CSRF token. | Implemented |
+| Logout | \`POST /v1/session/logout\` with in-memory CSRF token; local BFF state and cookie are invalidated. | Implemented |
+
+The browser client must never read, write, receive, log, or construct Supabase access/refresh tokens. It must not store the CSRF token in Web Storage. Cross-tab synchronisation uses event names only; it must not broadcast tokens, cookies, user records or other session material.
+
+## 4. Authenticated data transport contract
+
+The shared client contract defines three route families. These prefixes are a client-side routing convention only; the server must still verify an exact operation allowlist before making any upstream request.
+
+| Client family | Input path convention | BFF route prefix | Upstream API families |
+|---|---|---|---|
+| REST/RPC | \`/rest/v1/...\` | \`/v1/rest/v1/...\` | PostgREST resources and exact RPC names |
+| Functions | \`/functions/v1/...\` | \`/v1/functions/v1/...\` | Explicitly named Supabase Edge Functions |
+| Storage | \`/storage/v1/...\` | \`/v1/storage/v1/...\` | Explicit buckets and object operations only |
+
+### Required request semantics
+
+- Use only the configured HTTPS BFF origin. No arbitrary URL, host, redirect or caller-controlled upstream origin is accepted.
+- Set \`credentials: include\`, \`cache: no-store\` and \`redirect: error\`; no bearer token or \`apikey\` header is generated in the browser.
+- Attach the in-memory CSRF token automatically to every non-safe method. Reject state-changing calls before network access if session bootstrap has not succeeded.
+- Preserve caller cancellation signals and deadlines.
+- Support JSON and multipart bodies without overriding the browser-generated multipart boundary.
+- Preserve raw \`Response\` bodies and the minimum required content/range headers for uploads, downloads and signed-object workflows. Do not coerce PDF/image/binary responses to JSON.
+- Keep each module's current status and error-handling behaviour compatible where it does not expose upstream details or credentials.
+- Never fall back to direct Supabase bearer requests or localStorage when a BFF call fails.
+
+### Server-side allowlist requirements
+
+A prefix match is not an authorization boundary. The BFF must independently enforce:
+
+1. exact table/view names and HTTP methods for PostgREST;
+2. exact RPC names, POST-only semantics where appropriate, and bounded argument schemas;
+3. exact Edge Function names and allowed methods;
+4. exact Storage bucket names, object-path ownership rules, allowed operations and upload/download size limits;
+5. response-size/time limits and safe forwarding of only required headers;
+6. the active administrator/session check on every authenticated data route, in addition to Supabase RLS and each Function's existing authorization;
+7. Origin and CSRF checks for every state-changing request.
+
+Do not turn the current dynamic REST/RPC path helpers into a wildcard proxy. Some workflows are financial, consent-related or operationally consequential. Their exact methods, payloads and authorization invariants must be approved before being added to the server allowlist.
+
+## 5. Migration order and compatibility gates
+
+1. **Session shell:** replace login, bootstrap and logout together only after the BFF data transport routes needed by the dashboard's first load are available.
+2. **Main workspace:** move the inline dashboard requests and \`admin-workspace.js\` onto the shared client; preserve abort/deadline behaviour and safe user metadata needed for current-admin selection.
+3. **InnerMe:** migrate read-only status/monitoring surfaces first, then RPC/function actions with explicit allowlists and synthetic-data tests.
+4. **Commercial and communications:** proposal, consent, email and onboarding routes, preserving server-side consent and permission checks.
+5. **Finance and storage:** receipts, manual payments, bank transfers, reconciliation and Yoco workflows only with request-specific regression tests.
+6. **Retire legacy auth:** remove all token keys, independent refresh flows, bearer construction, direct authenticated requests, and storage-event auth listeners only after a static scan and browser acceptance tests pass.
+
+The current shared client is deliberately not activated in either HTML entry point. Its presence does not change login, dashboard data access, or production session behaviour. The existing browser token flow remains a known unresolved risk until a complete staged migration and separately authorised cut-over are performed.
+
+## 6. Explicitly unresolved items
+
+- The complete per-table, per-RPC, per-Function and per-bucket allowlist has not yet been generated.
+- The dashboard's large inline script still has direct Supabase calls and token reads.
+- Storage signed URLs need a specific decision: proxy the file body through the BFF or return a tightly scoped, short-lived signed URL when that is demonstrably required.
+- The public password-recovery endpoint needs a narrow abuse-resistant route or documented decision to leave it outside the authenticated BFF.
+- The existing workspace decodes safe profile claims from the access JWT; the session bootstrap contract must supply only the minimum required safe user fields without exposing the JWT.
+- Cross-tab session event handling must be wired into all modules that currently listen for token-storage changes.
+- Browser tests against a real isolated staging origin are still required to validate host-only cookie and credentialed CORS behaviour.

@@ -4,8 +4,8 @@
 
 ## Included in this foundation
 
-- Server-side Supabase password exchange, /auth/v1/user identity verification, and active-admin validation against public.admin_users using the user's own JWT and the existing RLS policy.
-- Opaque __Host-swayphics_admin_session cookie with Secure, HttpOnly, SameSite=Lax, Path=/, no Domain.
+- Server-side Supabase password exchange, `/auth/v1/user` identity verification, and active-admin validation against `public.admin_users` using the user's own JWT and the existing RLS policy.
+- Opaque `__Host-swayphics_admin_session` cookie with Secure, HttpOnly, SameSite=Lax, Path=/, no Domain.
 - A 256-bit random session handle. Only its SHA-256 digest is used to locate the per-session Durable Object.
 - A SQLite-backed Durable Object storing one AES-256-GCM-encrypted session record through its storage API.
 - Server-side access and refresh tokens; browser responses never contain either token.
@@ -15,6 +15,12 @@
 - Exact-origin credentialed CORS, strict preflight header/method handling, origin checks, bounded login body, no-store responses and generic upstream errors.
 - An account-keyed Cloudflare Worker Rate Limiting binding: five login attempts per 60-second window per normalized email in each Cloudflare location. The key is an HMAC using a separate server-side secret; raw email is not sent as the rate-limit key.
 - Server-side Supabase logout followed by local Durable Object invalidation. Local invalidation still occurs when upstream logout fails.
+
+## Frontend adapter status
+
+`admin-dashboard/admin-session-client.js` is a tested but non-activated browser transport contract. It keeps CSRF state in memory, uses credentialed same-origin-family requests, rejects caller-supplied Authorization/apikey/Cookie headers, and broadcasts only non-secret session event names. It is deliberately not wired to replace live authentication yet: the BFF has no REST/RPC, Edge Function or Storage proxy routes at this stage.
+
+See `docs/admin-session-frontend-request-inventory.md` for the source-derived migration inventory and request contract.
 
 ## Routes currently implemented
 
