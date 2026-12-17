@@ -1043,3 +1043,32 @@ On code commit `8aa23f8aedfe595b44dc66418bf8b4650c7cdfaf`, **Validate InnerMe Ed
 - The disposable PostgreSQL benchmark migration job passed.
 
 No live model inference, staging redeployment, production database write or production deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 54. Public visitor-chat input minimisation — 17 December 2026
+
+The unauthenticated public visitor-chat route has no authenticated workspace context and does not load private lead, client, communication or mailbox records. However, the visitor's current message and browser-supplied transcript are free text and may contain personal contact details.
+
+### Provider-facing controls
+
+- The raw current message is checked against the existing 1,400-character request limit before sanitisation. The provider receives the bounded, sanitised version.
+- The browser transcript remains limited to the four most recent valid user/assistant turns, each capped at 600 characters. Each retained turn is screened before the transcript is used for diagnostic classification or provider submission.
+- Both current input and retained transcript text are screened for common email-address, phone-number-like, URL and UUID patterns. Source objects remain unchanged.
+- The server-side public diagnostic ledger is built from the sanitised transcript and carries controlled topic labels only.
+- The server-generated quality-repair directive is also screened before being added to a provider request.
+- Existing public-chat origin/session checks, server-side rate limiting and provider quota reservation remain in place. The public path still does not read authenticated workspace data.
+- A mocked integration test captures the actual Gemini request and verifies that contact-pattern sentinels in both the current visitor message and history are absent, while the visitor's underlying request (logo/branding) remains available to the model.
+
+### Limitations
+
+This route cannot resolve arbitrary names, addresses or other identifiers against an authenticated workspace because it intentionally has no such workspace access. It performs pattern-based screening only. Names, addresses, or sensitive details that do not match the implemented patterns may remain in the provider request. Do not claim comprehensive PII detection or DLP. This control does not establish consent, a legal basis, provider retention terms or privacy approval for external processing.
+
+### Validation and release boundary
+
+On code commit `06c3d432c345134e72167f7d8a9c10cfd4caf172`, **Validate InnerMe Edge Function** run `50119687820` completed successfully:
+- Deno source/type-check and the complete combined InnerMe suite passed: **104 passed, 0 failed** across 25 steps.
+- The public visitor payload unit test passed.
+- The mocked end-to-end public-chat test confirmed the submitted Gemini request excludes the specified contact patterns from current input and prior transcript.
+- The disposable PostgreSQL benchmark migration job passed.
+
+No live provider inference, production database write, staging redeployment or production deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
