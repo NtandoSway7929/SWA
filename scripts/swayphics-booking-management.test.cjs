@@ -246,3 +246,17 @@ test("booking domain worker maps the manage page and script to the GitHub Pages 
   assert.match(worker, /isManagementPage/);
   assert.match(worker, /upstreamUrl\.search = isManagementPage \? "" : incomingUrl\.search/);
 });
+
+
+test("customer cancellation and rescheduling are written into the existing admin enquiry without overwriting Calendar status", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
+    "utf8",
+  );
+  assert.match(source, /writeBookingLifecycleToEnquiry/);
+  assert.match(source, /Booking lifecycle: Cancelled by customer/);
+  assert.match(source, /Booking lifecycle: Rescheduled by customer/);
+  assert.match(source, /replaceEnquiryMessageSection/);
+  assert.match(source, /"Google Calendar sync:"/);
+  assert.match(source, /"Booking lifecycle:"/);
+});
