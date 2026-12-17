@@ -276,6 +276,11 @@ test("password login creates only a pending MFA session and issues the admin coo
   assert.match(pendingBody.qrCode, /^data:image\/svg\+xml/);
   assert.equal(pendingBody.secret, "SYNTHETIC-TOTP-SECRET");
   assert.doesNotMatch(JSON.stringify(pendingBody), /access-token-test|refresh-token-test/);
+  assert.equal(
+    upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"),
+    false,
+    "the AAL1 password session must not call the admin authorization predicate"
+  );
   assert.equal(objects.size, 1);
 
   const pendingId = pendingCookie.split("=")[1].split(";")[0];
