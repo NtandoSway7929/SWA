@@ -49,17 +49,17 @@ SELECT ok(
 );
 
 SELECT throws_ok(
-  $SELECT public.innerme_memory_grant_consent('81111111-1111-4111-8111-111111111111', true)$,
+  $$SELECT public.innerme_memory_grant_consent('81111111-1111-4111-8111-111111111111', true)$$,
   '55000',
   'Automated InnerMe memory expiry cleanup is unavailable.',
   'Consent grant fails closed when the expiry job is inactive.'
 );
 
 SELECT throws_ok(
-  $SELECT public.innerme_memory_upsert_entry(
+  $$SELECT public.innerme_memory_upsert_entry(
     '81111111-1111-4111-8111-111111111111',
     'response_preference','communication_style','concise','insights',true
-  )$,
+  )$$,
   '55000',
   'Automated InnerMe memory expiry cleanup is unavailable.',
   'Memory save fails closed when the expiry job is inactive.'
