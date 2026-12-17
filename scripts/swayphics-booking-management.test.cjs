@@ -195,6 +195,8 @@ test("database enforces the 24-hour cutoff, slot lock, one-use cancellation and 
   );
   assert.match(migration, /management_token_hash text/);
   assert.match(migration, /extensions\.digest\(p_manage_token, 'sha256'\)/);
+  assert.match(migration, /pg_catalog\.encode\(\s*extensions\.digest/);
+  assert.doesNotMatch(migration, /extensions\.encode/);
   assert.match(migration, /management_token_expires_at > v_now/);
   assert.match(migration, /v_booking\.starts_at <= v_now \+ interval '24 hours'/);
   assert.match(migration, /pg_advisory_xact_lock/);
