@@ -87,7 +87,7 @@ begin
         'pending',
         v_now + interval '5 minutes'
     )
-    on conflict (booking_id, notification_type, notification_key) do nothing;
+    on conflict on constraint swayphics_booking_notifications_booking_type_key_unique do nothing;
 
     if new.starts_at > v_now + interval '25 hours' then
         insert into public.swayphics_booking_notifications (
@@ -104,7 +104,7 @@ begin
             'pending',
             new.starts_at - interval '24 hours'
         )
-        on conflict (booking_id, notification_type, notification_key) do nothing;
+        on conflict on constraint swayphics_booking_notifications_booking_type_key_unique do nothing;
     end if;
 
     if new.starts_at > v_now + interval '2 hours' then
@@ -122,7 +122,7 @@ begin
             'pending',
             new.starts_at - interval '1 hour'
         )
-        on conflict (booking_id, notification_type, notification_key) do nothing;
+        on conflict on constraint swayphics_booking_notifications_booking_type_key_unique do nothing;
     end if;
 
     return new;
@@ -191,7 +191,7 @@ begin
         clock_timestamp() + interval '1 minute',
         p_manage_token
     )
-    on conflict (booking_id, notification_type, notification_key)
+    on conflict on constraint swayphics_booking_notifications_booking_type_key_unique
     do update set
         management_token = case
             when swayphics_booking_notifications.status = 'sent'
@@ -321,7 +321,7 @@ begin
         v_booking.starts_at,
         v_booking.ends_at
     )
-    on conflict (booking_id, notification_type, notification_key)
+    on conflict on constraint swayphics_booking_notifications_booking_type_key_unique
     do nothing;
 
     return query
@@ -507,7 +507,7 @@ begin
         v_booking.starts_at,
         v_booking.ends_at
     )
-    on conflict (booking_id, notification_type, notification_key)
+    on conflict on constraint swayphics_booking_notifications_booking_type_key_unique
     do nothing;
 
     if p_new_starts_at > v_now + interval '25 hours' then
@@ -525,7 +525,7 @@ begin
             'pending',
             p_new_starts_at - interval '24 hours'
         )
-        on conflict (booking_id, notification_type, notification_key)
+        on conflict on constraint swayphics_booking_notifications_booking_type_key_unique
         do nothing;
     end if;
 
@@ -544,7 +544,7 @@ begin
             'pending',
             p_new_starts_at - interval '1 hour'
         )
-        on conflict (booking_id, notification_type, notification_key)
+        on conflict on constraint swayphics_booking_notifications_booking_type_key_unique
         do nothing;
     end if;
 
