@@ -743,6 +743,11 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   admin_dashboard_preferences: {
     maxRows: 1, select: "*", filters: ["user_id"], requiredFilters: ["user_id"],
   },
+  admin_settings_audit_log: {
+    maxRows: 30,
+    select: "id,actor_id,setting_area,changed_fields,created_at",
+    order: ["created_at.desc"],
+  },
   communication_templates: {
     maxRows: 100,
     select: "id,template_key,name,subject,body,enabled,updated_at",
@@ -1521,6 +1526,110 @@ async function handleWorkspaceWrite(request, env, origin, url, table) {
   return json(payload, upstream.status, corsHeaders(origin));
 }
 
+
+const WORKSPACE_RPC_POLICIES = Object.freeze({
+  get_swayphics_automation_status: Object.freeze({ args: "none" }),
+  get_swayphics_automation_run_history: Object.freeze({ args: "limit" }),
+});
+
+async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
+  const policy = WORKSPACE_RPC_POLICIES[rpcName];
+  if (!policy) return json({ error: "route_not_found" }, 404, corsHeaders(origin));
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, corsHeaders(origin));
+  if (url.searchParams.size !== 0) {
+    return json({ error: "query_parameter_not_allowed" }, 400, corsHeaders(origin));
+  }
+
+  let session;
+  try {
+    session = await loadSession(request, env);
+  } catch {
+    return sessionStatusResponse("unavailable", origin);
+  }
+  if (session.status !== "ok") return sessionStatusResponse(session.status, origin);
+  const adminDenial = await enforceActiveAdminSession(session, env, origin);
+  if (adminDenial) return adminDenial;
+
+  let validCsrf = false;
+  try {
+    validCsrf = await session.stub.validateCsrfToken(request.headers.get("x-csrf-token") || "");
+  } catch {
+    return sessionStatusResponse("unavailable", origin);
+  }
+  if (!validCsrf) return json({ error: "csrf_validation_failed" }, 403, corsHeaders(origin));
+
+  const parsed = await readWorkspaceWriteJson(request);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status, corsHeaders(origin));
+  let args;
+  if (policy.args === "none") {
+    if (Object.keys(parsed.value).length !== 0) {
+      return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
+    }
+    args = {};
+  } else {
+    if (
+      !hasOnlyKeys(parsed.value, ["p_limit"], ["p_limit"]) ||
+      !Number.isInteger(parsed.value.p_limit) ||
+      parsed.value.p_limit < 1 ||
+      parsed.value.p_limit > 20
+    ) {
+      return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
+    }
+    args = { p_limit: parsed.value.p_limit };
+  }
+
+  const auth = authConfiguration(env);
+  if (!auth) return json({ error: "upstream_unavailable" }, 503, corsHeaders(origin));
+  const upstreamUrl = new URL(auth.url + "/rest/v1/rpc/" + rpcName);
+  let upstream;
+  try {
+    upstream = await fetchImpl(env)(upstreamUrl.toString(), {
+      method: "POST",
+      headers: {
+        apikey: auth.publishableKey,
+        authorization: "Bearer " + session.accessToken,
+        accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(WORKSPACE_READ_TIMEOUT_MS),
+    });
+  } catch {
+    return json({ error: "upstream_unavailable" }, 503, corsHeaders(origin));
+  }
+
+  if (upstream.status === 401) {
+    try { await session.stub.deleteSession(); } catch {
+      return json({ error: "session_invalidation_failed" }, 503, corsHeaders(origin));
+    }
+    return json(
+      { error: "session_expired" },
+      401,
+      { ...corsHeaders(origin), "set-cookie": clearSessionCookie() },
+    );
+  }
+  if (!upstream.ok) {
+    return json(
+      { error: upstream.status === 404 ? "upstream_resource_unavailable" : "upstream_request_failed" },
+      upstream.status === 404 ? 404 : upstream.status >= 500 ? 503 : upstream.status,
+      corsHeaders(origin),
+    );
+  }
+  if (!(upstream.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    return json({ error: "upstream_content_type_invalid" }, 502, corsHeaders(origin));
+  }
+  const bounded = await readUpstreamJsonBounded(upstream);
+  if (bounded.error) {
+    return json({ error: bounded.error }, bounded.error === "upstream_response_too_large" ? 413 : 502, corsHeaders(origin));
+  }
+  let payload;
+  try { payload = bounded.text ? JSON.parse(bounded.text) : null; } catch {
+    return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+  }
+  if (!Array.isArray(payload)) return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+  return json(payload, upstream.status, corsHeaders(origin));
+}
+
 async function handleWorkspaceRead(request, env, origin, url, table) {
   const policy = WORKSPACE_READ_POLICIES[table];
   if (!policy) return json({ error: "route_not_found" }, 404, corsHeaders(origin));
@@ -1638,6 +1747,11 @@ export async function handleRequest(request, env) {
   }
   if (url.pathname === "/v1/session/logout" && request.method === "POST") {
     return await handleLogout(request, env, origin);
+  }
+
+  const workspaceRpcMatch = url.pathname.match(/^\/v1\/rest\/v1\/rpc\/([a-z_][a-z0-9_]*)$/);
+  if (workspaceRpcMatch) {
+    return await handleWorkspaceRpc(request, env, origin, url, workspaceRpcMatch[1]);
   }
 
   const workspaceReadMatch = url.pathname.match(/^\/v1\/rest\/v1\/([a-z_][a-z0-9_]*)$/);

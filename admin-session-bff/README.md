@@ -126,3 +126,8 @@ Writes are limited to:
 - owner-only POST upsert for an existing communication template key, with the canonical template name, session-pinned `updated_by`, body/subject bounds and fixed conflict target.
 
 These are server routes only; the settings module has not been switched from direct Supabase requests. Its other RPC, audit, governance and account/security requests remain outside this transport slice.
+
+
+### Governance RPC and settings audit read
+
+Two named, read-only governance RPCs are now available through exact POST routes: `get_swayphics_automation_status` (empty JSON object only) and `get_swayphics_automation_run_history` (integer `p_limit` from 1 to 20 only). Both require the active-admin BFF session and CSRF token, forward the user's JWT, and accept only bounded JSON-array responses. Unknown RPC names, additional arguments and arbitrary query parameters are rejected. The BFF also exposes the settings audit log through its fixed projection and sort; database RLS continues to limit non-owner administrators to their own entries.

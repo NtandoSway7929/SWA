@@ -185,3 +185,8 @@ The BFF now provides bounded read access to the four additional Settings module 
 - the bounded `communication_templates` list with an explicit column projection and fixed sort.
 
 The write policies add owner-only workflow-settings updates, self-only notification/dashboard preference upserts, and owner-only upsert for an existing seeded communication template. Workflow settings fields have numeric/array/URL validation. Communication templates have a fixed key/name map, session-pinned actor and bounded subject/body. These additions do not make arbitrary RPC, email, auth, or Function calls available.
+
+
+## 13. Governance panel request coverage — 18 December 2026
+
+The Settings governance panel's two named read-only RPCs are now explicitly allowlisted with exact argument schemas and bounded array responses. The audit log read is also enabled with a fixed five-column projection, sort and row cap; its existing RLS scope remains in force. No general RPC path, raw cron command or job return-message path is added beyond the already defined SQL function result.

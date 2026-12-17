@@ -476,6 +476,63 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 
 
 
+
+test("governance RPC routes expose only two bounded read-only functions",async()=>{
+  const rpcCalls=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      rpcCalls.push({url,init});
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      if(url.endsWith("/rpc/get_swayphics_automation_status")) {
+        assert.deepEqual(JSON.parse(init.body),{});
+        return Response.json([{job_name:"swayphics-stale-lead-followups",active:true}]);
+      }
+      if(url.endsWith("/rpc/get_swayphics_automation_run_history")) {
+        assert.deepEqual(JSON.parse(init.body),{p_limit:10});
+        return Response.json([{job_name:"swayphics-stale-lead-followups",run_status:"succeeded"}]);
+      }
+      throw new Error("Unexpected RPC path: "+url);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const status=await handleRequest(req("/v1/rest/v1/rpc/get_swayphics_automation_status",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  assert.equal(status.status,200);
+  const history=await handleRequest(req("/v1/rest/v1/rpc/get_swayphics_automation_run_history",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{p_limit:10}
+  }),env);
+  assert.equal(history.status,200);
+  assert.equal(rpcCalls.length,2);
+});
+
+test("governance RPC routes reject unknown names, arguments and missing CSRF",async()=>{
+  const {env,stub,calls}=environment();
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const bad=[
+    ["/v1/rest/v1/rpc/unknown_function",{},CSRF,404],
+    ["/v1/rest/v1/rpc/get_swayphics_automation_status",{p_limit:10},CSRF,400],
+    ["/v1/rest/v1/rpc/get_swayphics_automation_run_history",{p_limit:21},CSRF,400],
+    ["/v1/rest/v1/rpc/get_swayphics_automation_run_history",{p_limit:10,other:true},CSRF,400],
+    ["/v1/rest/v1/rpc/get_swayphics_automation_run_history",{p_limit:10},null,403]
+  ];
+  for(const [path,body,csrf,status] of bad){
+    const headers={cookie:COOKIE};
+    if(csrf) headers["x-csrf-token"]=csrf;
+    const response=await handleRequest(req(path,{method:"POST",headers,body}),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.endsWith("/rest/v1/admin_users?select=user_id%2Cactive&user_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&limit=1")).length,0);
+});
+
 test("workflow settings reads and writes are limited to the owner and one configured row",async()=>{
   let role="team_member";
   const writes=[];
@@ -669,13 +726,14 @@ test("settings read routes are restricted to explicit selections and session-own
     "/v1/rest/v1/workflow_settings?id=eq.1&limit=1",
     "/v1/rest/v1/admin_notification_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
     "/v1/rest/v1/admin_dashboard_preferences?user_id=eq.11111111-1111-4111-8111-111111111111&limit=1",
-    "/v1/rest/v1/communication_templates?order=name.asc"
+    "/v1/rest/v1/communication_templates?order=name.asc",
+    "/v1/rest/v1/admin_settings_audit_log?select=id,actor_id,setting_area,changed_fields,created_at&order=created_at.desc&limit=30"
   ];
   for(const path of requests){
     const response=await handleRequest(req(path,{method:"GET",headers:{cookie:COOKIE}}),env);
     assert.equal(response.status,200,path);
   }
-  assert.equal(reads.length,4);
+  assert.equal(reads.length,5);
   assert.ok(reads.some(url=>url.includes("/rest/v1/workflow_settings?")&&url.includes("id=eq.1")));
   assert.ok(reads.some(url=>url.includes("/rest/v1/admin_notification_preferences?")&&url.includes("user_id=eq.11111111-1111-4111-8111-111111111111")));
   const bad=await handleRequest(req("/v1/rest/v1/admin_notification_preferences?user_id=eq.22222222-2222-4222-8222-222222222222",{

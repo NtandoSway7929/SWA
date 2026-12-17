@@ -551,3 +551,15 @@ The write allowlist now also includes:
 Project task templates are capped at 25 rows; each task has only a bounded title, due offset 0–365 and one of the supported priorities. Review links must be valid HTTP(S). Preference upserts cannot target another administrator. Template upserts cannot create arbitrary new template names/keys or forge the `updated_by` field.
 
 The expanded Settings module still uses direct Supabase transport. This BFF support is not a browser cut-over; no module is instantiated against the new client yet. Settings RPC/governance functions, Auth recovery/logout, notification push and other request families remain separate migration work.
+
+
+## 20. Governance status RPCs and settings audit read — 18 December 2026
+
+The Settings governance panel uses two read-only PostgREST RPCs. The BFF now routes only these exact names:
+
+- `POST /v1/rest/v1/rpc/get_swayphics_automation_status` with an empty JSON object;
+- `POST /v1/rest/v1/rpc/get_swayphics_automation_run_history` with exactly `p_limit`, integer 1–20.
+
+Both require an active BFF administrator session and valid CSRF token. The user's JWT is forwarded, so each function's own `is_swayphics_admin()` guard remains effective. Responses must be bounded JSON arrays; unknown RPC names, additional arguments and other methods are denied.
+
+The BFF also adds read-only access to `admin_settings_audit_log` with the exact `id,actor_id,setting_area,changed_fields,created_at` projection, descending `created_at` order and maximum 30 rows. The migration's RLS predicate continues to show a non-owner only their own audit entries and the owner the full settings audit. Previous and new setting values are not in the table.
