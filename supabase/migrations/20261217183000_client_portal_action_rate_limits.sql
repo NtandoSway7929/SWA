@@ -59,7 +59,7 @@ begin
 
   v_window_started_at := pg_catalog.to_timestamp(
     pg_catalog.floor(
-      pg_catalog.extract(epoch from v_now) / p_window_seconds
+      extract(epoch from v_now) / p_window_seconds
     ) * p_window_seconds
   );
   v_expires_at := v_window_started_at +
