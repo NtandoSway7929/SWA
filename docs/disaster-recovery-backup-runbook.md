@@ -17,6 +17,24 @@ A successful database archive is **not** a complete Swayphics platform backup. T
 
 The scripts default to the PostgreSQL 17.12 binaries previously installed at %LOCALAPPDATA%\Swayphics\PostgreSQL-17.12\pgsql\bin. Use the -PostgresBin parameter to override this path. The backup script requires pg_dump from the same or a newer PostgreSQL major version than the server.
 
+## Inspect Supabase-managed backup inventory (read-only)
+
+The Swayphics Supabase organisation is currently on the Free plan. Supabase's current platform documentation states that automatic daily database backups are provided for Pro, Team and Enterprise projects, and recommends regular CLI exports plus off-site copies for Free projects. Do not assume that a managed daily backup exists for a Free project.
+
+To inspect the backup metadata reported by Supabase for Swayphics Web and InnerMe Test, run:
+
+    .\scripts\get-supabase-backup-inventory.ps1
+
+The script requests a read-only Supabase Management API token through hidden input. A token can instead be provided in the current PowerShell process as `SUPABASE_ACCESS_TOKEN`; the script removes that process environment value before making requests. Use a scoped token that has `database:read` and the fine-grained `backups_read` permission for both project references. Do not store the token in the repository, command history, or inventory report.
+
+The script calls only:
+
+    GET https://api.supabase.com/v1/projects/{ref}/database/backups
+
+It records the reported project region, WAL archive/PITR flags, backup record IDs, type, status and insertion time, plus the available physical-backup time window. The report is written under the selected output folder (by default Documents\Swayphics-BOF-Backups). HTTP 401/403 responses are reported as permission failures; they are not interpreted as proof that no backups exist.
+
+**This is inventory, not backup creation or recovery evidence.** The endpoint returns metadata only. The script does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres. A completed managed backup record does not prove that an off-site export exists or that a restore has succeeded. Treat the report as internal infrastructure evidence.
+
 ## 1. Create a database backup
 
 Run from the repository root:
