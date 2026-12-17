@@ -101,6 +101,12 @@ async function invoke(
     }
 
     if (requestUrl.pathname === "/rest/v1/rpc/innerme_memory_get_state" && method === "POST") {
+      const rpcPayload = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+      assertEqual(
+        rpcPayload.p_user_id,
+        "11111111-1111-4111-8111-111111111111",
+        "Memory RPC owner must be the user returned by Supabase Auth, never the request body",
+      );
       return jsonResponse(200, {
         policy: {
           policy_version: "2026-12-v1",
@@ -174,6 +180,9 @@ async function invoke(
       action,
       message,
       proposal_id: "00000000-0000-0000-0000-000000000000",
+      user_id: "22222222-2222-4222-8222-222222222222",
+      role: "admin",
+      permissions: ["*"],
     };
     if (action.startsWith("innerme_memory_")) {
       headers.set("Origin", "https://swayphics.co.za");
