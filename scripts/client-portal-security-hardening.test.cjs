@@ -77,7 +77,7 @@ test("document list, signed URL and invoice PDF actions use atomic token-scoped 
 
 test("document endpoint applies action limits before writing token activity", () => {
   const resolverStart = documents.indexOf("async function resolvePortalToken");
-  const resolverEnd = documents.indexOf("\\n}", resolverStart);
+  const resolverEnd = documents.indexOf(String.fromCharCode(10) + "}", resolverStart);
   assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, "portal token resolver must be present");
   assert.doesNotMatch(documents.slice(resolverStart, resolverEnd), /last_used_at/);
 
