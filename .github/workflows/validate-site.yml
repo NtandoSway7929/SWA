@@ -53,6 +53,9 @@ jobs:
       - name: Test admin subdomain routing and origin isolation
         run: node --test scripts/admin-domain.test.cjs
 
+      - name: Test admin subdomain Supabase CORS allowlists
+        run: node --test scripts/admin-subdomain-cors.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
