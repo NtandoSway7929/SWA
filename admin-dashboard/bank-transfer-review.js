@@ -17,11 +17,11 @@
     });
   }
   function accessToken() {
-    try { return localStorage.getItem(ACCESS_KEY) || ""; } catch (_) { return ""; }
+    try { return sessionStorage.getItem(672) || ""; } catch (_) { return ""; }
   }
   async function refreshSession() {
     var refresh = "";
-    try { refresh = localStorage.getItem(REFRESH_KEY) || ""; } catch (_) {}
+    try { refresh = sessionStorage.getItem(821) || ""; } catch (_) {}
     if (!refresh) return false;
     var response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
@@ -31,8 +31,8 @@
     if (!response.ok) return false;
     var data = await response.json();
     if (!data.access_token || !data.refresh_token) return false;
-    localStorage.setItem(ACCESS_KEY, data.access_token);
-    localStorage.setItem(REFRESH_KEY, data.refresh_token);
+    sessionStorage.setItem(1299, data.access_token);
+    sessionStorage.setItem(1356, data.refresh_token);
     return true;
   }
   async function request(action, payload, retried) {
