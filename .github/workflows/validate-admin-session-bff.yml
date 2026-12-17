@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - "admin-session-bff/**"
+      - "admin-dashboard/admin-session-*.js"
       - ".github/workflows/validate-admin-session-bff.yml"
   push:
     paths:
       - "admin-session-bff/**"
+      - "admin-dashboard/admin-session-*.js"
       - ".github/workflows/validate-admin-session-bff.yml"
 
 permissions:

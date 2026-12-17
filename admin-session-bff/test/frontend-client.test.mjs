@@ -246,9 +246,12 @@ test("BFF client source never accesses browser credential storage", () => {
 
 test("shared client factory is loaded before dashboard modules but remains inactive", () => {
   assert.ok(loginPage.includes('src="../admin-dashboard/admin-session-client.js?v=20261217-bff-client-contract-1"'));
+  assert.ok(loginPage.includes('src="../admin-dashboard/admin-session-startup.js?v=20261218-identity-bootstrap-adapter-1"'));
   const factoryIndex = dashboardPage.indexOf('src="admin-session-client.js?v=20261217-bff-client-contract-1"');
+  const adapterIndex = dashboardPage.indexOf('src="admin-session-startup.js?v=20261218-identity-bootstrap-adapter-1"');
   const workspaceIndex = dashboardPage.indexOf('src="admin-workspace.js');
   assert.ok(factoryIndex >= 0);
-  assert.ok(workspaceIndex > factoryIndex);
+  assert.ok(adapterIndex > factoryIndex);
+  assert.ok(workspaceIndex > adapterIndex);
   assert.equal(/createAdminSessionClient\s*\(/.test(loginPage + dashboardPage), false);
 });
