@@ -376,6 +376,23 @@
                 -0.025em;
         }
 
+        .legal-content h3 {
+            margin:
+                24px 0 12px;
+
+            color:
+                var(--ink);
+
+            font-size:
+                1.05rem;
+
+            line-height:
+                1.35;
+
+            letter-spacing:
+                -0.01em;
+        }
+
         .legal-content p {
             margin-bottom:
                 15px;
@@ -645,11 +662,16 @@
 
         <section id="providers">
             <h2>05 · Service providers and client websites</h2>
-            <p>Parts of the Swayphics website use third-party technology providers. The website uses Supabase for database and backend functions, including website enquiries, testimonials, and the Swayphics Insights reader community and authentication. The public InnerMe AI assistant uses Google Gemini API technology. Optional Google Analytics 4 is used on the public website and Swayphics Insights pages only after a visitor accepts analytics cookies. Insights pages also link to external YouTube resources; YouTube processes information under its own policies when a visitor follows one of those links. Where a reader chooses Google or Facebook sign-in for Insights, those providers authenticate the reader and share the account information needed for sign-in with Supabase Auth. Other providers may be used where reasonably required for hosting, domains, email, analytics, website functionality or other services.</p>
+            <p>Parts of the Swayphics website use third-party technology providers. The website uses Supabase for database and backend functions, including website enquiries, testimonials, the Swayphics Insights reader community and authentication, and Swayphics Bookings. The public InnerMe AI assistant uses Google Gemini API technology. Swayphics Bookings uses the Google Calendar API to check availability and manage appointments in a Swayphics-controlled calendar, as explained below. Optional Google Analytics 4 is used on the public website and Swayphics Insights pages only after a visitor accepts analytics cookies. Insights pages also link to external YouTube resources; YouTube processes information under its own policies when a visitor follows one of those links. Where a reader chooses Google or Facebook sign-in for Insights, those providers authenticate the reader and share the account information needed for sign-in with Supabase Auth. Other providers may be used where reasonably required for hosting, domains, email, analytics, website functionality or other services.</p>
             <p>Where a third party processes personal information on behalf of Swayphics, we aim to use appropriate contractual, technical and organisational safeguards required by applicable law.</p>
             <p>When providing website design, configuration or optional maintenance to a client, Swayphics may receive authorised access to the client’s website, hosting environment, forms, analytics or connected services. Depending on the agreed work, this may expose Swayphics to personal information submitted by the client’s website visitors, such as names, contact details, enquiry messages or order information. Swayphics will access or process such information only to the extent reasonably necessary to perform the agreed service, provide support, maintain security or comply with law.</p>
             <p>The client generally determines why and how its business website collects visitor information and is responsible for providing appropriate privacy information, establishing a lawful basis for collection and use, setting retention periods, responding to visitor requests and ensuring connected services are configured appropriately. The legal roles of the client and Swayphics depend on the actual processing arrangement and applicable law. Where Swayphics acts as an operator for a client, the parties should record the required operator obligations and safeguards in their service agreement.</p>
             <p>Clients should not send passwords or payment-card details to Swayphics in ordinary messages. Where access is necessary, clients should use the authorised access method agreed for the project and remove or update access when the service ends.</p>
+
+            <h3>Google Calendar integration for Swayphics Bookings</h3>
+            <p>Swayphics Bookings uses the Google Calendar API through a Google account controlled by Swayphics. The integration is configured to use the dedicated <strong>Swayphics | Client Appointments</strong> calendar. It checks appointment availability by retrieving the event identifiers, start and end times, status and availability information needed to determine which time periods are busy. It does not access customers’ personal Google calendars, and customers do not need to connect a Google account to make, manage or cancel a booking.</p>
+            <p>When a customer makes an appointment, Swayphics sends the information needed to administer that booking to Google Calendar and creates a private calendar event. Depending on the details supplied, the event may contain the customer’s name, email address, business name, telephone number, appointment type, booking reference, appointment date and time, preferred discussion channel and booking notes. If Google Meet is selected, the integration also requests a Google Meet joining link. When an appointment is rescheduled, the calendar event is updated; when it is cancelled, the event is deleted.</p>
+            <p>The appointment record is also stored in Swayphics’ booking system, which uses Supabase for its database and backend services. Google Calendar is used to support availability checks and appointment administration. Calendar authorisation credentials are held in server-side configuration and are not placed in the public booking page. Google processes information sent through the Calendar API under its own applicable terms and privacy notices. Swayphics does not sell Google Calendar data or use it for advertising.</p>
         </section>
 
         <section id="innerme">
