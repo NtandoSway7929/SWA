@@ -74,12 +74,24 @@ class FakeDocument {
   }
 }
 
-function makeHarness({ verifiedFactors = true, verifiedAal = "aal2", disableMfa = false } = {}) {
+function makeHarness({
+  verifiedFactors = true,
+  verifiedAal = "aal2",
+  disableMfa = false,
+  failPassword = false,
+  existingSession = false
+} = {}) {
   const document = new FakeDocument();
   document.getElementById("admin-email").value = "admin@example.invalid";
   document.getElementById("admin-password").value = "test-password";
 
   const values = new Map();
+  const originalAccess = existingSession ? "existing-admin-access-token" : null;
+  const originalRefresh = existingSession ? "existing-admin-refresh-token" : null;
+  if (existingSession) {
+    values.set(ACCESS_KEY, originalAccess);
+    values.set(REFRESH_KEY, originalRefresh);
+  }
   const localWrites = [];
   const calls = [];
   const sessionValues = new Map();
@@ -132,15 +144,20 @@ function makeHarness({ verifiedFactors = true, verifiedAal = "aal2", disableMfa 
 
     // A first-factor session must never be written to persistent browser storage.
     if (/\/factors/.test(pathname) || /\/auth\/v1\/user$/.test(pathname)) {
-      assert.equal(localStorage.getItem(ACCESS_KEY), null);
-      assert.equal(localStorage.getItem(REFRESH_KEY), null);
+      assert.equal(localStorage.getItem(ACCESS_KEY), originalAccess);
+      assert.equal(localStorage.getItem(REFRESH_KEY), originalRefresh);
     }
 
     let payload = {};
     let status = 200;
 
     if (pathname.endsWith("/auth/v1/token")) {
-      payload = pendingSession;
+      if (failPassword) {
+        status = 401;
+        payload = { message: "Synthetic invalid password." };
+      } else {
+        payload = pendingSession;
+      }
     } else if (pathname.endsWith("/auth/v1/user")) {
       const userRequests = calls.filter(call => call.pathname.endsWith("/auth/v1/user")).length;
       if (userRequests === 1) {
@@ -304,6 +321,19 @@ test("MFA-disabled Supabase configuration blocks administrator sign-in instead o
     /MFA is not enabled/
   );
   assert.equal(harness.browserWindow.location.href, "");
+});
+
+test("a failed new login preserves an already authenticated session in another tab", async () => {
+  const harness = makeHarness({ failPassword: true, existingSession: true });
+  await harness.document.getElementById("admin-login-form").listeners.submit({ preventDefault() {} });
+
+  assert.equal(harness.localStorage.getItem(ACCESS_KEY), "existing-admin-access-token");
+  assert.equal(harness.localStorage.getItem(REFRESH_KEY), "existing-admin-refresh-token");
+  assert.equal(harness.browserWindow.location.href, "");
+  assert.match(
+    harness.document.getElementById("login-status").textContent,
+    /Synthetic invalid password/
+  );
 });
 
 test("cancel clears the in-memory MFA attempt and returns to the login form", async () => {
