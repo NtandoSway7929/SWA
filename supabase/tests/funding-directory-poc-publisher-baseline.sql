@@ -950,6 +950,39 @@ revoke all on function public.funding_directory_withdraw_programme_poc(uuid,uuid
 grant execute on function public.funding_directory_withdraw_programme_poc(uuid,uuid,text)
   to service_role;
 
+
+-- LOCAL POC TEST HELPER ONLY. Never add this private-data snapshot RPC to production.
+create function public.funding_directory_test_revision_snapshot_poc(p_programme_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if current_user <> 'service_role' then
+    raise exception using errcode = '42501', message = 'Trusted server execution required';
+  end if;
+
+  return coalesce((
+    select pg_catalog.jsonb_agg(
+      pg_catalog.jsonb_build_object(
+        'revision_id', id,
+        'revision_number', revision_number,
+        'status', status,
+        'supersedes_revision_id', supersedes_revision_id
+      )
+      order by revision_number
+    )
+    from funding_publisher_private.programme_revisions
+    where programme_id = p_programme_id
+  ), '[]'::jsonb);
+end;
+$function$;
+revoke all on function public.funding_directory_test_revision_snapshot_poc(uuid)
+  from public, anon, authenticated;
+grant execute on function public.funding_directory_test_revision_snapshot_poc(uuid)
+  to service_role;
+
 insert into public.admin_users (user_id, full_name, role, active) values
   ('10000000-0000-4000-8000-000000000001', 'Synthetic Submitter', 'team_member', true),
   ('10000000-0000-4000-8000-000000000002', 'Synthetic Publisher', 'team_member', true),
