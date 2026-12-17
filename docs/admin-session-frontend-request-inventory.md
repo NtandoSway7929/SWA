@@ -205,3 +205,16 @@ The Settings module's manual stale-lead scan now has one exact BFF RPC route. It
 
 
 The business-settings form's explicit `invoice_settings` projection is now accepted as an additional exact selection, still constrained to `id=eq.1` and one row.
+
+
+## 16. Main workspace task/follow-up/lead lifecycle writes — 18 December 2026
+
+The BFF now supports only:
+- task completion;
+- follow-up completion;
+- lead bin movement to `dormant`/`lost`;
+- lead restore to `new`;
+- lead reactivation to `contacted`;
+- the narrow lead contact-clock update performed after completing a lead follow-up.
+
+Each request is scoped to one UUID row and one exact payload shape. CSRF and active-admin checks apply; database RLS and existing follow-up/lead triggers continue to apply. Generic task, follow-up or lead create/edit, and the Not Interested RPC remain blocked.

@@ -933,6 +933,9 @@ async function readUpstreamJsonBounded(response) {
 const WORKSPACE_WRITE_POLICIES = Object.freeze({
   admin_user_preferences: Object.freeze({ methods: Object.freeze(["POST", "DELETE"]) }),
   activity_log: Object.freeze({ methods: Object.freeze(["POST"]) }),
+  tasks: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
+  follow_ups: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
+  leads: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
   admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
   services: Object.freeze({ methods: Object.freeze(["POST", "PATCH", "DELETE"]), ownerOnly: true }),
   invoice_settings: Object.freeze({ methods: Object.freeze(["PATCH"]), ownerOnly: true }),
@@ -1001,6 +1004,66 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
   for (const [key] of entries) {
     if (seen.has(key)) return { error: "duplicate_query_parameter", status: 400 };
     seen.add(key);
+  }
+
+  const validTimestamp = (value) =>
+    typeof value === "string" &&
+    value.length <= 40 &&
+    Number.isFinite(Date.parse(value));
+  const targetId = url.searchParams.get("id");
+  const hasExactIdFilter =
+    entries.length === 1 &&
+    typeof targetId === "string" &&
+    targetId.startsWith("eq.") &&
+    WRITE_UUID_PATTERN.test(targetId.slice(3));
+
+  if (["tasks", "follow_ups"].includes(table) && method === "PATCH") {
+    if (
+      !hasExactIdFilter ||
+      !hasOnlyKeys(body, ["status", "completed_at"], ["status", "completed_at"]) ||
+      Object.keys(body).length !== 2 ||
+      body.status !== "completed" ||
+      !validTimestamp(body.completed_at)
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/" + table + "?id=eq." + encodeURIComponent(targetId.slice(3)),
+      method,
+      body,
+      prefer: "return=minimal",
+    };
+  }
+
+  if (table === "leads" && method === "PATCH") {
+    if (!hasExactIdFilter) {
+      return { error: "target_not_allowed", status: 400 };
+    }
+
+    const keys = Object.keys(body).sort().join(",");
+    const simpleTransition =
+      keys === "status,updated_at" &&
+      ["dormant", "lost", "new"].includes(body.status) &&
+      validTimestamp(body.updated_at);
+    const reactivate =
+      keys === "next_follow_up,status,updated_at" &&
+      body.status === "contacted" &&
+      body.next_follow_up === null &&
+      validTimestamp(body.updated_at);
+    const followupClock =
+      keys === "last_contacted_at,next_follow_up" &&
+      validTimestamp(body.last_contacted_at) &&
+      body.next_follow_up === null;
+
+    if (!simpleTransition && !reactivate && !followupClock) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: "/rest/v1/leads?id=eq." + encodeURIComponent(targetId.slice(3)),
+      method,
+      body,
+      prefer: "return=minimal",
+    };
   }
 
   if (table === "admin_user_preferences" && method === "POST") {

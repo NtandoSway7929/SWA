@@ -148,3 +148,13 @@ The database function is explicitly idempotent: it skips leads with a pending fo
 
 
 The invoice identity read policy also accepts the exact explicit column projection used by `admin-settings-expanded.js` for the single `id=1` row; it does not require a wildcard selection.
+
+
+### Main workspace task, follow-up and lead-status writes
+
+Three active-admin PATCH policies are now available for the existing main-workspace actions:
+- task completion: exact `id=eq.<uuid>` with `status=completed` and a valid `completed_at`;
+- follow-up completion: the same fixed status/timestamp shape;
+- lead transitions: only `dormant`, `lost`, `new`, the documented reactivation to `contacted`, and the narrow contact-clock update used after follow-up completion.
+
+All require the BFF session and CSRF token, use a fixed ID filter and return-minimal directive, and preserve the user's JWT for RLS and existing database triggers. The BFF does not open generic task, follow-up or lead CRUD.

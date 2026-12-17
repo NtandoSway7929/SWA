@@ -431,6 +431,109 @@ test("secondary workspace reads expose stage history and only non-secret portal 
 });
 
 
+
+test("main workspace task and follow-up completion writes use fixed IDs and schemas",async()=>{
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes.push({url,init});
+      assert.equal(init.method,"PATCH");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      assert.equal(init.headers.prefer,"return=minimal");
+      return new Response(null,{status:204});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const task=await handleRequest(req("/v1/rest/v1/tasks?id=eq.22222222-2222-4222-8222-222222222222",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{status:"completed",completed_at:"2026-12-18T10:00:00.000Z"}
+  }),env);
+  const followup=await handleRequest(req("/v1/rest/v1/follow_ups?id=eq.33333333-3333-4333-8333-333333333333",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{status:"completed",completed_at:"2026-12-18T10:01:00.000Z"}
+  }),env);
+  assert.equal(task.status,204);
+  assert.equal(followup.status,204);
+  assert.equal(writes.length,2);
+  assert.deepEqual(JSON.parse(writes[0].init.body),{status:"completed",completed_at:"2026-12-18T10:00:00.000Z"});
+  assert.equal(writes[0].url,"https://test-project.supabase.co/rest/v1/tasks?id=eq.22222222-2222-4222-8222-222222222222");
+  assert.equal(writes[1].url,"https://test-project.supabase.co/rest/v1/follow_ups?id=eq.33333333-3333-4333-8333-333333333333");
+});
+
+test("lead PATCH routes allow only the documented bin, restore, reactivate and follow-up clock transitions",async()=>{
+  const writes=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes.push({url,init});
+      assert.equal(init.method,"PATCH");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.prefer,"return=minimal");
+      return new Response(null,{status:204});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const id="22222222-2222-4222-8222-222222222222";
+  const payloads=[
+    {status:"dormant",updated_at:"2026-12-18T10:00:00.000Z"},
+    {status:"lost",updated_at:"2026-12-18T10:00:00.000Z"},
+    {status:"new",updated_at:"2026-12-18T10:00:00.000Z"},
+    {status:"contacted",next_follow_up:null,updated_at:"2026-12-18T10:00:00.000Z"},
+    {last_contacted_at:"2026-12-18T10:00:00.000Z",next_follow_up:null}
+  ];
+  for(const body of payloads){
+    const response=await handleRequest(req("/v1/rest/v1/leads?id=eq."+id,{
+      method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body
+    }),env);
+    assert.equal(response.status,204);
+  }
+  assert.equal(writes.length,payloads.length);
+  for(const write of writes){
+    assert.equal(write.url,"https://test-project.supabase.co/rest/v1/leads?id=eq."+id);
+  }
+});
+
+test("task and lead mutations reject unapproved states, fields, filters and missing CSRF",async()=>{
+  let writes=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes++;
+      throw new Error("Rejected workspace mutations must not reach Supabase.");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const id="22222222-2222-4222-8222-222222222222";
+  const cases=[
+    ["/v1/rest/v1/tasks?id=eq."+id,"PATCH",{status:"in_progress",completed_at:"2026-12-18T10:00:00.000Z"},CSRF,400],
+    ["/v1/rest/v1/tasks?id=eq."+id,"PATCH",{status:"completed",completed_at:"not-a-date"},CSRF,400],
+    ["/v1/rest/v1/leads?id=eq."+id,"PATCH",{status:"won",updated_at:"2026-12-18T10:00:00.000Z"},CSRF,400],
+    ["/v1/rest/v1/leads?id=eq."+id,"PATCH",{status:"lost",updated_at:"2026-12-18T10:00:00.000Z",owner:true},CSRF,400],
+    ["/v1/rest/v1/leads?id=eq."+id+"&limit=1","PATCH",{status:"lost",updated_at:"2026-12-18T10:00:00.000Z"},CSRF,400],
+    ["/v1/rest/v1/follow_ups?id=eq."+id,"PATCH",{status:"completed",completed_at:"2026-12-18T10:00:00.000Z"},null,403]
+  ];
+  for(const [path,method,body,csrf,status] of cases){
+    const headers={cookie:COOKIE};
+    if(csrf)headers["x-csrf-token"]=csrf;
+    const response=await handleRequest(req(path,{method,headers,body}),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(writes,0);
+});
+
 test("owner-only workspace writes verify role, protect self-membership and preserve caller JWT",async()=>{
   let ownerRole="team_member";
   const writes=[];

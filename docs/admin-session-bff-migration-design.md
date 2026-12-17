@@ -595,3 +595,18 @@ This remains an explicit admin-triggered action, not part of login, bootstrap, o
 
 
 The invoice identity settings read now accepts the precise projection used by the current Settings module (business identity, contact, address, banking and VAT fields) in addition to the primary workspace's named `select=*` contract. The read remains fixed to `id=eq.1` and one row.
+
+
+## 23. Main workspace task and lead lifecycle PATCH policies — 18 December 2026
+
+The first ordinary main-workspace write slice now covers the existing completion and pipeline lifecycle controls:
+
+| Table | Allowed action | Request shape |
+|---|---|---|
+| `tasks` | Complete one task | `PATCH ?id=eq.<uuid>`, exactly `status=completed` and a valid `completed_at` |
+| `follow_ups` | Complete one follow-up | Same exact ID/status/timestamp shape |
+| `leads` | Move to dormant/lost, restore to new, reactivate to contacted, or update the contact clock after follow-up completion | Fixed ID filter and one of four exact body variants |
+
+The follow-up completion operation preserves the existing database trigger, which updates the linked lead and schedules the next business-day follow-up according to the automation sequence. Terminal lead transitions also preserve the existing trigger that skips pending follow-ups. No browser-supplied owner ID or arbitrary lead status is accepted. The BFF forwards the signed-in user's JWT, leaving active-admin RLS and triggers authoritative.
+
+This is not a generic CRUD route for tasks, follow-ups or leads. Create/edit, arbitrary status changes and the separate Not Interested RPC remain out of scope until their own request and SQL policy traces are complete.
