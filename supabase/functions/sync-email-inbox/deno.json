@@ -4,7 +4,7 @@
     "postal-mime": "npm:postal-mime@4.2.0"
   },
   "lock": {
-    "path": "../deno.lock",
+    "path": "./deno.lock",
     "frozen": true
   }
 }
