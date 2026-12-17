@@ -17,8 +17,8 @@ test("enquiry handler consumes the database rate-limit RPC instead of counting e
   assert.doesNotMatch(endpoint, /\.from\(["']website_enquiries["']\)[\s\S]{0,300}\.select\(/);
   assert.match(endpoint, /permitted !== true/);
   assert.match(endpoint, /rateLimitError/);
-  assert.match(endpoint, /status: 429|, 429,/);
-  assert.match(endpoint, /status: 503|, 503,/);
+  assert.match(endpoint, /errorResponse\([\s\S]{0,180},\s*429,\s*origin/);
+  assert.match(endpoint, /,\s*503,\s*origin/);
 });
 
 test("email and IP identifiers are HMACed with a server-only key", () => {
