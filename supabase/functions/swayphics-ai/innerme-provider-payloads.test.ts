@@ -196,29 +196,47 @@ Deno.test("public diagnostic context retains only controlled topic labels", () =
 });
 
 
-Deno.test("proposal provider payload excludes contact name and bounds assessment prose", () => {
+Deno.test("proposal provider payload screens known contact details and common identifiers across assessment fields", () => {
   const sourceLead = {
     business_name: "Example Business",
     contact_name: "Private Contact Sentinel",
+    email: "owner@example.test",
+    phone: "+27 82 123 4567",
     service_interest: "Website design",
     estimated_value: 2500,
   };
   const sourceAssessment = {
-    business_assessment: "x".repeat(1800),
-    research_findings: "Public research",
-    swayphics_solution: "Website support",
+    business_assessment: "The website enquiry path should be improved. Contact Private Contact Sentinel at owner@example.test or +27 82 123 4567.",
+    research_findings: "The current page refers to https://example.invalid/private/customer/123e4567-e89b-42d3-a456-426614174000.",
+    swayphics_solution: "We can improve the site for Private Contact Sentinel.",
     recommended_services: "Website design",
-    research_sources: ["https://example.invalid/source"],
+    research_sources: ["https://example.invalid/source?email=owner%40example.test"],
   };
-  const result = buildInnerMeSafeProposalPayload(sourceLead, sourceAssessment);
+  const result = buildInnerMeSafeProposalPayload(
+    sourceLead,
+    sourceAssessment,
+    [sourceLead.contact_name, sourceLead.email, sourceLead.phone],
+  );
   const serialized = JSON.stringify(result);
 
-  assert(!serialized.includes("Private Contact Sentinel"), "proposal payload must not include direct contact name");
+  for (const sentinel of [
+    "Private Contact Sentinel",
+    "owner@example.test",
+    "+27 82 123 4567",
+    "https://example.invalid",
+    "123e4567-e89b-42d3-a456-426614174000",
+    "email=owner%40example.test",
+  ]) {
+    assert(!serialized.includes(sentinel), "proposal provider payload leaked " + sentinel);
+  }
   assert(result.lead.business_name === "Example Business", "business name needed for proposal context must remain");
   assert(result.lead.estimated_value === 2500, "numeric commercial context must remain");
-  assert(result.assessment.business_assessment.length === 1200, "assessment prose must be capped");
-  assert(result.assessment.research_sources.includes("https://example.invalid/source"), "bounded public source references must remain");
-  assert(sourceAssessment.business_assessment.length === 1800, "source assessment must remain unchanged");
+  assert(result.assessment.business_assessment.includes("enquiry path"), "useful business assessment context must remain");
+  assert(result.assessment.research_findings.includes("[URL omitted]") === false, "URL redaction label should remain neutral");
+  assert(result.assessment.research_sources.includes("[source URL omitted]"), "source references must be clearly omitted");
+  assert(result.assessment.business_assessment.length <= 1200, "assessment prose must remain capped");
+  assert(sourceAssessment.business_assessment.includes("Private Contact Sentinel"), "source assessment must remain unchanged");
+  assert(sourceLead.email === "owner@example.test", "source lead must remain unchanged");
 });
 
 

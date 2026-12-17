@@ -373,10 +373,45 @@ export function buildInnerMeSafePublicDiagnosticContext(topics) {
  * Minimise proposal drafting input. A contact name is not required to draft
  * proposal substance; assessment text remains free-form but is bounded.
  */
-export function buildInnerMeSafeProposalPayload(lead, assessment) {
-  const text = (value, max) => typeof value === "string"
+function redactInnerMeProposalText(value, max, sensitiveValues) {
+  let output = typeof value === "string"
     ? value.replace(/\s+/g, " ").trim().slice(0, max)
     : "";
+
+  // Redact the selected lead's known direct identifiers without exposing them
+  // to the model. Longer values are replaced first to avoid partial matches.
+  const knownValues = Array.isArray(sensitiveValues)
+    ? sensitiveValues.filter((item) => typeof item === "string" && item.trim().length >= 3 && item.trim().length <= 160)
+      .map((item) => item.trim())
+      .sort((a, b) => b.length - a.length)
+    : [];
+  for (const item of knownValues) {
+    const escaped = Array.from(item, (character) =>
+      "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character
+    ).join("");
+    const pattern = new RegExp("(^|[^A-Za-z0-9])" + escaped + "(?=$|[^A-Za-z0-9])", "gi");
+    output = output.replace(pattern, "$1[contact detail omitted]");
+  }
+
+  return output
+    .replace(/https?:\/\/[^\s<>"']+/gi, "[source URL omitted]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
+    .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "[record reference omitted]")
+    .replace(/(?:\+?\d[\d().\s-]{7,}\d)/g, (match) => {
+      const digits = match.replace(/\D/g, "");
+      return digits.length >= 9 && digits.length <= 15 ? "[phone omitted]" : match;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Retain proposal-relevant business context, but redact known direct contact
+ * values and common direct-identifier patterns from every free-text field.
+ * This is minimisation, not comprehensive PII detection.
+ */
+export function buildInnerMeSafeProposalPayload(lead, assessment, sensitiveValues = []) {
+  const text = (value, max) => redactInnerMeProposalText(value, max, sensitiveValues);
   const amount = Number(lead?.estimated_value);
   return {
     lead: {
@@ -389,6 +424,7 @@ export function buildInnerMeSafeProposalPayload(lead, assessment) {
       research_findings: text(assessment?.research_findings, 1200),
       swayphics_solution: text(assessment?.swayphics_solution, 1200),
       recommended_services: text(assessment?.recommended_services, 800),
+      // URLs are omitted: source details and query strings can contain identifiers.
       research_sources: text(
         Array.isArray(assessment?.research_sources)
           ? assessment.research_sources.join("; ")

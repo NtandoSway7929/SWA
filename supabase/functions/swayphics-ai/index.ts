@@ -6652,7 +6652,7 @@ Deno.serve(async (req) => {
     // Load the authoritative row through the caller's authenticated/RLS-scoped client.
     const { data: lead, error: leadLookupError } = await authSupabase
       .from("leads")
-      .select("id,business_name,service_interest,estimated_value,business_assessment,research_findings,swayphics_solution,recommended_services,research_sources")
+      .select("id,business_name,contact_name,email,phone,service_interest,estimated_value,business_assessment,research_findings,swayphics_solution,recommended_services,research_sources")
       .eq("id", leadId)
       .maybeSingle();
 
@@ -6680,7 +6680,11 @@ Deno.serve(async (req) => {
       recommended_services: lead.recommended_services || "",
       research_sources: lead.research_sources || "",
     };
-    const safeProposalInput = buildInnerMeSafeProposalPayload(lead, assessment);
+    const safeProposalInput = buildInnerMeSafeProposalPayload(
+      lead,
+      assessment,
+      [lead.contact_name, lead.email, lead.phone],
+    );
     const safeAssessment = safeProposalInput.assessment;
     const assessmentText = [
       ["Business assessment", safeAssessment.business_assessment],

@@ -775,9 +775,12 @@ async function invokeDraftProposalWithMockedProvider(
       return jsonResponse(200, options.leadLookupFound === false ? [] : [{
         id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         business_name: "Authoritative Example Business",
+        contact_name: "Authoritative Private Owner",
+        email: "authoritative.owner@example.test",
+        phone: "+27 83 765 4321",
         service_interest: "Website design",
         estimated_value: 2750,
-        business_assessment: "The authoritative assessment identifies unclear service information and a difficult enquiry path.",
+        business_assessment: "The authoritative assessment identifies unclear service information and a difficult enquiry path. Speak to Authoritative Private Owner at authoritative.owner@example.test or +27 83 765 4321.",
         research_findings: "The authoritative research records friction before a prospective customer submits an enquiry.",
         swayphics_solution: "We can improve the service structure and make the enquiry path easier to use.",
         recommended_services: "Website design and enquiry-flow improvements",
@@ -879,6 +882,9 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
     "CLIENT_SPOOFED_SOLUTION",
     "CLIENT_SPOOFED_RECOMMENDATION",
     "999999",
+    "Authoritative Private Owner",
+    "authoritative.owner@example.test",
+    "+27 83 765 4321",
   ]) {
     assert(!providerPrompt.includes(spoofedValue), "Provider prompt must exclude client-supplied " + spoofedValue);
   }
