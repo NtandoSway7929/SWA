@@ -101,6 +101,52 @@ async function sha256Hex(value) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function loginRateLimitKey(email, env) {
+  const encodedKey = env.LOGIN_RATE_LIMIT_HMAC_KEY;
+  if (typeof encodedKey !== "string" || !encodedKey.trim()) return null;
+
+  let rawKey;
+  try {
+    const normalised = encodedKey.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalised + "=".repeat((4 - normalised.length % 4) % 4);
+    const binary = atob(padded);
+    rawKey = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  if (rawKey.byteLength !== 32) return null;
+
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      rawKey,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const message = new TextEncoder().encode("swayphics-admin-login-v1:" + email.trim().toLowerCase());
+    const signature = await crypto.subtle.sign("HMAC", key, message);
+    return base64Url(new Uint8Array(signature));
+  } catch {
+    return null;
+  }
+}
+
+async function consumeLoginRateLimit(email, env) {
+  if (!env.LOGIN_ACCOUNT_LIMITER || typeof env.LOGIN_ACCOUNT_LIMITER.limit !== "function") {
+    return "unavailable";
+  }
+  const key = await loginRateLimitKey(email, env);
+  if (!key) return "unavailable";
+  try {
+    const result = await env.LOGIN_ACCOUNT_LIMITER.limit({ key });
+    if (typeof result?.success !== "boolean") return "unavailable";
+    return result.success ? "allowed" : "limited";
+  } catch {
+    return "unavailable";
+  }
+}
+
 async function readLimitedJson(request) {
   if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
     return { error: "unsupported_media_type", status: 415 };
@@ -296,6 +342,18 @@ async function handleLogin(request, env, origin) {
 
   const auth = authConfiguration(env);
   if (!auth || !env.SESSIONS || typeof env.SESSION_ENCRYPTION_KEY !== "string") {
+    return json({ error: "authentication_service_unavailable" }, 503, corsHeaders(origin));
+  }
+
+  const rateLimitStatus = await consumeLoginRateLimit(email, env);
+  if (rateLimitStatus === "limited") {
+    return json(
+      { error: "authentication_temporarily_limited" },
+      429,
+      { ...corsHeaders(origin), "retry-after": "60" },
+    );
+  }
+  if (rateLimitStatus !== "allowed") {
     return json({ error: "authentication_service_unavailable" }, 503, corsHeaders(origin));
   }
 

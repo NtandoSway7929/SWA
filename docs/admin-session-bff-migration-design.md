@@ -363,7 +363,7 @@ The first isolated code foundation is now present under admin-session-bff/, sepa
 
 - This is not yet connected to the static admin frontend.
 - No general authenticated REST/RPC/Edge Function/Storage route has been implemented. Do not add a wildcard proxy.
-- Platform-level login rate limiting is not implemented and is a blocker before staging.
+- Account-keyed Cloudflare Worker Rate Limiting binding is now included (five attempts per 60-second window per email key, per Cloudflare location). This is approximate regional throttling, not a strict global lockout. The binding namespace ID must be confirmed unique for the account; the HMAC secret must be configured separately in staging.
 - Cloudflare domain, Durable Object plan/limits and account cost remain unverified.
 - The proposed 8-hour absolute / 30-minute idle policy remains subject to owner approval.
 - Browser end-to-end testing, full token-consumer migration, telemetry review and route allowlist implementation remain open.
@@ -393,3 +393,19 @@ Tests cover active login, inactive-login rejection, revocation during a session,
 The check relies on the source-defined active-admin table and RLS contract; it has not been exercised against the live production database. A future data-proxy route must still forward the user's JWT and preserve RLS/Edge Function authorization independently.
 
 This does not add data proxy routes, rate limiting or browser integration and does not change production.
+
+
+## 13. Account-keyed login throttling — 17 December 2026
+
+The BFF now requires a Cloudflare Worker Rate Limiting binding before it will send a password grant to Supabase.
+
+- The normalized email is transformed with HMAC-SHA-256 using the separate Worker secret LOGIN_RATE_LIMIT_HMAC_KEY. The email address itself is not used as the rate-limit key or logged by this logic.
+- The LOGIN_ACCOUNT_LIMITER binding is configured for five attempts per 60-second window per key and is applied before any Supabase password request.
+- A denied request returns HTTP 429 and Retry-After: 60. A missing binding, invalid HMAC secret or binding error fails closed with HTTP 503.
+- Tests verify throttling occurs before Supabase is called, the rate key does not contain the raw email, and missing/failed limiter configuration does not bypass the gate.
+
+### Limitation
+
+Cloudflare's Worker Rate Limiting binding is explicitly approximate and counters are maintained independently per Cloudflare location. Requests can exceed the configured count while counters update, and a distributed attacker may reach multiple locations. This is a first-layer account-keyed throttle, not a strict global password-attempt lockout. Supabase Auth's own throttling remains an additional upstream control. The configured namespace ID must be confirmed unique within the account before any approved staging deployment.
+
+No Cloudflare binding was deployed or created in the account, no secret was set, and no DNS or production state was changed.

@@ -23,7 +23,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Install isolated Worker toolchain
+        run: npm install --prefix admin-session-bff --ignore-scripts --no-audit --no-fund
       - name: Run BFF unit and mocked-auth tests
         run: npm test --prefix admin-session-bff
       - name: Check JavaScript syntax
         run: npm run check --prefix admin-session-bff
+      - name: Validate Worker bundle and Wrangler configuration without deployment
+        run: npx --prefix admin-session-bff wrangler deploy --dry-run --config admin-session-bff/wrangler.toml

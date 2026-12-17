@@ -7,6 +7,6 @@
     "check": "node --check src/index.js && node --check src/handler.mjs && node --check src/session-store.js && node --check src/session-state-core.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.36.0"
   }
 }

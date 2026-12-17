@@ -24,6 +24,13 @@ function environment(overrides={}) {
     SUPABASE_PUBLISHABLE_KEY:"test-publishable-key",
     SESSION_ENCRYPTION_KEY:"test-only-placeholder",
     ADMIN_ALLOWED_ORIGINS:ORIGIN,
+    LOGIN_RATE_LIMIT_HMAC_KEY:Buffer.from("synthetic-test-rate-limit-hmac-key-32bytes!!").subarray(0,32).toString("base64"),
+    LOGIN_ACCOUNT_LIMITER:{
+      async limit({key}) {
+        calls.push({kind:"rate-limit",key});
+        return {success:true};
+      }
+    },
     SESSIONS:{idFromName(name){return {name};},get(id){calls.push({kind:"stub",name:id.name});return stub;}},
     AUTH_FETCH:async (input,init={})=>{
       const url=String(input); calls.push({kind:"fetch",url,init});
@@ -49,6 +56,44 @@ function req(path,{method="GET",body,headers={}}={}) {
 }
 const COOKIE="__Host-swayphics_admin_session=abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
 
+test("login rejects before Supabase when the account rate limit is exceeded",async()=>{
+  let rateKey="";
+  let upstreamCalls=0;
+  const {env}=environment({
+    LOGIN_ACCOUNT_LIMITER:{
+      async limit({key}){rateKey=key;return {success:false};}
+    },
+    AUTH_FETCH:async()=>{upstreamCalls+=1;throw new Error("Supabase must not be called");}
+  });
+  const response=await handleRequest(req("/v1/session/login",{
+    method:"POST",body:{email:"Sway.Admin@example.test",password:"synthetic-password"}
+  }),env);
+  assert.equal(response.status,429);
+  assert.equal(response.headers.get("retry-after"),"60");
+  assert.equal((await response.json()).error,"authentication_temporarily_limited");
+  assert.ok(rateKey.length >= 40);
+  assert.equal(rateKey.includes("Sway.Admin@example.test"),false);
+  assert.equal(upstreamCalls,0);
+});
+
+test("login fails closed when the account rate-limit binding or HMAC key is missing",async()=>{
+  for (const override of [
+    {LOGIN_ACCOUNT_LIMITER:undefined},
+    {LOGIN_RATE_LIMIT_HMAC_KEY:"not-a-32-byte-key"}
+  ]) {
+    let upstreamCalls=0;
+    const {env}=environment({
+      ...override,
+      AUTH_FETCH:async()=>{upstreamCalls+=1;throw new Error("Supabase must not be called");}
+    });
+    const response=await handleRequest(req("/v1/session/login",{
+      method:"POST",body:{email:"admin@example.test",password:"synthetic-password"}
+    }),env);
+    assert.equal(response.status,503);
+    assert.equal(upstreamCalls,0);
+  }
+});
+
 test("login verifies identity, issues an HttpOnly host cookie and never returns Supabase tokens",async()=>{
   const {env,calls,stub}=environment();
   const response=await handleRequest(req("/v1/session/login",{method:"POST",body:{email:"admin@example.test",password:"synthetic-password"}}),env);
@@ -65,6 +110,9 @@ test("login verifies identity, issues an HttpOnly host cookie and never returns 
   assert.equal(stub.record.accessToken,ACCESS);
   assert.equal(stub.record.refreshToken,REFRESH);
   assert.equal(calls.filter(x=>x.kind==="fetch").length,3);
+  const rateLimitCall=calls.find(x=>x.kind==="rate-limit");
+  assert.ok(rateLimitCall && rateLimitCall.key);
+  assert.equal(rateLimitCall.key.includes("admin@example.test"),false);
   assert.equal(response.headers.get("cache-control"),"no-store");
 });
 

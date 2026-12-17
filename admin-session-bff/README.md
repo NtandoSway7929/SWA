@@ -13,6 +13,7 @@
 - 8-hour absolute and 30-minute idle session limits (proposed policy; requires owner approval before staging).
 - Hashed CSRF-token history so multiple open tabs can bootstrap without invalidating each other's in-memory token.
 - Exact-origin credentialed CORS, strict preflight header/method handling, origin checks, bounded login body, no-store responses and generic upstream errors.
+- An account-keyed Cloudflare Worker Rate Limiting binding: five login attempts per 60-second window per normalized email in each Cloudflare location. The key is an HMAC using a separate server-side secret; raw email is not sent as the rate-limit key.
 - Server-side Supabase logout followed by local Durable Object invalidation. Local invalidation still occurs when upstream logout fails.
 
 ## Routes currently implemented
@@ -39,7 +40,7 @@ The test suite uses Node's built-in test runner and mocked Supabase responses. I
 
 wrangler.toml contains non-functional placeholders. Replace them only with values for a dedicated isolated Supabase test project and an approved staging admin origin.
 
-Set SESSION_ENCRYPTION_KEY as a Worker secret, never as a source-controlled variable. Generate a 32-byte key using an approved secure method, for example:
+Set SESSION_ENCRYPTION_KEY and LOGIN_RATE_LIMIT_HMAC_KEY as separate Worker secrets, never as source-controlled variables. Generate each as a separate 32-byte key using an approved secure method, for example:
 
     openssl rand -base64 32
 
@@ -49,8 +50,8 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 
 ## Blocking gaps before staging
 
-1. Verify the Cloudflare zone/custom-domain capability and Workers/Durable Objects plan, limits and projected costs for this account.
-2. Implement platform-level login rate limiting. It is intentionally not approximated with a process-local counter.
+1. Verify the Cloudflare zone/custom-domain capability and Workers/Durable Objects/Rate Limiting plan, limits and projected costs for this account.
+2. Confirm the Rate Limiting namespace ID is unique within the Cloudflare account. The configured binding is a first-layer control only: Cloudflare documents its counters as approximate and local to each Cloudflare location, so it is not a strict global lockout. Review account-level Supabase Auth throttling and consider a stronger global control if the risk profile requires it.
 3. Complete the source-wide request inventory and add a narrow route/method allowlist for the required PostgREST, RPC, Edge Function and Storage calls.
 4. Add admin authorization to each future BFF data route, preserving Supabase RLS and each existing Edge Function's own authorization. Login and session bootstrap already verify the user's active public.admin_users row.
 5. Add browser integration tests, CSRF threat review, logout/revocation tests and token-leak scans.
@@ -61,7 +62,7 @@ The current Worker config sets workers_dev = false and has no custom domain, rou
 
 - The BFF does not use the Supabase service-role key and does not impersonate administrators.
 - The BFF currently implements authentication/session routes only; it does not grant access to business data.
-- The encryption key must be independent from Supabase keys and kept outside version control.
+- The session encryption key and login rate-limit HMAC key are separate, must be independent from Supabase keys and each other, and must remain outside version control.
 - A BFF reduces direct token extraction from browser storage, but XSS can still make authenticated requests through the administrator's live browser session. CSP, dependency integrity and DOM-XSS remediation remain complementary controls.
 - Supabase refresh tokens are single-use by default, with a short reuse interval for retry/concurrency tolerance. The Durable Object serializes refreshes to avoid simultaneous reuse.
 - No production code, Supabase project, secret, DNS record, Worker deployment or browser auth flow was modified.
