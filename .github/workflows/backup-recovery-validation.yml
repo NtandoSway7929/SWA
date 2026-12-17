@@ -10,6 +10,7 @@ on:
       - "scripts/restore-test-swayphics-backup.ps1"
       - "scripts/get-supabase-backup-inventory.ps1"
       - "scripts/swayphics-backup-workflow.test.cjs"
+      - "scripts/test-powershell-5.1-native-stderr.ps1"
       - ".github/workflows/backup-recovery-validation.yml"
   pull_request:
     branches: ["main"]
