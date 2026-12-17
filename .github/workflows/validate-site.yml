@@ -59,6 +59,9 @@ jobs:
       - name: Test administrator dashboard AAL2 gate
         run: node --test scripts/admin-mfa-session.test.cjs
 
+      - name: Test administrator database AAL2 authorization
+        run: node --test scripts/admin-mfa-db-enforcement.test.cjs
+
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
 
