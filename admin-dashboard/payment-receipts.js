@@ -23,11 +23,11 @@
     return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg"});
   }
   function token() {
-    try { return sessionStorage.getItem(1073) || ""; } catch (_) { return ""; }
+    try { return sessionStorage.getItem(ACCESS_KEY) || ""; } catch (_) { return ""; }
   }
   async function refreshSession() {
     var refresh = "";
-    try { refresh = sessionStorage.getItem(1222) || ""; } catch (_) {}
+    try { refresh = sessionStorage.getItem(REFRESH_KEY) || ""; } catch (_) {}
     if (!refresh) return false;
     var response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
       method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
@@ -36,8 +36,8 @@
     if (!response.ok) return false;
     var data = await response.json();
     if (!data.access_token || !data.refresh_token) return false;
-    sessionStorage.setItem(1690,data.access_token);
-    sessionStorage.setItem(1746,data.refresh_token);
+    sessionStorage.setItem(ACCESS_KEY,data.access_token);
+    sessionStorage.setItem(REFRESH_KEY,data.refresh_token);
     return true;
   }
   async function request(payload, retried) {
