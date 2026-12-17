@@ -142,14 +142,43 @@ Deno.test("InnerMe memory entry validation", async (t) => {
     assertEqual(result.entry.key, "communication_style", "Memory key");
   });
 
-  await t.step("accepts a short business context value with an approved key", () => {
-    const result = validateInnerMeMemoryEntry({
-      ...base,
-      category: "business_context",
-      key: "business_industry",
-      value: "Creative services",
-    });
-    assert(result.ok, "Business industry memory should be accepted.");
+  await t.step("accepts finite business-context choices", () => {
+    const validValues = [
+      ["business_industry", "creative_media"],
+      ["business_industry", "healthcare"],
+      ["business_goal", "secure_funding"],
+      ["business_goal", "improve_digital_presence"],
+      ["primary_market", "south_africa"],
+      ["primary_market", "international"],
+    ];
+
+    for (const [key, value] of validValues) {
+      const result = validateInnerMeMemoryEntry({
+        ...base,
+        category: "business_context",
+        key,
+        value,
+      });
+      assert(result.ok, "Approved business-context value should be accepted: " + key + " / " + value);
+    }
+  });
+
+  await t.step("rejects free-form or unrecognised business-context values", () => {
+    for (const [key, value] of [
+      ["business_industry", "Creative services"],
+      ["business_industry", "My company is in the healthcare sector"],
+      ["business_goal", "I need to make more money"],
+      ["primary_market", "South Africa"],
+      ["primary_market", "My home address"],
+    ]) {
+      const result = validateInnerMeMemoryEntry({
+        ...base,
+        category: "business_context",
+        key,
+        value,
+      });
+      assert(!result.ok, "Free-form business-context value must fail: " + key + " / " + value);
+    }
   });
 
   await t.step("rejects writes without explicit user confirmation or an owner-bound server policy", () => {
