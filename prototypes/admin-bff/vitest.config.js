@@ -89,7 +89,8 @@ function supabaseMock(request) {
       return json({
         access_token: makeRuntimeJwt("aal2"),
         refresh_token: "runtime-refresh-token-mfa",
-        expires_in: 3600,
+        // Force the active token into the refresh window for the concurrency test.
+        expires_in: 1,
         user: { id: "runtime-admin-user", email: "runtime-admin@example.test" }
       });
     }
