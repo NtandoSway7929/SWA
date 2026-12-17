@@ -5,6 +5,10 @@
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
     const ACCESS_TOKEN_KEY = "swayphics_admin_access_token";
     const PANEL_ID = "sway-ai-knowledge-intelligence-bridge";
+    // Keep the UI aligned with the Edge Function's fail-closed privacy gate.
+    const KNOWLEDGE_DRAFTING_PROVIDER_ENABLED = false;
+    const KNOWLEDGE_DRAFTING_PAUSED_MESSAGE =
+        "Knowledge drafting is paused pending provider privacy review. The verified source is saved, but no knowledge draft or live knowledge has been created.";
 
     function esc(value) {
         return String(value == null ? "" : value)
@@ -614,7 +618,7 @@
                 '<label class="sway-ai-ki-acquisition-wide"><span>Relevant source excerpt</span><textarea name="source_excerpt" required minlength="50" placeholder="Paste the portion of the verified source that supports the gap.">' + esc(task.source_excerpt || "") + '</textarea></label>' +
                 '<label class="sway-ai-ki-acquisition-wide"><span>Usage notes</span><textarea name="usage_notes" placeholder="Scope, access notes, page/section details, licensing notes.">' + esc(source.usage_notes || task.acquisition_notes || "") + '</textarea></label>' +
             '</div>' +
-            '<div class="sway-ai-ki-gap-actions"><button type="submit" class="sway-ai-knowledge-test-button">Save source, verify &amp; draft</button></div>' +
+            '<div class="sway-ai-ki-gap-actions"><button type="submit" class="sway-ai-knowledge-test-button">' + (KNOWLEDGE_DRAFTING_PROVIDER_ENABLED ? "Save source, verify &amp; draft" : "Save source &amp; verify") + '</button></div>' +
         '</form>';
     }
 
@@ -633,8 +637,10 @@
             if(status==="open" || status==="source_identified") {
                 body=renderAcquisitionSourceForm(task);
             } else if(status==="source_verified") {
-                body='<p class="sway-ai-ki-good">Source verified. Generate the draft knowledge record from the supplied source excerpt.</p>' +
-                    '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-draft="'+esc(taskId)+'">Generate knowledge draft</button>';
+                body = KNOWLEDGE_DRAFTING_PROVIDER_ENABLED
+                    ? '<p class="sway-ai-ki-good">Source verified. Generate the draft knowledge record from the supplied source excerpt.</p>' +
+                        '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-draft="'+esc(taskId)+'">Generate knowledge draft</button>'
+                    : '<p class="sway-ai-ki-good">Source verified and saved. '+esc(KNOWLEDGE_DRAFTING_PAUSED_MESSAGE)+'</p>';
             } else if(status==="knowledge_drafted") {
                 body='<div class="sway-ai-ki-acquisition-draft" data-sway-ai-ki-acq-draft-view="'+esc(taskId)+'"><p class="sway-ai-ki-muted">Knowledge draft is ready. It must be verified against the source and successfully indexed before publication.</p>' +
                     '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-publish="'+esc(taskId)+'">Verify, index &amp; publish</button></div>';
@@ -734,18 +740,21 @@
                 throw new Error(verifyData && (verifyData.message || verifyData.error || verifyData.hint) ? String(verifyData.message || verifyData.error || verifyData.hint) : "Source verification failed.");
             }
 
-            if(button){button.textContent="Drafting knowledge…";}
-            const draftResponse=await fetch(SUPABASE_URL+"/functions/v1/swayphics-ai",{
-                method:"POST",
-                headers:authHeaders(),
-                body:JSON.stringify({action:"generate_knowledge_draft",acquisition_task_id:id,source_excerpt:excerpt})
-            });
-            const draftData=await draftResponse.json().catch(function(){return null;});
-            if(!draftResponse.ok){
-                throw new Error(draftData && (draftData.message || draftData.error || draftData.hint) ? String(draftData.message || draftData.error || draftData.hint) : "Knowledge draft generation failed.");
+            if(KNOWLEDGE_DRAFTING_PROVIDER_ENABLED){
+                if(button){button.textContent="Drafting knowledge…";}
+                const draftResponse=await fetch(SUPABASE_URL+"/functions/v1/swayphics-ai",{
+                    method:"POST",
+                    headers:authHeaders(),
+                    body:JSON.stringify({action:"generate_knowledge_draft",acquisition_task_id:id,source_excerpt:excerpt})
+                });
+                const draftData=await draftResponse.json().catch(function(){return null;});
+                if(!draftResponse.ok){
+                    throw new Error(draftData && (draftData.message || draftData.error || draftData.hint) ? String(draftData.message || draftData.error || draftData.hint) : "Knowledge draft generation failed.");
+                }
+                window.alert("Source verified and a draft knowledge record was created. Verify, index and publish it from the acquisition task.");
+            } else {
+                window.alert("Source verified. " + KNOWLEDGE_DRAFTING_PAUSED_MESSAGE);
             }
-
-            window.alert("Source verified and a draft knowledge record was created. Verify, index and publish it from the acquisition task.");
             const container=form.closest(".sway-ai-ki-gaps-results");
             if(container){
                 const items=await loadAcquisitionTasks();
@@ -754,13 +763,17 @@
             }
         }catch(error){
             window.alert(error.message || "Knowledge acquisition failed.");
-            if(button){button.disabled=false;button.textContent="Save source, verify & draft";}
+            if(button){button.disabled=false;button.textContent=KNOWLEDGE_DRAFTING_PROVIDER_ENABLED ? "Save source, verify & draft" : "Save source & verify";}
         }
     }
 
     async function generateAcquisitionDraft(taskId,container) {
         const id=String(taskId || "").trim();
         if(!id) return;
+        if(!KNOWLEDGE_DRAFTING_PROVIDER_ENABLED){
+            window.alert(KNOWLEDGE_DRAFTING_PAUSED_MESSAGE);
+            return;
+        }
         const button=document.querySelector('[data-sway-ai-ki-acq-draft="'+CSS.escape(id)+'"]');
         if(button){button.disabled=true;button.textContent="Drafting…";}
         try{
