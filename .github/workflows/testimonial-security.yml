@@ -13,6 +13,7 @@ on:
       - "supabase/config.toml"
       - "supabase/functions/submit-testimonial/**"
       - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
+      - "supabase/staging/fixtures/**"
       - "scripts/testimonial-security.test.cjs"
       - ".github/workflows/testimonial-security.yml"
   pull_request:
@@ -24,6 +25,7 @@ on:
       - "supabase/config.toml"
       - "supabase/functions/submit-testimonial/**"
       - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
+      - "supabase/staging/fixtures/**"
       - "scripts/testimonial-security.test.cjs"
       - ".github/workflows/testimonial-security.yml"
 
