@@ -257,72 +257,140 @@
     }
     .appointment-options {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
     }
     .appointment-option {
-      display: grid;
-      grid-template-columns: minmax(205px, .95fr) minmax(0, 1.3fr) max-content;
-      align-items: center;
-      gap: 18px;
-      width: 100%;
-      min-height: 84px;
-      padding: 15px 16px 15px 13px;
-      border: 0;
-      border-left: 3px solid transparent;
-      border-bottom: 1px solid var(--line);
-      border-radius: 0;
-      background: transparent;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      min-width: 0;
+      min-height: 224px;
+      padding: 18px;
+      border: 1px solid #dce5f1;
+      border-radius: 15px;
+      background: #ffffff;
       color: var(--ink);
       text-align: left;
       cursor: pointer;
-      transition: background .24s ease, border-color .24s ease, transform .28s cubic-bezier(.22,1,.36,1);
+      box-shadow: 0 5px 18px rgba(7,22,50,.035);
+      transition:
+        border-color .22s ease,
+        background .22s ease,
+        box-shadow .25s ease,
+        transform .28s cubic-bezier(.22,1,.36,1);
     }
-    .appointment-option:hover { background: #f7faff; transform: translateX(3px); }
+    .appointment-option:hover {
+      border-color: #9db9ed;
+      box-shadow: 0 12px 28px rgba(0,49,197,.09);
+      transform: translateY(-3px);
+    }
     .appointment-option[aria-pressed="true"] {
-      border-left-color: var(--blue);
-      border-bottom-color: #b7ccf6;
-      background: #edf4ff;
+      border: 1.5px solid #0152F4;
+      background: #f0f5ff;
+      box-shadow: 0 12px 28px rgba(0,49,197,.11);
     }
-    .option-title-row {
+    .appointment-option:focus-visible {
+      outline: 3px solid #77c1fc;
+      outline-offset: 3px;
+    }
+    .option-card-top {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 7px 11px;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+    }
+    .option-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border: 1px solid #e0e9f7;
+      border-radius: 12px;
+      background: #f3f7ff;
+      color: #0031C5;
+      transition: background .22s ease, border-color .22s ease, color .22s ease;
+    }
+    .option-icon svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .appointment-option[aria-pressed="true"] .option-icon {
+      border-color: #c8d9fa;
+      background: #e2edff;
+      color: #002096;
+    }
+    .option-status {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      color: #0031C5;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .option-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #0152F4;
+    }
+    .appointment-option[aria-pressed="true"] .option-status { display: inline-flex; }
+    .option-card-copy {
+      display: grid;
+      gap: 8px;
+      flex: 1 1 auto;
+      align-content: start;
     }
     .appointment-option strong {
       display: block;
       margin: 0;
       color: var(--navy);
-      font-size: 14px;
-      line-height: 1.4;
+      font-family: Raleway, sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
     }
     .appointment-option[aria-pressed="true"] strong { color: #002096; }
-    .option-status {
-      display: none;
-      color: #0031C5;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .09em;
-      line-height: 1.4;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .appointment-option[aria-pressed="true"] .option-status { display: inline; }
-    .appointment-option span {
+    .option-description {
       display: block;
-      color: var(--muted);
+      color: #58657b;
       font-size: 12px;
-      line-height: 1.55;
+      font-weight: 500;
+      line-height: 1.6;
     }
-    .option-meta {
+    .option-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 7px 10px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #e5ebf4;
+    }
+    .option-meta,
+    .option-free {
       margin: 0;
-      color: var(--blue-dark) !important;
-      font-size: 10px !important;
+      color: #0031C5;
+      font-size: 10px;
       font-weight: 800;
-      text-align: right;
-      white-space: nowrap;
+      line-height: 1.4;
     }
+    .option-free { color: #58657b; }
     .date-field { max-width: 260px; }
     .field {
       display: grid;
@@ -488,14 +556,11 @@
       h1 { font-size: clamp(2.55rem, 13vw, 3.5rem); }
       .intro-copy { font-size: 14px; }
       .panel { padding: 19px; border-radius: 14px; }
-      .appointment-options { grid-template-columns: 1fr; }
-      .appointment-option {
-        grid-template-columns: 1fr;
-        gap: 5px;
-        min-height: auto;
-        padding: 15px 10px;
-      }
-      .option-meta { text-align: left; white-space: normal; }
+      .appointment-options { grid-template-columns: 1fr; gap: 10px; }
+      .appointment-option { min-height: 0; padding: 17px; }
+      .option-card-top { min-height: 38px; }
+      .option-icon { width: 38px; height: 38px; flex-basis: 38px; }
+      .option-card-footer { padding-top: 10px; }
       .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .footer-inner { flex-direction: column; }
     }
@@ -575,41 +640,73 @@
           <div class="section-heading">
             <div>
               <h2 id="appointment-heading">Choose an appointment</h2>
-              <p>Select the topic you would like to discuss.</p>
+              <p>Choose the focus that best matches what you would like to work through.</p>
             </div>
           </div>
           <div class="appointment-options" id="appointment-options">
             <button class="appointment-option" type="button" data-appointment-type="introductory-consultation" aria-pressed="true">
-              <div class="option-title-row">
-                <strong>Introductory Consultation</strong>
+              <span class="option-card-top">
+                <span class="option-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M17 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
+                </span>
                 <span class="option-status" aria-hidden="true"></span>
-              </div>
-              <span>A first conversation about your business, priorities and where Swayphics could help.</span>
-              <span class="option-meta">30 minutes · Complimentary</span>
+              </span>
+              <span class="option-card-copy">
+                <strong>Introductory Consultation</strong>
+                <span class="option-description">A first conversation about your business, priorities and where Swayphics could help.</span>
+              </span>
+              <span class="option-card-footer">
+                <span class="option-meta">30 minutes</span>
+                <span class="option-free">Complimentary</span>
+              </span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="brand-design-consultation" aria-pressed="false">
-              <div class="option-title-row">
-                <strong>Brand &amp; Design Consultation</strong>
+              <span class="option-card-top">
+                <span class="option-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m12 3 2.2 5.2L20 10l-5.8 1.8L12 17l-2.2-5.2L4 10l5.8-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                </span>
                 <span class="option-status" aria-hidden="true"></span>
-              </div>
-              <span>Discuss your brand identity, creative direction and design requirements.</span>
-              <span class="option-meta">30 minutes · Complimentary</span>
+              </span>
+              <span class="option-card-copy">
+                <strong>Brand &amp; Design Consultation</strong>
+                <span class="option-description">Discuss your brand identity, creative direction and design requirements.</span>
+              </span>
+              <span class="option-card-footer">
+                <span class="option-meta">30 minutes</span>
+                <span class="option-free">Complimentary</span>
+              </span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="website-digital-consultation" aria-pressed="false">
-              <div class="option-title-row">
-                <strong>Website &amp; Digital Consultation</strong>
+              <span class="option-card-top">
+                <span class="option-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h10M7 11h6"/></svg>
+                </span>
                 <span class="option-status" aria-hidden="true"></span>
-              </div>
-              <span>Explore your website, customer journey and useful digital tools.</span>
-              <span class="option-meta">30 minutes · Complimentary</span>
+              </span>
+              <span class="option-card-copy">
+                <strong>Website &amp; Digital Consultation</strong>
+                <span class="option-description">Explore your website, customer journey and useful digital tools.</span>
+              </span>
+              <span class="option-card-footer">
+                <span class="option-meta">30 minutes</span>
+                <span class="option-free">Complimentary</span>
+              </span>
             </button>
             <button class="appointment-option" type="button" data-appointment-type="general-project-consultation" aria-pressed="false">
-              <div class="option-title-row">
-                <strong>General Project Consultation</strong>
+              <span class="option-card-top">
+                <span class="option-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+                </span>
                 <span class="option-status" aria-hidden="true"></span>
-              </div>
-              <span>Talk through a specific business idea, challenge or service requirement.</span>
-              <span class="option-meta">30 minutes · Complimentary</span>
+              </span>
+              <span class="option-card-copy">
+                <strong>General Project Consultation</strong>
+                <span class="option-description">Talk through a specific business idea, challenge or service requirement.</span>
+              </span>
+              <span class="option-card-footer">
+                <span class="option-meta">30 minutes</span>
+                <span class="option-free">Complimentary</span>
+              </span>
             </button>
           </div>
         </section>
