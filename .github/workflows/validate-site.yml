@@ -58,6 +58,9 @@ jobs:
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
 
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
