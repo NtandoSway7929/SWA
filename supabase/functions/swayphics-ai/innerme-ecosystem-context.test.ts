@@ -70,6 +70,26 @@ Deno.test("InnerMe ecosystem context contract", async (t) => {
     assertEqual(invalid.code, "funding_task_requires_insights_fbo", "FBO constraint");
   });
 
+  await t.step("accepts Admin assistance from the dedicated admin subdomain", () => {
+    const result = normalizeInnerMeClientContext({
+      surface: "admin",
+      task: "admin_assistance",
+      page: { type: "dashboard", path: "/" },
+    }, { origin: "https://admin.swayphics.co.za" });
+
+    assert(result.ok, "The dedicated Admin subdomain should be accepted.");
+    assertEqual(result.context?.surface, "admin", "Admin surface");
+    assertEqual(result.context?.task, "admin_assistance", "Admin task");
+
+    const unapproved = normalizeInnerMeClientContext({
+      surface: "admin",
+      task: "admin_assistance",
+      page: { type: "dashboard", path: "/" },
+    }, { origin: "https://example.com" });
+    assert(!unapproved.ok, "An unrelated origin must not assert the Admin surface.");
+    assertEqual(unapproved.code, "surface_origin_mismatch", "Unapproved Admin origin");
+  });
+
   await t.step("rejects surface and origin mismatches", () => {
     const result = normalizeInnerMeClientContext({
       surface: "insights",
