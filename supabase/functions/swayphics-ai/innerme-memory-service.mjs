@@ -86,8 +86,6 @@ function memoryStateResponse(state, memoryPolicy) {
     persistent_memory: {
       enabled: memoryPolicy.enabled,
       mode: memoryPolicy.mode,
-      policy_version: memoryPolicy.policyVersion,
-      missing_requirements: memoryPolicy.missingRequirements,
     },
     consent: memberConsentSummary(state.consent),
     active_entry_count: state.activeEntryCount,
