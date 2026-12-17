@@ -385,7 +385,10 @@ test("an AAL1 response from MFA verification never creates an administrator sess
   assert.equal(verification.headers.get("Set-Cookie").includes("__Host-swayphics_admin_session="), false);
   assert.match(verification.headers.get("Set-Cookie"), /Max-Age=0/);
   assert.equal(objects.size, 2);
-  assert.equal(await [...objects.values()][0].state.storage.get("session"), undefined);
+  assert.equal(
+    await objects.get(pendingCookie.split("=")[1].split(";")[0]).state.storage.get("session"),
+    undefined
+  );
 });
 
 test("five incorrect TOTP codes lock and revoke the pending first-factor session", async () => {
@@ -495,50 +498,6 @@ test("login attempts are strictly rate-limited per Cloudflare client IP before S
   assert.equal(separateIp.status, 400, "another Cloudflare client IP gets an independent bucket");
 
   const rateObjects = [...objects.keys()].filter(key => key.startsWith("login-rate:"));
-  assert.equal(rateObjects.length, 2, "rate-limit objects are keyed by a hash, not a raw IP");
-  assert.ok(rateObjects.every(key => !key.includes("203.0.113.")));
-});
-
-test("login attempts are strictly rate-limited per Cloudflare client IP before Supabase Auth", async () => {
-  const upstream = createUpstream();
-  const { env, objects } = createEnvironment(upstream);
-
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const response = await worker.fetch(request("/api/admin/session/login", {
-      method: "POST",
-      origin: APP_ORIGIN,
-      fetchSite: "same-origin",
-      clientIp: "203.0.113.10",
-      body: "{invalid-json"
-    }), env);
-    assert.equal(response.status, 400, "the first ten requests reach bounded JSON parsing");
-  }
-
-  assert.equal(upstream.calls.length, 0, "malformed requests must not reach Supabase Auth");
-
-  const limited = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    fetchSite: "same-origin",
-    clientIp: "203.0.113.10",
-    body: { email: "admin@example.test", password: "test-password" }
-  }), env);
-
-  assert.equal(limited.status, 429);
-  assert.ok(Number(limited.headers.get("Retry-After")) > 0);
-  assert.match((await limited.json()).error, /Too many sign-in attempts/);
-  assert.equal(upstream.calls.length, 0, "rate-limited requests must not contact Supabase Auth");
-
-  const separateIp = await worker.fetch(request("/api/admin/session/login", {
-    method: "POST",
-    origin: APP_ORIGIN,
-    fetchSite: "same-origin",
-    clientIp: "203.0.113.11",
-    body: "{invalid-json"
-  }), env);
-  assert.equal(separateIp.status, 400, "another Cloudflare client IP gets an independent bucket");
-
-  const rateObjects = [...objects.keys()].filter(key => key.startsWith("login-rate:"));
   assert.equal(rateObjects.length, 2);
   assert.ok(rateObjects.every(key => !key.includes("203.0.113.")),
     "rate-limit Durable Object names must contain only HMAC digests");
@@ -556,6 +515,24 @@ test("login attempts are strictly rate-limited per Cloudflare client IP before S
 });
 
 test("concurrent login attempts cannot exceed the per-IP allowance", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  const responses = await Promise.all(Array.from({ length: 12 }, () =>
+    worker.fetch(request("/api/admin/session/login", {
+      method: "POST",
+      origin: APP_ORIGIN,
+      fetchSite: "same-origin",
+      clientIp: "203.0.113.20",
+      body: "{invalid-json"
+    }), env)
+  ));
+
+  assert.equal(responses.filter(response => response.status === 400).length, 10);
+  assert.equal(responses.filter(response => response.status === 429).length, 2);
+  assert.equal(upstream.calls.length, 0);
+});
+
+test("concurrent login requests are serialized by the per-IP Durable Object", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
   const responses = await Promise.all(Array.from({ length: 12 }, () =>
