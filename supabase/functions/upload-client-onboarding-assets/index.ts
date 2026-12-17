@@ -116,26 +116,33 @@ async function hasAllowedFileSignature(file: File): Promise<boolean> {
 }
 
 async function tokenClient(token: string) {
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const admin = createClient(
-    supabaseUrl,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  if (!publicKey) return null;
+  if (token.length < 32 || token.length > 512) return null;
 
-  // Use the same database-side token validation as the client portal itself.
-  // This keeps uploads aligned with get_client_portal and avoids maintaining
-  // a second, subtly different token-verification implementation here.
-  // The RPC is intentionally called with the public role: its EXECUTE grant
-  // is available to anon, not service_role, and the private token is the
-  // authorization credential for this narrowly scoped portal operation.
-  const portalClient = createClient(supabaseUrl, publicKey);
-  const { data, error } = await portalClient.rpc("get_client_portal", { p_token: token });
-  const clientId = data?.ok === true ? data.client?.id : null;
-  if (error || !clientId) return null;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Server configuration is unavailable.");
+  }
 
-  return { admin, clientId };
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+  });
+  const tokenHash = await sha256Hex(token);
+  const { data, error } = await admin.from("client_portal_tokens")
+    .select("id,client_id,active,expires_at")
+    .eq("token_hash", tokenHash)
+    .eq("active", true)
+    .maybeSingle();
+
+  if (error || !data || data.active !== true) return null;
+  if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) return null;
+
+  return {
+    admin,
+    clientId: String(data.client_id),
+    portalTokenId: String(data.id),
+    tokenHash
+  };
 }
 
 Deno.serve(async (req) => {
@@ -152,11 +159,10 @@ Deno.serve(async (req) => {
     const auth = await tokenClient(token);
     if (!auth) return json({ ok: false, error: "Invalid or expired portal link." }, 403);
 
-    const tokenHash = await sha256Hex(token);
     const { data: rateRows, error: rateError } = await auth.admin.rpc(
       "consume_client_portal_action_rate_limit",
       {
-        p_token_hash: tokenHash,
+        p_token_hash: auth.tokenHash,
         p_action: "upload-assets",
         p_limit: 3,
         p_window_seconds: 60
@@ -173,6 +179,11 @@ Deno.serve(async (req) => {
         { "Retry-After": String(Math.max(1, Number(rate.retry_after_seconds || 1))) }
       );
     }
+
+    // Record token activity only after the upload attempt passes its limit.
+    await auth.admin.from("client_portal_tokens")
+      .update({ last_used_at: new Date().toISOString() })
+      .eq("id", auth.portalTokenId);
 
     const requestBody = await readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES);
     const formBody = new ArrayBuffer(requestBody.byteLength);
