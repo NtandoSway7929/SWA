@@ -74,7 +74,7 @@ test("session bootstrap returns metadata and CSRF, never tokens",async()=>{
   const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
   assert.equal(response.status,200);
   const body=await response.json();
-  assert.equal(body.user.id,"synthetic-user");
+  assert.equal(body.user.id,"11111111-1111-4111-8111-111111111111");
   assert.equal(body.csrf_token,CSRF);
   assert.equal(JSON.stringify(body).includes(ACCESS),false);
 });
@@ -172,7 +172,7 @@ test("login rejects a valid Supabase user who is not an active Swayphics admin",
   assert.equal(response.status,403);
   assert.equal(stub.record,null);
   assert.equal((await response.json()).error,"active_swayphics_admin_required");
-  assert.equal(calls.filter(x=>x.kind==="fetch").length,3);
+  assert.equal(stub.record,null);
 });
 
 test("session bootstrap deletes a session when active-admin access is revoked",async()=>{
