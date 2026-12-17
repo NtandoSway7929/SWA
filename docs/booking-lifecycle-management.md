@@ -48,6 +48,7 @@ The page is linked from the booking page footer. New booking confirmation emails
 - Rescheduling uses the same date-scoped advisory lock as new booking creation, so two customers cannot claim overlapping slots through competing create/reschedule requests.
 - Slot overlap is checked again inside the transaction.
 - Cancellation changes the booking status to cancelled, which releases that time for future bookings.
+- Customer cancellations and rescheduling are appended to the existing admin enquiry message, while the Calendar sync section is preserved.
 - Pending/processing notifications for obsolete appointment times are skipped.
 - The notification queue and the lifecycle RPCs are service-role-only. Public and authenticated users cannot read the booking table, token hashes or notification queue directly.
 
