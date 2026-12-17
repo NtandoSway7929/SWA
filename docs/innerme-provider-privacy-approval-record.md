@@ -1072,3 +1072,33 @@ On code commit `06c3d432c345134e72167f7d8a9c10cfd4caf172`, **Validate InnerMe Ed
 - The disposable PostgreSQL benchmark migration job passed.
 
 No live provider inference, production database write, staging redeployment or production deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 55. Judge-calibration provider guard and batching — 17 December 2026
+
+The Phase 6A judge-calibration path previously used a direct Gemini `fetch` call rather than the shared `guardedGeminiFetch` path. It requested up to 9,000 output tokens, did not use the shared 24 KB request-size guard or daily quota reservation, had no shared 20-second provider timeout, and retained a portion of the upstream error body in `judgeErrors`.
+
+### Controlled implementation
+
+- Calibration cases remain complete units. They are grouped into sequential request batches; a case and its candidate answers are never split across batches.
+- Every batch is measured using the serialized UTF-8 provider request envelope before submission. The implementation caps each batch at 12 candidate answers, 18,000 request bytes and 1,800 output tokens.
+- Each Gemini call now uses `guardedGeminiFetch`, which enforces the approved-model list, shared 24,000-byte hard limit, 2,048-token hard output ceiling, daily provider quota reservation and 20-second timeout.
+- The 1,800-token batch output target is intentionally below the shared 2,048-token maximum. The smaller 18 KB request budget leaves headroom under the shared 24 KB provider cap.
+- Batch results are validated against the exact opaque `candidate_id` values included in that batch. Unknown, duplicate, missing or malformed candidate evaluations are rejected. The server maps valid IDs back to the original case and candidate records before persistence.
+- A quota guard rejection, malformed response, incomplete batch or exhausted retry leaves that judge's overall evaluation incomplete. The calibration run is not treated as a pass unless both judges return a complete set for every candidate.
+- Transient provider failures are retried at most once per batch. Guard-blocked requests and invalid responses are not retried as though they were provider outages.
+- Raw upstream provider error bodies are no longer captured in calibration error summaries. Errors use bounded status/category labels rather than possible echoed request content.
+- The existing separate calibration result tables and `benchmark_baseline_modified: false` behaviour remain unchanged.
+
+### Regression coverage
+
+The new helper tests verify that the 25-case synthetic fixture is split into bounded batches without losing or duplicating cases/candidates, request byte measurements match the exact serialized body, output-token targets remain below the shared guard ceiling, whole cases stay together, oversized individual cases fail closed, and the batch resolver uses the blind provider `candidate_id` contract.
+
+### Validation and remaining limits
+
+On code commit `1c773f9f4170d971e86cf950138e62e69564d421`, **Validate InnerMe Edge Function** run `50121437298` completed successfully:
+- Deno source/type-check and the complete combined InnerMe suite passed: **107 passed, 0 failed** across 25 steps.
+- Both judge-calibration batching tests and the candidate-ID contract test passed.
+- The disposable PostgreSQL benchmark migration job passed.
+
+This is CI/source validation only. No live calibration provider request was made to measure actual response completeness, and no new live inference, staging redeployment, production write or production deployment was performed. The shared Gemini daily reservation ceiling remains 40 requests per UTC day across Gemini actions. A calibration may become inconclusive if its batch/retry requests encounter that shared limit; quota exhaustion must not be interpreted as a judge-quality failure. Provider privacy approval remains **NOT GRANTED**. PR #442 remains open, draft and unmerged.
