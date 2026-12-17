@@ -16,6 +16,9 @@ on:
       - "supabase/staging/fixtures/**"
       - "scripts/testimonial-security.test.cjs"
       - "scripts/testimonial-staging-smoke.mjs"
+      - "scripts/testimonial-browser-smoke.mjs"
+      - "scripts/testimonial-public-form-browser-smoke.mjs"
+      - "scripts/testimonial-admin-dashboard-browser-smoke.mjs"
       - ".github/workflows/testimonial-security.yml"
   pull_request:
     paths:
@@ -54,3 +57,21 @@ jobs:
         run: node --check scripts/testimonial-staging-smoke.mjs
       - name: Run testimonial security regressions
         run: node scripts/testimonial-security.test.cjs
+
+  testimonial-browser:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser smoke test syntax
+        shell: pwsh
+        run: |
+          node --check scripts/testimonial-browser-smoke.mjs
+          node --check scripts/testimonial-admin-dashboard-browser-smoke.mjs
+          node --check scripts/testimonial-public-form-browser-smoke.mjs
+      - name: Run testimonial renderer browser test
+        run: node scripts/testimonial-browser-smoke.mjs
+      - name: Run complete admin dashboard browser test
+        run: node scripts/testimonial-admin-dashboard-browser-smoke.mjs
