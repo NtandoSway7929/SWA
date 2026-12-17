@@ -471,21 +471,21 @@ begin
        )
        and n.status in ('pending', 'processing');
 
-    update public.swayphics_bookings
+    update public.swayphics_bookings as booking
        set starts_at = p_new_starts_at,
            ends_at = v_new_end,
            change_version = v_version,
            management_token_expires_at = p_new_starts_at,
            google_meet_url = case
-               when discussion_channel = 'google-meet' then null
-               else google_meet_url
+               when booking.discussion_channel = 'google-meet' then null
+               else booking.google_meet_url
            end,
            calendar_sync_status = case
-               when calendar_event_id is null then 'not_configured'
+               when booking.calendar_event_id is null then 'not_configured'
                else 'pending'
            end,
            updated_at = v_now
-     where id = v_booking.id;
+     where booking.id = v_booking.id;
 
     insert into public.swayphics_booking_notifications (
         booking_id,
