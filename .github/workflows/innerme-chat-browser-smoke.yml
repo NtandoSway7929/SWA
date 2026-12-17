@@ -17,6 +17,8 @@ on:
       - "admin-dashboard/admin-welcome.css"
       - "admin-dashboard/admin-welcome.js"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
@@ -32,6 +34,8 @@ on:
       - "scripts/innerme-intelligent-ui.test.mjs"
       - "scripts/innerme-structured-answer-evaluation.mjs"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
@@ -75,6 +79,9 @@ jobs:
           node --check admin-dashboard/innerme-intelligent-ui.js
           node scripts/innerme-intelligent-ui.test.mjs
           node scripts/innerme-structured-answer-evaluation.mjs
+
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
 
       - name: Install pinned Playwright
         run: npm install --prefix /tmp/innerme-playwright playwright@1.55.0 --no-audit --no-fund
