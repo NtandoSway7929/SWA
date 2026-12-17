@@ -1,0 +1,344 @@
+# Swayphics Admin Session BFF Migration Design
+
+**Status:** Architecture and migration inventory only. Not an implementation, privacy approval, security certification, or deployment instruction.  
+**Prepared:** 17 December 2026  
+**Related risk:** R2 in docs/innerme-data-classification-and-risk-register.md  
+**Branch:** feat/innerme-serverless-ai-gateway-poc
+
+## 1. Decision summary
+
+Replace browser-held Supabase access and refresh tokens with a same-site Backend-for-Frontend (BFF) session.
+
+The proposed topology is:
+
+- The existing static admin UI remains hosted with the Swayphics site.
+- A dedicated, separately deployed Cloudflare Worker provides the admin session and API boundary. Proposed hostname: admin-api.swayphics.co.za, subject to confirming ownership and Cloudflare zone/DNS control.
+- Supabase Auth remains the identity provider. The BFF performs the password exchange and refresh on the server side.
+- A per-session SQLite-backed Durable Object is the preferred session state/serialization mechanism, subject to verifying account availability, limits and cost before implementation.
+- The browser receives only an opaque HttpOnly cookie and a short-lived CSRF token held in page memory. Supabase access and refresh tokens never leave the BFF.
+
+This is a separate Worker from innerme-ai-gateway. The AI gateway is not an authentication server and must not be repurposed as one. The BFF has no AI binding, no provider credentials and no AI inference responsibility.
+
+Do not use sessionStorage as the substitute: it remains readable by same-origin JavaScript. Do not use a broad service-role proxy. The BFF must preserve the authenticated user's Supabase JWT so existing RLS and Edge Function authorization continue to apply.
+
+## 2. Verified current-state constraints
+
+The current source review establishes the following:
+
+1. admin/index.html posts administrator email/password directly to Supabase Auth and writes both returned tokens to localStorage.
+2. admin-dashboard/index.html reads both localStorage keys, refreshes the Supabase session, stores rotated tokens, verifies the user through Supabase Auth, and revokes/removes the session during logout.
+3. The dashboard page contains a large inline Supabase client/auth/request implementation. It is not enough to update the standalone modules and leave this inline client untouched.
+4. Multiple separately loaded dashboard modules independently read the same keys. Several implement their own refresh flows. This creates parallel refresh-token consumers.
+5. Those modules use authenticated PostgREST, RPC, Edge Function and Storage endpoints. Some are sensitive operational paths such as receipts, bank reconciliation, manual payments, invoice settings, proposal delivery and email consent.
+6. The static site origin is swayphics.co.za. The repository's current InnerMe Worker config is a staging AI Worker on workers.dev; it does not establish that swayphics.co.za is an active Cloudflare zone or that a custom API hostname is available.
+7. The existing session-security review explicitly concludes that localStorage-to-sessionStorage is not an XSS mitigation and that a BFF/HttpOnly architecture is a separate migration.
+
+No production Supabase account settings, Cloudflare zone settings, DNS records, billing plan, or live browser response headers were inspected for this design. The proposed hostname, session-store availability and runtime cost are not confirmed.
+
+## 3. Target architecture
+
+### 3.1 Browser and cookie boundary
+
+The browser calls the BFF using fetch with credentials included. The BFF sets a host-only cookie named:
+
+    __Host-swayphics_admin_session
+
+Required attributes:
+
+- Secure
+- HttpOnly
+- SameSite=Lax
+- Path=/
+- No Domain attribute
+- Explicit Max-Age/Expires bounded by the server-side session policy
+
+The __Host- prefix requires Secure, Path=/ and no Domain attribute. Keeping the cookie host-only on the API hostname prevents JavaScript on swayphics.co.za from reading it. The browser still sends it to the API hostname when credentials are included, provided the frontend and API are HTTPS subdomains of the same site.
+
+Proposed browser calls use:
+
+- credentials: include
+- an exact allowlisted Origin
+- a CSRF token returned by the BFF session bootstrap and retained in memory only
+- X-CSRF-Token on every state-changing request
+
+Do not store the CSRF token in localStorage or sessionStorage. It is not an authentication credential, but keeping it in memory reduces unnecessary persistence.
+
+### 3.2 Dedicated BFF Worker
+
+Create a new Worker, provisionally named swayphics-admin-session-bff. It is a normal authenticated API Worker and must be kept separate from:
+
+- innerme-ai-gateway-staging
+- the production Swayphics AI Edge Function
+- payment providers and webhook Workers
+
+The BFF is the only browser-facing route allowed to hold and attach Supabase access tokens. It must:
+
+- authenticate the session cookie;
+- retrieve the corresponding server-side session;
+- refresh an expired/near-expiry Supabase access token when required;
+- attach the user's current Supabase JWT to the specific upstream Supabase request;
+- enforce an explicit route/method allowlist;
+- strip browser-supplied Authorization, apikey overrides, hop-by-hop headers and untrusted forwarding headers;
+- return only the upstream application response, never the access token, refresh token or stored session object;
+- avoid logging request bodies, passwords, cookies, authorization headers, refresh tokens, or response bodies that may contain personal/business data.
+
+The BFF must not use the Supabase service-role key to impersonate the administrator. Continue using the user's own access token so Supabase RLS and existing active-admin checks remain the authorization boundary. Do not make the BFF an unrestricted proxy to arbitrary URLs, arbitrary Supabase paths or arbitrary RPC names.
+
+### 3.3 Session state and refresh serialization
+
+Preferred store: one SQLite-backed Durable Object per browser session.
+
+- Generate a cryptographically random opaque session handle with at least 256 bits of entropy.
+- Derive the Durable Object lookup name from a one-way hash of that handle.
+- Store the Supabase access token, refresh token, expiry, verified user ID, creation/last-activity timestamps, absolute expiry and CSRF-token hash only inside the server-side object.
+- Encrypt the token bundle at application level with AES-GCM using a separately managed Worker secret. Never place the encryption key in source, frontend assets, wrangler.toml plaintext or the repository.
+- Keep a session-specific serialized refresh operation. Concurrent browser requests must not race the same refresh token.
+- Persist the newly rotated token pair atomically after a successful Supabase refresh. On invalid/revoked credentials, invalidate the local session and clear the cookie.
+- Do not log the session handle or token values. Store only the minimum required state and apply expiry/cleanup.
+
+This choice is deliberate: Supabase refresh tokens are rotated and normally can be used only once, with a configured short reuse interval to tolerate concurrency. An independent refresh implementation in each browser module is therefore unsafe as a long-term architecture. SQLite-backed Durable Objects provide per-object transactional, strongly consistent storage; their account limits and cost still need verification.
+
+Do not use Workers KV as the authoritative refresh-token store or concurrency lock. Its distributed consistency model is not an appropriate substitute for a serialized, atomic refresh transition.
+
+Fallback only if Durable Objects are unavailable or unacceptable after cost review: a dedicated server-side session store with transactional row locking and encrypted token fields. A Supabase table accessed with service-role credentials would increase the impact of a BFF compromise and is not the preferred first option.
+
+### 3.4 Session and API routes
+
+Use named, versioned routes. The following is the target contract, not a claim that these endpoints exist yet.
+
+| Route | Method | Purpose |
+|---|---|---|
+| /v1/session/login | POST | Receive credentials, exchange with Supabase Auth server-side, verify identity, create server-side session and set cookie. Never return tokens. |
+| /v1/session | GET | Return minimal authenticated user/session metadata and a CSRF token. No Supabase credentials. |
+| /v1/session/refresh | POST | Refresh the server-side Supabase session when needed; return only session metadata. |
+| /v1/session/logout | POST | Revoke the Supabase session where possible, delete server-side state and clear cookie in all cases. |
+| /v1/rest/... | Allowlisted methods only | Proxy only explicitly approved PostgREST tables, views and RPCs, forwarding the user's JWT. |
+| /v1/functions/... | Allowlisted functions only | Proxy only the known Edge Functions and methods required by the dashboard. |
+| /v1/storage/... | Allowlisted operations only | Proxy scoped uploads/downloads or issue short-lived, object-scoped signed URLs where the current workflow requires them. |
+
+Do not expose an unrestricted catch-all proxy. Each route entry must declare HTTP methods, path parameter validation, maximum request/response sizes, whether it changes state, whether CSRF is mandatory, and expected content type. Reject unknown routes and methods before reaching Supabase.
+
+The initial allowlist must be derived from the source inventory and observed application calls, not a hand-written broad wildcard. Preserve exact PostgREST/RPC request semantics and file upload/download behaviour before removing the old direct client.
+
+### 3.5 Login, identity and authorization
+
+The login endpoint accepts credentials only over HTTPS and posts them to Supabase Auth from the Worker. It then validates the returned identity with Supabase Auth before creating a session.
+
+The browser receives a generic login failure. It must not receive upstream token responses or detailed credential-validation internals.
+
+The BFF authenticates who the user is; Supabase RLS and existing Edge Function/admin authorization checks remain responsible for what the user may do. Do not infer administrator privilege solely from a successful password exchange or a valid JWT. Preserve the current protected-function checks and ensure direct browser requests to Supabase are no longer part of the supported dashboard path after cut-over.
+
+### 3.6 CSRF, CORS and origin controls
+
+- Allow only the exact production admin origin, and separately configured staging/test origins.
+- Return Access-Control-Allow-Credentials: true only with an exact allowed Access-Control-Allow-Origin value. Never use wildcard CORS with credentials.
+- Add Vary: Origin.
+- Require a valid Origin and synchronizer CSRF token on every state-changing method, including login and logout.
+- Validate Sec-Fetch-Site where supplied; reject cross-site state-changing requests.
+- Handle preflight requests narrowly. Do not allow unneeded methods or headers.
+- Apply per-IP and per-account login rate limits, bounded body sizes, request deadlines and safe generic error responses.
+- Set Cache-Control: no-store on session and authenticated responses.
+- Avoid redirects from authenticated proxy routes so cookies and authorization cannot be forwarded to an unexpected origin.
+
+Because the proposed API is a same-site sibling subdomain, a host-only API cookie can be sent on credentialed fetch requests without broadening its Domain attribute. This must be verified in real browsers against the chosen final hostname and HTTPS configuration before cut-over.
+
+### 3.7 Session lifetime and logout
+
+Proposed initial policy for review: 8-hour absolute BFF session lifetime and 30-minute idle timeout. These are proposed application limits, not current Supabase configuration. Confirm business requirements and Supabase Auth session settings before implementation.
+
+On logout:
+
+1. attempt Supabase logout/revocation using the server-held user's token;
+2. delete the BFF session regardless of upstream logout success;
+3. clear the cookie using the same name, Path and attributes;
+4. remove in-memory CSRF/session state in the browser;
+5. broadcast a non-secret logout event to other open tabs.
+
+A transient network failure must not leave the local BFF cookie valid. If upstream revocation cannot be confirmed, record a bounded non-sensitive audit status and retain the local invalidation.
+
+## 4. Source-derived migration inventory
+
+The exact token-key search on the reviewed branch found the following runtime surfaces and test/review references. Re-run the search during implementation because additional consumers may be introduced or use indirect shared helpers.
+
+### 4.1 Authentication entry points and central dashboard
+
+| File | Current responsibility | Required migration |
+|---|---|---|
+| admin/index.html | Direct password grant; writes access and refresh tokens to localStorage. | Replace with POST /v1/session/login. Keep credentials only for the request; never handle returned Supabase tokens. |
+| admin-dashboard/index.html | Reads, refreshes, persists and clears tokens; verifies Supabase user; logs out; inline requests use the token. | Replace token lifecycle with session bootstrap/logout and a central BFF request adapter. Migrate inline REST, RPC, Storage and Edge Function calls. Remove Supabase client token injection. |
+| admin-dashboard/admin-settings-expanded.js | Reads shared tokens; has session refresh and sign-out behaviour. | Use the central BFF adapter and session/logout events. Remove independent refresh logic. |
+
+### 4.2 InnerMe modules
+
+| File | Current token use | Required migration |
+|---|---|---|
+| admin-dashboard/innerme-workspace-health.js | Reads both keys, independently refreshes tokens and calls InnerMe health/function endpoints. | Route calls through central BFF client; delete duplicate refresh logic. |
+| admin-dashboard/innerme-autonomy.js | Reads access token and calls its Edge Function. | BFF functions allowlist. |
+| admin-dashboard/innerme-knowledge-intelligence.js | Reads access token for InnerMe knowledge/action endpoints. | BFF functions/RPC allowlist. |
+| admin-dashboard/innerme-predictive-intelligence.js | Reads access token for prediction/forecast requests. | BFF functions/RPC allowlist. |
+| admin-dashboard/innerme-provider-usage.js | Reads access token and calls provider-usage RPC. | BFF RPC allowlist. |
+| admin-dashboard/innerme-incidents.js | Reads access token for multiple InnerMe RPC/function calls. | BFF RPC/functions allowlist; retain narrow method/path permissions. |
+| admin-dashboard/innerme-trust-calibration.js | Reads access token for trust/benchmark operations. | BFF RPC/functions allowlist; retain synthetic-data and mutation safeguards. |
+
+### 4.3 Commercial, finance and delivery modules
+
+| File | Current token use | Required migration |
+|---|---|---|
+| admin-dashboard/proposal-delivery.js | Reads access token and calls Supabase endpoints. | BFF REST/functions allowlist. |
+| admin-dashboard/proposal-sales-handoff.js | Reads access token and calls Supabase endpoints. | BFF REST/RPC allowlist. |
+| admin-dashboard/standard-lead-email-consent.js | Reads access token and calls PostgREST. | BFF REST/RPC allowlist; preserve consent policy checks. |
+| admin-dashboard/admin-onboarding-assets.js | Reads access token for onboarding asset access. | BFF function/storage allowlist. |
+| admin-dashboard/admin-budget-receipts.js | Reads access token; uses REST/Storage and signed-object flows. | BFF REST/storage allowlist; preserve object scoping and short signed-URL lifetimes. |
+| admin-dashboard/payment-receipts.js | Reads access and refresh keys; independently refreshes and invokes receipt/RPC paths. | BFF function/RPC allowlist; remove independent refresh logic. |
+| admin-dashboard/admin-manual-payments.js | Reads access and refresh keys; independently refreshes before function calls. | BFF function allowlist; retain payment-operation authorization and audit checks. |
+| admin-dashboard/bank-transfer-review.js | Reads access/refresh keys; calls bank-transfer function and storage signed-object paths. | BFF function/storage allowlist; preserve file ownership/path validation. |
+| admin-dashboard/bank-reconciliation-import.js | Reads access and refresh keys; uses PostgREST across imports, statement lines, payments and budget data. | BFF REST/RPC allowlist; preserve bank-import and reconciliation invariants. |
+| admin-dashboard/yoco-invoice-settings.js | Reads access/refresh keys; independently refreshes and calls invoice settings endpoints. | BFF REST/RPC allowlist; preserve payment-provider isolation. |
+| admin-dashboard/yoco-reconciliation.js | Reads access/refresh keys and refreshes before requests. | BFF REST/RPC allowlist; preserve Yoco reconciliation guards. |
+| admin-dashboard/tender-corporate-groups.js | Reads access token for database operations and listens for token removal. | BFF REST/RPC allowlist; replace storage-event auth handling with session events. |
+
+### 4.4 Test and review references
+
+These files are not all production credential consumers; they contain fixtures, browser test setup, or documentation references that must be updated alongside the migration:
+
+- scripts/admin-welcome-auth.test.cjs
+- scripts/innerme-chat-browser-smoke.cjs
+- scripts/testimonial-admin-dashboard-browser-smoke.mjs
+- scripts/admin-table-controls-dashboard-smoke.cjs
+- scripts/bank-statement-csv-preview.test.cjs
+- docs/admin-session-security-review.md
+- docs/innerme-data-classification-and-risk-register.md
+
+### 4.5 Important discovery limitation
+
+The token-key search identifies direct references to the known storage key names. It does not prove that every authenticated request has been found: the main dashboard has a large inline client, and modules may call shared globals or create URLs dynamically. Before cut-over, supplement this list with static searches for:
+
+- Authorization: Bearer and apikey headers
+- Supabase Auth token/refresh/logout endpoints
+- /rest/v1, /functions/v1 and /storage/v1
+- createClient/auth.getSession/auth.refreshSession
+- localStorage wrappers, window globals and shared request helpers
+- direct fetch, XMLHttpRequest and signed storage URL creation
+
+Classify each request by table/RPC/function/storage bucket, HTTP method, expected caller, request shape and side effect. A module is not migrated until every authenticated network call has been traced to the central client or explicitly excluded with evidence.
+
+## 5. Phased implementation sequence
+
+### Step A — contract and dependency lock
+
+- Freeze the route inventory and record the required methods/paths for each dashboard workflow.
+- Confirm the Cloudflare zone, custom-domain capability, supported Durable Object storage, plan limits and expected spend.
+- Confirm final frontend and staging origins.
+- Define session lifetime, idle timeout, revocation and audit policy.
+- Do not create production secrets or DNS records during this design step.
+
+### Step B — isolated BFF foundation
+
+- Add a separate Worker project and SQLite-backed per-session Durable Object.
+- Implement login, session bootstrap, serialized refresh and logout.
+- Implement cookie, CSRF, CORS, origin, rate-limit, body-size, deadline and no-store controls.
+- Add unit tests with mocked Supabase Auth; tests must never use production credentials or issue live production requests.
+- Keep the Worker un-deployed until a separate staging deployment is approved.
+
+### Step C — central frontend transport
+
+- Add one shared request client loaded before authenticated dashboard modules.
+- Expose typed helpers for REST, RPC, Edge Function and Storage operations; do not expose the session cookie or token store to modules.
+- Centralise 401 handling, refresh coordination, abort/deadline handling and cross-tab session events.
+- Keep the CSRF token in memory and add it automatically to state-changing requests.
+- Remove every module's independent refresh implementation.
+
+### Step D — staged module migration
+
+Migrate in dependency order: login/dashboard shell first; central workspace requests second; then InnerMe; then proposal/email; then payments/bank/Yoco; then receipts/assets/storage; then remaining utilities and test harnesses.
+
+After each group, run the relevant unit/browser tests and verify the exact outbound route list. Do not enable a hybrid mode that silently falls back to localStorage when the BFF fails.
+
+### Step E — legacy-token retirement and cut-over
+
+- Force a fresh administrator sign-in through the BFF.
+- Clear both legacy localStorage keys on all admin entry pages.
+- Revoke legacy Supabase sessions through an approved server-side admin procedure or confirmed sign-out process. Removing keys from one browser alone does not revoke refresh tokens already issued.
+- Confirm no browser bundle, response payload, URL, telemetry event, Sentry event or console log contains a Supabase access/refresh token.
+- Disable direct browser-side Supabase Auth refresh and logout paths.
+- Remove the legacy code only after every consumer and test has migrated.
+
+### Step F — staging acceptance and release decision
+
+- Use a dedicated staging hostname and isolated Supabase test project.
+- Use a disposable test-admin account, synthetic data and non-production secrets.
+- Test all workflows and session transitions in Chromium, Firefox and WebKit where available.
+- Run static token-leak scans and verify exact cookie attributes on real HTTP responses.
+- Confirm the deployed BFF version, bindings, routes and storage configuration by read-back.
+- Do not use customer records or live AI inference as part of session testing.
+- Production remains blocked until explicit approval, release review, rollback rehearsal and separate deployment authorization.
+
+## 6. Required acceptance tests
+
+The migration is not complete until all of the following pass:
+
+1. Login never returns access_token or refresh_token in JSON, HTML, headers or browser storage.
+2. The cookie has Secure, HttpOnly, SameSite=Lax, Path=/, no Domain, and the intended expiry.
+3. document.cookie and localStorage/sessionStorage cannot reveal the authentication cookie or Supabase tokens.
+4. No direct browser request to Supabase Auth token/refresh endpoints remains.
+5. No direct authenticated browser REST/RPC/Function/Storage request bypasses the BFF after cut-over.
+6. Requests without a valid cookie return 401; expired, revoked, malformed and unknown sessions fail closed.
+7. Invalid Origin, cross-site requests, missing/incorrect CSRF tokens and wildcard credentialed CORS are rejected.
+8. Unknown routes, methods, tables, RPCs, functions, buckets and object paths are rejected before upstream execution.
+9. Concurrent requests near expiry cause one serialized refresh and do not reuse a rotated refresh token unsafely.
+10. A failed refresh never overwrites a valid stored token pair with partial or malformed state.
+11. Logout invalidates the BFF session and clears the cookie even when Supabase logout is unavailable.
+12. Multiple tabs respond to login, logout, expiry and revocation without exposing tokens or entering redirect loops.
+13. RLS and existing active-admin checks still reject unauthorized users for each protected operation.
+14. Payment, refund, bank reconciliation, email consent, proposal and upload/download invariants remain unchanged.
+15. Auth tokens, credentials, cookies and CSRF values are absent from logs, traces, analytics, Sentry payloads and error responses.
+16. The dashboard remains usable during a temporary Supabase Auth outage without discarding a still-valid server-side session incorrectly.
+17. All migrated workflow tests and the full relevant repository CI suite pass on the exact branch head.
+18. A source scan confirms no remaining legacy token keys, direct bearer construction or independent refresh helpers in production dashboard code.
+
+## 7. Rollback and incident handling
+
+Do not roll back to browser-readable localStorage tokens as an emergency compatibility mode after cut-over.
+
+If the BFF has a serious defect:
+
+- stop new login/session creation or temporarily make the admin dashboard read-only;
+- preserve server-side revocation and session invalidation;
+- repair or redeploy the BFF to the approved staging target first;
+- retain an auditable list of invalidated sessions, without retaining token values;
+- require fresh authentication after recovery.
+
+If a token is suspected to have been exposed before migration, treat it as a credential exposure: revoke affected Supabase sessions using the approved account procedure and inspect relevant security logs. Clearing localStorage is not revocation.
+
+CSP, removal of unsafe inline scripts, dependency pinning/SRI, DOM XSS review and strict output encoding remain complementary controls. The BFF prevents straightforward extraction of long-lived Supabase refresh tokens, but an XSS payload can still make authenticated requests while the administrator is signed in. Do not claim that BFF adoption eliminates XSS risk.
+
+## 8. Open decisions and hard gates
+
+| Item | Current state | Required before implementation/cut-over |
+|---|---|---|
+| Cloudflare zone for swayphics.co.za | Not verified in this source review. | Confirm active zone, DNS authority, custom-domain availability and ownership. |
+| Proposed hostname admin-api.swayphics.co.za | Proposed only; no DNS/Worker configuration change. | Confirm no conflicting CNAME and approve exact origin. |
+| Durable Objects SQLite support and account cost | Not verified for this account. | Read Cloudflare account plan/limits and estimate normal and abuse-case cost. |
+| Session lifetime/idle policy | Proposed 8h absolute / 30m idle; not adopted. | Approve policy against operational needs and Supabase Auth configuration. |
+| CSRF token/error/audit design | Specified at design level only. | Threat-model and test against all state-changing routes. |
+| Full endpoint inventory | Token-key references reviewed; indirect paths remain possible. | Finish source-wide network/API inventory before implementation. |
+| Sentry, logs and telemetry | Existing instrumentation present; no BFF event inspection. | Prove all credentials/cookies are redacted before telemetry. |
+| Legacy session revocation | Not performed. | Approve and test revocation process. |
+| Staging parity and browser matrix | Not completed. | Isolated deployment plus read-back and end-to-end tests. |
+
+## 9. References
+
+- Cloudflare Workers Custom Domains: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+- Cloudflare SQLite-backed Durable Object Storage: https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
+- Cloudflare Durable Object rules and concurrency guidance: https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/
+- Supabase Auth sessions and refresh-token rotation: https://supabase.com/docs/guides/auth/sessions
+
+The Supabase documentation describes refresh tokens as single-use by default, with a short configured reuse interval for concurrency/offline tolerance. The Cloudflare Durable Objects documentation describes private, strongly consistent, transactional storage. These properties support the proposed per-session serialized refresh design; they do not prove that the required features or budget are enabled on this account.
+
+## 10. Current disposition
+
+**Architecture decision proposed: proceed with a dedicated same-site BFF and server-side per-session state.**
+
+**Implementation status: not started.** No Worker, Durable Object, database table, secret, DNS entry, cookie policy, frontend auth code or Supabase configuration was changed as part of this design.
+
+**Release status: HOLD.** The current localStorage token flow remains in the code. Do not describe the R2 finding as fixed. Do not use production credentials or customer data for BFF development or validation. PR #442 remains open, draft and unmerged.
