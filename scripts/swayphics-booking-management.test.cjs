@@ -57,8 +57,8 @@ test("cancellation email confirms the cancelled time and does not include a live
   }, "cancellation");
   assert.match(message.subject, /Cancellation confirmed/);
   assert.match(message.text, /No further appointment reminders will be sent/);
-  assert.doesNotMatch(message.html, /manage\/\?token=/);
-  assert.doesNotMatch(message.text, /manage\/\?token=/);
+  assert.doesNotMatch(message.html, /manage\/#token=/);
+  assert.doesNotMatch(message.text, /manage\/#token=/);
 });
 
 test("reschedule and cancellation notification IDs are idempotent per lifecycle event", async () => {
