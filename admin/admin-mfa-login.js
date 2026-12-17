@@ -71,6 +71,7 @@
             loginForm: document.getElementById("admin-login-form"),
             loginButton: document.getElementById("login-button"),
             loginStatus: document.getElementById("login-status"),
+            mfaStatus: document.getElementById("mfa-status"),
             mfaPanel: document.getElementById("admin-mfa-panel"),
             mfaHeading: document.getElementById("mfa-heading"),
             mfaDescription: document.getElementById("mfa-description"),
@@ -90,6 +91,7 @@
             "loginForm",
             "loginButton",
             "loginStatus",
+            "mfaStatus",
             "mfaPanel",
             "mfaHeading",
             "mfaDescription",
@@ -119,9 +121,12 @@
         let qrObjectUrl = "";
 
         function setStatus(message, type) {
-            elements.loginStatus.textContent = message || "";
-            elements.loginStatus.className = "status" + (type ? " " + type : "");
-            elements.loginStatus.hidden = !message;
+            const target = elements.mfaPanel.hidden
+                ? elements.loginStatus
+                : elements.mfaStatus;
+            target.textContent = message || "";
+            target.className = "status" + (type ? " " + type : "");
+            target.hidden = !message;
         }
 
         function clearWelcomeMarkers() {
