@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: dependency-lockfile-generation
@@ -74,6 +74,29 @@ jobs:
             )
           done
 
+      - name: Commit verified lockfiles to the remediation branch
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" != "refs/heads/security/p2-supply-chain-20261217" ]]; then
+            echo "::error::Lockfile generation may only write to the dedicated remediation branch."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sentry-tunnel/package-lock.json
+          while IFS= read -r lockfile; do
+            git add "$lockfile"
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -type f -name deno.lock | sort)
+          if git diff --cached --quiet; then
+            echo "All verified dependency lockfiles are already committed."
+          else
+            git commit -m "chore(deps): commit verified npm and Deno lockfiles"
+            git push origin HEAD:security/p2-supply-chain-20261217
+          fi
+
       - name: Archive generated lockfiles
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -81,8 +104,6 @@ jobs:
           path: |
             sentry-tunnel/package-lock.json
             supabase/functions/**/deno.lock
-            supabase/functions/sync-email-inbox/deno.lock
-            supabase/functions/deno.json
             supabase/functions/sync-email-inbox/deno.json
           if-no-files-found: error
           retention-days: 7
