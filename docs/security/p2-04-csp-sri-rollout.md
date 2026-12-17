@@ -34,7 +34,7 @@ High-inline-code pages identified:
 
 | Page | Inline script content (approx.) | Other relevant observations |
 |---|---:|---|
-| `client-portal/index.html` | 130 KB | Four script elements; seven inline event-handler attributes; inline style attributes also present |
+| `client-portal/index.html` | 130 KB | Four script elements; one inline `onclick` attribute appears in a dynamically generated boot-error button; inline style attributes are also used |
 | `admin-dashboard/index.html` | 71 KB | 38 script elements; many local modules; Supabase SDK loaded from jsDelivr |
 | `index.html` | 58 KB | Nine script elements |
 | `proposal-review/index.html` | 13 KB | Inline proposal-review application |
@@ -56,7 +56,7 @@ The Sentry SDK is loaded with a JavaScript dynamic `import()`, not a normal `<sc
 
 ## Why not deploy one strict policy immediately?
 
-A strict CSP blocks inline scripts, inline event handlers, and inline style attributes unless explicitly authorised. The portal's seven inline event handlers and the large inline application scripts are incompatible with a simple `script-src 'self'` policy. Adding `'unsafe-inline'` globally would allow the current code to continue running, but it would substantially weaken CSP's XSS protection.
+A strict CSP blocks inline scripts, inline event handlers, and inline style attributes unless explicitly authorised. The portal's large inline application scripts and its dynamically generated inline `onclick` handler are incompatible with a simple `script-src 'self'` policy. The source scan was refined to exclude JavaScript identifiers such as `onlineUnavailable` and `onAnimationEnd`, which a simple text search had initially miscounted as HTML event-handler attributes. Adding `'unsafe-inline'` globally would allow the current code to continue running, but it would substantially weaken CSP's XSS protection.
 
 A static site also cannot safely use a fixed nonce: nonces must be unpredictable per response and the exact nonce must be present in both the response header and the HTML. A static value embedded in GitHub Pages HTML is not a per-response nonce. Hash-based authorisation or progressive externalisation of inline code is the more practical route.
 
