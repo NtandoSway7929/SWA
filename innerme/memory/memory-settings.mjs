@@ -19,6 +19,46 @@ const MEMORY_KEY_LABELS = Object.freeze({
   primary_market: "Primary market"
 });
 
+const BUSINESS_CONTEXT_VALUE_LABELS = Object.freeze({
+  business_industry: Object.freeze({
+    agriculture: "Agriculture",
+    beauty_wellness: "Beauty and wellness",
+    construction_property: "Construction and property",
+    education_training: "Education and training",
+    financial_services: "Financial services",
+    food_hospitality: "Food and hospitality",
+    healthcare: "Healthcare",
+    manufacturing: "Manufacturing",
+    professional_services: "Professional services",
+    retail_ecommerce: "Retail and e-commerce",
+    technology: "Technology",
+    transport_logistics: "Transport and logistics",
+    creative_media: "Creative and media",
+    other: "Other"
+  }),
+  business_goal: Object.freeze({
+    launch_business: "Launch a business",
+    increase_sales: "Increase sales",
+    find_customers: "Find customers",
+    improve_digital_presence: "Improve digital presence",
+    improve_operations: "Improve operations",
+    secure_funding: "Secure funding",
+    manage_cash_flow: "Manage cash flow",
+    hire_staff: "Hire staff",
+    expand_market: "Expand into a new market",
+    other: "Other"
+  }),
+  primary_market: Object.freeze({
+    local_area: "Local area",
+    city_or_metro: "City or metro",
+    province: "Province",
+    south_africa: "South Africa",
+    southern_africa: "Southern Africa",
+    africa: "Africa",
+    international: "International"
+  })
+});
+
 export function normalizeMemoryPagePath(value) {
   const raw = typeof value === "string" ? value.trim() : "/";
   if (!raw || raw.length > 512 || !raw.startsWith("/") || raw.startsWith("//")) {
@@ -94,6 +134,9 @@ export function normalizeInnerMeMemoryEntry(entry) {
 
   const key = typeof entry.memory_key === "string" ? entry.memory_key : "";
   const value = typeof entry.memory_value === "string" ? entry.memory_value : "";
+  const valueLabel = BUSINESS_CONTEXT_VALUE_LABELS[key] && typeof BUSINESS_CONTEXT_VALUE_LABELS[key][value] === "string"
+    ? BUSINESS_CONTEXT_VALUE_LABELS[key][value]
+    : value.replace(/_/g, " ");
   const category = typeof entry.category === "string" ? entry.category : "";
   if (!key || !value || !["response_preference", "business_context"].includes(category)) {
     return null;
@@ -105,7 +148,7 @@ export function normalizeInnerMeMemoryEntry(entry) {
     categoryLabel: category === "response_preference" ? "Response preference" : "Business context",
     key,
     label: MEMORY_KEY_LABELS[key] || "Saved information",
-    value,
+    value: valueLabel,
     sourceSurface: typeof entry.source_surface === "string" ? entry.source_surface : "",
     createdAt: typeof entry.created_at === "string" ? entry.created_at : null,
     expiresAt: typeof entry.expires_at === "string" ? entry.expires_at : null
