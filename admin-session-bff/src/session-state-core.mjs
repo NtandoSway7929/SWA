@@ -171,9 +171,7 @@ export class SessionStateCore {
       !Number.isFinite(absoluteExpiresAt) ||
       !Number.isFinite(lastActivityAt) ||
       now >= absoluteExpiresAt ||
-      now - lastActivityAt >= idleTimeoutMs ||
-      !Number.isFinite(record.accessTokenExpiresAt) ||
-      record.accessTokenExpiresAt <= now
+      now - lastActivityAt >= idleTimeoutMs
     );
   }
 

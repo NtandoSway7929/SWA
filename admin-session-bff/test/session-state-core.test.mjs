@@ -77,6 +77,63 @@ test("concurrent near-expiry requests perform one serialized refresh",async()=>{
   assert.equal(b.accessToken,"rotated-access");
 });
 
+test("expired access tokens are refreshed while the BFF session remains valid",async()=>{
+  const {ctx}=fixture();
+  const now=Date.now();
+  let calls=0;
+  const store=new SessionStateCore(ctx,{
+    SESSION_ENCRYPTION_KEY:KEY,
+    SUPABASE_URL:"https://example.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY:"test-key",
+    AUTH_FETCH:async()=>{
+      calls++;
+      return Response.json({
+        access_token:"refreshed-after-expiry-access",
+        refresh_token:"refreshed-after-expiry-refresh",
+        expires_in:3600,
+        expires_at:Math.floor((now+3600000)/1000),
+        user:{id:"synthetic-admin-id"}
+      });
+    }
+  });
+  await store.createSession(input(now,{accessTokenExpiresAt:now-1000}));
+  const result=await store.getValidSession({now});
+  assert.equal(calls,1);
+  assert.equal(result.status,"ok");
+  assert.equal(result.accessToken,"refreshed-after-expiry-access");
+  assert.equal(result.refreshPending,false);
+});
+
+test("temporary refresh failure after access-token expiry preserves the session for retry",async()=>{
+  const {ctx,values}=fixture();
+  const now=Date.now();
+  let calls=0;
+  const store=new SessionStateCore(ctx,{
+    SESSION_ENCRYPTION_KEY:KEY,
+    SUPABASE_URL:"https://example.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY:"test-key",
+    AUTH_FETCH:async()=>{
+      calls++;
+      if(calls===1) return new Response("temporary failure",{status:503});
+      return Response.json({
+        access_token:"retried-access",
+        refresh_token:"retried-refresh",
+        expires_in:3600,
+        expires_at:Math.floor((now+3600000)/1000),
+        user:{id:"synthetic-admin-id"}
+      });
+    }
+  });
+  await store.createSession(input(now,{accessTokenExpiresAt:now-1000}));
+  const first=await store.getValidSession({now});
+  assert.equal(first.status,"unavailable");
+  assert.equal(values.has(SESSION_STATE_CONSTANTS.storageKey),true);
+  const second=await store.getValidSession({now});
+  assert.equal(calls,2);
+  assert.equal(second.status,"ok");
+  assert.equal(second.accessToken,"retried-access");
+});
+
 test("invalid refresh token invalidates the session",async()=>{
   const {ctx,values}=fixture();
   const now=Date.now();
