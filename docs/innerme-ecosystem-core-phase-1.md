@@ -157,7 +157,7 @@ The migration creates a dedicated, non-exposed `innerme_memory_private` schema c
 
 Read-only verification on InnerMe Test confirmed all three tables have RLS, no API role has direct table access, only service_role can execute the gateway RPCs, the RPCs pin `search_path`, and the expiry job is scheduled. A rolled-back service-role test exercised grant, structured write, read isolation, PII rejection, revoke/delete and post-revocation write denial. Repeatable disposable-database coverage is added in `.github/workflows/validate-innerme-memory-db.yml`.
 
-The remaining release work is the member-facing consent and memory-management interface, Edge Function routing to these RPCs, approval of the published notice and retention duration, plus a final security/CI review. The storage layer is not yet wired into a live user-facing workflow.
+The member-facing consent and memory-management interface is now implemented on this feature branch. Remaining release work includes finalising and approving the published notice and retention duration, deploying the approved Edge Function/database changes through the release process, and completing the security/CI review. The storage layer is not yet wired into a live user-facing workflow.
 
 
 ### Member memory gateway boundary
@@ -169,3 +169,18 @@ Memory-management actions do not call Gemini. State can be read while persistenc
 These actions are source-level and test-backed on the feature branch. They have not been deployed to the test or production Edge Function, and the frontend is not yet wired to them.
 
 The follow-up concurrency migration serializes member writes with consent grant/revocation using a per-user transaction advisory lock, locks the active consent row during writes, and gates the state entry count on the currently approved policy and matching active consent. The disposable database test checks those function contracts as well as the access and expiry controls.
+
+
+### Member-facing memory and privacy interface (17 December 2026)
+
+A dedicated member settings page is implemented at `/innerme/memory/` on the Phase 1 feature branch.
+
+- The page reuses the existing Swayphics Supabase Auth project and supports the current email magic-link, Google and Facebook sign-in options.
+- It calls the existing `swayphics-ai` Edge Function with the versioned `website / memory_management` context. It does not send a user ID, role, consent state or tenant identifier; the gateway derives the account owner from the validated bearer token.
+- It displays the server-reported memory mode and consent state. While the release gate is false, it clearly reports session-only operation, does not offer an actionable consent grant, and does not request memory entries.
+- If the server later reports persistent memory as enabled, the page can list structured entries and export the current account's entries as JSON.
+- The revoke-and-delete control requires a browser confirmation and also sends the explicit-confirmation flag expected by the gateway. It is enabled only where consent or saved items are reported.
+- User-provided and server-returned strings are rendered with DOM text nodes. The page is excluded from search indexing and includes links to the Swayphics privacy and terms pages.
+- The homepage footer links to the settings page. The shared request builder accepts only the Website, Insights and Booking member surfaces so it can be reused as those surfaces are integrated.
+
+The page is source-level only on this branch. The new memory actions have not been deployed to the production Edge Function. Until the backend release is approved and deployed, the page handles an unavailable memory endpoint without claiming that settings have been changed. Persistent memory remains disabled, and the page does not collect or store new consent.
