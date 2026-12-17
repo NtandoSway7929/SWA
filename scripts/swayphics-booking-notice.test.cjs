@@ -90,6 +90,9 @@ test("database stores the channel, enforces phone requirements and surfaces the 
   assert.match(channelMigration, /create or replace function public\.create_swayphics_prospect_booking/i);
   assert.match(channelMigration, /p_discussion_channel text/i);
   assert.match(channelMigration, /Preferred discussion channel:/);
+  assert.match(channelMigration, /grant select \(source, email, message\)[\s\S]*to service_role/i);
+  assert.match(channelMigration, /grant update \(message\)[\s\S]*to service_role/i);
+  assert.match(channelMigration, /E'\\n\\n'/);
   assert.match(channelMigration, /revoke all on function public\.create_swayphics_prospect_booking/i);
   assert.match(channelMigration, /grant execute on function public\.create_swayphics_prospect_booking/i);
 });
