@@ -258,7 +258,8 @@ export default defineConfig({
         bindings: {
           APP_ORIGIN: "https://admin.example.test",
           SUPABASE_URL: "https://project.example.supabase.co",
-          SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only"
+          SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_only",
+          ADMIN_LOGIN_RATE_LIMIT_SECRET: "runtime-test-login-rate-limit-secret-with-32-byte-minimum"
         },
         serviceBindings: {
           SUPABASE_UPSTREAM: supabaseMock
