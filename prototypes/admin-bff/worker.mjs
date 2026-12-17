@@ -218,7 +218,7 @@ function getAuthenticatorAssuranceLevel(accessToken) {
   return payload && payload.aal === "aal2" ? "aal2" : "aal1";
 }
 
-async function verifyAdminIdentity(env, session) {
+async function verifyAuthenticatedIdentity(env, session) {
   let userResponse;
   try {
     userResponse = await supabaseRequest(env, "/auth/v1/user", {
@@ -263,6 +263,27 @@ async function verifyAdminIdentity(env, session) {
   const factors = await parseJsonResponse(factorsResponse);
   if (!Array.isArray(factors)) return { kind: "upstream_error" };
 
+  return {
+    kind: "authenticated",
+    user: {
+      id: user.id,
+      email: typeof user.email === "string" ? user.email : null
+    },
+    factors: factors.filter((factor) =>
+      factor && typeof factor.id === "string" &&
+      (factor.factor_type === "totp" || factor.factor_type === "phone") &&
+      typeof factor.status === "string"
+    )
+  };
+}
+
+async function verifyAdminIdentity(env, session) {
+  const identity = await verifyAuthenticatedIdentity(env, session);
+  if (identity.kind !== "authenticated") return identity;
+
+  // This privileged predicate is intentionally deferred until after AAL2.
+  // Production may apply the same AAL2 requirement inside this RPC and its
+  // dependent RLS policies; an AAL1 password session cannot pass that gate.
   let adminResponse;
   try {
     adminResponse = await supabaseRequest(env, "/rest/v1/rpc/is_swayphics_admin", {
@@ -281,28 +302,14 @@ async function verifyAdminIdentity(env, session) {
 
   const isAdmin = await parseJsonResponse(adminResponse);
   if (isAdmin !== true) return { kind: "not_admin" };
-
-  return {
-    kind: "authorized",
-    user: {
-      id: user.id,
-      email: typeof user.email === "string" ? user.email : null
-    },
-    factors: factors.filter((factor) =>
-      factor && typeof factor.id === "string" &&
-      (factor.factor_type === "totp" || factor.factor_type === "phone") &&
-      typeof factor.status === "string"
-    )
-  };
+  return identity;
 }
 
 async function verifyAdminSession(env, session) {
-  const identity = await verifyAdminIdentity(env, session);
-  if (identity.kind !== "authorized") return identity;
   if (getAuthenticatorAssuranceLevel(session.accessToken) !== "aal2") {
-    return { kind: "mfa_required", user: identity.user };
+    return { kind: "mfa_required" };
   }
-  return identity;
+  return verifyAdminIdentity(env, session);
 }
 
 function sessionStub(env, sessionId) {
@@ -515,25 +522,29 @@ async function handleLogin(request, env) {
     return jsonResponse({ error: "Sign-in could not establish a valid session." }, 502);
   }
 
-  // Verify the identity and administrator role before allowing any MFA
-  // enrollment or challenge. A first-factor session never becomes an active
-  // BFF session.
-  const identity = await verifyAdminIdentity(env, provisionalSession);
-  if (identity.kind !== "authorized") {
-    await revokeUpstreamSession(env, tokens.access_token);
-    if (identity.kind === "upstream_error") {
-      return jsonResponse({ error: "Administrator access could not be verified." }, 503);
-    }
-    return jsonResponse({ error: "This account does not have Swayphics administrator access." }, 403);
-  }
-
+  // AAL1 can prove the account identity and list its enrolled factors, but
+  // cannot pass the administrator authorization predicate. That predicate
+  // may itself be AAL2-gated in the production database. Defer it until the
+  // Supabase TOTP verification returns an AAL2 token.
   if (getAuthenticatorAssuranceLevel(tokens.access_token) === "aal2") {
     const verification = await verifyAdminSession(env, provisionalSession);
     if (verification.kind !== "authorized") {
       await revokeUpstreamSession(env, tokens.access_token);
-      return jsonResponse({ error: "A second-factor administrator session could not be verified." }, 403);
+      if (verification.kind === "upstream_error") {
+        return jsonResponse({ error: "Administrator access could not be verified." }, 503);
+      }
+      return jsonResponse({ error: "This account does not have Swayphics administrator access." }, 403);
     }
     return createActiveAdminSession(env, verification, tokens);
+  }
+
+  const identity = await verifyAuthenticatedIdentity(env, provisionalSession);
+  if (identity.kind !== "authenticated") {
+    await revokeUpstreamSession(env, tokens.access_token);
+    if (identity.kind === "upstream_error") {
+      return jsonResponse({ error: "The signed-in account could not be verified." }, 503);
+    }
+    return jsonResponse({ error: "Email address or password is incorrect." }, 401);
   }
 
   return createPendingMfaSession(env, identity, provisionalSession);
