@@ -289,12 +289,12 @@ begin
            updated_at = v_now
      where id = v_booking.id;
 
-    update public.swayphics_booking_notifications
+    update public.swayphics_booking_notifications as n
        set status = 'skipped',
            last_error = 'Appointment cancelled by the customer.',
            management_token = null,
            updated_at = v_now
-     where booking_id = v_booking.id
+     where n.booking_id = v_booking.id
        and notification_type in (
            'confirmation',
            'reminder_24h',
@@ -457,12 +457,12 @@ begin
 
     v_version := v_booking.change_version + 1;
 
-    update public.swayphics_booking_notifications
+    update public.swayphics_booking_notifications as n
        set status = 'skipped',
            last_error = 'Appointment time changed by the customer.',
            management_token = null,
            updated_at = v_now
-     where booking_id = v_booking.id
+     where n.booking_id = v_booking.id
        and notification_type in (
            'confirmation',
            'reminder_24h',
