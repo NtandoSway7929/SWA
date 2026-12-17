@@ -18,6 +18,9 @@ function mockSupabaseInit({ mode = "locked", delayState = false } = {}) {
         authCallback: null,
         releaseState: null,
         deleted: false,
+        signIn() {
+          if (qa.authCallback) qa.authCallback("SIGNED_IN", { user: signedInUser });
+        },
       };
       window.__innerMeMemoryQA = qa;
 
@@ -219,16 +222,17 @@ async function main() {
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
       await page.getByText("Loading your memory settings…").waitFor();
       const region = page.locator('[data-memory-content]');
+      const announcement = page.locator("[data-announcement]");
       assert.equal(await region.getAttribute("aria-busy"), "true");
-      assert.equal(await page.getByRole("status").filter({ hasText: "Loading your memory settings…" }).count(), 1);
-      assert.equal(
-        await page.getByRole("status").filter({ hasText: "Loading your memory settings…" }).getAttribute("aria-live"),
-        "polite",
-      );
+      assert.equal(await announcement.getAttribute("role"), "status");
+      assert.equal(await announcement.getAttribute("aria-live"), "polite");
+      assert.equal(await announcement.textContent(), "Loading your memory settings…");
+      assert.equal(await announcement.evaluate(element => element.closest('[aria-busy="true"]') === null), true);
       await page.evaluate(() => window.__innerMeMemoryQA.releaseState());
       await page.getByText("Session-only", { exact: true }).waitFor();
       assert.equal(await region.getAttribute("aria-busy"), "false");
-      results.push("PASS observable loading announcement and aria-busy transition");
+      await page.waitForFunction(() => document.querySelector("[data-announcement]")?.textContent === "Memory settings loaded.");
+      results.push("PASS independent loading/ready announcements and aria-busy transition");
       await context.close();
     }
 
@@ -241,6 +245,10 @@ async function main() {
       assert.equal(await page.locator('[data-auth-root]').getAttribute("aria-busy"), "false");
       assert.equal(await page.evaluate(() => window.__innerMeMemoryQA.calls.length), 0);
       results.push("PASS signed-out state exposes sign-in but does not call memory actions");
+      await page.evaluate(() => window.__innerMeMemoryQA.signIn());
+      await page.getByRole("heading", { name: "Memory status" }).waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.matches("[data-memory-content]")), true);
+      results.push("PASS successful sign-in moves focus to the memory settings region");
       await context.close();
     }
 
@@ -255,6 +263,17 @@ async function main() {
       await alert.waitFor();
       assert.equal(await signOut.isDisabled(), false);
       results.push("PASS sign-out failure announcement and button recovery");
+      await context.close();
+    }
+
+    // Successful sign-out should move focus to the newly exposed sign-in heading.
+    {
+      const { context, page } = await createPage(browser, { mode: "locked" });
+      await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.getByRole("heading", { name: "Sign in to your account" }).waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.id), "im-auth-title");
+      results.push("PASS successful sign-out moves focus to the sign-in heading");
       await context.close();
     }
 
@@ -326,7 +345,8 @@ async function main() {
       assert.equal(deleteCall.body.explicit_user_confirmation, true);
       assert.equal(deleteCall.headers["x-region"], "eu-west-1");
       assert.equal(finalState.deleted, true);
-      assert.deepEqual(
+      assert.equal(await page.evaluate(() => document.activeElement.matches("[data-memory-content]")), true);
+      assert.deepEqual 
         finalState.calls.map(call => call.action),
         [
           "innerme_memory_state",
