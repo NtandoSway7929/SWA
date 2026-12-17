@@ -71,11 +71,13 @@ as $auth$
 $auth$;
 SQL
 
-echo "Applying the canonical benchmark schema."
+echo "Applying the historical execution-error migration before the missing base schema."
+"${PSQL[@]}" --file supabase/migrations/20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql
+
+echo "Applying the canonical benchmark schema, including execution_error_at for a fresh database."
 "${PSQL[@]}" --file supabase/innerme-evaluation.sql
 
-echo "Applying the retryable benchmark-error timestamp and permissions."
-"${PSQL[@]}" --file supabase/migrations/20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql
+echo "Applying retryable benchmark-error permissions."
 "${PSQL[@]}" --file supabase/innerme-benchmark-retry-safety.sql
 
 echo "Recreating the legacy SET NULL foreign key under a nonstandard name."
