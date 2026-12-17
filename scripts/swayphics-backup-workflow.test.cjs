@@ -34,6 +34,16 @@ test('native PostgreSQL stderr is handled across backup, verification and restor
   assert.ok(read('scripts/backup-swayphics-database.ps1').includes('.Length -le 0'));
 });
 
+test('Windows PowerShell 5.1 native stderr regression test is wired into CI', () => {
+  const workflow = read('.github/workflows/backup-recovery-validation.yml');
+  const probe = read('scripts/test-powershell-5.1-native-stderr.ps1');
+  assert.match(workflow, /shell: powershell[\s\S]*?test-powershell-5\.1-native-stderr\.ps1/);
+  assert.match(workflow, /test-powershell-5\.1-native-stderr\.ps1/);
+  assert.match(probe, /Parser\]::ParseFile/);
+  assert.match(probe, /last built-in OID is 16383/);
+  assert.match(probe, /Non-zero native exit was accepted/);
+});
+
 test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
   const source = read('scripts/backup-swayphics-database.ps1');
   assert.match(source, /Read-Host[^\n]*-AsSecureString/);
