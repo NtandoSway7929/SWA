@@ -5,6 +5,23 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+function Invoke-Pg([string]$Tool,[string[]]$Arguments) {
+    # Windows PowerShell 5.1 may promote redirected native stderr to a terminating error.
+    # Capture it without terminating, then use the native process exit code as authority.
+    $output = @()
+    $exitCode = -1
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = @(& $Tool @Arguments 2>&1)
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($exitCode -ne 0) { throw "$(Split-Path -Leaf $Tool) failed (exit $exitCode)." }
+    return $output
+}
 $BackupDirectory = (Resolve-Path -LiteralPath $BackupDirectory).Path
 $manifest = Get-Content -LiteralPath (Join-Path $BackupDirectory 'backup-manifest.json') -Raw | ConvertFrom-Json
 if ($manifest.schemaVersion -ne 1) { throw 'Unsupported backup manifest schema version.' }
@@ -26,8 +43,7 @@ if (-not (Test-Path -LiteralPath $pgRestore -PathType Leaf)) {
     if ($command) { $pgRestore = $command.Source } else { throw 'pg_restore not found; set -PostgresBin.' }
 }
 $archive = Join-Path $BackupDirectory 'database.dump'
-$toc = @(& $pgRestore --list $archive 2>&1)
-if ($LASTEXITCODE -ne 0) { throw 'pg_restore --list failed.' }
+$toc = Invoke-Pg $pgRestore @('--list',$archive)
 $tocText = $toc -join [Environment]::NewLine
 $tables = ([regex]::Matches($tocText,'(?m)^\d+;\s+\d+\s+\d+\s+TABLE\s+(?!DATA\b)')).Count
 $sequences = ([regex]::Matches($tocText,'(?m)^\d+;\s+\d+\s+\d+\s+SEQUENCE\s+(?!SET\b)')).Count
@@ -35,8 +51,7 @@ $extensions = ([regex]::Matches($tocText,'(?m)^\d+;\s+\d+\s+\d+\s+EXTENSION\s'))
 if ($tables -ne [int]$manifest.dump.tableDefinitionCount -or $sequences -ne [int]$manifest.dump.sequenceDefinitionCount -or $extensions -ne [int]$manifest.dump.extensionCount) {
     throw 'Archive object counts do not match the manifest.'
 }
-& $pgRestore --exit-on-error --file 'NUL' $archive 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Archive extraction validation failed.' }
+Invoke-Pg $pgRestore @('--exit-on-error','--file','NUL',$archive) | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $BackupDirectory 'platform-source.zip'))
 try {
