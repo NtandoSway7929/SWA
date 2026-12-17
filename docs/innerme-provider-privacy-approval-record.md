@@ -988,3 +988,32 @@ On code commit `682c6d8d3d1fa4fcc398f7548089c0bb7ed0180c`, **Validate InnerMe Ed
 - The disposable PostgreSQL benchmark migration job passed.
 
 This evidence validates the branch code and test fixtures. It is not live inference, staging verification, provider approval or a legal assessment. No live model inference, production database write or deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 52. Decision-intelligence provider payload minimisation — 17 December 2026
+
+The Phase 8 `decision_intelligence` action previously sent broad workspace row objects directly to Gemini. This included lead/contact fields, communication and email content, arbitrary row text, existing decision text, existing candidate titles/decisions and free-text retrieved knowledge. Workspace rows were sliced by count but not projected to an approved field contract.
+
+### Provider-facing contract
+
+- Workspace records are now projected to opaque request-local aliases and controlled status, numeric-value and date metadata. Names, contact details, messages, email subjects/bodies, notes, references and arbitrary columns are not included.
+- The administrator's question is bounded and screened for known workspace contact values and common email, phone, URL and UUID patterns.
+- Retrieved knowledge is limited to bounded title, statement, evidence-level, constraint and similarity fields. Known workspace contact values and common direct-identifier patterns are screened before transmission; arbitrary source-only fields and source IDs are excluded from the provider payload.
+- Existing candidate titles and decision descriptions remain server-side. Only the count of current candidate records is sent to Gemini, and duplicate-title checks remain server-side.
+- The prompt requires opaque evidence aliases. The server resolves each alias back to the authoritative UUID before saving the candidate evidence. Unknown or invented aliases cannot resolve and are discarded.
+- Generated decision fields and evidence explanations are screened with the same known-value and pattern rules before candidate records are persisted.
+
+### Regression coverage
+
+Provider-payload tests verify workspace UUID aliasing, field allowlisting, removal of direct contact values and raw communication text, knowledge aliasing and redaction, exclusion of arbitrary private fields, and source non-mutation. A separate generated-text test verifies screening of known contact values and common identifier patterns.
+
+### Validation and remaining limitations
+
+On code commit `71d50e103f04ec8e178c2f1dce0cf726d0c399f1`, **Validate InnerMe Edge Function** run `50118007086` completed successfully:
+- Deno source/type-check and the complete combined InnerMe suite passed: **101 passed, 0 failed** across 25 steps.
+- Both new decision-intelligence payload and generated-text tests passed.
+- The disposable PostgreSQL benchmark migration job passed.
+
+This is task-specific minimisation, not comprehensive PII detection or DLP. A person or sensitive value not present in the loaded contact fields and not matching a known pattern may remain in a free-text administrator question or knowledge statement. Workspace business names are intentionally not sent in this contract; that reduces record-specific narrative detail in exchange for limiting identity exposure. Provider privacy approval remains **NOT GRANTED**.
+
+No live model inference, production database write, staging redeployment or production deployment was performed for this change. PR #442 remains open, draft and unmerged.
