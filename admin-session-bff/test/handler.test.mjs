@@ -351,6 +351,7 @@ test("workspace reads are restricted to exact resources, selections, filters and
     ["/v1/rest/v1/leads?select=id%2Ccontact_name",403],
     ["/v1/rest/v1/leads?select=*&order=created_at.asc",400],
     ["/v1/rest/v1/leads?select=*&limit=501",400],
+    ["/v1/rest/v1/leads?select=id%2Cstatus%2Ccreated_at%2Cupdated_at&limit=1000",400],
     ["/v1/rest/v1/admin_user_preferences?select=user_id%2Cgreeting_name&user_id=eq.22222222-2222-4222-8222-222222222222&limit=1",403],
     ["/v1/rest/v1/invoice_settings?select=*&id=eq.2",403],
     ["/v1/rest/v1/invoice_settings?select=*",400],

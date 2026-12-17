@@ -731,13 +731,16 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   tasks: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   leads: {
     maxRows: 500,
-    filteredMaxRows: 1000,
+    maxRows: 500,
     select: "*",
     selects: ["*", "id,status,created_at,updated_at"],
     filters: ["created_at"],
-    requiredFilters: ["created_at"],
+    
     filterRules: {
       created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
+    },
+    variants: {
+      "id,status,created_at,updated_at": { requiredFilters: ["created_at"], maxRows: 1000 },
     },
     order: ["created_at.desc"],
   },
@@ -746,13 +749,16 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   client_projects: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   quotes: {
     maxRows: 500,
-    filteredMaxRows: 1000,
+    maxRows: 500,
     select: "*",
     selects: ["*", "id,status,created_at,amount"],
     filters: ["created_at"],
-    requiredFilters: ["created_at"],
+    
     filterRules: {
       created_at: { pattern: /^gte\.\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/ },
+    },
+    variants: {
+      "id,status,created_at,amount": { requiredFilters: ["created_at"], maxRows: 1000 },
     },
     order: ["created_at.desc"],
   },
@@ -762,14 +768,17 @@ const WORKSPACE_READ_POLICIES = Object.freeze({
   site_announcements: { maxRows: 500, select: "*", order: ["created_at.desc"] },
   invoices: {
     maxRows: 500,
-    filteredMaxRows: 1000,
+    maxRows: 500,
     select: "*",
     selects: ["*", "id,status,issue_date,total,archived"],
     filters: ["issue_date", "archived"],
-    requiredFilters: ["issue_date", "archived"],
+    
     filterRules: {
       issue_date: { pattern: /^gte\.\d{4}-\d{2}-\d{2}$/ },
       archived: { values: ["eq.false"] },
+    },
+    variants: {
+      "id,status,issue_date,total,archived": { requiredFilters: ["issue_date", "archived"], maxRows: 1000 },
     },
     order: ["created_at.desc"],
   },
@@ -825,6 +834,11 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   const select = url.searchParams.get("select") || policy.select;
   const allowedSelections = policy.selects || [policy.select];
   if (!allowedSelections.includes(select)) return { error: "select_not_allowed", status: 403 };
+  const selectionPolicy = policy.variants && policy.variants[select]
+    ? policy.variants[select]
+    : {};
+  const requiredFilters = selectionPolicy.requiredFilters || policy.requiredFilters || [];
+  const maxAllowedRows = selectionPolicy.maxRows || policy.maxRows;
 
   const order = url.searchParams.get("order");
   if (order && (!Array.isArray(policy.order) || !policy.order.includes(order))) {
@@ -832,11 +846,6 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   }
 
   const requestedLimit = url.searchParams.get("limit");
-  const hasRequiredScorecardFilters =
-    Boolean(policy.filteredMaxRows) &&
-    (policy.requiredFilters || []).length > 0 &&
-    (policy.requiredFilters || []).every((filter) => url.searchParams.has(filter));
-  const maxAllowedRows = hasRequiredScorecardFilters ? policy.filteredMaxRows : policy.maxRows;
   let limit = policy.maxRows;
   if (requestedLimit !== null) {
     if (!/^\d{1,4}$/.test(requestedLimit)) return { error: "invalid_limit", status: 400 };
@@ -849,7 +858,7 @@ function validateWorkspaceReadQuery(url, table, policy, userId) {
   for (const filter of policy.filters || []) {
     const value = url.searchParams.get(filter);
     if (value === null) {
-      if ((policy.requiredFilters || []).includes(filter)) {
+      if (requiredFilters.includes(filter)) {
         return { error: "required_filter_missing", status: 400 };
       }
       continue;
