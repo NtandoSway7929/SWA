@@ -46,6 +46,9 @@ jobs:
       - name: Verify Supabase CDN SRI bytes and CORS headers
         run: node scripts/verify-supabase-cdn-sri.cjs
 
+      - name: Test Supabase CDN script references
+        run: node --test scripts/supabase-cdn-sri.test.cjs
+
       - name: Test Swayphics Google Calendar integration
         run: node --test scripts/swayphics-google-calendar.test.cjs
 
