@@ -106,6 +106,7 @@ export async function listGoogleCalendarBusyIntervals({
   config,
   startTime,
   endTime,
+  ignoreEventId = "",
   fetcher = fetch,
 }) {
   if (!config?.configured) {
@@ -130,7 +131,7 @@ export async function listGoogleCalendarBusyIntervals({
     url.searchParams.set("maxResults", "2500");
     url.searchParams.set(
       "fields",
-      "nextPageToken,items(start,end,status,transparency)",
+      "nextPageToken,items(id,start,end,status,transparency)",
     );
     if (pageToken) url.searchParams.set("pageToken", pageToken);
 
@@ -146,6 +147,7 @@ export async function listGoogleCalendarBusyIntervals({
 
     for (const event of Array.isArray(payload.items) ? payload.items : []) {
       if (
+        (ignoreEventId && event.id === ignoreEventId) ||
         event.status === "cancelled" || event.transparency === "transparent"
       ) continue;
       const interval = intervalFromEvent(event);
@@ -397,4 +399,106 @@ export async function createOrGetGoogleCalendarEvent({
     throw new GoogleCalendarError("GOOGLE_CALENDAR_EVENT_RESPONSE_INVALID");
   }
   return result;
+}
+
+
+export async function updateGoogleCalendarEvent({
+  config,
+  booking,
+  eventId,
+  fetcher = fetch,
+  sleep = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+}) {
+  if (!config?.configured) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
+  }
+  if (!eventId) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_EVENT_ID_REQUIRED");
+  }
+
+  const accessToken = await getGoogleAccessToken({ config, fetcher });
+  const event = await buildGoogleCalendarEvent(booking);
+  delete event.id;
+
+  const url = new URL(
+    GOOGLE_CALENDAR_API + "/calendars/" +
+      encodeURIComponent(config.calendarId) + "/events/" +
+      encodeURIComponent(eventId),
+  );
+  url.searchParams.set("conferenceDataVersion", "1");
+
+  const response = await fetcher(url.toString(), {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(event),
+    signal: AbortSignal.timeout(10_000),
+  });
+  let savedEvent = await parseResponse(
+    response,
+    "GOOGLE_CALENDAR_EVENT_UPDATE_FAILED",
+  );
+  let result = eventResult(savedEvent);
+
+  if (
+    booking.discussionChannel === "google-meet" &&
+    !result.meetUrl
+  ) {
+    for (let attempt = 0; attempt < 3 && !result.meetUrl; attempt += 1) {
+      if (
+        result.conferenceStatus !== "pending" &&
+        result.conferenceStatus !== "failure"
+      ) {
+        break;
+      }
+      await sleep(350 * (attempt + 1));
+      savedEvent = await readCalendarEvent({
+        config,
+        accessToken,
+        eventId,
+        fetcher,
+      });
+      result = eventResult(savedEvent);
+    }
+  }
+
+  if (!result.id || !result.htmlLink) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_EVENT_RESPONSE_INVALID");
+  }
+  return result;
+}
+
+export async function cancelGoogleCalendarEvent({
+  config,
+  eventId,
+  fetcher = fetch,
+}) {
+  if (!config?.configured) {
+    throw new GoogleCalendarError("GOOGLE_CALENDAR_NOT_CONFIGURED");
+  }
+  if (!eventId) return { cancelled: true, alreadyMissing: true };
+
+  const accessToken = await getGoogleAccessToken({ config, fetcher });
+  const url = GOOGLE_CALENDAR_API + "/calendars/" +
+    encodeURIComponent(config.calendarId) + "/events/" +
+    encodeURIComponent(eventId);
+  const response = await fetcher(url, {
+    method: "DELETE",
+    headers: { Authorization: "Bearer " + accessToken },
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (response.status === 404 || response.status === 410) {
+    return { cancelled: true, alreadyMissing: true };
+  }
+  if (!response.ok) {
+    throw new GoogleCalendarError(
+      "GOOGLE_CALENDAR_EVENT_DELETE_FAILED",
+      response.status,
+    );
+  }
+  return { cancelled: true, alreadyMissing: false };
 }
