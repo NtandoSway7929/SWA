@@ -1017,3 +1017,29 @@ On code commit `71d50e103f04ec8e178c2f1dce0cf726d0c399f1`, **Validate InnerMe Ed
 This is task-specific minimisation, not comprehensive PII detection or DLP. A person or sensitive value not present in the loaded contact fields and not matching a known pattern may remain in a free-text administrator question or knowledge statement. Workspace business names are intentionally not sent in this contract; that reduces record-specific narrative detail in exchange for limiting identity exposure. Provider privacy approval remains **NOT GRANTED**.
 
 No live model inference, production database write, staging redeployment or production deployment was performed for this change. PR #442 remains open, draft and unmerged.
+
+
+## 53. Authenticated workspace-chat text screening — 17 December 2026
+
+The authenticated workspace chat already used a provider-safe field allowlist and fetched email bodies only for explicit email-content requests, with at most three selected message bodies and an 800-character body limit. However, free-text fields retained by that allowlist, explicit email excerpts, the current admin question, conversation history and retrieved knowledge could still contain direct identifiers.
+
+### Provider request screening
+
+- The request now collects known contact names, email addresses, phone numbers and address values from the authenticated workspace rows loaded for that turn. It does not use business names as contact identifiers.
+- The current administrator question, each retained history turn, the system prompt (including retrieved knowledge evidence) and the compacted provider workspace are screened before Gemini submission.
+- Recursive workspace screening preserves `id` and `*_id` fields for joins and record references, while screening free-text values for known contact strings and common email-address, phone-number, URL and UUID patterns.
+- Explicit email-content requests retain the existing limit of three selected bodies, each capped at 800 characters, but those excerpts now receive the same screening before provider transmission.
+- Regression coverage verifies that known contact strings and common patterns are removed from free text while record IDs, foreign keys and business context remain unchanged.
+
+### Limitations
+
+This is best-effort screening, not comprehensive PII detection or DLP. Unknown personal names, sensitive information not present in the loaded workspace, or unusual identifiers that do not match the implemented patterns may remain. Business names are intentionally retained for operational context. Explicit email excerpts remain free text and still require provider-retention, contractual and legal review. The Cloudflare workspace fallback remains disabled; this change does not authorise it.
+
+### Validation and release boundary
+
+On code commit `8aa23f8aedfe595b44dc66418bf8b4650c7cdfaf`, **Validate InnerMe Edge Function** run `50118615708` completed successfully:
+- Deno source/type-check and the complete combined InnerMe suite passed: **102 passed, 0 failed** across 25 steps.
+- The new provider-workspace text-screening test passed.
+- The disposable PostgreSQL benchmark migration job passed.
+
+No live model inference, staging redeployment, production database write or production deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
