@@ -42,7 +42,8 @@ test("multipart upload body is bounded before formData parsing", () => {
   assert.match(upload, /MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES \+ 256 \* 1024/);
   assert.match(upload, /readBoundedRequestBody\(req, MAX_REQUEST_BODY_BYTES\)/);
   assert.match(upload, /new Uint8Array\(formBody\)\.set\(requestBody\)/);
-  assert.match(upload, /new Request\(req\.url, \{ method: "POST", headers: req\.headers, body: formBody \}\)/);
+  assert.match(upload, /formHeaders\.delete\("content-length"\)/);
+  assert.match(upload, /new Request\(req\.url, \{[\s\S]*?headers: formHeaders,[\s\S]*?body: formBody/);
   assert.match(upload, /json\(\{ ok: false, error: "The upload request exceeds the 32 MB batch limit\." \}, 413\)/);
 });
 
