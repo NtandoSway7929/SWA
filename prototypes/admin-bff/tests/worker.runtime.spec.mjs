@@ -7,6 +7,9 @@ function workerRequest(path, options = {}) {
   const method = options.method || "GET";
   const headers = new Headers();
   if (options.origin) headers.set("Origin", options.origin);
+  if (options.clientIp !== null) {
+    headers.set("CF-Connecting-IP", options.clientIp || "203.0.113.10");
+  }
   if (options.cookie) headers.set("Cookie", options.cookie);
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
 
@@ -50,6 +53,27 @@ async function loginAndVerify(email) {
 
 
 describe("Cloudflare Workers runtime integration", () => {
+  it("enforces the per-IP login window through the SQLite-backed Durable Object", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await exports.default.fetch(workerRequest("/api/admin/session/login", {
+        method: "POST",
+        origin: APP_ORIGIN,
+        clientIp: "203.0.113.250",
+        body: {}
+      }));
+      expect(response.status).toBe(400);
+    }
+
+    const limited = await exports.default.fetch(workerRequest("/api/admin/session/login", {
+      method: "POST",
+      origin: APP_ORIGIN,
+      clientIp: "203.0.113.250",
+      body: { email: "admin@example.test", password: "synthetic-password-only" }
+    }));
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
   it("runs login, Durable Object session storage, admin verification, BOF read and logout in workerd", async () => {
     const { login, verification, cookie } = await loginAndVerify("runtime-admin@example.test");
     expect(login.status).toBe(202);
