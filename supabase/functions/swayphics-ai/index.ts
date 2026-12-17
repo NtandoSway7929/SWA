@@ -10539,21 +10539,9 @@ Deno.serve(async (req) => {
     const providerContacts = contacts.map((item: any) => {
       const alias = actionPlanningSourceRefToAlias[item.type + ":" + item.id];
       return alias
-        ? { type: item.type, id: alias, status: safeWorkflowStatus(item.status) }
+        ? { type: item.type, id: alias, status: cleanForModel(item.status || "", 80) }
         : null;
     }).filter(Boolean);
-
-    const contactMap = new Map(
-      contacts.map((item: any) => [item.type + ":" + item.id, item]),
-    );
-    const workspaceIds = new Set<string>();
-    for (const [type, rows] of Object.entries(workspace)) {
-      if (!Array.isArray(rows)) continue;
-      for (const row of rows as any[]) {
-        const id = String(row?.id || "").trim();
-        if (id) workspaceIds.add(type + ":" + id);
-      }
-    }
 
     const prompt = [
       "You are InnerMe Controlled Action Planner for Swayphics.",
