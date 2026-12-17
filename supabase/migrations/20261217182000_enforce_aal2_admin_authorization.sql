@@ -43,6 +43,24 @@ as $function$
     );
 $function$;
 
+-- This privileged RPC also checked admin_users.active directly instead of
+-- delegating to the shared administrator authorization helper.
+create or replace function public.generate_admin_due_notifications()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+    if auth.uid() is null or not public.is_swayphics_admin() then
+        raise exception 'Swayphics admin access required.'
+            using errcode = '42501';
+    end if;
+
+    return innerme_private.generate_admin_due_notifications_internal();
+end;
+$function$;
+
 -- These five InnerMe policies previously queried admin_users directly and
 -- therefore bypassed the shared helpers. Route them through the AAL2 gate.
 drop policy if exists "Swayphics admins can manage InnerMe agents"
