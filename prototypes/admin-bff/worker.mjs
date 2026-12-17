@@ -1438,8 +1438,13 @@ export class AdminSessionDurableObject {
 
     if (url.pathname === "/internal/pending" && request.method === "GET") {
       const pending = await this.state.storage.get("session");
-      if (!pending || pending.status !== "mfa_pending" ||
-          pending.pendingExpiresAt <= Date.now()) {
+      if (!pending || pending.status !== "mfa_pending") {
+        return jsonResponse({ error: "Pending MFA session not found." }, 401);
+      }
+      if (pending.pendingExpiresAt <= Date.now()) {
+        if (typeof pending.accessToken === "string") {
+          await revokeUpstreamSession(this.env, pending.accessToken);
+        }
         await this.state.storage.delete("session");
         await this.state.storage.deleteAlarm();
         return jsonResponse({ error: "Pending MFA session not found." }, 401);
