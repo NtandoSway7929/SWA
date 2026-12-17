@@ -64,3 +64,7 @@ verify_jwt = true
 # Resend delivery callbacks are authenticated using the Svix signing secret in the handler.
 [functions.resend-receipt-webhook]
 verify_jwt = false
+
+# Public testimonial submission validates input, consent, origin and rate limits in the handler.
+[functions.submit-testimonial]
+verify_jwt = false
