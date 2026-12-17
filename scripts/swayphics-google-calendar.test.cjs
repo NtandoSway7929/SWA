@@ -1,0 +1,240 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const {
+  DEFAULT_GOOGLE_CALENDAR_ID,
+  GoogleCalendarError,
+  buildGoogleCalendarEvent,
+  createOrGetGoogleCalendarEvent,
+  getGoogleCalendarConfiguration,
+  getGoogleAccessToken,
+  googleCalendarEventId,
+  listGoogleCalendarBusyIntervals,
+} = await import("../supabase/functions/_shared/google-calendar.mjs");
+
+const config = getGoogleCalendarConfiguration({
+  clientId: "client-id",
+  clientSecret: "client-secret",
+  refreshToken: "refresh-token",
+});
+
+const tokenResponse = () => new Response(JSON.stringify({
+  access_token: "test-access-token",
+  expires_in: 3600,
+  token_type: "Bearer",
+}), { status: 200, headers: { "Content-Type": "application/json" } });
+
+test("calendar configuration distinguishes disabled from incomplete credentials", () => {
+  const disabled = getGoogleCalendarConfiguration({});
+  assert.equal(disabled.configured, false);
+  assert.equal(disabled.incomplete, false);
+  assert.equal(disabled.calendarId, DEFAULT_GOOGLE_CALENDAR_ID);
+
+  const incomplete = getGoogleCalendarConfiguration({
+    clientId: "client-id",
+    refreshToken: "refresh-token",
+  });
+  assert.equal(incomplete.configured, false);
+  assert.equal(incomplete.incomplete, true);
+
+  assert.equal(config.configured, true);
+  assert.equal(config.calendarId, DEFAULT_GOOGLE_CALENDAR_ID);
+});
+
+test("Google access token refresh uses server-side OAuth credentials", async () => {
+  let requestBody = "";
+  const token = await getGoogleAccessToken({
+    config,
+    fetcher: async (url, init) => {
+      assert.equal(url, "https://oauth2.googleapis.com/token");
+      assert.equal(init.method, "POST");
+      requestBody = init.body;
+      return tokenResponse();
+    },
+  });
+
+  assert.equal(token, "test-access-token");
+  const parameters = new URLSearchParams(requestBody);
+  assert.equal(parameters.get("grant_type"), "refresh_token");
+  assert.equal(parameters.get("client_id"), "client-id");
+  assert.equal(parameters.get("client_secret"), "client-secret");
+  assert.equal(parameters.get("refresh_token"), "refresh-token");
+});
+
+test("calendar availability merges only blocking event intervals", async () => {
+  const urls = [];
+  const intervals = await listGoogleCalendarBusyIntervals({
+    config,
+    startTime: "2027-01-04T07:00:00.000Z",
+    endTime: "2027-01-05T07:00:00.000Z",
+    fetcher: async (url, init) => {
+      urls.push({ url: String(url), method: init.method });
+      if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+      return new Response(JSON.stringify({
+        items: [
+          {
+            status: "confirmed",
+            start: { dateTime: "2027-01-04T09:00:00+02:00" },
+            end: { dateTime: "2027-01-04T09:30:00+02:00" },
+          },
+          {
+            status: "cancelled",
+            start: { dateTime: "2027-01-04T10:00:00+02:00" },
+            end: { dateTime: "2027-01-04T10:30:00+02:00" },
+          },
+          {
+            status: "confirmed",
+            transparency: "transparent",
+            start: { dateTime: "2027-01-04T11:00:00+02:00" },
+            end: { dateTime: "2027-01-04T11:30:00+02:00" },
+          },
+          {
+            status: "confirmed",
+            start: { date: "2027-01-04" },
+            end: { date: "2027-01-05" },
+          },
+        ],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  });
+
+  assert.equal(urls.length, 2);
+  const listUrl = new URL(urls[1].url);
+  assert.equal(listUrl.searchParams.get("singleEvents"), "true");
+  assert.equal(listUrl.searchParams.get("orderBy"), "startTime");
+  assert.equal(listUrl.searchParams.get("timeMin"), "2027-01-04T07:00:00.000Z");
+
+  assert.equal(intervals.length, 2);
+  assert.deepEqual(intervals[0], {
+    start: Date.parse("2027-01-04T09:00:00+02:00"),
+    end: Date.parse("2027-01-04T09:30:00+02:00"),
+  });
+  assert.deepEqual(intervals[1], {
+    start: Date.parse("2027-01-04T00:00:00+02:00"),
+    end: Date.parse("2027-01-05T00:00:00+02:00"),
+  });
+});
+
+test("calendar event creation is private, idempotent and creates a unique Meet conference", async () => {
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000001",
+    bookingReference: "SW-12345678",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Test Prospect",
+    businessName: "Test Business",
+    email: "prospect@example.invalid",
+    phone: "",
+    notes: "Discuss the project scope.",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "google-meet",
+  };
+
+  const eventBody = await buildGoogleCalendarEvent(booking);
+  assert.match(eventBody.id, /^sw[a-f0-9]{64}$/);
+  assert.equal(eventBody.visibility, "private");
+  assert.equal(eventBody.start.timeZone, "Africa/Johannesburg");
+  assert.equal(eventBody.extendedProperties.private.swayphicsBookingReference, "SW-12345678");
+  assert.equal(eventBody.attendees, undefined);
+  assert.match(eventBody.conferenceData.createRequest.requestId, /swayphics/);
+
+  const eventId = await googleCalendarEventId(booking.id);
+  assert.equal(eventBody.id, eventId);
+
+  const requests = [];
+  const result = await createOrGetGoogleCalendarEvent({
+    config,
+    booking,
+    sleep: async () => {},
+    fetcher: async (url, init) => {
+      requests.push({ url: String(url), method: init.method, body: init.body });
+      if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+      const payload = JSON.parse(init.body);
+      return new Response(JSON.stringify({
+        id: payload.id,
+        htmlLink: "https://calendar.google.com/calendar/event?eid=test",
+        hangoutLink: "https://meet.google.com/abc-defg-hij",
+        conferenceData: {
+          entryPoints: [{
+            entryPointType: "video",
+            uri: "https://meet.google.com/abc-defg-hij",
+          }],
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  });
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].method, "POST");
+  assert.match(requests[1].url, /conferenceDataVersion=1/);
+  assert.equal(result.id, eventId);
+  assert.equal(result.meetUrl, "https://meet.google.com/abc-defg-hij");
+});
+
+test("calendar event creation omits conference details for WhatsApp and phone appointments", async () => {
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000002",
+    bookingReference: "SW-87654321",
+    appointmentTitle: "Website & Digital Consultation",
+    fullName: "Test Prospect",
+    email: "prospect@example.invalid",
+    phone: "+27123456789",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "whatsapp",
+  };
+  const eventBody = await buildGoogleCalendarEvent(booking);
+  assert.equal(eventBody.conferenceData, undefined);
+  assert.match(eventBody.description, /Preferred discussion channel: whatsapp/);
+});
+
+test("calendar event retries recover an event already created before a previous request failed", async () => {
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000003",
+    bookingReference: "SW-11223344",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Test Prospect",
+    email: "prospect@example.invalid",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "phone-call",
+  };
+
+  const requests = [];
+  const result = await createOrGetGoogleCalendarEvent({
+    config,
+    booking,
+    fetcher: async (url, init) => {
+      requests.push({ url: String(url), method: init.method });
+      if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+      if (init.method === "POST") {
+        return new Response(JSON.stringify({ error: { message: "Already exists" } }), { status: 409 });
+      }
+      return new Response(JSON.stringify({
+        id: await googleCalendarEventId(booking.id),
+        htmlLink: "https://calendar.google.com/calendar/event?eid=existing",
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  });
+
+  assert.deepEqual(requests.map((request) => request.method), ["POST", "POST", "GET"]);
+  assert.match(requests[1].url, /conferenceDataVersion=1/);
+  assert.equal(result.htmlLink, "https://calendar.google.com/calendar/event?eid=existing");
+});
+
+test("calendar errors do not disclose OAuth secrets in error messages", async () => {
+  await assert.rejects(
+    getGoogleAccessToken({
+      config,
+      fetcher: async () => new Response(JSON.stringify({
+        error: "invalid_grant",
+        error_description: "refresh token is invalid",
+      }), { status: 400 }),
+    }),
+    (error) => error instanceof GoogleCalendarError &&
+      error.code === "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED" &&
+      !String(error.message).includes("refresh token"),
+  );
+});
