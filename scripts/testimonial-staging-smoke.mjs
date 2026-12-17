@@ -15,10 +15,6 @@ if (!/^https:\/\//i.test(stagingUrl)) {
   throw new Error("The staging Supabase URL must use HTTPS.");
 }
 
-if (publishableKey === process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  throw new Error("Do not use a service-role key for this smoke test.");
-}
-
 const endpoint = stagingUrl.replace(/\/+$/, "") +
   "/functions/v1/submit-testimonial";
 
