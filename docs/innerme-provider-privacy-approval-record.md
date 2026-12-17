@@ -933,3 +933,31 @@ On code commit `68038a416d4873c8005b79cc7db4347caecad460`, **Validate InnerMe Ed
 The broader PR suite still had unrelated failures at the same head: the service-catalogue pricing sync assertion in `Quote editor, arithmetic and SQL contracts`, and a 25-second timeout while the browser smoke job fetched published dashboard assets. These are not execution-plan payload test failures and remain separately tracked.
 
 No live model inference, staging redeployment or production write was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 50. Proposal drafting bound to authoritative lead records — 17 December 2026
+
+The `draft_proposal` Edge Function previously accepted a browser-supplied lead object and assessment alongside a lead ID. The handler used those supplied values to construct the Gemini prompt without verifying that they belonged to the selected database row. This allowed a mismatched or altered client payload to influence proposal content while returning the requested lead ID.
+
+### Implementation
+
+- The dashboard now sends only `action` and `lead_id` when requesting a proposal draft.
+- The Edge Function validates the lead ID as a UUID and loads the selected lead through the caller's authenticated Supabase client, preserving the existing administrator/RLS boundary.
+- Lead identity, service interest, estimated value and assessment fields are taken exclusively from that database row. Browser-supplied `lead` or `assessment` properties are ignored.
+- Missing or inaccessible leads return a non-disclosing 404 before a provider request. Database lookup errors fail closed with a generic response.
+- The response includes the verified lead ID and the bounded assessment snapshot used in the provider prompt. The dashboard checks that the response ID matches the selected lead and stores that returned snapshot with the proposal, rather than saving its potentially stale browser copy.
+
+### Regression coverage and validation
+
+The mocked proposal integration test supplies deliberately spoofed lead and assessment fields while the mocked Supabase lookup returns a different authoritative row. It asserts that Gemini receives the database values, not the spoofed values, and that the lookup is filtered by the requested UUID. A separate test confirms that a missing or inaccessible lead is rejected before any Gemini request. Existing proposal response, malformed-output, fallback and quota-gate tests remain covered.
+
+On code commit `5b433c81d8a59dad8c3494f27994f30e1bd18714`, **Validate InnerMe Edge Function** run `50116030003` completed successfully:
+- Deno source/type checks and the combined InnerMe tests passed, including **99 passed, 0 failed** across 25 steps.
+- Proposal response-contract, authoritative-record binding and missing-lead fail-closed tests all passed.
+- Disposable PostgreSQL benchmark migration validation passed.
+
+### Remaining boundary
+
+This change addresses record integrity, not the separate provider privacy risk from free-text assessment fields. The authoritative assessment remains free text and may contain personal information; it is still subject to the outstanding assessment minimisation/PII review. This implementation is branch-only and does not constitute privacy or legal approval.
+
+No production write, staging redeployment or live model inference was performed. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
