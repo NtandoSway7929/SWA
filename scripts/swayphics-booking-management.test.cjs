@@ -206,6 +206,8 @@ test("database enforces the 24-hour cutoff, slot lock, one-use cancellation and 
   assert.match(migration, /notification_key text not null default 'initial'/);
   assert.match(migration, /unique \(booking_id, notification_type, notification_key\)/i);
   assert.match(migration, /'reschedule_confirmation'/);
+  assert.match(migration, /MANAGEMENT_LINK_NOT_AVAILABLE/);
+  assert.match(migration, /n\.management_token is null/);
   assert.match(migration, /'cancellation'/);
   assert.match(migration, /v_now \+ interval '5 minutes'/);
   assert.match(migration, /n\.notification_type not in \([\s\S]*'confirmation'[\s\S]*'reschedule_confirmation'[\s\S]*\)\s+or n\.management_token is not null/);
