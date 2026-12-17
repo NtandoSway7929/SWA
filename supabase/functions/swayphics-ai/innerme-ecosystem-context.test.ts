@@ -28,6 +28,29 @@ Deno.test("InnerMe ecosystem context contract", async (t) => {
     assertEqual(result.context?.resource?.id, "how-to-start", "Article identifier");
   });
 
+  await t.step("accepts member memory management on website, Insights and Booking only", () => {
+    for (const surface of ["website", "insights", "booking"]) {
+      const origin = surface === "insights"
+        ? "https://insights.swayphics.co.za"
+        : "https://swayphics.co.za";
+      const result = normalizeInnerMeClientContext({
+        surface,
+        task: "memory_management",
+        page: { type: "other", path: "/account/memory/" },
+      }, { origin });
+      assert(result.ok, "Memory management context should be accepted for " + surface);
+      assertEqual(result.context?.task, "memory_management", "Memory management task");
+    }
+
+    const admin = normalizeInnerMeClientContext({
+      surface: "admin",
+      task: "memory_management",
+      page: { type: "dashboard", path: "/admin/" },
+    }, { origin: "https://swayphics.co.za" });
+    assert(!admin.ok, "Memory management must not use the private admin surface.");
+    assertEqual(admin.code, "memory_management_requires_member_surface", "Admin memory context rejection");
+  });
+
   await t.step("accepts FBO context only on Insights with an FBO resource", () => {
     const valid = normalizeInnerMeClientContext({
       surface: "insights",
