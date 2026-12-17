@@ -11,6 +11,11 @@ on:
       - "supabase/functions/_shared/booking-notification-core.mjs"
       - "supabase/migrations/*_swayphics_booking_email_notifications.sql"
       - "scripts/swayphics-booking-notifications.test.cjs"
+      - "supabase/migrations/*_swayphics_booking_self_service_management.sql"
+      - "scripts/swayphics-booking-management.test.cjs"
+      - "book/manage/**"
+      - "book/index.html"
+      - "cloudflare/workers/booking-domain/worker.mjs"
       - ".github/workflows/validate-booking-backend.yml"
   pull_request:
     branches: ["main"]
@@ -22,6 +27,11 @@ on:
       - "supabase/functions/_shared/booking-notification-core.mjs"
       - "supabase/migrations/*_swayphics_booking_email_notifications.sql"
       - "scripts/swayphics-booking-notifications.test.cjs"
+      - "supabase/migrations/*_swayphics_booking_self_service_management.sql"
+      - "scripts/swayphics-booking-management.test.cjs"
+      - "book/manage/**"
+      - "book/index.html"
+      - "cloudflare/workers/booking-domain/worker.mjs"
       - ".github/workflows/validate-booking-backend.yml"
 
 permissions:
@@ -90,3 +100,12 @@ jobs:
 
       - name: Test booking notification delivery and scheduling
         run: node --test scripts/swayphics-booking-notifications.test.cjs
+
+      - name: Validate booking management JavaScript
+        run: node --check book/manage/manage.js
+
+      - name: Validate booking domain Worker syntax
+        run: node --check cloudflare/workers/booking-domain/worker.mjs
+
+      - name: Test customer booking management lifecycle
+        run: node --test scripts/swayphics-booking-management.test.cjs
