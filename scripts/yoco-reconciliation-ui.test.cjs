@@ -193,7 +193,7 @@ test("reconciliation financial-integrity tests forbid direct ledger and invoice 
 test("reconciliation browser workflow uses the guarded HTTP read model and paginated case history", () => {
   const endpoint = read("supabase/functions/reconcile-payment/index.ts");
   assert.match(endpoint, /export function createReconciliationHandler/);
-  assert.match(endpoint, /if \(import\.meta\.main\) Deno\.serve/);
+  assert.match(endpoint, /if \(import\.meta\.main\)\\s*\\{\\s*const handler = createReconciliationHandler\\(\\);\\s*Deno\\.serve\\(async \\(req\\) => \\{/);
   assert.match(endpoint, /environment: "test"/);
   assert.match(endpoint, /mode: "read_only_manual_reconciliation"/);
   assert.match(ui, /functions\/v1\/reconcile-payment/);
