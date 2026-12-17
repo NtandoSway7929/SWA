@@ -51,7 +51,7 @@ test("Supabase Edge Function SDK imports use one exact stable version", () => {
 
 test("Sentry tunnel and browser CDN dependencies have exact versions", () => {
   const manifest = JSON.parse(read("sentry-tunnel/package.json"));
-  assert.equal(manifest.devDependencies.wrangler, "4.173.1");
+  assert.equal(manifest.devDependencies.wrangler, "4.175.0");
   assert.match(read("admin-dashboard/index.html"), /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.120\.1/);
   assert.doesNotMatch(read("admin-dashboard/index.html"), /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2(?:["/])/);
 });
