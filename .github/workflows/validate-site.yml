@@ -12,7 +12,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify dependency and workflow supply-chain pins
+        run: node --test scripts/supply-chain-pins.test.cjs
 
       - name: Validate standalone JavaScript
         run: |
