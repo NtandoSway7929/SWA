@@ -164,6 +164,8 @@ assert.ok(functionSource.includes('p_scope: "testimonial_ip"'), "the endpoint mu
 assert.ok(functionSource.includes("async function hmacIdentifier(value: string)"), "IP rate-limit identifiers must use a keyed HMAC");
 assert.ok(functionSource.includes('name: "HMAC"'), "the rate-limit HMAC must use SHA-256");
 assert.ok(functionSource.includes('hmacIdentifier("testimonial_ip:" + networkIdentifier)'), "testimonial IP identifiers must use a dedicated HMAC scope");
+assert.ok(functionSource.includes('request.headers.get("cf-connecting-ip")'), "testimonial IP rate limiting must use the trusted Cloudflare client-IP header");
+assert.ok(!functionSource.includes('request.headers.get("x-forwarded-for")'), "testimonial IP rate limiting must not trust client-supplied X-Forwarded-For values");
 assert.ok(!functionSource.includes('crypto.subtle.digest("SHA-256"'), "plain SHA-256 IP hashing must not be used");
 assert.ok(functionSource.includes('publication_consent_source: "website_form"'), "the server must set consent provenance");
 assert.ok(functionSource.includes("approved: false"), "the server must keep submissions pending");
