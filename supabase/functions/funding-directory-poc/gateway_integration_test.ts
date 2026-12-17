@@ -211,6 +211,70 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(changesPayload.revision_id, "30000000-0000-4000-8000-000000000007");
     assertEquals(changesPayload.status, "changes_requested");
 
+    const secondChangesThroughGateway = await invoke(publisherToken, {
+      action: "review-revision",
+      revision_id: "30000000-0000-4000-8000-000000000013",
+      decision: "changes_requested",
+      reviewer_notes: "Provide a more specific programme eligibility statement.",
+    });
+    assertEquals(secondChangesThroughGateway.status, 200);
+
+    // Two separate parent revisions for one programme are converted to drafts
+    // concurrently. The programme row lock must allocate distinct revision numbers.
+    const [followupA, followupB] = await Promise.all([
+      invoke(editorToken, {
+        action: "create-followup-revision",
+        parent_revision_id: "30000000-0000-4000-8000-000000000007",
+        actor_id: outsiderId,
+      }),
+      invoke(editorToken, {
+        action: "create-followup-revision",
+        parent_revision_id: "30000000-0000-4000-8000-000000000013",
+        actor_id: outsiderId,
+      }),
+    ]);
+    const [followupPayloadA, followupPayloadB] = await Promise.all([
+      followupA.json(),
+      followupB.json(),
+    ]);
+    assertEquals(followupA.status, 200);
+    assertEquals(followupB.status, 200);
+    assertEquals(followupPayloadA.actor_id, editorId);
+    assertEquals(followupPayloadB.actor_id, editorId);
+    assertEquals(followupPayloadA.status, "draft");
+    assertEquals(followupPayloadB.status, "draft");
+    assertNotEquals(followupPayloadA.revision_id, followupPayloadB.revision_id);
+
+    const revisionSnapshotResponse = await fetch(
+      url + "/rest/v1/rpc/funding_directory_test_revision_snapshot_poc",
+      {
+        method: "POST",
+        headers: serviceHeaders,
+        body: JSON.stringify({ p_programme_id: "20000000-0000-4000-8000-000000000006" }),
+      },
+    );
+    if (!revisionSnapshotResponse.ok) throw new Error("Revision snapshot test helper failed: " + revisionSnapshotResponse.status);
+    const revisionSnapshot = await revisionSnapshotResponse.json();
+    const followupRows = revisionSnapshot.filter((row: Record<string, unknown>) =>
+      row.supersedes_revision_id === "30000000-0000-4000-8000-000000000007" ||
+      row.supersedes_revision_id === "30000000-0000-4000-8000-000000000013"
+    );
+    assertEquals(followupRows.length, 2);
+    const allocatedNumbers = followupRows.map((row: Record<string, unknown>) => row.revision_number).sort();
+    assertEquals(allocatedNumbers[0], 3);
+    assertEquals(allocatedNumbers[1], 4);
+    const followupByParent = new Map(
+      followupRows.map((row: Record<string, unknown>) => [row.supersedes_revision_id, row]),
+    );
+    assertEquals(followupByParent.get("30000000-0000-4000-8000-000000000007").revision_id, followupPayloadA.revision_id);
+    assertEquals(followupByParent.get("30000000-0000-4000-8000-000000000013").revision_id, followupPayloadB.revision_id);
+
+    const duplicateFollowup = await invoke(editorToken, {
+      action: "create-followup-revision",
+      parent_revision_id: "30000000-0000-4000-8000-000000000007",
+    });
+    assertEquals(duplicateFollowup.status, 409);
+
     const blankReviewReason = await invoke(publisherToken, {
       action: "review-revision",
       revision_id: "30000000-0000-4000-8000-000000000008",
@@ -259,6 +323,60 @@ Deno.test("funding directory function is protected and reachable through the loc
     assertEquals(publicRows.length, 1);
     assertEquals(publicRows[0].programme_name, "Synthetic Growth Grant");
     assertEquals(publicRows[0].publication_status, "published");
+
+    const withdrawPublished = await invoke(publisherToken, {
+      action: "withdraw-programme",
+      revision_id: "30000000-0000-4000-8000-000000000001",
+      withdrawal_reason: "The official funder confirmed this programme is discontinued.",
+      publisher_id: outsiderId,
+    });
+    const withdrawPayload = await withdrawPublished.json();
+    assertEquals(withdrawPublished.status, 200);
+    assertEquals(withdrawPayload.actor_id, publisherId);
+    assertEquals(withdrawPayload.revision_id, "30000000-0000-4000-8000-000000000001");
+    assertEquals(withdrawPayload.status, "withdrawn");
+
+    const withdrawnPublicRecord = await fetch(
+      url + "/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000001&select=programme_id",
+      { headers: { apikey: anonKey } },
+    );
+    if (!withdrawnPublicRecord.ok) throw new Error("Withdrawn programme read failed: " + withdrawnPublicRecord.status);
+    assertEquals((await withdrawnPublicRecord.json()).length, 0);
+
+    const repeatedWithdrawal = await invoke(publisherToken, {
+      action: "withdraw-programme",
+      revision_id: "30000000-0000-4000-8000-000000000001",
+      withdrawal_reason: "Repeated withdrawal should not create another audit event.",
+    });
+    assertEquals(repeatedWithdrawal.status, 409);
+
+    // Publication and withdrawal contend on the same programme lock. Publication
+    // must succeed; withdrawal either waits and succeeds, or runs first and is
+    // rejected because a pending revision is not yet withdrawable.
+    const [racePublish, raceWithdraw] = await Promise.all([
+      invoke(publisherToken, {
+        action: "publish-revision",
+        revision_id: "30000000-0000-4000-8000-000000000014",
+        reviewer_notes: "Approved for the publication/withdrawal race test.",
+      }),
+      invoke(publisherToken, {
+        action: "withdraw-programme",
+        revision_id: "30000000-0000-4000-8000-000000000014",
+        withdrawal_reason: "Concurrent withdrawal race test.",
+      }),
+    ]);
+    assertEquals(racePublish.status, 200);
+    assertEquals(raceWithdraw.status === 200 || raceWithdraw.status === 409, true);
+
+    const racePublicRecord = await fetch(
+      url + "/rest/v1/funding_programmes_publisher_poc?programme_id=eq.20000000-0000-4000-8000-000000000012&select=programme_id",
+      { headers: { apikey: anonKey } },
+    );
+    if (!racePublicRecord.ok) throw new Error("Publication/withdrawal race read failed: " + racePublicRecord.status);
+    const raceRows = await racePublicRecord.json();
+    assertEquals(raceRows.length, raceWithdraw.status === 200 ? 0 : 1);
+
+
 
     // Race a publisher revocation against a second pending publication. The
     // test helper updates the private membership row, then exposes an advisory
