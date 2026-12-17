@@ -15,6 +15,7 @@ on:
       - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
       - "supabase/staging/fixtures/**"
       - "scripts/testimonial-security.test.cjs"
+      - "scripts/testimonial-staging-smoke.mjs"
       - ".github/workflows/testimonial-security.yml"
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - "supabase/migrations/20261217100000_testimonial_submission_security.sql"
       - "supabase/staging/fixtures/**"
       - "scripts/testimonial-security.test.cjs"
+      - "scripts/testimonial-staging-smoke.mjs"
       - ".github/workflows/testimonial-security.yml"
 
 permissions:
@@ -48,5 +50,7 @@ jobs:
         run: node --check admin-dashboard/testimonial-renderer.js
       - name: Check Edge Function types
         run: deno check supabase/functions/submit-testimonial/index.ts
+      - name: Check staging HTTP smoke test syntax
+        run: node --check scripts/testimonial-staging-smoke.mjs
       - name: Run testimonial security regressions
         run: node scripts/testimonial-security.test.cjs
