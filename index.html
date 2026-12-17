@@ -17977,12 +17977,6 @@ section[id] {
 
     <footer class="site-footer">
         <div class="site-footer-main">
-            <div class="footer-brand-block">
-                <a class="footer-wordmark" href="#top" aria-label="Swayphics home">Swayphics</a>
-                <p class="footer-brand-descriptor">Creative &amp; Design Lab</p>
-                <p class="footer-brand-statement">Empowering through design.</p>
-            </div>
-
             <div class="footer-link-group" aria-labelledby="footer-explore-heading">
                 <h2 id="footer-explore-heading">Explore</h2>
                 <div class="footer-group-links">
@@ -18007,7 +18001,6 @@ section[id] {
 
         <div class="site-footer-bottom">
             <span>© 2026 Swayphics. All rights reserved.</span>
-            <span class="footer-bottom-note">Empowering through design.</span>
         </div>
     </footer>
 
@@ -21304,50 +21297,11 @@ footer .footer-legal-links button:hover {
 
   .site-footer-main {
     display: grid;
-    grid-template-columns: minmax(220px, 1.35fr) minmax(150px, 0.75fr) minmax(210px, 0.9fr);
+    grid-template-columns: minmax(150px, 0.75fr) minmax(210px, 0.9fr);
     align-items: start;
     column-gap: clamp(36px, 6vw, 88px);
     row-gap: 38px;
     padding-bottom: 48px;
-  }
-
-  .footer-brand-block {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-    padding-right: 20px;
-  }
-
-  .footer-wordmark,
-  .footer-wordmark:visited {
-    display: inline-block;
-    color: #FFFFFF !important;
-    font-family: 'Raleway', sans-serif;
-    font-size: clamp(1.55rem, 2.3vw, 2rem);
-    font-weight: 800;
-    letter-spacing: -0.055em;
-    line-height: 1.1;
-    text-decoration: none;
-  }
-
-  .footer-brand-descriptor {
-    margin: 10px 0 0 !important;
-    color: rgba(255, 255, 255, 0.76) !important;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.82rem;
-    font-weight: 600;
-    line-height: 1.55;
-  }
-
-  .footer-brand-statement {
-    margin: 22px 0 0 !important;
-    color: #77C1FC !important;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.015em;
-    line-height: 1.5;
   }
 
   .site-footer .footer-link-group {
@@ -21427,8 +21381,7 @@ footer .footer-legal-links button:hover {
   }
 
   .site-footer .footer-link-group a:focus-visible,
-  .site-footer .footer-link-group button:focus-visible,
-  .site-footer .footer-wordmark:focus-visible {
+  .site-footer .footer-link-group button:focus-visible {
     outline: 2px solid #77C1FC;
     outline-offset: 4px;
     border-radius: 2px;
@@ -21461,11 +21414,6 @@ footer .footer-legal-links button:hover {
       row-gap: 36px;
     }
 
-    .footer-brand-block {
-      grid-column: 1 / -1;
-      padding-right: 0;
-      padding-bottom: 8px;
-    }
   }
 
   @media (max-width: 520px) {
@@ -21477,14 +21425,6 @@ footer .footer-legal-links button:hover {
       grid-template-columns: minmax(0, 1fr);
       row-gap: 30px;
       padding-bottom: 34px;
-    }
-
-    .footer-brand-block {
-      padding-bottom: 2px;
-    }
-
-    .footer-brand-statement {
-      margin-top: 16px !important;
     }
 
     .site-footer .footer-link-group {
