@@ -860,8 +860,8 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
   assertEqual(result.body.lead_id, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Proposal must preserve the verified lead ID");
   assertEqual(
     result.body.assessment_snapshot && (result.body.assessment_snapshot as Record<string, unknown>).business_assessment,
-    "The authoritative assessment identifies unclear service information and a difficult enquiry path.",
-    "Proposal must return the authoritative assessment snapshot used for generation",
+    "The authoritative assessment identifies unclear service information and a difficult enquiry path. Speak to [contact detail omitted] at [contact detail omitted] or [contact detail omitted].",
+    "Proposal must return the redacted authoritative assessment snapshot used for generation",
   );
   assertEqual(result.body.approval_required, true, "Proposal must remain subject to admin approval");
   assertEqual(result.body.provider_model, "gemini-3.8-flash", "Proposal provider attribution");
