@@ -92,7 +92,7 @@ The five affected source files in that CI snapshot were:
 
 The two SRI findings are separate from the dynamically imported Sentry module described above. The `@2` URL is a floating major-version reference and must first be changed to a reviewed, exact version before an integrity digest can be treated as reproducible. The `2.50.0` URL is versioned but still needs its digest calculated from the exact bytes that the browser will receive, plus confirmation of the CDN's CORS response. Do not copy an integrity hash from a different version or build.
 
-These are source-scan findings from the tested commit, not a live browser request trace. Re-run the scanner after PRs #501 and #502 are merged; the inline-handler page count should then fall from five to zero only if both remediations are present and no new handlers have been introduced. The external script URLs also need a fresh scan after the dependency-pinning change lands.
+These are source-scan findings from the tested commit, not a live browser request trace. The two URLs above are the pre-pin baseline: PR #499 changes both references in its branch to the exact version `2.120.1`, but that PR is not merged and the pinned scripts still require independently verified SRI digests. Re-run the scanner after PRs #501 and #503 are merged; the inline-handler page count should then fall from five to zero only if both remediations are present and no new handlers have been introduced. Re-run it after PR #499 lands to confirm the final script URLs and SRI state.
 
 
 ## Why not deploy one strict policy immediately?
