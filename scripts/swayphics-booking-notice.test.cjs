@@ -23,6 +23,9 @@ test("booking page uses the approved service-page hero treatment without a redun
   assert.doesNotMatch(page, /linear-gradient\(to right/i, "side fades must be absent");
   assert.match(page, /linear-gradient\(to bottom/i, "top and bottom fades must remain");
   assert.match(page, /option-status/);
+  assert.match(page, /appointment-options[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.equal((page.match(/class="option-card-footer"/g) || []).length, 4);
+  assert.equal((page.match(/class="option-icon"/g) || []).length, 4);
   assert.match(page, /appointment-option\[aria-pressed="true"\]/);
   assert.match(page, /booking-duotone/);
   assert.match(page, /linear-gradient\(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%\)/);
