@@ -517,7 +517,7 @@ test("BOF assessment listing is allowlisted, admin-checked and proxied with the 
   const forwarded = upstream.calls.find((call) => call.path.startsWith("/rest/v1/business_assessments?"));
   assert.ok(forwarded, "the fixed BOF assessment-list route must be called");
   assert.equal(forwarded.method, "GET");
-  assert.equal(forwarded.headers.get("Authorization"), "Bearer access-token-test");
+  assert.equal(forwarded.headers.get("Authorization"), "Bearer " + makeJwt("aal2"));
   assert.equal(forwarded.headers.get("apikey"), "sb_publishable_test_only");
   assert.ok(upstream.calls.some((call) => call.path === "/rest/v1/rpc/is_swayphics_admin"));
 });
