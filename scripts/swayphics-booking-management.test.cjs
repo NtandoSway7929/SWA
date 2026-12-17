@@ -225,6 +225,7 @@ test("management page protects the bearer link and exposes both self-service act
     "utf8",
   );
   assert.match(html, /name="referrer" content="no-referrer"/);
+  assert.match(html, /name="robots" content="noindex, nofollow, noarchive"/);
   assert.match(html, /id="show-reschedule"/);
   assert.match(html, /id="show-cancel"/);
   assert.match(script, /window\.history\.replaceState/);
@@ -245,6 +246,9 @@ test("booking domain worker maps the manage page and script to the GitHub Pages 
   assert.match(worker, /"\/book\/manage\/manage\.js"/);
   assert.match(worker, /isManagementPage/);
   assert.match(worker, /upstreamUrl\.search = isManagementPage \? "" : incomingUrl\.search/);
+  assert.match(worker, /Cache-Control", "no-store, max-age=0"/);
+  assert.match(worker, /Referrer-Policy", "no-referrer"/);
+  assert.match(worker, /X-Robots-Tag", "noindex, nofollow, noarchive"/);
 });
 
 
