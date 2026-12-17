@@ -32,7 +32,7 @@ test("document list, signed URL and invoice PDF actions use atomic token-scoped 
   assert.match(documents, /documents-list/);
   assert.match(documents, /document-url/);
   assert.match(documents, /invoice-pdf/);
-  assert.match(documents, /status: 429/);
+  assert.match(documents, /},\s*429,\s*\{\s*"Retry-After"/);
   assert.match(documents, /Retry-After/);
 });
 
