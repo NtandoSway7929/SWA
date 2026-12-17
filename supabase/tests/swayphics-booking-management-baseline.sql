@@ -40,7 +40,11 @@ create table cron.job (
     active boolean not null default true
 );
 
-create function cron.schedule(job_name text, job_schedule text, job_command text)
+create function cron.schedule(
+    job_name text,
+    job_schedule text,
+    job_command text
+)
 returns bigint
 language sql
 as 'insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid';
@@ -51,7 +55,11 @@ language sql
 as 'delete from cron.job where jobid = $1 returning true';
 
 insert into cron.job (jobname, schedule, command)
-values ('swayphics-booking-notifications', '* * * * *', 'select 1;');
+values (
+    'swayphics-booking-notifications',
+    '* * * * *',
+    'select 1;'
+);
 create table public.swayphics_bookings (
     id uuid primary key default gen_random_uuid(),
     booking_reference text not null unique,
