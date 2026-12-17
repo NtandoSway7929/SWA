@@ -179,3 +179,8 @@ Both require an active-admin BFF session and CSRF token. The SQL functions thems
 ### Manual lead contact clock RPC
 
 The BFF exposes `POST /v1/rest/v1/rpc/set_swayphics_lead_manual_contact` with exactly `p_lead_id` (UUID) and `p_contacted` (boolean). It requires active-admin session and CSRF. The SQL function checks active-admin access and locks the lead. Setting true marks the lead manually contacted and starts its two-business-day contact clock; setting false clears the manual marker and recalculates the clock from outbound communication history. The RPC returns a lead row, but the BFF projects only the ID, contact flag/actor/timestamps, next follow-up date, status and update time. Other lead PII is stripped.
+
+
+### Main workspace task create/edit
+
+The BFF now supports task creation and edit using the task form's exact fields: title, description, assignee, priority, status, due date, and optional client/project/lead IDs. POST has no query string; PATCH targets one UUID row. Dates are calendar-validated, empty due dates are normalized to null, UUID references and enumerated status/priority values are checked, and unapproved fields are rejected. Task deletion remains unavailable. Task completion continues to use the separate exact completion route.

@@ -933,7 +933,7 @@ async function readUpstreamJsonBounded(response) {
 const WORKSPACE_WRITE_POLICIES = Object.freeze({
   admin_user_preferences: Object.freeze({ methods: Object.freeze(["POST", "DELETE"]) }),
   activity_log: Object.freeze({ methods: Object.freeze(["POST"]) }),
-  tasks: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
+  tasks: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]) }),
   follow_ups: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
   leads: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
   admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
@@ -1016,6 +1016,68 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
     typeof targetId === "string" &&
     targetId.startsWith("eq.") &&
     WRITE_UUID_PATTERN.test(targetId.slice(3));
+
+  const taskStatuses = new Set(["todo", "in progress", "review", "blocked", "completed"]);
+  const taskPriorities = new Set(["low", "medium", "high", "urgent"]);
+  const validTaskDate = (value) =>
+    value === null || value === "" ||
+    (typeof value === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value + "T00:00:00.000Z")) &&
+      new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value);
+  const validateTaskPayload = (value, required) => {
+    const fields = [
+      "title", "description", "assigned_to", "priority", "status",
+      "due_date", "client_id", "project_id", "lead_id"
+    ];
+    if (!hasOnlyKeys(value, fields, required)) return null;
+    if (
+      value.title !== undefined &&
+      (typeof value.title !== "string" || value.title.trim().length < 1 ||
+       value.title.length > 200 || /[\u0000-\u001f\u007f]/.test(value.title))
+    ) return null;
+    if (
+      value.description !== undefined &&
+      value.description !== null &&
+      (typeof value.description !== "string" || value.description.length > 5000 ||
+       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value.description))
+    ) return null;
+    if (value.priority !== undefined && !taskPriorities.has(value.priority)) return null;
+    if (value.status !== undefined && !taskStatuses.has(value.status)) return null;
+    if (value.due_date !== undefined && !validTaskDate(value.due_date)) return null;
+    for (const field of ["assigned_to", "client_id", "project_id", "lead_id"]) {
+      if (
+        value[field] !== undefined &&
+        value[field] !== null &&
+        (typeof value[field] !== "string" || !WRITE_UUID_PATTERN.test(value[field]))
+      ) return null;
+    }
+    const body = { ...value };
+    if (body.due_date === "") body.due_date = null;
+    return body;
+  };
+
+  if (table === "tasks" && ["POST", "PATCH"].includes(method)) {
+    let taskBody;
+    if (method === "POST") {
+      if (entries.length !== 0) return { error: "query_parameter_not_allowed", status: 400 };
+      taskBody = validateTaskPayload(body, ["title", "priority", "status"]);
+    } else {
+      if (!hasExactIdFilter) return { error: "target_not_allowed", status: 400 };
+      taskBody = validateTaskPayload(body, []);
+    }
+    if (!taskBody || Object.keys(taskBody).length === 0) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: method === "POST"
+        ? "/rest/v1/tasks"
+        : "/rest/v1/tasks?id=eq." + encodeURIComponent(targetId.slice(3)),
+      method,
+      body: taskBody,
+      prefer: "return=representation",
+    };
+  }
 
   if (["tasks", "follow_ups"].includes(table) && method === "PATCH") {
     if (

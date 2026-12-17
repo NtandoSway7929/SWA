@@ -233,3 +233,8 @@ The enquiry-to-lead and lead-to-client conversions are now available as two exac
 ## 19. Manual lead-contact clock operation — 18 December 2026
 
 Manual contact toggling is now routed through one exact RPC with UUID and boolean arguments. The BFF projects the SQL row response to eight required fields and strips other lead data. The underlying function remains responsible for active-admin validation, row locking, contact-clock recalculation and business-day scheduling.
+
+
+## 20. Task form write coverage — 18 December 2026
+
+The main workspace task form is now covered for create and edit. Both operations use strict field allowlists, status/priority enums, valid UUID reference fields and date validation; task POST is unfiltered and task PATCH is bound to one UUID. The separate completion route is preserved, and task DELETE remains blocked.

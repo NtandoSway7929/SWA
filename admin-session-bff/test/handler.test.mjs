@@ -432,6 +432,99 @@ test("secondary workspace reads expose stage history and only non-secret portal 
 
 
 
+
+test("main workspace task create and edit use a strict bounded schema",async()=>{
+  const writes=[];
+  const taskId="22222222-2222-4222-8222-222222222222";
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes.push({url,init});
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      assert.equal(init.headers.prefer,"return=representation");
+      if(init.method==="POST"){
+        assert.equal(url,"https://test-project.supabase.co/rest/v1/tasks");
+        const body=JSON.parse(init.body);
+        assert.deepEqual(body,{
+          title:"Prepare proposal",description:"Draft and review the first proposal.",
+          assigned_to:"11111111-1111-4111-8111-111111111111",priority:"high",
+          status:"todo",due_date:null,
+          client_id:null,project_id:null,lead_id:null
+        });
+        return Response.json([{id:taskId,title:"Prepare proposal"}],{status:201});
+      }
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/tasks?id=eq."+taskId);
+      assert.deepEqual(JSON.parse(init.body),{
+        title:"Prepare proposal",description:"Updated task description",
+        assigned_to:"11111111-1111-4111-8111-111111111111",priority:"medium",
+        status:"in progress",due_date:"2026-12-22",
+        client_id:null,project_id:null,lead_id:null
+      });
+      return Response.json([{id:taskId,status:"in progress"}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+
+  const created=await handleRequest(req("/v1/rest/v1/tasks",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      title:"Prepare proposal",description:"Draft and review the first proposal.",
+      assigned_to:"11111111-1111-4111-8111-111111111111",priority:"high",
+      status:"todo",due_date:"",
+      client_id:null,project_id:null,lead_id:null
+    }
+  }),env);
+  assert.equal(created.status,201);
+  assert.equal((await created.json())[0].id,taskId);
+
+  const edited=await handleRequest(req("/v1/rest/v1/tasks?id=eq."+taskId,{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      title:"Prepare proposal",description:"Updated task description",
+      assigned_to:"11111111-1111-4111-8111-111111111111",priority:"medium",
+      status:"in progress",due_date:"2026-12-22",
+      client_id:null,project_id:null,lead_id:null
+    }
+  }),env);
+  assert.equal(edited.status,200);
+  assert.equal(writes.length,2);
+});
+
+test("task create and edit reject unknown fields, invalid dates, IDs and status values",async()=>{
+  let writes=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes++;
+      throw new Error("Invalid task payload must not reach Supabase.");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const id="22222222-2222-4222-8222-222222222222";
+  const cases=[
+    ["/v1/rest/v1/tasks","POST",{title:"Task",priority:"high",status:"todo",role:"owner"},400],
+    ["/v1/rest/v1/tasks","POST",{title:"Task",priority:"invalid",status:"todo"},400],
+    ["/v1/rest/v1/tasks","POST",{title:"Task",priority:"high",status:"todo",due_date:"2027-02-30"},400],
+    ["/v1/rest/v1/tasks","POST",{title:"Task",priority:"high",status:"todo",assigned_to:"not-a-uuid"},400],
+    ["/v1/rest/v1/tasks?id=eq."+id,"PATCH",{status:"completed",completed_at:"2026-12-18T10:00:00.000Z",extra:true},400],
+    ["/v1/rest/v1/tasks?id=eq."+id+"&limit=1","PATCH",{title:"Task"},400]
+  ];
+  for(const [path,method,body,status] of cases){
+    const response=await handleRequest(req(path,{method,headers:{cookie:COOKIE,"x-csrf-token":CSRF},body}),env);
+    assert.equal(response.status,status,path);
+  }
+  assert.equal(writes,0);
+});
+
 test("main workspace task and follow-up completion writes use fixed IDs and schemas",async()=>{
   const writes=[];
   const {env,stub}=environment({

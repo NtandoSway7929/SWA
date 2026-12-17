@@ -638,3 +638,12 @@ The main workspace's manual Contacted toggle uses an exact two-argument RPC. The
 The database function locks the lead and independently checks active-admin membership. When enabled, it records the authenticated actor and timestamp, updates `last_contacted_at`, moves `new` to `contacted` and sets the next follow-up date after two South African business days. When disabled, it clears the manual marker and recomputes the contact clock from remaining outbound communication history.
 
 Although the SQL function returns the full lead record, the BFF returns only eight display/update fields: `id`, manual-contact flag, manual-contact timestamp/actor, last-contact timestamp, next-follow-up date, status and update timestamp. Business name, email, phone, notes and all other lead fields are excluded. The browser can merge this minimal projection into its already-loaded lead object.
+
+
+## 27. Main workspace task create/edit routes — 18 December 2026
+
+The task form's schema is now supported through two bounded operations:
+- `POST /v1/rest/v1/tasks` with the exact task form columns and required title, priority and status;
+- `PATCH /v1/rest/v1/tasks?id=eq.<uuid>` with a non-empty subset of those same fields.
+
+The BFF checks title and description lengths/control characters, priority/status enumerations, exact UUID relationships and strict calendar dates. An empty due date is normalized to SQL NULL. The caller's JWT is forwarded, so active-admin RLS and foreign-key constraints remain authoritative. Task completion remains a separate exact status/timestamp route, and DELETE is still unavailable.
