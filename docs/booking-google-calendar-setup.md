@@ -50,7 +50,11 @@ Google documents that refresh tokens for an external OAuth app left in **Testing
 
 ## Verification
 
-After the secrets are saved:
+After the secrets are saved, sign in to the Swayphics admin dashboard and open **Settings → Calendar integration**. Select **Check connection**.
+
+The check is administrator-only and read-only. It refreshes the OAuth token, reads the next 24 hours of events from the dedicated calendar, and reports whether the connection is working. It does not create, update or delete events, send invitations, change bookings, or expose the credential values. Missing secret names are reported without returning their values.
+
+Then verify the booking workflow:
 
 - The next availability request checks Google Calendar events as well as Supabase bookings.
 - The next new booking creates a private calendar event.
