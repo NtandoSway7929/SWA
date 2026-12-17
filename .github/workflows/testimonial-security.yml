@@ -38,7 +38,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check renderer syntax
         run: node --check admin-dashboard/testimonial-renderer.js
+      - name: Check Edge Function types
+        run: deno check supabase/functions/submit-testimonial/index.ts
       - name: Run testimonial security regressions
         run: node scripts/testimonial-security.test.cjs

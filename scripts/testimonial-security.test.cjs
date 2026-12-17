@@ -132,6 +132,7 @@ for (const page of ["testimonial/index.html", "testimonial.html"]) {
     assert.ok(!html.includes("/rest/v1/testimonials"), page + " must not insert directly into the table");
     assert.ok(!html.includes("publication_consent_source"), page + " must not choose server-owned consent metadata");
     assert.ok(!html.includes("approved:"), page + " must not choose the approval state");
+    assert.ok(!html.includes('"Prefer"'), page + " must not send an unapproved CORS request header");
 }
 
 assert.ok(
