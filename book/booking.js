@@ -5,6 +5,7 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   const API_URL = SUPABASE_URL + "/functions/v1/swayphics-bookings";
   const TIME_ZONE = "Africa/Johannesburg";
+  const MINIMUM_NOTICE_MS = 24 * 60 * 60 * 1000;
   const TYPES = {
     "introductory-consultation": "Introductory Consultation",
     "brand-design-consultation": "Brand & Design Consultation",
@@ -37,8 +38,12 @@
     };
   }
 
+  function sastDateAt(timestamp) {
+    return new Date(timestamp + (2 * 60 * 60 * 1000)).toISOString().slice(0, 10);
+  }
+
   function todayInSast() {
-    return new Date(Date.now() + (2 * 60 * 60 * 1000)).toISOString().slice(0, 10);
+    return sastDateAt(Date.now());
   }
 
   function addDays(dateValue, days) {
@@ -153,9 +158,9 @@
 
       renderTimes(result.slots || []);
       if (result.slots && result.slots.length) {
-        slotMessage.textContent = "Select a time. All times are shown in SAST.";
+        slotMessage.textContent = "Select a time. Bookings require at least 24 hours’ notice. All times are shown in SAST.";
       } else {
-        slotMessage.textContent = "No times are available on this date. Please choose another weekday.";
+        slotMessage.textContent = "No times meet the 24-hour notice requirement or remain available on this date. Choose another weekday.";
       }
     } catch (error) {
       if (sequence !== requestSequence) return;
@@ -183,6 +188,13 @@
 
     if (!selectedTime) {
       setStatus("Please choose an available appointment time.", "");
+      return;
+    }
+    const selectedStartsAt = new Date(dateInput.value + "T" + selectedTime + ":00+02:00").getTime();
+    if (!Number.isFinite(selectedStartsAt) || selectedStartsAt < Date.now() + MINIMUM_NOTICE_MS) {
+      selectedTime = "";
+      await loadAvailableTimes();
+      setStatus("Bookings must be made at least 24 hours before the appointment. Please choose a later time.", "");
       return;
     }
     if (!form.reportValidity()) return;
@@ -233,6 +245,32 @@
     }
   });
 
+  function enablePremiumMotion() {
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+
+    document.body.classList.add("motion-ready");
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -5% 0px" });
+
+    document.querySelectorAll(".booking-reveal").forEach((element) => {
+      revealObserver.observe(element);
+    });
+  }
+
+  const today = todayInSast();
+  const firstBookableDate = nextWeekday(sastDateAt(Date.now() + MINIMUM_NOTICE_MS));
+  dateInput.min = firstBookableDate;
+  dateInput.max = addDays(today, 60);
+  dateInput.value = firstBookableDate;
+
   updateSummary();
+  enablePremiumMotion();
   loadAvailableTimes();
 })();
