@@ -1730,6 +1730,7 @@ export class AdminSessionDurableObject {
       );
     } else {
       await this.state.storage.delete(LOGIN_RATE_LIMIT_STORAGE_KEY);
+      await this.state.storage.deleteAlarm();
     }
   }
 }
