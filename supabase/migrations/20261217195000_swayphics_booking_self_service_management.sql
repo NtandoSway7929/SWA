@@ -673,6 +673,13 @@ begin
          where n.scheduled_for <= v_now
            and n.attempt_count < 5
            and (
+               n.notification_type not in (
+                   'confirmation',
+                   'reschedule_confirmation'
+               )
+               or n.management_token is not null
+           )
+           and (
                (
                    b.status = 'confirmed'
                    and b.starts_at > v_now
