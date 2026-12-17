@@ -73,6 +73,10 @@ const PHONE_PATTERN =
   /(?:\+?\d[\d\s().-]{7,}\d)/;
 const LONG_DIGIT_PATTERN = /\b\d{8,}\b/;
 
+/**
+ * @param {string} code
+ * @returns {{ ok: false, code: string }}
+ */
 function fail(code) {
   return { ok: false, code };
 }
@@ -108,6 +112,17 @@ function isSafeShortText(value) {
  *   userDeletionControlAvailable?: boolean,
  *   consentRevocationControlAvailable?: boolean
  * }} input
+ */
+/**
+ * @param {object} [input]
+ * @returns {{
+ *   ok: true,
+ *   enabled: boolean,
+ *   mode: "session_only" | "persistent_user",
+ *   missingRequirements: string[],
+ *   policyVersion: string,
+ *   retentionDays?: number
+ * }}
  */
 export function evaluateInnerMeMemoryEnablement(input = {}) {
   const missing = [];
@@ -175,6 +190,20 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
  *   value?: unknown,
  *   sourceSurface?: string
  * }} input
+ */
+/**
+ * @param {object} [input]
+ * @returns {{
+ *   ok: true,
+ *   entry: {
+ *     userId: string,
+ *     category: string,
+ *     key: string,
+ *     value: string,
+ *     sourceSurface: string,
+ *     policyVersion: string
+ *   }
+ * } | { ok: false, code: string }}
  */
 export function validateInnerMeMemoryEntry(input = {}) {
   if (input.principalKind !== "authenticated_user") {
@@ -245,6 +274,11 @@ export function validateInnerMeMemoryEntry(input = {}) {
  * @param {number} retentionDaysFromApprovedPolicy
  * @param {Date} [now]
  */
+/**
+ * @param {number} retentionDaysFromApprovedPolicy
+ * @param {Date} [now]
+ * @returns {{ ok: true, expiresAt: string } | { ok: false, code: string }}
+ */
 export function calculateInnerMeMemoryExpiry(retentionDaysFromApprovedPolicy, now = new Date()) {
   if (
     !Number.isSafeInteger(retentionDaysFromApprovedPolicy) ||
@@ -273,6 +307,17 @@ export function calculateInnerMeMemoryExpiry(retentionDaysFromApprovedPolicy, no
  * database transaction; logging is content-free and must not retain entries.
  *
  * @param {string} userId
+ */
+/**
+ * @param {string} userId
+ * @returns {{
+ *   ok: true,
+ *   operation: "revoke_and_delete",
+ *   userId: string,
+ *   policyVersion: string,
+ *   requiredAtomicSteps: string[],
+ *   doNotRetain: string[]
+ * } | { ok: false, code: string }}
  */
 export function buildInnerMeMemoryRevocationContract(userId) {
   const value = typeof userId === "string" ? userId.trim() : "";
