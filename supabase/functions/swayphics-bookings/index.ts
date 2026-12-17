@@ -175,7 +175,7 @@ async function writeCalendarDetailsToEnquiry(
   }
 
   const currentMessage = String(enquiry.message ?? "");
-  const marker = "\\n\\nGoogle Calendar sync:";
+  const marker = "\n\nGoogle Calendar sync:";
   const markerIndex = currentMessage.lastIndexOf(marker);
   const baseMessage = markerIndex >= 0
     ? currentMessage.slice(0, markerIndex)
@@ -188,7 +188,7 @@ async function writeCalendarDetailsToEnquiry(
 
   const { error: updateError } = await service
     .from("website_enquiries")
-    .update({ message: baseMessage + "\\n\\n" + lines.join("\\n") })
+    .update({ message: baseMessage + "\n\n" + lines.join("\n") })
     .eq("source", "Website booking")
     .eq("email", booking.email)
     .eq("message", currentMessage);
@@ -284,7 +284,7 @@ async function retryCalendarSync(
   origin: string,
 ) {
   const token = (request.headers.get("authorization") ?? "")
-    .replace(/^Bearer\\s+/i, "")
+    .replace(/^Bearer\s+/i, "")
     .trim();
   if (!token || token.length < 100) {
     return jsonResponse({ ok: false, error: "Administrator authentication is required." }, 401, origin);
