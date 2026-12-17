@@ -36,6 +36,9 @@ jobs:
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
 
+      - name: Test client portal action hardening
+        run: node --test scripts/client-portal-action-hardening.test.cjs
+
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
