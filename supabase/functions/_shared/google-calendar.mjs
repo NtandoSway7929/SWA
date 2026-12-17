@@ -232,7 +232,8 @@ export async function buildGoogleCalendarEvent(booking) {
   if (booking.discussionChannel === "google-meet") {
     event.conferenceData = {
       createRequest: {
-        requestId: "swayphics-" + eventId,
+        requestId: "swayphics-" + globalThis.crypto.randomUUID(),
+        conferenceSolutionKey: { type: "hangoutsMeet" },
       },
     };
   }
@@ -314,8 +315,45 @@ export async function createOrGetGoogleCalendarEvent({
 
   let result = eventResult(savedEvent);
 
+  if (
+    booking.discussionChannel === "google-meet" &&
+    !result.meetUrl &&
+    result.conferenceStatus === "failure"
+  ) {
+    const retryUrl = new URL(
+      GOOGLE_CALENDAR_API + "/calendars/" +
+      encodeURIComponent(config.calendarId) + "/events/" +
+      encodeURIComponent(event.id),
+    );
+    retryUrl.searchParams.set("conferenceDataVersion", "1");
+    const retryResponse = await fetcher(retryUrl.toString(), {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        conferenceData: {
+          createRequest: {
+            requestId: "swayphics-" + globalThis.crypto.randomUUID(),
+            conferenceSolutionKey: { type: "hangoutsMeet" },
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    savedEvent = await parseResponse(
+      retryResponse,
+      "GOOGLE_MEET_RETRY_FAILED",
+    );
+    result = eventResult(savedEvent);
+  }
+
   if (booking.discussionChannel === "google-meet" && !result.meetUrl) {
     for (let attempt = 0; attempt < 3 && !result.meetUrl; attempt += 1) {
+      if (result.conferenceStatus !== "pending" && result.conferenceStatus !== "failure") {
+        break;
+      }
       await sleep(350 * (attempt + 1));
       savedEvent = await readCalendarEvent({
         config,
