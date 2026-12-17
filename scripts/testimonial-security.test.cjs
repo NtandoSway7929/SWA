@@ -153,6 +153,10 @@ assert.ok(
 );
 
 assert.ok(functionSource.includes('p_scope: "testimonial_ip"'), "the endpoint must apply its dedicated server-side IP rate limit");
+assert.ok(functionSource.includes("async function hmacIdentifier(value: string)"), "IP rate-limit identifiers must use a keyed HMAC");
+assert.ok(functionSource.includes('name: "HMAC"'), "the rate-limit HMAC must use SHA-256");
+assert.ok(functionSource.includes('hmacIdentifier("testimonial_ip:" + networkIdentifier)'), "testimonial IP identifiers must use a dedicated HMAC scope");
+assert.ok(!functionSource.includes('crypto.subtle.digest("SHA-256"'), "plain SHA-256 IP hashing must not be used");
 assert.ok(functionSource.includes('publication_consent_source: "website_form"'), "the server must set consent provenance");
 assert.ok(functionSource.includes("approved: false"), "the server must keep submissions pending");
 assert.ok(functionSource.includes("publication_consent_at: new Date().toISOString()"), "the server must timestamp consent");
