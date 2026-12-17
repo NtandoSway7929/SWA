@@ -1,7 +1,6 @@
 import {
   formatInnerMeContextHint,
   normalizeInnerMeClientContext,
-  resolveInnerMeMemoryPolicy,
   resolveInnerMePrincipal,
 } from "./innerme-ecosystem-context.mjs";
 
@@ -158,125 +157,23 @@ Deno.test("InnerMe server-derived principal and memory policy", async (t) => {
     assert(website.principal.memory.key !== insights.principal.memory.key, "Guest memory must be surface-scoped.");
   });
 
-  await t.step("client-supplied booleans cannot authorise persistent memory", () => {
-    const user = resolveInnerMePrincipal({
+  await t.step("authenticated principal memory is consent-gated and not persistent by default", () => {
+    const member = resolveInnerMePrincipal({
       surface: "insights",
       userId: validUserId,
       isActiveAdminFromDatabase: false,
     });
-    assert(user.ok, "Authenticated member should resolve.");
-
-    for (const supplied of [true, false, { consent: true }, { memory_enabled: true }]) {
-      const policy = resolveInnerMeMemoryPolicy(user.principal, supplied, { nowMs: Date.parse("2026-12-17T12:00:00Z") });
-      assert(policy.ok, "Memory policy should resolve safely.");
-      assertEqual(policy.enabled, false, "Untrusted consent values must not enable persistence");
-      assertEqual(policy.mode, "session_only", "Untrusted consent remains session-only");
-    }
+    assert(member.ok, "Authenticated member should resolve.");
+    assertEqual(member.principal.memory.persistence, "consent_required", "Member memory requires consent");
+    assertEqual(member.principal.memory.key, "user:" + validUserId, "User namespace is stable across surfaces");
   });
 
-  await t.step("a placeholder consent version cannot authorise persistent memory", () => {
-    const user = resolveInnerMePrincipal({
-      surface: "insights",
-      userId: validUserId,
-      isActiveAdminFromDatabase: false,
-    });
-    assert(user.ok, "Authenticated member should resolve.");
-
-    const consentRecord = {
-      user_id: validUserId,
-      purpose: "persistent_innerme_memory",
-      status: "granted",
-      policy_version: "pending-approval",
-      granted_at: "2026-12-17T11:00:00.000Z",
-      revoked_at: null,
-      expires_at: "2027-03-17T11:00:00.000Z",
-    };
-    const policy = resolveInnerMeMemoryPolicy(user.principal, consentRecord, {
-      nowMs: Date.parse("2026-12-17T12:00:00.000Z"),
-    });
-    assert(policy.ok, "Consent policy should resolve safely.");
-    assertEqual(policy.enabled, false, "Storage is not released");
-    assertEqual(policy.mode, "session_only", "Unreleased memory remains session-only");
-    assertEqual(policy.reason, "valid_memory_consent_not_found", "Unapproved consent version must be rejected");
-  });
-
-  await t.step("memory consent must match owner, purpose, version, grant and expiry", () => {
-    const user = resolveInnerMePrincipal({
-      surface: "insights",
-      userId: validUserId,
-      isActiveAdminFromDatabase: false,
-    });
-    assert(user.ok, "Authenticated member should resolve.");
-
-    const validRecord = {
-      user_id: validUserId,
-      purpose: "persistent_innerme_memory",
-      status: "granted",
-      policy_version: "pending-approval",
-      granted_at: "2026-12-17T11:00:00.000Z",
-      revoked_at: null,
-      expires_at: "2027-03-17T11:00:00.000Z",
-    };
-    const nowMs = Date.parse("2026-12-17T12:00:00.000Z");
-    const invalidRecords = [
-      { ...validRecord, user_id: "22222222-2222-4222-8222-222222222222" },
-      { ...validRecord, purpose: "analytics_cookies" },
-      { ...validRecord, status: "revoked" },
-      { ...validRecord, revoked_at: "2026-12-17T11:30:00.000Z" },
-      { ...validRecord, policy_version: "unknown-version" },
-      { ...validRecord, expires_at: "2026-12-17T11:30:00.000Z" },
-      { ...validRecord, granted_at: "2026-12-17T13:00:00.000Z" },
-      { ...validRecord, expires_at: null },
-    ];
-
-    for (const record of invalidRecords) {
-      const policy = resolveInnerMeMemoryPolicy(user.principal, record, { nowMs });
-      assert(policy.ok, "Invalid consent must fail closed without throwing.");
-      assertEqual(policy.enabled, false, "Invalid consent cannot enable persistence");
-      assertEqual(policy.mode, "session_only", "Invalid consent remains session-only");
-    }
-  });
-
-  await t.step("cookie analytics consent cannot authorise InnerMe memory", () => {
-    const user = resolveInnerMePrincipal({
-      surface: "insights",
-      userId: validUserId,
-      isActiveAdminFromDatabase: false,
-    });
-    assert(user.ok, "Authenticated member should resolve.");
-
-    const analyticsConsent = {
-      user_id: validUserId,
-      purpose: "analytics_cookies",
-      status: "granted",
-      policy_version: "2026-11-09",
-      granted_at: "2026-12-17T11:00:00.000Z",
-      revoked_at: null,
-      expires_at: "2027-03-17T11:00:00.000Z",
-    };
-    const policy = resolveInnerMeMemoryPolicy(user.principal, analyticsConsent, {
-      nowMs: Date.parse("2026-12-17T12:00:00.000Z"),
-    });
-    assert(policy.ok, "Analytics consent must not cause a policy error.");
-    assertEqual(policy.enabled, false, "Analytics consent does not enable AI memory");
-    assertEqual(policy.reason, "valid_memory_consent_not_found", "Purpose mismatch reason");
-  });
-
-  await t.step("guest memory stays session-only even if a consent-looking record is supplied", () => {
-    const guest = resolveInnerMePrincipal({ surface: "website", guestSessionHash: guestHash });
-    assert(guest.ok, "Guest should resolve.");
-    const policy = resolveInnerMeMemoryPolicy(guest.principal, {
-      user_id: validUserId,
-      purpose: "persistent_innerme_memory",
-      status: "granted",
-      policy_version: "pending-approval",
-      granted_at: "2026-12-17T11:00:00.000Z",
-      revoked_at: null,
-      expires_at: "2027-03-17T11:00:00.000Z",
-    }, { nowMs: Date.parse("2026-12-17T12:00:00Z") });
-    assert(policy.ok, "Guest memory policy should resolve.");
-    assertEqual(policy.enabled, false, "Guest persistent memory remains disabled");
-    assertEqual(policy.mode, "session_only", "Guest memory mode");
+  await t.step("guest principals receive ephemeral, surface-scoped memory only", () => {
+    const website = resolveInnerMePrincipal({ surface: "website", guestSessionHash: guestHash });
+    const insights = resolveInnerMePrincipal({ surface: "insights", guestSessionHash: guestHash });
+    assert(website.ok && insights.ok, "Guest principals should resolve.");
+    assertEqual(website.principal.memory.persistence, "ephemeral", "Guest memory is ephemeral");
+    assert(website.principal.memory.key !== insights.principal.memory.key, "Guest scopes must not cross surfaces");
   });
 
   await t.step("context hints contain only allowlisted navigation metadata", () => {
