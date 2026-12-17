@@ -17,6 +17,16 @@ test('database backup uses native custom format and rejects incomplete dumps', (
   assert.doesNotMatch(source, /--schema(?:=|\s+)public\b/i);
 });
 
+test('native PostgreSQL stderr does not abort successful commands in Windows PowerShell 5.1', () => {
+  const source = read('scripts/backup-swayphics-database.ps1');
+  assert.match(source, /\$previousErrorActionPreference\s*=\s*\$ErrorActionPreference/);
+  assert.match(source, /\$ErrorActionPreference\s*=\s*'Continue'/);
+  assert.match(source, /\$exitCode\s*=\s*\$LASTEXITCODE/);
+  assert.match(source, /\$ErrorActionPreference\s*=\s*\$previousErrorActionPreference/);
+  assert.match(source, /\$exitCode\s*-ne\s*0/);
+  assert.match(source, /Length\s*-le\s*0/);
+});
+
 test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
   const source = read('scripts/backup-swayphics-database.ps1');
   assert.match(source, /Read-Host[^\n]*-AsSecureString/);
