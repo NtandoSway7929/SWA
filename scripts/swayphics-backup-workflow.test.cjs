@@ -19,15 +19,20 @@ test('database backup uses native custom format and rejects incomplete dumps', (
 
 test('native PostgreSQL stderr is handled across backup, verification and restore in Windows PowerShell 5.1', () => {
   const cases = [
-    ['scripts/backup-swayphics-database.ps1', '$exitCode'],
-    ['scripts/verify-swayphics-backup.ps1', '$exitCode'],
-    ['scripts/restore-test-swayphics-backup.ps1', '$code'],
+    ['scripts/backup-swayphics-database.ps1', 'exitCode'],
+    ['scripts/verify-swayphics-backup.ps1', 'exitCode'],
+    ['scripts/restore-test-swayphics-backup.ps1', 'code'],
   ];
   for (const [file, exitVariable] of cases) {
     const source = read(file);
-    assert.match(source, /\\$previousErrorActionPreference\\s*=\\s*\\$ErrorActionPreference/, file);
-    assert.match(source, /\\$ErrorActionPreference\\s*=\\s*'Continue'/, file);
-    assert.match(source, new RegExp(exitVariable.replace('
+    assert.ok(source.includes('$previousErrorActionPreference = $ErrorActionPreference'), file);
+    assert.ok(source.includes("$ErrorActionPreference = 'Continue'"), file);
+    assert.ok(source.includes('$' + exitVariable + ' = $LASTEXITCODE'), file);
+    assert.ok(source.includes('$ErrorActionPreference = $previousErrorActionPreference'), file);
+    assert.ok(source.includes('$' + exitVariable + ' -ne 0'), file);
+  }
+  assert.ok(read('scripts/backup-swayphics-database.ps1').includes('.Length -le 0'));
+});
 
 test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
   const source = read('scripts/backup-swayphics-database.ps1');
