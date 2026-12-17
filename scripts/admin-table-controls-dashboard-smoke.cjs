@@ -1482,7 +1482,11 @@ async function main() {
     assert.equal(await readToggle.innerText(), "Mark read",
       "an unread conversation should offer a Mark read action");
     await readToggle.focus();
-    await readToggle.press("Enter");
+    await page.waitForFunction(() => {
+      const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+      return button && !button.disabled && document.activeElement === button;
+    }, null, { timeout: 5000 });
+    await page.keyboard.press("Enter");
     try {
       await page.waitForFunction(() =>
         document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]')?.textContent.trim() === "Mark unread"
