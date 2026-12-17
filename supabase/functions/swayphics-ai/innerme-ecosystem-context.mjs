@@ -319,7 +319,8 @@ export function resolveInnerMePrincipal(input = {}) {
  * }} InnerMeMemoryConsentRecord
  */
 const INNERME_PERSISTENT_MEMORY_ENABLED = false;
-const INNERME_MEMORY_POLICY_VERSION = "pending-approval";
+/** No approved notice exists yet, so no consent version is currently accepted. */
+const INNERME_MEMORY_POLICY_VERSION = null;
 const INNERME_MEMORY_PURPOSE = "persistent_innerme_memory";
 const INNERME_MEMORY_MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
@@ -351,7 +352,7 @@ function hasValidInnerMeMemoryConsent(principal, consentRecord, options = {}) {
   if (record.user_id !== principal.userId) return false;
   if (record.purpose !== INNERME_MEMORY_PURPOSE) return false;
   if (record.status !== "granted") return false;
-  if (record.policy_version !== INNERME_MEMORY_POLICY_VERSION) return false;
+  if (typeof INNERME_MEMORY_POLICY_VERSION !== "string" || record.policy_version !== INNERME_MEMORY_POLICY_VERSION) return false;
   if (record.revoked_at !== null) return false;
 
   const nowMs = typeof options.nowMs === "number" && Number.isFinite(options.nowMs)
