@@ -60,7 +60,7 @@ The Phase 1 contract defines:
 
 **Persistent memory is not released.** The code-level release switch is hard-disabled. Even a valid-looking consent record cannot enable persistence while the storage release gate is false. A boolean, request-body flag, profile value, or cookie-analytics decision is never sufficient.
 
-The current consent policy version is deliberately marked `pending-approval`. There is no released notice text to consent to, and no production path currently reads or writes a memory-consent record.
+No memory-consent policy version is currently accepted (`null` in the code contract). There is no released notice text to consent to, and no production path currently reads or writes a memory-consent record. A placeholder or client-provided version cannot satisfy this gate.
 
 ### Verified database boundary (17 December 2026)
 
