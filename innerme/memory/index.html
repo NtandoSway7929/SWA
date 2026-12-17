@@ -17,6 +17,7 @@
   <script type="module" src="/innerme/memory/memory-settings.mjs?v=20261217-phase1-memory-ui-1"></script>
 </head>
 <body>
+  <a class="im-skip-link" href="#main-content">Skip to main content</a>
   <header class="im-topbar">
     <a class="im-brand" href="/" aria-label="Swayphics home">
       <img src="/swayphics-logo.png" alt="Swayphics" width="184" height="44">
@@ -28,7 +29,7 @@
     </nav>
   </header>
 
-  <main class="im-page">
+  <main class="im-page" id="main-content" tabindex="-1">
     <div class="im-heading">
       <p class="im-eyebrow">INNERME ACCOUNT</p>
       <h1>Memory &amp; privacy</h1>
@@ -40,8 +41,8 @@
         <h2 id="im-auth-title">Sign in to your account</h2>
         <p>Use your Swayphics account to access your own InnerMe privacy settings.</p>
       </div>
-      <div data-auth-root>
-        <p class="im-muted">Checking your sign-in status…</p>
+      <div data-auth-root aria-busy="true">
+        <p class="im-muted" role="status" aria-live="polite">Checking your sign-in status…</p>
       </div>
     </section>
 
@@ -53,8 +54,8 @@
         </div>
         <button class="im-button im-button-secondary" type="button" data-sign-out>Sign out</button>
       </div>
-      <div data-memory-content>
-        <p class="im-muted">Loading your memory settings…</p>
+      <div data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true">
+        <p class="im-muted" role="status" aria-live="polite">Loading your memory settings…</p>
       </div>
     </section>
 
