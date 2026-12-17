@@ -13,7 +13,18 @@
     "general-project-consultation": "General Project Consultation"
   };
 
+  const CHANNELS = {
+    "google-meet": "Google Meet",
+    "whatsapp": "WhatsApp",
+    "phone-call": "Phone call"
+  };
+
   const typeButtons = Array.from(document.querySelectorAll("[data-appointment-type]"));
+  const channelInputs = Array.from(document.querySelectorAll('input[name="discussion-channel"]'));
+  const phoneInput = document.getElementById("phone");
+  const phoneLabel = document.getElementById("phone-label");
+  const phoneHint = document.getElementById("phone-hint");
+  const selectedChannelSummary = document.getElementById("selected-channel-summary");
   const dateInput = document.getElementById("booking-date");
   const slotGrid = document.getElementById("booking-slots");
   const slotMessage = document.getElementById("slot-message");
@@ -27,6 +38,7 @@
   const successReference = document.getElementById("success-reference");
 
   let selectedType = "introductory-consultation";
+  let selectedChannel = "";
   let selectedTime = "";
   let requestSequence = 0;
 
@@ -80,6 +92,18 @@
     else delete formStatus.dataset.state;
   }
 
+  function updateChannelRequirements() {
+    const requiresPhone = selectedChannel === "whatsapp" || selectedChannel === "phone-call";
+    phoneInput.required = requiresPhone;
+    phoneLabel.textContent = requiresPhone ? "Phone number *" : "Phone number";
+    phoneHint.textContent = requiresPhone
+      ? "Required so we can reach you for this discussion."
+      : "Optional for Google Meet. Required for WhatsApp or a phone call.";
+    selectedChannelSummary.textContent = selectedChannel
+      ? "Discussion channel · " + CHANNELS[selectedChannel]
+      : "Choose a discussion channel.";
+  }
+
   function updateSummary() {
     const label = TYPES[selectedType];
     typeButtons.forEach((button) => {
@@ -92,7 +116,7 @@
     selectedTimeSummary.textContent = selectedTime
       ? formatDate(dateInput.value) + " · " + selectedTime + " SAST"
       : "Select an available time.";
-    submitButton.disabled = !selectedTime;
+    submitButton.disabled = !selectedTime || !selectedChannel;
   }
 
   function selectType(type) {
@@ -180,6 +204,16 @@
     button.addEventListener("click", () => selectType(button.dataset.appointmentType));
   });
 
+  channelInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!input.checked || !Object.prototype.hasOwnProperty.call(CHANNELS, input.value)) return;
+      selectedChannel = input.value;
+      updateChannelRequirements();
+      updateSummary();
+      setStatus("", "");
+    });
+  });
+
   dateInput.addEventListener("change", () => {
     setStatus("", "");
     loadAvailableTimes();
@@ -191,6 +225,11 @@
 
     if (!selectedTime) {
       setStatus("Please choose an available appointment time.", "");
+      return;
+    }
+    if (!selectedChannel) {
+      setStatus("Please choose a discussion channel.", "");
+      channelInputs[0]?.focus();
       return;
     }
     const selectedStartsAt = new Date(dateInput.value + "T" + selectedTime + ":00+02:00").getTime();
@@ -212,7 +251,8 @@
       fullName: document.getElementById("full-name").value.trim(),
       businessName: document.getElementById("business-name").value.trim(),
       email: document.getElementById("email").value.trim(),
-      phone: document.getElementById("phone").value.trim(),
+      phone: phoneInput.value.trim(),
+      discussionChannel: selectedChannel,
       notes: document.getElementById("notes").value.trim(),
       website: document.getElementById("website").value.trim(),
       privacyAcknowledged: document.getElementById("privacy-consent").checked
@@ -235,7 +275,8 @@
       }
 
       successDetails.textContent = result.appointmentTitle + " · " +
-        formatDate(result.date) + " at " + result.time + " SAST.";
+        formatDate(result.date) + " at " + result.time + " SAST · " +
+        CHANNELS[selectedChannel] + ".";
       successReference.textContent = result.bookingReference;
       successPanel.hidden = false;
       form.closest(".contact-panel").hidden = true;
@@ -246,7 +287,7 @@
       successPanel.scrollIntoView({ behavior: scrollBehavior, block: "nearest" });
     } catch (error) {
       setStatus(error.message || "Your appointment could not be booked. Please try again.", "");
-      submitButton.disabled = !selectedTime;
+      submitButton.disabled = !selectedTime || !selectedChannel;
       submitButton.textContent = "Confirm appointment";
     }
   });
@@ -276,6 +317,7 @@
   dateInput.max = addDays(today, 60);
   dateInput.value = firstBookableDate;
 
+  updateChannelRequirements();
   updateSummary();
   enablePremiumMotion();
   loadAvailableTimes();
