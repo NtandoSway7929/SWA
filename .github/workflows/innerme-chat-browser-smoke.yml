@@ -77,7 +77,7 @@ jobs:
           node scripts/innerme-structured-answer-evaluation.mjs
 
       - name: Install pinned Playwright
-        run: npm install --prefix /tmp/innerme-playwright playwright@1.55.0 --no-audit --no-fund
+        run: npm install --prefix /tmp/innerme-playwright playwright@1.66.0 --no-audit --no-fund
 
       - name: Install Chromium
         run: /tmp/innerme-playwright/node_modules/.bin/playwright install --with-deps chromium
