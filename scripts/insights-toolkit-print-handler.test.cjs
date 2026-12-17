@@ -25,7 +25,7 @@ const pages = [
 ];
 
 for (const page of pages) {
-  test(`${page.file} has an accessible print action without an inline handler`, () => {
+  test(`${page.file} preserves the print action without an inline event handler`, () => {
     const source = fs.readFileSync(path.resolve(__dirname, "..", page.file), "utf8");
 
     assert.doesNotMatch(source, /\sonclick\s*=/i);
