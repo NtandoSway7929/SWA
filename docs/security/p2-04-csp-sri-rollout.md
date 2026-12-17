@@ -54,6 +54,20 @@ PR #499 pins the Supabase browser SDK references inspected on that branch to ver
 
 The Sentry SDK is loaded with a JavaScript dynamic `import()`, not a normal `<script src>` element. A regular script-tag SRI attribute cannot simply be added to that import expression. The safer options are to bundle and self-host a reviewed Sentry SDK artifact, or to document and accept the pinned external module as a temporary exception.
 
+## Reproducible source inventory
+
+The branch now includes a no-dependency Node.js scanner at `scripts/csp-source-inventory.cjs` and regression tests at `scripts/csp-source-inventory.test.cjs`. It walks production HTML (excluding fixtures, tests and dependency directories) and reports inline-script byte counts and SHA-256 CSP hashes, external script URLs/hosts, third-party script tags without SRI, statically detectable dynamic imports, quoted inline event-handler attributes, and style attributes.
+
+Run it locally with:
+
+```sh
+node --test scripts/csp-source-inventory.test.cjs
+node scripts/csp-source-inventory.cjs
+node scripts/csp-source-inventory.cjs --json
+```
+
+The site validation workflow also runs the tests and prints the summary. This is a source-level inventory, not a browser network trace: it does not identify every runtime-loaded URL, CSS `url()` request, iframe navigation, or dynamically assembled URL. Browser tests and report-only CSP reports remain necessary before enforcing a policy.
+
 ## Why not deploy one strict policy immediately?
 
 A strict CSP blocks inline scripts, inline event handlers, and inline style attributes unless explicitly authorised. The portal's large inline application scripts and its dynamically generated inline `onclick` handler are incompatible with a simple `script-src 'self'` policy. The source scan was refined to exclude JavaScript identifiers such as `onlineUnavailable` and `onAnimationEnd`, which a simple text search had initially miscounted as HTML event-handler attributes. Adding `'unsafe-inline'` globally would allow the current code to continue running, but it would substantially weaken CSP's XSS protection.
