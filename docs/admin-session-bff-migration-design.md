@@ -741,4 +741,4 @@ Before implementing these create/edit routes:
 3. Stop sending client-controlled assessment actor/time values. Submit assessment fields only when they are actually being edited.
 4. Add POST/PATCH allowlists and regression tests for exact filters, payload types, field bounds, invalid status/lifecycle fields, spoofed actor/timestamps, missing CSRF, inactive admins and upstream RLS failures.
 
-The current BFF still permits only its narrow lead PATCH transition shapes; it does not permit lead POST or the generic lead editor payload. No lead create/edit route, frontend cut-over, database change or deployment was made by this review.
+The current BFF still permits only its narrow lead PATCH transition shapes; it does not permit lead POST or the generic lead editor payload. No lead create/edit route, frontend cut-over, database change or production deployment was initiated by this review. The PR branch update did trigger the repository's configured checks; GitHub recorded a successful Vercel status for the `swayphics-homepage-preview` project. No Vercel deployment was invoked directly, and the target alias/environment was not inspected.
