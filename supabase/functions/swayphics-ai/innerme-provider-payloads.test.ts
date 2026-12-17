@@ -432,6 +432,8 @@ Deno.test("execution-plan knowledge payload excludes arbitrary source text and r
   ]) {
     assert(!serialized.includes(sentinel), "knowledge provider payload leaked " + sentinel);
   }
+  assert(!result.knowledge[0].title.includes("Decision Private Owner"), "knowledge title must screen known contact names");
+  assert(result.knowledge[0].constraints === "PRIVATE_KNOWLEDGE_CONSTRAINT", "bounded knowledge constraints should remain");
   assert(result.knowledge[0].id === "knowledge_1", "knowledge must use an opaque alias");
   assert(result.knowledge[0].similarity === 0.923, "bounded similarity metadata must remain");
   assert(result.recordIdMap.knowledge_1 === "knowledge-source-uuid", "real knowledge ID must remain server-side");
@@ -462,10 +464,11 @@ Deno.test("decision-intelligence provider payload aliases workspace rows and scr
   };
   const knowledgeMatches = [{
     id: "knowledge-source-private-id",
-    title: "PRIVATE_KNOWLEDGE_TITLE",
+    title: "Guidance for Decision Private Owner",
     statement: "Use a clear enquiry path. Contact Decision Private Owner at decision.owner@example.test.",
     evidence_level: "practitioner",
     constraints: "PRIVATE_KNOWLEDGE_CONSTRAINT",
+    private_note: "PRIVATE_KNOWLEDGE_PRIVATE_NOTE",
     similarity: 0.93456,
   }];
   const result = buildInnerMeSafeDecisionIntelligencePayload(
@@ -490,8 +493,7 @@ Deno.test("decision-intelligence provider payload aliases workspace rows and scr
     "PRIVATE_LEAD_NOTE_SENTINEL",
     "PRIVATE_COMMUNICATION_SUBJECT",
     "PRIVATE_COMMUNICATION_BODY",
-    "PRIVATE_KNOWLEDGE_TITLE",
-    "PRIVATE_KNOWLEDGE_CONSTRAINT",
+    "PRIVATE_KNOWLEDGE_PRIVATE_NOTE",
   ]) {
     assert(!serialized.includes(sentinel), "decision-intelligence provider payload leaked " + sentinel);
   }
