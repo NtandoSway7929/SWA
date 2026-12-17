@@ -584,6 +584,102 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 
 
 
+
+test("manual lead contact RPC returns only the minimal updated lead clock fields",async()=>{
+  const leadId="22222222-2222-4222-8222-222222222222";
+  const actorId="11111111-1111-4111-8111-111111111111";
+  let call=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:actorId,active:true}]);
+      }
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/rpc/set_swayphics_lead_manual_contact");
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.deepEqual(JSON.parse(init.body),{p_lead_id:leadId,p_contacted:true});
+      call++;
+      return Response.json([{
+        id:leadId,contacted_manually:true,
+        contacted_manually_at:"2026-12-18T10:00:00.000Z",
+        contacted_manually_by:actorId,
+        last_contacted_at:"2026-12-18T10:00:00.000Z",
+        next_follow_up:"2026-12-22",
+        status:"contacted",updated_at:"2026-12-18T10:00:00.000Z",
+        business_name:"Private lead name",email:"private@example.test",
+        phone:"+27000000000",notes:"Sensitive notes"
+      }]);
+    }
+  });
+  stub.record={userId:actorId,accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/rpc/set_swayphics_lead_manual_contact",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:leadId,p_contacted:true}
+  }),env);
+  assert.equal(response.status,200);
+  const result=await response.json();
+  assert.deepEqual(result,{
+    id:leadId,contacted_manually:true,
+    contacted_manually_at:"2026-12-18T10:00:00.000Z",
+    contacted_manually_by:actorId,
+    last_contacted_at:"2026-12-18T10:00:00.000Z",
+    next_follow_up:"2026-12-22",
+    status:"contacted",updated_at:"2026-12-18T10:00:00.000Z"
+  });
+  assert.equal(Object.hasOwn(result,"business_name"),false);
+  assert.equal(Object.hasOwn(result,"email"),false);
+  assert.equal(call,1);
+});
+
+test("manual lead contact RPC rejects malformed identity, contact state, extras and missing CSRF",async()=>{
+  let calls=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls++;
+      return Response.json({
+        id:"22222222-2222-4222-8222-222222222222",
+        contacted_manually:true,
+        contacted_manually_at:"2026-12-18T10:00:00.000Z",
+        contacted_manually_by:"33333333-3333-4333-8333-333333333333",
+        last_contacted_at:"2026-12-18T10:00:00.000Z",
+        next_follow_up:"2026-12-22",
+        status:"contacted",updated_at:"2026-12-18T10:00:00.000Z"
+      });
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const badInput=await handleRequest(req("/v1/rest/v1/rpc/set_swayphics_lead_manual_contact",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"not-a-uuid",p_contacted:true}
+  }),env);
+  const extra=await handleRequest(req("/v1/rest/v1/rpc/set_swayphics_lead_manual_contact",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222",p_contacted:true,extra:true}
+  }),env);
+  const noCsrf=await handleRequest(req("/v1/rest/v1/rpc/set_swayphics_lead_manual_contact",{
+    method:"POST",headers:{cookie:COOKIE},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222",p_contacted:true}
+  }),env);
+  assert.equal(badInput.status,400);
+  assert.equal(extra.status,400);
+  assert.equal(noCsrf.status,403);
+  assert.equal(calls,0);
+
+  const badResponse=await handleRequest(req("/v1/rest/v1/rpc/set_swayphics_lead_manual_contact",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{p_lead_id:"22222222-2222-4222-8222-222222222222",p_contacted:true}
+  }),env);
+  assert.equal(badResponse.status,502);
+  assert.equal(calls,1);
+});
+
 test("enquiry-to-lead and lead-to-client RPCs accept only one UUID and return UUID scalars",async()=>{
   const calls=[];
   const enquiryId="22222222-2222-4222-8222-222222222222";

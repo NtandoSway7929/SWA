@@ -1674,8 +1674,74 @@ const WORKSPACE_RPC_POLICIES = Object.freeze({
   mark_swayphics_lead_not_interested: Object.freeze({ args: "lead_id", response: "iso_date" }),
   convert_swayphics_enquiry_to_lead: Object.freeze({ args: "uuid", argName: "p_enquiry_id", response: "uuid" }),
   convert_swayphics_lead_to_client: Object.freeze({ args: "uuid", argName: "p_lead_id", response: "uuid" }),
+  set_swayphics_lead_manual_contact: Object.freeze({ args: "manual_contact", response: "lead_contact" }),
 });
 
+
+
+function validNullableIsoTimestamp(value) {
+  return value === null || (
+    typeof value === "string" &&
+    value.length <= 40 &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+function validNullableDate(value) {
+  return value === null || (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value + "T00:00:00.000Z")) &&
+    new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value
+  );
+}
+
+function projectManualContactLead(payload, leadId, userId, expectedContacted) {
+  const row = Array.isArray(payload)
+    ? (payload.length === 1 ? payload[0] : null)
+    : payload;
+  if (
+    !row || typeof row !== "object" || Array.isArray(row) ||
+    row.id !== leadId ||
+    typeof row.contacted_manually !== "boolean" ||
+    row.contacted_manually !== expectedContacted ||
+    (row.contacted_manually_by !== null && row.contacted_manually_by !== userId) ||
+    !validNullableIsoTimestamp(row.contacted_manually_at) ||
+    !validNullableIsoTimestamp(row.last_contacted_at) ||
+    !validNullableDate(row.next_follow_up) ||
+    typeof row.status !== "string" ||
+    row.status.length < 1 || row.status.length > 40 ||
+    /[\u0000-\u001f\u007f]/.test(row.status) ||
+    typeof row.updated_at !== "string" ||
+    row.updated_at.length > 40 ||
+    !Number.isFinite(Date.parse(row.updated_at))
+  ) {
+    return null;
+  }
+  if (expectedContacted) {
+    if (
+      row.contacted_manually_by !== userId ||
+      row.contacted_manually_at === null ||
+      row.last_contacted_at === null ||
+      row.next_follow_up === null
+    ) {
+      return null;
+    }
+  } else if (row.contacted_manually_at !== null || row.contacted_manually_by !== null) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    contacted_manually: row.contacted_manually,
+    contacted_manually_at: row.contacted_manually_at,
+    contacted_manually_by: row.contacted_manually_by,
+    last_contacted_at: row.last_contacted_at,
+    next_follow_up: row.next_follow_up,
+    status: row.status,
+    updated_at: row.updated_at,
+  };
+}
 
 const ALLOWED_AUTOMATION_JOB_NAMES = new Set([
   "swayphics-stale-lead-followups",
@@ -1819,6 +1885,19 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
     }
     args = { [argName]: value };
+  } else if (policy.args === "manual_contact") {
+    if (
+      !hasOnlyKeys(parsed.value, ["p_lead_id", "p_contacted"], ["p_lead_id", "p_contacted"]) ||
+      typeof parsed.value.p_lead_id !== "string" ||
+      !WRITE_UUID_PATTERN.test(parsed.value.p_lead_id) ||
+      typeof parsed.value.p_contacted !== "boolean"
+    ) {
+      return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
+    }
+    args = {
+      p_lead_id: parsed.value.p_lead_id,
+      p_contacted: parsed.value.p_contacted,
+    };
   } else {
     return json({ error: "rpc_arguments_not_allowed" }, 400, corsHeaders(origin));
   }
@@ -1893,6 +1972,18 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
       return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
     }
     return json(payload, upstream.status, corsHeaders(origin));
+  }
+  if (policy.response === "lead_contact") {
+    const projected = projectManualContactLead(
+      payload,
+      args.p_lead_id,
+      session.userId,
+      args.p_contacted,
+    );
+    if (projected === null) {
+      return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+    }
+    return json(projected, upstream.status, corsHeaders(origin));
   }
 
   const projected = projectGovernanceRpcResponse(rpcName, payload);

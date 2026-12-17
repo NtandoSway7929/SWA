@@ -174,3 +174,8 @@ Two more exact conversion routes are available:
 - `POST /v1/rest/v1/rpc/convert_swayphics_lead_to_client` with only `p_lead_id` (UUID), returning a UUID.
 
 Both require an active-admin BFF session and CSRF token. The SQL functions themselves check `is_swayphics_admin()`, lock the source row and perform their conversion atomically. Enquiry conversion reuses a matching existing lead and is safe to retry after a successful conversion. Lead conversion reuses a matching client or creates one, then records the client link and marks the lead won. The BFF only permits these two fixed RPC names and validates UUID arguments and results.
+
+
+### Manual lead contact clock RPC
+
+The BFF exposes `POST /v1/rest/v1/rpc/set_swayphics_lead_manual_contact` with exactly `p_lead_id` (UUID) and `p_contacted` (boolean). It requires active-admin session and CSRF. The SQL function checks active-admin access and locks the lead. Setting true marks the lead manually contacted and starts its two-business-day contact clock; setting false clears the manual marker and recalculates the clock from outbound communication history. The RPC returns a lead row, but the BFF projects only the ID, contact flag/actor/timestamps, next follow-up date, status and update time. Other lead PII is stripped.

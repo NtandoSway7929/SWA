@@ -629,3 +629,12 @@ The CRM conversion actions are now exposed through two exact RPC contracts:
 | `convert_swayphics_lead_to_client` | `p_lead_id` UUID | UUID client ID | Locks the lead, returns its existing conversion if present, reuses a matching client or creates one, then marks the lead won and records the client link. |
 
 Both SQL functions independently check active-admin authorization. Their definitions are in `supabase/swayphics-business-flow.sql` and the hardened search path is pinned by `20261128170000_harden_admin_lead_rpc_search_paths.sql`. The BFF requires the HttpOnly session and CSRF, forwards the user's JWT and accepts only the exact UUID input and UUID scalar result. No arbitrary RPC is enabled.
+
+
+## 26. Manual lead-contact clock RPC — 18 December 2026
+
+The main workspace's manual Contacted toggle uses an exact two-argument RPC. The BFF now permits only `p_lead_id` (UUID) and `p_contacted` (boolean), with active-admin session and CSRF enforcement.
+
+The database function locks the lead and independently checks active-admin membership. When enabled, it records the authenticated actor and timestamp, updates `last_contacted_at`, moves `new` to `contacted` and sets the next follow-up date after two South African business days. When disabled, it clears the manual marker and recomputes the contact clock from remaining outbound communication history.
+
+Although the SQL function returns the full lead record, the BFF returns only eight display/update fields: `id`, manual-contact flag, manual-contact timestamp/actor, last-contact timestamp, next-follow-up date, status and update timestamp. Business name, email, phone, notes and all other lead fields are excluded. The browser can merge this minimal projection into its already-loaded lead object.

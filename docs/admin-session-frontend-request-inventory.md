@@ -228,3 +228,8 @@ The Not Interested action is exposed only through an exact POST RPC with a singl
 ## 18. CRM conversion RPC coverage — 18 December 2026
 
 The enquiry-to-lead and lead-to-client conversions are now available as two exact, authenticated RPC operations. Each accepts one UUID, requires active-admin session and CSRF, forwards the user's JWT, and returns one validated UUID. Their SQL implementations retain row locking, matching/reuse and transaction-level conversion semantics.
+
+
+## 19. Manual lead-contact clock operation — 18 December 2026
+
+Manual contact toggling is now routed through one exact RPC with UUID and boolean arguments. The BFF projects the SQL row response to eight required fields and strips other lead data. The underlying function remains responsible for active-admin validation, row locking, contact-clock recalculation and business-day scheduling.
