@@ -18,7 +18,7 @@ import {
   shouldLoadInnerMeEmailBodies,
 } from "./innerme-workspace-intelligence.mjs";
 import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
-import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafeDecisionIntelligencePayload, redactInnerMeProviderText, redactInnerMeProviderContext, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
+import { buildInnerMeSafeBriefingPayload, buildInnerMeSafeFollowupDraftPayload, buildInnerMeSafeStrategicPayload, buildInnerMeSafeActionPlanningPayload, buildInnerMeSafeExecutionPlanPayload, buildInnerMeSafeExecutionPlanDecisionPayload, buildInnerMeSafeExecutionPlanKnowledgePayload, buildInnerMeSafeDecisionIntelligencePayload, redactInnerMeProviderText, redactInnerMeProviderContext, buildInnerMeSafePublicChatPayload, buildInnerMeSafePublicDiagnosticContext, buildInnerMeSafeProposalPayload, buildInnerMeSafeBenchmarkPayload, compactInnerMePublicChatHistory, INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED, INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED } from "./innerme-provider-payloads.mjs";
 import { buildInnerMeEmailActionResult, compareApprovedEmailRecipient } from "./innerme-execution-results.mjs";
 import {
   canonicalizeInnerMeBenchmarkCaseManifest,
@@ -999,13 +999,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    const publicMessage = String(body.message || "").trim();
+    const rawPublicMessage = String(body.message || "").trim();
 
-    if (!publicMessage) {
+    if (!rawPublicMessage) {
       return json({ error: "A message is required." }, 400, origin);
     }
 
-    if (publicMessage.length > 1400) {
+    if (rawPublicMessage.length > 1400) {
       return json(
         { error: "That message is too long. Please keep it under 1,400 characters." },
         400,
@@ -1013,7 +1013,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    const publicHistory = compactInnerMePublicChatHistory(body.history) as Array<{
+    const publicProviderInput = buildInnerMeSafePublicChatPayload(
+      rawPublicMessage,
+      body.history,
+    );
+    const publicMessage = publicProviderInput.message;
+    const publicHistory = publicProviderInput.history as Array<{
       role: "user" | "assistant";
       content: string;
     }>;
@@ -1314,7 +1319,7 @@ Deno.serve(async (req) => {
                   {
                     text:
                       "[Internal quality repair directive]\\n" +
-                      repairDirective,
+                      redactInnerMeProviderText(repairDirective, 1400),
                   },
                 ],
               }]

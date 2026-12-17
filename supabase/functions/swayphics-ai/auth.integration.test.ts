@@ -335,7 +335,8 @@ async function invokePublicBoundary(
         },
         body: JSON.stringify({
           action: "public_chat",
-          message: "I need help deciding what my business needs.",
+          message: options.message || "I need help deciding what my business needs.",
+          history: options.history || [],
         }),
       }),
     );
@@ -390,10 +391,21 @@ Deno.test("InnerMe public website chat boundary is checked before authentication
   });
 });
 
-async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?: boolean; blockQuota?: boolean } = {}): Promise<{
+async function invokeMockedPublicSuccess(options: {
+  simulatePrimaryUnavailable?: boolean;
+  blockQuota?: boolean;
+  message?: string;
+  history?: Array<{ role: string; content: string }>;
+} = {}): Promise<{
   status: number;
   body: Record<string, unknown>;
-  requests: Array<{ host: string; path: string; method: string; payload?: Record<string, unknown> }>;
+  requests: Array<{
+    host: string;
+    path: string;
+    method: string;
+    payload?: Record<string, unknown>;
+    providerPayload?: Record<string, unknown>;
+  }>;
 }> {
   const envKeys = [
     "SUPABASE_URL",
@@ -407,7 +419,13 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
   Deno.env.set("GEMINI_API_KEY", "test-gemini-key");
 
-  const requests: Array<{ host: string; path: string; method: string; payload?: Record<string, unknown> }> = [];
+  const requests: Array<{
+    host: string;
+    path: string;
+    method: string;
+    payload?: Record<string, unknown>;
+    providerPayload?: Record<string, unknown>;
+  }> = [];
   const originalFetch = globalThis.fetch;
   let providerCalls = 0;
   const mockedAnswer = {
@@ -428,14 +446,24 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
     const method = (init?.method ||
       (input instanceof Request ? input.method : "GET")).toUpperCase();
     let payload: Record<string, unknown> | undefined;
-    if (url.pathname === "/rest/v1/innerme_provider_usage" && typeof init?.body === "string") {
+    let providerPayload: Record<string, unknown> | undefined;
+    if (typeof init?.body === "string") {
       try {
-        payload = JSON.parse(init.body) as Record<string, unknown>;
+        const parsed = JSON.parse(init.body) as Record<string, unknown>;
+        if (url.pathname === "/rest/v1/innerme_provider_usage") payload = parsed;
+        if (url.host === "generativelanguage.googleapis.com") providerPayload = parsed;
       } catch {
         payload = undefined;
+        providerPayload = undefined;
       }
     }
-    requests.push({ host: url.host, path: url.pathname, method, ...(payload ? { payload } : {}) });
+    requests.push({
+      host: url.host,
+      path: url.pathname,
+      method,
+      ...(payload ? { payload } : {}),
+      ...(providerPayload ? { providerPayload } : {}),
+    });
 
     if (url.pathname === "/rest/v1/rpc/consume_public_innerme_rate_limit") {
       return jsonResponse(200, [{ allowed: true, retry_after_seconds: 60 }]);
@@ -568,6 +596,34 @@ Deno.test("InnerMe public website chat completes the guarded flow without worksp
   );
 });
 
+
+Deno.test("InnerMe public chat screens visitor identifiers before the Gemini request", async () => {
+  const result = await invokeMockedPublicSuccess({
+    message: "I need help with a logo and branding. Contact me at current.visitor@example.test or +27 83 555 6677. My website is https://example.invalid/private.",
+    history: [
+      { role: "user", content: "My email is previous.visitor@example.test and my number is +27 82 123 4567." },
+      { role: "assistant", content: "Thanks. We can help with branding. The link supplied was https://example.invalid/customer/123e4567-e89b-42d3-a456-426614174000." },
+    ],
+  });
+
+  assertEqual(result.status, 200, "Sanitised public-chat response status");
+  const providerRequest = result.requests.find((request) =>
+    request.host === "generativelanguage.googleapis.com"
+  );
+  assert(!!providerRequest?.providerPayload, "Public chat must issue a provider request");
+  const serializedProviderPayload = JSON.stringify(providerRequest.providerPayload);
+  for (const sentinel of [
+    "current.visitor@example.test",
+    "+27 83 555 6677",
+    "previous.visitor@example.test",
+    "+27 82 123 4567",
+    "https://example.invalid",
+    "123e4567-e89b-42d3-a456-426614174000",
+  ]) {
+    assert(!serializedProviderPayload.includes(sentinel), "Gemini request leaked visitor detail " + sentinel);
+  }
+  assert(serializedProviderPayload.includes("logo and branding"), "Provider request must preserve visitor intent");
+});
 
 Deno.test("InnerMe public website chat attributes fallback failures and successes", async () => {
   const result = await invokeMockedPublicSuccess({ simulatePrimaryUnavailable: true });

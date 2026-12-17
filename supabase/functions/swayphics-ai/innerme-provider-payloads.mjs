@@ -536,6 +536,22 @@ export function compactInnerMePublicChatHistory(history) {
 }
 
 /**
+ * Minimise public visitor input before it is sent to an external provider.
+ * This route has no authenticated workspace from which to resolve names, so
+ * it screens common direct-identifier patterns only.
+ */
+export function buildInnerMeSafePublicChatPayload(message, history) {
+  const safeHistory = compactInnerMePublicChatHistory(history).map((item) => ({
+    role: item.role,
+    content: redactInnerMeProviderText(item.content, 600),
+  }));
+  return {
+    message: redactInnerMeProviderText(message, 1400),
+    history: safeHistory,
+  };
+}
+
+/**
  * Bound administrator-maintained benchmark cases and retrieved knowledge before
  * external-model use. This is size minimisation, not PII detection or sanitisation.
  */

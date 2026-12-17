@@ -13,6 +13,7 @@ import {
   buildInnerMeSafeProposalPayload,
   buildInnerMeSafeBenchmarkPayload,
   compactInnerMePublicChatHistory,
+  buildInnerMeSafePublicChatPayload,
   INNERME_FREE_TEXT_LEARNING_PROVIDER_ENABLED,
   INNERME_KNOWLEDGE_ATTRIBUTION_PROVIDER_ENABLED,
 } from "./innerme-provider-payloads.mjs";
@@ -561,4 +562,31 @@ Deno.test("provider workspace text screening preserves join IDs and business con
   assert(safe.email_messages[0].lead_id === leadId, "foreign keys must remain unchanged for joins");
   assert(safe.leads[0].business_name === "Example Beauty Studio", "business identity needed for context should remain");
   assert(source.leads[0].note.includes("Chat Private Owner"), "source workspace must remain unchanged");
+});
+
+Deno.test("public visitor current message and transcript screen common direct-identifier patterns", () => {
+  const sourceHistory = [
+    { role: "user", content: "My email is visitor.one@example.test and my number is +27 82 123 4567." },
+    { role: "assistant", content: "Thanks. I can help with your branding. The link you gave us was https://example.invalid/private/customer/123e4567-e89b-42d3-a456-426614174000." },
+  ];
+  const sourceMessage = "I need help with a logo and branding. Contact me at visitor.two@example.test or +27 83 555 6677. My site is https://example.invalid/private.";
+
+  const safe = buildInnerMeSafePublicChatPayload(sourceMessage, sourceHistory);
+  const providerText = JSON.stringify(safe);
+
+  for (const sentinel of [
+    "visitor.one@example.test",
+    "+27 82 123 4567",
+    "visitor.two@example.test",
+    "+27 83 555 6677",
+    "https://example.invalid",
+    "123e4567-e89b-42d3-a456-426614174000",
+  ]) {
+    assert(!providerText.includes(sentinel), "public provider payload leaked " + sentinel);
+  }
+  assert(safe.message.includes("logo and branding"), "the visitor's useful intent must remain");
+  assert(safe.history.length === 2, "the bounded transcript should remain available");
+  assert(safe.history[1].role === "assistant", "assistant transcript role should remain");
+  assert(sourceHistory[0].content.includes("visitor.one@example.test"), "source transcript must not be mutated");
+  assert(sourceMessage.includes("visitor.two@example.test"), "source current message must not be mutated");
 });
