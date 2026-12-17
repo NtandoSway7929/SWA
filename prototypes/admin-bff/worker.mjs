@@ -240,6 +240,29 @@ async function verifyAdminIdentity(env, session) {
     return { kind: "unauthenticated" };
   }
 
+  // Supabase's documented MFA factor-list endpoint is PostgREST
+  // /rest/v1/auth/factors. Do not assume factors are embedded in /auth/v1/user.
+  let factorsResponse;
+  try {
+    factorsResponse = await supabaseRequest(
+      env,
+      "/rest/v1/auth/factors?select=id,factor_type,status,friendly_name",
+      {
+        method: "GET",
+        headers: { Authorization: "Bearer " + session.accessToken }
+      }
+    );
+  } catch {
+    return { kind: "upstream_error" };
+  }
+
+  if (factorsResponse.status === 401 || factorsResponse.status === 403) {
+    return { kind: "unauthenticated" };
+  }
+  if (!factorsResponse.ok) return { kind: "upstream_error" };
+  const factors = await parseJsonResponse(factorsResponse);
+  if (!Array.isArray(factors)) return { kind: "upstream_error" };
+
   let adminResponse;
   try {
     adminResponse = await supabaseRequest(env, "/rest/v1/rpc/is_swayphics_admin", {
@@ -265,7 +288,11 @@ async function verifyAdminIdentity(env, session) {
       id: user.id,
       email: typeof user.email === "string" ? user.email : null
     },
-    factors: Array.isArray(user.factors) ? user.factors : []
+    factors: factors.filter((factor) =>
+      factor && typeof factor.id === "string" &&
+      (factor.factor_type === "totp" || factor.factor_type === "phone") &&
+      typeof factor.status === "string"
+    )
   };
 }
 
