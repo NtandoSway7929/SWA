@@ -22,6 +22,68 @@ SELECT ok(
 );
 
 SELECT ok(
+  innerme_memory_private.expiry_job_is_ready(),
+  'Expiry readiness requires the active job, exact 15-minute schedule and expected command.'
+);
+
+UPDATE cron.job SET active = false
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT ok(
+  NOT innerme_memory_private.expiry_job_is_ready(),
+  'An inactive expiry job is not considered ready.'
+);
+
+SELECT ok(
+  (public.innerme_memory_get_state('81111111-1111-4111-8111-111111111111')->'policy'->>'expiry_cleanup_scheduled') = 'false',
+  'Member memory state reports cleanup unavailable when the job is inactive.'
+);
+
+SELECT throws_ok(
+  $SELECT public.innerme_memory_grant_consent('81111111-1111-4111-8111-111111111111', true)$,
+  '55000',
+  'Automated InnerMe memory expiry cleanup is unavailable.',
+  'Consent grant fails closed when the expiry job is inactive.'
+);
+
+SELECT throws_ok(
+  $SELECT public.innerme_memory_upsert_entry(
+    '81111111-1111-4111-8111-111111111111',
+    'response_preference','communication_style','concise','insights',true
+  )$,
+  '55000',
+  'Automated InnerMe memory expiry cleanup is unavailable.',
+  'Memory save fails closed when the expiry job is inactive.'
+);
+
+UPDATE cron.job
+SET active = true, schedule = '0 * * * *'
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT ok(
+  NOT innerme_memory_private.expiry_job_is_ready(),
+  'An active job on the wrong schedule is not considered ready.'
+);
+
+UPDATE cron.job
+SET schedule = '*/15 * * * *', command = 'SELECT 1;'
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT ok(
+  NOT innerme_memory_private.expiry_job_is_ready(),
+  'An active job with the wrong command is not considered ready.'
+);
+
+UPDATE cron.job
+SET command = 'SELECT innerme_memory_private.expire_due_entries();'
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT ok(
+  innerme_memory_private.expiry_job_is_ready(),
+  'Restoring the active job, required cadence and command restores readiness.'
+);
+
+SELECT ok(
   (SELECT bool_and(c.relrowsecurity)
    FROM pg_catalog.pg_class c
    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -41,15 +103,27 @@ SELECT ok(
     pg_catalog.pg_get_functiondef(
       'public.innerme_memory_upsert_entry(uuid,text,text,text,text,boolean)'::regprocedure
     ),
-    'pg_advisory_xact_lock'
+    'expiry_job_is_ready'
   ) > 0
   AND pg_catalog.strpos(
     pg_catalog.pg_get_functiondef(
       'public.innerme_memory_upsert_entry(uuid,text,text,text,text,boolean)'::regprocedure
     ),
+    'innerme_memory_upsert_entry_before_job_health'
+  ) > 0
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
+      'innerme_memory_private.innerme_memory_upsert_entry_before_job_health(uuid,text,text,text,text,boolean)'::regprocedure
+    ),
+    'pg_advisory_xact_lock'
+  ) > 0
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
+      'innerme_memory_private.innerme_memory_upsert_entry_before_job_health(uuid,text,text,text,text,boolean)'::regprocedure
+    ),
     'FOR UPDATE'
   ) > 0,
-  'Memory saves serialize with consent revocation and lock the active consent row.'
+  'Memory saves enforce expiry-job readiness and retain consent/revocation serialization.'
 );
 
 SELECT ok(
@@ -57,22 +131,30 @@ SELECT ok(
     pg_catalog.pg_get_functiondef(
       'public.innerme_memory_get_state(uuid)'::regprocedure
     ),
+    'expiry_job_is_ready'
+  ) > 0
+  AND pg_catalog.pg_strpos(
+    pg_catalog.pg_get_functiondef(
+      'innerme_memory_private.innerme_memory_get_state_before_job_health(uuid)'::regprocedure
+    ),
     'v_policy.approved IS TRUE'
   ) > 0
-  AND pg_catalog.strpos(
+  AND pg_catalog.pg_strpos(
     pg_catalog.pg_get_functiondef(
-      'public.innerme_memory_get_state(uuid)'::regprocedure
+      'innerme_memory_private.innerme_memory_get_state_before_job_health(uuid)'::regprocedure
     ),
     'c.status = ''granted'''
   ) > 0,
-  'Memory state counts require the currently approved policy and active consent.'
+  'Memory state reports expiry-job health and counts require approved policy and active consent.'
 );
 
 SELECT ok(
   NOT pg_catalog.has_function_privilege('anon','public.innerme_memory_get_state(uuid)','EXECUTE')
   AND NOT pg_catalog.has_function_privilege('authenticated','public.innerme_memory_get_state(uuid)','EXECUTE')
-  AND pg_catalog.has_function_privilege('service_role','public.innerme_memory_get_state(uuid)','EXECUTE'),
-  'Only service_role can execute the private memory gateway RPC.'
+  AND pg_catalog.has_function_privilege('service_role','public.innerme_memory_get_state(uuid)','EXECUTE')
+  AND NOT pg_catalog.has_function_privilege('service_role','innerme_memory_private.expiry_job_is_ready()','EXECUTE')
+  AND NOT pg_catalog.has_function_privilege('service_role','innerme_memory_private.innerme_memory_get_state_before_job_health(uuid)','EXECUTE'),
+  'Only service_role can execute the public memory gateway RPC; private readiness and legacy functions remain internal.'
 );
 
 SELECT ok(
@@ -209,7 +291,20 @@ $service_role_memory_scenarios$;
 
 RESET ROLE;
 
-SELECT pass('Service-role consent, memory isolation, PII rejection and revoke/delete scenarios passed.');
+UPDATE cron.job SET active = false
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SET LOCAL ROLE service_role;
+SELECT ok(
+  (SELECT count(*) = 0 FROM public.innerme_memory_read_entries('82222222-2222-4222-8222-222222222222')),
+  'Memory reads return no entries while expiry cleanup is inactive.'
+);
+RESET ROLE;
+
+UPDATE cron.job SET active = true
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT pass('Service-role consent, memory isolation, PII rejection, fail-closed expiry health and revoke/delete scenarios passed.');
 
 UPDATE innerme_memory_private.consents
 SET granted_at = now() - interval '31 days',
