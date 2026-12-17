@@ -134,8 +134,16 @@ test("portal security checks are executed in CI", () => {
 test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
   const handler = upload.slice(upload.indexOf("Deno.serve(async (req)"));
   assert.ok(handler.indexOf('req.headers.get("x-client-portal-token")') < handler.indexOf("await tokenClient(token)"));
-  assert.ok(handler.indexOf("await tokenClient(token)") < handler.indexOf("consume_client_portal_action_rate_limit"));
-  assert.ok(handler.indexOf("consume_client_portal_action_rate_limit") < handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)"));
+  const limiterIndex = handler.indexOf("consume_client_portal_action_rate_limit");
+  const activityIndex = handler.indexOf('update({ last_used_at: new Date().toISOString() })');
+  const bodyIndex = handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)");
+  assert.ok(handler.indexOf("await tokenClient(token)") < limiterIndex);
+  assert.ok(limiterIndex >= 0 && activityIndex > limiterIndex,
+    "upload token activity must only be written after the token-based rate limit passes");
+  assert.ok(activityIndex < bodyIndex,
+    "upload token activity may be written only after throttling and before body parsing");
+  assert.doesNotMatch(upload, /get_client_portal/,
+    "upload authentication must not invoke the full client portal data RPC");
   assert.match(upload, /Access-Control-Allow-Headers/);
   assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
 });
