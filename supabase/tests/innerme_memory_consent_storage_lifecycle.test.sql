@@ -17,7 +17,14 @@ SELECT ok(
 );
 
 SELECT ok(
-  (SELECT count(*) = 1 FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily' AND active AND schedule = '*/15 * * * *'),
+  (SELECT count(*) = 1
+   FROM cron.job
+   WHERE jobname = 'innerme-memory-expiry-daily'
+     AND active IS TRUE
+     AND schedule = '*/15 * * * *'
+     AND command = 'SELECT innerme_memory_private.expire_due_entries();'
+     AND database = pg_catalog.current_database()
+     AND username = 'postgres'),
   'A 15-minute expiry-cleanup job is installed.'
 );
 
@@ -75,7 +82,17 @@ SELECT ok(
 );
 
 UPDATE cron.job
-SET command = 'SELECT innerme_memory_private.expire_due_entries();'
+SET command = 'SELECT innerme_memory_private.expire_due_entries();',
+    username = 'authenticator'
+WHERE jobname = 'innerme-memory-expiry-daily';
+
+SELECT ok(
+  NOT innerme_memory_private.expiry_job_is_ready(),
+  'A worker running under a role without the private expiry-function grant is not considered ready.'
+);
+
+UPDATE cron.job
+SET username = 'postgres'
 WHERE jobname = 'innerme-memory-expiry-daily';
 
 SELECT ok(
