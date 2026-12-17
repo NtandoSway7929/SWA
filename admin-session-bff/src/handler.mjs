@@ -934,7 +934,7 @@ const WORKSPACE_WRITE_POLICIES = Object.freeze({
   admin_user_preferences: Object.freeze({ methods: Object.freeze(["POST", "DELETE"]) }),
   activity_log: Object.freeze({ methods: Object.freeze(["POST"]) }),
   tasks: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]) }),
-  follow_ups: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
+  follow_ups: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]) }),
   leads: Object.freeze({ methods: Object.freeze(["PATCH"]) }),
   admin_users: Object.freeze({ methods: Object.freeze(["POST", "PATCH"]), ownerOnly: true }),
   services: Object.freeze({ methods: Object.freeze(["POST", "PATCH", "DELETE"]), ownerOnly: true }),
@@ -1107,6 +1107,50 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
       method,
       body,
       prefer: "return=minimal",
+    };
+  }
+
+  if (table === "follow_ups" && ["POST", "PATCH"].includes(method)) {
+    if (method === "POST" && entries.length !== 0) {
+      return { error: "query_parameter_not_allowed", status: 400 };
+    }
+    if (method === "PATCH" && !hasExactIdFilter) {
+      return { error: "target_not_allowed", status: 400 };
+    }
+    const fields = [
+      "lead_id", "client_id", "assigned_to", "scheduled_for",
+      "channel", "status", "note"
+    ];
+    if (!hasOnlyKeys(body, fields, fields)) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    if (
+      (body.lead_id !== null &&
+       (typeof body.lead_id !== "string" || !WRITE_UUID_PATTERN.test(body.lead_id))) ||
+      (body.client_id !== null &&
+       (typeof body.client_id !== "string" || !WRITE_UUID_PATTERN.test(body.client_id))) ||
+      (!body.lead_id && !body.client_id) ||
+      (body.assigned_to !== null &&
+       (typeof body.assigned_to !== "string" || !WRITE_UUID_PATTERN.test(body.assigned_to))) ||
+      typeof body.scheduled_for !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(body.scheduled_for) ||
+      !Number.isFinite(Date.parse(body.scheduled_for + "T00:00:00.000Z")) ||
+      new Date(body.scheduled_for + "T00:00:00.000Z").toISOString().slice(0, 10) !== body.scheduled_for ||
+      !["WhatsApp", "Phone", "Email", "Meeting", "Other"].includes(body.channel) ||
+      !["pending", "completed", "skipped"].includes(body.status) ||
+      (body.note !== null &&
+       (typeof body.note !== "string" || body.note.length > 4000 ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(body.note)))
+    ) {
+      return { error: "write_payload_not_allowed", status: 400 };
+    }
+    return {
+      url: method === "POST"
+        ? "/rest/v1/follow_ups"
+        : "/rest/v1/follow_ups?id=eq." + encodeURIComponent(targetId.slice(3)),
+      method,
+      body,
+      prefer: "return=representation",
     };
   }
 

@@ -184,3 +184,8 @@ The BFF exposes `POST /v1/rest/v1/rpc/set_swayphics_lead_manual_contact` with ex
 ### Main workspace task create/edit
 
 The BFF now supports task creation and edit using the task form's exact fields: title, description, assignee, priority, status, due date, and optional client/project/lead IDs. POST has no query string; PATCH targets one UUID row. Dates are calendar-validated, empty due dates are normalized to null, UUID references and enumerated status/priority values are checked, and unapproved fields are rejected. Task deletion remains unavailable. Task completion continues to use the separate exact completion route.
+
+
+### Main workspace follow-up create/edit
+
+The BFF now supports follow-up creation and edit with the exact form fields: linked lead, linked client, assignee, scheduled date, channel, status and note. At least one of lead/client must be selected; both are allowed to preserve the existing schema. The scheduled date is mandatory and calendar-validated. Channel and status are enumerated, assignee/link IDs are UUID-or-null, and notes are bounded. The existing completion route remains a separate exact PATCH so its database trigger continues to calculate the next lead follow-up date. Follow-up deletion remains unavailable.

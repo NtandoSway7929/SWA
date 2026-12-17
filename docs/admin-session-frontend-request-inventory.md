@@ -238,3 +238,8 @@ Manual contact toggling is now routed through one exact RPC with UUID and boolea
 ## 20. Task form write coverage — 18 December 2026
 
 The main workspace task form is now covered for create and edit. Both operations use strict field allowlists, status/priority enums, valid UUID reference fields and date validation; task POST is unfiltered and task PATCH is bound to one UUID. The separate completion route is preserved, and task DELETE remains blocked.
+
+
+## 21. Follow-up form write coverage — 18 December 2026
+
+Follow-up create/edit is now enabled with exact form columns and constraints: required schedule date, at least one lead/client relation, optional assigned administrator, fixed channel/status enumerations and bounded note text. Completion still uses its separate trigger-driven route. Follow-up DELETE remains blocked.

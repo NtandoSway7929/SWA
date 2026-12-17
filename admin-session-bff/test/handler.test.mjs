@@ -433,6 +433,100 @@ test("secondary workspace reads expose stage history and only non-secret portal 
 
 
 
+
+test("main workspace follow-up create and edit require a linked lead or client and valid schedule",async()=>{
+  const writes=[];
+  const followupId="22222222-2222-4222-8222-222222222222";
+  const leadId="33333333-3333-4333-8333-333333333333";
+  const clientId="44444444-4444-4444-8444-444444444444";
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes.push({url,init});
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      assert.equal(init.headers.prefer,"return=representation");
+      if(init.method==="POST"){
+        assert.equal(url,"https://test-project.supabase.co/rest/v1/follow_ups");
+        assert.deepEqual(JSON.parse(init.body),{
+          lead_id:leadId,client_id:null,assigned_to:"11111111-1111-4111-8111-111111111111",
+          scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:"Call to confirm requirements."
+        });
+        return Response.json([{id:followupId,lead_id:leadId,status:"pending"}],{status:201});
+      }
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/follow_ups?id=eq."+followupId);
+      assert.deepEqual(JSON.parse(init.body),{
+        lead_id:null,client_id:clientId,assigned_to:null,
+        scheduled_for:"2026-12-23",channel:"Phone",status:"pending",note:"Call the client."
+      });
+      return Response.json([{id:followupId,client_id:clientId,status:"pending"}]);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const created=await handleRequest(req("/v1/rest/v1/follow_ups",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      lead_id:leadId,client_id:null,assigned_to:"11111111-1111-4111-8111-111111111111",
+      scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:"Call to confirm requirements."
+    }
+  }),env);
+  assert.equal(created.status,201);
+  assert.equal((await created.json())[0].id,followupId);
+
+  const edited=await handleRequest(req("/v1/rest/v1/follow_ups?id=eq."+followupId,{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},
+    body:{
+      lead_id:null,client_id:clientId,assigned_to:null,
+      scheduled_for:"2026-12-23",channel:"Phone",status:"pending",note:"Call the client."
+    }
+  }),env);
+  assert.equal(edited.status,200);
+  assert.equal(writes.length,2);
+});
+
+test("follow-up create and edit reject missing relationships, invalid dates, channel, status and extra fields",async()=>{
+  let writes=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      writes++;
+      throw new Error("Invalid follow-up payload must not reach Supabase.");
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const id="22222222-2222-4222-8222-222222222222";
+  const base={
+    lead_id:"33333333-3333-4333-8333-333333333333",client_id:null,assigned_to:null,
+    scheduled_for:"2026-12-22",channel:"WhatsApp",status:"pending",note:""
+  };
+  const cases=[
+    [{...base,lead_id:null},400],
+    [{...base,scheduled_for:"2027-02-30"},400],
+    [{...base,channel:"SMS"},400],
+    [{...base,status:"in_progress"},400],
+    [{...base,system_role:"owner"},400],
+  ];
+  for(const [body,status] of cases){
+    const response=await handleRequest(req("/v1/rest/v1/follow_ups",{
+      method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body
+    }),env);
+    assert.equal(response.status,status);
+  }
+  const badTarget=await handleRequest(req("/v1/rest/v1/follow_ups?id=eq."+id+"&limit=1",{
+    method:"PATCH",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:base
+  }),env);
+  assert.equal(badTarget.status,400);
+  assert.equal(writes,0);
+});
+
 test("main workspace task create and edit use a strict bounded schema",async()=>{
   const writes=[];
   const taskId="22222222-2222-4222-8222-222222222222";

@@ -647,3 +647,14 @@ The task form's schema is now supported through two bounded operations:
 - `PATCH /v1/rest/v1/tasks?id=eq.<uuid>` with a non-empty subset of those same fields.
 
 The BFF checks title and description lengths/control characters, priority/status enumerations, exact UUID relationships and strict calendar dates. An empty due date is normalized to SQL NULL. The caller's JWT is forwarded, so active-admin RLS and foreign-key constraints remain authoritative. Task completion remains a separate exact status/timestamp route, and DELETE is still unavailable.
+
+
+## 28. Main workspace follow-up create/edit routes — 18 December 2026
+
+Follow-up creation and editing are now available through exact request shapes:
+- `POST /v1/rest/v1/follow_ups` with no query parameters;
+- `PATCH /v1/rest/v1/follow_ups?id=eq.<uuid>` for one row.
+
+The body is restricted to `lead_id`, `client_id`, `assigned_to`, `scheduled_for`, `channel`, `status` and `note`. At least one lead/client relationship is required, the schedule is a valid calendar date, channel is one of WhatsApp/Phone/Email/Meeting/Other, status is pending/completed/skipped, and related IDs are UUID or null. The authenticated caller JWT remains in the upstream request, preserving active-admin RLS, foreign keys and existing follow-up triggers.
+
+The separate completion endpoint continues to set `status=completed` and `completed_at`, allowing the database trigger to update the linked lead's contact clock and business-day follow-up sequence. The generic follow-up edit route does not add DELETE.
