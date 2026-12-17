@@ -18,6 +18,7 @@ jobs:
         run: |
           set -e
           node --check admin-dashboard/admin-workspace.js
+          node --check admin/admin-mfa-login.js
           node --check admin-dashboard/admin-budget-receipts.js
           node --check admin-dashboard/admin-settings-expanded.js
           node --check admin-dashboard/lead-whatsapp.js
@@ -51,6 +52,12 @@ jobs:
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
+
+      - name: Test administrator TOTP MFA enrollment and sign-in
+        run: node --test scripts/admin-mfa-login.test.cjs
+
+      - name: Test administrator dashboard AAL2 gate
+        run: node --test scripts/admin-mfa-session.test.cjs
 
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
