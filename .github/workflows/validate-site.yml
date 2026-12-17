@@ -33,6 +33,9 @@ jobs:
           node --check insights/business-presence-check.js
           node --check book/booking.js
 
+      - name: Verify dependency and workflow supply-chain pins
+        run: node --test scripts/supply-chain-pins.test.cjs
+
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
 
