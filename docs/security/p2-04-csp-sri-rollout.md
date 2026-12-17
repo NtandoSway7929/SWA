@@ -1,0 +1,110 @@
+# P2-04: CSP and Subresource Integrity rollout
+
+**Assessment date:** 17 December 2026  
+**Status:** design and inventory only; no CSP or SRI production change is included in this document.
+
+## Executive finding
+
+Swayphics does not yet have a Content Security Policy (CSP) response header in the inspected Cloudflare response-header ruleset. The site is suitable for a staged rollout through Cloudflare Response Header Transform Rules, but a strict policy must not be enabled as one blanket rule: several static pages contain substantial inline JavaScript, and the client portal also contains inline event-handler attributes.
+
+The next safe step is to establish reporting and route-specific policy definitions, reduce inline execution, and add integrity metadata to stable third-party scripts. Start with `Content-Security-Policy-Report-Only`; move to enforcement only after real browser flows have been exercised and violations are resolved.
+
+## Current edge configuration (read-only audit)
+
+The active Cloudflare zone for `swayphics.co.za` has a zone-level response-header ruleset named **Swayphics response security headers** in phase `http_response_headers_transform`.
+
+The inspected ruleset currently sets:
+
+- `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=2592000`, and `X-Content-Type-Options: nosniff` for `swayphics.co.za`, `www.swayphics.co.za`, and `insights.swayphics.co.za`.
+- `Referrer-Policy: no-referrer` for the `/client-portal/` path on the apex hostname.
+
+No `Content-Security-Policy` or `Content-Security-Policy-Report-Only` header was present in that ruleset at the time of inspection.
+
+The current baseline expression does not include `booking.swayphics.co.za`. That hostname is proxied through Cloudflare and has a dedicated Worker route. The Worker response should be tested and assigned its own CSP profile; do not assume the apex-host response-header rules cover it.
+
+Cloudflare documents that Response Header Transform Rules can set a static response-header value and run in the `http_response_headers_transform` phase:
+- https://developers.cloudflare.com/rules/transform/response-header-modification/
+- https://developers.cloudflare.com/rules/transform/response-header-modification/create-api/
+
+## Source inventory and compatibility risks
+
+This was a static source review of production HTML and representative script files. It is not a browser network trace and does not prove every runtime request has been discovered.
+
+High-inline-code pages identified:
+
+| Page | Inline script content (approx.) | Other relevant observations |
+|---|---:|---|
+| `client-portal/index.html` | 130 KB | Four script elements; seven inline event-handler attributes; inline style attributes also present |
+| `admin-dashboard/index.html` | 71 KB | 38 script elements; many local modules; Supabase SDK loaded from jsDelivr |
+| `index.html` | 58 KB | Nine script elements |
+| `proposal-review/index.html` | 13 KB | Inline proposal-review application |
+| `admin-dashboard/bank-reconciliation.html` | 8 KB | Inline workflow code |
+| `admin/index.html` | 6 KB | Inline application code |
+
+Additional observed script and connection dependencies:
+
+- Supabase project API: `https://sqifhribgsqfaxgtobsa.supabase.co`.
+- jsDelivr: Supabase browser SDK and the Sentry Browser SDK loader.
+- Google Fonts: `fonts.googleapis.com` and `fonts.gstatic.com`.
+- Google Analytics / Tag Manager: the Insights analytics module creates a Tag Manager script only after analytics consent.
+- Sentry: the SDK is dynamically imported from `https://cdn.jsdelivr.net/npm/@sentry/browser@11.23.0/+esm`; event delivery uses the Sentry ingest service and the first-party Sentry tunnel path.
+- The booking frontend makes API requests to the Supabase project; its public hostname is handled by the booking-domain Worker.
+
+PR #499 pins the Supabase browser SDK references inspected on that branch to version `2.120.1`, and pins the Sentry tunnel's Wrangler dependency with an npm lockfile. Those pins improve version reproducibility but do **not** replace SRI. The inspected static jsDelivr Supabase script tags do not yet include an `integrity` attribute.
+
+The Sentry SDK is loaded with a JavaScript dynamic `import()`, not a normal `<script src>` element. A regular script-tag SRI attribute cannot simply be added to that import expression. The safer options are to bundle and self-host a reviewed Sentry SDK artifact, or to document and accept the pinned external module as a temporary exception.
+
+## Why not deploy one strict policy immediately?
+
+A strict CSP blocks inline scripts, inline event handlers, and inline style attributes unless explicitly authorised. The portal's seven inline event handlers and the large inline application scripts are incompatible with a simple `script-src 'self'` policy. Adding `'unsafe-inline'` globally would allow the current code to continue running, but it would substantially weaken CSP's XSS protection.
+
+A static site also cannot safely use a fixed nonce: nonces must be unpredictable per response and the exact nonce must be present in both the response header and the HTML. A static value embedded in GitHub Pages HTML is not a per-response nonce. Hash-based authorisation or progressive externalisation of inline code is the more practical route.
+
+CSP report-only mode must be delivered as an HTTP response header. It cannot be delivered through a `<meta>` element. To collect reports centrally, a reporting endpoint must be configured and tested; the presence of a report-only header alone is not proof that violations are being collected. See:
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy-Report-Only
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy
+
+## Recommended rollout
+
+### Stage 1 — establish reporting and route groups
+
+1. Select and test a CSP reporting endpoint. It must accept browser CSP reports, impose request-size and rate limits, avoid retaining unnecessary personal data, and not expose a public write surface to arbitrary payloads.
+2. Deliver a **report-only** policy through Cloudflare response-header rules. Keep the policy scoped to route groups instead of one global allow-list.
+3. Include the booking hostname in the inventory and test its Worker response independently. Do not expand existing production rules until a reviewed change is approved.
+4. Capture reports and browser-console violations from real flows, including logged-in admin and portal journeys.
+
+### Stage 2 — reduce inline execution and pin browser dependencies
+
+1. Refactor inline event handlers to `addEventListener`, starting with the client portal.
+2. Externalise large inline script blocks from the homepage, admin dashboard, client portal, and proposal-review page into first-party, version-controlled assets.
+3. Where inline scripts must remain, generate and verify SHA-256/384 CSP hashes from the exact deployed bytes. Recompute hashes whenever the content changes.
+4. Add `integrity` and `crossorigin="anonymous"` to stable cross-origin script or stylesheet resources only after computing the digest from the exact versioned bytes and confirming the CDN's CORS response.
+5. Review the dynamically imported Sentry module and consent-gated Google Tag Manager separately. Do not claim that SRI covers dynamic imports or a third-party loader that injects its own script.
+
+### Stage 3 — enforce by route group
+
+After report-only results and functional tests are clean, introduce an enforcing `Content-Security-Policy` for low-risk static pages first. Keep separate, reviewed policies for:
+
+- Public marketing and service pages.
+- Insights articles and community-enabled Insights pages.
+- Booking pages and the booking-domain Worker.
+- Proposal review.
+- Admin dashboard.
+- Client portal.
+
+The admin dashboard and client portal should be among the last groups to move to enforcement because they have the largest inline application surfaces and the most consequential workflows.
+
+## Minimum release gates
+
+- Report endpoint receives valid reports and rejects oversized or malformed requests.
+- No unexpected report-only violations remain in the tested route group.
+- No `unsafe-inline` or `unsafe-eval` is introduced as a blanket workaround.
+- Static third-party scripts have verified, version-specific integrity hashes or a documented exception and owner.
+- Admin sign-in/TOTP, admin navigation, InnerMe, Insights consent and community flows, booking creation/management, proposal review, portal onboarding, document downloads, and bank-transfer proof upload all pass browser tests.
+- Response headers are verified on apex, `www`, Insights, and booking hostnames, including the client-portal `no-referrer` override.
+- Rollback instructions restore the previous response-header ruleset version if a production regression occurs.
+
+## Scope and safety
+
+This document records read-only findings and a recommended implementation sequence. It does not modify Cloudflare rules, DNS, Workers, GitHub Pages, Supabase settings, or production code. A report-only header rollout is still a production configuration change and requires an explicit, reviewed change before deployment.
