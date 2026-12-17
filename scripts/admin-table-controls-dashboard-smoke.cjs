@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
 
 const BASE_URL = "http://127.0.0.1:4173/admin-dashboard/index.html";
 const SUPABASE_ORIGIN = "https://sqifhribgsqfaxgtobsa.supabase.co";
@@ -452,14 +453,14 @@ async function main() {
     const url = new URL(request.url());
     const method = request.method().toUpperCase();
 
-    // The production login page now redirects to the dedicated admin
-    // subdomain. Keep this browser smoke test fully local by rewriting that
-    // hostname back to the same checked-out branch's static server.
+    // The production login page redirects to the admin subdomain. Emulate
+    // that Worker locally; never send this synthetic session to Cloudflare.
     if (url.hostname === "admin.swayphics.co.za") {
-      metrics.localAdminHostRequests.push({ method, path: url.pathname });
-      return route.continue({
-        url: "http://127.0.0.1:4173" + url.pathname + url.search
-      });
+      return serveAdminDomainRequest(
+        route,
+        path.resolve(__dirname, ".."),
+        requestInfo => metrics.localAdminHostRequests.push(requestInfo)
+      );
     }
 
     if (url.origin === "http://127.0.0.1:4173") {
