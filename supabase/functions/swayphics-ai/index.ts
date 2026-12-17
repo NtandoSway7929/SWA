@@ -9555,7 +9555,7 @@ Deno.serve(async (req) => {
 
     const knowledge = innermeKnowledgeMatches.map((item: any) => ({
       id: String(item?.id || ""),
-      
+
       statement: cleanForModel(item?.statement || "", 800),
       evidence_level: cleanForModel(item?.evidence_level || "", 40),
       constraints: cleanForModel(item?.constraints || "", 400),
@@ -9815,7 +9815,7 @@ Deno.serve(async (req) => {
     const knowledge = innermeKnowledgeMatches.map((item: any) => ({
       id: String(item?.id || ""),
       title: cleanForModel(item?.title || "", 160),
-      
+
       evidence_level: cleanForModel(item?.evidence_level || "", 40),
       constraints: cleanForModel(item?.constraints || "", 500),
       application: cleanForModel(item?.application || "", 500),
@@ -10406,8 +10406,8 @@ Deno.serve(async (req) => {
         innermeKnowledgeMatches.map(function (item: any) {
           return {
             id: String(item?.id || ""),
-            
-            
+
+
             evidence_level: cleanForModel(item?.evidence_level || "", 40),
           };
         }),

@@ -1,14 +1,14 @@
 # InnerMe provider privacy and release approval record
 
-**Review date:** 14 December 2026  
-**Scope:** PR #442, isolated InnerMe Test project, and the proposed Cloudflare Workers AI copywriting route  
+**Review date:** 14 December 2026\
+**Scope:** PR #442, isolated InnerMe Test project, and the proposed Cloudflare Workers AI copywriting route\
 **Status:** Internal working record. Not a legal opinion, compliance certification, or approval to process personal information.
 
 ## 1. Executive decision
 
-**Privacy approval: NOT GRANTED.**  
-**Customer-personal-information use: BLOCKED.**  
-**Live inference: BLOCKED pending separate billing clearance and explicit test approval.**  
+**Privacy approval: NOT GRANTED.**\
+**Customer-personal-information use: BLOCKED.**\
+**Live inference: BLOCKED pending separate billing clearance and explicit test approval.**\
 **Production deployment or traffic routing: NOT APPROVED.**
 
 The feature branch contains a proposed Cloudflare Workers AI provider route for standalone copywriting, but the current branch deliberately disables that route fail-closed: `isCloudflareEligibleWritingRequest()` returns `false` for every free-form request. The published Swayphics Privacy Policy and PAIA Manual reviewed on this branch still identify Google Gemini API as the public InnerMe AI provider and do not identify Cloudflare Workers AI. The documents therefore do not yet describe the proposed provider route accurately enough for any future release that enables it.
@@ -176,8 +176,8 @@ This is an additional telemetry observation only. The billing gate remains open;
 
 ## 11. Primary Gemini workspace-chat data-flow review
 
-**Review date:** 14 December 2026  
-**Scope:** Authenticated InnerMe chat path in `supabase/functions/swayphics-ai/index.ts`, plus `innerme-context-manifest.mjs`, `innerme-workspace-intelligence.mjs` and `innerme-context-compaction.mjs`.  
+**Review date:** 14 December 2026\
+**Scope:** Authenticated InnerMe chat path in `supabase/functions/swayphics-ai/index.ts`, plus `innerme-context-manifest.mjs`, `innerme-workspace-intelligence.mjs` and `innerme-context-compaction.mjs`.\
 **Finding:** Gemini remains the active primary provider on this branch. Disabling both Cloudflare routes does not make authenticated workspace chat free of personal information or establish that its payload is minimised sufficiently for release.
 
 ### Verified request construction
@@ -250,7 +250,7 @@ This is a field-level allowlist for selected workspace-record payloads, not comp
 
 ## 13. Additional Gemini workspace-data paths identified in source review
 
-**Review date:** 14 December 2026  
+**Review date:** 14 December 2026\
 **Scope:** Additional Gemini request builders in `supabase/functions/swayphics-ai/index.ts`, beyond the primary authenticated chat request reviewed in sections 11–12.
 
 The provider-safe compaction change in section 12 is applied to the primary chat request builder. It is not a shared boundary for every Gemini request made by this Edge Function. Two additional workspace-related paths were identified:
@@ -288,8 +288,8 @@ This is a distinct, task-specific provider transfer. Some contact context may be
 
 ## 14. Task-specific Gemini payload allowlists
 
-**Review date:** 14 December 2026  
-**Code commit:** `4e59345` and `32d37ba`  
+**Review date:** 14 December 2026\
+**Code commit:** `4e59345` and `32d37ba`\
 **Regression tests:** `innerme-provider-payloads.test.ts`
 
 The daily executive briefing and follow-up draft request builders now pass their final source objects through separate provider-payload allowlist functions immediately before JSON serialization.
@@ -318,7 +318,7 @@ A final review identified that `service_interest` is not guaranteed to be a cont
 
 ## 15. Wider Gemini request-builder inventory and remaining exposure
 
-**Review date:** 14 December 2026  
+**Review date:** 14 December 2026\
 **Scope:** Source-level inventory of Gemini request builders in `supabase/functions/swayphics-ai/index.ts`. This is a review inventory, not a claim that each path has been fully traced or approved.
 
 The Edge Function contains multiple distinct Gemini call sites. The primary chat, daily briefing and follow-up draft paths are not the entire provider data surface. Additional paths identified during the source scan include:
@@ -350,7 +350,7 @@ The inventory also includes specialised evaluation/benchmark and knowledge-maint
 
 ## 16. Strategic intelligence and controlled-action planning payload minimisation
 
-**Review date:** 14 December 2026  
+**Review date:** 14 December 2026\
 **Branch implementation:** commits after `7a969ca`; branch-only and not deployed.
 
 ### Strategic intelligence
@@ -376,7 +376,7 @@ The allowlists intentionally reduce context and may degrade the usefulness of st
 
 ## 17. Free-text feedback and learning paths held behind a provider gate
 
-**Review date:** 14 December 2026  
+**Review date:** 14 December 2026\
 **Implementation:** branch-only; not deployed.
 
 A further review confirmed that several administrator-triggered learning workflows submit arbitrary prose to Gemini, including the original question, assistant answer, administrator correction, feedback/retrieval text, source excerpts, reviewed outcome/experiment narratives and knowledge statements. Length limits and administrator-only access do not establish that this text is free of personal information.
@@ -403,7 +403,7 @@ PR #442 remains open, draft and unmerged. No live inference, staging redeploymen
 
 ## 18. Secondary knowledge-attribution request held
 
-**Review date:** 14 December 2026  
+**Review date:** 14 December 2026\
 **Implementation:** branch-only; not deployed.
 
 The Edge Function's post-answer knowledge-attribution helper was called for both streaming and non-streaming responses. It submitted the administrator/visitor question, generated answer and retrieved knowledge candidate statements to a second Gemini request. This duplicated free-form user content and model output in an additional provider call that is not required to deliver the primary answer.
