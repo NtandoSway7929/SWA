@@ -22,6 +22,8 @@ const ARTIFACT_DIRECTORY = join(currentDirectory, "artifacts", "admin-session-bf
 let browser;
 let frontendServer;
 let bffServer;
+let attackerServer;
+let attackerOrigin;
 let frontendOrigin;
 let bffOrigin;
 let serverEnvironment;
@@ -241,7 +243,7 @@ before(async () => {
         headers,
         ...(body && !["GET", "HEAD"].includes(method) ? { body } : {})
       });
-      browserRequestLog.push({
+      const requestLogEntry = {
         url: requestUrl,
         method,
         origin: headers.get("origin"),
@@ -250,8 +252,10 @@ before(async () => {
         apikey: headers.get("apikey"),
         requestedMethod: headers.get("access-control-request-method"),
         requestedHeaders: headers.get("access-control-request-headers")
-      });
+      };
+      browserRequestLog.push(requestLogEntry);
       const response = await handleRequest(request, serverEnvironment);
+      requestLogEntry.responseStatus = response.status;
       for (const [name, value] of response.headers.entries()) {
         if (name !== "set-cookie") outgoing.setHeader(name, value);
       }
@@ -296,12 +300,31 @@ before(async () => {
   frontendOrigin = "https://127.0.0.1:" + frontendPort;
   serverEnvironment.ADMIN_ALLOWED_ORIGINS = frontendOrigin;
 
+  attackerServer = https.createServer(tls, (incoming, outgoing) => {
+    const html = `<!doctype html><html><body><output id="result">starting</output><script>
+      fetch(${JSON.stringify("https://127.0.0.1:")} + ${JSON.stringify(bffPort)} + "/v1/session", {
+        method: "GET",
+        credentials: "include",
+        headers: { "content-type": "application/json" }
+      }).then(response => {
+        document.querySelector("#result").textContent = "unexpectedly-allowed:" + response.status;
+      }).catch(() => {
+        document.querySelector("#result").textContent = "blocked-by-cors";
+      });
+    </script></body></html>`;
+    outgoing.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    outgoing.end(html);
+  });
+  const attackerPort = await listen(attackerServer);
+  attackerOrigin = "https://127.0.0.1:" + attackerPort;
+
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 });
 
 after(async () => {
   if (browser) await browser.close();
   await closeServer(frontendServer);
+  await closeServer(attackerServer);
   await closeServer(bffServer);
 });
 
@@ -417,17 +440,23 @@ test("Chromium: missing session and upstream failures never fall back to direct 
   }
 });
 
-test("Chromium: preflight rejects an unapproved browser origin", async () => {
-  const attackerOrigin = "https://attacker.invalid";
-  const probe = new URL(bffOrigin + "/v1/session");
-  const response = await fetch(probe, {
-    method: "OPTIONS",
-    headers: {
-      origin: attackerOrigin,
-      "access-control-request-method": "GET",
-      "access-control-request-headers": "content-type"
-    }
-  });
-  assert.equal(response.status, 403);
-  assert.equal(response.headers.get("access-control-allow-origin"), null);
+test("Chromium: browser blocks an unapproved cross-origin session request", async () => {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const page = await context.newPage();
+  try {
+    await page.goto(attackerOrigin + "/", { waitUntil: "load" });
+    await page.waitForFunction(
+      () => document.querySelector("#result")?.textContent === "blocked-by-cors"
+    );
+    assert.equal(await page.locator("#result").textContent(), "blocked-by-cors");
+    const deniedPreflight = browserRequestLog.find(call =>
+      call.origin === attackerOrigin &&
+      call.method === "OPTIONS" &&
+      call.requestedMethod === "GET" &&
+      call.responseStatus === 403
+    );
+    assert.ok(deniedPreflight, "the BFF must reject the browser's unapproved Origin preflight");
+  } finally {
+    await context.close();
+  }
 });
