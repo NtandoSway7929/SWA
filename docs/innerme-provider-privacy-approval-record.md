@@ -1177,3 +1177,27 @@ A source- and schema-based classification register has been added at `docs/inner
 Phase 3's initial classification and qualitative risk prioritisation are recorded. The actual deployed database and sample records were not inspected, and no production query or mutation was made. Accordingly, the register is not a legal classification opinion or proof that any data class is absent from a particular record. Unknown text is handled conservatively as C3.
 
 **Release decision remains HOLD:** customer-personal-information use, live provider inference and production routing remain blocked. Privacy approval remains **NOT GRANTED**. PR #442 remains open, draft and unmerged.
+
+
+## 59. Phase 4 provider-facing data contract specification — 17 December 2026
+
+The source-backed contract matrix is recorded in `docs/innerme-provider-data-contracts.md`. It specifies individual payload contracts rather than treating all InnerMe provider traffic as one generic prompt.
+
+### Contracts documented
+
+Authenticated workspace chat, public visitor chat, aggregate daily briefing, metadata-only follow-up drafting, authoritative-lead proposal drafting, decision intelligence, execution-plan generation, controlled action proposals, synthetic judge calibration, disabled feedback/knowledge drafting, disabled Cloudflare fallback, the isolated paired-model routing experiment and Supabase AI `gte-small` embeddings.
+
+### Material findings
+
+- The shared Gemini guard enforces the model allowlist, 24,000-byte request envelope, 2,048-token output ceiling, 20-second timeout and 40-request UTC-day quota. These are resource controls, not privacy approval.
+- Follow-up drafting's final provider projection excludes contact fields and free-text communication/email bodies even though the server-side source object temporarily contains them.
+- Controlled action proposals currently send resolvable database UUIDs for plan, step, workspace and contact references. Decision intelligence and execution-plan generation use opaque aliases instead. Treat the UUIDs as pseudonymous C2 identifiers; further minimisation is required.
+- Cloudflare's code model constant `@cf/google/gemma-4-26b-a4b-it` differs from the Cloudflare model currently allowed by quota SQL (`@cf/meta/llama-3.1-8b-instruct-fp8`). The route remains disabled; reconcile model/quota contracts before reactivation.
+- A minimal raw-message Gemini copywriting helper has no active call site in the reviewed snapshot. It must not be wired in as a generic fallback without a constrained and screened input contract.
+- Workspace/public chat, proposal/decision text and knowledge evidence retain C3 residual risk because heuristic screening is not complete DLP. Supplier terms, retention, transfer, processing location and subprocessor evidence remain open.
+
+### Decision
+
+The field-level provider data-contract design is documented. No provider contract is accepted, no privacy/provider approval is granted, no C3 processing is authorised, Cloudflare and knowledge-learning gates remain closed, and the isolated routing experiment remains unexecuted. The specification does not enable inference, staging or production traffic.
+
+PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
