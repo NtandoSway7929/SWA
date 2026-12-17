@@ -85,6 +85,8 @@ The same DPA's clause 12 makes EU Standard Contractual Clauses apply only in the
 
 **Backup-policy discrepancy requiring resolution:** Supabase organisation metadata identifies the Swayphics organisation as Free tier. The current Supabase Database Backups documentation says daily automatic backups are provided for Pro, Team and Enterprise projects, and recommends Free-tier projects regularly export data with the CLI and maintain off-site backups. However, Schedule 1 of the linked Supabase DPA says Supabase takes daily backups of Customer projects by default and that backups are encrypted in transit and at rest. These statements are not reconciled in this review. Do not claim that these specific Free-tier projects do or do not have daily backups until the project Dashboard/backup inventory and applicable commercial terms are checked, or Supabase confirms the position. Also inventory any Swayphics-created exports or off-site copies, their destinations, access controls, retention and deletion process. The DPA's 30-day return/deletion provisions on termination of the Agreement are not the approved retention period for an individual member's memory entries.
 
+**Data-subject requests and security incidents:** Under DPA clause 7, Supabase forwards data-subject requests it can associate with the customer, while the customer has sole discretion for responding and Supabase provides reasonable assistance. Under clause 10, Supabase says it will notify the customer without undue delay and, where feasible, within 48 hours after becoming aware of a security incident. Swayphics must still own its own POPIA data-subject request process, incident triage, Information Officer escalation and any section 22 notifications; the vendor clause does not replace the responsible party's statutory duties or guarantee a 48-hour vendor notice in every case. Confirm the privacy/security contact details on the Supabase account are monitored.
+
 The gateway actions are source-level on the feature branch. They have not been deployed to the production Edge Function. The memory release switch remains false.
 
 ### 2.4 Controls present in source and test fixtures
@@ -250,7 +252,7 @@ Before the draft above is published, complete and verify:
 - [ ] Consent revocation and deletion are verified in the release candidate.
 - [ ] Access/export, correction and support-request workflows are documented.
 - [ ] Backup deletion/expiry treatment is disclosed accurately.
-- [ ] Monitoring, privileged access, incident response and breach-notification procedures are verified.
+- [ ] Monitoring, privileged access, incident response and breach-notification procedures are verified; Supabase account contacts are monitored for incident notices, and the customer-owned POPIA section 22 response process and data-subject request workflow are documented.
 - [ ] Security review and all required CI/runtime tests pass on the exact release commit.
 - [ ] Production migration and Edge Function deployment are separately authorised.
 - [ ] The code release switch and database approval row are changed only as part of the approved release.
