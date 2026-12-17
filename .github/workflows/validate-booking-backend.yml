@@ -1,0 +1,52 @@
+name: Validate Swayphics booking backend
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "supabase/functions/swayphics-bookings/**"
+      - "supabase/functions/_shared/google-calendar.mjs"
+      - "scripts/swayphics-google-calendar.test.cjs"
+      - ".github/workflows/validate-booking-backend.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "supabase/functions/swayphics-bookings/**"
+      - "supabase/functions/_shared/google-calendar.mjs"
+      - "scripts/swayphics-google-calendar.test.cjs"
+      - ".github/workflows/validate-booking-backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Type-check and test booking backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check booking backend formatting
+        run: deno fmt --check supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs
+
+      - name: Type-check booking Edge Function
+        run: deno check --no-lock supabase/functions/swayphics-bookings/index.ts
+
+      - name: Validate Google Calendar helper syntax
+        run: node --check supabase/functions/_shared/google-calendar.mjs
+
+      - name: Test Google Calendar integration and booking safety contracts
+        run: node --test scripts/swayphics-google-calendar.test.cjs
