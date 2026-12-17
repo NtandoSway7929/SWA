@@ -332,16 +332,7 @@ describe("Cloudflare Workers runtime integration", () => {
   });
 
   it("serializes concurrent refreshes through the SQLite-backed Durable Object", async () => {
-    const login = await exports.default.fetch(workerRequest("/api/admin/session/login", {
-      method: "POST",
-      origin: APP_ORIGIN,
-      body: {
-        email: "refresh-admin@example.test",
-        password: "synthetic-password-only"
-      }
-    }));
-    expect(login.status).toBe(200);
-    const cookie = cookiePair(login);
+    const { cookie } = await loginAndVerify("refresh-admin@example.test");
 
     // Let the intentionally short-lived synthetic access token expire.
     await new Promise((resolve) => setTimeout(resolve, 1100));
