@@ -179,6 +179,132 @@ async function updateCalendarSyncStatus(
   }
 }
 
+function replaceEnquiryMessageSection(
+  currentMessage: string,
+  heading: "Google Calendar sync:" | "Booking lifecycle:",
+  lines: string[],
+) {
+  const headings = ["Google Calendar sync:", "Booking lifecycle:"];
+  const marker = "\n\n" + heading;
+  const start = currentMessage.indexOf(marker);
+  if (start < 0) {
+    return currentMessage.trimEnd() + "\n\n" + lines.join("\n");
+  }
+
+  let end = currentMessage.length;
+  for (const candidate of headings) {
+    const next = currentMessage.indexOf("\n\n" + candidate, start + marker.length);
+    if (next >= 0 && next < end) end = next;
+  }
+
+  const before = currentMessage.slice(0, start).trimEnd();
+  const after = currentMessage.slice(end).replace(/^\n+/, "");
+  return [
+    before,
+    lines.join("\n"),
+    after,
+  ].filter(Boolean).join("\n\n");
+}
+
+function formatBookingTimeSast(startsAt: string, endsAt: string) {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    end <= start
+  ) return "Time unavailable";
+
+  const date = new Intl.DateTimeFormat("en-ZA", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: TIME_ZONE,
+  }).format(start);
+  const time = new Intl.DateTimeFormat("en-ZA", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: TIME_ZONE,
+  });
+  return date + " · " + time.format(start) + "–" + time.format(end) + " SAST";
+}
+
+async function writeBookingLifecycleToEnquiry(
+  service: BookingServiceClient,
+  booking: {
+    bookingReference: string;
+    email: string;
+  },
+  details: {
+    status: "cancelled" | "rescheduled";
+    previousStartsAt: string;
+    previousEndsAt: string;
+    startsAt?: string;
+    endsAt?: string;
+  },
+) {
+  try {
+    const { data: enquiry, error } = await service
+      .from("website_enquiries")
+      .select("source,email,message")
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .like("message", "%Reference: " + booking.bookingReference + "%")
+      .maybeSingle();
+
+    if (error || !enquiry) {
+      console.error(
+        "Swayphics booking lifecycle update could not find its admin enquiry.",
+      );
+      return;
+    }
+
+    const currentMessage = String(enquiry.message ?? "");
+    const lines = details.status === "cancelled"
+      ? [
+        "Booking lifecycle: Cancelled by customer.",
+        "Previous appointment: " +
+          formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
+        "Cancellation recorded: " + new Date().toISOString(),
+      ]
+      : [
+        "Booking lifecycle: Rescheduled by customer.",
+        "Previous appointment: " +
+          formatBookingTimeSast(details.previousStartsAt, details.previousEndsAt),
+        "New appointment: " +
+          formatBookingTimeSast(
+            details.startsAt || "",
+            details.endsAt || "",
+          ),
+        "Change recorded: " + new Date().toISOString(),
+      ];
+
+    const updatedMessage = replaceEnquiryMessageSection(
+      currentMessage,
+      "Booking lifecycle:",
+      lines,
+    );
+    const { error: updateError } = await service
+      .from("website_enquiries")
+      .update({ message: updatedMessage })
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .eq("message", currentMessage);
+
+    if (updateError) {
+      console.error(
+        "Swayphics booking lifecycle update could not be saved to the admin enquiry.",
+      );
+    }
+  } catch {
+    console.error(
+      "Swayphics booking lifecycle enquiry update could not be completed.",
+    );
+  }
+}
+
 async function writeCalendarDetailsToEnquiry(
   service: BookingServiceClient,
   booking: {
@@ -206,11 +332,6 @@ async function writeCalendarDetailsToEnquiry(
     }
 
     const currentMessage = String(enquiry.message ?? "");
-    const marker = "\n\nGoogle Calendar sync:";
-    const markerIndex = currentMessage.lastIndexOf(marker);
-    const baseMessage = markerIndex >= 0
-      ? currentMessage.slice(0, markerIndex)
-      : currentMessage;
     const lines = [
       "Google Calendar sync: " +
       (state === "synced"
@@ -219,10 +340,15 @@ async function writeCalendarDetailsToEnquiry(
     ];
     if (eventUrl) lines.push("Calendar event: " + eventUrl);
     if (meetUrl) lines.push("Google Meet: " + meetUrl);
+    const updatedMessage = replaceEnquiryMessageSection(
+      currentMessage,
+      "Google Calendar sync:",
+      lines,
+    );
 
     const { error: updateError } = await service
       .from("website_enquiries")
-      .update({ message: baseMessage + "\n\n" + lines.join("\n") })
+      .update({ message: updatedMessage })
       .eq("source", "Website booking")
       .eq("email", booking.email)
       .eq("message", currentMessage);
@@ -666,6 +792,18 @@ async function manageCustomerBooking(
     }
 
     const row = Array.isArray(data) ? data[0] : data;
+    await writeBookingLifecycleToEnquiry(
+      service,
+      {
+        bookingReference: row?.booking_reference || booking.booking_reference,
+        email: booking.email,
+      },
+      {
+        status: "cancelled",
+        previousStartsAt: row?.starts_at || booking.starts_at,
+        previousEndsAt: row?.ends_at || booking.ends_at,
+      },
+    );
     const calendar = await syncManagedBookingToCalendar(
       service,
       booking.id,
@@ -842,6 +980,20 @@ async function manageCustomerBooking(
   }
 
   const row = Array.isArray(data) ? data[0] : data;
+  await writeBookingLifecycleToEnquiry(
+    service,
+    {
+      bookingReference: row?.booking_reference || booking.booking_reference,
+      email: booking.email,
+    },
+    {
+      status: "rescheduled",
+      previousStartsAt: row?.previous_starts_at || booking.starts_at,
+      previousEndsAt: row?.previous_ends_at || booking.ends_at,
+      startsAt: row?.starts_at || startsAt.toISOString(),
+      endsAt: row?.ends_at || endsAt.toISOString(),
+    },
+  );
   const calendar = await syncManagedBookingToCalendar(
     service,
     booking.id,
