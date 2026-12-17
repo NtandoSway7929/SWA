@@ -33,8 +33,10 @@ SELECT ok(
   'Expiry readiness requires the active job, exact 15-minute schedule and expected command.'
 );
 
-UPDATE cron.job SET active = false
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  active := false
+);
 
 SELECT ok(
   NOT innerme_memory_private.expiry_job_is_ready(),
@@ -63,37 +65,43 @@ SELECT throws_ok(
   'Memory save fails closed when the expiry job is inactive.'
 );
 
-UPDATE cron.job
-SET active = true, schedule = '0 * * * *'
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  schedule := '0 * * * *',
+  active := true
+);
 
 SELECT ok(
   NOT innerme_memory_private.expiry_job_is_ready(),
   'An active job on the wrong schedule is not considered ready.'
 );
 
-UPDATE cron.job
-SET schedule = '*/15 * * * *', command = 'SELECT 1;'
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  schedule := '*/15 * * * *',
+  command := 'SELECT 1;'
+);
 
 SELECT ok(
   NOT innerme_memory_private.expiry_job_is_ready(),
   'An active job with the wrong command is not considered ready.'
 );
 
-UPDATE cron.job
-SET command = 'SELECT innerme_memory_private.expire_due_entries();',
-    username = 'authenticator'
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  command := 'SELECT innerme_memory_private.expire_due_entries();',
+  username := 'authenticator'
+);
 
 SELECT ok(
   NOT innerme_memory_private.expiry_job_is_ready(),
   'A worker running under a role without the private expiry-function grant is not considered ready.'
 );
 
-UPDATE cron.job
-SET username = 'postgres'
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  username := 'postgres'
+);
 
 SELECT ok(
   innerme_memory_private.expiry_job_is_ready(),
@@ -308,8 +316,10 @@ $service_role_memory_scenarios$;
 
 RESET ROLE;
 
-UPDATE cron.job SET active = false
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  active := false
+);
 
 SET LOCAL ROLE service_role;
 DO $expiry_read_fails_closed$
@@ -325,8 +335,10 @@ END;
 $expiry_read_fails_closed$;
 RESET ROLE;
 
-UPDATE cron.job SET active = true
-WHERE jobname = 'innerme-memory-expiry-daily';
+SELECT cron.alter_job(
+  job_id := (SELECT jobid FROM cron.job WHERE jobname = 'innerme-memory-expiry-daily'),
+  active := true
+);
 
 SELECT pass('Service-role consent, memory isolation, PII rejection, fail-closed expiry health and revoke/delete scenarios passed.');
 
