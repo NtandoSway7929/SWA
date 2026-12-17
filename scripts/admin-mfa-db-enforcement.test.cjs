@@ -36,6 +36,25 @@ test("shared administrator and owner helpers require a JWT AAL2 claim", () => {
   assert.match(ownerDefinition, /au\.role = 'owner'/i);
 });
 
+test("admin due-notification RPC delegates authorization to the AAL2 helper", () => {
+  const start = migration.indexOf(
+    "create or replace function public.generate_admin_due_notifications()"
+  );
+  assert.ok(start >= 0, "missing replacement admin notification function");
+  const end = migration.indexOf(
+    "-- These five InnerMe policies",
+    start
+  );
+  const definition = migration.slice(start, end);
+
+  assert.match(definition, /security definer/i);
+  assert.match(definition, /set search_path = ''/i);
+  assert.match(definition, /auth\.uid\(\)\s+is\s+null/i);
+  assert.match(definition, /not public\.is_swayphics_admin\(\)/i);
+  assert.doesNotMatch(definition, /from public\.admin_users/i);
+  assert.match(definition, /innerme_private\.generate_admin_due_notifications_internal\(\)/i);
+});
+
 test("all five InnerMe admin policies use the shared AAL2-gated helper", () => {
   const policies = [
     {
