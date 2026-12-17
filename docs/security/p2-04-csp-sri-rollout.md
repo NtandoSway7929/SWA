@@ -85,10 +85,10 @@ The five affected source files in that CI snapshot were:
 | Page | Attribute | Remediation status |
 |---|---|---|
 | `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 replaces it with an event listener; the PR's four CI workflows passed, but the change is not merged yet |
-| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
-| `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
-| `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
-| `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
 
 The two SRI findings are separate from the dynamically imported Sentry module described above. The `@2` URL is a floating major-version reference and must first be changed to a reviewed, exact version before an integrity digest can be treated as reproducible. The `2.50.0` URL is versioned but still needs its digest calculated from the exact bytes that the browser will receive, plus confirmation of the CDN's CORS response. Do not copy an integrity hash from a different version or build.
 
