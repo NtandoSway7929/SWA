@@ -1,6 +1,6 @@
 # P2-04: CSP and Subresource Integrity rollout
 
-**Assessment date:** 17 December 2026  
+**Assessment date:** 18 December 2026  
 **Status:** design and inventory only; no CSP or SRI production change is included in this document.
 
 ## Executive finding
@@ -34,7 +34,7 @@ High-inline-code pages identified:
 
 | Page | Inline script content (approx.) | Other relevant observations |
 |---|---:|---|
-| `client-portal/index.html` | 130 KB | Four script elements; one inline `onclick` attribute appears in a dynamically generated boot-error button; inline style attributes are also used |
+| `client-portal/index.html` | 130 KB | Four script elements; the pre-remediation source contains one inline `onclick` attribute in a dynamically generated boot-error button; inline style attributes are also used |
 | `admin-dashboard/index.html` | 71 KB | 38 script elements; many local modules; Supabase SDK loaded from jsDelivr |
 | `index.html` | 58 KB | Nine script elements |
 | `proposal-review/index.html` | 13 KB | Inline proposal-review application |
@@ -67,6 +67,33 @@ node scripts/csp-source-inventory.cjs --json
 ```
 
 The site validation workflow also runs the tests and prints the summary. This is a source-level inventory, not a browser network trace: it does not identify every runtime-loaded URL, CSS `url()` request, iframe navigation, or dynamically assembled URL. Browser tests and report-only CSP reports remain necessary before enforcing a policy.
+
+### CI inventory baseline (18 December 2026)
+
+The site-validation workflow ran the source scanner against 52 production HTML pages. Its output was:
+
+- 24 pages contain inline scripts.
+- Total inline script content: 318,397 bytes.
+- Five pages contain statically detected quoted inline event-handler attributes.
+- The only external script host detected by the scanner was `cdn.jsdelivr.net`.
+- Two external script URLs were missing SRI metadata:
+  - `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2`
+  - `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js`
+
+The five affected source files in that CI snapshot were:
+
+| Page | Attribute | Remediation status |
+|---|---|---|
+| `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 replaces it with an event listener; the PR's four CI workflows passed, but the change is not merged yet |
+| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
+| `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #502 replaces it with an event listener; validation is pending |
+
+The two SRI findings are separate from the dynamically imported Sentry module described above. The `@2` URL is a floating major-version reference and must first be changed to a reviewed, exact version before an integrity digest can be treated as reproducible. The `2.50.0` URL is versioned but still needs its digest calculated from the exact bytes that the browser will receive, plus confirmation of the CDN's CORS response. Do not copy an integrity hash from a different version or build.
+
+These are source-scan findings from the tested commit, not a live browser request trace. Re-run the scanner after PRs #501 and #502 are merged; the inline-handler page count should then fall from five to zero only if both remediations are present and no new handlers have been introduced. The external script URLs also need a fresh scan after the dependency-pinning change lands.
+
 
 ## Why not deploy one strict policy immediately?
 
