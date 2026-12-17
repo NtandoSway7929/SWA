@@ -3,7 +3,7 @@ import {
   collectInnerMeJudgeCalibrationCandidateIds,
 } from "./innerme-judge-calibration.mjs";
 
-function assert(condition, message) {
+function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
