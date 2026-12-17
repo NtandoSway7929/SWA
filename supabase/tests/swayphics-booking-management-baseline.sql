@@ -48,21 +48,10 @@ as 'insert into cron.job (jobname, schedule, command) values ($1, $2, $3) return
 create function cron.unschedule(job_id bigint)
 returns boolean
 language sql
-as 'with deleted as (delete from cron.job where jobid = $1 returning true) select coalesce((select true from deleted), false)';
-insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid';
-
-create function cron.unschedule(job_id bigint)
-returns boolean
-language sql
-as 'with deleted as (delete from cron.job where jobid = $1 returning true) select coalesce((select true from deleted), false)';
+as 'delete from cron.job where jobid = $1 returning true';
 
 insert into cron.job (jobname, schedule, command)
-values (
-    'swayphics-booking-notifications',
-    '* * * * *',
-    'select 1;'
-);
-
+values ('swayphics-booking-notifications', '* * * * *', 'select 1;');
 create table public.swayphics_bookings (
     id uuid primary key default gen_random_uuid(),
     booking_reference text not null unique,
