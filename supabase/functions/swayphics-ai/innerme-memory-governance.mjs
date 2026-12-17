@@ -63,11 +63,45 @@ const MEMORY_FIELDS = Object.freeze({
   ]),
 });
 
-const FREE_TEXT_FIELDS = new Set([
-  "business_industry",
-  "business_goal",
-  "primary_market",
-]);
+const BUSINESS_CONTEXT_FIELDS = Object.freeze({
+  business_industry: new Set([
+    "agriculture",
+    "beauty_wellness",
+    "construction_property",
+    "education_training",
+    "financial_services",
+    "food_hospitality",
+    "healthcare",
+    "manufacturing",
+    "professional_services",
+    "retail_ecommerce",
+    "technology",
+    "transport_logistics",
+    "creative_media",
+    "other",
+  ]),
+  business_goal: new Set([
+    "launch_business",
+    "increase_sales",
+    "find_customers",
+    "improve_digital_presence",
+    "improve_operations",
+    "secure_funding",
+    "manage_cash_flow",
+    "hire_staff",
+    "expand_market",
+    "other",
+  ]),
+  primary_market: new Set([
+    "local_area",
+    "city_or_metro",
+    "province",
+    "south_africa",
+    "southern_africa",
+    "africa",
+    "international",
+  ]),
+});
 
 const SENSITIVE_CONTENT_PATTERN =
   /\b(?:password|passphrase|security answer|api[ _-]?key|secret key|access token|refresh token|bearer token|credit card|debit card|cvv|cvc|bank account|account number|identity number|passport number|medical diagnosis|medical condition|medication|mental health|sexual orientation|religious belief|political affiliation|trade union|racial origin|ethnicity|biometric)\b/i;
@@ -237,7 +271,8 @@ export function evaluateInnerMeMemoryEnablement(input = {}) {
 
 /**
  * Validate one explicitly user-confirmed structured memory item.
- * Free-form transcripts and model-generated summaries are not accepted.
+ * Business context values are finite selections, not free-form text. Transcripts
+ * and model-generated summaries are never accepted.
  *
  * @param {{
  *   principalKind?: string,
@@ -306,7 +341,7 @@ export function validateInnerMeMemoryEntry(input = {}) {
   if (category === "response_preference" && !Object.hasOwn(MEMORY_FIELDS, key)) {
     return fail("memory_key_not_allowed");
   }
-  if (category === "business_context" && !FREE_TEXT_FIELDS.has(key)) {
+  if (category === "business_context" && !Object.hasOwn(BUSINESS_CONTEXT_FIELDS, key)) {
     return fail("memory_key_not_allowed");
   }
 
@@ -316,6 +351,11 @@ export function validateInnerMeMemoryEntry(input = {}) {
 
   if (category === "response_preference") {
     const values = MEMORY_FIELDS[key];
+    if (!values.has(value)) return fail("memory_value_not_in_allowlist");
+  }
+
+  if (category === "business_context") {
+    const values = BUSINESS_CONTEXT_FIELDS[key];
     if (!values.has(value)) return fail("memory_value_not_in_allowlist");
   }
 
