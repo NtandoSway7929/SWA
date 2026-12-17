@@ -1,6 +1,7 @@
 {
   "version": "5",
   "specifiers": {
+    "npm:@supabase/supabase-js@2": "2.120.1",
     "npm:@supabase/supabase-js@2.120.1": "2.120.1"
   },
   "npm": {
