@@ -41,6 +41,10 @@ import {
   normalizeInnerMeClientContext,
   resolveInnerMePrincipal,
 } from "./innerme-ecosystem-context.mjs";
+import {
+  isInnerMeMemoryAction,
+  processInnerMeMemoryAction,
+} from "./innerme-memory-service.mjs";
 
 // Supabase Edge Runtime provides this embedding API at runtime; declare its surface for Deno checks.
 declare const Supabase: {
@@ -798,6 +802,10 @@ Deno.serve(async (req) => {
   let body: {
     action?: string;
     context?: unknown;
+    explicit_user_confirmation?: boolean;
+    category?: string;
+    key?: string;
+    value?: unknown;
     stream_response?: boolean;
     message?: string;
     history?: Array<{
@@ -1824,6 +1832,7 @@ Deno.serve(async (req) => {
 
   if (
     !geminiKey &&
+    !isInnerMeMemoryAction(action) &&
     action !== "embed_knowledge" &&
     action !== "search_knowledge" &&
     action !== "execute_innerme_action" &&
@@ -1853,6 +1862,53 @@ Deno.serve(async (req) => {
 
   if (userError || !userData.user) {
     return json({ error: "Your session is no longer valid." }, 401, origin);
+  }
+
+  /*
+   * PHASE 1 · MEMBER MEMORY MANAGEMENT
+   * These self-service actions run after Supabase Auth getUser() validation
+   * and before the administrator-only workspace guard. The server derives
+   * the owner from userData.user.id; no user ID or role comes from the body.
+   * All data access uses a server-only service-role client and is further
+   * restricted by the database release policy and explicit confirmation.
+   */
+  if (isInnerMeMemoryAction(action)) {
+    if (!innerMeContext || innerMeContext.task !== "memory_management") {
+      return json({ error: "A valid member memory-management context is required." }, 400, origin);
+    }
+
+    const memoryPrincipal = resolveInnerMePrincipal({
+      surface: innerMeContext.surface,
+      userId: userData.user.id,
+      isActiveAdminFromDatabase: false,
+    });
+    if (!memoryPrincipal.ok) {
+      return json({ error: "The signed-in member identity could not be resolved.", code: memoryPrincipal.code }, 403, origin);
+    }
+
+    const memoryServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!memoryServiceKey) {
+      return json({ error: "InnerMe memory services are temporarily unavailable." }, 503, origin);
+    }
+
+    const memoryClient = createClient(supabaseUrl, memoryServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+    });
+
+    const memoryResult = await processInnerMeMemoryAction({
+      action,
+      principal: memoryPrincipal.principal,
+      context: innerMeContext,
+      origin,
+      body: body as unknown as Record<string, unknown>,
+      memoryClient,
+    });
+
+    return json(memoryResult.payload, memoryResult.status, origin);
   }
 
   const { data: isAdmin, error: adminError } =
