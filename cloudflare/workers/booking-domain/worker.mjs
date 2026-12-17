@@ -33,11 +33,25 @@ async function proxyBookingRequest(request) {
   headers.delete("host");
 
   try {
-    return await fetch(upstreamUrl.toString(), {
+    const response = await fetch(upstreamUrl.toString(), {
       method: request.method,
       headers,
       redirect: "follow",
     });
+
+    if (isManagementPage) {
+      const responseHeaders = new Headers(response.headers);
+      responseHeaders.set("Cache-Control", "no-store, max-age=0");
+      responseHeaders.set("Referrer-Policy", "no-referrer");
+      responseHeaders.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders,
+      });
+    }
+
+    return response;
   } catch {
     return new Response("Booking is temporarily unavailable. Please try again shortly.", {
       status: 502,
