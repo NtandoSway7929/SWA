@@ -131,12 +131,14 @@ test("calendar event creation is private, idempotent and creates a unique Meet c
   };
 
   const eventBody = await buildGoogleCalendarEvent(booking);
-  assert.match(eventBody.id, /^sw[a-f0-9]{64}$/);
+  assert.match(eventBody.id, /^sv[a-f0-9]{64}$/);
+  assert.match(eventBody.id, /^[a-v0-9]{66}$/);
   assert.equal(eventBody.visibility, "private");
   assert.equal(eventBody.start.timeZone, "Africa/Johannesburg");
   assert.equal(eventBody.extendedProperties.private.swayphicsBookingReference, "SW-12345678");
   assert.equal(eventBody.attendees, undefined);
-  assert.match(eventBody.conferenceData.createRequest.requestId, /swayphics/);
+  assert.match(eventBody.conferenceData.createRequest.requestId, /^swayphics-/);
+  assert.equal(eventBody.conferenceData.createRequest.conferenceSolutionKey.type, "hangoutsMeet");
 
   const eventId = await googleCalendarEventId(booking.id);
   assert.equal(eventBody.id, eventId);
@@ -281,4 +283,83 @@ test("Google Calendar credentials never enter the public booking JavaScript", ()
   assert.ok(!browser.includes("GOOGLE_CALENDAR_CLIENT_SECRET"));
   assert.ok(!browser.includes("GOOGLE_CALENDAR_REFRESH_TOKEN"));
   assert.ok(!browser.includes("googleapis.com/calendar"));
+});
+
+
+test("failed Meet generation is retried with a fresh conference request ID", async () => {
+  const { createOrGetGoogleCalendarEvent, googleCalendarEventId } = await loadCalendar();
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000004",
+    bookingReference: "SW-55667788",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Test Prospect",
+    email: "prospect@example.invalid",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "google-meet",
+  };
+
+  const requests = [];
+  const result = await createOrGetGoogleCalendarEvent({
+    config,
+    booking,
+    sleep: async () => {},
+    fetcher: async (url, init) => {
+      const target = String(url);
+      requests.push({ url: target, method: init.method, body: init.body });
+      if (target.includes("oauth2.googleapis.com")) return tokenResponse();
+
+      if (init.method === "POST") {
+        return new Response(JSON.stringify({ error: { message: "Already exists" } }), { status: 409 });
+      }
+
+      if (init.method === "PATCH") {
+        return new Response(JSON.stringify({
+          id: await googleCalendarEventId(booking.id),
+          htmlLink: "https://calendar.google.com/calendar/event?eid=meet-retry",
+          conferenceData: {
+            createRequest: { status: { statusCode: "pending" } },
+          },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+
+      const getCount = requests.filter((request) => request.method === "GET").length;
+      if (getCount === 1) {
+        return new Response(JSON.stringify({
+          id: await googleCalendarEventId(booking.id),
+          htmlLink: "https://calendar.google.com/calendar/event?eid=meet-retry",
+          conferenceData: {
+            createRequest: { status: { statusCode: "failure" } },
+          },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+
+      return new Response(JSON.stringify({
+        id: await googleCalendarEventId(booking.id),
+        htmlLink: "https://calendar.google.com/calendar/event?eid=meet-retry",
+        conferenceData: {
+          createRequest: { status: { statusCode: "success" } },
+          entryPoints: [{
+            entryPointType: "video",
+            uri: "https://meet.google.com/xyz-abcd-efg",
+          }],
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  });
+
+  assert.deepEqual(
+    requests.map((request) => request.method),
+    ["POST", "POST", "GET", "PATCH", "GET"],
+  );
+  const createRequestId = JSON.parse(requests[1].body).conferenceData.createRequest.requestId;
+  const retryBody = JSON.parse(requests[3].body);
+  const retryRequestId = retryBody.conferenceData.createRequest.requestId;
+  assert.notEqual(retryRequestId, createRequestId);
+  assert.equal(
+    retryBody.conferenceData.createRequest.conferenceSolutionKey.type,
+    "hangoutsMeet",
+  );
+  assert.match(requests[3].url, /conferenceDataVersion=1/);
+  assert.equal(result.meetUrl, "https://meet.google.com/xyz-abcd-efg");
 });
