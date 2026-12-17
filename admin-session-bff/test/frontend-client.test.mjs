@@ -249,11 +249,15 @@ test("shared client factory is loaded before dashboard modules but remains inact
   assert.ok(loginPage.includes('src="../admin-dashboard/admin-session-startup.js?v=20261218-identity-bootstrap-adapter-1"'));
   const factoryIndex = dashboardPage.indexOf('src="admin-session-client.js?v=20261217-bff-client-contract-1"');
   const adapterIndex = dashboardPage.indexOf('src="admin-session-startup.js?v=20261218-identity-bootstrap-adapter-1"');
-  const authCheckIndex = dashboardPage.indexOf("async function verifyAdminSession");
+  const headEndIndex = dashboardPage.indexOf("</head>");
+  const authStartIndex = dashboardPage.indexOf("window.swayphicsAdminSessionReady = verifyAdminSession()");
   const workspaceIndex = dashboardPage.indexOf('src="admin-workspace.js');
   assert.ok(factoryIndex >= 0);
   assert.ok(adapterIndex > factoryIndex);
-  assert.ok(authCheckIndex > adapterIndex);
-  assert.ok(workspaceIndex > authCheckIndex);
+  assert.ok(factoryIndex < headEndIndex);
+  assert.ok(adapterIndex < headEndIndex);
+  assert.ok(authStartIndex > adapterIndex);
+  assert.ok(workspaceIndex > authStartIndex);
   assert.equal(/createAdminSessionClient\s*\(/.test(loginPage + dashboardPage), false);
+  assert.equal(/createAdminSessionStartupAdapter\s*\(/.test(loginPage + dashboardPage), false);
 });
