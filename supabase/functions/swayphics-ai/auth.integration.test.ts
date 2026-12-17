@@ -101,6 +101,9 @@ async function invoke(
     }
 
     if (requestUrl.pathname === "/rest/v1/rpc/innerme_memory_get_state" && method === "POST") {
+      const rpcHeaders = new Headers(init?.headers);
+      assertEqual(rpcHeaders.get("apikey"), "test-service-role-key", "Memory RPC service key is sent as apikey");
+      assertEqual(rpcHeaders.get("Authorization"), "Bearer test-service-role-key", "Legacy service-role JWT uses Bearer auth");
       const rpcPayload = typeof init?.body === "string" ? JSON.parse(init.body) : {};
       assertEqual(
         rpcPayload.p_user_id,
