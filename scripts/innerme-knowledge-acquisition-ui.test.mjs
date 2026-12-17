@@ -29,9 +29,13 @@ test("knowledge drafting remains hidden while the provider privacy gate is close
     /KNOWLEDGE_DRAFTING_PAUSED_MESSAGE/,
     "verified sources must explain that drafting is paused",
   );
+  const pausedBranchStart = renderer.indexOf(": '<p class=\"sway-ai-ki-good\">Source verified and saved.");
+  const pausedBranchEnd = renderer.indexOf(";", pausedBranchStart);
+  assert(pausedBranchStart >= 0 && pausedBranchEnd > pausedBranchStart, "closed-gate rendering branch must exist");
+  const pausedBranch = renderer.slice(pausedBranchStart, pausedBranchEnd);
   assert.doesNotMatch(
-    renderer,
-    /data-sway-ai-ki-acq-draft=.*Generate knowledge draft/,
+    pausedBranch,
+    /data-sway-ai-ki-acq-draft/,
     "closed-gate queue must not expose an active draft-generation button",
   );
 });
