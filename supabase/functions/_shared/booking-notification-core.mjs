@@ -146,7 +146,7 @@ export function buildBookingNotification(booking, notificationType) {
   const manageToken = String(booking?.management_token ?? "");
   const managementUrl = (isConfirmation || isReschedule) &&
       /^[a-f0-9]{64}$/.test(manageToken)
-    ? "https://booking.swayphics.co.za/manage/?token=" + manageToken
+    ? "https://booking.swayphics.co.za/manage/#token=" + manageToken
     : "";
 
   const introText = isConfirmation
