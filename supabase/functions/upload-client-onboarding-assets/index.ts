@@ -1,4 +1,4 @@
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://swayphics.co.za",
@@ -10,18 +10,68 @@ const BUCKET = "swayphics-client-files";
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const MAX_BATCH_BYTES = 100 * 1024 * 1024;
+const MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES + 2 * 1024 * 1024;
 const ALLOWED = new Set([
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml",
+  "image/jpeg", "image/png", "image/webp", "image/gif",
   "application/pdf", "application/zip", "application/x-zip-compressed",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/msword"
 ]);
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
+    headers: { ...cors, ...extraHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
+}
+async function readLimitedBody(req: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) return null;
+  if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function hasValidFileSignature(file: File, mimeType: string): Promise<boolean> {
+  const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const starts = (...expected: number[]) => expected.every((byte, index) => bytes[index] === byte);
+  switch (mimeType) {
+    case "image/jpeg": return starts(0xff, 0xd8, 0xff);
+    case "image/png": return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/webp": return starts(0x52, 0x49, 0x46, 0x46) && startsAt(8, 0x57, 0x45, 0x42, 0x50);
+    case "image/gif": return starts(0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || starts(0x47, 0x49, 0x46, 0x38, 0x39, 0x61);
+    case "application/pdf": return starts(0x25, 0x50, 0x44, 0x46, 0x2d);
+    case "application/zip":
+    case "application/x-zip-compressed":
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      return starts(0x50, 0x4b, 0x03, 0x04) || starts(0x50, 0x4b, 0x05, 0x06) || starts(0x50, 0x4b, 0x07, 0x08);
+    case "application/msword": return starts(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+    default: return false;
+  }
+  function startsAt(offset: number, ...expected: number[]) {
+    return expected.every((byte, index) => bytes[offset + index] === byte);
+  }
 }
 function safeName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 120) || "file";
@@ -46,7 +96,7 @@ async function tokenClient(token: string) {
   const clientId = data?.ok === true ? data.client?.id : null;
   if (error || !clientId) return null;
 
-  return { admin, clientId };
+  return { admin, clientId, tokenHash: await sha256Hex(token) };
 }
 
 Deno.serve(async (req) => {
@@ -56,11 +106,31 @@ Deno.serve(async (req) => {
 
   const uploadedPaths: string[] = [];
   try {
-    const form = await req.formData();
+    const boundedBody = await readLimitedBody(req, MAX_REQUEST_BODY_BYTES);
+    if (boundedBody === null) return json({ ok: false, error: "The upload request is too large." }, 413);
+    let form: FormData;
+    try {
+      form = await new Request(req.url, { method: "POST", headers: req.headers, body: boundedBody }).formData();
+    } catch {
+      return json({ ok: false, error: "The upload form is invalid." }, 400);
+    }
     const token = String(form.get("token") || "").trim();
     if (!token) return json({ ok: false, error: "Portal token required." }, 400);
     const auth = await tokenClient(token);
     if (!auth) return json({ ok: false, error: "Invalid or expired portal link." }, 403);
+    const { data: permitted, error: limitError } = await auth.admin.rpc("consume_client_portal_action_rate_limit", {
+      p_token_hash: auth.tokenHash,
+      p_action: "upload_onboarding_assets",
+      p_limit: 5,
+      p_window_seconds: 600
+    });
+    if (limitError) {
+      console.error("Client portal upload rate-limit check failed.", limitError.message);
+      return json({ ok: false, error: "Uploads are temporarily unavailable. Please try again." }, 503);
+    }
+    if (permitted !== true) {
+      return json({ ok: false, error: "Too many upload attempts. Please try again in 10 minutes." }, 429, { "Retry-After": "600" });
+    }
 
     const files = form.getAll("files").filter((value): value is File => value instanceof File);
     if (!files.length) return json({ ok: false, error: "No files selected." }, 400);
@@ -73,6 +143,9 @@ Deno.serve(async (req) => {
       if (!file.size) return json({ ok: false, error: file.name + " is empty." }, 400);
       if (file.size > MAX_FILE_BYTES) return json({ ok: false, error: file.name + " is larger than 15 MB." }, 400);
       if (!ALLOWED.has(type)) return json({ ok: false, error: file.name + " is not a supported file type." }, 400);
+      if (!await hasValidFileSignature(file, type)) {
+        return json({ ok: false, error: file.name + " does not match its declared file type." }, 400);
+      }
     }
 
     const onboarding = await auth.admin.from("client_onboarding").select("id")
