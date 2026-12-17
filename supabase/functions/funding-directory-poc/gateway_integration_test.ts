@@ -263,11 +263,14 @@ Deno.test("funding directory function is protected and reachable through the loc
     const allocatedNumbers = followupRows.map((row: Record<string, unknown>) => row.revision_number).sort();
     assertEquals(allocatedNumbers[0], 3);
     assertEquals(allocatedNumbers[1], 4);
-    const followupByParent = new Map(
-      followupRows.map((row: Record<string, unknown>) => [row.supersedes_revision_id, row]),
+    const followupFromFirstParent = followupRows.find((row: Record<string, unknown>) =>
+      row.supersedes_revision_id === "30000000-0000-4000-8000-000000000007"
     );
-    assertEquals(followupByParent.get("30000000-0000-4000-8000-000000000007").revision_id, followupPayloadA.revision_id);
-    assertEquals(followupByParent.get("30000000-0000-4000-8000-000000000013").revision_id, followupPayloadB.revision_id);
+    const followupFromSecondParent = followupRows.find((row: Record<string, unknown>) =>
+      row.supersedes_revision_id === "30000000-0000-4000-8000-000000000013"
+    );
+    assertEquals(followupFromFirstParent?.revision_id, followupPayloadA.revision_id);
+    assertEquals(followupFromSecondParent?.revision_id, followupPayloadB.revision_id);
 
     const duplicateFollowup = await invoke(editorToken, {
       action: "create-followup-revision",
