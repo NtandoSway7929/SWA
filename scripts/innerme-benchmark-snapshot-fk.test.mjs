@@ -11,6 +11,32 @@ const schema = readFileSync(
   "utf8",
 );
 
+const executionErrorMigration = readFileSync(
+  new URL("../supabase/migrations/20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql", import.meta.url),
+  "utf8",
+);
+const integrationScript = readFileSync(
+  new URL("./innerme-benchmark-snapshot-postgres.integration.sh", import.meta.url),
+  "utf8",
+);
+
+test("the canonical benchmark schema includes the retryable execution-error timestamp", () => {
+  assert.match(schema, /execution_error_at timestamptz/);
+  assert.match(schema, /comment on column public\\.innerme_evaluation_results\\.execution_error_at is/i);
+});
+
+test("the historical timestamp migration safely precedes a missing benchmark base table", () => {
+  assert.match(executionErrorMigration, /do \\$innerme_execution_error_migration\\$/i);
+  assert.match(executionErrorMigration, /to_regclass\\('public\\.innerme_evaluation_results'\\) is not null/i);
+  assert.match(executionErrorMigration, /add column if not exists execution_error_at timestamptz/i);
+  assert.match(executionErrorMigration, /end if;[\\s\\S]*end;[\\s\\S]*\\$innerme_execution_error_migration\\$/i);
+  assert.ok(
+    integrationScript.indexOf("20261011185833_add_execution_error_at_to_innerme_evaluation_results.sql") <
+      integrationScript.indexOf("supabase/innerme-evaluation.sql"),
+    "the empty-database integration test must apply the legacy migration before the base schema",
+  );
+});
+
 test("the migration's dynamic foreign-key discovery block is validly dollar-quoted", () => {
   assert.ok(migration.includes("do $$\ndeclare"));
   assert.ok(migration.includes("end;\n$$;"));
