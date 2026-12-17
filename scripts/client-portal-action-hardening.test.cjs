@@ -42,7 +42,7 @@ test("rate limit records contain only token hashes and are service-role-only", (
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.consume_client_portal_action_rate_limit[\s\S]*to service_role/i);
-  assert.match(migration, /for update/i.test(migration) ? /on conflict/ : /on conflict/);
+  assert.match(migration, /on conflict/i);
   assert.match(migration, /file_size_limit = 15728640/);
   assert.doesNotMatch(migration, /image\/svg\+xml/);
 });
