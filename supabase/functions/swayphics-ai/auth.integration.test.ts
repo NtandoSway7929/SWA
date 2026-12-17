@@ -32,6 +32,7 @@ if (!capturedHandler) {
 
 Deno.env.set("SUPABASE_URL", "https://mock-supabase.invalid");
 Deno.env.set("SUPABASE_ANON_KEY", "test-publishable-key");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
 Deno.env.delete("GEMINI_API_KEY");
 
 type Scenario = "invalid-token" | "non-admin" | "admin-missing-proposal";
@@ -96,6 +97,20 @@ async function invoke(
       });
     }
 
+    if (requestUrl.pathname === "/rest/v1/rpc/innerme_memory_get_state" && method === "POST") {
+      return jsonResponse(200, {
+        policy: {
+          policy_version: "2026-12-v1",
+          notice_version: null,
+          approved: false,
+          retention_days: null,
+          expiry_cleanup_scheduled: true,
+        },
+        consent: null,
+        active_entry_count: 0,
+      });
+    }
+
     if (requestUrl.pathname === "/rest/v1/rpc/is_swayphics_admin") {
       return jsonResponse(200, scenario === "admin-missing-proposal");
     }
@@ -152,16 +167,31 @@ async function invoke(
   try {
     const headers = new Headers({ "Content-Type": "application/json" });
     if (includeAuthorization) headers.set("Authorization", "Bearer synthetic-test-token");
+    const requestBody: Record<string, unknown> = {
+      action,
+      message,
+      proposal_id: "00000000-0000-0000-0000-000000000000",
+    };
+    if (action.startsWith("innerme_memory_")) {
+      headers.set("Origin", "https://swayphics.co.za");
+      requestBody.context = {
+        surface: "website",
+        task: "memory_management",
+        page: { type: "other", path: "/account/memory/" },
+      };
+      if (action === "innerme_memory_grant_consent" || action === "innerme_memory_save_entry") {
+        requestBody.explicit_user_confirmation = true;
+        requestBody.category = "response_preference";
+        requestBody.key = "communication_style";
+        requestBody.value = "concise";
+      }
+    }
 
     const response = await capturedHandler!(
       new Request("http://localhost/functions/v1/swayphics-ai", {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          action,
-          message,
-          proposal_id: "00000000-0000-0000-0000-000000000000",
-        }),
+        body: JSON.stringify(requestBody),
       }),
     );
 
@@ -1013,5 +1043,45 @@ Deno.test("InnerMe proposal drafting does not record a guard-blocked request as 
     ).length,
     0,
     "A guard-blocked proposal must not be reported as a provider attempt",
+  );
+});
+
+
+Deno.test("InnerMe member memory state is authenticated but does not require admin access or a model key", async () => {
+  const result = await invoke(null, true, "innerme_memory_state");
+
+  assertEqual(result.status, 200, "Member memory state status");
+  const memoryState = result.body.persistent_memory as Record<string, unknown>;
+  assertEqual(memoryState.enabled, false, "Persistent memory release stays disabled");
+  assertEqual(memoryState.mode, "session_only", "Member memory remains session-only");
+  assert(
+    result.requests.some((request) =>
+      request.path === "/rest/v1/rpc/innerme_memory_get_state" &&
+      request.method === "POST"
+    ),
+    "Member memory state uses the service-role memory RPC.",
+  );
+  assert(
+    !result.requests.some((request) => request.path === "/rest/v1/rpc/is_swayphics_admin"),
+    "Member memory must not require administrator access.",
+  );
+  assert(
+    !result.requests.some((request) => request.host === "generativelanguage.googleapis.com"),
+    "Member memory management must not invoke a language model.",
+  );
+});
+
+Deno.test("InnerMe member memory actions still require a valid Supabase session", async () => {
+  const result = await invoke(null, false, "innerme_memory_state");
+
+  assertEqual(result.status, 401, "Unauthenticated memory status");
+  assertEqual(
+    result.body.error,
+    "Authentication is required.",
+    "Unauthenticated memory error",
+  );
+  assert(
+    !result.requests.some((request) => request.path === "/rest/v1/rpc/innerme_memory_get_state"),
+    "No memory RPC may run without a validated Supabase session.",
   );
 });
