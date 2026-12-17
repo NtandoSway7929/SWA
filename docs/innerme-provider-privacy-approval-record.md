@@ -961,3 +961,30 @@ On code commit `5b433c81d8a59dad8c3494f27994f30e1bd18714`, **Validate InnerMe Ed
 This change addresses record integrity, not the separate provider privacy risk from free-text assessment fields. The authoritative assessment remains free text and may contain personal information; it is still subject to the outstanding assessment minimisation/PII review. This implementation is branch-only and does not constitute privacy or legal approval.
 
 No production write, staging redeployment or live model inference was performed. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 51. Proposal assessment free-text minimisation — 17 December 2026
+
+Proposal drafting uses the selected lead's authoritative database record, but its assessment fields are administrator-maintained free text. Those fields can still contain contact details or identifiers embedded in research notes, recommendations or source references. The provider payload now applies task-specific redaction before sending those fields to Gemini.
+
+### Controls
+
+- The Edge Function reads the selected lead's contact name, email and phone through its authenticated/RLS-scoped lookup. Those values are used only as server-side redaction inputs; the payload builder does not include the fields in its provider-facing lead object.
+- All proposal assessment text fields are normalised, length-bounded and screened for exact known contact values, email-address patterns, phone-number-like strings, URLs and UUIDs.
+- URL paths and query strings are omitted in full, rather than forwarded as source references. The assessment narrative remains available to the model, but any matching contact strings are replaced with a neutral omission marker.
+- The same sanitised assessment object is used for the provider prompt and returned as the proposal's `assessment_snapshot`. The dashboard stores that snapshot rather than the raw browser copy.
+- Regression coverage confirms that useful business context remains while known names, email addresses, phone numbers, URLs and UUIDs are absent. The source lead and assessment objects are not mutated.
+
+### Limitations
+
+This is **best-effort minimisation, not comprehensive PII detection or DLP**. It can redact the selected lead's known contact values and common identifier patterns, but it cannot guarantee detection of arbitrary third-party names, addresses, account identifiers or sensitive details written in free text. A name or address not present in the selected lead's contact fields may remain. Do not claim that the assessment is guaranteed to be free of personal information. A privacy-reviewed input contract or approved processing basis is still required before provider use can be considered approved.
+
+### Validation and release boundary
+
+On code commit `682c6d8d3d1fa4fcc398f7548089c0bb7ed0180c`, **Validate InnerMe Edge Function** run `50116868791` completed successfully:
+- Deno source/type-check and the complete combined InnerMe test suite passed: **99 passed, 0 failed** across 25 steps.
+- The proposal provider-payload redaction test passed.
+- The authoritative-lead and missing-lead integration tests passed.
+- The disposable PostgreSQL benchmark migration job passed.
+
+This evidence validates the branch code and test fixtures. It is not live inference, staging verification, provider approval or a legal assessment. No live model inference, production database write or deployment was performed for this change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
