@@ -477,6 +477,60 @@ test("owner-only workspace writes verify role, protect self-membership and prese
 
 
 
+
+test("stale-lead automation RPC requires active session and CSRF and returns a bounded integer",async()=>{
+  const calls=[];
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input,init={})=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      calls.push({url,init});
+      assert.equal(url,"https://test-project.supabase.co/rest/v1/rpc/process_swayphics_stale_leads");
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.authorization,"Bearer "+ACCESS);
+      assert.equal(init.headers.apikey,"test-publishable-key");
+      assert.equal(init.headers.cookie,undefined);
+      assert.equal(init.headers.origin,undefined);
+      assert.deepEqual(JSON.parse(init.body),{});
+      return Response.json(3);
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/rest/v1/rpc/process_swayphics_stale_leads",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(await response.json(),3);
+  assert.equal(calls.length,1);
+});
+
+test("stale-lead automation RPC rejects missing CSRF and non-integer results",async()=>{
+  let callCount=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("/rest/v1/admin_users?select=user_id%2Cactive")) {
+        return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      }
+      callCount++;
+      return Response.json({created:1});
+    }
+  });
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const noCsrf=await handleRequest(req("/v1/rest/v1/rpc/process_swayphics_stale_leads",{
+    method:"POST",headers:{cookie:COOKIE},body:{}
+  }),env);
+  assert.equal(noCsrf.status,403);
+  assert.equal(callCount,0);
+  const invalid=await handleRequest(req("/v1/rest/v1/rpc/process_swayphics_stale_leads",{
+    method:"POST",headers:{cookie:COOKIE,"x-csrf-token":CSRF},body:{}
+  }),env);
+  assert.equal(invalid.status,502);
+  assert.equal(callCount,1);
+});
+
 test("governance RPC routes expose only two bounded read-only functions",async()=>{
   const rpcCalls=[];
   const {env,stub}=environment({

@@ -197,3 +197,8 @@ The Settings governance panel's two named read-only RPCs are now explicitly allo
 The BFF read contract now includes the Settings module's exact two `admin_users` projections, the three monthly scorecard projections, and bounded lower-bound date filters (plus `archived=eq.false` for invoices). Unknown projections, filter operators and malformed dates remain rejected.
 
 The governance status RPC is projected to display fields only. Its source SQL's raw cron `last_message` field is dropped at the BFF boundary; the run-history projection retains only the documented safe status and summary fields.
+
+
+## 15. Explicit sales-automation action coverage — 18 December 2026
+
+The Settings module's manual stale-lead scan now has one exact BFF RPC route. It requires active-admin authentication, CSRF and an empty argument object, and returns only a non-negative integer count. Its database implementation is idempotent and creates due pending follow-up records; it does not send messages. This is the only state-changing RPC currently allowlisted.

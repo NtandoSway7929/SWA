@@ -138,3 +138,10 @@ Two named, read-only governance RPCs are now available through exact POST routes
 The BFF read policies include the exact current Settings governance admin projections and the three monthly scorecard projections/filters. Date filters are limited to the exact lower-bound ISO/date shapes used by the module, and invoice scorecard reads permit only `archived=eq.false`. Row caps remain 1,000 and the common 2 MiB bound still applies.
 
 The automation-status RPC response is projected to `job_name`, `schedule`, `active`, `last_run` and `last_status`. The SQL function also returns `last_message` from cron execution output, but that raw field is deliberately stripped at the BFF boundary because the Settings UI does not require it. The run-history response is independently projected to its seven documented summary fields and checked against the four named job IDs/statuses and safe result summaries.
+
+
+### Explicit stale-lead follow-up scan RPC
+
+The BFF exposes the single authenticated action already used by the Settings sales-automation control: `POST /v1/rest/v1/rpc/process_swayphics_stale_leads` with an empty JSON object. It requires the BFF active-admin session and CSRF token, forwards the user's JWT, and accepts only a non-negative safe integer result.
+
+The database function is explicitly idempotent: it skips leads with a pending follow-up, respects the two-stage sequence, uses row locks with `SKIP LOCKED`, and inserts only due pending follow-up records. It updates the lead's `next_follow_up` field when a new record is created. It does not send email or WhatsApp messages. This is a separately named, state-changing action; no other RPC is enabled.

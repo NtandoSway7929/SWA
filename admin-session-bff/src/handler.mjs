@@ -1587,8 +1587,9 @@ async function handleWorkspaceWrite(request, env, origin, url, table) {
 
 
 const WORKSPACE_RPC_POLICIES = Object.freeze({
-  get_swayphics_automation_status: Object.freeze({ args: "none" }),
-  get_swayphics_automation_run_history: Object.freeze({ args: "limit" }),
+  get_swayphics_automation_status: Object.freeze({ args: "none", response: "governance_status" }),
+  get_swayphics_automation_run_history: Object.freeze({ args: "limit", response: "governance_history" }),
+  process_swayphics_stale_leads: Object.freeze({ args: "none", response: "integer" }),
 });
 
 
@@ -1764,6 +1765,13 @@ async function handleWorkspaceRpc(request, env, origin, url, rpcName) {
   try { payload = bounded.text ? JSON.parse(bounded.text) : null; } catch {
     return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
   }
+  if (policy.response === "integer") {
+    if (!Number.isSafeInteger(payload) || payload < 0) {
+      return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));
+    }
+    return json(payload, upstream.status, corsHeaders(origin));
+  }
+
   const projected = projectGovernanceRpcResponse(rpcName, payload);
   if (projected === null) {
     return json({ error: "upstream_response_invalid" }, 502, corsHeaders(origin));

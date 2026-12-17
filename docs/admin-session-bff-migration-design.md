@@ -577,3 +577,18 @@ The monthly scorecard requests narrow read projections:
 These query shapes are now accepted as explicit alternatives to the existing workspace projections. Their filters are validated by shape and value, and limits are capped at 1,000 rows under the same 2 MiB response cap. No arbitrary filter operators or columns are enabled.
 
 **Governance data minimisation:** the SQL status function currently returns a `last_message` column sourced from cron's `return_message`. The browser does not need that raw execution text, so the BFF now projects only the five display fields used by the UI and drops `last_message` unconditionally. Run-history results are also projected to the exact seven documented summary fields. Tests inject a synthetic sensitive marker into `last_message` and confirm it is absent from the BFF response.
+
+
+## 22. Explicit stale-lead follow-up scan RPC — 18 December 2026
+
+The Settings sales-automation control uses one mutating RPC after the administrator confirms the action. The BFF now allows only `POST /v1/rest/v1/rpc/process_swayphics_stale_leads` with exactly `{}`.
+
+The route applies the same active-admin session and CSRF protections as all writes, forwards the session user's JWT, and accepts only a non-negative safe integer response. The database wrapper independently checks `auth.uid()` and `is_swayphics_admin()`, then calls the private idempotent implementation. The implementation:
+- processes only leads in eligible contacted/active statuses with a recorded contact date;
+- skips leads that already have a pending follow-up;
+- creates the first or second pending follow-up only when its due business date has arrived;
+- takes row locks with `SKIP LOCKED` and uses conflict-safe insertion;
+- updates `leads.next_follow_up` when it inserted a new row;
+- does not send email, WhatsApp or other outbound messages.
+
+This remains an explicit admin-triggered action, not part of login, bootstrap, or unattended browser startup. No generic RPC path is added.
