@@ -129,7 +129,7 @@ test("delivery worker uses the private claim RPC and retries", () => {
 
 test("migration enqueues only future bookings and schedules the private worker", () => {
   const migration = fs.readFileSync(
-    path.join(__dirname, "../supabase/migrations/20261217193500_swayphics_booking_email_notifications.sql"),
+    path.join(__dirname, "../supabase/migrations/20261217192600_swayphics_booking_email_notifications.sql"),
     "utf8",
   );
   assert.match(migration, /unique \(booking_id, notification_type\)/i);
