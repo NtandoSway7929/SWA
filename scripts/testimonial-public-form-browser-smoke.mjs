@@ -51,7 +51,7 @@ if (process.platform !== "win32") {
     } else {
       // Modify only the in-memory page copy. The repository file is never rewritten.
       html = html
-        .replace(urlPattern, (_, prefix) => prefix + JSON.stringify("http://127.0.0.1") + ";")
+        .replace(urlPattern, (_, prefix) => prefix + JSON.stringify("__SWAYPHICS_LOCAL_STAGING_ORIGIN__") + ";")
         .replace(keyPattern, (_, prefix) => prefix + JSON.stringify(stagingKey) + ";");
 
       const automation = [
@@ -189,7 +189,9 @@ if (process.platform !== "win32") {
         });
 
         const address = server.address();
-        const testUrl = "http://127.0.0.1:" + address.port + "/test";
+        const localOrigin = "http://127.0.0.1:" + address.port;
+        html = html.replaceAll("__SWAYPHICS_LOCAL_STAGING_ORIGIN__", localOrigin);
+        const testUrl = localOrigin + "/test";
         console.log("Staging browser test record name: " + testName);
 
         const browser = await new Promise((resolve, reject) => {
