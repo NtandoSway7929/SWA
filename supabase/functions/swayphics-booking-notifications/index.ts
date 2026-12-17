@@ -91,6 +91,7 @@ async function processNotification(service: any, notification: any) {
       provider_message_id: providerMessageId,
       sent_at: new Date().toISOString(),
       last_error: null,
+      management_token: null,
     });
     return "sent";
   } catch (error) {
@@ -110,6 +111,7 @@ async function processNotification(service: any, notification: any) {
           ? new Date(Date.now() + retryMinutes * 60 * 1000).toISOString()
           : notification.scheduled_for,
         last_error: errorCode,
+        management_token: retry ? notification.management_token : null,
       });
     } catch {
       console.error("Swayphics booking notification state update failed.");
