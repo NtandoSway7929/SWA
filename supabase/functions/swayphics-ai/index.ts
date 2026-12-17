@@ -1891,13 +1891,43 @@ Deno.serve(async (req) => {
       return json({ error: "InnerMe memory services are temporarily unavailable." }, 503, origin);
     }
 
-    const memoryClient = createClient(supabaseUrl, memoryServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-        detectSessionInUrl: false,
+    const memoryClient = {
+      async rpc(name: string, args: Record<string, unknown>) {
+        const headers = new Headers({
+          "Content-Type": "application/json",
+          apikey: memoryServiceKey,
+        });
+        // Supabase sb_secret_ keys are API keys, not JWTs. Never forward them
+        // in Authorization; legacy service-role JWTs still require Bearer auth.
+        if (!memoryServiceKey.startsWith("sb_secret_")) {
+          headers.set("Authorization", "Bearer " + memoryServiceKey);
+        }
+
+        try {
+          const response = await fetch(
+            supabaseUrl.replace(/\\/+$/, "") + "/rest/v1/rpc/" + encodeURIComponent(name),
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify(args),
+              redirect: "error",
+              signal: AbortSignal.timeout(5000),
+            },
+          );
+          if (!response.ok) {
+            await response.text().catch(() => "");
+            return { data: null, error: { status: response.status } };
+          }
+
+          const data = await response.json().catch(() => null);
+          return data === null
+            ? { data: null, error: { status: 502 } }
+            : { data, error: null };
+        } catch {
+          return { data: null, error: { status: 503 } };
+        }
       },
-    });
+    };
 
     const memoryResult = await processInnerMeMemoryAction({
       action,
