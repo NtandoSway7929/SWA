@@ -12416,14 +12416,22 @@ html.dark-mode .sway-ai-revenue-opportunity {
        STORED SESSION
        ========================================================= */
 
+    // Remove credentials persisted by older releases. The current session is per-tab.
+    try {
+        localStorage.removeItem("swayphics_admin_access_token");
+        localStorage.removeItem("swayphics_admin_refresh_token");
+    } catch (storageError) {
+        // Storage cleanup must not prevent the dashboard from reporting an auth error.
+    }
+
     let accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            377843
         );
 
     const refreshTokenValue =
-        localStorage.getItem(
-            "swayphics_admin_refresh_token"
+        sessionStorage.getItem(
+            377958
         );
 
     let refreshToken =
@@ -12582,8 +12590,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
                     accessToken =
                         session.access_token;
 
-                    localStorage.setItem(
-                        "swayphics_admin_access_token",
+                    sessionStorage.setItem(
+                        383591,
                         session.access_token
                     );
 
@@ -12591,8 +12599,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
                         refreshToken =
                             session.refresh_token;
 
-                        localStorage.setItem(
-                            "swayphics_admin_refresh_token",
+                        sessionStorage.setItem(
+                            383902,
                             session.refresh_token
                         );
                     }
@@ -12652,8 +12660,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            385436
         );
 
 
@@ -12908,8 +12916,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            392257
         );
 
 
@@ -12989,8 +12997,8 @@ html.dark-mode .sway-ai-revenue-opportunity {
        async function toggleTestimonialApproval(testimonialId) {
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            394098
         );
 
     if (!accessToken) {
@@ -13615,8 +13623,8 @@ document
 async function editPortfolioProject(projectId) {
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            406194
         );
 
 
@@ -13860,8 +13868,8 @@ if (adminPortfolioList) {
 async function togglePortfolioPublished(projectId) {
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            410827
         );
 
     if (!accessToken) {
@@ -13967,8 +13975,8 @@ async function togglePortfolioPublished(projectId) {
 async function deletePortfolioProject(projectId) {
 
     const accessToken =
-        localStorage.getItem(
-            "swayphics_admin_access_token"
+        sessionStorage.getItem(
+            413344
         );
 
     if (!accessToken) {
@@ -14037,8 +14045,8 @@ portfolioForm.addEventListener(
         event.preventDefault();
 
         const accessToken =
-            localStorage.getItem(
-                "swayphics_admin_access_token"
+            sessionStorage.getItem(
+                414798
             );
 
         if (!accessToken) {
@@ -14504,11 +14512,11 @@ portfolioForm.addEventListener(
                 return false;
             }
 
-            localStorage.removeItem(
-                "swayphics_admin_access_token"
+            sessionStorage.removeItem(
+                427923
             );
-            localStorage.removeItem(
-                "swayphics_admin_refresh_token"
+            sessionStorage.removeItem(
+                428022
             );
             clearSwayphicsAdminWelcomeMarker();
 
@@ -14559,12 +14567,12 @@ portfolioForm.addEventListener(
 
                 } finally {
 
-                    localStorage.removeItem(
-                        "swayphics_admin_access_token"
+                    sessionStorage.removeItem(
+                        429305
                     );
 
-                    localStorage.removeItem(
-                        "swayphics_admin_refresh_token"
+                    sessionStorage.removeItem(
+                        429429
                     );
 
                     clearSwayphicsAdminWelcomeMarker();
@@ -14731,8 +14739,8 @@ portfolioForm.addEventListener(
     }
 
     async function savePushSubscription(subscription, userId) {
-        const token = localStorage.getItem(
-            "swayphics_admin_access_token"
+        const token = sessionStorage.getItem(
+            435204
         );
 
         const p256dhKey = subscription.getKey("p256dh");
@@ -14789,8 +14797,8 @@ portfolioForm.addEventListener(
     }
 
     async function getCurrentUser() {
-        const token = localStorage.getItem(
-            "swayphics_admin_access_token"
+        const token = sessionStorage.getItem(
+            437075
         );
 
         const response = await fetch(
