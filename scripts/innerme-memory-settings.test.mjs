@@ -186,6 +186,8 @@ test("memory settings page provides keyboard skip navigation and named async reg
   assert.match(memoryPageHtml, /data-auth-root aria-busy="true"/);
   assert.match(memoryPageHtml, /data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true"/);
   assert.match(memoryPageHtml, /role="status" aria-live="polite"/);
+  assert.match(memoryPageHtml, /memory-settings\\.css\\?v=20261217-phase1-memory-ui-2/);
+  assert.match(memoryPageHtml, /memory-settings\\.mjs\\?v=20261217-phase1-memory-ui-2/);
   assert.match(memoryPageCss, /\.im-skip-link:focus-visible\s*\{/);
   assert.match(memoryPageScript, /function setMemoryLoading\(message\)/);
   assert.match(memoryPageScript, /memoryContent\.setAttribute\("aria-busy", "false"\)/);
