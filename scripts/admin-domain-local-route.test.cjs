@@ -38,3 +38,63 @@ test("local admin route rejects path traversal outside the dashboard directory",
 test("invalid percent encoding is rejected", () => {
   assert.equal(resolveAdminFile("/admin-dashboard/%E0%A4%A", root), null);
 });
+
+test("local Worker emulation redirects the hostname root to the sign-in page", async () => {
+  const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
+  let response;
+  const route = {
+    request: () => ({
+      url: () => "https://admin.swayphics.co.za/?next=dashboard",
+      method: () => "GET"
+    }),
+    fulfill: async value => { response = value; }
+  };
+
+  await serveAdminDomainRequest(route, root);
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.Location, "/admin/");
+  assert.equal(response.headers["Cache-Control"], "no-store");
+});
+
+test("local Worker emulation serves dashboard assets from the checked-out repository", async () => {
+  const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
+  let response;
+  const route = {
+    request: () => ({
+      url: () => "https://admin.swayphics.co.za/admin-dashboard/admin-workspace.js?v=test",
+      method: () => "GET"
+    }),
+    fulfill: async value => { response = value; }
+  };
+
+  await serveAdminDomainRequest(route, root);
+  assert.equal(response.status, 200);
+  assert.equal(
+    response.path,
+    pathModule.join(root, "admin-dashboard", "admin-workspace.js")
+  );
+  assert.equal(response.headers["Referrer-Policy"], "no-referrer");
+  assert.equal(response.headers["X-Content-Type-Options"], "nosniff");
+});
+
+test("local Worker emulation rejects non-read-only requests and disallowed routes", async () => {
+  const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
+  let response;
+  const makeRoute = (url, method) => ({
+    request: () => ({ url: () => url, method: () => method }),
+    fulfill: async value => { response = value; }
+  });
+
+  await serveAdminDomainRequest(
+    makeRoute("https://admin.swayphics.co.za/admin-dashboard/", "POST"),
+    root
+  );
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.Allow, "GET, HEAD");
+
+  await serveAdminDomainRequest(
+    makeRoute("https://admin.swayphics.co.za/client-portal/", "GET"),
+    root
+  );
+  assert.equal(response.status, 404);
+});
