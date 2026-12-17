@@ -121,7 +121,6 @@ test('managed backup inventory is included in PowerShell parsing and runbook ins
   assert.match(docs, /read-only Supabase Management API token/i);
   assert.match(docs, /does not download a backup, create a backup, enable PITR, restore a project or connect to Postgres/i);
 });
-, '\\\\
 
 test('backup credentials use hidden input and a restricted temporary PGPASSFILE', () => {
   const source = read('scripts/backup-swayphics-database.ps1');
