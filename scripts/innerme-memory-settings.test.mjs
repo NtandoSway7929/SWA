@@ -227,6 +227,20 @@ test("sign-out button is restored and failures are announced", () => {
   assert.match(handler, /setFeedback\("We couldn't sign you out\. Please try again\.", true\)/);
 });
 
+test("every static aria-labelledby reference resolves to an element id", () => {
+  const ids = new Set(
+    [...memoryPageHtml.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]),
+  );
+  const labelledBy = [...memoryPageHtml.matchAll(/\\baria-labelledby="([^"]+)"/g)];
+  assert.ok(labelledBy.length > 0, "Expected named semantic sections");
+  for (const reference of labelledBy) {
+    for (const id of reference[1].split(/\\s+/)) {
+      assert.ok(ids.has(id), `aria-labelledby references missing id "${id}"`);
+    }
+  }
+  assert.match(memoryPageHtml, /data-memory-panel aria-label="Signed-in InnerMe memory settings"/);
+});
+
 test("memory settings text and controls meet WCAG AA normal-text contrast", () => {
   const white = "#FFFFFF";
   const surface = readCssVariable("im-surface");
