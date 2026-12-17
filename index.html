@@ -20650,7 +20650,7 @@ if (formStatus) {
     width: calc(100% + 14.0%);
     max-width: none;
     margin: 0 -7% !important;
-    padding: 286px 7% 88px;
+    padding: clamp(112px, 14vw, 168px) 7% 92px;
     color: #FFFFFF;
     background: #0152F4;
     position: relative;
@@ -20660,20 +20660,21 @@ if (formStatus) {
 .testimonials-header::before {
     content: "";
     position: absolute;
-    z-index: -1;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 246px;
+    z-index: 0;
+    inset: 0;
     background:
         linear-gradient(
-            180deg,
-            rgba(0, 32, 150, 0.16) 0%,
-            rgba(0, 49, 197, 0.26) 70%,
-            #0152F4 100%
+            115deg,
+            rgba(0, 32, 150, 0.42) 0%,
+            rgba(1, 82, 244, 0.34) 55%,
+            rgba(0, 32, 150, 0.40) 100%
         ),
-        url("/assets/testimonials-photo-strip.webp") center top / cover no-repeat;
+        url("/assets/testimonials-photo-strip.webp") center center / cover no-repeat;
     pointer-events: none;
+}
+.testimonials-header > * {
+    position: relative;
+    z-index: 1;
 }
 .testimonials-header::after {
     content: none !important;
@@ -20813,7 +20814,7 @@ if (formStatus) {
     .testimonials-header {
         width: calc(100% + 12%);
         margin: 0 -6% !important;
-        padding: 148px 6% 72px;
+        padding: 104px 6% 72px;
     }
     .testimonials-header::after {
         display: none;
@@ -21463,7 +21464,7 @@ footer .footer-legal-links button:hover {
 </style>
 
 <style id="testimonial-horizontal-rule-removal">
-/* Remove horizontal rules around testimonial content only. */
+/* Remove decorative rules around testimonial content and quote bubbles. */
 .testimonials,
 .testimonials-header,
 .testimonials .testimonial-card,
@@ -21475,10 +21476,23 @@ footer .footer-legal-links button:hover {
 }
 
 .testimonials .testimonial-card::after {
+    content: none !important;
+    display: none !important;
+}
+
+.testimonials .testimonial-card blockquote {
+    border: 0 !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+}
+
+.testimonials .testimonial-card blockquote::before {
+    content: none !important;
     display: none !important;
 }
 
 .testimonials .testimonial-author {
+    border-top: 0 !important;
     padding-top: 0 !important;
 }
 </style>
