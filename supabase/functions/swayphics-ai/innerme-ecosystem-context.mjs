@@ -307,29 +307,86 @@ export function resolveInnerMePrincipal(input = {}) {
  * @param {boolean} [consentFromDatabase]
  * @returns {InnerMeMemoryPolicyResult}
  */
-export function resolveInnerMeMemoryPolicy(principal, consentFromDatabase = false) {
-  if (!principal || typeof principal !== "object") {
-    return fail("principal_required");
-  }
+const INNERME_PERSISTENT_MEMORY_ENABLED = false;
+const INNERME_MEMORY_POLICY_VERSION = "pending-approval";
+const INNERME_MEMORY_PURPOSE = "persistent_innerme_memory";
+const INNERME_MEMORY_MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
-  if (
-    principal.kind === "authenticated_user" &&
-    principal.memory?.scope === "user" &&
-    consentFromDatabase === true
-  ) {
-    return {
-      ok: true,
-      enabled: true,
-      mode: "persistent_user",
-      scope: principal.memory.key,
-    };
-  }
-
+function sessionOnlyMemoryPolicy(principal, reason) {
   return {
     ok: true,
     enabled: false,
     mode: "session_only",
-    scope: principal.memory?.key ?? null,
+    scope: principal?.memory?.key ?? null,
+    reason,
+  };
+}
+
+/**
+ * Validate the server-read consent row independently of the storage release
+ * switch. The caller must load this row using the authenticated user ID;
+ * request-body values, cookie analytics consent and profile data are not valid.
+ *
+ * @param {InnerMePrincipal} principal
+ * @param {unknown} consentRecord
+ * @param {{ nowMs?: number }} [options]
+ */
+function hasValidInnerMeMemoryConsent(principal, consentRecord, options = {}) {
+  if (principal?.kind !== "authenticated_user" || !principal.userId) return false;
+  if (!consentRecord || typeof consentRecord !== "object" || Array.isArray(consentRecord)) return false;
+
+  const record = /** @type {Record<string, unknown>} */ (consentRecord);
+  if (record.user_id !== principal.userId) return false;
+  if (record.purpose !== INNERME_MEMORY_PURPOSE) return false;
+  if (record.status !== "granted") return false;
+  if (record.policy_version !== INNERME_MEMORY_POLICY_VERSION) return false;
+  if (record.revoked_at !== null) return false;
+
+  const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
+  const grantedAtMs = typeof record.granted_at === "string" ? Date.parse(record.granted_at) : NaN;
+  const expiresAtMs = typeof record.expires_at === "string" ? Date.parse(record.expires_at) : NaN;
+
+  if (!Number.isFinite(grantedAtMs) || !Number.isFinite(expiresAtMs)) return false;
+  if (grantedAtMs > nowMs + INNERME_MEMORY_MAX_CLOCK_SKEW_MS) return false;
+  if (expiresAtMs <= nowMs || expiresAtMs <= grantedAtMs) return false;
+
+  return true;
+}
+
+/**
+ * Default-deny memory policy. Consent must be a server-read, user-bound,
+ * purpose-specific, versioned, unrevoked and unexpired database record.
+ * The release switch remains false until consent wording, storage, retention,
+ * export and deletion workflows have been implemented and reviewed.
+ *
+ * @param {InnerMePrincipal} principal
+ * @param {unknown} consentRecord
+ * @param {{ nowMs?: number }} [options]
+ * @returns {InnerMeMemoryPolicyResult}
+ */
+export function resolveInnerMeMemoryPolicy(principal, consentRecord = null, options = {}) {
+  if (!principal || typeof principal !== "object") {
+    return fail("principal_required");
+  }
+
+  if (principal.kind !== "authenticated_user") {
+    return sessionOnlyMemoryPolicy(principal, "guest_memory_is_session_only");
+  }
+
+  if (!hasValidInnerMeMemoryConsent(principal, consentRecord, options)) {
+    return sessionOnlyMemoryPolicy(principal, "valid_memory_consent_not_found");
+  }
+
+  if (!INNERME_PERSISTENT_MEMORY_ENABLED) {
+    return sessionOnlyMemoryPolicy(principal, "persistent_memory_not_released");
+  }
+
+  return {
+    ok: true,
+    enabled: true,
+    mode: "persistent_user",
+    scope: principal.memory.key,
+    expiresAt: consentRecord.expires_at,
   };
 }
 
