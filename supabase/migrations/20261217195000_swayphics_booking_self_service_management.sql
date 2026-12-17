@@ -170,7 +170,7 @@ begin
     end if;
 
     update public.swayphics_bookings
-       set management_token_hash = extensions.encode(
+       set management_token_hash = pg_catalog.encode(
                extensions.digest(p_manage_token, 'sha256'),
                'hex'
            ),
@@ -257,7 +257,7 @@ begin
     select b.*
       into v_booking
       from public.swayphics_bookings b
-     where b.management_token_hash = extensions.encode(
+     where b.management_token_hash = pg_catalog.encode(
          extensions.digest(p_manage_token, 'sha256'),
          'hex'
      )
@@ -389,7 +389,7 @@ begin
     select b.*
       into v_booking
       from public.swayphics_bookings b
-     where b.management_token_hash = extensions.encode(
+     where b.management_token_hash = pg_catalog.encode(
          extensions.digest(p_manage_token, 'sha256'),
          'hex'
      )
