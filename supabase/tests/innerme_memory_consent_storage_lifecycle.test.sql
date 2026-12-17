@@ -75,6 +75,17 @@ SELECT ok(
   'Only service_role can execute the private memory gateway RPC.'
 );
 
+SELECT ok(
+  EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'innerme_memory_private.entries'::regclass
+      AND conname = 'innerme_memory_business_context_value_allowlist_check'
+      AND contype = 'c'
+  ),
+  'Business-context memory has a database-level finite-value constraint.'
+);
+
 SELECT throws_ok(
   $$SELECT public.innerme_memory_grant_consent('81111111-1111-4111-8111-111111111111', true)$$,
   '55000',
@@ -170,15 +181,28 @@ BEGIN
   );
   PERFORM public.innerme_memory_upsert_entry(
     '82222222-2222-4222-8222-222222222222',
-    'business_context','business_industry','Creative services','website',true
+    'business_context','business_industry','creative_media','website',true
   );
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.innerme_memory_upsert_entry(
+      '82222222-2222-4222-8222-222222222222',
+      'business_context','business_goal','I need more customers for my family business','website',true
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Free-form business context was accepted instead of a controlled option.';
+  END IF;
 
   PERFORM public.innerme_memory_grant_consent(
     '83333333-3333-4333-8333-333333333333', true
   );
   PERFORM public.innerme_memory_upsert_entry(
     '83333333-3333-4333-8333-333333333333',
-    'business_context','primary_market','South Africa','website',true
+    'business_context','primary_market','south_africa','website',true
   );
 END;
 $service_role_memory_scenarios$;
