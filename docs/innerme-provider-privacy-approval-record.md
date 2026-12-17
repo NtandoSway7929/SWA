@@ -1201,3 +1201,46 @@ Authenticated workspace chat, public visitor chat, aggregate daily briefing, met
 The field-level provider data-contract design is documented. No provider contract is accepted, no privacy/provider approval is granted, no C3 processing is authorised, Cloudflare and knowledge-learning gates remain closed, and the isolated routing experiment remains unexecuted. The specification does not enable inference, staging or production traffic.
 
 PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
+
+
+## 60. Phase 5 controlled-action provider identifier minimisation — 17 December 2026
+
+The controlled-action proposal path previously included real, resolvable database UUIDs in the Gemini prompt for the approved plan, decision, execution steps, workspace rows, contacts and knowledge evidence. This differed from decision-intelligence and execution-plan generation, which already used opaque aliases.
+
+### Implementation
+
+The `buildInnerMeSafeActionPlanningPayload` helper now assigns request-local aliases and holds both alias-to-UUID and UUID-to-alias mappings server-side:
+
+- Plan and governing decision: `plan_active`, `decision_active`.
+- Execution steps and linked tasks: `step_1`, `task_1`, etc.
+- Workspace records: `lead_1`, `client_1`, `project_1`, `task_1`, `follow_up_1`, `quote_1`, `invoice_1`, `enquiry_1`.
+- Knowledge references: `knowledge_1`, etc.
+- Contact directory: contact type, opaque record alias and bounded status only.
+
+Gemini receives only the alias-backed plan, step, workspace, contact-directory and knowledge projections. Server-side mapping objects are not included in the serialized provider prompt.
+
+When the model returns an action proposal, the Edge Function resolves every supplied client/project/lead/contact/evidence alias back to its authoritative UUID before checking workspace membership, resolving the server-side contact/email, and inserting the proposal. Unknown aliases are rejected or cause the proposed item to be skipped; raw UUIDs returned by the model do not resolve through the alias map. The stored proposal continues to use the real plan, step, contact, workspace and evidence IDs inside Supabase.
+
+The change does not send the contact email to the model. The email address continues to be obtained from the server-side contact directory after alias resolution. Proposal types remain restricted to `create_task` and `send_email`.
+
+### Approval and execution boundaries
+
+The existing safeguards are unchanged: only approved/active plans are considered; steps must pass the run-controller readiness/dependency/verification rules; duplicate proposals are checked; action types remain allowlisted; generated proposals remain `proposed` and require confirmation; execution remains a separate authenticated, policy-gated operation. The alias change does not execute tasks or send email.
+
+### Regression coverage and validation
+
+- The provider-payload unit test covers opaque aliases for plan, decision, step, linked task, workspace rows and knowledge; it verifies UUID mappings remain server-side, malformed IDs are omitted, free text/contact sentinels are absent, and source records are not mutated.
+- A new handler-level static regression suite checks that the real provider prompt serializes only the alias-backed projections, that client/project/lead/contact/evidence aliases are resolved before validation/persistence, that recipient email remains server-side, and that explicit confirmation/execution controls remain in place.
+- The new static test is part of `Validate InnerMe Edge Function`.
+
+On exact code/test head `200353dacc033b41f31f69683296d876a2cd9f62`, **Validate InnerMe Edge Function** run `50139117033` completed successfully:
+- Type-check/source/health job passed.
+- Combined InnerMe regression suite passed: **107 passed, 0 failed** across 25 steps.
+- The handler-level action-alias tests passed.
+- The disposable PostgreSQL benchmark migration job passed.
+
+### Remaining qualification
+
+Aliases reduce direct identifier exposure but do not anonymise the business data being processed. Statuses, amounts, due dates, step metadata, proposal purpose/message text and other generated content may remain Confidential or Restricted depending on their source. This is a field-minimisation control, not DLP, provider approval or a lawful-processing determination.
+
+No provider inference, email send, live proposal write, staging deployment or production deployment was performed for this code change. PR #442 remains open, draft and unmerged. Provider privacy approval remains **NOT GRANTED**.
