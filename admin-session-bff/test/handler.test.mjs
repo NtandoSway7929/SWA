@@ -515,7 +515,16 @@ test("workflow settings reads and writes are limited to the owner and one config
 });
 
 test("workflow settings reject unapproved fields and malformed task templates",async()=>{
-  const {env,stub,calls}=environment();
+  let writes=0;
+  const {env,stub}=environment({
+    AUTH_FETCH:async(input)=>{
+      const url=String(input);
+      if(url.includes("select=user_id%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
+      if(url.includes("select=user_id%2Crole%2Cactive")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true,role:"owner"}]);
+      writes++;
+      throw new Error("Invalid workflow settings must not reach Supabase.");
+    }
+  });
   stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
   const cases=[
     [{quote_validity_days:30,lead_no_response_days:1},400],
@@ -530,9 +539,8 @@ test("workflow settings reject unapproved fields and malformed task templates",a
     }),env);
     assert.equal(response.status,status);
   }
-  assert.equal(calls.filter(x=>x.kind==="fetch" && !x.url.includes("/rest/v1/admin_users?select=user_id%2Cactive")).length,0);
+  assert.equal(writes,0);
 });
-
 test("per-user settings preference upserts are identity-pinned and schema-limited",async()=>{
   const writes=[];
   const {env,stub}=environment({
