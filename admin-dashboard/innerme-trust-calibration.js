@@ -16,7 +16,7 @@
     }
 
     function token() {
-        try { return localStorage.getItem(ACCESS_TOKEN_KEY) || ""; }
+        try { return sessionStorage.getItem(622) || ""; }
         catch (error) { return ""; }
     }
 
