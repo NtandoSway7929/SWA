@@ -409,3 +409,24 @@ The BFF now requires a Cloudflare Worker Rate Limiting binding before it will se
 Cloudflare's Worker Rate Limiting binding is explicitly approximate and counters are maintained independently per Cloudflare location. Requests can exceed the configured count while counters update, and a distributed attacker may reach multiple locations. This is a first-layer account-keyed throttle, not a strict global password-attempt lockout. Supabase Auth's own throttling remains an additional upstream control. The configured namespace ID must be confirmed unique within the account before any approved staging deployment.
 
 No Cloudflare binding was deployed or created in the account, no secret was set, and no DNS or production state was changed.
+
+
+## 14. Minimal public session identity contract — 17 December 2026
+
+The implemented BFF login and session-bootstrap responses expose a minimal public identity projection:
+
+```json
+{
+  "user": {
+    "id": "verified-supabase-user-id",
+    "email": "verified-user@example.test"
+  }
+}
+```
+
+- `id` is taken from the server-verified Supabase Auth user and must match the ID returned by the password grant or held in the encrypted server-side session.
+- `email` is optional. It is included only when the verified Auth response contains a non-empty string of at most 254 characters with no control characters.
+- `user_metadata`, `app_metadata`, role claims and arbitrary Auth response fields are not returned to the browser. Active-admin authorization remains a separate server-side check against `public.admin_users` using the user's JWT and existing RLS.
+- Session bootstrap re-reads `/auth/v1/user` server-side. An unavailable identity service returns 503 without discarding a still-valid local session. An unauthenticated, malformed or mismatched identity invalidates the local session and clears the cookie.
+- The browser client accepts only the bounded `id`/optional-`email` projection and discards all other response properties. The dashboard's current-user consumers use the ID for ownership/assignment and the email only as a fallback display label; the active administrator row remains the source of the preferred display name.
+- This contract does not activate the BFF client, switch the live dashboard transport, or authorize deployment. The existing migration and staging gates remain in force.

@@ -236,20 +236,49 @@ function sessionStatusResponse(status, origin, headers = {}) {
 }
 
 async function verifySupabaseIdentity(env, auth, accessToken) {
-  const response = await fetchImpl(env)(
-    auth.url + "/auth/v1/user",
-    {
-      method: "GET",
-      headers: {
-        apikey: auth.publishableKey,
-        authorization: "Bearer " + accessToken,
+  let response;
+  try {
+    response = await fetchImpl(env)(
+      auth.url + "/auth/v1/user",
+      {
+        method: "GET",
+        headers: {
+          apikey: auth.publishableKey,
+          authorization: "Bearer " + accessToken,
+        },
+        signal: AbortSignal.timeout(8000),
       },
-      signal: AbortSignal.timeout(8000),
-    },
-  );
-  if (!response.ok) return null;
-  const user = await response.json();
-  return user && typeof user.id === "string" && user.id ? user : null;
+    );
+  } catch {
+    return { status: "unavailable" };
+  }
+  if (response.status === 401) return { status: "unauthenticated" };
+  if (!response.ok) return { status: "unavailable" };
+
+  let user;
+  try {
+    user = await response.json();
+  } catch {
+    return { status: "unavailable" };
+  }
+  if (!user || typeof user.id !== "string" || !user.id) {
+    return { status: "invalid" };
+  }
+  return { status: "ok", user };
+}
+
+function publicSessionUser(user, expectedUserId) {
+  if (!user || user.id !== expectedUserId) return null;
+  const result = { id: expectedUserId };
+  if (
+    typeof user.email === "string" &&
+    user.email.length > 0 &&
+    user.email.length <= 254 &&
+    !/[\u0000-\u001f\u007f]/.test(user.email)
+  ) {
+    result.email = user.email;
+  }
+  return result;
 }
 
 async function verifyActiveAdmin(env, auth, userId, accessToken) {
@@ -403,12 +432,11 @@ async function handleLogin(request, env, origin) {
     return json({ error: "authentication_service_unavailable" }, 503, corsHeaders(origin));
   }
 
-  let verifiedUser;
-  try {
-    verifiedUser = await verifySupabaseIdentity(env, auth, session.access_token);
-  } catch {
-    verifiedUser = null;
+  const identity = await verifySupabaseIdentity(env, auth, session.access_token);
+  if (identity.status === "unavailable") {
+    return json({ error: "authentication_service_unavailable" }, 503, corsHeaders(origin));
   }
+  const verifiedUser = identity.status === "ok" ? identity.user : null;
   if (!verifiedUser || verifiedUser.id !== session.user.id) {
     return json({ error: "invalid_credentials" }, 401, corsHeaders(origin));
   }
@@ -450,7 +478,7 @@ async function handleLogin(request, env, origin) {
     return json(
       {
         ok: true,
-        user: { id: verifiedUser.id },
+        user: publicSessionUser(verifiedUser, verifiedUser.id),
         csrf_token: csrfToken,
         expires_at: now + ABSOLUTE_SESSION_TTL_MS,
       },
@@ -509,6 +537,27 @@ async function handleSessionGet(request, env, origin) {
   if (session.status !== "ok") return sessionStatusResponse(session.status, origin);
   const adminDenial = await enforceActiveAdminSession(session, env, origin);
   if (adminDenial) return adminDenial;
+
+  const identity = await verifySupabaseIdentity(
+    env,
+    authConfiguration(env),
+    session.accessToken,
+  );
+  if (identity.status === "unavailable") {
+    return sessionStatusResponse("unavailable", origin);
+  }
+  const publicUser = identity.status === "ok"
+    ? publicSessionUser(identity.user, session.userId)
+    : null;
+  if (!publicUser) {
+    try {
+      await session.stub.deleteSession();
+    } catch {
+      return sessionStatusResponse("unavailable", origin);
+    }
+    return sessionStatusResponse("expired", origin);
+  }
+
   let csrfToken;
   try {
     csrfToken = await session.stub.issueCsrfToken();
@@ -519,7 +568,7 @@ async function handleSessionGet(request, env, origin) {
   return json(
     {
       ok: true,
-      user: { id: session.userId },
+      user: publicUser,
       csrf_token: csrfToken,
       expires_at: null,
     },

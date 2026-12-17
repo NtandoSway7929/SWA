@@ -56,7 +56,12 @@ test("bootstrap keeps CSRF in memory and authenticated requests use only the coo
       if (String(url).endsWith("/v1/session")) {
         return jsonResponse({
           ok: true,
-          user: { id: "admin-123" },
+          user: {
+            id: "admin-123",
+            email: "admin@example.test",
+            user_metadata: { full_name: "must be discarded" },
+            app_metadata: { role: "must be discarded" }
+          },
           csrf_token: csrf,
           expires_at: 123456789
         });
@@ -68,6 +73,8 @@ test("bootstrap keeps CSRF in memory and authenticated requests use only the coo
   const session = await client.bootstrap();
   assert.equal(session.ok, true);
   assert.equal(session.user.id, "admin-123");
+  assert.equal(session.user.email, "admin@example.test");
+  assert.deepEqual(Object.keys(session.user), ["id", "email"]);
   assert.equal(session.expires_at, 123456789);
   const response = await client.request("rest", "/rest/v1/leads?select=id", {
     method: "POST",
@@ -101,7 +108,12 @@ test("login strips token fields from its return value and never sends browser au
       calls.push({ url: String(url), init });
       return jsonResponse({
         ok: true,
-        user: { id: "admin-123", email: "admin@example.test" },
+        user: {
+          id: "admin-123",
+          email: "admin@example.test",
+          user_metadata: { full_name: "must be discarded" },
+          app_metadata: { role: "must be discarded" }
+        },
         csrf_token: csrf,
         access_token: "must-not-escape",
         refresh_token: "must-not-escape"
@@ -113,6 +125,7 @@ test("login strips token fields from its return value and never sends browser au
   assert.equal(result.ok, true);
   assert.equal(result.user.id, "admin-123");
   assert.equal(result.user.email, "admin@example.test");
+  assert.deepEqual(Object.keys(result.user), ["id", "email"]);
   assert.equal(result.expires_at, null);
   assert.equal(JSON.stringify(result).includes("must-not-escape"), false);
   assert.equal(calls[0].url, "https://admin-api.example.test/v1/session/login");

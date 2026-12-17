@@ -250,13 +250,22 @@
             ) {
                 throw new Error("The admin BFF did not issue a valid CSRF token.");
             }
+            var user = { id: payload.user.id };
+            if (payload.user.email !== undefined) {
+                if (
+                    typeof payload.user.email !== "string" ||
+                    payload.user.email.length < 1 ||
+                    payload.user.email.length > 254 ||
+                    /[\u0000-\u001f\u007f]/.test(payload.user.email)
+                ) {
+                    throw new Error("The admin BFF returned an invalid session response.");
+                }
+                user.email = payload.user.email;
+            }
             csrfToken = payload.csrf_token;
             return Object.freeze({
                 ok: true,
-                user: Object.freeze({
-                    id: payload.user.id,
-                    email: typeof payload.user.email === "string" ? payload.user.email : undefined
-                }),
+                user: Object.freeze(user),
                 expires_at: Number.isFinite(Number(payload.expires_at)) ? Number(payload.expires_at) : null
             });
         }

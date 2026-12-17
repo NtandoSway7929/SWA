@@ -9,6 +9,7 @@
 - A 256-bit random session handle. Only its SHA-256 digest is used to locate the per-session Durable Object.
 - A SQLite-backed Durable Object storing one AES-256-GCM-encrypted session record through its storage API.
 - Server-side access and refresh tokens; browser responses never contain either token.
+- Login and session bootstrap return only the verified public identity projection `{ id, email? }`. Supabase `user_metadata`, `app_metadata` and arbitrary Auth claims are not exposed.
 - A per-session serialized refresh transition. Supabase refresh is performed inside the Durable Object's narrow concurrency gate, and the rotated token pair is persisted atomically as one encrypted value.
 - 8-hour absolute and 30-minute idle session limits (proposed policy; requires owner approval before staging).
 - Hashed CSRF-token history so multiple open tabs can bootstrap without invalidating each other's in-memory token.
@@ -27,7 +28,7 @@ See `docs/admin-session-frontend-request-inventory.md` for the source-derived mi
 | Route | Method | Behaviour |
 |---|---|---|
 | /v1/session/login | POST | Supabase password exchange, identity verification, create session, set cookie |
-| /v1/session | GET | Validate session, refresh near expiry if needed, return user metadata and a CSRF token |
+| /v1/session | GET | Validate session and active-admin status, re-verify the Supabase identity, return `{ id, email? }` plus a CSRF token |
 | /v1/session/refresh | POST | Validate session and CSRF; refresh is handled by the shared session store |
 | /v1/session/logout | POST | Validate session and CSRF, attempt Supabase logout, delete local session, clear cookie |
 | /v1/rest/v1/{workspace-table} | GET | Strictly allowlisted main-workspace read-only PostgREST tables; active-admin check, restricted query parameters, row/response-size limits |

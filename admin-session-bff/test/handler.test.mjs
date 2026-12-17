@@ -38,7 +38,12 @@ function environment(overrides={}) {
         access_token:ACCESS,refresh_token:REFRESH,expires_in:3600,
         expires_at:Math.floor((Date.now()+3600000)/1000),user:{id:"11111111-1111-4111-8111-111111111111"}
       });
-      if(url.endsWith("/auth/v1/user")) return Response.json({id:"11111111-1111-4111-8111-111111111111"});
+      if(url.endsWith("/auth/v1/user")) return Response.json({
+        id:"11111111-1111-4111-8111-111111111111",
+        email:"admin@example.test",
+        user_metadata:{full_name:"Must not reach the browser"},
+        app_metadata:{role:"must-not-reach-the-browser"}
+      });
       if(url.includes("/rest/v1/admin_users?")) return Response.json([{user_id:"11111111-1111-4111-8111-111111111111",active:true}]);
       if(url.endsWith("/auth/v1/logout")) return new Response(null,{status:204});
       throw new Error("Unexpected upstream request");
@@ -103,8 +108,13 @@ test("login verifies identity, issues an HttpOnly host cookie and never returns 
   for(const part of ["Path=/","Secure","HttpOnly","SameSite=Lax"]) assert.ok(cookie.includes(part));
   assert.equal(/Domain=/i.test(cookie),false);
   const body=await response.json();
-  assert.equal(body.user.id,"11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(body.user,{
+    id:"11111111-1111-4111-8111-111111111111",
+    email:"admin@example.test"
+  });
   assert.equal(body.csrf_token,CSRF);
+  assert.equal("user_metadata" in body.user,false);
+  assert.equal("app_metadata" in body.user,false);
   assert.equal(JSON.stringify(body).includes(ACCESS),false);
   assert.equal(JSON.stringify(body).includes(REFRESH),false);
   assert.equal(stub.record.accessToken,ACCESS);
@@ -122,9 +132,46 @@ test("session bootstrap returns metadata and CSRF, never tokens",async()=>{
   const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
   assert.equal(response.status,200);
   const body=await response.json();
-  assert.equal(body.user.id,"11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(body.user,{
+    id:"11111111-1111-4111-8111-111111111111",
+    email:"admin@example.test"
+  });
   assert.equal(body.csrf_token,CSRF);
   assert.equal(JSON.stringify(body).includes(ACCESS),false);
+  assert.equal(JSON.stringify(body).includes("user_metadata"),false);
+  assert.equal(JSON.stringify(body).includes("app_metadata"),false);
+});
+
+test("session bootstrap fails closed when the verified identity service is unavailable",async()=>{
+  const {env,stub}=environment();
+  const originalFetch=env.AUTH_FETCH;
+  env.AUTH_FETCH=async(input,init={})=>{
+    if(String(input).endsWith("/auth/v1/user")) return new Response("unavailable",{status:503});
+    return originalFetch(input,init);
+  };
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,503);
+  assert.equal((await response.json()).error,"session_unavailable");
+  assert.notEqual(stub.record,null);
+  assert.equal(response.headers.get("set-cookie"),null);
+});
+
+test("session bootstrap invalidates a session when the verified identity does not match",async()=>{
+  const {env,stub}=environment();
+  const originalFetch=env.AUTH_FETCH;
+  env.AUTH_FETCH=async(input,init={})=>{
+    if(String(input).endsWith("/auth/v1/user")) {
+      return Response.json({id:"22222222-2222-4222-8222-222222222222",email:"other@example.test"});
+    }
+    return originalFetch(input,init);
+  };
+  stub.record={userId:"11111111-1111-4111-8111-111111111111",accessToken:ACCESS};
+  const response=await handleRequest(req("/v1/session",{headers:{cookie:COOKIE}}),env);
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"session_expired");
+  assert.equal(stub.record,null);
+  assert.match(response.headers.get("set-cookie")||"",/Max-Age=0/);
 });
 
 test("CSRF protects state-changing session routes",async()=>{
