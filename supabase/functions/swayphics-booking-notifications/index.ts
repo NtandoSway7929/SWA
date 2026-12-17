@@ -48,7 +48,7 @@ function safeErrorCode(error: unknown) {
 }
 
 async function updateDelivery(
-  service: ReturnType<typeof createClient>,
+  service: any,
   notificationId: string,
   values: Record<string, unknown>,
 ) {
@@ -136,7 +136,7 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ ok: false, error: "Authentication required." }, 401);
   }
 
-  const service = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  const service: any = createClient<any>(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
