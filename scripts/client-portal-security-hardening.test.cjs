@@ -1,0 +1,88 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const portal = read("client-portal/index.html");
+const documents = read("supabase/functions/client-portal-documents/index.ts");
+const upload = read("supabase/functions/upload-client-onboarding-assets/index.ts");
+const migration = read("supabase/migrations/20261217183000_client_portal_action_rate_limits.sql");
+const workflow = read(".github/workflows/validate-client-portal-documents.yml");
+
+test("portal token is removed from the address bar after same-tab session storage", () => {
+  assert.match(portal, /<meta name="referrer" content="no-referrer">/);
+  assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
+  assert.match(portal, /params\.delete\("token"\)/);
+  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl\)/);
+});
+
+test("document endpoint bounds JSON request size before parsing", () => {
+  assert.match(documents, /class RequestBodyTooLargeError/);
+  assert.match(documents, /readLimitedJsonBody\(req, 16 \* 1024\)/);
+  assert.match(documents, /json\(\{ ok: false, error: "The request body is too large\." \}, 413\)/);
+  assert.doesNotMatch(documents, /await req\.json\(\)/);
+});
+
+test("document list, signed URL and invoice PDF actions use atomic token-scoped rate limits", () => {
+  assert.match(documents, /consume_client_portal_action_rate_limit/);
+  assert.match(documents, /documents-list/);
+  assert.match(documents, /document-url/);
+  assert.match(documents, /invoice-pdf/);
+  assert.match(documents, /status: 429/);
+  assert.match(documents, /Retry-After/);
+});
+
+test("multipart upload body is bounded before formData parsing", () => {
+  assert.match(portal, /Maximum 15 MB per file and 32 MB per upload batch/);
+  assert.match(upload, /MAX_BATCH_BYTES = 32 \* 1024 \* 1024/);
+  assert.match(upload, /MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES \+ 256 \* 1024/);
+  assert.match(upload, /readBoundedRequestBody\(req, MAX_REQUEST_BODY_BYTES\)/);
+  assert.match(upload, /new Uint8Array\(formBody\)\.set\(requestBody\)/);
+  assert.match(upload, /new Request\(req\.url, \{ method: "POST", headers: req\.headers, body: formBody \}\)/);
+  assert.match(upload, /json\(\{ ok: false, error: "The upload request exceeds the 32 MB batch limit\." \}, 413\)/);
+});
+
+test("upload endpoint rate-limits each valid portal token and verifies file signatures", () => {
+  assert.match(upload, /consume_client_portal_action_rate_limit/);
+  assert.match(upload, /p_action: "upload-assets"/);
+  assert.match(upload, /p_limit: 3/);
+  assert.match(upload, /hasAllowedFileSignature/);
+  assert.doesNotMatch(portal, /image\/svg\+xml/);
+  assert.match(upload, /image\/jpeg/);
+  assert.match(upload, /application\/pdf/);
+  assert.doesNotMatch(upload, /image\/svg\+xml/);
+});
+
+test("migration grants the atomic limiter only to service_role and constrains the private bucket", () => {
+  assert.match(migration, /create table if not exists public\.client_portal_action_rate_limits/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits from public, anon, authenticated/i);
+  assert.match(migration, /grant all on table public\.client_portal_action_rate_limits to service_role/i);
+  assert.match(migration, /on conflict \(token_hash, action, window_started_at\)/i);
+  assert.match(migration, /security invoker/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.doesNotMatch(migration, /security definer/i);
+  assert.match(migration, /grant execute on function public\.consume_client_portal_action_rate_limit[\s\S]*to service_role/i);
+  assert.match(migration, /file_size_limit = 15728640/i);
+  assert.match(migration, /allowed_mime_types = array/i);
+  assert.doesNotMatch(migration, /grant execute on function public\.consume_client_portal_action_rate_limit[\s\S]*to anon/i);
+});
+
+test("portal security checks are executed in CI", () => {
+  assert.match(workflow, /client-portal-security-hardening\.test\.cjs/);
+  assert.match(workflow, /deno check --no-lock supabase\/functions\/upload-client-onboarding-assets\/index\.ts/);
+  assert.match(workflow, /20261217183000_client_portal_action_rate_limits\.sql/);
+});
+
+test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
+  const handler = upload.slice(upload.indexOf("Deno.serve(async (req)"));
+  assert.ok(handler.indexOf('req.headers.get("x-client-portal-token")') < handler.indexOf("await tokenClient(token)"));
+  assert.ok(handler.indexOf("await tokenClient(token)") < handler.indexOf("consume_client_portal_action_rate_limit"));
+  assert.ok(handler.indexOf("consume_client_portal_action_rate_limit") < handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)"));
+  assert.match(upload, /Access-Control-Allow-Headers/);
+  assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
+});
