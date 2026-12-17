@@ -92,9 +92,13 @@ export function buildBookingNotification(booking, notificationType) {
   }
 
   const schedule = appointmentSchedule(booking.starts_at, booking.ends_at);
-  const previousSchedule = booking.previous_starts_at && booking.previous_ends_at
-    ? appointmentSchedule(booking.previous_starts_at, booking.previous_ends_at)
-    : null;
+  const previousSchedule =
+    booking.previous_starts_at && booking.previous_ends_at
+      ? appointmentSchedule(
+        booking.previous_starts_at,
+        booking.previous_ends_at,
+      )
+      : null;
   const isConfirmation = notificationType === "confirmation";
   const isDayReminder = notificationType === "reminder_24h";
   const isCancellation = notificationType === "cancellation";
@@ -122,9 +126,10 @@ export function buildBookingNotification(booking, notificationType) {
     ? "Reminder: your Swayphics consultation is tomorrow"
     : "Starting soon: your Swayphics consultation";
 
-  const safeMeetUrl = !isCancellation && booking.discussion_channel === "google-meet"
-    ? validMeetUrl(booking.google_meet_url)
-    : "";
+  const safeMeetUrl =
+    !isCancellation && booking.discussion_channel === "google-meet"
+      ? validMeetUrl(booking.google_meet_url)
+      : "";
 
   let connectionText = "";
   if (!isCancellation && booking.discussion_channel === "google-meet") {
@@ -164,11 +169,11 @@ export function buildBookingNotification(booking, notificationType) {
 
   const previousText = isReschedule && previousSchedule
     ? [
-        "Previous appointment:",
-        previousSchedule.date + " · " + previousSchedule.startTime +
-          "–" + previousSchedule.endTime + " SAST",
-        "",
-      ].join("\n")
+      "Previous appointment:",
+      previousSchedule.date + " · " + previousSchedule.startTime +
+      "–" + previousSchedule.endTime + " SAST",
+      "",
+    ].join("\n")
     : "";
 
   const manageText = managementUrl
@@ -215,7 +220,10 @@ export function buildBookingNotification(booking, notificationType) {
 
   const previousMarkup = isReschedule && previousSchedule
     ? '<p style="font-size:12px;line-height:1.7;color:#7B8799;margin:0 0 18px;">Previous appointment: ' +
-      escapeHtml(previousSchedule.date + " · " + previousSchedule.startTime + "–" + previousSchedule.endTime + " SAST") +
+      escapeHtml(
+        previousSchedule.date + " · " + previousSchedule.startTime + "–" +
+          previousSchedule.endTime + " SAST",
+      ) +
       "</p>"
     : "";
 
@@ -246,12 +254,13 @@ export function buildBookingNotification(booking, notificationType) {
     escapeHtml(greeting) +
     '</p><p style="font-size:14px;line-height:1.7;color:#56627A;margin:0 0 22px;">' +
     escapeHtml(introText) +
-    '</p>' + previousMarkup +
+    "</p>" + previousMarkup +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E7ECF4;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;">' +
     rows +
-    '</table>' +
+    "</table>" +
     (connectionText
-      ? '<p style="font-size:13px;line-height:1.7;color:#56627A;margin:22px 0 0;">' + escapeHtml(connectionText) + "</p>"
+      ? '<p style="font-size:13px;line-height:1.7;color:#56627A;margin:22px 0 0;">' +
+        escapeHtml(connectionText) + "</p>"
       : "") +
     meetMarkup + manageMarkup +
     '<p style="font-size:12px;line-height:1.7;color:#7B8799;margin:22px 0 0;">' +

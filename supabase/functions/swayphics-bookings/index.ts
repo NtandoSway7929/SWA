@@ -335,7 +335,6 @@ async function syncBookingToGoogleCalendar(
   }
 }
 
-
 function createBookingManagementToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes)
@@ -377,7 +376,9 @@ async function syncManagedBookingToCalendar(
     .maybeSingle();
 
   if (error || !booking) {
-    console.error("Swayphics updated booking could not be reloaded for Calendar sync.");
+    console.error(
+      "Swayphics updated booking could not be reloaded for Calendar sync.",
+    );
     return { status: "failed", eventUrl: "", meetUrl: "" };
   }
 
@@ -564,7 +565,11 @@ async function manageCustomerBooking(
   const booking = await loadManagedBooking(service, manageToken);
   if (!booking) {
     return jsonResponse(
-      { ok: false, error: "This appointment link is invalid or has expired. Open the latest booking email or contact Swayphics." },
+      {
+        ok: false,
+        error:
+          "This appointment link is invalid or has expired. Open the latest booking email or contact Swayphics.",
+      },
       404,
       origin,
     );
@@ -604,10 +609,14 @@ async function manageCustomerBooking(
 
   if (
     Date.parse(booking.starts_at) <=
-    Date.now() + MINIMUM_BOOKING_NOTICE_MS
+      Date.now() + MINIMUM_BOOKING_NOTICE_MS
   ) {
     return jsonResponse(
-      { ok: false, error: "Appointments can only be cancelled or rescheduled at least 24 hours before the scheduled start. Please contact Swayphics for assistance." },
+      {
+        ok: false,
+        error:
+          "Appointments can only be cancelled or rescheduled at least 24 hours before the scheduled start. Please contact Swayphics for assistance.",
+      },
       409,
       origin,
     );
@@ -622,7 +631,11 @@ async function manageCustomerBooking(
       const message = String(error.message ?? "");
       if (message.includes("BOOKING_CHANGE_WINDOW_CLOSED")) {
         return jsonResponse(
-          { ok: false, error: "The 24-hour change window has closed. Please contact Swayphics for assistance." },
+          {
+            ok: false,
+            error:
+              "The 24-hour change window has closed. Please contact Swayphics for assistance.",
+          },
           409,
           origin,
         );
@@ -632,14 +645,21 @@ async function manageCustomerBooking(
         error.code === "42501"
       ) {
         return jsonResponse(
-          { ok: false, error: "This appointment link is invalid or has expired." },
+          {
+            ok: false,
+            error: "This appointment link is invalid or has expired.",
+          },
           401,
           origin,
         );
       }
       console.error("Swayphics customer cancellation failed:", message);
       return jsonResponse(
-        { ok: false, error: "Your appointment could not be cancelled. Please try again or contact Swayphics." },
+        {
+          ok: false,
+          error:
+            "Your appointment could not be cancelled. Please try again or contact Swayphics.",
+        },
         503,
         origin,
       );
@@ -656,7 +676,8 @@ async function manageCustomerBooking(
         operation: "cancel",
         bookingReference: row?.booking_reference || booking.booking_reference,
         calendarSyncStatus: calendar.status,
-        message: "Your appointment has been cancelled. A confirmation email will be sent to the email address used when booking.",
+        message:
+          "Your appointment has been cancelled. A confirmation email will be sent to the email address used when booking.",
         calendarWarning: calendar.status === "failed"
           ? "The appointment was cancelled, but the calendar update needs administrator attention."
           : undefined,
@@ -670,7 +691,11 @@ async function manageCustomerBooking(
   const timeValue = cleanText(body.time, 5);
   if (!validSlot(dateValue, timeValue)) {
     return jsonResponse(
-      { ok: false, error: "Choose a weekday time at least 24 hours ahead, within the next 60 days." },
+      {
+        ok: false,
+        error:
+          "Choose a weekday time at least 24 hours ahead, within the next 60 days.",
+      },
       400,
       origin,
     );
@@ -685,7 +710,11 @@ async function manageCustomerBooking(
 
   if (GOOGLE_CALENDAR_CONFIG.incomplete) {
     return jsonResponse(
-      { ok: false, error: "Calendar availability is temporarily unavailable. Please try again later." },
+      {
+        ok: false,
+        error:
+          "Calendar availability is temporarily unavailable. Please try again later.",
+      },
       503,
       origin,
     );
@@ -699,12 +728,18 @@ async function manageCustomerBooking(
         endTime: endsAt.toISOString(),
         ignoreEventId: booking.calendar_event_id || "",
       });
-      if (busy.some((interval) =>
-        interval.start < endsAt.getTime() &&
-        interval.end > startsAt.getTime()
-      )) {
+      if (
+        busy.some((interval) =>
+          interval.start < endsAt.getTime() &&
+          interval.end > startsAt.getTime()
+        )
+      ) {
         return jsonResponse(
-          { ok: false, error: "That time is no longer available. Please choose another slot." },
+          {
+            ok: false,
+            error:
+              "That time is no longer available. Please choose another slot.",
+          },
           409,
           origin,
         );
@@ -715,7 +750,11 @@ async function manageCustomerBooking(
         googleErrorCode(error, "GOOGLE_CALENDAR_AVAILABILITY_FAILED"),
       );
       return jsonResponse(
-        { ok: false, error: "Calendar availability is temporarily unavailable. Please try again later." },
+        {
+          ok: false,
+          error:
+            "Calendar availability is temporarily unavailable. Please try again later.",
+        },
         503,
         origin,
       );
@@ -734,14 +773,22 @@ async function manageCustomerBooking(
     const message = String(error.message ?? "");
     if (message.includes("BOOKING_SLOT_TAKEN")) {
       return jsonResponse(
-        { ok: false, error: "That time has just been booked. Please choose another available slot." },
+        {
+          ok: false,
+          error:
+            "That time has just been booked. Please choose another available slot.",
+        },
         409,
         origin,
       );
     }
     if (message.includes("BOOKING_CHANGE_WINDOW_CLOSED")) {
       return jsonResponse(
-        { ok: false, error: "The 24-hour change window has closed. Please contact Swayphics for assistance." },
+        {
+          ok: false,
+          error:
+            "The 24-hour change window has closed. Please contact Swayphics for assistance.",
+        },
         409,
         origin,
       );
@@ -751,21 +798,32 @@ async function manageCustomerBooking(
       error.code === "42501"
     ) {
       return jsonResponse(
-        { ok: false, error: "This appointment link is invalid or has expired." },
+        {
+          ok: false,
+          error: "This appointment link is invalid or has expired.",
+        },
         401,
         origin,
       );
     }
     if (message.includes("BOOKING_NEW_TIME")) {
       return jsonResponse(
-        { ok: false, error: "Choose a valid weekday time within the next 60 days and at least 24 hours ahead." },
+        {
+          ok: false,
+          error:
+            "Choose a valid weekday time within the next 60 days and at least 24 hours ahead.",
+        },
         400,
         origin,
       );
     }
     console.error("Swayphics customer reschedule failed:", message);
     return jsonResponse(
-      { ok: false, error: "Your appointment could not be rescheduled. Please try again or contact Swayphics." },
+      {
+        ok: false,
+        error:
+          "Your appointment could not be rescheduled. Please try again or contact Swayphics.",
+      },
       503,
       origin,
     );
@@ -785,7 +843,8 @@ async function manageCustomerBooking(
       startsAt: row?.starts_at || startsAt.toISOString(),
       endsAt: row?.ends_at || endsAt.toISOString(),
       calendarSyncStatus: calendar.status,
-      message: "Your appointment has been rescheduled. A confirmation email with the updated details will be sent shortly.",
+      message:
+        "Your appointment has been rescheduled. A confirmation email with the updated details will be sent shortly.",
       calendarWarning: calendar.status === "failed"
         ? "Your appointment was moved, but its calendar update needs administrator attention."
         : undefined,
@@ -901,7 +960,9 @@ async function retryCalendarSync(
         ? undefined
         : "Google Calendar synchronisation needs attention.",
     },
-    result.status === "synced" || result.status === "not_configured" ? 200 : 503,
+    result.status === "synced" || result.status === "not_configured"
+      ? 200
+      : 503,
     origin,
   );
 }

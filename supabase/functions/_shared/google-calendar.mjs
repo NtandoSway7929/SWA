@@ -254,7 +254,8 @@ export async function buildGoogleCalendarEvent(booking) {
       createRequest: {
         requestId: "swayphics-" +
           String(booking.id).replaceAll("-", "") +
-          "-v" + (Number.isInteger(booking.changeVersion) ? booking.changeVersion : 0),
+          "-v" +
+          (Number.isInteger(booking.changeVersion) ? booking.changeVersion : 0),
         conferenceSolutionKey: { type: "hangoutsMeet" },
       },
     };
@@ -402,7 +403,6 @@ export async function createOrGetGoogleCalendarEvent({
   }
   return result;
 }
-
 
 export async function updateGoogleCalendarEvent({
   config,

@@ -92,7 +92,9 @@ async function processNotification(service: any, notification: any) {
         last_error: "NOTIFICATION_STATE_RECHECK_FAILED",
       });
     } catch {
-      console.error("Swayphics booking notification recheck could not be recorded.");
+      console.error(
+        "Swayphics booking notification recheck could not be recorded.",
+      );
     }
     return "retrying";
   }
@@ -131,7 +133,9 @@ async function processNotification(service: any, notification: any) {
         last_error: "BOOKING_CHANGED_BEFORE_EMAIL_DELIVERY",
       });
     } catch {
-      console.error("Stale Swayphics booking notification could not be skipped.");
+      console.error(
+        "Stale Swayphics booking notification could not be skipped.",
+      );
     }
     return "skipped";
   }
