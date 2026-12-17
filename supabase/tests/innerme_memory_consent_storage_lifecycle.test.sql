@@ -1,4 +1,5 @@
 BEGIN;
+SET LOCAL search_path = extensions, public, pg_catalog;
 SELECT no_plan();
 
 INSERT INTO auth.users (
