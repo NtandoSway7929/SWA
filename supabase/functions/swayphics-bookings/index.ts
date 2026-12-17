@@ -1022,6 +1022,130 @@ async function manageCustomerBooking(
   );
 }
 
+async function checkCalendarConnection(
+  request: Request,
+  service: BookingServiceClient,
+  origin: string,
+) {
+  const token = (request.headers.get("authorization") ?? "")
+    .replace(/^Bearer\\s+/i, "")
+    .trim();
+  if (!token || token.length < 100) {
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
+  }
+
+  const { data: userData, error: userError } = await service.auth.getUser(
+    token,
+  );
+  if (userError || !userData.user) {
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
+  }
+
+  const { data: adminUser, error: adminError } = await service
+    .from("admin_users")
+    .select("user_id,role")
+    .eq("user_id", userData.user.id)
+    .eq("active", true)
+    .in("role", ["owner", "team_member"])
+    .maybeSingle();
+
+  if (adminError || !adminUser) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "An active Swayphics administrator account is required.",
+      },
+      403,
+      origin,
+    );
+  }
+
+  const secretNames = [
+    "GOOGLE_CALENDAR_CLIENT_ID",
+    "GOOGLE_CALENDAR_CLIENT_SECRET",
+    "GOOGLE_CALENDAR_REFRESH_TOKEN",
+  ];
+  const missingSecrets = secretNames.filter((name) => !Deno.env.get(name));
+
+  if (!GOOGLE_CALENDAR_CONFIG.configured) {
+    return jsonResponse(
+      {
+        ok: true,
+        configured: false,
+        connected: false,
+        status: GOOGLE_CALENDAR_CONFIG.incomplete
+          ? "incomplete"
+          : "not_configured",
+        missingSecrets,
+        calendar: "Swayphics | Client Appointments",
+        timeZone: TIME_ZONE,
+        checkedAt: new Date().toISOString(),
+      },
+      200,
+      origin,
+    );
+  }
+
+  const startTime = new Date();
+  const endTime = new Date(startTime.getTime() + 24 * 60 * 60 * 1000);
+
+  try {
+    const busyIntervals = await listGoogleCalendarBusyIntervals({
+      config: GOOGLE_CALENDAR_CONFIG,
+      startTime: startTime.toISOString(),
+      endTime: endTime.toISOString(),
+    });
+
+    return jsonResponse(
+      {
+        ok: true,
+        configured: true,
+        connected: true,
+        status: "connected",
+        calendar: "Swayphics | Client Appointments",
+        timeZone: TIME_ZONE,
+        checkedAt: new Date().toISOString(),
+        busyIntervalsChecked: busyIntervals.length,
+        checkWindowHours: 24,
+        readOnly: true,
+      },
+      200,
+      origin,
+    );
+  } catch (error) {
+    const code = googleErrorCode(
+      error,
+      "GOOGLE_CALENDAR_CONNECTION_CHECK_FAILED",
+    );
+    console.error("Swayphics Google Calendar connection check failed:", code);
+    return jsonResponse(
+      {
+        ok: true,
+        configured: true,
+        connected: false,
+        status: "error",
+        code,
+        calendar: "Swayphics | Client Appointments",
+        timeZone: TIME_ZONE,
+        checkedAt: new Date().toISOString(),
+        message:
+          "Google OAuth token refresh or calendar access failed. Check the OAuth client, refresh token, requested scope and calendar ownership.",
+        readOnly: true,
+      },
+      200,
+      origin,
+    );
+  }
+}
+
 async function retryCalendarSync(
   request: Request,
   body: Record<string, unknown>,
@@ -1337,6 +1461,9 @@ Deno.serve(async (request: Request) => {
     }
     const body = JSON.parse(rawBody);
 
+    if (body?.action === "check-calendar-connection") {
+      return await checkCalendarConnection(request, service, origin);
+    }
     if (body?.action === "retry-calendar-sync") {
       return await retryCalendarSync(request, body, service, origin);
     }
