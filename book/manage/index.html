@@ -520,7 +520,20 @@
       button,
       .actions a { transition: none; }
     }
-  </style>
+  
+    /* Improve hero-description contrast over the photographic background. */
+    .manage-hero::before { opacity: .32; }
+    .manage-hero::after {
+      background:
+        linear-gradient(rgba(255,255,255,.92), rgba(255,255,255,.92)),
+        linear-gradient(115deg, rgba(0,32,150,.06), rgba(1,82,244,.05), rgba(119,193,252,.10));
+    }
+    .manage-hero__copy {
+      color: #14213b;
+      font-weight: 700;
+      text-shadow: none;
+    }
+</style>
 </head>
 <body>
   <svg class="booking-filter-definitions" aria-hidden="true" focusable="false">
