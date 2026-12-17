@@ -58,6 +58,24 @@ Deno.test("InnerMe ecosystem context contract", async (t) => {
     assertEqual(result.code, "surface_origin_mismatch", "Origin mismatch code");
   });
 
+  await t.step("accepts booking assistance only on the booking subdomain", () => {
+    const valid = normalizeInnerMeClientContext({
+      surface: "booking",
+      task: "booking_assistance",
+      page: { type: "booking", path: "/" },
+    }, { origin: "https://booking.swayphics.co.za" });
+    assert(valid.ok, "Booking page context should be accepted from the booking origin.");
+    assertEqual(valid.context?.task, "booking_assistance", "Booking task");
+
+    const wrongOrigin = normalizeInnerMeClientContext({
+      surface: "booking",
+      task: "booking_assistance",
+      page: { type: "booking", path: "/" },
+    }, { origin: "https://swayphics.co.za" });
+    assert(!wrongOrigin.ok, "Booking surface must not be asserted from the main website origin.");
+    assertEqual(wrongOrigin.code, "surface_origin_mismatch", "Booking origin binding");
+  });
+
   await t.step("rejects unsafe paths and unknown task values", () => {
     for (const path of ["//evil.example/path", "https://evil.example", "javascript:alert(1)"]) {
       const result = normalizeInnerMeClientContext({

@@ -878,6 +878,7 @@ Deno.serve(async (req) => {
       "https://swayphics.co.za",
       "https://www.swayphics.co.za",
       "https://insights.swayphics.co.za",
+      "https://booking.swayphics.co.za",
     ]);
 
     if (!publicAllowedOrigins.has(origin)) {
@@ -938,7 +939,11 @@ Deno.serve(async (req) => {
     const sessionHash =
       await sha256("session:" + publicSession);
     const publicSurface = innerMeContext?.surface ||
-      (origin === "https://insights.swayphics.co.za" ? "insights" : "website");
+      (origin === "https://insights.swayphics.co.za"
+        ? "insights"
+        : origin === "https://booking.swayphics.co.za"
+        ? "booking"
+        : "website");
     const publicPrincipal = resolveInnerMePrincipal({
       surface: publicSurface,
       guestSessionHash: sessionHash,
@@ -1307,7 +1312,25 @@ Deno.serve(async (req) => {
       "- When ready_for_enquiry is true, the answer should naturally say that the next step is the Swayphics enquiry form. Do not invent a booking process or promise an immediate response time.",
       "- Exact recommended_service options: Starter Package, Launch Package, Growth Package, Logo Design, Business Identity Kit, Business Card Design, Business Letterhead Design, Packaging Design, Apparel Design, Website Design, Google Business Profile, Professional Email Setup, Digital Business Card / Link-in-Bio, Company Registration, Booking System, AI Customer Reply Setup, Review Collection System, Website Maintenance, Something else.",
       "- Keep answer focused. Usually 1-3 sentences. For a diagnostic turn, prefer exactly one sentence containing the single direct question. For a recommendation, explain the fit and next step without adding a diagnostic question unless the recommendation is genuinely uncertain.",
-    ].join("\n") + (innerMeContext ? "\n\n" + formatInnerMeContextHint(innerMeContext) : "");
+    ].join("\n") +
+      (innerMeContext ? "\n\n" + formatInnerMeContextHint(innerMeContext) : "") +
+      (publicSurface === "booking"
+        ? "\n\n" + [
+          "BOOKING ASSISTANCE CONTEXT:",
+          "- Swayphics currently offers four free consultation types: Introductory Consultation, Brand & Design Consultation, Website & Digital Consultation, and General Project Consultation.",
+          "- Available discussion channels are Google Meet, WhatsApp, and phone call.",
+          "- The booking page lists weekday availability from 09:00 to 17:00 South African time and requires at least 24 hours' notice.",
+          "- Actual availability is checked by the booking form. Do not claim a slot is open, create a booking, cancel, or reschedule from this chat.",
+          "- Direct visitors to the booking form to select an appointment type, channel, date and live available time.",
+        ].join("\n")
+        : publicSurface === "insights"
+        ? "\n\n" + [
+          "INSIGHTS SOURCE BOUNDARY:",
+          "- The page path and article/resource identifier are navigation metadata only. The full article or funding catalogue content has not been provided to this chat request.",
+          "- Do not claim to have read, summarised, searched, matched, or verified a specific article or funding opportunity based only on its identifier.",
+          "- You may provide general topic guidance. Be transparent when a question requires source content or current funding records that are not available in this interaction.",
+        ].join("\n")
+        : "");
 
     const publicProviderRequestId = crypto.randomUUID();
     let publicProviderAttemptNumber = 0;

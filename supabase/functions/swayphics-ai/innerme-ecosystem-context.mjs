@@ -60,8 +60,7 @@ const SURFACE_ORIGINS = Object.freeze({
     "https://insights.swayphics.co.za",
   ]),
   booking: new Set([
-    "https://swayphics.co.za",
-    "https://www.swayphics.co.za",
+    "https://booking.swayphics.co.za",
   ]),
   admin: new Set([
     "https://swayphics.co.za",
