@@ -28,3 +28,7 @@ assert.match(adminUi, /sway-client360-modal/);
 assert.match(adminUi, /sway-client360-assets/);
 assert.match(adminUi, /data-client360/);
 assert.match(adminUi, /data-notification-entity-id/);
+
+assert.match(portal, /"x-client-portal-token":\s*token/);
+assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
+assert.match(upload, /req\.headers\.get\("x-client-portal-token"\)/);
