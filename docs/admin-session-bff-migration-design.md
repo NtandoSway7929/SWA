@@ -430,3 +430,49 @@ The implemented BFF login and session-bootstrap responses expose a minimal publi
 - Session bootstrap re-reads `/auth/v1/user` server-side. An unavailable identity service returns 503 without discarding a still-valid local session. An unauthenticated, malformed or mismatched identity invalidates the local session and clears the cookie.
 - The browser client accepts only the bounded `id`/optional-`email` projection and discards all other response properties. The dashboard's current-user consumers use the ID for ownership/assignment and the email only as a fallback display label; the active administrator row remains the source of the preferred display name.
 - This contract does not activate the BFF client, switch the live dashboard transport, or authorize deployment. The existing migration and staging gates remain in force.
+
+
+## 15. Controlled dashboard authentication cut-over design — 18 December 2026
+
+**Disposition: design only. The sign-in and dashboard continue to use the existing Supabase browser-token flow.** The shared BFF client and startup identity adapter are loaded as inert scripts; neither is instantiated. This section defines the required migration boundary and is not deployment or cut-over approval.
+
+### 15.1 Confirmed browser authentication path
+
+The current sign-in page, `admin/index.html`, performs a Supabase password grant directly from the browser. It stores both `swayphics_admin_access_token` and `swayphics_admin_refresh_token` in `localStorage`, writes a one-time welcome marker, then redirects to `/admin-dashboard/`.
+
+The dashboard's inline authentication code reads the browser access token, runs its independent refresh helper, calls `/auth/v1/user` directly, sets `window.swayphicsVerifiedAdminUserId`, and performs direct Supabase logout before clearing the two token keys. Its startup promise is `window.swayphicsAdminSessionReady`.
+
+The main `admin-dashboard/admin-workspace.js` request wrapper calls `ensureFreshAdminAccessToken()`, builds browser Authorization headers and calls Supabase directly. Its `loadState()` first decodes the access-token subject/email and then loads `admin_users` to establish `state.currentAdmin`. These paths form one dependent authentication and data-access system; changing only the login form or only the dashboard identity check would leave the application in an inconsistent state.
+
+### 15.2 Minimum identity required by the UI
+
+The BFF public identity projection `{ id, email? }` is sufficient for `state.currentUser`:
+
+- `id` is used as the authenticated user's key for task assignment, ownership checks, preference lookup, notification state and current-admin matching.
+- `email` is a fallback display label when the administrator record has no usable name.
+- The preferred greeting and profile label are read from the `admin_users` row (`full_name`, then `email`). The dashboard's only `state.currentUser.user_metadata` reads are fallback display-name reads; do not expose full Supabase user metadata just to preserve this fallback.
+- Owner-only interface branches inspect `state.currentAdmin.role`; active-state checks inspect `state.currentAdmin.active`. Continue to load the current user's administrator row through the authenticated, RLS-protected `admin_users` read. Client-side role checks are UI controls, not a server authorization boundary. Trace each owner-sensitive mutation/Function/RPC to confirm it independently enforces the required role or database policy before migrating it.
+- `window.swayphicsVerifiedAdminUserId` is consumed by dashboard identity/integrity checks. During the eventual cut-over, set it only from the successful BFF bootstrap result and clear it on logout, session invalidation or bootstrap failure.
+
+### 15.3 Required cut-over sequence
+
+The sign-in, dashboard bootstrap and data-request transport must change as one release slice, only after the prerequisites below pass:
+
+1. **Stage boundary:** configure and verify the exact HTTPS BFF origin and the final frontend/API host relationship. Use a dedicated test Supabase project and disposable active-admin account, with synthetic records only. Confirm Worker/Durable Object/Rate Limiting availability, limits and expected cost. Complete the applicable privacy/security review for this BFF processing path.
+2. **Complete main-workspace transport:** replace the inline direct-Supabase reads and `admin-workspace.js` transport with the shared client only after every startup read, mutation, RPC and Function used by the workspace has an exact server operation policy and regression test. The present server has 28 named GET-only REST policies; it has no business-data mutation, RPC, Edge Function or Storage proxy routes. Do not use client-side route-family prefixes as server authorization.
+3. **Migrate dependent modules:** move all 22 inventory-listed standalone modules and inline page code by operation family. Preserve cancellation/deadline semantics, multipart boundaries, binary/raw Response handling, signed-file flows, realtime requirements, consent checks, payment invariants and server-side authorization. Replace localStorage token-removal listeners with non-secret session events. Add exact tests for owner-only, payment/refund, proposal, consent, email and upload/download actions before enabling each route.
+4. **Atomic session shell change:** sign-in uses BFF `login`; dashboard startup awaits BFF `bootstrap`; verified `id`/optional `email` populates `state.currentUser`; the authenticated `admin_users` row remains the source of `full_name`, `role` and `active`; logout uses BFF `logout`. Remove direct browser Auth password/refresh/user/logout requests and token Web Storage reads/writes in this same release. Never add a legacy-token fallback when the BFF is unavailable.
+5. **Prove and retire:** run source scans for both legacy token keys, bearer construction and direct authenticated Supabase URLs; execute full Chromium tests on the actual isolated staging origins; verify cookie, CORS, session expiry, refresh, logout, revoked-admin, unavailable-provider and cross-tab behaviour. Obtain explicit production change approval separately, then retire the legacy path only after staging acceptance.
+
+### 15.4 Hard stop conditions
+
+- Do not instantiate the adapter or switch the sign-in/dashboard flow while BFF server routes do not cover the required dashboard operations.
+- Do not ship a partial login-only or bootstrap-only migration. It would either strand the dashboard without the browser token expected by existing modules or leave authenticated requests bypassing the BFF.
+- Do not use dual authentication or automatic fallback between a BFF cookie and browser-stored Supabase tokens.
+- Do not configure a guessed BFF origin, custom domain or cookie domain. The `__Host-` cookie is host-only by design; verify the final origin/subdomain arrangement in a real browser.
+- Do not treat a hidden/disabled UI button or the `admin_users.role` value in browser state as authorization. Preserve and verify the database/RLS/Function/RPC checks for every sensitive operation.
+- No live deployment, DNS, secret, production database, production Supabase Auth or production traffic changes are authorised by this design.
+
+### 15.5 Current transition state
+
+The BFF client and startup adapter are loaded before the inline dashboard authentication bootstrap, but no creation call appears in either HTML page. The sign-in page still posts to Supabase Auth and stores the token pair; the dashboard still uses the direct Supabase verifier and legacy request wrapper. The adapter's purpose at this stage is to fix and test the identity contract, not to switch runtime behaviour.

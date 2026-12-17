@@ -121,3 +121,17 @@ The shared client factory is loaded by both HTML entry pages but deliberately no
 - The existing workspace decodes safe profile claims from the access JWT; the session bootstrap contract must supply only the minimum required safe user fields without exposing the JWT.
 - Cross-tab session event handling must be wired into all modules that currently listen for token-storage changes.
 - Browser tests against a real isolated staging origin are still required to validate host-only cookie and credentialed CORS behaviour.
+
+
+## 7. Current identity contract and controlled cut-over boundary — 18 December 2026
+
+The current source review confirms these identity dependencies:
+
+- `state.currentUser.id` is used for workspace ownership/assignment comparisons, preference scoping, notification/session state and current-admin matching.
+- `state.currentUser.email` is a display fallback. The workspace's only `state.currentUser.user_metadata` accesses are secondary display-name fallbacks; the active administrator row supplies the preferred `full_name` and `email`.
+- `state.currentAdmin.role` controls owner-specific UI branches, while `state.currentAdmin.active` is checked for active-admin state. The authenticated `admin_users` record must remain the source of these fields. UI checks do not replace server-side authorization; trace each sensitive operation's RPC, Function, database policy or mutation before migration.
+- The page-level `window.swayphicsVerifiedAdminUserId` marker is used by identity/integrity checks. Future BFF bootstrap integration must set it only from the successful server-verified session identity and clear it on logout, expiry, revoked membership and bootstrap failure.
+
+The BFF's minimal `{ id, email? }` projection is sufficient for `currentUser`; do not expose broad Supabase Auth metadata. The current sign-in page still stores access/refresh tokens in `localStorage`; the dashboard still verifies and refreshes them directly; `admin-workspace.js` still creates direct Supabase bearer requests. The client and startup adapter are loaded but inert.
+
+**Cut-over is not ready.** The BFF currently implements session endpoints and 28 named GET-only workspace REST resources. Mutations, RPC, Edge Functions and Storage operations used across the 22 standalone modules and inline dashboard code still need explicit request policies and tests. Complete those operation families, verify the actual staging origin/cookie behaviour, and approve the release before changing sign-in, dashboard bootstrap and data transport together. Do not enable a login-only or bootstrap-only path and do not add a legacy-token fallback.
