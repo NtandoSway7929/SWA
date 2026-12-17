@@ -11,6 +11,7 @@ const MARKER_KEY = "swayphics_admin_welcome_pending";
 const MARKER_TTL_MS = 120000;
 
 const loginHtml = fs.readFileSync(path.join(root, "admin/index.html"), "utf8");
+const loginMfaSource = fs.readFileSync(path.join(root, "admin/admin-mfa-login.js"), "utf8");
 const dashboardHtml = fs.readFileSync(path.join(root, "admin-dashboard/index.html"), "utf8");
 const workspaceSource = fs.readFileSync(path.join(root, "admin-dashboard/admin-workspace.js"), "utf8");
 const welcomeVisualSource = fs.readFileSync(path.join(root, "admin-dashboard/admin-welcome.js"), "utf8");
@@ -146,21 +147,50 @@ function makeMarker(userId, issuedAt) {
   return JSON.stringify({ version: 1, userId, issuedAt });
 }
 
-test("successful login creates a marker only after Supabase login succeeds", () => {
-  const clearAt = loginHtml.indexOf('sessionStorage.removeItem("' + MARKER_KEY + '")');
-  const authRequestAt = loginHtml.indexOf("/auth/v1/token?grant_type=password");
-  const responseGuardAt = loginHtml.indexOf("if (!response.ok)");
-  const markerWriteAt = loginHtml.indexOf("sessionStorage.setItem(");
+function makeAal2Token(userId) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId || "admin-123",
+    aal: "aal2",
+    exp: 4102444800
+  })).toString("base64url");
+  return "header." + payload + ".signature";
+}
 
-  assert.ok(clearAt >= 0, "new login attempts clear stale markers");
-  assert.ok(authRequestAt > clearAt, "stale marker clears before auth request");
-  assert.ok(responseGuardAt > authRequestAt, "login response is checked");
-  assert.ok(markerWriteAt > responseGuardAt, "marker is written after login succeeds");
-  assert.match(loginHtml, /data\.user\s*&&\s*data\.user\.id/);
-  assert.match(loginHtml, /version:\s*1/);
-  assert.match(loginHtml, /userId:\s*authenticatedUserId/);
-  assert.match(loginHtml, /issuedAt:\s*Date\.now\(\)/);
-  assert.match(loginHtml, /Welcome marker unavailable; continuing login without the greeting/);
+function wireAdminMfaSessionHelpers(sandbox) {
+  sandbox.getAdminSessionAssuranceLevel = compileFunction(
+    dashboardHtml,
+    "getAdminSessionAssuranceLevel",
+    { atob }
+  );
+  sandbox.requireAdminMfaSession = function () {
+    if (sandbox.getAdminSessionAssuranceLevel(sandbox.accessToken) !== "aal2") {
+      const error = new Error("Administrator MFA is required.");
+      error.code = "SWAYPHICS_ADMIN_MFA_REQUIRED";
+      throw error;
+    }
+  };
+}
+
+test("administrator login requires MFA before storing tokens or creating the welcome marker", () => {
+  assert.match(loginHtml, /admin-mfa-login\.js/);
+  assert.match(loginHtml, /id="admin-mfa-panel"/);
+  assert.match(loginMfaSource, /function handleLogin/);
+  assert.match(loginMfaSource, /\/auth\/v1\/token\?grant_type=password/);
+  assert.match(loginMfaSource, /\/auth\/v1\/factors/);
+  assert.match(loginMfaSource, /\/challenge/);
+  assert.match(loginMfaSource, /\/verify/);
+  assert.match(loginMfaSource, /getAuthenticatorAssuranceLevel\(session\.access_token\) !== "aal2"/);
+  assert.match(loginMfaSource, /userId:\s*pendingUserId/);
+  assert.match(loginMfaSource, /version:\s*1/);
+  assert.match(loginMfaSource, /issuedAt:\s*Date\.now\(\)/);
+
+  const verifiedAt = loginMfaSource.indexOf('getAuthenticatorAssuranceLevel(session.access_token) !== "aal2"');
+  const identityAt = loginMfaSource.indexOf('"/auth/v1/user"', verifiedAt);
+  const tokenWriteAt = loginMfaSource.indexOf('localStorage.setItem(ACCESS_TOKEN_KEY', identityAt);
+  assert.ok(verifiedAt >= 0, "AAL2 must be checked");
+  assert.ok(identityAt > verifiedAt, "server identity must be verified after AAL2");
+  assert.ok(tokenWriteAt > identityAt, "tokens must only be stored after MFA and identity verification");
+  assert.doesNotMatch(loginHtml, /localStorage\.setItem\(\s*["']swayphics_admin_access_token/);
 });
 
 test("claim accepts a valid marker, consumes it immediately and prevents replay", () => {
@@ -406,8 +436,9 @@ test("session verification records the server-returned user ID", async () => {
     swayphicsVerifiedAdminUserId: "stale-user"
   };
   const sandbox = {
-    accessToken: "access-token",
+    accessToken: makeAal2Token("admin-123"),
     refreshToken: "refresh-token",
+    atob,
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
@@ -420,6 +451,7 @@ test("session verification records the server-returned user ID", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -441,16 +473,19 @@ test("session verification retries after a 401 and records the refreshed identit
   const refreshCalls = [];
   const requestHeaders = [];
   let requestCount = 0;
+  const oldAal2Token = makeAal2Token("admin-123");
+  const refreshedAal2Token = makeAal2Token("admin-123");
   const sandbox = {
-    accessToken: "old-access-token",
+    accessToken: oldAal2Token,
     refreshToken: "refresh-token",
+    atob,
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
     localStorage: { removeItem() {} },
     refreshAdminSession: async force => {
       refreshCalls.push(force);
-      if (force) sandbox.accessToken = "refreshed-access-token";
+      if (force) sandbox.accessToken = refreshedAal2Token;
       return true;
     },
     fetch: async (url, init) => {
@@ -467,6 +502,7 @@ test("session verification retries after a 401 and records the refreshed identit
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -475,7 +511,7 @@ test("session verification retries after a 401 and records the refreshed identit
   assert.equal(await verify(), true);
   assert.deepEqual(refreshCalls, [false, true]);
   assert.equal(requestCount, 2);
-  assert.deepEqual(requestHeaders, ["Bearer old-access-token", "Bearer refreshed-access-token"]);
+  assert.deepEqual(requestHeaders, ["Bearer " + oldAal2Token, "Bearer " + refreshedAal2Token]);
   assert.equal(window.swayphicsVerifiedAdminUserId, "refreshed-server-user");
 });
 
@@ -502,6 +538,7 @@ test("failed session verification clears marker, tokens and verified identity", 
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
@@ -538,8 +575,9 @@ test("missing server user ID fails verification", async () => {
     swayphicsVerifiedAdminUserId: "stale-user"
   };
   const sandbox = {
-    accessToken: "access-token",
+    accessToken: makeAal2Token("admin-123"),
     refreshToken: "refresh-token",
+    atob,
     SUPABASE_URL: "https://supabase.example.invalid",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     window,
@@ -552,6 +590,7 @@ test("missing server user ID fails verification", async () => {
     dashboardHtml, "clearSwayphicsAdminWelcomeMarker", { window }
   );
 
+  wireAdminMfaSessionHelpers(sandbox);
   sandbox.SWAYPHICS_ADMIN_AUTH_TIMEOUT_MS = 15000;
   sandbox.withAdminRequestTimeout = compileFunction(
     dashboardHtml, "withAdminRequestTimeout", sandbox
