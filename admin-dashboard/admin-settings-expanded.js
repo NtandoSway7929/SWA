@@ -55,12 +55,12 @@
     }
 
     function readAccessToken() {
-        try { return sessionStorage.getItem(1903) || ""; }
+        try { return sessionStorage.getItem(ACCESS_KEY) || ""; }
         catch (error) { return ""; }
     }
 
     function readRefreshToken() {
-        try { return sessionStorage.getItem(2044) || ""; }
+        try { return sessionStorage.getItem(REFRESH_KEY) || ""; }
         catch (error) { return ""; }
     }
 
@@ -1259,8 +1259,8 @@
             // Clear the local session even if the server session has already expired.
         }
         try {
-            sessionStorage.removeItem(74368);
-            sessionStorage.removeItem(74417);
+            sessionStorage.removeItem(ACCESS_KEY);
+            sessionStorage.removeItem(REFRESH_KEY);
             localStorage.removeItem(LOCAL_PREFS_KEY);
             sessionStorage.removeItem("swayphics_admin_welcome_pending");
             sessionStorage.removeItem("swayphics_admin_welcome_seen_user");
