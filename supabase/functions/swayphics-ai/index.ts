@@ -43,7 +43,10 @@ import {
   validateInnerMeExecutionContract,
 } from "./innerme-execution-contracts.mjs";
 import { selectRelevantKnowledgeMatches } from "./innerme-retrieval-ranking.mjs";
-import { buildInnerMeJudgeCalibrationBatches } from "./innerme-judge-calibration.mjs";
+import {
+  buildInnerMeJudgeCalibrationBatches,
+  collectInnerMeJudgeCalibrationCandidateIds,
+} from "./innerme-judge-calibration.mjs";
 import {
   consumeInnerMeSseStream,
   extractInnerMeGeminiDelta,
@@ -2970,12 +2973,7 @@ Deno.serve(async (req) => {
         throw new Error("invalid_or_incomplete_evaluation_set");
       }
 
-      const batchCandidateIds = new Set<string>();
-      for (const item of batch.cases as any[]) {
-        for (const candidate of item.candidates || []) {
-          batchCandidateIds.add(item.case_key + ":" + candidate.candidate_key);
-        }
-      }
+      const batchCandidateIds = collectInnerMeJudgeCalibrationCandidateIds(batch.cases);
 
       const byId = new Map<string, any>();
       for (const evaluation of evaluations) {

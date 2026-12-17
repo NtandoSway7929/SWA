@@ -1,4 +1,7 @@
-import { buildInnerMeJudgeCalibrationBatches } from "./innerme-judge-calibration.mjs";
+import {
+  buildInnerMeJudgeCalibrationBatches,
+  collectInnerMeJudgeCalibrationCandidateIds,
+} from "./innerme-judge-calibration.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -66,4 +69,18 @@ Deno.test("judge calibration never splits one case and rejects a single oversize
       error.message === "judge_calibration_case_exceeds_batch_limits";
   }
   assert(rejected, "a single oversized case must fail closed before provider submission");
+});
+
+Deno.test("judge calibration batch candidate IDs use the blind provider candidate_id contract", () => {
+  const cases = [{
+    case_key: "opaque_case",
+    candidates: [
+      { candidate_id: "opaque_case:candidate-a", answer: "A" },
+      { candidate_id: "opaque_case:candidate-b", answer: "B" },
+    ],
+  }];
+  const ids = collectInnerMeJudgeCalibrationCandidateIds(cases);
+  assert(ids.size === 2, "both opaque candidate IDs must be collected");
+  assert(ids.has("opaque_case:candidate-a"), "candidate_id must be read from the blind provider object");
+  assert(ids.has("opaque_case:candidate-b"), "the second candidate ID must be retained");
 });

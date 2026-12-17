@@ -45,6 +45,24 @@ function buildCalibrationRequest(systemPrompt, cases, maxOutputTokens) {
  * ceilings. Whole cases stay together so mirrored and semantic variants remain
  * individually attributable; batches are merged server-side before scoring.
  */
+export function collectInnerMeJudgeCalibrationCandidateIds(cases) {
+  if (!Array.isArray(cases)) throw new Error("judge_calibration_batch_cases_invalid");
+  const candidateIds = new Set();
+  for (const item of cases) {
+    if (!Array.isArray(item?.candidates)) throw new Error("judge_calibration_batch_candidates_invalid");
+    for (const candidate of item.candidates) {
+      const candidateId = typeof candidate?.candidate_id === "string"
+        ? candidate.candidate_id.trim()
+        : "";
+      if (!candidateId || candidateIds.has(candidateId)) {
+        throw new Error("judge_calibration_batch_candidate_id_invalid");
+      }
+      candidateIds.add(candidateId);
+    }
+  }
+  return candidateIds;
+}
+
 export function buildInnerMeJudgeCalibrationBatches(cases, systemPrompt, options = {}) {
   if (!Array.isArray(cases) || cases.length === 0) {
     throw new Error("judge_calibration_cases_required");
