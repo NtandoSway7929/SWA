@@ -272,8 +272,7 @@ export function validateInnerMeMemoryEntry(input = {}) {
     memoryPolicy.enabled !== true ||
     memoryPolicy.mode !== "persistent_user" ||
     memoryPolicy.scope !== userId ||
-    memoryPolicy.policyVersion !== INNERME_MEMORY_POLICY_VERSION ||
-    INNERME_MEMORY_PERSISTENCE_RELEASED !== true
+    memoryPolicy.policyVersion !== INNERME_MEMORY_POLICY_VERSION
   ) {
     return fail("persistent_memory_not_enabled");
   }
