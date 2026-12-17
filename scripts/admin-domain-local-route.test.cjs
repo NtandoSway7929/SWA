@@ -52,7 +52,7 @@ test("local Worker emulation redirects the hostname root to the sign-in page", a
 
   await serveAdminDomainRequest(route, root);
   assert.equal(response.status, 302);
-  assert.equal(response.headers.Location, "/admin/");
+  assert.equal(response.headers.Location, "/admin/?next=dashboard");
   assert.equal(response.headers["Cache-Control"], "no-store");
 });
 
