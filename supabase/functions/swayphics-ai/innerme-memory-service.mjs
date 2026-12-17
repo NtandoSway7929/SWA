@@ -86,7 +86,7 @@ function memoryStateResponse(state, memoryPolicy) {
  *   context: { surface: string, task: string } | null,
  *   origin: string,
  *   body: Record<string, unknown>,
- *   memoryClient: { rpc: (name: string, args: Record<string, unknown>) => Promise<{data?: unknown, error?: unknown}> }
+ *   memoryClient: { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{data?: unknown, error?: unknown}> }
  * }} input
  */
 export async function processInnerMeMemoryAction(input) {
