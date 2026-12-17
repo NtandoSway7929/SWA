@@ -220,7 +220,7 @@ async function main() {
     {
       const { context, page } = await createPage(browser, { mode: "locked", delayState: true });
       await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-      await page.getByText("Loading your memory settings…").waitFor();
+      await page.locator('[data-memory-content] .im-muted').filter({ hasText: "Loading your memory settings…" }).waitFor();
       const region = page.locator('[data-memory-content]');
       const announcement = page.locator("[data-announcement]");
       assert.equal(await region.getAttribute("aria-busy"), "true");
