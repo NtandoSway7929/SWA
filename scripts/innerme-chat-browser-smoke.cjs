@@ -1522,9 +1522,12 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
+    await page.locator("#login-button").click();
+    await page.locator("#admin-mfa-panel").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#mfa-code").fill("123456");
     await Promise.all([
       page.waitForURL(url => url.pathname.startsWith("/admin-dashboard/"), { timeout: 15000 }),
-      page.locator("#login-button").click()
+      page.locator("#mfa-verify-button").click()
     ]);
     await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
     const reducedMotionGreeting = page.locator("#swayphics-admin-welcome");
