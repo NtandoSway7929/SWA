@@ -197,3 +197,20 @@ The disposable POC now implements the first editorial lifecycle transitions:
 GitHub Actions [run #106](https://github.com/NtandoSway7929/SWA/actions/runs/49575409122) passed all **178 tests/assertions**, including 26 handler unit tests, the 35 review-lifecycle pgTAP assertions, the 25 draft-lifecycle pgTAP assertions, the real JWT-verified gateway test, and the existing concurrent-publication/revocation suites. The disposable local stack was discarded successfully.
 
 The implemented workflow is still incomplete. Creating a new draft revision after a changes-requested decision, publisher withdrawal, and concurrency tests for review-versus-publication/withdrawal remain outstanding. Production security review, legal/privacy review, source verification and explicit release approval remain separate gates. No production schema, hosted database, live Edge Function, frontend, or release workflow was changed.
+
+
+## 16. Follow-up revision and programme withdrawal POC — run #124
+
+The disposable POC now completes the principal editorial lifecycle after a changes-requested review:
+
+- The original submitting editor can create one follow-up revision for a parent revision whose immutable review decision is `changes_requested`.
+- The follow-up is a separate draft linked by a unique `supersedes_revision_id`. The parent revision, original review decision and reviewer reason remain unchanged.
+- Follow-up creation locks the programme row before allocating the next revision number. Two concurrent follow-up requests for different reviewed parent revisions are verified to receive distinct revision numbers.
+- A follow-up draft copies the reviewed revision's data, including private editorial context, only into another private revision. It is not made public.
+- A current active publisher can withdraw a published revision with a mandatory private reason. The operation locks programme then revision, deletes the matching public read-model row, marks the historical revision withdrawn, stores publisher/time/reason metadata, and appends an audit event atomically.
+- Repeated withdrawal is rejected. The prior approval decision, source evidence and private revision snapshot remain preserved.
+- Publication and withdrawal use the same programme-before-revision lock order. A gateway test exercises their concurrent interaction and verifies the final public visibility agrees with the serialized outcome.
+
+GitHub Actions [run #124](https://github.com/NtandoSway7929/SWA/actions/runs/50054451138) passed all **237 tests/assertions**: 34 handler tests, 200 pgTAP assertions and 3 local Auth/Data API/gateway integration tests. This includes the 51 new follow-up/withdrawal assertions, concurrent follow-up revision-number allocation, concurrent publication/withdrawal, the existing concurrent duplicate-publication test, and publisher revocation racing with publication. The disposable local Supabase stack was stopped and discarded.
+
+The lifecycle POC now covers draft creation/editing/submission, rejection, change requests, follow-up drafts, publication and withdrawal. It remains an isolated synthetic proof of concept. It is not production-ready, and does not authorise production schema changes, live Edge Function deployment, frontend/admin UI integration, merge or public launch. Independent security review, legal/privacy review, POPIA cross-border assessment, production schema/migration review, source verification and explicit release approval remain required.
