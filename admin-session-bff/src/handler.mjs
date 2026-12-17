@@ -1092,18 +1092,17 @@ function validateWorkspaceWrite(url, table, method, body, userId) {
     };
   }
 
-  if (["tasks", "follow_ups"].includes(table) && method === "PATCH") {
-    if (
-      !hasExactIdFilter ||
-      !hasOnlyKeys(body, ["status", "completed_at"], ["status", "completed_at"]) ||
-      Object.keys(body).length !== 2 ||
-      body.status !== "completed" ||
-      !validTimestamp(body.completed_at)
-    ) {
-      return { error: "write_payload_not_allowed", status: 400 };
-    }
+  if (
+    table === "follow_ups" &&
+    method === "PATCH" &&
+    hasExactIdFilter &&
+    hasOnlyKeys(body, ["status", "completed_at"], ["status", "completed_at"]) &&
+    Object.keys(body).length === 2 &&
+    body.status === "completed" &&
+    validTimestamp(body.completed_at)
+  ) {
     return {
-      url: "/rest/v1/" + table + "?id=eq." + encodeURIComponent(targetId.slice(3)),
+      url: "/rest/v1/follow_ups?id=eq." + encodeURIComponent(targetId.slice(3)),
       method,
       body,
       prefer: "return=minimal",
