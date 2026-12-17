@@ -68,3 +68,7 @@ verify_jwt = false
 # Public testimonial submission validates input, consent, origin and rate limits in the handler.
 [functions.submit-testimonial]
 verify_jwt = false
+
+# Public prospect appointment booking, retained from main.
+[functions.swayphics-bookings]
+verify_jwt = false
