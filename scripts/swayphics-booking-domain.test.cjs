@@ -14,14 +14,9 @@ const home = read("index.html");
 const sitemap = read("sitemap.xml");
 const api = read("supabase/functions/swayphics-bookings/index.ts");
 const workerSource = read("cloudflare/workers/booking-domain/worker.mjs");
-const { default: worker } = requireWorker();
-
-async function requireWorker() {
-  const moduleUrl = pathToFileURL(
-    path.join(root, "cloudflare/workers/booking-domain/worker.mjs")
-  ).href;
-  return import(moduleUrl);
-}
+const workerModuleUrl = pathToFileURL(
+  path.join(root, "cloudflare/workers/booking-domain/worker.mjs")
+).href;
 
 test("booking page advertises the dedicated canonical hostname and local worker asset path", () => {
   assert.match(page, /<link rel="canonical" href="https:\/\/booking\.swayphics\.co\.za\/">/);
@@ -52,6 +47,7 @@ test("booking API allows the dedicated booking origin without a wildcard", () =>
 });
 
 test("Cloudflare Worker maps the subdomain root and booking script to the existing Pages files", async () => {
+  const { default: worker } = await import(workerModuleUrl);
   const originalFetch = global.fetch;
   const requests = [];
 
@@ -78,6 +74,7 @@ test("Cloudflare Worker maps the subdomain root and booking script to the existi
 });
 
 test("Cloudflare Worker passes root-relative assets through to the main website", async () => {
+  const { default: worker } = await import(workerModuleUrl);
   const originalFetch = global.fetch;
   let upstreamUrl = "";
 
@@ -98,6 +95,7 @@ test("Cloudflare Worker passes root-relative assets through to the main website"
 });
 
 test("Cloudflare Worker rejects unrelated hosts and non-read-only methods", async () => {
+  const { default: worker } = await import(workerModuleUrl);
   const originalFetch = global.fetch;
   let called = false;
 
