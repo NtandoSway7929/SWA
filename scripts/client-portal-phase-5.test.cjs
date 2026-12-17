@@ -166,6 +166,7 @@ test("business asset uploads use the same database-side portal token validation 
   assert.match(uploadEdge, /data\?\.ok === true \? data\.client\?\.id : null/);
   assert.match(uploadEdge, /if \(error \|\| !clientId\) return null/);
   assert.match(uploadEdge, /auth\.clientId/);
-  assert.doesNotMatch(uploadEdge, /crypto\.subtle\.digest/);
+  assert.match(uploadEdge, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(uploadEdge, /p_token_hash:\s*tokenHash/);
   assert.doesNotMatch(uploadEdge, /auth\.token\.client_id/);
 });
