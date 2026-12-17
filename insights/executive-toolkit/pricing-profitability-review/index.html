@@ -37,7 +37,7 @@
       <h1>Small Business Pricing &amp; Profitability Review</h1>
       <p class="pricing-review-deck">A structured way to examine what it costs to deliver an offer, what remains after variable costs and whether your current price supports the business you are trying to build.</p>
       <div class="pricing-resource-meta"><span>For business owners and managers</span><span>Version 1.0</span><span>Updated 11 December 2026</span></div>
-      <div class="pricing-review-actions"><button type="button" onclick="window.print()">Print or save as PDF</button><span>Work through one product or service at a time. Use actual figures where available.</span></div>
+      <div class="pricing-review-actions"><button type="button" id="pricing-print-button">Print or save as PDF</button><span>Work through one product or service at a time. Use actual figures where available.</span></div>
     </header>
 
     <section class="pricing-intro">
@@ -202,6 +202,8 @@
   </footer>
   <script>
     (function () {
+      const printButton=document.getElementById("pricing-print-button");
+      if(printButton)printButton.addEventListener("click",function(){window.print();});
       const header=document.querySelector(".insights-header"),toggle=document.querySelector(".menu-toggle"),nav=document.querySelector(".primary-navigation");
       if(header&&toggle&&nav){
         function closeMenu(){header.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}
