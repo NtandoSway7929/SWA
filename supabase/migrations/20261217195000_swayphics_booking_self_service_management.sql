@@ -642,6 +642,19 @@ begin
 
     update public.swayphics_booking_notifications n
        set status = 'failed',
+           last_error = 'MANAGEMENT_LINK_NOT_AVAILABLE',
+           management_token = null,
+           updated_at = v_now
+     where n.status = 'pending'
+       and n.scheduled_for <= v_now
+       and n.notification_type in (
+           'confirmation',
+           'reschedule_confirmation'
+       )
+       and n.management_token is null;
+
+    update public.swayphics_booking_notifications n
+       set status = 'failed',
            last_error = 'Delivery attempts were exhausted after an interrupted worker run.',
            management_token = null,
            updated_at = v_now
