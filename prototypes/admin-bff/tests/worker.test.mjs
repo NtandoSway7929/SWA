@@ -550,6 +550,23 @@ test("concurrent login requests are serialized by the per-IP Durable Object", as
   assert.equal(upstream.calls.length, 0);
 });
 
+test("login fails closed if the HMAC rate-limit secret is missing", async () => {
+  const upstream = createUpstream();
+  const { env } = createEnvironment(upstream);
+  env.ADMIN_LOGIN_RATE_LIMIT_SECRET = "";
+
+  const response = await worker.fetch(request("/api/admin/session/login", {
+    method: "POST",
+    origin: APP_ORIGIN,
+    fetchSite: "same-origin",
+    clientIp: "203.0.113.30",
+    body: { email: "admin@example.test", password: "test-password" }
+  }), env);
+
+  assert.equal(response.status, 503);
+  assert.equal(upstream.calls.length, 0);
+});
+
 test("login fails closed if Cloudflare does not supply a trusted client IP", async () => {
   const upstream = createUpstream();
   const { env } = createEnvironment(upstream);
