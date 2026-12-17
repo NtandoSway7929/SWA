@@ -85,7 +85,7 @@ export function getInnerMeMemoryViewModel(snapshot) {
     activeEntryCount: count,
     consent,
     consentStatus: consent && typeof consent.status === "string" ? consent.status : "none",
-    canRevokeAndDelete: enabled || count > 0 || Boolean(consent)
+    canRevokeAndDelete: enabled || count > 0 || Boolean(consent && consent.status === "granted")
   };
 }
 
