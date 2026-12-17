@@ -16,6 +16,7 @@ AS $function$
       AND schedule = '*/15 * * * *'
       AND command = 'SELECT innerme_memory_private.expire_due_entries();'
       AND database = pg_catalog.current_database()
+      AND username = 'postgres'
   );
 $function$;
 
