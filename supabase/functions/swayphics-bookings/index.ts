@@ -1,4 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  createOrGetGoogleCalendarEvent,
+  getGoogleCalendarConfiguration,
+  listGoogleCalendarBusyIntervals,
+} from "../_shared/google-calendar.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -22,6 +27,12 @@ const DISCUSSION_CHANNELS: Record<string, string> = {
 const DURATION_MINUTES = 30;
 const MINIMUM_BOOKING_NOTICE_MS = 24 * 60 * 60 * 1000;
 const MAX_BOOKING_DAYS_AHEAD = 60;
+const GOOGLE_CALENDAR_CONFIG = getGoogleCalendarConfiguration({
+  clientId: Deno.env.get("GOOGLE_CALENDAR_CLIENT_ID"),
+  clientSecret: Deno.env.get("GOOGLE_CALENDAR_CLIENT_SECRET"),
+  refreshToken: Deno.env.get("GOOGLE_CALENDAR_REFRESH_TOKEN"),
+  calendarId: Deno.env.get("GOOGLE_CALENDAR_ID"),
+});
 
 function corsHeaders(origin = "") {
   const headers: Record<string, string> = {
@@ -117,6 +128,240 @@ function createServiceClient() {
   });
 }
 
+async function updateCalendarSyncStatus(
+  service: ReturnType<typeof createClient>,
+  bookingId: string,
+  status: "not_configured" | "pending" | "synced" | "failed",
+  eventId?: string,
+) {
+  const update: Record<string, unknown> = {
+    calendar_sync_status: status,
+    updated_at: new Date().toISOString(),
+  };
+  if (eventId) update.calendar_event_id = eventId;
+
+  const { error } = await service
+    .from("swayphics_bookings")
+    .update(update)
+    .eq("id", bookingId);
+  if (error) {
+    console.error("Swayphics calendar status update failed:", error.message);
+    return false;
+  }
+  return true;
+}
+
+async function writeCalendarDetailsToEnquiry(
+  service: ReturnType<typeof createClient>,
+  booking: {
+    bookingReference: string;
+    email: string;
+  },
+  state: "synced" | "failed",
+  eventUrl = "",
+  meetUrl = "",
+) {
+  const { data: enquiry, error } = await service
+    .from("website_enquiries")
+    .select("source,email,message")
+    .eq("source", "Website booking")
+    .eq("email", booking.email)
+    .like("message", "%Reference: " + booking.bookingReference + "%")
+    .maybeSingle();
+
+  if (error || !enquiry) {
+    console.error("Swayphics calendar enquiry update could not find its booking record.");
+    return;
+  }
+
+  const currentMessage = String(enquiry.message ?? "");
+  const marker = "\\n\\nGoogle Calendar sync:";
+  const markerIndex = currentMessage.lastIndexOf(marker);
+  const baseMessage = markerIndex >= 0
+    ? currentMessage.slice(0, markerIndex)
+    : currentMessage;
+  const lines = [
+    "Google Calendar sync: " + (state === "synced" ? "Synced" : "Needs attention. An administrator can retry the sync."),
+  ];
+  if (eventUrl) lines.push("Calendar event: " + eventUrl);
+  if (meetUrl) lines.push("Google Meet: " + meetUrl);
+
+  const { error: updateError } = await service
+    .from("website_enquiries")
+    .update({ message: baseMessage + "\\n\\n" + lines.join("\\n") })
+    .eq("source", "Website booking")
+    .eq("email", booking.email)
+    .eq("message", currentMessage);
+
+  if (updateError) {
+    console.error("Swayphics calendar details could not be added to the admin enquiry.");
+  }
+}
+
+async function syncBookingToGoogleCalendar(
+  service: ReturnType<typeof createClient>,
+  booking: {
+    id: string;
+    bookingReference: string;
+    appointmentTitle: string;
+    fullName: string;
+    businessName?: string | null;
+    email: string;
+    phone?: string | null;
+    notes?: string | null;
+    startsAt: string;
+    endsAt: string;
+    discussionChannel: string;
+  },
+) {
+  if (!GOOGLE_CALENDAR_CONFIG.configured) {
+    const state = GOOGLE_CALENDAR_CONFIG.incomplete ? "failed" : "not_configured";
+    await updateCalendarSyncStatus(service, booking.id, state);
+    if (state === "failed") {
+      await writeCalendarDetailsToEnquiry(service, booking, "failed");
+      console.error("Swayphics Google Calendar credentials are incomplete.");
+    }
+    return { status: state, eventUrl: "", meetUrl: "" };
+  }
+
+  await updateCalendarSyncStatus(service, booking.id, "pending");
+
+  try {
+    const event = await createOrGetGoogleCalendarEvent({
+      config: GOOGLE_CALENDAR_CONFIG,
+      booking,
+    });
+
+    const meetUrlRequired = booking.discussionChannel === "google-meet";
+    if (meetUrlRequired && !event.meetUrl) {
+      await updateCalendarSyncStatus(service, booking.id, "failed", event.id);
+      await writeCalendarDetailsToEnquiry(
+        service,
+        booking,
+        "failed",
+        event.htmlLink,
+      );
+      return { status: "failed", eventUrl: event.htmlLink, meetUrl: "" };
+    }
+
+    const updated = await updateCalendarSyncStatus(
+      service,
+      booking.id,
+      "synced",
+      event.id,
+    );
+    if (!updated) {
+      return { status: "failed", eventUrl: event.htmlLink, meetUrl: event.meetUrl };
+    }
+
+    await writeCalendarDetailsToEnquiry(
+      service,
+      booking,
+      "synced",
+      event.htmlLink,
+      event.meetUrl,
+    );
+    return {
+      status: "synced",
+      eventUrl: event.htmlLink,
+      meetUrl: event.meetUrl,
+    };
+  } catch (error) {
+    const code = typeof error?.code === "string"
+      ? error.code
+      : "GOOGLE_CALENDAR_SYNC_FAILED";
+    console.error("Swayphics Google Calendar sync failed:", code);
+    await updateCalendarSyncStatus(service, booking.id, "failed");
+    await writeCalendarDetailsToEnquiry(service, booking, "failed");
+    return { status: "failed", eventUrl: "", meetUrl: "" };
+  }
+}
+
+async function retryCalendarSync(
+  request: Request,
+  body: Record<string, unknown>,
+  service: ReturnType<typeof createClient>,
+  origin: string,
+) {
+  const token = (request.headers.get("authorization") ?? "")
+    .replace(/^Bearer\\s+/i, "")
+    .trim();
+  if (!token || token.length < 100) {
+    return jsonResponse({ ok: false, error: "Administrator authentication is required." }, 401, origin);
+  }
+
+  const { data: userData, error: userError } = await service.auth.getUser(token);
+  if (userError || !userData.user) {
+    return jsonResponse({ ok: false, error: "Administrator authentication is required." }, 401, origin);
+  }
+
+  const { data: adminUser, error: adminError } = await service
+    .from("admin_users")
+    .select("user_id,role")
+    .eq("user_id", userData.user.id)
+    .eq("active", true)
+    .in("role", ["owner", "team_member"])
+    .maybeSingle();
+
+  if (adminError || !adminUser) {
+    return jsonResponse({ ok: false, error: "An active Swayphics administrator account is required." }, 403, origin);
+  }
+
+  const bookingId = cleanText(body.bookingId, 64);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)) {
+    return jsonResponse({ ok: false, error: "Choose a valid booking record." }, 400, origin);
+  }
+  if (!GOOGLE_CALENDAR_CONFIG.configured) {
+    return jsonResponse({
+      ok: false,
+      error: GOOGLE_CALENDAR_CONFIG.incomplete
+        ? "Google Calendar credentials are incomplete."
+        : "Google Calendar has not been connected yet.",
+    }, 409, origin);
+  }
+
+  const { data: booking, error: bookingError } = await service
+    .from("swayphics_bookings")
+    .select("id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,discussion_channel,status")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (bookingError || !booking) {
+    return jsonResponse({ ok: false, error: "The booking record could not be found." }, 404, origin);
+  }
+  if (booking.status !== "confirmed") {
+    return jsonResponse({ ok: false, error: "Only confirmed bookings can be synchronised." }, 409, origin);
+  }
+
+  const appointmentTitle = APPOINTMENT_TYPES[booking.appointment_type];
+  if (!appointmentTitle) {
+    return jsonResponse({ ok: false, error: "The booking appointment type is invalid." }, 409, origin);
+  }
+
+  const result = await syncBookingToGoogleCalendar(service, {
+    id: booking.id,
+    bookingReference: booking.booking_reference,
+    appointmentTitle,
+    fullName: booking.full_name,
+    businessName: booking.business_name,
+    email: booking.email,
+    phone: booking.phone,
+    notes: booking.notes,
+    startsAt: booking.starts_at,
+    endsAt: booking.ends_at,
+    discussionChannel: booking.discussion_channel,
+  });
+
+  return jsonResponse({
+    ok: result.status === "synced",
+    bookingReference: booking.booking_reference,
+    calendarSyncStatus: result.status,
+    calendarEventUrl: result.eventUrl || undefined,
+    googleMeetUrl: result.meetUrl || undefined,
+    error: result.status === "synced" ? undefined : "Google Calendar synchronisation needs attention.",
+  }, result.status === "synced" ? 200 : 503, origin);
+}
+
 async function availabilityResponse(
   requestUrl: URL,
   service: ReturnType<typeof createClient>,
@@ -155,10 +400,32 @@ async function availabilityResponse(
     return jsonResponse({ ok: false, error: "Availability is temporarily unavailable." }, 503, origin);
   }
 
+  if (GOOGLE_CALENDAR_CONFIG.incomplete) {
+    console.error("Swayphics Google Calendar credentials are incomplete.");
+    return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+  }
+
+  let calendarIntervals: Array<{ start: number; end: number }> = [];
+  if (GOOGLE_CALENDAR_CONFIG.configured) {
+    try {
+      calendarIntervals = await listGoogleCalendarBusyIntervals({
+        config: GOOGLE_CALENDAR_CONFIG,
+        startTime: dayStart.toISOString(),
+        endTime: dayEnd.toISOString(),
+      });
+    } catch (error) {
+      const code = typeof error?.code === "string"
+        ? error.code
+        : "GOOGLE_CALENDAR_AVAILABILITY_FAILED";
+      console.error("Swayphics Google Calendar availability failed:", code);
+      return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+    }
+  }
+
   const reserved = (bookings ?? []).map((booking) => ({
     start: Date.parse(booking.starts_at),
     end: Date.parse(booking.ends_at),
-  }));
+  })).concat(calendarIntervals);
   const slots: string[] = [];
 
   for (let minutes = 9 * 60; minutes + DURATION_MINUTES <= 17 * 60; minutes += 30) {
@@ -229,6 +496,13 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ ok: false, error: "The booking details are too large." }, 413, origin);
     }
     const body = JSON.parse(rawBody);
+
+    if (body?.action === "retry-calendar-sync") {
+      return await retryCalendarSync(request, body, service, origin);
+    }
+    if (body?.action) {
+      return jsonResponse({ ok: false, error: "Unknown booking action." }, 400, origin);
+    }
 
     const honeypot = cleanText(body?.website, 160);
     if (honeypot) {
@@ -304,6 +578,35 @@ Deno.serve(async (request: Request) => {
     }
 
     const startsAt = new Date(dateValue + "T" + timeValue + ":00+02:00");
+    if (GOOGLE_CALENDAR_CONFIG.incomplete) {
+      return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+    }
+    if (GOOGLE_CALENDAR_CONFIG.configured) {
+      try {
+        const calendarBusy = await listGoogleCalendarBusyIntervals({
+          config: GOOGLE_CALENDAR_CONFIG,
+          startTime: startsAt.toISOString(),
+          endTime: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000).toISOString(),
+        });
+        const requestedEnd = startsAt.getTime() + DURATION_MINUTES * 60 * 1000;
+        const overlapsCalendarEvent = calendarBusy.some((interval) =>
+          interval.start < requestedEnd && interval.end > startsAt.getTime()
+        );
+        if (overlapsCalendarEvent) {
+          return jsonResponse({
+            ok: false,
+            error: "That time is no longer available. Please choose another slot.",
+          }, 409, origin);
+        }
+      } catch (error) {
+        const code = typeof error?.code === "string"
+          ? error.code
+          : "GOOGLE_CALENDAR_AVAILABILITY_FAILED";
+        console.error("Swayphics Google Calendar pre-booking check failed:", code);
+        return jsonResponse({ ok: false, error: "Calendar availability is temporarily unavailable." }, 503, origin);
+      }
+    }
+
     const { data, error } = await service.rpc("create_swayphics_prospect_booking", {
       p_appointment_type: appointmentType,
       p_full_name: fullName,
@@ -340,10 +643,24 @@ Deno.serve(async (request: Request) => {
     }
 
     const booking = Array.isArray(data) ? data[0] : data;
-    if (!booking?.booking_reference) {
-      console.error("Swayphics booking RPC returned no booking reference.");
+    if (!booking?.booking_reference || !booking?.booking_id) {
+      console.error("Swayphics booking RPC returned no booking reference or id.");
       return jsonResponse({ ok: false, error: "We could not confirm your booking. Please contact Swayphics." }, 503, origin);
     }
+
+    await syncBookingToGoogleCalendar(service, {
+      id: booking.booking_id,
+      bookingReference: booking.booking_reference,
+      appointmentTitle,
+      fullName,
+      businessName,
+      email,
+      phone,
+      notes,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + DURATION_MINUTES * 60 * 1000).toISOString(),
+      discussionChannel,
+    });
 
     return jsonResponse({
       ok: true,
