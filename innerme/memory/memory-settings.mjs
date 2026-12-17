@@ -223,6 +223,7 @@ function startMemorySettings() {
   }
 
   if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    authRoot.setAttribute("aria-busy", "false");
     authRoot.replaceChildren(element("p", "im-muted", "Account sign-in is temporarily unavailable. Please refresh this page and try again."));
     return;
   }
@@ -253,12 +254,23 @@ function startMemorySettings() {
     feedback.setAttribute("aria-live", isError ? "assertive" : "polite");
   }
 
+  function setMemoryLoading(message) {
+    memoryContent.setAttribute("aria-busy", "true");
+    const status = element("p", "im-muted", message);
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    memoryContent.replaceChildren(status);
+  }
+
   function renderSignedOut() {
+    authRoot.setAttribute("aria-busy", "false");
     authPanel.hidden = false;
     memoryPanel.hidden = true;
     authRoot.replaceChildren();
 
     const copy = element("p", "im-muted", "Sign in or create an account to manage your InnerMe memory settings.");
+    copy.setAttribute("role", "status");
+    copy.setAttribute("aria-live", "polite");
     authRoot.appendChild(copy);
 
     const socialActions = element("div", "im-auth-actions");
@@ -502,12 +514,13 @@ function startMemorySettings() {
       danger.appendChild(element("p", "im-auth-note", "There is currently no active consent or saved memory to delete."));
     }
     memoryContent.appendChild(danger);
+    memoryContent.setAttribute("aria-busy", "false");
   }
 
   async function loadMemory(requestVersion) {
     if (!state.user || requestVersion !== state.requestVersion) return;
 
-    memoryContent.replaceChildren(element("p", "im-muted", "Loading your memory settings…"));
+    setMemoryLoading("Loading your memory settings…");
     try {
       const snapshot = await invokeMemoryAction("innerme_memory_state");
       if (requestVersion !== state.requestVersion || !state.user) return;
@@ -527,6 +540,7 @@ function startMemorySettings() {
     } catch (error) {
       if (requestVersion !== state.requestVersion || !state.user) return;
       memoryContent.replaceChildren();
+      memoryContent.setAttribute("aria-busy", "false");
       const unavailable = element("div", "im-state-card");
       unavailable.appendChild(element("h2", "", "Memory settings are not available yet"));
       unavailable.appendChild(element("p", "", error && error.message
@@ -560,7 +574,7 @@ function startMemorySettings() {
     authPanel.hidden = true;
     memoryPanel.hidden = false;
     memberEmail.textContent = state.user.email || "Signed-in Swayphics member";
-    memoryContent.replaceChildren(element("p", "im-muted", "Loading your memory settings…"));
+    setMemoryLoading("Loading your memory settings…");
     setFeedback("");
     await loadMemory(state.requestVersion);
   }
@@ -568,9 +582,14 @@ function startMemorySettings() {
   if (signOutButton) {
     signOutButton.addEventListener("click", async function () {
       signOutButton.disabled = true;
-      const result = await client.auth.signOut();
-      signOutButton.disabled = false;
-      if (result.error) setFeedback("We couldn't sign you out. Please try again.", true);
+      try {
+        const result = await client.auth.signOut();
+        if (result.error) setFeedback("We couldn't sign you out. Please try again.", true);
+      } catch {
+        setFeedback("We couldn't sign you out. Please try again.", true);
+      } finally {
+        signOutButton.disabled = false;
+      }
     });
   }
 
