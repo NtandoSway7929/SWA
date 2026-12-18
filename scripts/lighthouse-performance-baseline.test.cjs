@@ -32,7 +32,7 @@ test("Lighthouse measures the candidate site on five representative routes", () 
       "missing Lighthouse route: " + route,
     );
   }
-  assert.match(workflow, /python3 -m http\\.server 8766 --bind 127\\.0\\.0\\.1/);
+  assert.match(workflow, /python3 -m http\.server 8766 --bind 127\.0\.0\.1/);
   assert.match(workflow, /Capture mobile Lighthouse baseline/);
   assert.match(workflow, /Capture desktop Lighthouse baseline/);
 });
