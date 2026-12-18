@@ -18970,19 +18970,22 @@ function simpleBars(items, color) {
                     } else if (
                         !isCampaignProspect &&
                         result &&
-                        result.communication_logged ===
-                            false
+                        (
+                            result.communication_logged === false ||
+                            result.email_message_logged === false ||
+                            result.activity_logged === false
+                        )
                     ) {
+                        const missingAuditRecords = [];
+                        if (result.communication_logged === false) missingAuditRecords.push("communication history");
+                        if (result.email_message_logged === false) missingAuditRecords.push("email message ledger");
+                        if (result.activity_logged === false) missingAuditRecords.push("activity log");
                         swayAlert(
                             "Email sent to " +
                             targetEmail +
-                            ", but the communication log could not be saved." +
-                            (
-                                result.communication_log_error
-                                    ? " " +
-                                      result.communication_log_error
-                                    : ""
-                            )
+                            ", but audit records were not confirmed (" +
+                            missingAuditRecords.join(", ") +
+                            "). Do not resend; reconcile the existing email and history records first."
                         );
                     } else {
                         swayAlert(
@@ -22706,26 +22709,25 @@ function simpleBars(items, color) {
                     }),
                     body: JSON.stringify({
                         action: "draft_proposal",
-                        lead_id: lead.id,
-                        lead: {
-                            business_name: lead.business_name || "",
-                            contact_name: lead.contact_name || "",
-                            email: lead.email || "",
-                            service_interest: lead.service_interest || "",
-                            estimated_value: lead.estimated_value || 0
-                        },
-                        assessment: assessment
+                        lead_id: lead.id
                     })
                 }
             );
 
-            if (!result || !result.proposal) {
+            if (
+                !result ||
+                !result.proposal ||
+                result.lead_id !== lead.id ||
+                !result.assessment_snapshot ||
+                typeof result.assessment_snapshot !== "object"
+            ) {
                 throw new Error(
-                    "InnerMe did not return a proposal draft."
+                    "InnerMe did not return a proposal draft bound to the selected lead."
                 );
             }
 
             const proposal = result.proposal;
+            const proposalAssessmentSnapshot = result.assessment_snapshot;
 
             const saved = await api(
                 "/rest/v1/lead_proposals",
@@ -22736,7 +22738,7 @@ function simpleBars(items, color) {
                         "Prefer": "return=representation"
                     }),
                     body: JSON.stringify({
-                        lead_id: lead.id,
+                        lead_id: result.lead_id,
                         title:
                             proposal.title ||
                             ("Swayphics Proposal | " + (lead.business_name || "Lead")),
@@ -22745,7 +22747,7 @@ function simpleBars(items, color) {
                             ("Swayphics | Proposal for " + (lead.business_name || "Your business")),
                         content: proposal.content || "",
                         status: "draft",
-                        assessment_snapshot: assessment,
+                        assessment_snapshot: proposalAssessmentSnapshot,
                         created_by:
                             state.currentUser &&
                             state.currentUser.id

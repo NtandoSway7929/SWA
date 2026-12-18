@@ -1,5 +1,6 @@
 import {
   CLOUDFLARE_MODEL,
+  CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED,
   INNERME_CHAT_ROUTINE_MODEL,
   INNERME_CHAT_REASONING_MODEL,
   isCloudflareEligibleWritingRequest,
@@ -19,29 +20,43 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
   await t.step("pins the approved Cloudflare model", () => {
     assertEqual(
       CLOUDFLARE_MODEL,
-      "@cf/meta/llama-3.1-8b-instruct-fp8",
+      "@cf/google/gemma-4-26b-a4b-it",
       "Cloudflare model",
     );
   });
 
-  await t.step("routes standalone caption requests as eligible", () => {
+  await t.step("fails closed for standalone caption requests until a constrained input contract exists", () => {
     assertEqual(
       isCloudflareEligibleWritingRequest(
         "Write a social media caption for Swayphics promoting logo design services.",
         noHistory,
         null,
       ),
-      true,
-      "Standalone caption eligibility",
+      false,
+      "Standalone caption exclusion",
     );
   });
 
-  await t.step("recognises common short-form writing instructions case-insensitively", () => {
+  await t.step("fails closed for short-form writing instructions without a constrained input contract", () => {
     assertEqual(
       isCloudflareEligibleWritingRequest("Please POLISH this sentence.", noHistory, null),
-      true,
-      "Polish instruction eligibility",
+      false,
+      "Polish instruction exclusion",
     );
+  });
+  await t.step("fails closed for arbitrary pasted text, even when contact patterns are absent", () => {
+    for (const prompt of [
+      "Please rewrite this: I am worried about the way my manager treats me.",
+      "Write a caption about Jane's appointment tomorrow.",
+      "Polish this sentence: The customer is unhappy with the service.",
+      "Create a tagline for our new product launch.",
+    ]) {
+      assertEqual(
+        isCloudflareEligibleWritingRequest(prompt, noHistory, null),
+        false,
+        `Free-form prompt exclusion for: ${prompt}`,
+      );
+    }
   });
 
   await t.step("keeps requests with conversation history off the Cloudflare route", () => {
@@ -99,6 +114,22 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
       false,
       "Phone-number exclusion",
     );
+  });
+
+  await t.step("rejects selected identity, payment-card, bank and international contact patterns", () => {
+    for (const prompt of [
+      "Write a caption and include my identity number 8001015009087.",
+      "Rewrite this note and retain card number 4111 1111 1111 1111.",
+      "Write a caption using my bank account number 123456789.",
+      "Polish this message and include +44 20 7946 0958.",
+      "Write a bio with my date of birth.",
+    ]) {
+      assertEqual(
+        isCloudflareEligibleWritingRequest(prompt, noHistory, null),
+        false,
+        `Personal-identifier exclusion for: ${prompt}`,
+      );
+    }
   });
 
   await t.step("rejects financial, client, proposal, and strategic context", () => {
@@ -181,24 +212,29 @@ Deno.test("InnerMe low-cost provider routing policy", async (t) => {
 });
 
 
-Deno.test("Gemini daily-quota fallback decision is bounded and mockable", async (t) => {
-  await t.step("tries the existing Cloudflare fallback when Gemini daily quota is reached", async () => {
-    const fallbackResponse = { status: 200, provider: "cloudflare" };
-    const calls: string[] = [];
-    const response = await tryCloudflareFallbackForGeminiQuota(
-      "daily_quota_reached",
-      async (reason: string) => {
-        calls.push(reason);
-        return fallbackResponse;
-      },
+Deno.test("Cloudflare workspace fallback remains disabled pending privacy approval", async (t) => {
+  await t.step("keeps the direct workspace provider gate disabled", () => {
+    assertEqual(
+      CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED,
+      false,
+      "Cloudflare workspace fallback feature gate",
     );
-
-    assertEqual(response, fallbackResponse, "Successful fallback response");
-    assertEqual(calls.length, 1, "Fallback invocation count");
-    assertEqual(calls[0], "gemini_daily_quota_reached", "Fallback reason");
   });
 
-  await t.step("does not call Cloudflare for other guard failures", async () => {
+  await t.step("does not invoke Cloudflare after Gemini daily quota is reached", async () => {
+    let calls = 0;
+    const response = await tryCloudflareFallbackForGeminiQuota(
+      "daily_quota_reached",
+      async () => {
+        calls += 1;
+        return { status: 200, provider: "cloudflare" };
+      },
+    );
+    assertEqual(response, null, "Disabled workspace fallback result");
+    assertEqual(calls, 0, "Cloudflare callback invocation count");
+  });
+
+  await t.step("does not invoke Cloudflare for provider guard failures", async () => {
     for (const guardReason of [
       "quota_guard_unavailable",
       "quota_guard_invalid_response",
@@ -218,19 +254,5 @@ Deno.test("Gemini daily-quota fallback decision is bounded and mockable", async 
       assertEqual(response, null, "Denied fallback result for " + guardReason);
       assertEqual(calls, 0, "Fallback invocation count for " + guardReason);
     }
-  });
-
-  await t.step("preserves the blocked result when Cloudflare cannot recover", async () => {
-    let calls = 0;
-    const response = await tryCloudflareFallbackForGeminiQuota(
-      "daily_quota_reached",
-      async (reason: string) => {
-        calls += 1;
-        assertEqual(reason, "gemini_daily_quota_reached", "Cloudflare failure reason");
-        return null;
-      },
-    );
-    assertEqual(response, null, "Failed Cloudflare fallback result");
-    assertEqual(calls, 1, "Failed fallback should be attempted once");
   });
 });

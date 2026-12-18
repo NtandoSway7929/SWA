@@ -305,3 +305,13 @@ Deno.test("generic email-content request returns only a small newest-first sampl
   });
   assert(ids.join(",") === "email-0,email-1,email-2", "generic email requests must respect the bounded recent-message limit");
 });
+
+
+Deno.test("generic email-content requests use a three-message default body cap", () => {
+  const rows = Array.from({ length: 8 }, (_, index) => ({ id: "email-" + index, lead_id: null, client_id: null }));
+  const ids = selectInnerMeEmailBodyIds({
+    message: "Show me the latest emails and summarize what they say",
+    emailRows: rows,
+  });
+  assert(ids.join(",") === "email-0,email-1,email-2", "default body selection must stop at three messages");
+});

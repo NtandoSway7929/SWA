@@ -27,6 +27,47 @@ test("the corrected guard preserves the approved-model and fail-closed boundarie
 });
 
 
+const alignedGatewayMigration = readFileSync(
+  new URL("../supabase/migrations/20261214104833_innerme_gateway_gemma_model_alignment.sql", import.meta.url),
+  "utf8",
+);
+const nullModelGuardMigration = readFileSync(
+  new URL("../supabase/migrations/20261214115757_innerme_gateway_quota_null_model_guard.sql", import.meta.url),
+  "utf8",
+);
+const gatewayRoutingSource = readFileSync(
+  new URL("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs", import.meta.url),
+  "utf8",
+);
+const gatewayWorkerSource = readFileSync(
+  new URL("../innerme-ai-gateway/src/index.js", import.meta.url),
+  "utf8",
+);
+
+test("provider quota allowlists reject NULL models before reserving requests", () => {
+  assert.ok(nullModelGuardMigration.includes("p_model is distinct from '@cf/google/gemma-4-26b-a4b-it'"));
+  assert.ok(nullModelGuardMigration.includes("if p_model is null or p_model not in ('gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'"));
+  assert.match(nullModelGuardMigration, /security invoker/i);
+  assert.match(nullModelGuardMigration, /set search_path = ''/i);
+  assert.ok(nullModelGuardMigration.includes("grant execute on function public.innerme_reserve_provider_quota(text, text, integer) to service_role"));
+  assert.doesNotMatch(nullModelGuardMigration, /if p_model <>/i);
+});
+
+test("active Cloudflare quota allowlist matches the fixed gateway model", () => {
+  const approvedModel = "@cf/google/gemma-4-26b-a4b-it";
+  assert.ok(alignedGatewayMigration.includes("p_model <> '" + approvedModel + "'"));
+  assert.ok(gatewayRoutingSource.includes('CLOUDFLARE_MODEL = "' + approvedModel + '"'));
+  assert.ok(gatewayWorkerSource.includes('const MODEL = "' + approvedModel + '"'));
+  assert.ok(alignedGatewayMigration.includes("v_daily_limit := 100;"));
+  assert.ok(alignedGatewayMigration.includes("p_request_bytes > 8000"));
+  assert.ok(alignedGatewayMigration.includes("where q.request_count < v_daily_limit"));
+  assert.ok(alignedGatewayMigration.includes("security invoker"));
+  assert.ok(alignedGatewayMigration.includes("set search_path = ''"));
+  assert.ok(alignedGatewayMigration.includes("revoke all on function public.innerme_reserve_provider_quota(text, text, integer) from public, anon, authenticated"));
+  assert.ok(alignedGatewayMigration.includes("grant execute on function public.innerme_reserve_provider_quota(text, text, integer) to service_role"));
+  assert.ok(!alignedGatewayMigration.includes("@cf/meta/llama-3.1-8b-instruct-fp8"));
+});
+
 const regressionHelper = readFileSync(
   new URL("../supabase/functions/innerme-retrieval-smoke-test/index.ts", import.meta.url),
   "utf8",
@@ -92,79 +133,29 @@ test("Gemini copywriting fallback omits deprecated Gemini 3.x sampling controls"
 });
 
 
-test("Gemini daily quota exhaustion alone may invoke the guarded Cloudflare workspace fallback", () => {
-  const recoveryStart = innermeFunctionSource.indexOf(
-    "let recoveredByCloudflareQuotaFallback = false;",
-  );
-  assert.ok(recoveryStart >= 0, "the Gemini guard-recovery decision must exist");
-
-  const responseHandlingEnd = innermeFunctionSource.indexOf(
-    "if (\n      body.stream_response === true &&",
-    recoveryStart,
-  );
-  assert.ok(responseHandlingEnd > recoveryStart, "the quota fallback decision block must have a bounded end");
-  const recoveryBlock = innermeFunctionSource.slice(recoveryStart, responseHandlingEnd);
-
-  assert.match(
-    recoveryBlock,
-    /tryCloudflareFallbackForGeminiQuota\(\s*guardReason,\s*requestCloudflareWorkspaceFallback,\s*\)/,
-    "guard recovery must delegate to the testable quota-fallback policy",
-  );
+test("Cloudflare workspace fallback remains disabled regardless of Gemini guard reason", async () => {
   const providerRoutingSource = readFileSync(
     new URL("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs", import.meta.url),
     "utf8",
   );
   assert.match(
     providerRoutingSource,
-    /if \(guardReason !== "daily_quota_reached"\) return null;/,
-    "only daily_quota_reached may invoke the Cloudflare fallback",
+    /CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED = false/,
+    "the workspace fallback must remain explicitly disabled pending privacy approval",
   );
   assert.match(
     providerRoutingSource,
-    /return await fallback\("gemini_daily_quota_reached"\);/,
-    "the fallback must receive an explicit reason for telemetry",
+    /export async function tryCloudflareFallbackForGeminiQuota\(_guardReason, _fallback\) \{\s*return null;/,
+    "the quota fallback helper must fail closed without invoking its callback",
   );
-  assert.match(
-    recoveryBlock,
-    /if \(quotaFallbackResponse\)\s*\{\s*geminiResponse = quotaFallbackResponse;\s*recoveredByCloudflareQuotaFallback = true;/,
-    "a successful Cloudflare fallback must replace the blocked Gemini response",
-  );
-  assert.match(
-    recoveryBlock,
-    /if \(!recoveredByCloudflareQuotaFallback\)\s*\{\s*const isSizeGuard = guardReason === "request_too_large";[\s\S]*?quota_guarded: !isSizeGuard,[\s\S]*?\}, isSizeGuard \? 413 : 429, origin\);/,
-    "exhausted Gemini quota must remain a guarded 429 if Cloudflare cannot recover the request",
-  );
-  assert.match(
-    recoveryBlock,
-    /if \(!recoveredByCloudflareQuotaFallback\)\s*\{\s*await recordInnerMeProviderUsage\(/,
-    "successful Cloudflare recovery must not be treated as a failed Gemini request",
-  );
-});
-
-test("the quota fallback still honours Cloudflare credentials, quota reservation, and bounded context", () => {
-  const fallbackStart = innermeFunctionSource.indexOf(
-    "async function requestCloudflareWorkspaceFallback(reason: string): Promise<Response | null> {",
-  );
-  assert.ok(fallbackStart >= 0, "the existing Cloudflare workspace fallback must exist");
-
-  const quotaRouteStart = innermeFunctionSource.indexOf(
-    "cloudflareWritingEligible && !cloudflareCredentialsConfigured",
-    fallbackStart,
-  );
-  assert.ok(quotaRouteStart > fallbackStart, "the Cloudflare fallback function must have a bounded end");
-  const fallbackSource = innermeFunctionSource.slice(fallbackStart, quotaRouteStart);
-
-  assert.match(fallbackSource, /if \(!cloudflareCredentialsConfigured\) \{[\s\S]*?return null;\s*\}/);
-  assert.match(
-    fallbackSource,
-    /reserveInnerMeProviderQuota\("cloudflare", CLOUDFLARE_MODEL, new TextEncoder\(\)\.encode\(body\)\.byteLength\)/,
-    "Cloudflare fallback must reserve its own guarded quota before sending the request",
-  );
-  assert.match(
-    fallbackSource,
-    /if \(!reservation\.allowed\)\s*\{[\s\S]*?return null;/,
-    "Cloudflare quota exhaustion or guard failure must stop the fallback",
-  );
-  assert.match(fallbackSource, /MINIMUM RELEVANT WORKSPACE CONTEXT|MINIMUM RELEVANT WORKSPACE CONTEXT \(JSON\)/);
-  assert.match(fallbackSource, /selected\.recent_history = conversationHistory\.slice\(-2\)/);
+  const providerRouting = await import("../supabase/functions/swayphics-ai/innerme-provider-routing.mjs");
+  let callbackInvoked = false;
+  for (const reason of ["daily_quota_reached", "provider_error", "request_too_large", null]) {
+    const result = await providerRouting.tryCloudflareFallbackForGeminiQuota(reason, async () => {
+      callbackInvoked = true;
+      return { ok: true };
+    });
+    assert.equal(result, null, "all guard reasons must remain blocked");
+  }
+  assert.equal(callbackInvoked, false, "the disabled fallback callback must never run");
 });

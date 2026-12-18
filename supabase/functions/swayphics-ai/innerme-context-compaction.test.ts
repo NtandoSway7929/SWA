@@ -1,4 +1,4 @@
-import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER } from "./innerme-context-compaction.mjs";
+import { compactInnerMeContextForModel, compactInnerMeContextToByteBudget, INNERME_WORKSPACE_CONTEXT_MARKER, compactInnerMeChatHistory, INNERME_CHAT_HISTORY_MAX_TURNS, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN, omitInnerMeDuplicatedChatHistory } from "./innerme-context-compaction.mjs";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -344,4 +344,154 @@ Deno.test("email body fields keep the ordinary string budget unless content is e
   const explicit = compactInnerMeContextForModel(source, { maxStringChars: 220, emailBodyMaxChars: 1200 });
   assert(explicit.email_messages[0].text_body.length === 1200, "explicit email requests may retain a useful but bounded excerpt");
   assert(source.email_messages[0].text_body.length === 1500, "compaction must not mutate source email content");
+});
+
+
+Deno.test("provider-safe compaction removes direct contact fields and unreviewed context", () => {
+  const source = {
+    generated_at: "2026-12-14T12:00:00.000Z",
+    workspace_focused_record_lookup_status: "resolved",
+    workspace_loaded_collections: ["leads", "followups"],
+    workspace_loaded_business_brain_collections: ["preferences"],
+    workspace_retrieval_plan: { profile: "routine_chat", reason: "matched lead question" },
+    workspace_source_record_counts: { leads: 1, followups: 2 },
+    query_failures: ["invoices"],
+    business_date_johannesburg: "2026-12-14",
+    user_email: "admin-private@example.invalid",
+    connected_context: { contact_email: "linked-private@example.invalid" },
+    focused_record: {
+      type: "lead",
+      id: "lead-1",
+      record: { id: "lead-1", business_name: "Example Prospect", contact_name: "Private Person" },
+    },
+    innerme_business_brain: { preferences: [{ value: "private preference" }] },
+    leads: [{
+      id: "lead-1",
+      business_name: "Example Prospect",
+      contact_name: "Private Person",
+      email: "lead-private@example.invalid",
+      phone: "+27000000000",
+      notes: "Private free-form notes",
+      status: "contacted",
+      estimated_value: 2500,
+    }],
+    enquiries: [{
+      id: "enquiry-1",
+      name: "Private Enquirer",
+      business_name: "Example Prospect",
+      email: "enquirer-private@example.invalid",
+      service: "Website",
+      status: "new",
+    }],
+    email_messages: [{
+      id: "email-1",
+      from_name: "Private Sender",
+      from_email: "sender-private@example.invalid",
+      to_email: "recipient-private@example.invalid",
+      subject: "Website proposal",
+      text_body: "Private email body sentinel",
+      lead_id: "lead-1",
+    }],
+  };
+
+  const result = compactInnerMeContextForModel(source, { providerSafe: true });
+  const serialized = JSON.stringify(result);
+  assert(result.leads[0].business_name === "Example Prospect", "business identity needed for workspace decisions must remain");
+  assert(result.leads[0].status === "contacted", "operational status must remain");
+  assert(result.leads[0].estimated_value === 2500, "commercial value must remain");
+  assert(!("contact_name" in result.leads[0]) && !("email" in result.leads[0]) && !("phone" in result.leads[0]), "lead contact identifiers must be excluded");
+  assert(!("name" in result.enquiries[0]) && !("email" in result.enquiries[0]), "enquiry contact identifiers must be excluded");
+  assert(!("from_name" in result.email_messages[0]) && !("from_email" in result.email_messages[0]) && !("to_email" in result.email_messages[0]), "email address and sender identifiers must be excluded");
+  assert(!("text_body" in result.email_messages[0]), "email bodies must be absent unless explicitly authorised by the caller");
+  assert(!("user_email" in result) && !("connected_context" in result) && !("innerme_business_brain" in result), "unreviewed context roots must be excluded");
+  assert(!("generated_at" in result) && !("workspace_focused_record_lookup_status" in result) && !("workspace_loaded_collections" in result) && !("workspace_loaded_business_brain_collections" in result) && !("workspace_retrieval_plan" in result), "redundant internal request diagnostics must be excluded");
+  assert(result.workspace_source_record_counts.leads === 1 && result.business_date_johannesburg === "2026-12-14" && result.query_failures[0] === "invoices", "source counts, business date and query failure signals needed for evidence quality must remain");
+  assert(!("record" in result.focused_record), "unfiltered duplicate focused record must be excluded");
+  for (const sentinel of ["admin-private@", "linked-private@", "lead-private@", "enquirer-private@", "sender-private@", "recipient-private@", "Private Person", "Private Sender", "Private email body sentinel"]) {
+    assert(!serialized.includes(sentinel), "provider payload must not contain sentinel " + sentinel);
+  }
+  assert(source.leads[0].email === "lead-private@example.invalid", "source data must not be mutated");
+});
+
+Deno.test("provider-safe compaction permits only explicitly selected bounded email body excerpts", () => {
+  const source = {
+    email_messages: [{
+      id: "email-1",
+      subject: "Website proposal",
+      from_email: "sender-private@example.invalid",
+      text_body: "x".repeat(1500),
+      lead_id: "lead-1",
+    }],
+  };
+  const result = compactInnerMeContextForModel(source, {
+    providerSafe: true,
+    allowEmailBodies: true,
+    emailBodyMaxChars: 1200,
+  });
+  assert(result.email_messages[0].text_body.length === 1200, "explicitly selected email excerpt must retain its bounded content");
+  assert(!("from_email" in result.email_messages[0]), "explicit email-content retrieval must still exclude sender address");
+});
+
+
+Deno.test("explicit email-content requests can pass only an 800-character excerpt budget", () => {
+  const source = { email_messages: [{ id: "email-1", text_body: "x".repeat(1500) }] };
+  const result = compactInnerMeContextForModel(source, {
+    providerSafe: true,
+    allowEmailBodies: true,
+    emailBodyMaxChars: 800,
+  });
+  assert(result.email_messages[0].text_body.length === 800, "explicit email excerpt must respect the tighter 800-character budget");
+  assert(source.email_messages[0].text_body.length === 1500, "source email content must remain unchanged");
+});
+
+
+Deno.test("administrator chat transcript is restricted to four valid recent turns and 600 characters each", () => {
+  const source = [
+    { role: "user", content: "old turn" },
+    { role: "system", content: "must not be forwarded" },
+    { role: "assistant", content: "  " + "a".repeat(800) + "  " },
+    { role: "user", content: "  follow-up   question  " },
+    { role: "assistant", content: "answer" },
+    { role: "user", content: "latest turn" },
+  ];
+  const result = compactInnerMeChatHistory(source);
+  const serialized = JSON.stringify(result);
+
+  assert(INNERME_CHAT_HISTORY_MAX_TURNS === 4, "history must retain at most four recent entries");
+  assert(INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN === 600, "each history entry must be capped at 600 characters");
+  assert(result.length === 4, "only the four most recent entries should be considered, with invalid entries discarded");
+  assert(result[0].role === "assistant" && result[0].content.length === 600, "long assistant turns must be truncated to 600 characters");
+  assert(result[1].content === "follow-up question", "transcript whitespace must be normalised");
+  assert(result[3].content === "latest turn", "the latest valid turn must remain");
+  assert(!serialized.includes("old turn") && !serialized.includes("must not be forwarded"), "older and non-conversational roles must not reach the provider");
+  assert(source[2].content.length === 804, "transcript compaction must not mutate caller history");
+  assert(compactInnerMeChatHistory([{ role: "user", content: { text: "not a string" } }]).length === 0, "non-string transcript values must be discarded");
+  assert(compactInnerMeChatHistory([{ role: "system", content: "system prompt" }]).length === 0, "non-conversational roles must be discarded even inside the retained window");
+});
+
+Deno.test("administrator chat transcript rejects non-array history", () => {
+  assert(compactInnerMeChatHistory(null).length === 0, "null history must produce an empty transcript");
+  assert(compactInnerMeChatHistory({ role: "user", content: "not an array" }).length === 0, "non-array history must produce an empty transcript");
+});
+
+
+Deno.test("provider workspace omits transcript duplicated in Gemini conversation contents", () => {
+  const source = {
+    leads: [{ id: "lead-1", business_name: "Example Prospect" }],
+    recent_history: [
+      { role: "user", content: "What about this lead?" },
+      { role: "assistant", content: "The lead is contacted." },
+    ],
+    workspace_source_record_counts: { leads: 1 },
+  };
+  const result = omitInnerMeDuplicatedChatHistory(source);
+  const serialized = JSON.stringify(result);
+
+  assert(!("recent_history" in result), "provider workspace must not repeat transcript turns already supplied as conversation contents");
+  assert(result.leads[0].business_name === "Example Prospect", "workspace business evidence must remain");
+  assert(result.workspace_source_record_counts.leads === 1, "workspace source counts must remain");
+  assert(source.recent_history.length === 2, "the original progressive context must remain unchanged");
+  assert(JSON.stringify(source.recent_history).includes("What about this lead?"), "retrieval context must retain its history for local planning");
+  assert(!serialized.includes("What about this lead?"), "the duplicate transcript text must not be present in provider workspace JSON");
+  assert(omitInnerMeDuplicatedChatHistory(null) === null, "null context must remain null");
 });

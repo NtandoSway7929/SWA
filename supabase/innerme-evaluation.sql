@@ -48,6 +48,7 @@ create table if not exists public.innerme_evaluation_results (
   passed boolean not null default false,
   judge_rationale text,
   provider_model text,
+  execution_error_at timestamptz,
   created_at timestamptz not null default now(),
   unique (run_id, case_id)
 );
@@ -59,7 +60,7 @@ alter table public.innerme_evaluation_results enable row level security;
 -- Existing project already contains the seeded benchmark cases.
 -- Keep case seeding in the live migration history that created this system.
 
-revoke all on table public.innerme_evaluation_cases, public.innerme_evaluation_runs, public.innerme_evaluation_results from anon;
+revoke all on table public.innerme_evaluation_cases, public.innerme_evaluation_runs, public.innerme_evaluation_results from public, anon;
 grant select, insert, update, delete on public.innerme_evaluation_cases to authenticated;
 grant select, insert, update on public.innerme_evaluation_runs to authenticated;
 grant select, insert on public.innerme_evaluation_results to authenticated;
@@ -104,7 +105,7 @@ create index if not exists innerme_eval_results_run_idx on public.innerme_evalua
 alter table public.innerme_evaluation_runs
   add column if not exists benchmark_version integer not null default 1,
   add column if not exists knowledge_snapshot_hash text,
-  add column if not exists baseline_run_id uuid references public.innerme_evaluation_runs(id) on delete set null,
+  add column if not exists baseline_run_id uuid references public.innerme_evaluation_runs(id) on delete restrict,
   add column if not exists delta_average_score numeric(6,2),
   add column if not exists delta_pass_rate numeric(6,2),
   add column if not exists regression_status text not null default 'baseline',
@@ -135,6 +136,9 @@ create index if not exists innerme_eval_runs_regression_idx
   on public.innerme_evaluation_runs (regression_status, started_at desc);
 create index if not exists innerme_eval_results_case_run_idx
   on public.innerme_evaluation_results (case_id, run_id, passed);
+
+comment on column public.innerme_evaluation_results.execution_error_at is
+  'Timestamp of the latest retryable execution error for this benchmark case; NULL when the case has no current execution error.';
 
 -- Partial benchmark runs are explicitly marked inconclusive.
 alter table public.innerme_evaluation_runs

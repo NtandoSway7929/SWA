@@ -1,0 +1,26 @@
+name = "swayphics-admin-session-bff-staging"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "SESSIONS"
+class_name = "AdminSessionState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AdminSessionState"]
+
+[vars]
+# Placeholders only. Replace with isolated staging values before any approved deployment.
+SUPABASE_URL = "https://replace-with-isolated-test-project.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "replace-with-isolated-test-publishable-key"
+ADMIN_ALLOWED_ORIGINS = "https://staging-admin.example.invalid"
+
+[[ratelimits]]
+name = "LOGIN_ACCOUNT_LIMITER"
+namespace_id = "202612174421"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60

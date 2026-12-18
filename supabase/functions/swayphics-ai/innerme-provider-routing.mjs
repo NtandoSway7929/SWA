@@ -1,5 +1,8 @@
-/** Fixed Cloudflare Workers AI model selected for the zero-cost copywriting route. */
-export const CLOUDFLARE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
+/** Fixed Cloudflare Workers AI model selected for the isolated copywriting route. */
+export const CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+
+/** Existing direct Cloudflare workspace failover remains disabled pending privacy approval. */
+export const CLOUDFLARE_WORKSPACE_FALLBACK_ENABLED = false;
 
 /** Approved Gemini models for the interactive chat routing experiment. */
 export const INNERME_CHAT_ROUTINE_MODEL = "gemini-3.5-flash-lite";
@@ -53,37 +56,33 @@ export function selectInnerMeChatRoute(message, history = [], focusedRecord = nu
 
 
 /**
- * Keep Cloudflare restricted to short, standalone, low-risk writing requests.
- * Conversation history, focused records, PII, and business-sensitive work must
- * stay on the normal guarded assistant route.
+ * Cloudflare copywriting routing is disabled until the request contract can
+ * distinguish generic instructions from arbitrary pasted source text.
  *
- * @param {string} value
- * @param {Array<{ role: "user" | "assistant", content: string }>} history
- * @param {unknown} focusedRecord
+ * Pattern matching cannot establish that free-form prose is free of personal
+ * information. Reject every request here rather than treating keyword or
+ * contact-pattern screening as a privacy boundary. Re-enable only alongside a
+ * constrained, separately validated input contract and privacy approval.
+ *
+ * @param {string} _value
+ * @param {Array<{ role: "user" | "assistant", content: string }>} _history
+ * @param {unknown} _focusedRecord
  * @returns {boolean}
  */
-export function isCloudflareEligibleWritingRequest(value, history, focusedRecord) {
-  if (focusedRecord || history.length > 0 || value.length > 1200) return false;
-  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value)) return false;
-  if (/(?:\+?27|0)\s*\d(?:[\s()-]*\d){8,}/.test(value)) return false;
-  if (/\b(?:R\s?\d|ZAR|invoice|payment|financial|lead|client|customer record|proposal|follow-up|strategy|analyse|analyze|forecast|calculate|roadmap|workspace|private|confidential)\b/i.test(value)) return false;
-  return /\b(?:rewrite|rephrase|polish|proofread|fix the grammar|improve the wording|write a caption|caption for|social media caption|tagline|slogan|headline|short bio|product description|meta description|call to action|CTA)\b/i.test(value);
+export function isCloudflareEligibleWritingRequest(_value, _history, _focusedRecord) {
+  return false;
 }
 
-
 /**
- * Permit the existing guarded Cloudflare workspace fallback only when Gemini's
- * own daily request budget is exhausted. Other guard failures must fail closed.
- *
- * The callback is injected so this decision can be tested without provider
- * credentials or network requests.
+ * Keep the existing direct Cloudflare workspace failover disabled while its
+ * workspace-record payload and provider privacy arrangements remain unapproved.
+ * The callback remains injectable for regression coverage, but is never invoked.
  *
  * @template T
- * @param {string | null | undefined} guardReason
- * @param {(reason: string) => Promise<T | null> | T | null} fallback
- * @returns {Promise<T | null>}
+ * @param {string | null | undefined} _guardReason
+ * @param {(reason: string) => Promise<T | null> | T | null} _fallback
+ * @returns {Promise<null>}
  */
-export async function tryCloudflareFallbackForGeminiQuota(guardReason, fallback) {
-  if (guardReason !== "daily_quota_reached") return null;
-  return await fallback("gemini_daily_quota_reached");
+export async function tryCloudflareFallbackForGeminiQuota(_guardReason, _fallback) {
+  return null;
 }

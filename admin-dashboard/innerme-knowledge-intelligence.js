@@ -5,6 +5,10 @@
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
     const ACCESS_TOKEN_KEY = "swayphics_admin_access_token";
     const PANEL_ID = "sway-ai-knowledge-intelligence-bridge";
+    // Keep the UI aligned with the Edge Function's fail-closed privacy gate.
+    const KNOWLEDGE_DRAFTING_PROVIDER_ENABLED = false;
+    const KNOWLEDGE_DRAFTING_PAUSED_MESSAGE =
+        "Knowledge drafting is paused pending provider privacy review. The verified source is saved, but no knowledge draft or live knowledge has been created.";
 
     function esc(value) {
         return String(value == null ? "" : value)
@@ -614,7 +618,7 @@
                 '<label class="sway-ai-ki-acquisition-wide"><span>Relevant source excerpt</span><textarea name="source_excerpt" required minlength="50" placeholder="Paste the portion of the verified source that supports the gap.">' + esc(task.source_excerpt || "") + '</textarea></label>' +
                 '<label class="sway-ai-ki-acquisition-wide"><span>Usage notes</span><textarea name="usage_notes" placeholder="Scope, access notes, page/section details, licensing notes.">' + esc(source.usage_notes || task.acquisition_notes || "") + '</textarea></label>' +
             '</div>' +
-            '<div class="sway-ai-ki-gap-actions"><button type="submit" class="sway-ai-knowledge-test-button">Save source, verify &amp; draft</button></div>' +
+            '<div class="sway-ai-ki-gap-actions"><button type="submit" class="sway-ai-knowledge-test-button">' + (KNOWLEDGE_DRAFTING_PROVIDER_ENABLED ? "Save source, verify &amp; draft" : "Save source &amp; verify") + '</button></div>' +
         '</form>';
     }
 
@@ -633,8 +637,10 @@
             if(status==="open" || status==="source_identified") {
                 body=renderAcquisitionSourceForm(task);
             } else if(status==="source_verified") {
-                body='<p class="sway-ai-ki-good">Source verified. Generate the draft knowledge record from the supplied source excerpt.</p>' +
-                    '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-draft="'+esc(taskId)+'">Generate knowledge draft</button>';
+                body = KNOWLEDGE_DRAFTING_PROVIDER_ENABLED
+                    ? '<p class="sway-ai-ki-good">Source verified. Generate the draft knowledge record from the supplied source excerpt.</p>' +
+                        '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-draft="'+esc(taskId)+'">Generate knowledge draft</button>'
+                    : '<p class="sway-ai-ki-good">Source verified and saved. '+esc(KNOWLEDGE_DRAFTING_PAUSED_MESSAGE)+'</p>';
             } else if(status==="knowledge_drafted") {
                 body='<div class="sway-ai-ki-acquisition-draft" data-sway-ai-ki-acq-draft-view="'+esc(taskId)+'"><p class="sway-ai-ki-muted">Knowledge draft is ready. It must be verified against the source and successfully indexed before publication.</p>' +
                     '<button type="button" class="sway-ai-knowledge-test-button" data-sway-ai-ki-acq-publish="'+esc(taskId)+'">Verify, index &amp; publish</button></div>';
@@ -734,18 +740,21 @@
                 throw new Error(verifyData && (verifyData.message || verifyData.error || verifyData.hint) ? String(verifyData.message || verifyData.error || verifyData.hint) : "Source verification failed.");
             }
 
-            if(button){button.textContent="Drafting knowledge…";}
-            const draftResponse=await fetch(SUPABASE_URL+"/functions/v1/swayphics-ai",{
-                method:"POST",
-                headers:authHeaders(),
-                body:JSON.stringify({action:"generate_knowledge_draft",acquisition_task_id:id,source_excerpt:excerpt})
-            });
-            const draftData=await draftResponse.json().catch(function(){return null;});
-            if(!draftResponse.ok){
-                throw new Error(draftData && (draftData.message || draftData.error || draftData.hint) ? String(draftData.message || draftData.error || draftData.hint) : "Knowledge draft generation failed.");
+            if(KNOWLEDGE_DRAFTING_PROVIDER_ENABLED){
+                if(button){button.textContent="Drafting knowledge…";}
+                const draftResponse=await fetch(SUPABASE_URL+"/functions/v1/swayphics-ai",{
+                    method:"POST",
+                    headers:authHeaders(),
+                    body:JSON.stringify({action:"generate_knowledge_draft",acquisition_task_id:id,source_excerpt:excerpt})
+                });
+                const draftData=await draftResponse.json().catch(function(){return null;});
+                if(!draftResponse.ok){
+                    throw new Error(draftData && (draftData.message || draftData.error || draftData.hint) ? String(draftData.message || draftData.error || draftData.hint) : "Knowledge draft generation failed.");
+                }
+                window.alert("Source verified and a draft knowledge record was created. Verify, index and publish it from the acquisition task.");
+            } else {
+                window.alert("Source verified. " + KNOWLEDGE_DRAFTING_PAUSED_MESSAGE);
             }
-
-            window.alert("Source verified and a draft knowledge record was created. Verify, index and publish it from the acquisition task.");
             const container=form.closest(".sway-ai-ki-gaps-results");
             if(container){
                 const items=await loadAcquisitionTasks();
@@ -754,13 +763,17 @@
             }
         }catch(error){
             window.alert(error.message || "Knowledge acquisition failed.");
-            if(button){button.disabled=false;button.textContent="Save source, verify & draft";}
+            if(button){button.disabled=false;button.textContent=KNOWLEDGE_DRAFTING_PROVIDER_ENABLED ? "Save source, verify & draft" : "Save source & verify";}
         }
     }
 
     async function generateAcquisitionDraft(taskId,container) {
         const id=String(taskId || "").trim();
         if(!id) return;
+        if(!KNOWLEDGE_DRAFTING_PROVIDER_ENABLED){
+            window.alert(KNOWLEDGE_DRAFTING_PAUSED_MESSAGE);
+            return;
+        }
         const button=document.querySelector('[data-sway-ai-ki-acq-draft="'+CSS.escape(id)+'"]');
         if(button){button.disabled=true;button.textContent="Drafting…";}
         try{
@@ -1478,6 +1491,7 @@
                         if(item.action_type==="send_email"){
                             return '<div class="sway-ai-ki-execution-action-payload">' +
                                 '<span>Recipient</span><strong>'+esc(payload.contact_type||"contact")+' · '+esc(payload.contact_id||"")+'</strong>' +
+                                '<span>Approved email address</span><strong>'+esc(payload.recipient_email||"Recipient snapshot missing")+'</strong>' +
                                 '<span>Subject</span><strong>'+esc(payload.subject||"")+'</strong>' +
                                 '<span>Message</span><p>'+esc(payload.message||"")+'</p>' +
                             '</div>';
@@ -1525,6 +1539,9 @@
                                     gateHtml +
                                     renderActionPayload(item) +
                                     (item.error_message ? '<div class="sway-ai-ki-execution-action-error">'+esc(item.error_message)+'</div>' : "") +
+                                    (item.action_type==="send_email" && item.execution_result && item.execution_result.audit && item.execution_result.audit.status==="incomplete"
+                                        ? '<div class="sway-ai-ki-execution-action-error">Email sent, but one or more audit records were not confirmed ('+esc((Array.isArray(item.execution_result.audit.missing_records)?item.execution_result.audit.missing_records:[]).join(", "))+'). Do not resend. Reconcile the existing execution log and missing records first.</div>'
+                                        : "") +
                                     (item.executed_at ? '<div class="sway-ai-ki-execution-action-result">Executed '+esc(new Date(item.executed_at).toLocaleString())+'</div>' : "") +
                                     '<div class="sway-ai-ki-execution-actions">'+actionButtons+'</div>' +
                                 '</article>';
@@ -1850,7 +1867,12 @@
                         throw new Error(data && (data.message || data.error || data.hint) ? String(data.message || data.error || data.hint) : "Controlled action execution failed.");
                     }
                     await refreshExecutionPlans();
-                    window.alert(data.action_type==="send_email" ? "Approved email action executed and recorded." : "Approved task action executed and recorded.");
+                    if(data.action_type==="send_email" && data.result && data.result.audit && data.result.audit.status==="incomplete"){
+                        const missing=Array.isArray(data.result.audit.missing_records)?data.result.audit.missing_records:[];
+                        window.alert("The email was sent, but one or more audit records were not confirmed."+(missing.length ? "\\n\\nMissing: "+missing.join(", ") : "")+"\\n\\nDo not resend. Reconcile the existing execution log and missing records first.");
+                    }else{
+                        window.alert(data.action_type==="send_email" ? "Email sent and all expected audit records were confirmed." : "Approved task action executed and recorded.");
+                    }
                 }catch(error){
                     actionExecute.disabled=false;
                     actionExecute.textContent="Execute action";
@@ -2407,7 +2429,7 @@
         async function loadEvaluationResults() {
             const runsResponse = await fetch(
                 SUPABASE_URL +
-                    "/rest/v1/innerme_evaluation_runs?select=id,trigger,provider_model,total_cases,passed_cases,failed_cases,pass_rate,average_score,started_at,completed_at,status,benchmark_version,baseline_run_id,delta_average_score,delta_pass_rate,regression_status,critical_failures,regression_summary,summary&order=started_at.desc&limit=6",
+                    "/rest/v1/innerme_evaluation_runs?select=id,total_cases,pass_rate,average_score,started_at,completed_at,status,delta_average_score,delta_pass_rate,regression_status,critical_failures,summary&order=started_at.desc&limit=6",
                 { method:"GET", headers:authHeaders() }
             );
             const runs = await runsResponse.json().catch(function(){return [];});
@@ -2433,7 +2455,7 @@
 
             const resultsResponse=await fetch(
                 SUPABASE_URL +
-                    "/rest/v1/innerme_evaluation_results?select=id,run_id,case_id,case_key,severity,prompt,answer,retrieval_matches,attributed_knowledge,dimension_scores,score,passed,failure_flags,judge_rationale,provider_model,created_at&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
+                    "/rest/v1/innerme_evaluation_results?select=case_id,case_key,severity,prompt,answer,dimension_scores,score,passed,failure_flags&run_id=eq."+encodeURIComponent(latest.id)+"&order=score.asc",
                 { method:"GET", headers:authHeaders() }
             );
             const results=await resultsResponse.json().catch(function(){return [];});
@@ -2606,7 +2628,6 @@
                                 '<strong>Primary-answer judge breakdown</strong>' +
                                 (primaryJudgeScores ? renderJudgeBreakdown(primaryJudgeScores) : '<p>'+esc(primaryModel && primaryModel.rationale || "No primary-answer rationale recorded.")+'</p>') +
                                 (fallbackModel ? '<strong>Fallback-answer judge breakdown</strong>' + (fallbackJudgeScores ? renderJudgeBreakdown(fallbackJudgeScores) : '<p>'+esc(fallbackModel.rationale || "No fallback-answer rationale recorded.")+'</p>') : '') +
-                                '<strong>Combined judge record</strong><p>'+esc(result.judge_rationale || "No rationale recorded.")+'</p>' +
                             '</div>' +
                         '</details>' +
                     '</article>';

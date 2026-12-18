@@ -1,0 +1,62 @@
+name: Validate Admin Session BFF
+
+on:
+  pull_request:
+    paths:
+      - "admin-session-bff/**"
+      - "admin-dashboard/admin-session-*.js"
+      - "admin-dashboard/index.html"
+      - "admin/index.html"
+      - ".github/workflows/validate-admin-session-bff.yml"
+  push:
+    paths:
+      - "admin-session-bff/**"
+      - "admin-dashboard/admin-session-*.js"
+      - "admin-dashboard/index.html"
+      - "admin/index.html"
+      - ".github/workflows/validate-admin-session-bff.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install isolated Worker toolchain
+        run: npm install --prefix admin-session-bff --ignore-scripts --no-audit --no-fund
+      - name: Run BFF unit and mocked-auth tests
+        run: npm test --prefix admin-session-bff
+      - name: Check JavaScript syntax
+        run: npm run check --prefix admin-session-bff
+      - name: Install pinned Playwright browser runner
+        run: npm install --prefix "$RUNNER_TEMP/admin-session-browser" --no-audit --no-fund playwright@1.64.1
+      - name: Install headless Chromium
+        timeout-minutes: 8
+        run: |
+          "$RUNNER_TEMP/admin-session-browser/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Generate ephemeral loopback TLS certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/admin-session-browser-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout "$RUNNER_TEMP/admin-session-browser-tls/key.pem" \
+            -out "$RUNNER_TEMP/admin-session-browser-tls/cert.pem" \
+            -days 1 -subj "/CN=127.0.0.1" \
+            -addext "subjectAltName=IP:127.0.0.1"
+      - name: Run real Chromium BFF cookie and CORS acceptance
+        env:
+          PLAYWRIGHT_PACKAGE_ROOT: ${{ runner.temp }}/admin-session-browser/node_modules/playwright
+          TLS_CERT_PATH: ${{ runner.temp }}/admin-session-browser-tls/cert.pem
+          TLS_KEY_PATH: ${{ runner.temp }}/admin-session-browser-tls/key.pem
+        run: node admin-session-bff/browser-chromium-smoke.mjs
+      - name: Validate Worker bundle and Wrangler configuration without deployment
+        run: npx --prefix admin-session-bff wrangler deploy --dry-run --config admin-session-bff/wrangler.toml

@@ -390,10 +390,21 @@ Deno.test("InnerMe public website chat boundary is checked before authentication
   });
 });
 
-async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?: boolean; blockQuota?: boolean } = {}): Promise<{
+async function invokeMockedPublicSuccess(options: {
+  simulatePrimaryUnavailable?: boolean;
+  blockQuota?: boolean;
+  message?: string;
+  history?: Array<{ role: string; content: string }>;
+} = {}): Promise<{
   status: number;
   body: Record<string, unknown>;
-  requests: Array<{ host: string; path: string; method: string; payload?: Record<string, unknown> }>;
+  requests: Array<{
+    host: string;
+    path: string;
+    method: string;
+    payload?: Record<string, unknown>;
+    providerPayload?: Record<string, unknown>;
+  }>;
 }> {
   const envKeys = [
     "SUPABASE_URL",
@@ -407,7 +418,13 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
   Deno.env.set("GEMINI_API_KEY", "test-gemini-key");
 
-  const requests: Array<{ host: string; path: string; method: string; payload?: Record<string, unknown> }> = [];
+  const requests: Array<{
+    host: string;
+    path: string;
+    method: string;
+    payload?: Record<string, unknown>;
+    providerPayload?: Record<string, unknown>;
+  }> = [];
   const originalFetch = globalThis.fetch;
   let providerCalls = 0;
   const mockedAnswer = {
@@ -428,14 +445,24 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
     const method = (init?.method ||
       (input instanceof Request ? input.method : "GET")).toUpperCase();
     let payload: Record<string, unknown> | undefined;
-    if (url.pathname === "/rest/v1/innerme_provider_usage" && typeof init?.body === "string") {
+    let providerPayload: Record<string, unknown> | undefined;
+    if (typeof init?.body === "string") {
       try {
-        payload = JSON.parse(init.body) as Record<string, unknown>;
+        const parsed = JSON.parse(init.body) as Record<string, unknown>;
+        if (url.pathname === "/rest/v1/innerme_provider_usage") payload = parsed;
+        if (url.host === "generativelanguage.googleapis.com") providerPayload = parsed;
       } catch {
         payload = undefined;
+        providerPayload = undefined;
       }
     }
-    requests.push({ host: url.host, path: url.pathname, method, ...(payload ? { payload } : {}) });
+    requests.push({
+      host: url.host,
+      path: url.pathname,
+      method,
+      ...(payload ? { payload } : {}),
+      ...(providerPayload ? { providerPayload } : {}),
+    });
 
     if (url.pathname === "/rest/v1/rpc/consume_public_innerme_rate_limit") {
       return jsonResponse(200, [{ allowed: true, retry_after_seconds: 60 }]);
@@ -482,6 +509,7 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
       message: "Unexpected outbound request in mocked public-chat success test.",
       host: url.host,
       path: url.pathname,
+      search: url.search,
       method,
     });
   }) as typeof globalThis.fetch;
@@ -497,7 +525,8 @@ async function invokeMockedPublicSuccess(options: { simulatePrimaryUnavailable?:
         },
         body: JSON.stringify({
           action: "public_chat",
-          message: "I need help deciding what my business needs.",
+          message: options.message || "I need help deciding what my business needs.",
+          history: options.history || [],
         }),
       }),
     );
@@ -568,6 +597,34 @@ Deno.test("InnerMe public website chat completes the guarded flow without worksp
 });
 
 
+Deno.test("InnerMe public chat screens visitor identifiers before the Gemini request", async () => {
+  const result = await invokeMockedPublicSuccess({
+    message: "I need help with a logo and branding. Contact me at current.visitor@example.test or +27 83 555 6677. My website is https://example.invalid/private.",
+    history: [
+      { role: "user", content: "My email is previous.visitor@example.test and my number is +27 82 123 4567." },
+      { role: "assistant", content: "Thanks. We can help with branding. The link supplied was https://example.invalid/customer/123e4567-e89b-42d3-a456-426614174000." },
+    ],
+  });
+
+  assertEqual(result.status, 200, "Sanitised public-chat response status");
+  const providerRequest = result.requests.find((request) =>
+    request.host === "generativelanguage.googleapis.com"
+  );
+  assert(!!providerRequest?.providerPayload, "Public chat must issue a provider request");
+  const serializedProviderPayload = JSON.stringify(providerRequest.providerPayload);
+  for (const sentinel of [
+    "current.visitor@example.test",
+    "+27 83 555 6677",
+    "previous.visitor@example.test",
+    "+27 82 123 4567",
+    "https://example.invalid",
+    "123e4567-e89b-42d3-a456-426614174000",
+  ]) {
+    assert(!serializedProviderPayload.includes(sentinel), "Gemini request leaked visitor detail " + sentinel);
+  }
+  assert(serializedProviderPayload.includes("logo and branding"), "Provider request must preserve visitor intent");
+});
+
 Deno.test("InnerMe public website chat attributes fallback failures and successes", async () => {
   const result = await invokeMockedPublicSuccess({ simulatePrimaryUnavailable: true });
   assertEqual(result.status, 200, "Fallback public-chat response status");
@@ -630,6 +687,7 @@ type ProposalContractMockResult = {
   requests: Array<{
     host: string;
     path: string;
+    search?: string;
     method: string;
     providerPayload?: Record<string, unknown>;
     telemetryPayload?: Record<string, unknown>;
@@ -638,7 +696,11 @@ type ProposalContractMockResult = {
 
 async function invokeDraftProposalWithMockedProvider(
   generatedText: string,
-  options: { simulatePrimaryUnavailable?: boolean; blockQuota?: boolean } = {},
+  options: {
+    simulatePrimaryUnavailable?: boolean;
+    blockQuota?: boolean;
+    leadLookupFound?: boolean;
+  } = {},
 ): Promise<ProposalContractMockResult> {
   const envKeys = [
     "GEMINI_API_KEY",
@@ -679,6 +741,7 @@ async function invokeDraftProposalWithMockedProvider(
     requests.push({
       host: url.host,
       path: url.pathname,
+      search: url.search,
       method,
       ...(providerPayload ? { providerPayload } : {}),
       ...(telemetryPayload ? { telemetryPayload } : {}),
@@ -760,6 +823,27 @@ async function invokeDraftProposalWithMockedProvider(
       });
     }
 
+    if (
+      url.host === "mock-supabase.invalid" &&
+      url.pathname === "/rest/v1/leads" &&
+      method === "GET"
+    ) {
+      return jsonResponse(200, options.leadLookupFound === false ? [] : [{
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        business_name: "Authoritative Example Business",
+        contact_name: "Authoritative Private Owner",
+        email: "authoritative.owner@example.test",
+        phone: "+27 83 765 4321",
+        service_interest: "Website design",
+        estimated_value: 2750,
+        business_assessment: "The authoritative assessment identifies unclear service information and a difficult enquiry path. Speak to Authoritative Private Owner at authoritative.owner@example.test or +27 83 765 4321.",
+        research_findings: "The authoritative research records friction before a prospective customer submits an enquiry.",
+        swayphics_solution: "We can improve the service structure and make the enquiry path easier to use.",
+        recommended_services: "Website design and enquiry-flow improvements",
+        research_sources: "Authoritative test fixture",
+      }]);
+    }
+
     if (url.host === "mock-supabase.invalid" &&
       url.pathname.startsWith("/rest/v1/") &&
       method === "GET") {
@@ -784,19 +868,18 @@ async function invokeDraftProposalWithMockedProvider(
         },
         body: JSON.stringify({
           action: "draft_proposal",
-          lead_id: "synthetic-lead-123",
+          lead_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          // Deliberately spoofed fields must be ignored in favour of the DB row.
           lead: {
-            business_name: "Example Business",
-            contact_name: "Example Owner",
-            service_interest: "Website design",
-            estimated_value: 1500,
+            business_name: "CLIENT_SPOOFED_BUSINESS",
+            service_interest: "CLIENT_SPOOFED_SERVICE",
+            estimated_value: 999999,
           },
           assessment: {
-            business_assessment: "The current customer journey needs clearer service information and a stronger enquiry path.",
-            research_findings: "The supplied assessment identifies avoidable friction before a prospective customer makes contact.",
-            swayphics_solution: "We can structure the website around the customer's next useful action.",
-            recommended_services: "Website design and enquiry-flow improvements",
-            research_sources: "Synthetic test fixture only",
+            business_assessment: "CLIENT_SPOOFED_ASSESSMENT",
+            research_findings: "CLIENT_SPOOFED_RESEARCH",
+            swayphics_solution: "CLIENT_SPOOFED_SOLUTION",
+            recommended_services: "CLIENT_SPOOFED_RECOMMENDATION",
           },
         }),
       }),
@@ -830,7 +913,12 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
   assertEqual(proposal.title, modelProposal.title, "Proposal title contract");
   assertEqual(proposal.subject, modelProposal.subject, "Proposal subject contract");
   assertEqual(proposal.content, modelProposal.content, "Proposal content contract");
-  assertEqual(result.body.lead_id, "synthetic-lead-123", "Proposal must preserve the requested lead ID");
+  assertEqual(result.body.lead_id, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Proposal must preserve the verified lead ID");
+  assertEqual(
+    result.body.assessment_snapshot && (result.body.assessment_snapshot as Record<string, unknown>).business_assessment,
+    "The authoritative assessment identifies unclear service information and a difficult enquiry path. Speak to [contact detail omitted] at [contact detail omitted] or [contact detail omitted].",
+    "Proposal must return the redacted authoritative assessment snapshot used for generation",
+  );
   assertEqual(result.body.approval_required, true, "Proposal must remain subject to admin approval");
   assertEqual(result.body.provider_model, "gemini-3.8-flash", "Proposal provider attribution");
 
@@ -839,6 +927,29 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
     request.path.endsWith(":generateContent")
   );
   assertEqual(providerRequests.length, 1, "Mocked provider call count");
+  const providerPrompt = JSON.stringify(providerRequests[0].providerPayload);
+  assert(providerPrompt.includes("Authoritative Example Business"), "Provider must receive the authoritative database business name");
+  assert(providerPrompt.includes("The authoritative assessment identifies unclear service information"), "Provider must receive the authoritative database assessment");
+  for (const spoofedValue of [
+    "CLIENT_SPOOFED_BUSINESS",
+    "CLIENT_SPOOFED_SERVICE",
+    "CLIENT_SPOOFED_ASSESSMENT",
+    "CLIENT_SPOOFED_RESEARCH",
+    "CLIENT_SPOOFED_SOLUTION",
+    "CLIENT_SPOOFED_RECOMMENDATION",
+    "999999",
+    "Authoritative Private Owner",
+    "authoritative.owner@example.test",
+    "+27 83 765 4321",
+  ]) {
+    assert(!providerPrompt.includes(spoofedValue), "Provider prompt must exclude client-supplied " + spoofedValue);
+  }
+  const leadLookup = result.requests.find((request) => request.path === "/rest/v1/leads" && request.method === "GET");
+  assert(!!leadLookup, "Server must fetch the lead through Supabase before provider generation");
+  assert(
+    new URLSearchParams(leadLookup.search || "").get("id") === "eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "Server lead lookup must be constrained to the requested lead ID",
+  );
   assertEqual(
     (providerRequests[0].providerPayload?.generationConfig as Record<string, unknown>)?.responseMimeType,
     "application/json",
@@ -892,6 +1003,36 @@ Deno.test("InnerMe proposal drafting preserves the proposal.title/subject/conten
       request.host === "generativelanguage.googleapis.com"
     ),
     "The test must not make any real outbound requests.",
+  );
+});
+
+Deno.test("InnerMe proposal drafting fails closed when the authoritative lead cannot be loaded", async () => {
+  const result = await invokeDraftProposalWithMockedProvider(
+    JSON.stringify({
+      title: "Should not be used",
+      subject: "Should not be used",
+      content: "This provider response must never be requested because the lead is missing.",
+    }),
+    { leadLookupFound: false },
+  );
+
+  assertEqual(result.status, 404, "Missing or inaccessible lead must return 404");
+  assertEqual(
+    result.body.error,
+    "The selected lead could not be found or accessed.",
+    "Missing lead should use a non-disclosing error",
+  );
+  assertEqual(
+    result.requests.filter((request) =>
+      request.host === "generativelanguage.googleapis.com" &&
+      request.path.endsWith(":generateContent")
+    ).length,
+    0,
+    "A missing lead must be rejected before any provider request",
+  );
+  assert(
+    result.requests.some((request) => request.path === "/rest/v1/leads" && request.method === "GET"),
+    "The missing lead outcome must follow an authoritative lookup",
   );
 });
 

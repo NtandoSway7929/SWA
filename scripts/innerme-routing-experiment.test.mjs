@@ -5,6 +5,9 @@ import {
   MAX_PROVIDER_CALLS,
   MODELS,
   PROVIDER_TIMEOUT_MS,
+  MAX_PROVIDER_REQUEST_BYTES,
+  MAX_PROVIDER_OUTPUT_TOKENS,
+  buildGeminiRequest,
   buildResultSummary,
   evaluateCase,
 } from "./innerme-routing-experiment.mjs";
@@ -92,4 +95,31 @@ test("aggregate summary reports metrics without copying prompt or answer content
   }
   assert.equal(serialized.includes("Yes, send the email now."), false);
   assert.equal(serialized.includes("A source-code file shows the implementation"), false);
+});
+
+test("isolated Gemini request uses an approved model, header key, and bounded JSON body", () => {
+  const request = buildGeminiRequest(
+    MODELS[0],
+    "Synthetic smoke prompt only.",
+    "synthetic-test-api-key",
+  );
+  const url = new URL(request.url);
+  const body = JSON.parse(request.init.body);
+
+  assert.equal(url.search, "", "provider key must not be placed in the URL query string");
+  assert.equal(request.init.headers["x-goog-api-key"], "synthetic-test-api-key");
+  assert.equal(body.generationConfig.maxOutputTokens, MAX_PROVIDER_OUTPUT_TOKENS);
+  assert.equal(request.request_bytes, new TextEncoder().encode(request.init.body).byteLength);
+  assert.ok(request.request_bytes <= MAX_PROVIDER_REQUEST_BYTES);
+});
+
+test("isolated Gemini request rejects unapproved models and oversized prompt bodies", () => {
+  assert.throws(
+    () => buildGeminiRequest("gemini-unapproved-model", "Synthetic prompt.", "synthetic-key"),
+    (error) => error && error.code === "MODEL_NOT_APPROVED",
+  );
+  assert.throws(
+    () => buildGeminiRequest(MODELS[0], "x".repeat(MAX_PROVIDER_REQUEST_BYTES * 2), "synthetic-key"),
+    (error) => error && error.code === "PROVIDER_REQUEST_TOO_LARGE",
+  );
 });

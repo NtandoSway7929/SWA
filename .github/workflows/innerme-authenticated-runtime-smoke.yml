@@ -7,11 +7,21 @@ on:
     paths:
       - ".github/workflows/innerme-authenticated-runtime-smoke.yml"
       - "supabase/functions/swayphics-ai/index.ts"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.test.ts"
+      - "innerme-ai-gateway/**"
   push:
     branches: ["main"]
     paths:
       - ".github/workflows/innerme-authenticated-runtime-smoke.yml"
       - "supabase/functions/swayphics-ai/index.ts"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.mjs"
+      - "supabase/functions/swayphics-ai/innerme-provider-routing.test.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.ts"
+      - "supabase/functions/swayphics-ai/innerme-gateway-client.test.ts"
+      - "innerme-ai-gateway/**"
       - "admin-dashboard/index.html"
       - "admin-dashboard/innerme-knowledge-intelligence.js"
       - "admin-dashboard/admin-workspace.css"
@@ -26,6 +36,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify Workers AI request-cancellation contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime
+          import tomllib
+          from pathlib import Path
+
+          config = tomllib.loads(Path("innerme-ai-gateway/wrangler.toml").read_text(encoding="utf-8"))
+          compatibility_date = datetime.date.fromisoformat(config["compatibility_date"])
+          request_signal_default = datetime.date(2026, 11, 17)
+          if compatibility_date < request_signal_default:
+              raise SystemExit("Worker compatibility date predates default Request.signal support.")
+          source = Path("innerme-ai-gateway/src/index.js").read_text(encoding="utf-8")
+          if "signal: request.signal" not in source:
+              raise SystemExit("Workers AI inference must receive the incoming request cancellation signal.")
+          print("PASS: Workers AI inference receives Request.signal with a compatible Worker date.")
+          PY
+
       - name: Require isolated test-admin credentials
         shell: bash
         env:
@@ -211,6 +244,15 @@ jobs:
               raise SystemExit(f"Health probe missing expected aggregate metric groups: {body!r}")
           if body.get("workspace_query_failure_count") != 0:
               raise SystemExit(f"Health probe recorded workspace query failures: {body!r}")
+          gateway = body.get("gateway_authentication", {})
+          if gateway.get("configured") is not True:
+              raise SystemExit(f"Supabase Edge Function gateway URL/secret are not both configured: {gateway!r}")
+          if gateway.get("authenticated") is not True or gateway.get("http_status") != 400:
+              raise SystemExit(f"Supabase shared secret was not accepted by the staging Worker: {gateway!r}")
+          if gateway.get("inference_started") is not False:
+              raise SystemExit(f"Gateway auth probe must not start inference: {gateway!r}")
+          if gateway.get("error_code") is not None:
+              raise SystemExit(f"Gateway auth probe returned an error: {gateway!r}")
           if body.get("workspace_data_read_call_count") != 14:
               raise SystemExit(f"Expected 14 reads (13 operational collections plus aggregate RPC), got {body!r}")
           workspace_bytes = body.get("progressive_workspace_json_bytes")
@@ -226,6 +268,8 @@ jobs:
           print("PASS: health_probe validates all 13 operational collections and the database aggregate.")
           print("PASS: no workspace query failed; no business-brain collections or business records were returned.")
           print(f"METRIC: workspace reads={body['workspace_data_read_call_count']}; JSON={workspace_bytes} bytes; elapsed={body['server_elapsed_ms']} ms.")
+          print("PASS: Supabase Edge Function shared secret authenticated successfully against the staging Worker.")
+          print("PASS: the Worker rejected the empty probe before inference; no Neurons were consumed.")
           print("PASS: the health probe returns metadata only and exits before any LLM/provider call.")
           PY
 

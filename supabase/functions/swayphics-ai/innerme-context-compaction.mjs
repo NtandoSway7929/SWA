@@ -7,6 +7,26 @@
  * compacted representation.
  */
 
+// Bound administrator conversation history before it is included in a provider
+// request. The current question is supplied separately by the caller.
+export const INNERME_CHAT_HISTORY_MAX_TURNS = 4;
+export const INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN = 600;
+
+export function compactInnerMeChatHistory(history) {
+  if (!Array.isArray(history)) return [];
+
+  return history.slice(-INNERME_CHAT_HISTORY_MAX_TURNS).flatMap((item) => {
+    const role = item?.role === "assistant" || item?.role === "user"
+      ? item.role
+      : null;
+    if (!role || typeof item?.content !== "string") return [];
+
+    const content = item.content.replace(/\s+/g, " ").trim()
+      .slice(0, INNERME_CHAT_HISTORY_MAX_CHARS_PER_TURN);
+    return content ? [{ role, content }] : [];
+  });
+}
+
 export const INNERME_WORKSPACE_CONTEXT_MARKER = "\n\nCURRENT SWAYPHICS WORKSPACE DATA (JSON):\n";
 
 const CRITICAL_COLLECTION_LIMITS = Object.freeze({
@@ -70,12 +90,12 @@ const ULTRA_RECORD_FIELDS = Object.freeze({
   tasks: ["id", "title", "status", "priority", "due_date", "lead_id", "client_id", "project_id"],
   quotes: ["id", "quote_number", "title", "lead_id", "client_id", "amount", "status", "valid_until"],
   payments: ["id", "invoice_id", "client_id", "amount", "status", "paid_at"],
-  enquiries: ["id", "name", "business_name", "service", "status", "created_at", "converted_lead_id"],
+  enquiries: ["id", "business_name", "service", "status", "created_at", "converted_lead_id"],
   invoices: ["id", "invoice_number", "client_id", "project_id", "issue_date", "due_date", "status", "total", "amount_outstanding", "archived"],
   portal_requests: ["id", "client_id", "request_type", "status", "due_date", "subject"],
   communications: ["id", "lead_id", "client_id", "channel", "direction", "subject", "contacted_at", "created_at"],
   activities: ["id", "action", "event", "entity_type", "entity_id", "created_at"],
-  email_messages: ["id", "direction", "thread_id", "from_name", "from_email", "to_email", "subject", "received_at", "is_read", "client_id", "lead_id", "created_at"],
+  email_messages: ["id", "direction", "thread_id", "subject", "received_at", "is_read", "client_id", "lead_id", "created_at"],
   decisions: ["id", "title", "decision", "status", "rationale", "updated_at"],
   playbooks: ["id", "name", "purpose", "status", "definition_of_done", "updated_at"],
   active_experiments: ["id", "name", "hypothesis", "action", "success_metric", "status", "review_date", "result", "updated_at"],
@@ -86,6 +106,16 @@ const ULTRA_RECORD_FIELDS = Object.freeze({
 });
 
 const ULTRA_OMITTED_ROOT_DETAILS = new Set(["innerme_business_brain"]);
+
+// Provider-facing chat needs business evidence and source counts, not internal
+// request diagnostics or a duplicate description of the retrieval plan.
+const PROVIDER_OMITTED_ROOT_METADATA = new Set([
+  "generated_at",
+  "workspace_focused_record_lookup_status",
+  "workspace_loaded_collections",
+  "workspace_loaded_business_brain_collections",
+  "workspace_retrieval_plan",
+]);
 
 const RECENT_AGGRESSIVE_LIMITS = Object.freeze({
   communications: 2,
@@ -136,6 +166,8 @@ export function compactInnerMeContextForModel(value, options = {}) {
     : maxStringChars;
   const aggressive = options.aggressive === true;
   const ultraCompact = options.ultraCompact === true;
+  const providerSafe = options.providerSafe === true;
+  const allowEmailBodies = options.allowEmailBodies === true;
 
   function visit(current, depth, parentKey) {
     if (current == null || typeof current === "number" || typeof current === "boolean") {
@@ -157,13 +189,17 @@ export function compactInnerMeContextForModel(value, options = {}) {
       const entries = Object.entries(current);
       const output = {};
       for (const [key, item] of entries) {
-        if (ultraCompact && depth === 0 && ULTRA_OMITTED_ROOT_DETAILS.has(key)) {
+        if ((ultraCompact || providerSafe) && depth === 0 && ULTRA_OMITTED_ROOT_DETAILS.has(key)) {
           continue;
         }
-        const allowedFields = ultraCompact && depth === 2
+        if (providerSafe && depth === 0 && ["connected_context", "user_email"].includes(key)) continue;
+        if (providerSafe && depth === 0 && PROVIDER_OMITTED_ROOT_METADATA.has(key)) continue;
+        if (providerSafe && parentKey === "focused_record" && key === "record") continue;
+        const allowedFields = (ultraCompact || providerSafe) && depth === 2
           ? ULTRA_RECORD_FIELDS[parentKey]
           : null;
-        if (Array.isArray(allowedFields) && !allowedFields.includes(key)) continue;
+        if (Array.isArray(allowedFields) && !allowedFields.includes(key) && !(providerSafe && parentKey === "email_messages" && key === "text_body" && allowEmailBodies)) continue;
+        if (providerSafe && parentKey === "email_messages" && key === "text_body" && !allowEmailBodies) continue;
         // Null fields carry no decision value; omit them to save space while
         // preserving every non-null identifier and exact date needed for joins.
         if (ultraCompact && item == null) continue;
@@ -291,4 +327,18 @@ export function compactInnerMeContextToByteBudget(value, maxBytes) {
     delete result.workspace_temporal_guidance.lead_followup_schedule_conflicts;
   }
   return result;
+}
+
+
+/**
+ * Remove the transcript copy embedded in progressive workspace context.
+ * The same bounded turns are already supplied as Gemini conversation contents.
+ * Return a shallow copy so retrieval context and caller-owned objects are unchanged.
+ */
+export function omitInnerMeDuplicatedChatHistory(context) {
+  if (!context || typeof context !== "object" || Array.isArray(context)) {
+    return context;
+  }
+  const { recent_history: _recentHistory, ...providerContext } = context;
+  return providerContext;
 }
