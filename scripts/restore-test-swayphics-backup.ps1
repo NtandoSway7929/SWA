@@ -146,7 +146,7 @@ function Save-RestoreResult {
     $temporaryPath = $resultPath + '.tmp'
     $json = $result | ConvertTo-Json -Depth 8
     [IO.File]::WriteAllText($temporaryPath,$json,(New-Object System.Text.UTF8Encoding($false)))
-    Move-Item -LiteralPath $temporaryPath -Destination $resultPath -Force
+    Move-Item -LiteralPath $temporaryPath -Destination $resultPath -Force | Out-Null
 }
 
 function Set-RestoreStage([string]$Stage,[string]$Message) {
@@ -180,6 +180,7 @@ $restoreLog = Join-Path $root 'pg_restore.log'
 $checkLog = Join-Path $root 'checks.log'
 $db = 'swayphics_restore_test'
 $started = $false
+$restoreChecksPassed = $false
 
 $envKeys = @('PGHOST','PGPORT','PGDATABASE','PGUSER','PGPASSWORD','PGPASSFILE','PGSSLMODE','PGSERVICE','PGSERVICEFILE')
 $savedEnvironment = @{}
@@ -241,7 +242,7 @@ try {
     if ($result.actualTables -ne $result.expectedTables) { throw 'Restored table count does not match archive inventory.' }
     if ($result.actualSequences -ne $result.expectedSequences) { throw 'Restored sequence count does not match archive inventory.' }
     if ($result.invalidConstraints -gt 0 -or $result.invalidIndexes -gt 0) { throw 'Restore contains invalid constraints or indexes; inspect checks.log.' }
-    $result.status = 'passed'
+    $restoreChecksPassed = $true
     $result.stage = 'restore_validated'
     Save-RestoreResult
 } catch {
@@ -261,9 +262,9 @@ try {
             $started = $false
         } catch {
             $result.cleanupError = $_.Exception.Message
-            if ($result.status -eq 'passed') {
+            if ($restoreChecksPassed -and $result.status -eq 'running') {
                 $result.status = 'failed'
-                $result.error = 'Restore validation passed, but the isolated PostgreSQL server could not be stopped.'
+                $result.error = 'Restore validation checks passed, but the isolated PostgreSQL server could not be stopped.'
             }
             Write-Host "Cleanup warning: $($result.cleanupError)" -ForegroundColor Yellow
         }
@@ -271,6 +272,9 @@ try {
 
     foreach ($key in $savedEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($key,$savedEnvironment[$key],'Process')
+    }
+    if ($result.status -eq 'running' -and $restoreChecksPassed -and -not $result.cleanupError) {
+        $result.status = 'passed'
     }
     $result.completedAtUtc = [DateTime]::UtcNow.ToString('o')
     if ($result.status -eq 'passed') { $result.stage = 'completed' }
