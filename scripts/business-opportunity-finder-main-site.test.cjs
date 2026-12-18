@@ -47,3 +47,17 @@ test("BOF submits to the existing production Swayphics backend, not inactive sta
     assert.ok(!script.includes("rmulofpvoxsezydqvfoq"));
     assert.ok(script.includes("/functions/v1/submit-business-assessment"));
 });
+
+test("admin dashboard links to the core BOF assessment workspace", () => {
+    const dashboard = read("admin-dashboard/index.html");
+    const page = read("admin-dashboard/business-assessments.html");
+    const script = read("admin-dashboard/business-assessments.js");
+    assert.match(dashboard, /href="business-assessments\\.html"/);
+    assert.match(page, /business-assessments\\.css/);
+    assert.match(page, /business-assessments\\.js/);
+    assert.doesNotMatch(page, /admin-session-guard\\.js/);
+    assert.ok(script.includes("https://sqifhribgsqfaxgtobsa.supabase.co"));
+    assert.ok(script.includes("/rest/v1/business_assessments"));
+    assert.doesNotMatch(script, /await renderPrivacyRequestSection\\(detailContent, item\\)/);
+    assert.doesNotMatch(script, /await renderManualEvidenceSection\\(detailContent, item\\)/);
+});
