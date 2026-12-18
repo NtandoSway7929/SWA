@@ -98,6 +98,7 @@ function isKnownRoute(pathname, method) {
   if (pathname === "/api/logout") return method === "POST";
   if (pathname === "/api/bof/assessments") return method === "GET";
   if (/^\/api\/bof\/assessments\/[0-9a-f-]+$/i.test(pathname)) return method === "GET";
+  if (/^\/api\/bof\/assessments\/[0-9a-f-]+\/enquiry$/i.test(pathname)) return method === "GET";
   if (pathname === "/api/bof/convert") return method === "POST";
   return false;
 }
