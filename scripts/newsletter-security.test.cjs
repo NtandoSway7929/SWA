@@ -26,6 +26,10 @@ const newsletterBrowser = fs.readFileSync(
   path.join(root, "insights/newsletter.js"),
   "utf8",
 );
+const privacyPolicy = fs.readFileSync(
+  path.join(root, "privacy-policy/index.html"),
+  "utf8",
+);
 
 test("public newsletter submissions use the trusted Supabase ingress IP, not forwarded client headers", () => {
   assert.match(handler, /request\.headers\.get\("cf-connecting-ip"\)/);
@@ -117,6 +121,23 @@ test("the confirmation screen is not activated by a page load alone", () => {
   const confirmation = newsletterBrowser.slice(confirmationStart, unsubscribeStart);
   assert.match(confirmation, /button\.addEventListener\("click"/);
   assert.match(confirmation, /call\(\{ action: "confirm", token: token \}\)/);
+});
+
+
+test("confirmation email uses the active Insights browser page for manual unsubscribe and the endpoint for one-click", () => {
+  assert.match(handler, /newsletter_action=unsubscribe&token=/);
+  assert.match(handler, /oneClickUnsubscribeUrl = SUPABASE_URL/);
+  assert.match(handler, /"List-Unsubscribe": "<" \+ oneClickUnsubscribeUrl \+ ">"/);
+  assert.match(handler, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/);
+  assert.match(handler, /safeUnsubscribeUrl = escapeHtml\(unsubscribePageUrl\)/);
+  assert.match(handler, /unsubscribePageUrl\s*=\s*"https:\/\/insights\.swayphics\.co\.za\//);
+});
+
+test("Privacy Policy describes confirmation, expiry, hashed tokens and rate-limit processing", () => {
+  assert.match(privacyPolicy, /subscription remains pending/);
+  assert.match(privacyPolicy, /expires after 24 hours/);
+  assert.match(privacyPolicy, /cryptographic hashes are stored/);
+  assert.match(privacyPolicy, /HMAC-hashed network and email identifiers/);
 });
 
 test("subscriber records and rate-limit records remain private to the server role", () => {
