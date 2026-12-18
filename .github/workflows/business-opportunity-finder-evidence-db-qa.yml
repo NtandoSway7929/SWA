@@ -8,6 +8,7 @@ on:
       - poc/bof-phase4-open-source-reconciled-main
       - poc/bof-phase4-vercel-staging-preview
       - poc/bof-phase4-clean-integration
+      - poc/bof-phase4-mainline-reconciliation
     paths:
       - "supabase/migrations/20261126193000_business_assessment_evidence_inspection.sql"
       - "supabase/migrations/20261201153000_business_assessment_manual_evidence.sql"
