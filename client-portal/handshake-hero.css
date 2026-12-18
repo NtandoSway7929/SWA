@@ -1,3 +1,4 @@
+html,body{overflow-x:clip}
 /* Client portal welcome hero — full-bleed treatment aligned with service-page image banners. */
 #overview-section .portal-hero{
   position:relative;
