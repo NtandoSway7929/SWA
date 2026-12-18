@@ -13,6 +13,8 @@ const ASSESSMENT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const LEAD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const INVOICE_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const PAYMENT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const BANK_TRANSFER_ID = "11111111-1111-4111-8111-111111111111";
+const CLIENT_ID = "22222222-2222-4222-8222-222222222222";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -216,6 +218,83 @@ function createMockSupabase(options = {}) {
           currency: "ZAR",
           email_status: "pending"
         }, duplicate ? 200 : 201);
+      }
+      return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/functions/v1/bank-transfer") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ ok: false, error: "Invalid administrator session." }, 401);
+      }
+      if (body?.action === "list") {
+        return json({
+          ok: true,
+          count: 1,
+          pending: [{
+            id: BANK_TRANSFER_ID,
+            invoice_id: ASSESSMENT_ID,
+            client_id: CLIENT_ID,
+            amount: 125.5,
+            bank_reference: "BANK-REF-2042",
+            proof_file_name: "deposit-proof.pdf",
+            proof_mime_type: "application/pdf",
+            proof_size_bytes: 8192,
+            proof_storage_path: "must-not-be-returned",
+            status: "pending_review",
+            submitted_at: "2026-12-18T08:00:00Z",
+            invoice: {
+              id: ASSESSMENT_ID,
+              invoice_number: "SWY-2026-0042",
+              status: "sent",
+              total: 2500,
+              amount_outstanding: 2000
+            },
+            client: {
+              id: CLIENT_ID,
+              business_name: "Example Foods",
+              contact_name: "Alex Example",
+              email: "alex@example.com"
+            }
+          }]
+        });
+      }
+      if (body?.action === "proof") {
+        return json({
+          ok: true,
+          signed_url: options.bankTransferProofUrl ||
+            "https://sqifhribgsqfaxgtobsa.supabase.co/storage/v1/object/sign/swayphics-payment-proofs/example.pdf?token=synthetic",
+          file_name: "deposit-proof.pdf",
+          expires_in: 300
+        });
+      }
+      if (body?.action === "approve") {
+        return json({
+          ok: true,
+          result: {
+            ok: true,
+            duplicate: options.bankTransferDuplicate === true,
+            submission_id: BANK_TRANSFER_ID,
+            payment_id: PAYMENT_ID,
+            receipt_number: "SW-RCPT-2026-000124",
+            amount: 125.5
+          }
+        });
+      }
+      if (body?.action === "reject") {
+        if (options.bankTransferRejectError) {
+          return json({
+            ok: false,
+            error: options.bankTransferRejectError.message
+          }, options.bankTransferRejectError.status);
+        }
+        return json({
+          ok: true,
+          result: {
+            ok: true,
+            submission_id: BANK_TRANSFER_ID,
+            status: "rejected"
+          }
+        });
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
     }
@@ -762,6 +841,187 @@ test("manual payment BFF preserves a safe upstream conflict response", async () 
 
   assert.equal(response.status, 409);
   assert.equal((await response.json()).error, "The submitted amount exceeds the invoice balance currently outstanding.");
+});
+
+test("bank-transfer queue uses a fixed admin action and strips private proof/client fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-transfers/queue",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.pending.length, 1);
+  assert.equal(result.pending[0].id, BANK_TRANSFER_ID);
+  assert.equal(result.pending[0].invoice.invoice_number, "SWY-2026-0042");
+  assert.equal(result.pending[0].client.business_name, "Example Foods");
+  assert.equal("email" in result.pending[0].client, false);
+  assert.equal("proof_storage_path" in result.pending[0], false);
+
+  const upstream = mock.requests.find((entry) => entry.path === "/functions/v1/bank-transfer");
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, { action: "list" });
+  assert.ok([mock.access2].includes(upstream.accessToken));
+});
+
+test("bank-transfer proof route accepts only the fixed bucket signed URL from Supabase", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-transfers/" + BANK_TRANSFER_ID + "/proof",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.match(data.signed_url, /^https:\/\/sqifhribgsqfaxgtobsa\.supabase\.co\/storage\/v1\/object\/sign\/swayphics-payment-proofs\//);
+  assert.equal(data.file_name, "deposit-proof.pdf");
+  assert.equal(data.expires_in, 300);
+
+  const upstream = mock.requests.find((entry) => entry.path === "/functions/v1/bank-transfer");
+  assert.deepEqual(upstream.body, {
+    action: "proof",
+    submission_id: BANK_TRANSFER_ID
+  });
+});
+
+test("bank-transfer proof route rejects signed URLs outside the fixed Supabase bucket origin", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    bankTransferProofUrl: "https://evil.example/storage/v1/object/sign/swayphics-payment-proofs/proof.pdf?token=x"
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-transfers/" + BANK_TRANSFER_ID + "/proof",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 502);
+});
+
+test("bank-transfer approval forwards only the fixed action and path submission ID", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-transfers/" + BANK_TRANSFER_ID + "/approve",
+    { method: "POST", cookie, body: {} }
+  ), env);
+
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.equal(data.result.submission_id, BANK_TRANSFER_ID);
+  assert.equal(data.result.payment_id, PAYMENT_ID);
+  assert.equal(data.result.receipt_number, "SW-RCPT-2026-000124");
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/bank-transfer" && entry.body?.action === "approve"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, {
+    action: "approve",
+    submission_id: BANK_TRANSFER_ID
+  });
+});
+
+test("bank-transfer rejection requires a non-empty bounded reason and rejects injected identity fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/bank-transfers/" + BANK_TRANSFER_ID + "/reject";
+
+  const invalid = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { reason: "   " }
+  }), env);
+  assert.equal(invalid.status, 400);
+
+  const injected = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { reason: "Duplicate evidence.", reviewer_id: USER_ID }
+  }), env);
+  assert.equal(injected.status, 400);
+
+  const valid = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { reason: "The deposit reference does not match the bank statement." }
+  }), env);
+  assert.equal(valid.status, 200);
+  assert.deepEqual(await valid.json(), {
+    ok: true,
+    result: {
+      submission_id: BANK_TRANSFER_ID,
+      status: "rejected"
+    }
+  });
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/bank-transfer" && entry.body?.action === "reject"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, {
+    action: "reject",
+    submission_id: BANK_TRANSFER_ID,
+    reason: "The deposit reference does not match the bank statement."
+  });
+  assert.equal(upstream.body.reviewer_id, undefined);
+});
+
+test("bank-transfer private portal details and upload branches are not exposed by the admin BFF", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const portal = await handleAdminBffRequest(routerRequest("/api/admin/bank-transfers/details", {
+    method: "POST",
+    cookie,
+    body: { action: "details", token: "portal-private-token", invoice_id: ASSESSMENT_ID }
+  }), env);
+
+  assert.equal(portal.status, 404);
+  assert.equal(mock.requests.some((entry) => entry.path === "/functions/v1/bank-transfer"), false);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
