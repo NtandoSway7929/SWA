@@ -29,6 +29,15 @@ test("preserves the captured deployed submission handler rather than the #447 ca
   assert.doesNotMatch(rules, /public_presence|business-assessment-evidence\.mjs/);
 });
 
+test("records the deployed public submission gateway JWT setting without changing other functions", () => {
+  const config = read("supabase/config.toml");
+  const sections = [...config.matchAll(/^\\[functions\\.submit-business-assessment\\]\\s*\\n([\\s\\S]*?)(?=^\\[|$)/gm)];
+
+  assert.equal(sections.length, 1, "the public BOF submission function must have exactly one config section");
+  assert.match(sections[0][1], /^verify_jwt\\s*=\\s*false\\s*$/m,
+    "the function gateway must defer to the handler's public-origin, payload and rate-limit checks");
+});
+
 test("documents the deployed function provenance and non-deployment boundary", () => {
   const baseline = read("docs/bof-phase3-production-source-baseline.md");
 
