@@ -210,3 +210,14 @@ test("bank-statement BFF exposes owner-only fixed routes and isolates the large 
   assert.match(bankStatementSchema, /unique \(import_id, row_number\)/);
   assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("invoice partial-payment BFF routes bind invoice IDs and fix Paystack online-payment settings server-side", () => {
+  assert.ok(bffRouter.includes("/api/admin/invoices/partial-payment"));
+  assert.ok(bffRouter.includes("partial-payment$/i.test(pathname)"));
+  assert.match(bffCore, /\/rest\/v1\/invoices\?select=id,invoice_number,total,amount_outstanding,status,currency,partial_payment_enabled,deposit_amount/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/admin_set_invoice_payment_settings/);
+  assert.match(bffCore, /p_online_payment_enabled: true/);
+  assert.match(bffCore, /p_provider: "paystack"/);
+  assert.match(bffCore, /new Set\(\["partial_payment_enabled", "deposit_amount"\]\)/);
+  assert.match(bffCore, /settings\.online_payment_provider !== "paystack"/);
+});
