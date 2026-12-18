@@ -155,3 +155,42 @@ Reference: Cloudflare Durable Objects pricing and limits:
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
 - https://developers.cloudflare.com/durable-objects/platform/limits/
 - https://developers.cloudflare.com/workers/platform/storage-options/
+
+## Local BFF prototype implementation status (18 December 2026)
+
+A first non-production prototype has now been added on PR #505 under `cloudflare/workers/admin-domain/`:
+
+- `admin-session-router.mjs`: same-origin endpoint allowlist, exact Origin validation for mutations, Fetch Metadata check, bounded JSON bodies, opaque `__Host-` cookie and no-store responses.
+- `admin-session-do.mjs`: per-session Durable Object entry point.
+- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, assessment list/detail, linked enquiry and CRM conversion endpoints.
+- `worker.mjs`: routes only the explicitly allowed `/api/*` endpoints to the BFF and preserves the existing static-page/Sentry proxy behaviour.
+- `wrangler.toml`: declares a SQLite-backed Durable Object binding and class migration for a future deployment.
+- `scripts/admin-session-bff.test.mjs`: mocked Node test suite for auth, encryption-at-rest envelope, refresh rotation, concurrent requests, role revocation, invalid conversion, request origin/CSRF controls, cookie properties, assessment/contact-request retrieval, conversion and logout.
+
+The prototype still has **no deployed BFF**. The existing login page and every dashboard module still use the previous browser-localStorage token architecture. The prototype's API routes are therefore not enabled in the live dashboard.
+
+### Validation status
+
+The GitHub Actions validation run is queued for the latest PR head. Do not mark the Node tests or Worker syntax checks as passed until the workflow reports completion. Even after Node tests pass, a Cloudflare Workers runtime test is still required to validate the actual Durable Object class and SQLite binding. The current test suite uses an in-memory storage mock and mocked Supabase network responses.
+
+### Current endpoint coverage
+
+- `POST /api/login`
+- `GET /api/session`
+- `POST /api/logout`
+- `GET /api/bof/assessments`
+- `GET /api/bof/assessments/:uuid`
+- `GET /api/bof/assessments/:uuid/enquiry`
+- `POST /api/bof/convert`
+
+Manual evidence, evidence withdrawal, retention management and privacy-request endpoints are intentionally not included. They are not backed by the verified production schema and have separate owner/privacy approval requirements.
+
+### Known remaining controls
+
+- No dedicated edge login rate-limit is implemented in this prototype yet.
+- Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
+- The prototype's current session expiry is absolute and fixed at eight hours.
+- Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
+- The same-origin BFF has not been exercised on an isolated Cloudflare Preview or a real Worker runtime.
+- The static admin login and all token-consuming modules have not been migrated. No release claim should imply the localStorage exposure has been remediated.
+- No Cloudflare resources, routes, secrets or Worker versions have been deployed or created.
