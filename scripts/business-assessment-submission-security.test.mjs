@@ -87,7 +87,7 @@ await assert.rejects(
     "an oversized declared content length is rejected before reading the body"
 );
 
-// Only the Supabase platform-controlled cf-connecting-ip value is accepted.
+// The helper accepts only cf-connecting-ip; its provenance depends on the hosted ingress trust boundary.
 assert.equal(
     getTrustedClientIp(requestWithHeaders({
         "cf-connecting-ip": "203.0.113.19",
