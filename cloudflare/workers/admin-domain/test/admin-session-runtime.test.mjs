@@ -100,7 +100,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
     }),
 
     http.post(SUPABASE_URL + "/functions/v1/admin-manual-payment", async ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ error: "Invalid session." }, 401);
       }
