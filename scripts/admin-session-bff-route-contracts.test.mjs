@@ -34,6 +34,18 @@ const leadConsentUi = readFileSync(
   new URL("../admin-dashboard/standard-lead-email-consent.js", import.meta.url),
   "utf8"
 );
+const tenderCampaignMigration = readFileSync(
+  new URL("../supabase/migrations/20261125110000_tender_corporate_groups_campaign.sql", import.meta.url),
+  "utf8"
+);
+const tenderEvidenceMigration = readFileSync(
+  new URL("../supabase/migrations/20261126153000_preserve_tender_workbook_detail.sql", import.meta.url),
+  "utf8"
+);
+const tenderCampaignUi = readFileSync(
+  new URL("../admin-dashboard/tender-corporate-groups.js", import.meta.url),
+  "utf8"
+);
 const bankStatementSchema = readFileSync(
   new URL("../supabase/migrations/20261118060043_bank_statement_reconciliation.sql", import.meta.url),
   "utf8"
@@ -318,4 +330,38 @@ test("Standard Lead consent RPC enforces active-admin, row-lock, evidence and im
   assert.match(leadConsentMigration, /to authenticated/i);
   assert.match(leadConsentMigration, /guard_lead_email_consent_fields/i);
   assert.match(leadConsentUi, /record_swayphics_lead_email_consent/);
+});
+
+
+test("Tender & Corporate Groups BFF exposes only the fixed campaign read route", () => {
+  assert.ok(bffRouter.includes("/api/admin/tender-corporate-groups"));
+  assert.match(bffCore, /campaign_key=eq\.tender-corporate-groups-2026/);
+  assert.match(bffCore, /lead_campaign_prospects\?select=/);
+  assert.match(bffCore, /lead_campaign_tender_evidence\?select=/);
+  assert.match(bffCore, /limit=251/);
+  assert.match(bffCore, /limit=1001/);
+  assert.match(bffCore, /research_snapshot/);
+  assert.match(bffCore, /source_snapshot/);
+  assert.doesNotMatch(bffCore, /lead_campaign_prospects\?select=\*/);
+  assert.doesNotMatch(bffRouter, /tender-prospects/);
+  assert.doesNotMatch(bffCore, /\/functions\/v1\/send-email/);
+  assert.doesNotMatch(bffCore, /promote-to-crm|consent-request-record|consent-grant-record|do-not-contact/);
+});
+
+test("Tender & Corporate Groups source schema remains active-admin RLS with no database trigger or campaign RPC", () => {
+  assert.match(tenderCampaignMigration, /alter table public\.lead_campaigns enable row level security/i);
+  assert.match(tenderCampaignMigration, /alter table public\.lead_campaign_prospects enable row level security/i);
+  assert.match(tenderCampaignMigration, /to authenticated[\s\S]*using \(\(select public\.is_swayphics_admin\(\)\)\)[\s\S]*with check \(\(select public\.is_swayphics_admin\(\)\)\)/i);
+  assert.match(tenderCampaignMigration, /lead_campaign_prospects_no_contact_after_optout/i);
+  assert.match(tenderCampaignMigration, /qualification_status text not null default/i);
+  assert.match(tenderCampaignMigration, /email_consent_status text not null default/i);
+  assert.match(tenderCampaignMigration, /unique \(campaign_id, source_prospect_id\)/i);
+  assert.match(tenderCampaignMigration, /lead_campaign_prospects_campaign_lead_uidx/i);
+  assert.match(tenderEvidenceMigration, /alter table public\.lead_campaign_tender_evidence enable row level security/i);
+  assert.match(tenderEvidenceMigration, /using \(\(select public\.is_swayphics_admin\(\)\)\)[\s\S]*with check \(\(select public\.is_swayphics_admin\(\)\)\)/i);
+  assert.match(tenderEvidenceMigration, /lead_campaign_tender_evidence_unique/i);
+  assert.doesNotMatch(tenderCampaignMigration, /create trigger/i);
+  assert.doesNotMatch(tenderEvidenceMigration, /create trigger/i);
+  assert.match(tenderCampaignUi, /async function promoteToCrm/);
+  assert.match(tenderCampaignUi, /await updateProspect\(id, \{ lead_id: leadId \}\)/);
 });
