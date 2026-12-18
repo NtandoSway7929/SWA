@@ -2075,8 +2075,18 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       }
       projectIds.add(id);
       const agreementId = row.source_agreement_id ? String(row.source_agreement_id).toLowerCase() : null;
-      if (agreementId && !agreementById.has(agreementId)) {
-        return errorResponse("A project references an agreement that was not returned by the sales-handoff read.", 502);
+      const sourceQuoteId = String(row.source_quote_id).toLowerCase();
+      const sourceQuote = quoteById.get(sourceQuoteId);
+      const sourceAgreement = agreementId ? agreementById.get(agreementId) : null;
+      if (
+        agreementId && !sourceAgreement ||
+        sourceAgreement && (
+          sourceAgreement.quote_id !== sourceQuoteId ||
+          sourceAgreement.client_id && sourceAgreement.client_id !== String(row.client_id).toLowerCase()
+        ) ||
+        sourceQuote.client_id && sourceQuote.client_id !== String(row.client_id).toLowerCase()
+      ) {
+        return errorResponse("A project references an inconsistent quote/agreement/client association.", 502);
       }
       projects.push({
         id,
