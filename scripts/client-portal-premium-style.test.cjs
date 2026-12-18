@@ -41,4 +41,15 @@ assert.match(requestLayoutStyles, /#request-section>\.portal-card\.request-card\
 assert.match(requestLayoutStyles, /@media\(max-width:680px\)\{[\s\S]*?padding-inline:16px/);
 assert.ok(portal.includes("id=\"request-form\""), "The existing client request form must remain present.");
 
+
+assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head,[\s\S]*?#documents-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
+assert.match(requestLayoutStyles, /#finances-section>\.portal-section-head\{[\s\S]*?padding-inline:25px/);
+assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head>div,[\s\S]*?#finances-section>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
+assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head h2,[\s\S]*?#finances-section>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);
+assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head p,[\s\S]*?#finances-section>\.portal-section-head p\{[\s\S]*?margin:0[\s\S]*?line-height:1\.55/);
+assert.match(requestLayoutStyles, /#finances-section>\.finance-overview-panel\{[\s\S]*?margin-top:0/);
+assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head\{[\s\S]*?padding-inline:16px/);
+assert.match(requestLayoutStyles, /#documents-section>\.portal-section-head\{[\s\S]*?padding-inline:14px/);
+assert.match(requestLayoutStyles, /#finances-section>\.portal-section-head\{[\s\S]*?padding-inline:18px/);
+
 console.log("Client portal premium charcoal styling contract tests passed.");
