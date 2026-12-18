@@ -1,0 +1,88 @@
+# BOF Phase 3 production source baseline
+
+**Status:** restored as source history in PR #505; not deployed or applied.
+**Captured:** 18 December 2026.
+**Production project:** Swayphics Web (sqifhribgsqfaxgtobsa, eu-west-1).
+
+## Purpose
+
+This document records the provenance and boundaries of the recovered Phase 3 source. The objective is to restore a traceable repository baseline for the already-applied assessment schema and the already-deployed public submission function. It does not authorise a migration replay, function deployment, provider processing or production configuration change.
+
+## Restored Phase 3 migration sources
+
+The following historical migration files were recovered from PR #447, head commit e01be289a4e346f5671fbd7f19fb87c809af8b60:
+
+| Repository path | Source blob | Production migration ledger |
+|---|---|---|
+| supabase/migrations/20261126162735_business_opportunity_assessments.sql | b3eee86e3f98293504a734454b53d5e220d2cb0f | 20261126162735 — applied |
+| supabase/migrations/20261126181839_business_assessment_lead_conversion.sql | 914a782908d945e01bd6df1e2d9afa8771714f2f | 20261126181839 — applied |
+
+Supabase records migration versions, not the original SQL file bytes. Therefore, the ledger confirms that these migration versions were applied, but cannot independently prove the exact historical file bytes used at deployment. The conversion function body currently in production matches the #447 migration body after whitespace normalisation. The contact-request function has an INSERT column-list formatting difference; it has not been certified byte-for-byte or formally proven semantically identical.
+
+**Do not replay either migration against production.** The live schema already contains the Phase 3 assessment tables, constraints, indexes, relationships, RLS and grants. Use a disposable local/staging database for migration tests.
+
+## Restored deployed submission-function snapshot
+
+The following source files were retrieved from the active production Edge Function bundle, rather than copied from the #447 candidate:
+
+- supabase/functions/submit-business-assessment/index.ts
+- supabase/functions/submit-business-assessment/rules.mjs
+
+Captured deployment metadata:
+
+| Field | Value |
+|---|---|
+| Function | submit-business-assessment |
+| Status | ACTIVE |
+| Version | 12 |
+| Gateway JWT verification | false |
+| Bundle SHA-256 metadata | 1a448cddd6128a08060ca6fa959284b340811fb4ff281c56515c588e20b6ec74 |
+
+The SHA-256 value above is Supabase's deployment-bundle metadata, not an independently computed hash for either individual source file. The deployed bundle contained exactly the two source files listed above.
+
+Because gateway JWT verification is disabled, this is a public endpoint. Its handler performs its own origin, request, validation and rate-limit checks and writes using the server-side service-role key. Keep this security boundary explicit in future changes.
+
+## Later rate-limit scope evolution
+
+The original Phase 3 migration defines the assessment and contact scopes. Production currently allows six scopes:
+
+- assessment_ip
+- contact_ip
+- contact_email
+- testimonial_ip
+- newsletter_ip
+- newsletter_email
+
+The current main branch contains supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql. Its replacement take_business_assessment_rate_limit() body matches the current production function after whitespace normalisation.
+
+There is, however, a migration-ledger version mismatch: production records 20261218141848 (newsletter_rate_limit_scopes), while the current repository file is named 20261218103000_newsletter_rate_limit_scopes.sql. The repository file is useful evidence for the later six-scope behaviour, but its filename/version is not the same as the applied ledger version. Do not rename, duplicate or replay it until the migration provenance is reconciled.
+
+## Differences from the #447 candidate
+
+The deployed source snapshot is intentionally preserved as the production baseline; it is not silently replaced with the candidate implementation.
+
+The #447 candidate adds a separate request-security.mjs module and changes request handling:
+
+- Uses the platform-controlled cf-connecting-ip value rather than falling back to caller-controlled x-real-ip or x-forwarded-for.
+- Fails closed when a trusted client IP is unavailable, rather than skipping IP rate limiting.
+- Reads request bodies with a bounded streaming reader rather than reading the entire body before checking its size.
+- Uses stricter JSON content-type validation.
+
+The #447 rules.mjs also adds public-presence URL normalisation and inspection-consent version handling. Those fields are not part of the captured production submission contract.
+
+These are candidate improvements to review and test separately. The restored production snapshot is not a security endorsement and must not be redeployed without a fresh review. In particular, the #447 URL normalisation alone is not sufficient SSRF protection for any future crawler.
+
+## Explicit safety boundary
+
+- No production database schema, migration history, Edge Function, secret, setting or deployment was changed during this recovery.
+- No assessment rows or real respondent data were read or transmitted.
+- External discovery/crawling providers remain disabled for respondent data.
+- Future testing must use synthetic data and isolated local/staging resources.
+- Any later production change requires a separately reviewed plan and explicit approval.
+
+## Next reconciliation work
+
+1. Compare the restored deployed handler with the #447 request-security changes and preserve the existing public endpoint contract.
+2. Test request-size enforcement, trusted-IP behaviour, rate-limit failures, idempotency, contact-request replay and CORS with synthetic fixtures.
+3. Reconcile the newsletter migration-ledger filename/version mismatch without changing the already-applied production migration.
+4. Only then prepare a focused security update; do not deploy it as part of source recovery.

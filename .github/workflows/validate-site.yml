@@ -44,12 +44,16 @@ jobs:
           node --check cloudflare/workers/booking-domain/worker.mjs
           node --check cloudflare/workers/admin-domain/worker.mjs
           node --check business-opportunity-finder/business-opportunity-finder.js
+          node --check supabase/functions/submit-business-assessment/rules.mjs
           node --check admin-dashboard/business-assessments.js
           node --check cloudflare/workers/admin-domain/admin-session-core.mjs
           node --check cloudflare/workers/admin-domain/admin-session-router.mjs
           node --check cloudflare/workers/admin-domain/admin-session-do.mjs
           node --check cloudflare/workers/admin-domain/vitest.config.mjs
           node --check cloudflare/workers/admin-domain/test/admin-session-runtime.test.mjs
+
+      - name: Test BOF Phase 3 production source baseline
+        run: node --test scripts/bof-phase3-source-baseline.test.cjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
