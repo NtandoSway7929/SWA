@@ -469,7 +469,11 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
         size_bytes: 2048,
         uploaded_at: "2026-11-04T10:00:00Z"
       }];
-      budgetReceiptRequests.push({ route: "list", token });
+      const requestedLimit = new URL(request.url).searchParams.get("limit");
+      budgetReceiptRequests.push({
+        route: requestedLimit === "1001" ? "list" : "metadata",
+        token
+      });
       return json(receipts);
     }),
 
@@ -1850,7 +1854,7 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     expect(previewData.signed_url).toContain("/storage/v1/object/sign/swayphics-budget-receipts/");
     expect(previewData.storage_path).toBeUndefined();
 
-    expect(supabase.budgetReceiptRequests.map((entry) => entry.route)).toEqual(["list", "sign"]);
+    expect(supabase.budgetReceiptRequests.map((entry) => entry.route)).toEqual(["list", "metadata", "sign"]);
     expect(supabase.budgetReceiptRequests.every((entry) =>
       [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
     )).toBe(true);
