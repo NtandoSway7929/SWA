@@ -31,3 +31,53 @@
     padding-inline:16px;
   }
 }
+
+
+/* Match each section heading and description to the content inset of its panel. */
+#projects-section>.portal-section-head,
+#documents-section>.portal-section-head{
+  margin:0 0 8px;
+  padding-inline:20px;
+}
+#finances-section>.portal-section-head{
+  margin:0 0 8px;
+  padding-inline:25px;
+}
+#projects-section>.portal-section-head>div,
+#documents-section>.portal-section-head>div,
+#finances-section>.portal-section-head>div{
+  display:grid;
+  justify-items:start;
+  gap:5px;
+  min-width:0;
+}
+#projects-section>.portal-section-head h2,
+#documents-section>.portal-section-head h2,
+#finances-section>.portal-section-head h2{
+  margin:0;
+  line-height:1.14;
+}
+#projects-section>.portal-section-head p,
+#documents-section>.portal-section-head p,
+#finances-section>.portal-section-head p{
+  max-width:100%;
+  margin:0;
+  line-height:1.55;
+}
+#finances-section>.finance-overview-panel{
+  margin-top:0;
+}
+@media(max-width:680px){
+  #projects-section>.portal-section-head{
+    margin-bottom:7px;
+    padding-inline:16px;
+  }
+  #documents-section>.portal-section-head{
+    margin-bottom:7px;
+    padding-inline:14px;
+  }
+  #finances-section>.portal-section-head{
+    margin-bottom:7px;
+    padding-inline:18px;
+  }
+}
