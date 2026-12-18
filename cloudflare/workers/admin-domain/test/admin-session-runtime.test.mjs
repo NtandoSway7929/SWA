@@ -462,6 +462,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       const receipts = [{
         id: "bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc",
         budget_entry_id: BANK_STATEMENT_SOURCE_ID,
+        storage_path: BANK_STATEMENT_SOURCE_ID +
+          "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-runtime-invoice.pdf",
         original_filename: "runtime-invoice.pdf",
         mime_type: "application/pdf",
         size_bytes: 2048,
