@@ -18,6 +18,10 @@ test("PAIA Manual provider inventory reflects the current website integrations",
     paia,
     /Google Analytics 4 may also process website-usage information when a visitor has accepted optional analytics cookies/
   );
+  assert.match(
+    paia,
+    /If The Swayphics Edit newsletter subscription is enabled, Supabase will store the subscription and consent records and Resend will process subscriber email addresses/
+  );
 });
 
 test("Privacy Policy continues to explain the corresponding live integrations", () => {
