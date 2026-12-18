@@ -3,7 +3,7 @@
 
   var CONSENT_KEY = "swayphics_cookie_consent";
   var SESSION_KEY = "swayphics_cookie_analytics_session";
-  var POLICY_VERSION = "2026-12-10";
+  var POLICY_VERSION = "2026-12-18";
   var GA_MEASUREMENT_ID = "G-YNVEVHGFTZ";
   var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
   var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
@@ -17,11 +17,73 @@
   var selectionSource = "banner";
   var analyticsAllowed = false;
 
+  function getConsentFromCookie() {
+    var prefix = CONSENT_KEY + "=";
+    var cookies = String(document.cookie || "").split(";");
+
+    for (var index = 0; index < cookies.length; index += 1) {
+      var cookie = cookies[index].trim();
+      if (cookie.indexOf(prefix) !== 0) continue;
+
+      try {
+        var value = decodeURIComponent(cookie.slice(prefix.length));
+        return value === "accepted" || value === "rejected" ? value : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  function writeConsentCookie(value) {
+    var host = String(window.location && window.location.hostname || "").toLowerCase();
+    var isSwayphicsDomain =
+      host === "swayphics.co.za" || host.endsWith(".swayphics.co.za");
+    var domainAttribute = isSwayphicsDomain ? "; Domain=swayphics.co.za" : "";
+    var secureAttribute =
+      window.location && window.location.protocol === "https:" ? "; Secure" : "";
+
+    document.cookie =
+      CONSENT_KEY + "=" + encodeURIComponent(value) +
+      "; Max-Age=31536000; Path=/; SameSite=Lax" +
+      domainAttribute + secureAttribute;
+
+    return getConsentFromCookie() === value;
+  }
+
   function getConsent() {
+    var sharedConsent = getConsentFromCookie();
+    if (sharedConsent) return sharedConsent;
+
     try {
-      return window.localStorage.getItem(CONSENT_KEY);
+      var legacyConsent = window.localStorage.getItem(CONSENT_KEY);
+      if (legacyConsent !== "accepted" && legacyConsent !== "rejected") return null;
+
+      if (writeConsentCookie(legacyConsent)) {
+        window.localStorage.removeItem(CONSENT_KEY);
+      }
+
+      return legacyConsent;
     } catch (error) {
       return null;
+    }
+  }
+
+  function storeConsent(value) {
+    if (writeConsentCookie(value)) {
+      try {
+        window.localStorage.removeItem(CONSENT_KEY);
+      } catch (error) {
+        console.warn("The legacy Insights cookie preference could not be cleared.", error);
+      }
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(CONSENT_KEY, value);
+    } catch (error) {
+      console.warn("Insights cookie preference could not be saved.", error);
     }
   }
 
@@ -144,11 +206,7 @@
 
   function setConsent(value, source) {
     var previousValue = getConsent();
-    try {
-      window.localStorage.setItem(CONSENT_KEY, value);
-    } catch (error) {
-      console.warn("Insights cookie preference could not be saved.", error);
-    }
+    storeConsent(value);
     recordConsent(value, previousValue, source || selectionSource);
     if (value === "accepted") loadAnalytics();
     else disableAnalytics();
