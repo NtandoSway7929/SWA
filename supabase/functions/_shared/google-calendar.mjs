@@ -5,12 +5,30 @@ export const DEFAULT_GOOGLE_CALENDAR_ID =
 export const SWAYPHICS_TIME_ZONE = "Africa/Johannesburg";
 
 export class GoogleCalendarError extends Error {
-  constructor(code, status = 0) {
+  constructor(code, status = 0, providerCode = "") {
     super(code);
     this.name = "GoogleCalendarError";
     this.code = code;
     this.status = status;
+    this.providerCode = /^[a-z][a-z0-9_-]{0,63}$/.test(
+      String(providerCode || "").toLowerCase(),
+    )
+      ? String(providerCode).toLowerCase()
+      : "";
   }
+}
+
+function safeProviderErrorCode(payload) {
+  const value = typeof payload?.error === "string"
+    ? payload.error
+    : typeof payload?.error?.status === "string"
+    ? payload.error.status
+    : typeof payload?.error?.errors?.[0]?.reason === "string"
+    ? payload.error.errors[0].reason
+    : "";
+
+  const candidate = String(value || "").trim().toLowerCase();
+  return /^[a-z][a-z0-9_-]{0,63}$/.test(candidate) ? candidate : "";
 }
 
 export function getGoogleCalendarConfiguration(values = {}) {
@@ -43,7 +61,11 @@ async function parseResponse(response, errorCode) {
   }
 
   if (!response.ok) {
-    throw new GoogleCalendarError(errorCode, response.status);
+    throw new GoogleCalendarError(
+      errorCode,
+      response.status,
+      safeProviderErrorCode(payload),
+    );
   }
   return payload;
 }
