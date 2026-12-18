@@ -396,6 +396,9 @@ test("proposal and sales handoff BFF reads use explicit active-admin RLS project
   assert.match(bffCore, /\/rest\/v1\/quote_items\?select=service_name_snapshot,description,quantity,billing_interval,position/);
   assert.match(bffCore, /limit=101/);
   assert.match(bffCore, /byteLength > 2 \* 1024 \* 1024/);
+  assert.match(bffCore, /sourceAgreement\.quote_id !== sourceQuoteId/);
+  assert.match(bffCore, /sourceAgreement\.client_id !== String\(row\.client_id\)/);
+  assert.match(bffCore, /sourceQuote\.client_id !== String\(row\.client_id\)/);
   assert.match(commercialReadAudit, /Each table's inspected authenticated policy uses/);
   assert.match(commercialReadAudit, /quote_review_links\.token_hash/);
   assert.match(commercialReadAudit, /does not call any commercial write RPC/);
