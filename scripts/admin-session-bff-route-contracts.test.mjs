@@ -340,8 +340,9 @@ test("Tender & Corporate Groups BFF exposes only the fixed campaign read route",
   assert.match(bffCore, /lead_campaign_tender_evidence\?select=/);
   assert.match(bffCore, /limit=251/);
   assert.match(bffCore, /limit=1001/);
-  assert.match(bffCore, /research_snapshot/);
-  assert.match(bffCore, /source_snapshot/);
+  assert.match(bffCore, /response exceeds the safe read size/);
+  assert.doesNotMatch(bffCore, /research_snapshot:\s*row\.research_snapshot/);
+  assert.doesNotMatch(bffCore, /source_snapshot:\s*row\.source_snapshot/);
   assert.doesNotMatch(bffCore, /lead_campaign_prospects\?select=\*/);
   assert.doesNotMatch(bffRouter, /tender-prospects/);
   assert.doesNotMatch(bffCore, /\/functions\/v1\/send-email/);
@@ -364,4 +365,16 @@ test("Tender & Corporate Groups source schema remains active-admin RLS with no d
   assert.doesNotMatch(tenderEvidenceMigration, /create trigger/i);
   assert.match(tenderCampaignUi, /async function promoteToCrm/);
   assert.match(tenderCampaignUi, /await updateProspect\(id, \{ lead_id: leadId \}\)/);
+});
+
+
+test("Tender & Corporate Groups route catalogue distinguishes the read-only slice from blocked writes", () => {
+  assert.match(contracts, /GET \/api\/admin\/tender-corporate-groups[^\n]*Implemented\/tested/i);
+  assert.match(contracts, /PATCH \/api\/admin\/tender-prospects\/[^\n]*Proposed only, not exposed/i);
+  assert.match(contracts, /consent-request-record[^\n]*Proposed only, not exposed/i);
+  assert.match(contracts, /consent-grant-record[^\n]*Proposed only, not exposed/i);
+  assert.match(contracts, /do-not-contact[^\n]*Proposed only, not exposed/i);
+  assert.match(contracts, /promote-to-crm[^\n]*Proposed only, not exposed/i);
+  assert.match(contracts, /send-permission-request[^\n]*Not implemented/i);
+  assert.match(contracts, /docs\/admin-bff-tender-corporate-groups-permission-audit\.md/);
 });
