@@ -10,6 +10,7 @@ const styleEnd = portal.indexOf("</style>");
 assert.ok(styleEnd > 0, "Client portal stylesheet must exist.");
 const styles = portal.slice(0, styleEnd);
 const gradientStyles = fs.readFileSync(path.join(root, "client-portal", "portal-gradient.css"), "utf8");
+const requestLayoutStyles = fs.readFileSync(path.join(root, "client-portal", "request-section-layout.css"), "utf8");
 
 assert.ok(styles.includes("--charcoal:#343A40"), "The portal must define its charcoal brand-neutral colour.");
 assert.ok(styles.includes("--charcoal-deep:#252B31"), "The portal must define a deeper charcoal for headings and emphasis.");
@@ -31,6 +32,13 @@ assert.ok(styles.includes("background:linear-gradient(125deg,#252B31 0%,#343A40 
 assert.ok(styles.includes("background:linear-gradient(145deg,#414A53,#293139)"), "Onboarding step markers must retain their charcoal treatment.");
 assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-1"'), "The standalone gradient stylesheet must be loaded with a versioned cache key.");
 assert.ok(portal.includes("id=\"onboarding-form\""), "The existing onboarding form must remain present.");
+assert.ok(portal.includes('href="./request-section-layout.css?v=20261218-request-layout-1"'), "The request layout stylesheet must be versioned and loaded.");
+assert.match(requestLayoutStyles, /#request-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
+assert.match(requestLayoutStyles, /#request-section>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
+assert.match(requestLayoutStyles, /#request-section>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);
+assert.match(requestLayoutStyles, /#request-section>\.portal-section-head p\{[\s\S]*?margin:0[\s\S]*?line-height:1\.55/);
+assert.match(requestLayoutStyles, /#request-section>\.portal-card\.request-card\{[\s\S]*?width:100%[\s\S]*?min-width:0/);
+assert.match(requestLayoutStyles, /@media\(max-width:680px\)\{[\s\S]*?padding-inline:16px/);
 assert.ok(portal.includes("id=\"request-form\""), "The existing client request form must remain present.");
 
 console.log("Client portal premium charcoal styling contract tests passed.");
