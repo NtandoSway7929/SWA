@@ -44,7 +44,7 @@ assert.ok(styles.includes("prefers-reduced-motion:reduce"), "Reduced-motion pref
 assert.ok(styles.includes(":focus-visible"), "Keyboard focus styles must be present.");
 assert.ok(template.includes('name="robots" content="noindex,nofollow"'), "Unpublished article template must remain out of search indexes.");
 assert.ok(template.includes("Sources &amp; further reading"), "Article template must include an editorial sources section.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/"), "Insights route must be listed in the sitemap.");
+assert.doesNotMatch(sitemap, /https:\/\/swayphics\.co\.za\/insights\//, "The main-site sitemap must exclude the legacy Insights copy; the active publication has its own subdomain sitemap.");
 
 
 const articles = [
@@ -62,7 +62,6 @@ for (const [path, title] of articles) {
   assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
   assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
   assert.ok(article.includes("swayphics-insights-logo.webp"), "Article should use the Insights logo: " + path);
-  assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
 }
 assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
 assert.ok(page.includes('href="/insights/why-branding-is-more-than-a-logo/"'), "Insights index should link to the branding article.");
@@ -217,5 +216,4 @@ assert.ok(cookiePolicy.includes("Swayphics Insights pages"), "Cookie Policy must
 assert.ok(cookiePolicy.includes("question-by-question Analytics values"), "Cookie Policy must explain the limited tool analytics.");
 assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy must disclose the self-check analytics.");
 assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
 assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");
