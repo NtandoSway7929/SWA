@@ -143,6 +143,10 @@ function isKnownRoute(pathname, method) {
   if (pathname === "/api/login") return method === "POST";
   if (pathname === "/api/session") return method === "GET";
   if (pathname === "/api/logout") return method === "POST";
+  if (pathname === "/api/admin/yoco-test-payments/cleanup-candidates") return method === "GET";
+  if (pathname === "/api/admin/manual-test-eft/void-status") return method === "GET";
+  if (pathname === "/api/admin/manual-test-eft/void") return method === "POST";
+  if (/^\/api\/admin\/yoco-test-payments\/[0-9a-f-]+\/cleanup$/i.test(pathname)) return method === "POST";
   if (pathname === "/api/admin/invoices/partial-payment") return method === "GET";
   if (/^\/api\/admin\/invoices\/[0-9a-f-]+\/partial-payment$/i.test(pathname)) return method === "PUT";
   if (pathname === "/api/admin/manual-payments/queue") return method === "GET";
