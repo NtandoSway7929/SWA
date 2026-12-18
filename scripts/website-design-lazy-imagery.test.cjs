@@ -7,10 +7,13 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
 const sharedScript = fs.readFileSync(path.join(root, "service-pages.js"), "utf8");
 
-test("Website Design keeps the hero image preloaded at high priority", () => {
-  const imageUrl = "https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85";
-  assert.ok(html.includes('<link rel="preload" as="image" href="' + imageUrl + '" fetchpriority="high">'));
-  assert.ok(html.includes("--sp-service-hero-image: url('" + imageUrl + "')"));
+test("Website Design keeps desktop and mobile hero images preloaded at high priority", () => {
+  const desktopImageUrl = "https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85";
+  const mobileImageUrl = "https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=1000&amp;q=80";
+  assert.ok(html.includes('<link rel="preload" as="image" href="' + desktopImageUrl + '" fetchpriority="high" media="(min-width: 701px)">'));
+  assert.ok(html.includes('<link rel="preload" as="image" href="' + mobileImageUrl + '" fetchpriority="high" media="(max-width: 700px)">'));
+  assert.ok(html.includes("--sp-service-hero-image: url('" + desktopImageUrl + "')"));
+  assert.ok(html.includes("--sp-service-hero-image-mobile: url('" + mobileImageUrl + "')"));
 });
 
 test("Website Design CTA background is not requested from initial inline CSS", () => {
