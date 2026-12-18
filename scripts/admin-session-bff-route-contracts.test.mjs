@@ -162,3 +162,19 @@ test("Yoco reconciliation BFF exposes only bounded read-only test-environment ro
   assert.doesNotMatch(reconciliationEdge, /admin_set_payment_reconciliation_status_v2/);
 });
 
+test("reconciliation write BFF exposes only fixed evidence/status RPC operations with database concurrency gates", () => {
+  assert.ok(bffRouter.includes("/evidence$/i.test(pathname)"));
+  assert.ok(bffRouter.includes("/status$/i.test(pathname)"));
+  assert.match(bffCore, /\/rest\/v1\/rpc\/admin_add_payment_reconciliation_evidence/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/admin_set_payment_reconciliation_status_v2/);
+  assert.match(bffCore, /p_expected_updated_at: expectedUpdatedAt/);
+  assert.match(bffCore, /result\.data\?\.code === "40001"/);
+  assert.match(bffCore, /provider_dashboard/);
+  assert.match(bffCore, /client_confirmation/);
+  assert.match(financialAudit, /auth\.uid\(\) and is_swayphics_admin\(\)/);
+  assert.match(financialAudit, /select c\.\* into v_case/);
+  assert.match(financialAudit, /p_expected_updated_at/);
+  assert.match(financialAudit, /action-history row/);
+  assert.doesNotMatch(bffCore, /rpcName|clientRpc|body\.rpc/);
+});
+
