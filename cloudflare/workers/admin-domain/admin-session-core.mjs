@@ -978,6 +978,241 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     }, result.data.duplicate === true ? 200 : 201);
   }
 
+  async function bankTransferFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    if (result.status === 404) {
+      return errorResponse("The bank-transfer submission or proof could not be found.", 404);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  function submissionIdFromPath(pathname, action) {
+    const match = pathname.match(
+      new RegExp("^/api/admin/bank-transfers/([0-9a-f-]+)/" + action + "$", "i")
+    );
+    const id = match && match[1];
+    return id && UUID_PATTERN.test(id) ? id : "";
+  }
+
+  async function callBankTransfer(body, fallback) {
+    const result = await upstream("/functions/v1/bank-transfer", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body
+    });
+    if (!result.ok) {
+      return { ok: false, response: await bankTransferFailure(result, fallback) };
+    }
+    if (result.data?.ok !== true) {
+      return {
+        ok: false,
+        response: errorResponse(fallback, 503)
+      };
+    }
+    return { ok: true, data: result.data };
+  }
+
+  async function listBankTransferQueue() {
+    const result = await callBankTransfer(
+      { action: "list" },
+      "The bank-transfer review queue could not be loaded."
+    );
+    if (!result.ok) return result.response;
+    if (!Array.isArray(result.data.pending)) {
+      return errorResponse("The bank-transfer review queue could not be loaded.", 503);
+    }
+
+    const pending = result.data.pending.flatMap((row) => {
+      if (!row || typeof row !== "object" ||
+          !UUID_PATTERN.test(String(row.id || "")) ||
+          !UUID_PATTERN.test(String(row.invoice_id || "")) ||
+          !UUID_PATTERN.test(String(row.client_id || ""))) {
+        return [];
+      }
+      const invoice = row.invoice && typeof row.invoice === "object" ? row.invoice : {};
+      const client = row.client && typeof row.client === "object" ? row.client : {};
+      const amount = Number(row.amount);
+      const outstanding = Number(invoice.amount_outstanding);
+
+      return [{
+        id: row.id,
+        invoice_id: row.invoice_id,
+        client_id: row.client_id,
+        amount: Number.isFinite(amount) ? amount : 0,
+        bank_reference: typeof row.bank_reference === "string" ? row.bank_reference : "",
+        proof_file_name: typeof row.proof_file_name === "string" ? row.proof_file_name : "",
+        proof_mime_type: typeof row.proof_mime_type === "string" ? row.proof_mime_type : "",
+        proof_size_bytes: Number.isFinite(Number(row.proof_size_bytes)) ? Number(row.proof_size_bytes) : 0,
+        status: row.status === "pending_review" ? "pending_review" : "",
+        submitted_at: typeof row.submitted_at === "string" ? row.submitted_at : "",
+        invoice: {
+          id: invoice.id === row.invoice_id ? invoice.id : row.invoice_id,
+          invoice_number: typeof invoice.invoice_number === "string" ? invoice.invoice_number : "",
+          status: typeof invoice.status === "string" ? invoice.status : "",
+          total: Number.isFinite(Number(invoice.total)) ? Number(invoice.total) : 0,
+          amount_outstanding: Number.isFinite(outstanding) ? outstanding : 0
+        },
+        client: {
+          id: row.client_id,
+          business_name: typeof client.business_name === "string" ? client.business_name : null,
+          contact_name: typeof client.contact_name === "string" ? client.contact_name : null
+        }
+      }];
+    });
+
+    return jsonResponse({ ok: true, pending, count: pending.length });
+  }
+
+  async function getBankTransferProof(pathname) {
+    const submissionId = submissionIdFromPath(pathname, "proof");
+    if (!submissionId) {
+      return errorResponse("A valid submission is required.", 400);
+    }
+
+    const result = await callBankTransfer(
+      { action: "proof", submission_id: submissionId },
+      "The bank-transfer proof could not be opened."
+    );
+    if (!result.ok) return result.response;
+
+    const signedUrl = typeof result.data.signed_url === "string" ? result.data.signed_url : "";
+    const fileName = typeof result.data.file_name === "string" ? result.data.file_name.trim() : "";
+    const expiresIn = Number(result.data.expires_in);
+    let parsed;
+    try {
+      parsed = new URL(signedUrl);
+    } catch {
+      return errorResponse("The bank-transfer proof link could not be verified.", 502);
+    }
+
+    if (
+      !config ||
+      parsed.protocol !== "https:" ||
+      parsed.origin !== config.baseUrl ||
+      parsed.username ||
+      parsed.password ||
+      parsed.hash ||
+      !parsed.pathname.startsWith("/storage/v1/object/sign/swayphics-payment-proofs/") ||
+      !parsed.search ||
+      !fileName ||
+      fileName.length > 150 ||
+      expiresIn !== 300
+    ) {
+      return errorResponse("The bank-transfer proof link could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      signed_url: parsed.toString(),
+      file_name: fileName,
+      expires_in: 300
+    });
+  }
+
+  async function approveBankTransfer(request, pathname) {
+    const submissionId = submissionIdFromPath(pathname, "approve");
+    if (!submissionId) {
+      return errorResponse("A valid submission is required.", 400);
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    if (Object.keys(parsed.value).length !== 0) {
+      return errorResponse("The approval request contains unsupported fields.", 400);
+    }
+
+    const result = await callBankTransfer(
+      { action: "approve", submission_id: submissionId },
+      "This submission could not be approved. Refresh the queue and verify the current invoice balance."
+    );
+    if (!result.ok) return result.response;
+
+    const outcome = result.data.result;
+    if (
+      !outcome ||
+      outcome.ok !== true ||
+      outcome.submission_id !== submissionId ||
+      !UUID_PATTERN.test(String(outcome.payment_id || ""))
+    ) {
+      return errorResponse("The bank-transfer approval result could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      result: {
+        duplicate: outcome.duplicate === true,
+        submission_id: outcome.submission_id,
+        payment_id: outcome.payment_id,
+        receipt_number: typeof outcome.receipt_number === "string" ? outcome.receipt_number : null,
+        amount: outcome.amount
+      }
+    }, outcome.duplicate === true ? 200 : 201);
+  }
+
+  async function rejectBankTransfer(request, pathname) {
+    const submissionId = submissionIdFromPath(pathname, "reject");
+    if (!submissionId) {
+      return errorResponse("A valid submission is required.", 400);
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    const body = parsed.value;
+    if (
+      Object.keys(body).length !== 1 ||
+      typeof body.reason !== "string" ||
+      body.reason.trim().length < 1 ||
+      body.reason.trim().length > 1000
+    ) {
+      return errorResponse("A rejection reason of 1–1,000 characters is required.", 400);
+    }
+
+    const result = await callBankTransfer(
+      {
+        action: "reject",
+        submission_id: submissionId,
+        reason: body.reason.trim()
+      },
+      "This submission could not be rejected. Refresh the queue and try again."
+    );
+    if (!result.ok) return result.response;
+
+    const outcome = result.data.result;
+    if (
+      !outcome ||
+      outcome.ok !== true ||
+      outcome.submission_id !== submissionId ||
+      outcome.status !== "rejected"
+    ) {
+      return errorResponse("The bank-transfer rejection result could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      result: {
+        submission_id: outcome.submission_id,
+        status: "rejected"
+      }
+    });
+  }
+
   async function revokeAndClear() {
     const session = await loadSession();
     if (session && session.accessToken && config) {
@@ -1061,6 +1296,22 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/admin/manual-payments" && method === "POST") {
       return recordManualPayment(request);
+    }
+
+    if (url.pathname === "/api/admin/bank-transfers/queue" && method === "GET") {
+      return listBankTransferQueue();
+    }
+
+    if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/proof$/i.test(url.pathname) && method === "GET") {
+      return getBankTransferProof(url.pathname);
+    }
+
+    if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/approve$/i.test(url.pathname) && method === "POST") {
+      return approveBankTransfer(request, url.pathname);
+    }
+
+    if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/reject$/i.test(url.pathname) && method === "POST") {
+      return rejectBankTransfer(request, url.pathname);
     }
 
     if (url.pathname === "/api/bof/assessments" && method === "GET") {
