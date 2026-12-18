@@ -33,7 +33,7 @@ A route being implemented and passing synthetic tests does not mean the correspo
 | admin-dashboard/innerme-incidents.js | No matching BFF route. | Not ready. | Large multi-table incident, coordination, analysis and intervention surface. Human review, policy evaluation, approval and execution must remain separate R3 operations. | Not migrated |
 | admin-dashboard/proposal-sales-handoff.js | Implemented: sales-handoff read and quote-item read. | Partial workflow coverage. | Accepted-quote client conversion and project creation are not exposed. Their guarded RPCs need fixed write routes and duplicate/concurrency tests. | Not migrated |
 | admin-dashboard/admin-onboarding-assets.js | No matching BFF route. | Not ready. | Requires a fixed asset function route, client scoping and validated short-lived signed storage access. Arbitrary path/URL forwarding is prohibited. | Not migrated |
-| admin-dashboard/admin-budget-receipts.js | No matching BFF route. | Not ready. | Direct budget-entry/receipt table and Storage operations include upload, download, preview and delete paths. Requires a read-only production RLS/Storage audit and a server-owned object-path contract before routes are designed. | Not migrated |
+| admin-dashboard/admin-budget-receipts.js | Implemented: owner-only expense/receipt list and receipt-ID-based signed preview/download. | Partial workflow coverage. | Upload and delete remain excluded until the 10 MiB streaming/MIME boundary, server-generated object path, idempotent retry and object/metadata partial-failure cleanup are designed and tested. | Not migrated |
 | admin-dashboard/tender-corporate-groups.js | Implemented: fixed-campaign read route only. | Partial workflow coverage. | Qualification/stage changes, consent/DNC changes, permission-request email and CRM promotion remain blocked: production has no authoritative campaign state-transition RPC/trigger, DNC is not irreversible, and CRM promotion is non-atomic. | Not migrated |
 | admin-dashboard/innerme-trust-calibration.js | No matching BFF route. | Not ready. | Requires a source audit of trust evidence/review RPC permissions and strict separation between recorded trust stage and actual execution authority. | Not migrated |
 | admin-dashboard/standard-lead-email-consent.js | Implemented: consent queue and grant/decline/revoke recording. | Partial workflow coverage. | Permission-request and marketing sends remain separate external communication operations. They are not exposed through the consent-record route or a generic email proxy. | Not migrated |
@@ -56,9 +56,9 @@ The source-level inventory covers 20 existing token-consuming admin modules plus
 
 | Measure | Current result |
 |---|---:|
-| Consumers with any matching named BFF route | 12 of 21 |
-| Consumers with partial backend route coverage | 8 of 21 |
-| Consumers with no matching route | 9 of 21 |
+| Consumers with any matching named BFF route | 13 of 21 |
+| Consumers with partial backend route coverage | 9 of 21 |
+| Consumers with no matching route | 8 of 21 |
 | Existing consumer UIs migrated to the adapter | 0 of 21 |
 | Shared login/dashboard shell migrated | No |
 | Hosted Worker Preview completed | No |
@@ -77,9 +77,7 @@ The source-level inventory covers 20 existing token-consuming admin modules plus
 
 ## 5. Next module selected for permission audit
 
-**admin-dashboard/admin-budget-receipts.js** is the next candidate for a read-only permission audit. It is wholly uncovered by the BFF, and it performs private Storage operations as well as budget-entry and receipt-record reads/writes. Before designing any route, inspect the live table grants/RLS, bucket visibility/policies and metadata-to-object ownership relationship. Do not implement arbitrary object-path access or expose signed URLs until those checks establish a safe server-owned path model.
-
-The other entirely uncovered modules are grouped by risk and breadth: onboarding assets; InnerMe workspace health/autonomy/provider usage; incidents/interventions; trust calibration; predictive intelligence; and knowledge/execution intelligence. They should be audited individually rather than handled through a catch-all proxy.
+The Budget Receipts permission audit is complete and the first owner-only read slice is implemented (list and signed preview/download). Upload and deletion remain excluded because the existing two-resource workflow has non-atomic partial-failure modes. The next entirely uncovered candidate is **admin-dashboard/admin-onboarding-assets.js**: it also handles private client assets and signed Storage links, but uses a dedicated Edge Function that needs its own active-admin/client-scope audit. The remaining uncovered InnerMe modules should then be assessed by risk and breadth rather than through a catch-all proxy.
 
 ## 6. Validation and change control
 
