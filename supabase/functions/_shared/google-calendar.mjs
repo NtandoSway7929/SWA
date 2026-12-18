@@ -11,8 +11,8 @@ export class GoogleCalendarError extends Error {
     this.code = code;
     this.status = status;
     this.providerCode = /^[a-z][a-z0-9_-]{0,63}$/.test(
-      String(providerCode || "").toLowerCase(),
-    )
+        String(providerCode || "").toLowerCase(),
+      )
       ? String(providerCode).toLowerCase()
       : "";
   }
