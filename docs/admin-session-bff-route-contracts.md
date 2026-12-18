@@ -158,16 +158,19 @@ The first production backend permission audit is recorded in [docs/admin-bff-fin
 
 | Proposed route | Consumer / fixed upstream operation | Tier and contract |
 |---|---|---|
-| GET /api/admin/proposals/review-board | Fixed reads of quotes, quote_review_responses and quote_review_links. | R0. Fixed columns, bounded pagination. |
-| POST /api/admin/proposals/:quote_id/issue-review-link | admin_issue_swayphics_quote_review with p_quote_id. | R2. Validate quote status/version and ensure only one valid review link policy is applied. |
-| POST /api/admin/proposal-review-links/:review_link_id/revoke | admin_revoke_swayphics_quote_review with p_review_link_id and fixed validated reason. | R2. Preserve audit and do not allow arbitrary review-link IDs. |
-| POST /api/admin/proposals/:quote_id/send-for-review | Orchestrates review-link issuance and send-email with the fixed proposal-review email template. If sending fails or is ambiguous, follow the current revoke/reconciliation procedure. | R2 external communication. Do not accept an arbitrary recipient, template or function path. Resolve recipient from the quote/client record and preserve the existing proposal workflow. |
-| GET /api/admin/sales-handoff | Fixed reads of quotes, swayphics_project_agreements and client_projects. | R0. |
-| GET /api/admin/quotes/:quote_id/items | quote_items scoped to the specified quote. | R0. |
+| GET /api/admin/proposals/review-board | Fixed reads of quotes, quote_review_responses and quote_review_links. | R0. Implemented/tested in the isolated prototype. Quote limit 100; responses/links 200; no caller filters; excludes quote_review_links.token_hash and returns the latest response/link state per quote. |
+| POST /api/admin/proposals/:quote_id/issue-review-link | admin_issue_swayphics_quote_review with p_quote_id. | R2. Proposed only. Verify current approved proposal version, quote eligibility, lead/client linkage, consent and review-link replacement semantics; preserve the RPC's row lock and audit. |
+| POST /api/admin/proposal-review-links/:review_link_id/revoke | admin_revoke_swayphics_quote_review with p_review_link_id and fixed validated reason. | R2. Proposed only. Preserve the row lock, refusal after a recorded response, audit and quote-state transition. |
+| POST /api/admin/proposals/:quote_id/send-for-review | Orchestrates review-link issuance and send-email with the fixed proposal-review email template. If sending fails or is ambiguous, follow the current revoke/reconciliation procedure. | R2 external communication. Proposed only. Do not accept an arbitrary recipient, template or function path. Resolve recipient from the quote/client record and preserve the existing proposal workflow. |
+| GET /api/admin/sales-handoff | Fixed reads of quotes, swayphics_project_agreements and client_projects. | R0. Implemented/tested in the isolated prototype. Quote/agreements/projects limited to 100 each, relationship-checked, 2 MiB cap. Includes accepted agreement snapshots because the current admin UI displays them; normalizes Terms URL to canonical Swayphics Terms page. |
+| GET /api/admin/quotes/:quote_id/items | quote_items scoped to the specified quote. | R0. Implemented/tested. Route-bound quote UUID, fixed five-column projection, position ordering, 100-row cap and 512 KiB response ceiling. |
 | POST /api/admin/quotes/:quote_id/convert-to-client | admin_convert_accepted_quote_to_client with p_quote_id. | R2. Verify accepted quote status and prevent duplicate client creation. |
 | POST /api/admin/quotes/:quote_id/create-project | admin_create_project_from_accepted_quote with p_quote_id, validated project name/service/description/due date and supported assignee semantics. | R2. Validate quote acceptance, project scope, due date and assignee. |
 | GET /api/admin/client-onboarding/assets | admin-client-onboarding-assets Edge Function with a fixed maximum list size and optional validated client_id. | R2 disclosure. Confirm caller is permitted to access that client. |
 | GET /api/admin/client-onboarding/assets/:asset_id/download | Resolve asset identity through the fixed onboarding-assets function, then issue/return only an approved short-lived signed URL. | R2 disclosure. Validate storage origin, bucket, object path and client ownership; never pass an arbitrary signed URL through. |
+
+
+The production RLS/ACL, schema and write-RPC review is recorded in `docs/admin-bff-commercial-read-permission-audit.md`. Proposal and sales-handoff read routes are isolated prototype endpoints; the existing UI modules are not migrated. The four commercial write RPCs remain separate R2 actions.
 
 ## 6. CRM, tender prospects and email consent
 
