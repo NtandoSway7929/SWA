@@ -17270,7 +17270,6 @@ section[id] {
                     <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
                 </div>
             </div>
-        </div>
 
 
         <div class="footer-social" aria-labelledby="footer-social-heading">
@@ -17379,6 +17378,8 @@ section[id] {
 
     
             </div>
+        </div>
+
         </div>
 
         <div class="site-footer-bottom">
@@ -21352,5 +21353,146 @@ footer .footer-legal-links button:hover {
     border: 0 !important;
 }
 </style>
+
+<style id="homepage-footer-social-rounded-square-layout">
+/* Place social links in the final footer column, following the compact Woolworths-style hierarchy. */
+.site-footer .site-footer-main {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    column-gap: clamp(18px, 2.5vw, 32px) !important;
+}
+
+.site-footer .footer-social {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.site-footer .footer-social-copy {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.site-footer .footer-social-heading {
+    margin: 0 !important;
+    color: #FFFFFF !important;
+}
+
+.site-footer .footer-social-description {
+    margin: 8px 0 0 !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.site-footer .footer-social-links {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    flex: 0 1 auto !important;
+    flex-wrap: wrap !important;
+}
+
+.site-footer .footer-social-link,
+.site-footer .footer-social-link:link,
+.site-footer .footer-social-link:visited {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    color: #202936 !important;
+    -webkit-text-fill-color: #202936 !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    transition: background-color 180ms ease, color 180ms ease, transform 180ms ease !important;
+}
+
+.site-footer .footer-social-link svg {
+    display: block !important;
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    fill: currentColor !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
+}
+
+.site-footer .footer-social-link svg path {
+    fill: currentColor !important;
+    stroke: none !important;
+}
+
+.site-footer .footer-social-link svg.footer-email-icon,
+.site-footer .footer-social-link svg.footer-email-icon rect,
+.site-footer .footer-social-link svg.footer-email-icon path {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+
+.site-footer .footer-social-link:hover {
+    background: #77C1FC !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    transform: translateY(-2px) !important;
+}
+
+.site-footer .footer-social-link:focus-visible {
+    outline: 2px solid #77C1FC !important;
+    outline-offset: 3px !important;
+    border-radius: 6px !important;
+}
+
+.site-footer .footer-social-link:active {
+    transform: scale(.96) !important;
+}
+
+@media (max-width: 800px) {
+    .site-footer .site-footer-main {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        column-gap: 40px !important;
+    }
+
+    .site-footer .footer-legal-group {
+        grid-column: auto !important;
+    }
+}
+
+@media (max-width: 520px) {
+    .site-footer .site-footer-main {
+        grid-template-columns: minmax(0, 1fr) !important;
+        row-gap: 30px !important;
+        padding-bottom: 34px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-footer .footer-social-link {
+        transition: none !important;
+    }
+}
+</style>
+
 </body>
 </html>
