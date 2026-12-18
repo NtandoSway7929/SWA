@@ -81,3 +81,33 @@
     padding-inline:18px;
   }
 }
+
+
+/* Align the At a glance heading with the inner content of the stat cards. */
+#overview-section .overview-stats>.portal-section-head{
+  display:block;
+  width:100%;
+  margin:0 0 8px;
+  padding-inline:17px;
+}
+#overview-section .overview-stats>.portal-section-head>div{
+  display:grid;
+  justify-items:start;
+  gap:5px;
+  width:100%;
+}
+#overview-section .overview-stats>.portal-section-head h2{
+  margin:0;
+  line-height:1.14;
+}
+#overview-section .overview-stats>.portal-section-head p{
+  max-width:100%;
+  margin:0;
+  line-height:1.55;
+}
+@media(max-width:680px){
+  #overview-section .overview-stats>.portal-section-head{
+    margin-bottom:7px;
+    padding-inline:14px;
+  }
+}
