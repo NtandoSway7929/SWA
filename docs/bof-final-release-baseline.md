@@ -162,3 +162,9 @@ The isolated BFF includes five fixed bank-statement routes: GET /api/admin/bank-
 The import route validates normalized CSV rows (1–10,000), unique row numbers, dates, descriptions, non-zero two-decimal amounts, SHA-256 file/line fingerprints and bounded references before calling the atomic import RPC. Its request body has a 12 MiB streaming cap only on that exact POST path; all other BFF requests remain limited to 16 KiB. Import errors such as duplicate account/file hashes are preserved and not automatically retried.
 
 Line review supports only payment/budget_entry matching or a reasoned ignore, and calls only review_bank_statement_line. The existing bank-reconciliation-import.js dashboard UI has not been migrated and still uses browser-held Supabase tokens; these routes are prototype-only and not deployed.
+
+### Invoice partial-payment BFF prototype slice
+
+The isolated prototype now includes GET /api/admin/invoices/partial-payment and PUT /api/admin/invoices/:invoice_id/partial-payment. The list route uses a fixed invoices projection and filters to issued ZAR invoices with a positive effective outstanding balance. The save route derives the invoice UUID from the path and accepts only partial_payment_enabled and deposit_amount; it calls admin_set_invoice_payment_settings with online payment enabled and Paystack fixed server-side. The existing SQL RPC remains authoritative for active-admin verification, row locking, invoice eligibility, ZAR restriction and deposit-versus-outstanding validation.
+
+The current yoco-invoice-settings.js module has not been migrated and still uses browser-held Supabase tokens. The new routes are prototype-only and not deployed.
