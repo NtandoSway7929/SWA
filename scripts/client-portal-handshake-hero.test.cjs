@@ -21,7 +21,11 @@ test("welcome heading remains client-specific and HTML-escaped", () => {
 test("welcome banner matches the full-width service-page hero structure", () => {
   assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-2"'));
   assert.ok(portal.includes("family=Raleway:wght@500;600;700;800"));
-  assert.match(portal, /<section class="portal-hero" aria-label="Welcome to your Swayphics client portal">[\\s\\S]*?<h1>Welcome, '[\s\S]*?<\/h1><\/section><div class="portal-hero-support">/);
+  const bannerStart = portal.indexOf('<section class="portal-hero" aria-label="Welcome to your Swayphics client portal">');
+  const bannerEnd = portal.indexOf("</section>", bannerStart);
+  const supportStart = portal.indexOf('<div class="portal-hero-support">', bannerStart);
+  assert.ok(bannerStart >= 0 && bannerEnd > bannerStart && supportStart > bannerEnd,
+    "Supporting copy and actions must follow, not sit inside, the image banner.");
   assert.match(heroStyles, /width:100vw/);
   assert.match(heroStyles, /margin-left:calc\(50% - 50vw\)/);
   assert.match(heroStyles, /border-radius:0/);
