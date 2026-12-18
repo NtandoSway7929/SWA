@@ -1,0 +1,172 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..");
+const EXCLUDED_DIRECTORIES = new Set([".git", "node_modules", ".agents", "tests"]);
+const HTML_EXTENSIONS = new Set([".html", ".htm"]);
+const INLINE_EVENT_NAMES = [
+  "onabort", "onauxclick", "onbeforeinput", "onblur", "oncancel",
+  "oncanplay", "oncanplaythrough", "onchange", "onclick", "onclose",
+  "oncontextmenu", "oncopy", "oncuechange", "oncut", "ondblclick",
+  "ondrag", "ondragend", "ondragenter", "ondragleave", "ondragover",
+  "ondragstart", "ondrop", "ondurationchange", "onemptied", "onended",
+  "onerror", "onfocus", "onformdata", "oninput", "oninvalid", "onkeydown",
+  "onkeypress", "onkeyup", "onload", "onloadeddata", "onloadedmetadata",
+  "onloadstart", "onmousedown", "onmouseenter", "onmouseleave",
+  "onmousemove", "onmouseout", "onmouseover", "onmouseup", "onpaste",
+  "onpause", "onplay", "onplaying", "onprogress", "onratechange",
+  "onreset", "onresize", "onscroll", "onsecuritypolicyviolation",
+  "onseeked", "onseeking", "onselect", "onshow", "onstalled", "onsubmit",
+  "onsuspend", "ontimeupdate", "ontoggle", "onvolumechange", "onwaiting",
+  "onwheel"
+];
+
+function walkHtmlFiles(directory = ROOT, relative = "") {
+  const output = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isDirectory() && EXCLUDED_DIRECTORIES.has(entry.name)) continue;
+    const absolute = path.join(directory, entry.name);
+    const rel = path.posix.join(relative, entry.name);
+    if (entry.isDirectory()) {
+      output.push(...walkHtmlFiles(absolute, rel));
+    } else if (entry.isFile() && HTML_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+      output.push(rel);
+    }
+  }
+  return output.sort();
+}
+
+function parseAttributes(raw) {
+  const attributes = new Map();
+  const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+  let match;
+  while ((match = pattern.exec(raw))) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    attributes.set(name, value);
+  }
+  return attributes;
+}
+
+function hostOf(value) {
+  try {
+    return new URL(value).host;
+  } catch (_) {
+    return "";
+  }
+}
+
+function findQuotedEventAttributes(source) {
+  const names = INLINE_EVENT_NAMES.join("|");
+  const pattern = new RegExp(
+    "\\s+(" + names + ")\\s*=\\s*(?:\"[^\"]*\"|'[^']*')",
+    "gi"
+  );
+  return [...source.matchAll(pattern)].map((match) => ({
+    name: match[1].toLowerCase(),
+    offset: match.index
+  }));
+}
+
+function scanHtml(relativePath, source) {
+  const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  const scripts = [];
+  const externalScriptUrls = [];
+  const missingSri = [];
+  let inlineScriptBytes = 0;
+
+  for (const match of source.matchAll(scriptPattern)) {
+    const attributes = parseAttributes(match[1]);
+    const body = match[2] || "";
+    const src = attributes.get("src") || "";
+    if (src) {
+      scripts.push({ src, integrity: attributes.has("integrity") });
+      if (/^https?:\/\//i.test(src)) {
+        externalScriptUrls.push(src);
+        if (!attributes.has("integrity")) missingSri.push(src);
+      }
+    } else if (body.trim() && !/application\/ld\+json/i.test(match[1])) {
+      const hash = crypto.createHash("sha256").update(body, "utf8").digest("base64");
+      const bytes = Buffer.byteLength(body, "utf8");
+      inlineScriptBytes += bytes;
+      scripts.push({ inline: true, bytes, sha256: "sha256-" + hash });
+    }
+  }
+
+  const resourceUrls = [];
+  const resourceTagPattern = /<(?:script|link|img|iframe|source|video|audio)\b([^>]*)>/gi;
+  for (const match of source.matchAll(resourceTagPattern)) {
+    const attributes = parseAttributes(match[1]);
+    const candidate = attributes.get("src") || attributes.get("href") || "";
+    if (/^https?:\/\//i.test(candidate)) resourceUrls.push(candidate);
+  }
+
+  const dynamicScriptUrls = [];
+  const dynamicImportPattern = /\bimport\s*\(\s*["'](https?:\/\/[^"']+)["']\s*\)/g;
+  const scriptAssignmentPattern = /\b(?:script|s)\.src\s*=\s*["'](https?:\/\/[^"']+)["']/g;
+  for (const match of source.matchAll(dynamicImportPattern)) dynamicScriptUrls.push(match[1]);
+  for (const match of source.matchAll(scriptAssignmentPattern)) dynamicScriptUrls.push(match[1]);
+
+  return {
+    path: relativePath,
+    scriptElementCount: scripts.length,
+    inlineScriptCount: scripts.filter((item) => item.inline).length,
+    inlineScriptBytes,
+    inlineScriptHashes: scripts.filter((item) => item.sha256).map((item) => item.sha256),
+    externalScriptUrls,
+    externalScriptHosts: [...new Set(externalScriptUrls.map(hostOf).filter(Boolean))].sort(),
+    externalScriptsMissingSri: [...new Set(missingSri)].sort(),
+    dynamicScriptUrls: [...new Set(dynamicScriptUrls)].sort(),
+    remoteResourceHosts: [...new Set(resourceUrls.map(hostOf).filter(Boolean))].sort(),
+    inlineEventHandlerAttributes: findQuotedEventAttributes(source),
+    inlineStyleAttributeCount: [...source.matchAll(/\s+style\s*=\s*(?:\"[^\"]*\"|'[^']*')/gi)].length
+  };
+}
+
+function buildInventory(root = ROOT) {
+  const files = walkHtmlFiles(root);
+  const pages = files.map((relative) =>
+    scanHtml(relative, fs.readFileSync(path.join(root, relative), "utf8"))
+  );
+  return {
+    generatedAt: new Date().toISOString(),
+    scope: "production HTML files; source-level inventory only, not a runtime network trace",
+    pageCount: pages.length,
+    pagesWithInlineScripts: pages.filter((page) => page.inlineScriptCount > 0).length,
+    pagesWithInlineEventHandlers: pages.filter((page) => page.inlineEventHandlerAttributes.length > 0).length,
+    totalInlineScriptBytes: pages.reduce((sum, page) => sum + page.inlineScriptBytes, 0),
+    externalScriptHosts: [...new Set(pages.flatMap((page) => page.externalScriptHosts))].sort(),
+    externalScriptsMissingSri: [...new Set(pages.flatMap((page) => page.externalScriptsMissingSri))].sort(),
+    pages
+  };
+}
+
+if (require.main === module) {
+  const inventory = buildInventory();
+  const json = JSON.stringify(inventory, null, 2);
+  if (process.argv.includes("--json")) {
+    process.stdout.write(json + "\n");
+  } else {
+    process.stdout.write(
+      "Scanned " + inventory.pageCount + " production HTML pages.\n" +
+      "Pages with inline scripts: " + inventory.pagesWithInlineScripts + "\n" +
+      "Pages with inline event handlers: " + inventory.pagesWithInlineEventHandlers + "\n" +
+      "Total inline script bytes: " + inventory.totalInlineScriptBytes + "\n" +
+      "External script hosts: " + inventory.externalScriptHosts.join(", ") + "\n" +
+      "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n" +
+      (inventory.externalScriptsMissingSri.length
+        ? "  - " + inventory.externalScriptsMissingSri.join("\n  - ") + "\n"
+        : "") +
+      "Pages with inline event handlers:\n" +
+      (inventory.pages.filter((page) => page.inlineEventHandlerAttributes.length > 0)
+        .map((page) => "  - " + page.path + ": " +
+          page.inlineEventHandlerAttributes.map((item) => item.name).join(", "))
+        .join("\n") || "  - none") + "\n"
+    );
+  }
+}
+
+module.exports = { buildInventory, findQuotedEventAttributes, scanHtml, walkHtmlFiles };
