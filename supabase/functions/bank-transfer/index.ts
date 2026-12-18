@@ -40,6 +40,54 @@ function json(
   });
 }
 
+async function readLimitedJsonBody(
+  req: Request,
+  maxBytes: number,
+): Promise<{ ok: true; value: any } | { ok: false; reason: "too_large" | "invalid" }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, reason: "too_large" };
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return { ok: true, value: null };
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return { ok: false, reason: "too_large" };
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return { ok: false, reason: "invalid" };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return {
+      ok: true,
+      value: JSON.parse(new TextDecoder().decode(bytes)),
+    };
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
+}
+
 function safeFileName(value: unknown) {
   const raw = String(value || "proof-of-payment").replace(/[\\/]+/g, "-")
     .replace(/[^a-zA-Z0-9._ -]+/g, "_").trim().slice(0, 150);
@@ -678,7 +726,19 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
         );
       }
 
-      const body = await req.json().catch(() => null);
+      const parsedBody = await readLimitedJsonBody(req, 16 * 1024);
+      if (!parsedBody.ok) {
+        return json(
+          {
+            ok: false,
+            error: parsedBody.reason === "too_large"
+              ? "The request body is too large."
+              : "A valid JSON request is required.",
+          },
+          parsedBody.reason === "too_large" ? 413 : 400,
+        );
+      }
+      const body = parsedBody.value;
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return json({ ok: false, error: "A JSON object is required." }, 400);
       }
