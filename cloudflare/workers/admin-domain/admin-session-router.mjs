@@ -368,9 +368,11 @@ export async function handleAdminBffRequest(request, env) {
     request
   );
 
-  // The actor clears server-side state on both expiry and active-admin
-  // revocation. Expire the browser cookie in either case so it cannot linger.
-  if (pathname === "/api/logout" || response.status === 401 || response.status === 403) {
+  // A 401 means the session is invalid. A 403 can also mean that a valid
+  // administrator lacks an owner-only capability, so only clear the cookie
+  // when the actor explicitly marks its own session as revoked.
+  const invalidSession = response.headers.get("X-Admin-Session-Invalid") === "true";
+  if (pathname === "/api/logout" || response.status === 401 || invalidSession) {
     return addSecurityHeaders(response, clearSessionCookie());
   }
   return addSecurityHeaders(response);
