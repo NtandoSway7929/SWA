@@ -17958,7 +17958,16 @@ section[id] {
                     <a href="#services">Our Services</a>
                     <a href="#about">About Swayphics</a>
                     <a href="https://insights.swayphics.co.za/">Swayphics Insights</a>
-                    <a href="#contact">Start a Project</a>
+                    <a href="#selected-work">Selected Work</a>
+                </div>
+            </div>
+
+            <div class="footer-link-group" aria-labelledby="footer-connect-heading">
+                <h2 id="footer-connect-heading">Connect</h2>
+                <div class="footer-group-links">
+                    <a href="#contact">Send an Enquiry</a>
+                    <a href="https://booking.swayphics.co.za/">Book an Appointment</a>
+                    <a href="testimonial/">Share Your Experience</a>
                 </div>
             </div>
 
@@ -17975,7 +17984,7 @@ section[id] {
         </div>
 
         <div class="site-footer-bottom">
-            <span>© 2026 Swayphics. All rights reserved.</span>
+            <span>Copyright © 2026 Swayphics. All rights reserved.</span>
         </div>
     </footer>
 
@@ -21255,10 +21264,10 @@ footer .footer-legal-links button:hover {
 
   .site-footer-main {
     display: grid;
-    grid-template-columns: minmax(150px, 0.75fr) minmax(210px, 0.9fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-    column-gap: clamp(36px, 6vw, 88px);
-    row-gap: 38px;
+    column-gap: clamp(40px, 7vw, 104px);
+    row-gap: 42px;
     padding-bottom: 48px;
   }
 
@@ -21271,27 +21280,15 @@ footer .footer-legal-links button:hover {
   }
 
   .site-footer .footer-link-group h2 {
-    position: relative;
     margin: 0;
-    padding-bottom: 12px;
+    padding: 0;
     color: #FFFFFF;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.13em;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0;
     line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  .site-footer .footer-link-group h2::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 28px;
-    height: 2px;
-    border-radius: 2px;
-    background: #2C91FC;
+    text-transform: none;
   }
 
   .site-footer .footer-group-links,
@@ -21367,11 +21364,14 @@ footer .footer-legal-links button:hover {
 
   @media (max-width: 800px) {
     .site-footer-main {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: 42px;
-      row-gap: 36px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+      row-gap: 38px;
     }
 
+    .site-footer .footer-link-group:last-child {
+      grid-column: 1 / -1;
+    }
   }
 
   @media (max-width: 520px) {
