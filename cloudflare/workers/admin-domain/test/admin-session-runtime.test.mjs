@@ -39,6 +39,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   let passwordAttempts = 0;
   const manualPaymentRequests = [];
   const bankTransferRequests = [];
+  const receiptRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -215,6 +216,60 @@ function registerSupabaseMocks({ admin = true } = {}) {
       return json({ ok: false, error: "Unsupported action." }, 400);
     }),
 
+    http.post(SUPABASE_URL + "/functions/v1/deliver-payment-receipt", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ ok: false, error: "Invalid session." }, 401);
+      }
+      const body = await request.json();
+      receiptRequests.push({ token, body });
+      if (body.action === "list") {
+        return json({
+          ok: true,
+          receipts: [{
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            payment_id: "33333333-3333-4333-8333-333333333333",
+            receipt_number: "SW-RCPT-RUNTIME-0002",
+            issued_at: "2026-12-18T08:00:00Z",
+            voided_at: null,
+            voided_by: null,
+            void_reason: null,
+            payment_status: "paid",
+            amount: 150,
+            currency: "ZAR",
+            method: "EFT",
+            client: {
+              id: "22222222-2222-4222-8222-222222222222",
+              business_name: "Runtime Receipt Client",
+              contact_name: "Receipt Contact",
+              email: "receipt@example.com"
+            },
+            delivery: {
+              status: "failed",
+              recipient_email: "receipt@example.com",
+              provider_message_id: null,
+              pdf_storage_path: "private/path/runtime.pdf",
+              attempt_count: 1,
+              last_attempt_at: "2026-12-18T08:10:00Z",
+              sent_at: null,
+              last_error: "Temporary provider failure.",
+              provider_delivery_status: "unknown",
+              provider_delivered_at: null
+            }
+          }]
+        });
+      }
+      if (body.action === "send") {
+        return json({
+          ok: true,
+          receipt_number: "SW-RCPT-RUNTIME-0002",
+          recipient: "receipt@example.com",
+          provider_message_id: "runtime-resend-message"
+        });
+      }
+      return json({ ok: false, error: "Unsupported receipt action." }, 400);
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -224,7 +279,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     get refreshCount() { return refreshCount; },
     get passwordAttempts() { return passwordAttempts; },
     manualPaymentRequests,
-    bankTransferRequests
+    bankTransferRequests,
+    receiptRequests
   };
 }
 
@@ -464,6 +520,54 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       })
     );
     expect(portalRoute.status).toBe(404);
+  });
+
+  it("routes receipt queue and payment-specific send through the fixed user-authorized Edge Function actions", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const paymentId = "33333333-3333-4333-8333-333333333333";
+
+    const queue = await workerExports.default.fetch(
+      request("/api/admin/payment-receipts/queue", { cookie })
+    );
+    expect(queue.status).toBe(200);
+    const queueData = await queue.json();
+    expect(queueData.receipts).toHaveLength(1);
+    expect(queueData.receipts[0].payment_id).toBe(paymentId);
+    expect(queueData.receipts[0].client.email).toBe("receipt@example.com");
+    expect(queueData.receipts[0].delivery.status).toBe("failed");
+    expect(queueData.receipts[0].delivery.pdf_storage_path).toBeUndefined();
+
+    const send = await workerExports.default.fetch(
+      request("/api/admin/payment-receipts/" + paymentId + "/send", {
+        method: "POST",
+        cookie,
+        body: {}
+      })
+    );
+    expect(send.status).toBe(200);
+    const sendData = await send.json();
+    expect(sendData.receipt_number).toBe("SW-RCPT-RUNTIME-0002");
+    expect(sendData.recipient).toBe("receipt@example.com");
+
+    expect(supabase.receiptRequests.map((entry) => entry.body)).toEqual([
+      { action: "list" },
+      { action: "send", payment_id: paymentId }
+    ]);
+    expect(supabase.receiptRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+
+    const testAction = await workerExports.default.fetch(
+      request("/api/admin/payment-receipts/test", {
+        method: "POST",
+        cookie,
+        body: {}
+      })
+    );
+    expect(testAction.status).toBe(404);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
