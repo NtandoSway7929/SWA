@@ -191,6 +191,9 @@ jobs:
       - name: Test homepage accessibility baseline
         run: node --test scripts/homepage-accessibility-baseline.test.cjs
 
+      - name: Test Lighthouse performance baseline configuration
+        run: node --test scripts/lighthouse-performance-baseline.test.cjs
+
       - name: Install matching Chrome and ChromeDriver for axe-core
         shell: bash
         run: |
