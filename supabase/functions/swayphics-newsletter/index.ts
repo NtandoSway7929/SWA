@@ -1,4 +1,4 @@
-import {createClient} from "npm:@supabase/supabase-js@2.119.0";
+import {createClient} from "npm:@supabase/supabase-js@2.120.1";
 const U=Deno.env.get("SUPABASE_URL")||"",S=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",R=Deno.env.get("RESEND_API_KEY")||"",FROM=Deno.env.get("RESEND_FROM_EMAIL")||"Swayphics <info@swayphics.co.za>",REPLY="info@swayphics.co.za";
 const ORIGINS=new Set(["https://swayphics.co.za","https://www.swayphics.co.za","https://insights.swayphics.co.za"]),CONSENT="I agree to receive The Swayphics Edit by email. I understand that I can unsubscribe at any time.";
 const MAX_REQUEST_BYTES=8192,RATE_LIMIT_IP_MAX=5,RATE_LIMIT_IP_WINDOW=3600,RATE_LIMIT_EMAIL_MAX=3,RATE_LIMIT_EMAIL_WINDOW=86400;
