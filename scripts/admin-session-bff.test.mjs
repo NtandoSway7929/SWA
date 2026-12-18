@@ -568,10 +568,14 @@ test("configuration fails closed without the session encryption keyring", async 
 test("a malformed keyring fails closed before Supabase authentication", async () => {
   const storage = new MemoryStorage();
   const mock = createMockSupabase();
+  const validRing = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
   const env = makeEnv({
     SESSION_ENCRYPTION_KEYRING: JSON.stringify({
-      activeKeyId: "missing-key",
-      keys: { "present-key": btoa("not-a-32-byte-encryption-key") }
+      activeKeyId: validRing.activeKeyId,
+      keys: {
+        ...validRing.keys,
+        "retained-key-invalid-length": btoa("short")
+      }
     })
   });
   const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
