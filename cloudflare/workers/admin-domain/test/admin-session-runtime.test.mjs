@@ -46,6 +46,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const reconciliationRequests = [];
   const reconciliationWriteRequests = [];
   const bankStatementRequests = [];
+  const invoiceSettingsRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -477,6 +478,61 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       });
     }),
 
+    http.get(SUPABASE_URL + "/rest/v1/invoices", ({ request }) => {
+      const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      return json([
+        {
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          invoice_number: "SWY-RUNTIME-0042",
+          total: 2500,
+          amount_outstanding: 1800,
+          status: "partially paid",
+          currency: "ZAR",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          invoice_number: "SWY-RUNTIME-DRAFT",
+          total: 800,
+          amount_outstanding: 800,
+          status: "draft",
+          currency: "ZAR",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          invoice_number: "SWY-RUNTIME-USD",
+          total: 100,
+          amount_outstanding: 100,
+          status: "sent",
+          currency: "USD",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        }
+      ]);
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_set_invoice_payment_settings", async ({ request }) => {
+      const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      invoiceSettingsRequests.push({ token, body });
+      return json({
+        invoice_id: body.p_invoice_id,
+        online_payment_enabled: true,
+        online_payment_provider: "paystack",
+        partial_payment_enabled: body.p_partial_payment_enabled,
+        deposit_amount: body.p_deposit_amount
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -490,7 +546,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     receiptRequests,
     reconciliationRequests,
     reconciliationWriteRequests,
-    bankStatementRequests
+    bankStatementRequests,
+    invoiceSettingsRequests
   };
 }
 
@@ -1010,6 +1067,53 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
 
     expect(response.status).toBe(403);
     expect((await response.json()).error).toContain("active Swayphics owner");
+  });
+
+  it("routes invoice partial-payment queue and save through the fixed authenticated invoice RPC", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const invoiceId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+    const queue = await workerExports.default.fetch(
+      request("/api/admin/invoices/partial-payment", { cookie })
+    );
+    expect(queue.status).toBe(200);
+    const queueData = await queue.json();
+    expect(queueData.invoices).toHaveLength(1);
+    expect(queueData.invoices[0].id).toBe(invoiceId);
+    expect(queueData.invoices[0].amount_outstanding).toBe(1800);
+
+    const save = await workerExports.default.fetch(
+      request("/api/admin/invoices/" + invoiceId + "/partial-payment", {
+        method: "PUT",
+        cookie,
+        body: {
+          partial_payment_enabled: true,
+          deposit_amount: 250
+        }
+      })
+    );
+    expect(save.status).toBe(200);
+    const saved = await save.json();
+    expect(saved.online_payment_enabled).toBe(true);
+    expect(saved.online_payment_provider).toBe("paystack");
+    expect(saved.partial_payment_enabled).toBe(true);
+    expect(saved.deposit_amount).toBe(250);
+
+    expect(supabase.invoiceSettingsRequests).toHaveLength(1);
+    expect(supabase.invoiceSettingsRequests[0].body).toEqual({
+      p_invoice_id: invoiceId,
+      p_online_payment_enabled: true,
+      p_partial_payment_enabled: true,
+      p_deposit_amount: 250,
+      p_provider: "paystack"
+    });
+    expect([
+      supabase.accessToken1,
+      supabase.accessToken2
+    ]).toContain(supabase.invoiceSettingsRequests[0].token);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
