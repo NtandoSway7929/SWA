@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18",
+  "sourceSnapshot": {
+    "repository": "NtandoSway7929/SWA",
+    "branch": "main",
+    "commit": "dd3699868dac711d791c022a63057d641c37e6c3"
+  },
+  "generator": {
+    "pullRequest": 527,
+    "runId": 50287467536,
+    "headCommit": "da8008b48c578258797a8ad84d402721f677bf7d",
+    "workflow": "Validate Swayphics site",
+    "result": "success",
+    "tool": "scripts/csp-source-inventory.cjs"
+  },
+  "scope": {
+    "repositoryHtmlFilesScanned": 51,
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. These are source-level findings, not a runtime network trace. Four scanned HTML files have no inline scripts, inline style blocks or style attributes: `cookie-policy.html`, `google7bf144dd91c745e0.html`, `privacy-policy.html`, `terms-and-conditions.html`."
+  },
+  "totals": {
+    "pagesWithInlineMaterial": 47,
+    "pagesWithInlineScripts": 23,
+    "inlineScriptElements": 36,
+    "inlineScriptBytes": 323794,
+    "inlineScriptHashEntries": 36,
+    "uniqueInlineScriptHashes": 26,
+    "pagesWithInlineStyleBlocks": 20,
+    "inlineStyleBlocks": 72,
+    "inlineStyleBytes": 715534,
+    "inlineStyleHashEntries": 72,
+    "uniqueInlineStyleHashes": 68,
+    "pagesWithInlineStyleAttributes": 22,
+    "inlineStyleAttributes": 55,
+    "pagesWithQuotedInlineEventHandlers": 0,
+    "quotedInlineEventHandlers": 0,
+    "externalScriptHosts": [
+      "cdn.jsdelivr.net"
+    ],
+    "externalScriptTagsMissingSri": 0
+  },
+  "pages": [
+    {
+      "path": "404.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9633,
+      "inlineStyleHashes": [
+        "sha256-KsUh+ufuqqvNuNDUaLgcXIwnmNPtEpoOFnOOp64+pEA="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "admin-dashboard/bank-reconciliation.html",
+      "inlineScriptCount": 2,
+      "inlineScriptBytes": 8822,
+      "inlineScriptHashes": [
+        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
+        "sha256-7TUj9/alJXwxhA0PVPjklKZp1H8n88J1Ha6OaO7qgbg="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 6159,
+      "inlineStyleHashes": [
+        "sha256-9B/DtHm+9MjhRql41OTItgTi2XsJI3yslAqBPwbtBs0="
+      ],
+      "inlineStyleAttributeCount": 1,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "admin-dashboard/index.html",
+      "inlineScriptCount": 4,
+      "inlineScriptBytes": 72390,
+      "inlineScriptHashes": [
+        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
+        "sha256-MKFow21WFt8QnZMhLgdmunNe2vQB55zQ/f/Ffq1NQjc=",
+        "sha256-12hVjxDZV/3GzkfMONIvYPexBiV8wvQ8/ax2oKU3N4M=",
+        "sha256-h7Es6tBhupTROM3rEBMDxo51MilFnvkNOltjwuMHAfo="
+      ],
+      "inlineStyleBlockCount": 37,
+      "inlineStyleBytes": 446622,
+      "inlineStyleHashes": [
+        "sha256-VpVTOlMRhpYgL5VUDhOBHKleIHjnYNxlhRuIjFVgkBk=",
+        "sha256-3eEjbSb3ttkZ+Gqtm+B3FsI9DamzYdgeDJMraVhHQ2M=",
+        "sha256-M59uxk1nAkdXKe6Vp8lkM7Bx32jk97NP8rpJ0fPcZ0Q=",
+        "sha256-Df9xnZTHltTCbt2cKpehEh6MlWlDfGI/v0p94SJkcZ4=",
+        "sha256-kKUlk3m4Cy+VLvFWuUtzH/LFokRBUrXyC8A8l0amoQc=",
+        "sha256-9oz0GwAQX7GJC7MrUeCIfQjMOosE5iuz8bs6s2zsz58=",
+        "sha256-nx8PUSdqf1KKet3aA2OSOUsUDBz0uHqWrYiI9oA311w=",
+        "sha256-Nq1XB7IxKUPvf4x2ORRCX6yN9po2xH+P7Z1mVwDqSpM=",
+        "sha256-Vou3Vdm5vd9rM4iIfKBewcAnp+qumDmk2H/X9rkc9Tk=",
+        "sha256-k8VvYAeWYzmWi8scBH5hY0ZT17jOBADWQvDShaxTsPE=",
+        "sha256-oDZchmjcOFQH3YjQ9M3yj04lWIpV+WVLxWUCh9EJU9E=",
+        "sha256-RAFnslBOk63fup2jCcN08fHw94jUeS1fhuRjlKUM5kU=",
+        "sha256-lQNhtIHkZMPbhsWJxYiOVIj/ZXRZy/WmT8HF3IC6lcw=",
+        "sha256-zAKVEpqGkTCBLnjGssKJ7sjo88tRScFuoDhKVPsJ320=",
+        "sha256-y8JKfYzP95TVd09JzP3jC/8ln/6ok30sXyzoozdHg9k=",
+        "sha256-1VNnpiH3CX6aXoAy2aEbrRXicYZnKw9Mz11OAOSc1i4=",
+        "sha256-ZfN2QQnWUBDAov/P1euf/apBCYE7jd/npJ1oBwgzwQc=",
+        "sha256-R9xtBIOzhomx8c+kXGsKkWHCfnQi//UTweIUZW7cX9U=",
+        "sha256-ufTTDT94b9/DugS6MHpa0e3RJ1xgpL88m/V3IdZgtBY=",
+        "sha256-4qo71ew2g5Bo2fOK+ut9FLLuNeEI8shTfEflEKlOF8o=",
+        "sha256-Emwh8Zn5MmObKmvwpH7yQp7cc0ADSc6EoyvQib4sHpA=",
+        "sha256-vDgOZ2cjpTrx9pgCly65SpuE5N15XTOi4ZnnwpgqBd0=",
+        "sha256-k0JzKcuHih+ESQmgF5bvXH/OMt1IVW1N+MKCbjxocAM=",
+        "sha256-uAPmyhCktiUjxC3XkWeHXVWPw5vzaNwRXJxplQh3eRU=",
+        "sha256-X0HK8oPxxSmYuu2U8AYJTApH3RVO+bvgXHbdqmV7BlM=",
+        "sha256-nXnd9NJHBfD5jhkndWA58JPrBFs0n7MJIO0M5Hb/7k8=",
+        "sha256-t9KrktGEZazjez/EZPZjES85gQKCq9nVdGGwiYTKYSc=",
+        "sha256-nt/p0cRL895Y8ImS62vK/qg69y9rZxxq4TEdKIFyNdg=",
+        "sha256-nZkJUwRmMdr7I9ftHyBgMOcNA/jlX1iMX+BBBK97Czc=",
+        "sha256-KBYoU5WWEsjcrmr5R045KPJw6ZDcvnmKkLsHTI15DY0=",
+        "sha256-xD8y+y4gvlDAfGafX9NXbRpZi58uptVlsV+Pli2pF20=",
+        "sha256-WmpevSmAVkfYAvyB73UVeYj5CZ0Cd0zBm7DAdcC+0fA=",
+        "sha256-lSlJyaSGZvOAe0XxIjzvZEO6ebru+lJkhWanQdx5DPo=",
+        "sha256-moV+dIImltzrwArcdcdGPrQCjA+QRa2wDwMWQAPqVwE=",
+        "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
+        "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
+        "sha256-OhQFF4ntMxZUK5cm2ZYJl26HEQ2vEFR+nW/+tVZO95c="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "admin/index.html",
+      "inlineScriptCount": 2,
+      "inlineScriptBytes": 7041,
+      "inlineScriptHashes": [
+        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
+        "sha256-PgtB13fMRXGRwTb9uQDoJjlfGRVH8tfkXC0jedffxIg="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 4894,
+      "inlineStyleHashes": [
+        "sha256-fxP+exLko/lToAJ7ZHcWzvDCFC4XPkTaiXaOUQDJci0="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "book/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 22017,
+      "inlineStyleHashes": [
+        "sha256-9Fw577ySapo2reG6ysom8a3MQ4U1PumsStDFCuhtFBc="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "book/manage/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 12759,
+      "inlineStyleHashes": [
+        "sha256-I+aVGGcCbDmXwhgm8tbWDQ9nyE4MnJ3Fnlttiy8ygxI="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "card/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1381,
+      "inlineScriptHashes": [
+        "sha256-M8pOPcMZq9XFTIh97vrVOLDtCQm84X1KFCvozd8TaH0="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 22514,
+      "inlineStyleHashes": [
+        "sha256-e6kkoT2GZn7hSVnaGPIFtnRLdgBIFfSwE/DCAY7M7ug="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "client-portal/index.html",
+      "inlineScriptCount": 3,
+      "inlineScriptBytes": 130651,
+      "inlineScriptHashes": [
+        "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
+        "sha256-VINZhy0bj3FlV9tKpYXx1wuHi8w4bNCSgR8OMMIZH7g=",
+        "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
+      ],
+      "inlineStyleBlockCount": 2,
+      "inlineStyleBytes": 56981,
+      "inlineStyleHashes": [
+        "sha256-fc8dA4csodZjAUjDcDiz020u2e9oxMEMRt7Qp/K/0e4=",
+        "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
+      ],
+      "inlineStyleAttributeCount": 11,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "cookie-policy/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9432,
+      "inlineStyleHashes": [
+        "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "data-deletion/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9432,
+      "inlineStyleHashes": [
+        "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "index.html",
+      "inlineScriptCount": 7,
+      "inlineScriptBytes": 62568,
+      "inlineScriptHashes": [
+        "sha256-rO7z3ScwidrLOFZeeY5aUeujsZmayCjR8LkI6z/RXjE=",
+        "sha256-NHmeiK9824Dn1g4mOsr8qiNHBJBcgT8we7kltR0pTMs=",
+        "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=",
+        "sha256-XGZ24sSp1EDZJigTTNWkz1l38p7/f5KEfewHDYlEqXA=",
+        "sha256-4E5i8IRjg/0a34BslQCEJIj1k5Fm6yftd5K2k0FASSM=",
+        "sha256-d8+uOSl4BXMeaiOg8xuuDmoz1rce2079+UK8/2pnkTg=",
+        "sha256-49r3q8fs3n9CTQuDWuxv5J2aORH6tTY96m6upw42fd8="
+      ],
+      "inlineStyleBlockCount": 16,
+      "inlineStyleBytes": 54667,
+      "inlineStyleHashes": [
+        "sha256-JtTqQQZtJcuf4oT8nMrBdNE6O55cr5Yz45BepFymkb8=",
+        "sha256-j+RhMRtNHfsWaIPBx8M18DZo1/HCKP8ea5k0kNGV99Q=",
+        "sha256-PO0l6cz6KP1lUKm6d+wh8CGlMRGQwh2viy2zXAp+bqU=",
+        "sha256-x+dQWhUnhm8Z/4Jod1znzRHSzumknreu8tijyKVGR7Y=",
+        "sha256-iiHb7s54QXpvxvxoCY7QerbEx+0BdhKefsvxUYkMegk=",
+        "sha256-Lql9uJkcPvclgf4cZEi8dWKMzV031l8VzemDbGXlKm0=",
+        "sha256-1wH900O3FK2SizAdLYDHIWiwAr79ZxRvguanGF2ixM0=",
+        "sha256-o4qRiLJSp7yvcycjzAx6Qaa+voz9kKPbbqdYRrO5t9U=",
+        "sha256-XJvn7A/1pkOMaSmTQHBsnqx6RBAGDKrbVx0ZMYax2BY=",
+        "sha256-TETFluNCcnyNfhSngsEqvV3783uLrjRILJ7h3L+Lo4k=",
+        "sha256-zIEzF/+G7G+k4oNDcL4ZQciBTHkod/RQ83i5LGaq53s=",
+        "sha256-T/O/H2Q4ZZED4Dttn5cOsvOG+M2qtG16z2j+J43jnr4=",
+        "sha256-bou3TlW/JImZtHKJis4JuYkoT5YE/qYCiS7C96h0Pjc=",
+        "sha256-GCSB4yRME2a1o0HS7lVxabO/vI2N8HO0/0L1/m9ftwA=",
+        "sha256-r/0jHhaWLo1IZmSmaz7AYox+mk1Wf2srxDGOIQe+EPM=",
+        "sha256-iDt1g1YO9h8au2isBGJS9nlAlPuauED0jwuiq0yvnSU="
+      ],
+      "inlineStyleAttributeCount": 5,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/business-briefing/cash-flow-growth/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 898,
+      "inlineScriptHashes": [
+        "sha256-9lKLU/o3R2iNxQXUKb4bzJngotOlWybtkqEgO1TuVEk="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 3,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/business-briefing/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 898,
+      "inlineScriptHashes": [
+        "sha256-9lKLU/o3R2iNxQXUKb4bzJngotOlWybtkqEgO1TuVEk="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/business-presence-check/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1079,
+      "inlineScriptHashes": [
+        "sha256-L9dUVa8GKm6zF7DAMKvTTW47s7//aGSgeoW+Z++ERvs="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/executive-toolkit/cash-flow-forecast-template/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 4849,
+      "inlineScriptHashes": [
+        "sha256-7vGMbu2XzeZwfJ0gbFuKF+ZeW4vnt4/GEUpd2SD+l3A="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/executive-toolkit/customer-enquiry-framework/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1059,
+      "inlineScriptHashes": [
+        "sha256-MJaRU1iNVupqwPVFZmI/HzvAO4QNZHhE/AeO1V02KXE="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/executive-toolkit/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 898,
+      "inlineScriptHashes": [
+        "sha256-9lKLU/o3R2iNxQXUKb4bzJngotOlWybtkqEgO1TuVEk="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/executive-toolkit/pricing-profitability-review/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 2861,
+      "inlineScriptHashes": [
+        "sha256-SagOCw9sdzlYdyzSl5OgSeXzdorNRaNyLz4f6GH7Hjg="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/executive-toolkit/website-launch-checklist/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1069,
+      "inlineScriptHashes": [
+        "sha256-RsgEgbZY8RmfFEzaTJRx33mNmknIlQfoGa08KoCm2j8="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/expert-perspectives/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 898,
+      "inlineScriptHashes": [
+        "sha256-9lKLU/o3R2iNxQXUKb4bzJngotOlWybtkqEgO1TuVEk="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/google-business-profile-local-visibility/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1129,
+      "inlineScriptHashes": [
+        "sha256-J5fLAlxxHIc72pkrw2N5tYtukV/O2vuYnQXPdwwjJSQ="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/how-to-ask-customers-for-google-reviews/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1129,
+      "inlineScriptHashes": [
+        "sha256-J5fLAlxxHIc72pkrw2N5tYtukV/O2vuYnQXPdwwjJSQ="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1129,
+      "inlineScriptHashes": [
+        "sha256-J5fLAlxxHIc72pkrw2N5tYtukV/O2vuYnQXPdwwjJSQ="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/website-checklist-for-small-business/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1129,
+      "inlineScriptHashes": [
+        "sha256-J5fLAlxxHIc72pkrw2N5tYtukV/O2vuYnQXPdwwjJSQ="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "insights/why-branding-is-more-than-a-logo/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 1129,
+      "inlineScriptHashes": [
+        "sha256-J5fLAlxxHIc72pkrw2N5tYtukV/O2vuYnQXPdwwjJSQ="
+      ],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "paia-manual/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9432,
+      "inlineStyleHashes": [
+        "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "privacy-policy/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9719,
+      "inlineStyleHashes": [
+        "sha256-qUb1ZWkhFA0uWXUNb4U25rch/SR1jEC94xv6r/CFWts="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "proposal-review/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 13331,
+      "inlineScriptHashes": [
+        "sha256-uRvd5VD3cwKGsnHvawqu3kvY3HkVEa1IM62FEHZvH5g="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 6110,
+      "inlineStyleHashes": [
+        "sha256-is7+kEaCuopLCFa4dLmZ3YxN6fITwWb8aTh/RaeGXyw="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/ai-customer-replies/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/apparel-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/booking-systems/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/brand-identity/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 467,
+      "inlineStyleHashes": [
+        "sha256-DSSZu65VvCpUjQB9lqOeFJoB9O7eN0guZERW5KsEnYU="
+      ],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/business-card-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/company-registration/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/digital-business-card/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/flyer-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 60,
+      "inlineStyleHashes": [
+        "sha256-PNfmCet7svJ7V/PZLyNSTc60eU0BoYPviloiT1Y+z6U="
+      ],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/google-business-profile/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 4,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/letterhead-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/packaging-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/poster-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 60,
+      "inlineStyleHashes": [
+        "sha256-PNfmCet7svJ7V/PZLyNSTc60eU0BoYPviloiT1Y+z6U="
+      ],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/professional-email-setup/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/review-collection/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/website-design/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 1,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "services/website-maintenance/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 0,
+      "inlineStyleBytes": 0,
+      "inlineStyleHashes": [],
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "terms-and-conditions/index.html",
+      "inlineScriptCount": 0,
+      "inlineScriptBytes": 0,
+      "inlineScriptHashes": [],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 9446,
+      "inlineStyleHashes": [
+        "sha256-3zQSvjwZo+6DYLzBC+gxKM7KBJI948aQ0ediju66IhQ="
+      ],
+      "inlineStyleAttributeCount": 0,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "testimonial.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 3728,
+      "inlineScriptHashes": [
+        "sha256-6lNxwoAThxyST+XNuZR8gDTfLQtZaJ/8yBZ3ohAAP4E="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 12565,
+      "inlineStyleHashes": [
+        "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE="
+      ],
+      "inlineStyleAttributeCount": 1,
+      "inlineEventHandlerCount": 0
+    },
+    {
+      "path": "testimonial/index.html",
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 3728,
+      "inlineScriptHashes": [
+        "sha256-6lNxwoAThxyST+XNuZR8gDTfLQtZaJ/8yBZ3ohAAP4E="
+      ],
+      "inlineStyleBlockCount": 1,
+      "inlineStyleBytes": 12565,
+      "inlineStyleHashes": [
+        "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE="
+      ],
+      "inlineStyleAttributeCount": 1,
+      "inlineEventHandlerCount": 0
+    }
+  ]
+}

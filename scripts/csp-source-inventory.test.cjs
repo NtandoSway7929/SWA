@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const {
+  buildInventory,
   findQuotedEventAttributes,
   scanHtml,
   walkHtmlFiles
@@ -101,4 +102,35 @@ test("a static inline event handler is counted while ordinary JS identifiers are
   ].join(""));
   assert.equal(page.inlineEventHandlerAttributes.length, 1);
   assert.equal(page.inlineEventHandlerAttributes[0].name, "onclick");
+});
+
+test("checked-in CSP hash manifest matches the current production HTML source tree", () => {
+  const root = path.resolve(__dirname, "..");
+  const manifestPath = path.join(root, "docs/security/p2-04-inline-csp-hash-manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const inventory = buildInventory(root);
+  const materialPages = inventory.pages
+    .filter((page) => page.inlineScriptCount > 0 || page.inlineStyleBlockCount > 0 || page.inlineStyleAttributeCount > 0)
+    .map((page) => ({
+      path: page.path,
+      inlineScriptCount: page.inlineScriptCount,
+      inlineScriptBytes: page.inlineScriptBytes,
+      inlineScriptHashes: page.inlineScriptHashes,
+      inlineStyleBlockCount: page.inlineStyleBlockCount,
+      inlineStyleBytes: page.inlineStyleBytes,
+      inlineStyleHashes: page.inlineStyleHashes,
+      inlineStyleAttributeCount: page.inlineStyleAttributeCount,
+      inlineEventHandlerCount: page.inlineEventHandlerAttributes.length
+    }));
+
+  assert.equal(manifest.scope.repositoryHtmlFilesScanned, inventory.pageCount);
+  assert.deepEqual(manifest.pages, materialPages);
+  assert.equal(manifest.totals.pagesWithInlineMaterial, materialPages.length);
+  assert.equal(manifest.totals.pagesWithInlineScripts, inventory.pages.filter((page) => page.inlineScriptCount > 0).length);
+  assert.equal(manifest.totals.inlineScriptElements, materialPages.reduce((sum, page) => sum + page.inlineScriptCount, 0));
+  assert.equal(manifest.totals.inlineScriptBytes, inventory.totalInlineScriptBytes);
+  assert.equal(manifest.totals.inlineStyleBlocks, materialPages.reduce((sum, page) => sum + page.inlineStyleBlockCount, 0));
+  assert.equal(manifest.totals.inlineStyleBytes, inventory.totalInlineStyleBytes);
+  assert.equal(manifest.totals.inlineStyleAttributes, inventory.totalInlineStyleAttributes);
+  assert.equal(manifest.totals.quotedInlineEventHandlers, inventory.pages.reduce((sum, page) => sum + page.inlineEventHandlerAttributes.length, 0));
 });
