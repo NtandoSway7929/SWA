@@ -124,7 +124,7 @@ The candidate helper removes fallback to caller-controlled `x-real-ip` and `x-fo
 
 ### Current PR #505 validation snapshot
 
-On PR head `0842acde59738d9bfc7fca7e28d895fce434f0b6`, GitHub Actions run `50371878400` completed the site-validation workflow successfully, including the Phase 3 source-baseline test and BOF main-site integration test (74 workflow steps passed). Dependency/security policy run `50371878478` also passed. These results validate the current PR head's checked-in baseline and existing tests; they do not validate the stale PR #447 candidate or the hosted ingress trust boundary.
+On code-validation head `366304eacfd5ab063490bc96d4935f0afc833169`, Validate Swayphics site (`50374424961`) and Dependency/security policy (`50374424958`) passed. BOF lead-conversion database QA passed on push and PR (`50374414781`, `50374425172`), and InnerMe Chat Browser Smoke (`50374424894`) plus Admin Table Controls Isolated Browser Preview (`50374424851`) passed. These checks cover source/static and synthetic local test paths only; they do not validate hosted ingress header provenance or production migration application.
 
 ## Explicit safety boundary
 
