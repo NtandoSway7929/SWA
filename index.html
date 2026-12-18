@@ -18463,11 +18463,11 @@ async function loadTestimonials() {
             );
 
             /*
-             * Keep the section hidden if testimonials
-             * cannot be loaded.
+             * Keep the Testimonials section shell visible
+             * when the data request is unavailable.
              */
 
-            testimonialSection.hidden = true;
+            testimonialSection.hidden = false;
 
             return;
         }
@@ -18599,11 +18599,11 @@ async function loadTestimonials() {
         );
 
         /*
-         * If the request fails unexpectedly,
-         * don't leave an empty section on the page.
+         * Keep the Testimonials section shell visible
+         * if the request fails unexpectedly.
          */
 
-        testimonialSection.hidden = true;
+        testimonialSection.hidden = false;
     }
 }
 
