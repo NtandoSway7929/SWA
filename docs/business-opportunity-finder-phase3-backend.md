@@ -58,7 +58,7 @@ The server validates the full question set and generates the findings and report
 }
 ```
 
-A valid contact request creates one `website_enquiries` row with source `Business Opportunity Finder` and the assessment link. It uses the existing enquiry notification trigger. The assessment row is updated to `contact_requested`; no lead is created and no contacted timestamp is set. Retries return the existing enquiry reference rather than creating duplicates.
+A valid contact request creates one `website_enquiries` row with source `Business Opportunity Finder` and the assessment link. It uses the existing enquiry notification trigger. The assessment row is updated to `contact_requested`; no lead is created and no contacted timestamp is set. Retries return the existing enquiry reference rather than creating duplicates. This is first-write-wins: if a later request reuses the same assessment reference with different contact details, the RPC returns the original enquiry ID and leaves the stored contact fields unchanged. The disposable database regression test covers identical replay and changed-payload replay. A future contact-detail correction flow must be explicit, separately authorised and audited; clients must not assume that retrying updates an existing enquiry.
 
 ## Database controls
 
