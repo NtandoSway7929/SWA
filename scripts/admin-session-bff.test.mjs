@@ -242,6 +242,9 @@ function routerRequest(path, options = {}) {
   }
   if (options.fetchSite) headers.set("Sec-Fetch-Site", options.fetchSite);
   if (options.cookie) headers.set("Cookie", options.cookie);
+  if (options.clientIp !== null) {
+    headers.set("CF-Connecting-IP", options.clientIp || "203.0.113.10");
+  }
   if (options.body !== undefined) headers.set("Content-Type", options.contentType || "application/json");
   return new Request(ADMIN_ORIGIN + path, {
     method: options.method || "GET",
@@ -630,4 +633,63 @@ test("the HTTP BFF enforces its body limit while streaming an unknown-length req
 
   assert.equal(response.status, 413);
   assert.equal(mock.requests.length, 0);
+});
+
+test("the HTTP BFF limits failed sign-ins per client IP and returns Retry-After", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const response = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(response.status, 401);
+  }
+
+  const requestCountBeforeBlock = mock.requests.length;
+  const blocked = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+  assert.equal(mock.requests.length, requestCountBeforeBlock);
+
+  const otherIp = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    clientIp: "203.0.113.11",
+    body: { email: "admin@example.com", password: "incorrect-password" }
+  }), env);
+  assert.equal(otherIp.status, 401);
+});
+
+test("a successful sign-in resets the client IP failure window", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const failed = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(failed.status, 401);
+  }
+
+  const successful = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(successful.status, 200);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const failed = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(failed.status, 401);
+  }
 });
