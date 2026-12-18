@@ -47,6 +47,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const reconciliationWriteRequests = [];
   const bankStatementRequests = [];
   const invoiceSettingsRequests = [];
+  const ownerPaymentRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -533,6 +534,99 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       });
     }),
 
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      ownerPaymentRequests.push({ route: "yoco_candidates", token, body });
+      return json({
+        ok: true,
+        payments: [{
+          payment_id: "12121212-1212-4121-8121-121212121212",
+          invoice_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          invoice_number: "SWY-RUNTIME-TEST-0099",
+          client_name: "Runtime Yoco Test Client",
+          amount: 450,
+          currency: "ZAR",
+          paid_at: "2026-12-18T09:00:00Z",
+          receipt_number: "SW-RCPT-RUNTIME-TEST-0099"
+        }]
+      });
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_get_manual_test_eft_void_status", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      ownerPaymentRequests.push({ route: "manual_eft_status", token, body });
+      return json({
+        ok: true,
+        payment_id: "4e8761b0-feec-429a-a690-7085b59aedcd",
+        payment_status: "paid",
+        payment_provider: null,
+        amount: 700,
+        currency: "ZAR",
+        method: "EFT",
+        reference: "SWY",
+        invoice_id: "19c2cc60-89d9-4a7e-b609-a33ca33b2dbb",
+        invoice_number: "SWY-2026-0010",
+        invoice_status: "paid",
+        invoice_amount_paid: 700,
+        invoice_amount_outstanding: 0,
+        invoice_archived: true,
+        receipt_number: "SW-RCPT-2026-000001",
+        receipt_voided_at: null,
+        receipt_void_reason: null,
+        bank_transfer_submission_id: "1eca46ef-3c9e-4e04-a72e-907431ad7bc6",
+        bank_transfer_status: "approved",
+        bank_transfer_voided_at: null,
+        bank_transfer_void_reason: null,
+        audit_id: null,
+        audit_created_at: null
+      });
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_void_manual_test_eft", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      ownerPaymentRequests.push({ route: "manual_eft_void", token, body });
+      return json({
+        ok: true,
+        payment_id: "4e8761b0-feec-429a-a690-7085b59aedcd",
+        invoice_id: "19c2cc60-89d9-4a7e-b609-a33ca33b2dbb",
+        invoice_number: "SWY-2026-0010",
+        receipt_number: "SW-RCPT-2026-000001",
+        bank_transfer_submission_id: "1eca46ef-3c9e-4e04-a72e-907431ad7bc6",
+        audit_id: "abababab-abab-4bab-8bab-abababababab",
+        amount_voided: 700,
+        message: "The reviewed R700 test EFT was marked voided test."
+      });
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_cleanup_yoco_test_payment", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      ownerPaymentRequests.push({ route: "yoco_cleanup", token, body });
+      return json({
+        ok: true,
+        payment_id: body.p_payment_id,
+        payment_attempt_id: "cdcdcdcd-cdcd-4ccd-8ccd-cdcdcdcdcdcd",
+        receipt_number: "SW-RCPT-RUNTIME-TEST-0099",
+        audit_id: "dededede-dede-4ede-8ede-dededededede",
+        message: "The verified Yoco test payment was removed and its audit snapshot retained."
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -547,7 +641,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     reconciliationRequests,
     reconciliationWriteRequests,
     bankStatementRequests,
-    invoiceSettingsRequests
+    invoiceSettingsRequests,
+    ownerPaymentRequests
   };
 }
 
@@ -1114,6 +1209,119 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       supabase.accessToken1,
       supabase.accessToken2
     ]).toContain(supabase.invoiceSettingsRequests[0].token);
+  });
+
+  it("routes owner-only Yoco cleanup candidates and fixed manual test-EFT status/void through owner-checked RPCs", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const candidates = await workerExports.default.fetch(
+      request("/api/admin/yoco-test-payments/cleanup-candidates", { cookie })
+    );
+    expect(candidates.status).toBe(200);
+    const candidateData = await candidates.json();
+    expect(candidateData.payments).toHaveLength(1);
+    expect(candidateData.payments[0].payment_id).toBe("12121212-1212-4121-8121-121212121212");
+
+    const manualStatus = await workerExports.default.fetch(
+      request("/api/admin/manual-test-eft/void-status", { cookie })
+    );
+    expect(manualStatus.status).toBe(200);
+    const manualData = await manualStatus.json();
+    expect(manualData.amount).toBe(700);
+    expect(manualData.payment_id).toBe("4e8761b0-feec-429a-a690-7085b59aedcd");
+
+    const manualConfirmation = "VOID TEST EFT PAYMENT 4e8761b0-feec-429a-a690-7085b59aedcd";
+    const voidResult = await workerExports.default.fetch(
+      request("/api/admin/manual-test-eft/void", {
+        method: "POST",
+        cookie,
+        body: {
+          confirmation: manualConfirmation,
+          reason: "Owner-confirmed entire EFT transaction was a test; no funds were received."
+        }
+      })
+    );
+    expect(voidResult.status).toBe(200);
+    const voidData = await voidResult.json();
+    expect(voidData.payment_id).toBe("4e8761b0-feec-429a-a690-7085b59aedcd");
+    expect(voidData.amount_voided).toBe(700);
+    expect(voidData.audit_id).toBe("abababab-abab-4bab-8bab-abababababab");
+
+    const yocoPaymentId = "12121212-1212-4121-8121-121212121212";
+    const yocoConfirmation = "DELETE TEST PAYMENT " + yocoPaymentId;
+    const cleanupResult = await workerExports.default.fetch(
+      request("/api/admin/yoco-test-payments/" + yocoPaymentId + "/cleanup", {
+        method: "POST",
+        cookie,
+        body: {
+          confirmation: yocoConfirmation,
+          reason: "Remove the verified disposable Yoco TEST payment after review."
+        }
+      })
+    );
+    expect(cleanupResult.status).toBe(200);
+    const cleanupData = await cleanupResult.json();
+    expect(cleanupData.payment_id).toBe(yocoPaymentId);
+    expect(cleanupData.audit_id).toBe("dededede-dede-4ede-8ede-dededededede");
+
+    expect(supabase.ownerPaymentRequests.map(entry => entry.route)).toEqual([
+      "yoco_candidates",
+      "manual_eft_status",
+      "manual_eft_void",
+      "yoco_candidates",
+      "yoco_cleanup"
+    ]);
+    expect(supabase.ownerPaymentRequests.every(entry =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+    expect(supabase.ownerPaymentRequests[2].body).toEqual({
+      p_payment_id: "4e8761b0-feec-429a-a690-7085b59aedcd",
+      p_confirmation: manualConfirmation,
+      p_reason: "Owner-confirmed entire EFT transaction was a test; no funds were received."
+    });
+    expect(supabase.ownerPaymentRequests[4].body).toEqual({
+      p_payment_id: yocoPaymentId,
+      p_confirmation: yocoConfirmation,
+      p_reason: "Remove the verified disposable Yoco TEST payment after review."
+    });
+  });
+
+  it("denies ordinary admins from all owner-only test payment routes before payment RPC access", async () => {
+    const supabase = registerSupabaseMocks({ owner: false });
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const routes = [
+      ["/api/admin/yoco-test-payments/cleanup-candidates", {}],
+      ["/api/admin/manual-test-eft/void-status", {}],
+      ["/api/admin/manual-test-eft/void", {
+        method: "POST",
+        body: {
+          confirmation: "VOID TEST EFT PAYMENT 4e8761b0-feec-429a-a690-7085b59aedcd",
+          reason: "Owner-confirmed test EFT."
+        }
+      }],
+      ["/api/admin/yoco-test-payments/12121212-1212-4121-8121-121212121212/cleanup", {
+        method: "POST",
+        body: {
+          confirmation: "DELETE TEST PAYMENT 12121212-1212-4121-8121-121212121212",
+          reason: "Remove verified disposable test payment."
+        }
+      }]
+    ];
+
+    for (const [path, options] of routes) {
+      const response = await workerExports.default.fetch(
+        request(path, { ...options, cookie })
+      );
+      expect(response.status).toBe(403);
+    }
+
+    expect(supabase.ownerPaymentRequests).toHaveLength(0);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
