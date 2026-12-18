@@ -1295,6 +1295,8 @@ body .why-swayphics .why-human-context figcaption span {
   margin: 24px auto 0 !important;
   text-align: center !important;
   font-size: 0.82rem !important;
+  /* Remove the base-page opacity reduction so muted copy keeps WCAG AA contrast. */
+  opacity: 1 !important;
 }
 
 /* Keep the portfolio 3D presentation intact while aligning its canvas,
@@ -1319,9 +1321,10 @@ body .why-swayphics .why-human-context figcaption span {
   color: var(--home-muted) !important;
 }
 
-/* Keep the About belief statement visually connected without a divider. */
+/* The belief is the closing thought of About, not a visually separate
+   third section. Match its label, typography and restrained divider. */
 .about .about-belief {
-  border-top: 0 !important;
+  border-top: 1px solid var(--home-line) !important;
   padding-top: clamp(26px, 3vw, 38px) !important;
 }
 
