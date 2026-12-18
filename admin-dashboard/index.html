@@ -12223,6 +12223,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 
 
 <script src="testimonial-renderer.js?v=20261217-stored-xss-1"></script>
+<script src="portfolio-image-optimizer.js?v=20261218-portfolio-webp-1"></script>
 
 <script>
 
@@ -14196,11 +14197,24 @@ portfolioForm.addEventListener(
                 imageStatus.textContent =
                     isVideoUpload
                         ? "Uploading video..."
-                        : "Uploading image...";
+                        : "Optimising image...";
+
+                const uploadFile =
+                    isVideoUpload ||
+                    !window.SwayphicsPortfolioImageOptimizer
+                        ? imageFile
+                        : await window.SwayphicsPortfolioImageOptimizer.optimizeImage(imageFile);
+
+                imageStatus.textContent =
+                    isVideoUpload
+                        ? "Uploading video..."
+                        : uploadFile !== imageFile
+                            ? "Uploading optimised image..."
+                            : "Uploading image...";
 
 
                 const originalName =
-                    imageFile.name
+                    (uploadFile.name || imageFile.name)
                         .toLowerCase()
                         .replace(
                             /[^a-z0-9.]+/g,
@@ -14233,10 +14247,10 @@ portfolioForm.addEventListener(
                                     `Bearer ${accessToken}`,
 
                                 "Content-Type":
-                                    imageFile.type,
+                                    uploadFile.type,
 
                                 "Cache-Control":
-                                    "3600",
+                                    "max-age=86400",
 
                                 "x-upsert":
                                     "false"
@@ -14244,7 +14258,7 @@ portfolioForm.addEventListener(
                             },
 
                             body:
-                                imageFile
+                                uploadFile
 
                         }
                     );
