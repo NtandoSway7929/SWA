@@ -2,6 +2,8 @@ import { createAdminSessionActor } from "./admin-session-core.mjs";
 
 export class AdminSessionDO {
   constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
     this.handleRequest = createAdminSessionActor(ctx.storage, env);
   }
 
