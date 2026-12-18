@@ -21072,20 +21072,16 @@ footer .footer-legal-links button:hover {
 /* Keep the full source image visible at its natural 1200:226 ratio. */
 .testimonials .testimonials-header .testimonials-banner-image {
     position: absolute !important;
-    inset: auto !important;
-    top: 50% !important;
-    left: 50% !important;
-    right: auto !important;
-    bottom: auto !important;
+    inset: 0 !important;
     z-index: 0 !important;
     display: block !important;
-    width: min(100%, 1200px) !important;
-    height: auto !important;
-    max-width: 1200px !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
     max-height: none !important;
-    object-fit: contain !important;
+    object-fit: cover !important;
     object-position: center center !important;
-    transform: translate(-50%, -50%) !important;
+    transform: none !important;
     opacity: 1 !important;
     visibility: visible !important;
     filter: saturate(0.88) contrast(1.04) !important;
@@ -21155,7 +21151,12 @@ footer .footer-legal-links button:hover {
 
     .testimonials .testimonials-header .testimonials-banner-image {
         width: 100% !important;
-        max-width: 1200px !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        object-fit: cover !important;
+        object-position: center center !important;
+        transform: none !important;
     }
 }
 </style>
