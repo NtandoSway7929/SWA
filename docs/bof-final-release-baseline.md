@@ -153,3 +153,12 @@ This slice does not expose evidence recording or case-status mutations. Those re
 The isolated BFF now includes POST /api/admin/payment-reconciliation/cases/:case_id/evidence and POST /api/admin/payment-reconciliation/cases/:case_id/status. Both use fixed Supabase RPC paths and the administrator's server-held user JWT. Evidence is constrained to the database's six evidence categories and note/reference bounds. Status changes require a valid expected_updated_at value, a permitted status/outcome shape and same-case financial references when the financial-correction outcome is selected. The database functions independently verify auth.uid()/is_swayphics_admin(), lock the case, enforce Yoco test scope and state transitions, and write actor-attributed action history. Optimistic concurrency SQLSTATE 40001 maps to HTTP 409.
 
 The existing yoco-reconciliation.js UI has not yet been migrated to these BFF routes and continues to use the previous localStorage token model. The BFF endpoints remain non-deployed prototype operations.
+
+
+### Owner-only bank-statement BFF prototype slice
+
+The isolated BFF includes five fixed bank-statement routes: GET /api/admin/bank-statements/imports, GET /api/admin/bank-statements/imports/:import_id, GET /api/admin/bank-statements/imports/:import_id/review-pool, POST /api/admin/bank-statements/imports and POST /api/admin/bank-statements/lines/:line_id/review. Every route checks is_swayphics_owner() with the session-held user JWT before table access; the existing SECURITY INVOKER RPCs and owner-scoped RLS are still authoritative.
+
+The import route validates normalized CSV rows (1–10,000), unique row numbers, dates, descriptions, non-zero two-decimal amounts, SHA-256 file/line fingerprints and bounded references before calling the atomic import RPC. Its request body has a 12 MiB streaming cap only on that exact POST path; all other BFF requests remain limited to 16 KiB. Import errors such as duplicate account/file hashes are preserved and not automatically retried.
+
+Line review supports only payment/budget_entry matching or a reasoned ignore, and calls only review_bank_statement_line. The existing bank-reconciliation-import.js dashboard UI has not been migrated and still uses browser-held Supabase tokens; these routes are prototype-only and not deployed.
