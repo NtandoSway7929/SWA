@@ -332,6 +332,67 @@ jobs:
           path: artifacts/accessibility/
           if-no-files-found: warn
 
+      - name: Start isolated Lighthouse candidate server
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8766 --bind 127.0.0.1 >"$RUNNER_TEMP/swayphics-lighthouse-server.log" 2>&1 &
+          server_pid=$!
+          echo "$server_pid" >"$RUNNER_TEMP/swayphics-lighthouse-server.pid"
+
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/index.html >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/swayphics-lighthouse-server.log"
+            echo "Candidate server did not become ready." >&2
+            exit 1
+          fi
+
+      - name: Capture mobile Lighthouse baseline
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          urls: |
+            http://127.0.0.1:8766/
+            http://127.0.0.1:8766/services/
+            http://127.0.0.1:8766/services/website-design/
+            http://127.0.0.1:8766/book/
+            http://127.0.0.1:8766/insights/business-presence-check/
+          configPath: ./.github/lighthouse/swayphics-mobile.json
+          runs: 3
+          uploadArtifacts: true
+          artifactName: swayphics-lighthouse-mobile
+          temporaryPublicStorage: false
+
+      - name: Capture desktop Lighthouse baseline
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          urls: |
+            http://127.0.0.1:8766/
+            http://127.0.0.1:8766/services/
+            http://127.0.0.1:8766/services/website-design/
+            http://127.0.0.1:8766/book/
+            http://127.0.0.1:8766/insights/business-presence-check/
+          configPath: ./.github/lighthouse/swayphics-desktop.json
+          runs: 3
+          uploadArtifacts: true
+          artifactName: swayphics-lighthouse-desktop
+          temporaryPublicStorage: false
+
+      - name: Stop Lighthouse candidate server
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/swayphics-lighthouse-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/swayphics-lighthouse-server.pid")" 2>/dev/null || true
+          fi
+
       - name: Test client portal link and access reliability
         run: node --test scripts/client-portal-access-reliability.test.cjs
 
