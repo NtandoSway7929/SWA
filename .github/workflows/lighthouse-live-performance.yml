@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pages: read
 
 concurrency:
   group: lighthouse-live-baseline-${{ github.ref }}
@@ -16,16 +17,90 @@ concurrency:
 
 jobs:
   audit:
-    if: ${{ github.event_name != 'page_build' || (github.ref == 'refs/heads/main' && github.event.build.status == 'built' && github.event.build.commit != '') }}
+    if: ${{ github.event_name != 'page_build' || github.ref == 'refs/heads/main' }}
     name: Measure live public pages
     runs-on: ubuntu-24.04
     timeout-minutes: 35
 
     steps:
+      - name: Wait for successful Pages build and deployment
+        if: ${{ github.event_name == 'page_build' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_BUILD_ID: ${{ github.event.build.id }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${PAGES_BUILD_ID}" ]]; then
+            echo "::error::The page_build event did not include a Pages build ID."
+            exit 1
+          fi
+
+          expected_sha=""
+          build_ready=0
+          for attempt in $(seq 1 30); do
+            build_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/${PAGES_BUILD_ID}" 2>/dev/null || true)"
+            if [[ -n "${build_response}" ]]; then
+              build_status="$(jq -r '.status // empty' <<< "${build_response}")"
+              build_commit="$(jq -r '.commit // empty' <<< "${build_response}")"
+
+              if [[ "${build_status}" == "built" && -n "${build_commit}" ]]; then
+                expected_sha="${build_commit}"
+                build_ready=1
+                echo "Pages build completed for ${expected_sha}."
+                break
+              fi
+
+              if [[ "${build_status}" == "errored" ]]; then
+                error_message="$(jq -r '.error.message // "No Pages build error detail was returned."' <<< "${build_response}")"
+                echo "::error::Pages build failed: ${error_message}"
+                exit 1
+              fi
+            fi
+
+            sleep 10
+          done
+
+          if [[ "${build_ready}" != "1" ]]; then
+            echo "::error::The Pages build did not complete successfully within 5 minutes."
+            exit 1
+          fi
+
+          deployment_ready=0
+          for attempt in $(seq 1 60); do
+            deployment_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/deployments/${expected_sha}" 2>/dev/null || true)"
+            deployment_status=""
+            if [[ -n "${deployment_response}" ]]; then
+              deployment_status="$(jq -r '.status // empty' <<< "${deployment_response}")"
+            fi
+
+            case "${deployment_status}" in
+              succeed)
+                deployment_ready=1
+                echo "Pages deployment succeeded for ${expected_sha}."
+                break
+                ;;
+              deployment_failed|deployment_content_failed|deployment_attempt_error|deployment_cancelled|deployment_lost)
+                echo "::error::Pages deployment ended with status: ${deployment_status}"
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
+
+          if [[ "${deployment_ready}" != "1" ]]; then
+            echo "::error::The Pages deployment did not reach succeed within 10 minutes."
+            exit 1
+          fi
+
+          echo "PAGES_DEPLOYMENT_SHA=${expected_sha}" >> "${GITHUB_ENV}"
+
       - name: Check out deployed commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.event.build.commit || github.sha }}
+          ref: ${{ env.PAGES_DEPLOYMENT_SHA || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
