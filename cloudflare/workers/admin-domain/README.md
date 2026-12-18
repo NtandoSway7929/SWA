@@ -28,6 +28,9 @@ npx wrangler deploy
 
 ## Admin session BFF prototype
 
+The coordinated migration inventory is documented in [`docs/admin-session-consumer-inventory.md`](../../../docs/admin-session-consumer-inventory.md). It identifies the login/dashboard shell, 20 existing token-consuming admin modules, the BOF assessment workspace, unrelated localStorage uses, and the endpoint-contract work required before a full BFF migration.
+
+
 The release branch contains an **isolated prototype**, not an enabled production login flow.
 
 Source:
