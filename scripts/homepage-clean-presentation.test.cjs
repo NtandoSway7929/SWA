@@ -99,6 +99,18 @@ test("homepage portfolio videos load only near the viewport", () => {
   assert.ok(bindings.includes('reducedMotion.matches'));
 });
 
+test("homepage selected-work portfolio images load lazily at low priority", () => {
+  const builderStart = home.indexOf("function buildSelectedWorkCard(project, index)");
+  const bindingStart = home.indexOf("function bindSelectedWorkCards()");
+  assert.ok(builderStart >= 0 && bindingStart > builderStart);
+
+  const builder = home.slice(builderStart, bindingStart);
+  assert.ok(builder.includes('loading="lazy"'));
+  assert.ok(builder.includes('decoding="async"'));
+  assert.ok(builder.includes('fetchpriority="low"'));
+  assert.ok(builder.includes('src="${mediaURL}"'));
+});
+
 test("the contact background video is deferred and respects reduced motion", () => {
   const contactElement = home.indexOf('id="contact-section-background-video"');
   const markupStart = home.lastIndexOf("<video", contactElement);
