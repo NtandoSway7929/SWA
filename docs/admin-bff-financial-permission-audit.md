@@ -98,6 +98,17 @@ The function supports an internal project-secret call and an administrator Beare
 
 The send action verifies that the payment is paid, the receipt exists and is not voided, and uses claim_payment_receipt_delivery to atomically claim a delivery attempt. That claim function's database ACL is service-role-only. The function stores the PDF in the fixed swayphics-payment-receipts bucket, uses a Resend idempotency key derived from the receipt ID, and records delivery status/attempts. Duplicate sends are guarded by the delivery claim and current sent state. A BFF retry must not bypass that claim or call the provider directly.
 
+### BFF prototype routes
+
+The isolated BFF exposes:
+
+- GET /api/admin/payment-receipts/queue, which calls the fixed list action and strips pdf_storage_path, provider message IDs and other internal-only fields from the response.
+- POST /api/admin/payment-receipts/:payment_id/send, which takes the payment UUID from the path and sends only the fixed send action. The BFF preserves the Edge Function's already-sent result and 409 processing/void conflicts. It does not automatically retry an ambiguous delivery outcome.
+
+The BFF does not call claim_payment_receipt_delivery or Resend. The existing Edge Function remains responsible for paid-payment eligibility, void checks, the service-role-only delivery claim, receipt PDF/storage work, provider idempotency and delivery attempt records.
+
+**Existing test-email mismatch:** admin-dashboard/payment-receipts.js currently calls action test for its “Send test email” button, but the current repository Edge Function handler supports list and send only and returns “Unsupported receipt action” for any other action. The BFF therefore does not expose a test-email route. Resolve this UI/function contract mismatch in a separately reviewed change; do not emulate it through the internal service-key path.
+
 ## 6. Payment-reconciliation boundary
 
 Source: supabase/functions/reconcile-payment/index.ts  
