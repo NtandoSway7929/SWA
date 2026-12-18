@@ -55,7 +55,9 @@ test("all 16 service pages load the current motion and service stylesheets", () 
 test("service pages contain no desktop or mobile navigation bar", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.doesNotMatch(html, /<nav\b/i, relativePath + " must not render a navigation element");
+    const navElements = html.match(/<nav\\b[^>]*>/gi) || [];
+    assert.equal(navElements.length, 1, relativePath + " must contain only the accessible Home return landmark");
+    assert.match(navElements[0], /^<nav class="sp-back-link-bar" aria-label="Home">$/i, relativePath + " must not introduce a desktop or mobile navigation bar");
     assert.doesNotMatch(html, /aria-label=["']Main navigation["']/i, relativePath + " must not retain navigation landmark metadata");
     assert.doesNotMatch(html, /\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\b/, relativePath + " must not retain desktop or mobile navigation markup");
   }
