@@ -3541,7 +3541,8 @@ test("proposal review board uses fixed projections and never returns review-link
   assert.equal("notes" in data.quotes[0], false);
 
   const upstream = mock.requests.filter((entry) =>
-    ["/rest/v1/quotes", "/rest/v1/quote_review_responses", "/rest/v1/quote_review_links"].includes(entry.path)
+    ["/rest/v1/quotes", "/rest/v1/quote_review_responses", "/rest/v1/quote_review_links"]
+      .some(path => entry.path.startsWith(path + "?"))
   );
   assert.equal(upstream.length, 3);
   assert.ok(upstream.every((entry) => entry.method === "GET"));
@@ -3567,7 +3568,8 @@ test("proposal review board rejects caller-selected filters before upstream read
   ), env);
   assert.equal(response.status, 400);
   assert.equal(mock.requests.some((entry) =>
-    ["/rest/v1/quotes", "/rest/v1/quote_review_links"].includes(entry.path)
+    ["/rest/v1/quotes", "/rest/v1/quote_review_links"]
+      .some(path => entry.path.startsWith(path + "?"))
   ), false);
 });
 
@@ -3607,7 +3609,8 @@ test("sales handoff returns accepted agreements and project linkage with canonic
   assert.equal(data.quotes[0].notes, undefined);
 
   const upstream = mock.requests.filter((entry) =>
-    ["/rest/v1/quotes", "/rest/v1/swayphics_project_agreements", "/rest/v1/client_projects"].includes(entry.path)
+    ["/rest/v1/quotes", "/rest/v1/swayphics_project_agreements", "/rest/v1/client_projects"]
+      .some(path => entry.path.startsWith(path + "?"))
   );
   assert.equal(upstream.length, 3);
   assert.ok(upstream.every((entry) => entry.method === "GET" && entry.accessToken === mock.access2));
@@ -3684,7 +3687,7 @@ test("quote item route scopes the fixed projection to the path quote and strips 
   assert.equal("unit_price" in data.items[0], false);
   assert.equal("line_total" in data.items[0], false);
 
-  const upstream = mock.requests.find((entry) => entry.path === "/rest/v1/quote_items");
+  const upstream = mock.requests.find((entry) => entry.path.startsWith("/rest/v1/quote_items?"));
   assert.ok(upstream);
   assert.ok(upstream.path.includes("quote_id=eq." + COMMERCIAL_QUOTE_ID));
   assert.ok(upstream.path.includes("limit=101"));
