@@ -78,7 +78,9 @@ test("homepage anchor navigation attaches click handlers after DOMContentLoaded"
   });
 
   assert.equal(prevented, 1);
-  assert.deepEqual(scrollCalls, [{ behavior: "smooth", block: "start" }]);
+  assert.equal(scrollCalls.length, 1);
+  assert.equal(scrollCalls[0].behavior, "smooth");
+  assert.equal(scrollCalls[0].block, "start");
   assert.deepEqual(result.historyCalls, [[null, "", "/index.html"]]);
 });
 
