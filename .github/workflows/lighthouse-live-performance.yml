@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - ".github/workflows/lighthouse-live-performance.yml"
+      - "index.html"
+      - "services/website-design/index.html"
   workflow_dispatch:
   schedule:
     - cron: "23 5 * * 1"
