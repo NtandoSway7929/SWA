@@ -132,3 +132,10 @@ PR #505 now includes fixed GET /api/admin/manual-payments/queue and POST /api/ad
 ### Bank-transfer review BFF prototype slice
 
 The isolated BFF prototype now includes GET /api/admin/bank-transfers/queue, GET /api/admin/bank-transfers/:submission_id/proof, POST /api/admin/bank-transfers/:submission_id/approve and POST /api/admin/bank-transfers/:submission_id/reject. All operations call only the fixed bank-transfer Edge Function actions with the server-held user JWT. The BFF strips client email/storage paths, validates the fixed proof bucket and signed URL origin/expiry, binds approval/rejection to the path submission ID and restricts rejection to a reason field. The private client-portal details/upload flows remain excluded. The existing dashboard UI has not been migrated and the BFF routes are not deployed.
+
+
+### Payment receipt BFF prototype slice
+
+The isolated prototype now includes GET /api/admin/payment-receipts/queue and POST /api/admin/payment-receipts/:payment_id/send. Both call the fixed deliver-payment-receipt Edge Function using the server-held user JWT. The queue removes internal PDF storage paths; send is bound to the path payment ID and leaves payment eligibility, void checks, service-role-only delivery claims, PDF generation, provider idempotency and delivery audit to the Edge Function. The BFF preserves already-sent and in-progress conflict responses and does not automatically retry.
+
+The existing receipt UI also calls action test for its test-email button, but the current Edge Function source handles only list and send. No BFF test-email route is exposed until that existing UI/function mismatch is resolved in a separately reviewed change. The existing receipt UI remains on the localStorage token model; the new BFF routes are not deployed.
