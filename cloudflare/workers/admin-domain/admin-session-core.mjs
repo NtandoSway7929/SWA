@@ -821,6 +821,163 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return jsonResponse(result.data);
   }
 
+  async function manualPaymentFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+      return errorResponse(message || fallback, result.status);
+    }
+
+    return errorResponse(fallback, 503);
+  }
+
+  async function listManualPaymentQueue() {
+    const result = await upstream("/functions/v1/admin-manual-payment", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: { action: "list" }
+    });
+
+    if (!result.ok) {
+      return manualPaymentFailure(result, "Outstanding invoices could not be loaded.");
+    }
+
+    if (result.data?.ok !== true || !Array.isArray(result.data.invoices)) {
+      return errorResponse("Outstanding invoices could not be loaded.", 503);
+    }
+
+    const invoices = result.data.invoices.flatMap((row) => {
+      if (!row || typeof row !== "object" || !UUID_PATTERN.test(String(row.id || ""))) {
+        return [];
+      }
+      const client = row.client && typeof row.client === "object" ? row.client : {};
+      return [{
+        id: row.id,
+        invoice_number: typeof row.invoice_number === "string" ? row.invoice_number : "",
+        status: typeof row.status === "string" ? row.status : "",
+        currency: typeof row.currency === "string" ? row.currency : "ZAR",
+        total: row.total,
+        amount_paid: row.amount_paid,
+        amount_outstanding: row.amount_outstanding,
+        due_date: row.due_date || null,
+        partial_payment_enabled: row.partial_payment_enabled === true,
+        client: {
+          business_name: typeof client.business_name === "string" ? client.business_name : null,
+          contact_name: typeof client.contact_name === "string" ? client.contact_name : null
+        }
+      }];
+    });
+
+    return jsonResponse({ invoices });
+  }
+
+  async function recordManualPayment(request) {
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set([
+      "invoice_id",
+      "amount",
+      "method",
+      "reference",
+      "notes",
+      "payment_date",
+      "idempotency_key"
+    ]);
+
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The manual payment request contains unsupported fields.", 400);
+    }
+
+    const invoiceId = typeof body.invoice_id === "string" ? body.invoice_id : "";
+    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key : "";
+    const method = typeof body.method === "string" ? body.method : "";
+    const amountText = typeof body.amount === "string"
+      ? body.amount.trim()
+      : typeof body.amount === "number"
+        ? String(body.amount)
+        : "";
+    const reference = typeof body.reference === "string" ? body.reference.trim() : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+    const paymentDate = typeof body.payment_date === "string" ? body.payment_date : "";
+    const amount = Number(amountText);
+
+    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(paymentDate)
+      ? new Date(paymentDate + "T00:00:00.000Z")
+      : null;
+    const validDate = Boolean(
+      parsedDate &&
+      Number.isFinite(parsedDate.getTime()) &&
+      parsedDate.toISOString().slice(0, 10) === paymentDate
+    );
+
+    if (
+      !UUID_PATTERN.test(invoiceId) ||
+      !UUID_PATTERN.test(idempotencyKey) ||
+      !/^\d{1,10}(?:\.\d{1,2})?$/.test(amountText) ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > 9999999999.99 ||
+      !["EFT", "Cash", "Other"].includes(method) ||
+      reference.length > 120 ||
+      notes.length > 1000 ||
+      (method === "EFT" && !reference) ||
+      !validDate
+    ) {
+      return errorResponse(
+        "Check the invoice, amount, payment method, date and required EFT reference.",
+        400
+      );
+    }
+
+    const result = await upstream("/functions/v1/admin-manual-payment", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        action: "record",
+        invoice_id: invoiceId,
+        amount: amountText,
+        method,
+        reference,
+        notes,
+        payment_date: paymentDate,
+        idempotency_key: idempotencyKey
+      }
+    });
+
+    if (!result.ok) {
+      return manualPaymentFailure(result, "The payment could not be recorded. Refresh the invoice list and try again.");
+    }
+
+    if (result.data?.ok !== true || !UUID_PATTERN.test(String(result.data.payment_id || ""))) {
+      return errorResponse("The payment could not be recorded. Refresh the invoice list and try again.", 503);
+    }
+
+    return jsonResponse({
+      ok: true,
+      duplicate: result.data.duplicate === true,
+      payment_id: result.data.payment_id,
+      receipt_number: typeof result.data.receipt_number === "string" ? result.data.receipt_number : null,
+      amount: result.data.amount,
+      currency: typeof result.data.currency === "string" ? result.data.currency : null,
+      email_status: ["sent", "failed", "pending"].includes(result.data.email_status)
+        ? result.data.email_status
+        : "pending"
+    }, result.data.duplicate === true ? 200 : 201);
+  }
+
   async function revokeAndClear() {
     const session = await loadSession();
     if (session && session.accessToken && config) {
@@ -896,6 +1053,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         user: currentSession.user,
         expiresAt: currentSession.expiresAt
       });
+    }
+
+    if (url.pathname === "/api/admin/manual-payments/queue" && method === "GET") {
+      return listManualPaymentQueue();
+    }
+
+    if (url.pathname === "/api/admin/manual-payments" && method === "POST") {
+      return recordManualPayment(request);
     }
 
     if (url.pathname === "/api/bof/assessments" && method === "GET") {
