@@ -18423,7 +18423,9 @@ function buildSelectedWorkCard(project, index) {
             src="${mediaURL}"
             alt="${title}"
             style="--i: ${index};"
+            loading="lazy"
             decoding="async"
+            fetchpriority="low"
             tabindex="0"
         >
     `;
