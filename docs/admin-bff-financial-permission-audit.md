@@ -1,0 +1,132 @@
+# Admin BFF financial permission audit
+
+**Reviewed:** 18 December 2026  
+**Target:** Production Supabase project sqifhribgsqfaxgtobsa (Swayphics Web) and the current PR #505 source branch.  
+**Method:** Read-only source inspection and SELECT-only PostgreSQL catalog, function, privilege and policy checks.  
+**Change boundary:** No database, function, auth, secret, Cloudflare, DNS or production setting was changed.
+
+## 1. Executive decision
+
+The first BFF implementation slice is manual payment recording. It exposes only two named same-origin routes:
+
+- GET /api/admin/manual-payments/queue — internally calls the fixed admin-manual-payment Edge Function with the action list.
+- POST /api/admin/manual-payments — internally calls that same fixed Edge Function with the action record and validated fields.
+
+The BFF uses the current administrator's server-held user access token. The Edge Function verifies the JWT and active-admin predicate again. It then performs the privileged operation with its own service-role client. The BFF must not call admin_record_manual_payment or innerme_private.record_manual_payment directly: both database functions are executable by service_role and postgres, not authenticated.
+
+The BFF prototype now implements these two routes in cloudflare/workers/admin-domain/admin-session-core.mjs; the HTTP router has exact method/path allowlist entries. Node and local Workerd tests cover the routes. They are not deployed to the live admin host.
+
+## 2. Verified manual-payment security and transaction flow
+
+Source: supabase/functions/admin-manual-payment/index.ts  
+Gateway configuration: supabase/config.toml sets [functions.admin-manual-payment] verify_jwt = true.
+
+The handler requires a Bearer token, calls Supabase Auth getUser(token), calls is_swayphics_admin() using that user token and requires the result to be exactly true. Only then does it create a service-role client. It exposes fixed list and record actions; any other action is rejected.
+
+The list action is a read-only invoice queue: it selects fixed invoice/client columns, limits the result to 100, filters to issued outstanding invoices (sent, partially paid, overdue), excludes archived invoices and returns only rows with a positive outstanding balance. The BFF response further removes client email and returns only the fields needed by the payment form.
+
+The record action validates the invoice UUID, positive amount and up-to-two-decimal format, EFT/Cash/Other method, required EFT reference, reference length up to 120 characters, notes up to 1,000 characters, YYYY-MM-DD date and UUID idempotency key.
+
+### Database transaction
+
+The public wrapper admin_record_manual_payment(...) is SECURITY DEFINER, has an empty search_path, and its database ACL grants execution to service_role and postgres, not authenticated. It delegates to innerme_private.record_manual_payment(...), which has the same service-role-only ACL.
+
+The private implementation:
+- verifies that the supplied administrator ID belongs to an active admin_users row;
+- uses the UUID idempotency key in manual_payment_record_requests and locks that request row to serialize retries;
+- refuses reuse of a key for a different invoice or administrator;
+- locks the invoice row and validates invoice eligibility;
+- calculates the remaining balance and rejects overpayment;
+- inserts the payment and receipt and links the idempotency request in the same database transaction;
+- returns the existing payment/receipt when the same request is replayed.
+
+The Edge Function derives the administrator ID from the authenticated user, not from the browser payload. It then dispatches receipt delivery and returns email_status separately from the payment-record result. A receipt email failure must not cause the BFF to retry the payment as a new transaction; the original idempotency key must be retained until the payment result is known.
+
+### BFF contract behaviour
+
+The BFF validates an exact request-field allowlist and forwards only invoice_id, amount, method, reference, notes, payment_date and idempotency_key, plus the server-selected fixed action.
+
+The BFF does not accept an Edge Function name, RPC name, arbitrary table/path, user ID, provider, receipt ID or client-selected action. On an upstream 401/403 it clears the server-side session and returns a response that causes the HTTP layer to expire the browser cookie. A 400/409 business validation/conflict response is preserved with a bounded message; other upstream failures become a generic service error.
+
+## 3. Verified RLS and direct-table boundary
+
+The production catalog check on 18 December 2026 confirmed RLS is enabled on all of these inspected tables: bank_transfer_submissions, invoices, leads, manual_payment_record_requests, payment_receipt_deliveries, payment_receipts, payment_reconciliation_actions, payment_reconciliation_evidence, payment_refunds, payment_webhook_events and payments.
+
+The same read-only check returned no policies and no authenticated SELECT/INSERT/UPDATE privileges for:
+- bank_transfer_submissions;
+- manual_payment_record_requests;
+- payment_receipt_deliveries;
+- payment_receipts;
+- payment_reconciliation_actions;
+- payment_reconciliation_evidence;
+- payment_webhook_events.
+
+Those tables are accessed by service-role-backed Edge Functions or narrowly permission-checked SECURITY DEFINER functions. A BFF route must not attempt to read them directly with the user's authenticated PostgREST token. RLS remains an independent boundary; do not add public grants or weaken policies as a shortcut.
+
+The same catalog check returned active-admin policies for invoices, leads and payments. Authenticated table access remains scoped by their RLS policy predicates.
+
+## 4. Bank-transfer review boundary
+
+Source: supabase/functions/bank-transfer/index.ts  
+Gateway configuration: [functions.bank-transfer] verify_jwt = false.
+
+The gateway setting is intentionally false because this single function supports both private client-portal tokens and administrator JWTs. For the admin path, the function verifies the Bearer token with Auth getUser(token), calls is_swayphics_admin() and requires exactly true, derives reviewerId from the verified JWT, and only then uses a service-role client.
+
+Admin actions are list, proof, approve and reject. The separate portal details and multipart proof-submission branches must never be exposed through an admin BFF route, and the BFF must never accept or forward a client portal token.
+
+The approve/reject public RPC wrappers are service-role-only. Their private implementations additionally require the supplied reviewer ID to match an active admin_users row. Approval locks the submission and invoice, accepts only pending_review, checks invoice/client/status/currency and outstanding balance, creates payment and receipt records, and returns an idempotent duplicate result if the same submission was already approved. Rejection accepts only a pending submission and a reason from 1 to 1,000 characters.
+
+The proof action resolves proof_storage_path from the database row and returns a signed URL expiring after 300 seconds. The caller must never provide an arbitrary storage path or URL. These operations must remain behind the fixed Edge Function and its two-layer checks.
+
+## 5. Receipt-delivery boundary
+
+Source: supabase/functions/deliver-payment-receipt/index.ts  
+Gateway configuration: [functions.deliver-payment-receipt] verify_jwt = false.
+
+The function supports an internal project-secret call and an administrator Bearer-token call. For a user call, it verifies Auth identity and checks for an active admin_users row. The manual-payment and bank-transfer Edge Functions use the internal service-key path when they dispatch receipt delivery. The BFF must never emulate that internal call or hold/use the project service key; a BFF receipt route, if implemented later, must use the administrator's user token and fixed actions.
+
+The send action verifies that the payment is paid, the receipt exists and is not voided, and uses claim_payment_receipt_delivery to atomically claim a delivery attempt. That claim function's database ACL is service-role-only. The function stores the PDF in the fixed swayphics-payment-receipts bucket, uses a Resend idempotency key derived from the receipt ID, and records delivery status/attempts. Duplicate sends are guarded by the delivery claim and current sent state. A BFF retry must not bypass that claim or call the provider directly.
+
+## 6. Payment-reconciliation boundary
+
+Source: supabase/functions/reconcile-payment/index.ts  
+Gateway configuration: [functions.reconcile-payment] verify_jwt = false.
+
+The function performs its own Bearer-token Auth getUser check and is_swayphics_admin check before using the service-role client. Its current handler is read-only (mode read_only_manual_reconciliation) and returns the Yoco test environment, bounded payment-attempt/case/refund/webhook summaries and paginated case history. It does not execute a refund or financial correction.
+
+The two inspected write RPCs have separate database-level authorization:
+
+- admin_add_payment_reconciliation_evidence requires auth.uid() and is_swayphics_admin(), accepts a fixed evidence-type enum, note length 1–2,000 and optional reference length 1–240, locks the case, restricts evidence to Yoco test cases that are not closed, updates the case version, appends the evidence row and adds an action-history row.
+- admin_set_payment_reconciliation_status_v2 requires auth.uid() and is_swayphics_admin(), requires p_expected_updated_at, restricts changes to Yoco test cases, and permits only open to investigating or investigating to open/resolved/dismissed. Closing requires an approved outcome enum. A financial-correction outcome requires a linked payment or refund belonging to the same invoice. The function records the state transition and actor in payment_reconciliation_actions.
+
+The BFF should call these named RPCs only through reviewed operation handlers and keep the optimistic concurrency value intact. It must not expose a generic RPC selector or a refund execution route under the read-only reconciliation operation.
+
+## 7. Owner-only destructive test-payment operations
+
+The production database definitions for these functions all call is_swayphics_owner() and reject non-owners, even if the user is otherwise an active administrator:
+
+- admin_get_manual_test_eft_void_status();
+- admin_list_yoco_test_payment_cleanup_candidates();
+- admin_void_manual_test_eft(...);
+- admin_cleanup_yoco_test_payment(...).
+
+This requires a separate Owner-only permission tier in the BFF design. They must not inherit the ordinary active-admin R2 permission gate.
+
+The manual test-EFT void is fixed to one reviewed R700 test transaction. It verifies the exact payment, invoice, original receipt, bank-transfer submission, prior approval and no refund/reconciliation/provider-attempt/statement-match evidence. It requires an exact confirmation phrase and a 10–500-character reason, writes an immutable audit snapshot, then marks the test records voided without deleting the original evidence.
+
+Yoco cleanup accepts only validated Yoco test-mode payment evidence with a processed, signature-verified success webhook, no refund/reconciliation/bank-transfer evidence, an exact confirmation string tied to the selected payment ID and a 10–500-character reason. It writes an immutable cleanup audit snapshot before removing the test payment and receipt while retaining the provider attempt/webhook evidence. It is not a general payment-delete operation.
+
+## 8. Invoice partial-payment settings caveat
+
+admin_set_invoice_payment_settings(...) is an authenticated SECURITY DEFINER RPC that checks auth.uid() and is_swayphics_admin(), locks the invoice and requires an issued invoice with an outstanding balance. Partial payment is restricted to ZAR invoices; a deposit must be greater than zero and no more than the current outstanding amount.
+
+The current SQL implementation sets online_payment_enabled = true and online_payment_provider = paystack internally, regardless of the corresponding p_online_payment_enabled / p_provider parameters. A new BFF route must not expose those as caller-selectable controls or imply that it can choose another provider. Its UI/contract should expose only the supported partial-payment and deposit settings until the RPC semantics are deliberately revised under a separately approved schema change.
+
+## 9. Release restrictions and remaining gaps
+
+- The manual-payment BFF slice is implemented only in the PR #505 prototype and covered by mocked Node and local Workerd tests. It has not been hosted-preview-tested or deployed.
+- No existing login/dashboard module has been migrated to the BFF. The current manual-payment UI still uses the prior localStorage bearer-token model.
+- Bank-transfer, receipt-delivery, reconciliation writes, owner-only cleanup/void and email-send routes remain proposed, not implemented.
+- The owner-only functions require a verified owner permission route/check; do not infer owner privilege from the admin_users.role value in the browser.
+- The source/schema audit is a point-in-time review. Re-run it before enabling each route, especially if an Edge Function, RPC, RLS policy or role predicate changes.
+- No production schema, function, key, secret, Cloudflare resource, Worker, authentication or deployment setting was changed during this review.
