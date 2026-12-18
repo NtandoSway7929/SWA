@@ -16,6 +16,8 @@ on:
       - "scripts/admin-lead-cards.test.cjs"
       - "scripts/admin-record-cards.test.cjs"
       - "scripts/admin-table-controls-dashboard-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - ".github/workflows/admin-table-controls-preview.yml"
   pull_request:
     branches: ["main", "feature/admin-table-controls-phase-2"]
@@ -32,6 +34,8 @@ on:
       - "admin-dashboard/tender-corporate-groups.js"
       - "admin-dashboard/tender-corporate-groups.css"
       - "scripts/admin-table-controls-dashboard-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/admin-tender-campaign.test.cjs"
       - "supabase/migrations/20261125110000_tender_corporate_groups_campaign.sql"
       - "supabase/migrations/20261126153000_preserve_tender_workbook_detail.sql"
@@ -73,7 +77,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out PR branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Record exact validation revision
         run: |
@@ -81,7 +85,7 @@ jobs:
           git log -1 --format='%h %s'
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
@@ -120,6 +124,9 @@ jobs:
 
       - name: Verify Tender & Corporate Groups campaign workspace and consent controls
         run: node scripts/admin-tender-campaign.test.cjs
+
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
 
       - name: Run desktop and mobile browser checks
         run: |
@@ -190,7 +197,7 @@ jobs:
 
       - name: Upload isolated test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: admin-table-controls-isolated-preview
           path: artifacts/

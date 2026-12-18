@@ -6,8 +6,8 @@ on:
     paths:
       - "supabase/functions/client-portal-documents/**"
       - "supabase/config.toml"
-      - "client-portal/index.html"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "client-portal/index.html"
       - "scripts/client-portal-inline-handler.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
   pull_request:
@@ -15,8 +15,8 @@ on:
     paths:
       - "supabase/functions/client-portal-documents/**"
       - "supabase/config.toml"
-      - "client-portal/index.html"
       - "scripts/client-portal-phase-5.test.cjs"
+      - "client-portal/index.html"
       - "scripts/client-portal-inline-handler.test.cjs"
       - ".github/workflows/validate-client-portal-documents.yml"
 

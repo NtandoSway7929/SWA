@@ -1,7 +1,8 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const ORIGIN = "https://swayphics.co.za";
+const ALLOWED_ORIGINS = new Set([ORIGIN, "https://admin.swayphics.co.za"]);
 const BUCKET = "swayphics-payment-receipts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -273,11 +274,11 @@ async function sendReceipt(admin: any, paymentId: string) {
   }
 }
 
-Deno.serve(async (req: Request) => {
+const handleRequest = async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
   const origin = req.headers.get("origin");
-  if (origin && origin !== ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: "Origin not allowed." }, 403);
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "A JSON object is required." }, 400);
@@ -295,4 +296,26 @@ Deno.serve(async (req: Request) => {
     console.error("Payment receipt delivery failed:", error instanceof Error ? error.message : "Unknown error.");
     return json({ ok: false, error: "Receipt delivery is temporarily unavailable." }, 500);
   }
+};
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response("Origin not allowed.", { status: 403 });
+  }
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });

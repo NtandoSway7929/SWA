@@ -144,7 +144,7 @@ for (const [path, slug] of articles.map(([path]) => [path, path.split("/")[1]]))
   assert.ok(article.includes('data-article-slug="' + slug + '"'), "Article community must use its canonical slug: " + path);
   assert.ok(article.includes('/insights/community.css'), "Article must load community styles: " + path);
   assert.ok(article.includes('/insights/community.js'), "Article must load community interactions: " + path);
-  assert.ok(article.includes('@supabase/supabase-js@2.50.0'), "Article must load the pinned Supabase client: " + path);
+  assert.ok(article.includes('@supabase/supabase-js@2.120.1'), "Article must load the pinned Supabase client: " + path);
 }
 for (const feature of ["signInWithOtp", "insights_article_reviews", "insights_comments", "insights_comment_likes", "parent_id", "insights_comment_reports", "is_swayphics_admin"]) {
   assert.ok(communityJs.includes(feature), "Community client is missing feature contract: " + feature);

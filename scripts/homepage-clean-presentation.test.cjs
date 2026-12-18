@@ -6,6 +6,7 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const motionCss = fs.readFileSync(path.join(root, "swayphics-motion.css"), "utf8");
+const websiteDesign = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
 
 test("the homepage has no first-load splash or animated loading-logo overlay", () => {
   for (const removed of [
@@ -73,4 +74,70 @@ test("text feedback and accessible ratings remain after icon removal", () => {
   const accessibleRating = "aria-label=" + '"' + "$" + "{rating} out of 5 rating" + '"' ;
   assert.ok(home.includes(accessibleRating));
   assert.ok(home.includes(".form-status.success"));
+});
+
+
+test("homepage portfolio videos load only near the viewport", () => {
+  const builderStart = home.indexOf("function buildSelectedWorkCard(project, index)");
+  const bindingStart = home.indexOf("function bindSelectedWorkCards()");
+  const rotationStart = home.indexOf("SELECTED WORK 3D ROTATION ENGINE", bindingStart);
+
+  assert.ok(builderStart >= 0 && bindingStart > builderStart && rotationStart > bindingStart);
+
+  const builder = home.slice(builderStart, bindingStart);
+  const bindings = home.slice(bindingStart, rotationStart);
+
+  assert.ok(builder.includes('data-src="${mediaURL}"'));
+  assert.equal(builder.includes('\n                src="${mediaURL}"'), false);
+  assert.ok(builder.includes('preload="none"'));
+  assert.equal(builder.includes("autoplay"), false);
+
+  assert.ok(bindings.includes('new IntersectionObserver('));
+  assert.ok(bindings.includes('rootMargin: "0px 0px 160px 0px"'));
+  assert.ok(bindings.includes('card.dataset.sourceLoaded === "true"'));
+  assert.ok(bindings.includes('card.dataset.inViewport'));
+  assert.ok(bindings.includes('reducedMotion.matches'));
+});
+
+test("the contact background video is deferred and respects reduced motion", () => {
+  const contactElement = home.indexOf('id="contact-section-background-video"');
+  const markupStart = home.lastIndexOf("<video", contactElement);
+  const markupEnd = home.indexOf("</video>", markupStart);
+  const functionStart = home.indexOf("function setupContactFormBackgroundVideo()");
+  const functionEnd = home.indexOf("/* Load testimonials */", functionStart);
+
+  assert.ok(markupStart >= 0 && markupEnd > markupStart);
+  assert.ok(functionStart > markupEnd && functionEnd > functionStart);
+
+  const markup = home.slice(markupStart, markupEnd);
+  const loader = home.slice(functionStart, functionEnd);
+
+  assert.ok(markup.includes('preload="none"'));
+  assert.equal(/\bautoplay\b/.test(markup), false);
+  assert.ok(loader.includes('rootMargin: "180px 0px"'));
+  assert.ok(loader.includes('"(prefers-reduced-motion: reduce)"'));
+  assert.ok(loader.includes('!isNearViewport'));
+  assert.ok(loader.includes('video.dataset.sourceUrl = preferredURL'));
+});
+
+
+test("small-screen homepage keeps the responsive still hero instead of loading decorative video", () => {
+  const loaderStart = home.indexOf("const startHeroVideo = () => {");
+  const loaderEnd = home.indexOf("const loadVideo = () => {", loaderStart);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+
+  const loaderGuard = home.slice(loaderStart, loaderEnd);
+  assert.ok(loaderGuard.includes('window.matchMedia("(prefers-reduced-motion: reduce)").matches'));
+  assert.ok(loaderGuard.includes('window.matchMedia("(max-width: 700px)").matches'));
+  assert.ok(loaderGuard.includes("if (prefersReducedMotion || isSmallScreen)"));
+  assert.ok(home.includes('class="hero-image-final"'));
+  assert.ok(home.includes('fetchpriority="high"'));
+  assert.ok(home.includes('data-src="hero-video.mp4"'));
+});
+
+test("Website Design hero background image is preloaded at high priority", () => {
+  assert.ok(websiteDesign.includes(
+    '<link rel="preload" as="image" href="https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" fetchpriority="high">'
+  ));
+  assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
 });

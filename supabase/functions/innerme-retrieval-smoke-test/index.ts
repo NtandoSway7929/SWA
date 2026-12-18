@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { extractBearerToken } from "./auth-header.mjs";
 
 // TEST-ONLY: this endpoint must never be deployed to production.

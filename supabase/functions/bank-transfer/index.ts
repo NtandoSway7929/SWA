@@ -1,9 +1,13 @@
 // Manual bank transfer submission and review endpoint.
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const BUCKET = "swayphics-payment-proofs";
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ORIGIN = "https://swayphics.co.za";
+const ALLOWED_ORIGINS = new Set([
+  ALLOWED_ORIGIN,
+  "https://admin.swayphics.co.za",
+]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers":
@@ -584,7 +588,7 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
       return json({ ok: false, error: "Method not allowed." }, 405);
     }
     const origin = req.headers.get("origin");
-    if (origin && origin !== ALLOWED_ORIGIN) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
       console.warn("bank-transfer request rejected: origin mismatch");
       return json({ ok: false, error: "Origin not allowed." }, 403);
     }
@@ -767,4 +771,27 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
   };
 }
 
-if (import.meta.main) Deno.serve(createBankTransferHandler());
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+if (import.meta.main) {
+  const handler = createBankTransferHandler();
+  Deno.serve(async (req) => {
+    const origin = req.headers.get("origin") || "";
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      return new Response("Origin not allowed.", { status: 403 });
+    }
+    const response = await handler(req);
+    return withAdminSubdomainCors(response, origin);
+  });
+}

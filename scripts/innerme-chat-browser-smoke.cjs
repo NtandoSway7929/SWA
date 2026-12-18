@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
 
 const BASE_URL = "http://127.0.0.1:4173/admin-dashboard/index.html";
 const SUPABASE_ORIGIN = "https://sqifhribgsqfaxgtobsa.supabase.co";
@@ -56,6 +57,8 @@ const metrics = {
   mockedChatRequests: 0,
   cancelledResponses: 0,
   retryRequests: 0,
+  localAdminHostRequestsObserved: 0,
+  localAdminHostRequestsRouted: 0,
   unexpectedExternalRequests: [],
   pageErrors: []
 };
@@ -275,6 +278,14 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       markerUserId: welcomeTest.markerUserId || null,
       seedMarker: welcomeTest.seedMarker === true
     } : null
+  });
+
+  // Admin sign-in redirects to admin.swayphics.co.za. Emulate that Worker
+  // locally so the mocked browser never contacts Cloudflare or production.
+  await context.route("https://admin.swayphics.co.za/**", async route => {
+    return serveAdminDomainRequest(route, REPO_ROOT, () => {
+      metrics.localAdminHostRequestsRouted += 1;
+    });
   });
 
   await context.route(SUPABASE_ORIGIN + "/**", async (route) => {
@@ -1007,13 +1018,14 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
   page.on("pageerror", error => metrics.pageErrors.push("welcome-auth: " + error.message));
   page.on("request", request => {
     const url = new URL(request.url());
-    if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+    if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
       metrics.unexpectedExternalRequests.push(request.url());
     }
   });
 
   try {
-    await page.goto("http://127.0.0.1:4173/admin/", { waitUntil: "domcontentloaded" });
+    await page.goto("https://admin.swayphics.co.za/admin/", { waitUntil: "domcontentloaded" });
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
 
@@ -1358,6 +1370,24 @@ async function testWelcomeAuthBrowserFlow(browser, metrics) {
     await page.locator("#admin-theme-toggle").click();
     await page.waitForFunction(() => !document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
 
+    // The sign-in form and dashboard must share the admin origin so both
+    // locally stored session tokens survive the Worker-style redirect.
+    const sessionOriginState = await page.evaluate(() => ({
+      origin: window.location.origin,
+      accessTokenPresent: Boolean(localStorage.getItem("swayphics_admin_access_token")),
+      refreshTokenPresent: Boolean(localStorage.getItem("swayphics_admin_refresh_token"))
+    }));
+    assert.equal(
+      sessionOriginState.origin,
+      "https://admin.swayphics.co.za",
+      "sign-in and dashboard must remain on the dedicated admin origin"
+    );
+    assert.equal(
+      sessionOriginState.refreshTokenPresent,
+      true,
+      "successful mocked login must store its refresh token on the admin origin"
+    );
+
     // A routine token refresh must not emit or animate the welcome again.
     const refreshOutcome = await page.evaluate(async () => {
       if (typeof window.swayphicsRefreshAdminSession !== "function") {
@@ -1509,7 +1539,8 @@ async function main() {
     desktopPage.on("pageerror", error => metrics.pageErrors.push("desktop: " + error.message));
     desktopPage.on("request", request => {
       const url = new URL(request.url());
-      if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+      if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
         metrics.unexpectedExternalRequests.push(request.url());
       }
     });
@@ -1580,7 +1611,8 @@ async function main() {
     mobilePage.on("pageerror", error => metrics.pageErrors.push("mobile: " + error.message));
     mobilePage.on("request", request => {
       const url = new URL(request.url());
-      if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
+      if (url.hostname === "admin.swayphics.co.za") { metrics.localAdminHostRequestsObserved += 1; return; }
+if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
         metrics.unexpectedExternalRequests.push(request.url());
       }
     });
@@ -1736,6 +1768,10 @@ async function main() {
 
     await testWelcomeAuthBrowserFlow(browser, metrics);
 
+    assert.ok(
+      metrics.localAdminHostRequestsObserved <= metrics.localAdminHostRequestsRouted,
+      "no admin-subdomain request may escape the local Worker emulator"
+    );
     assert.equal(metrics.pageErrors.length, 0, "Browser must not produce uncaught page errors: " + metrics.pageErrors.join("; "));
     assert.equal(metrics.unexpectedExternalRequests.length, 0, "Browser attempted an unapproved external request: " + metrics.unexpectedExternalRequests.join(", "));
     assert.ok(metrics.mockedChatRequests >= 2, "Desktop and mobile should both exercise mocked streaming");
