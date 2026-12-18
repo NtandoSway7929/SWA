@@ -72,6 +72,10 @@ The #447 rules.mjs also adds public-presence URL normalisation and inspection-co
 
 These are candidate improvements to review and test separately. The restored production snapshot is not a security endorsement and must not be redeployed without a fresh review. In particular, the #447 URL normalisation alone is not sufficient SSRF protection for any future crawler.
 
+## Deployment configuration recovery hold
+
+The live function metadata reports verify_jwt=false. The current main branch has a shared supabase/config.toml, but it does not yet contain a submit-business-assessment function stanza. PR #447 has a candidate config file with that stanza, alongside other function settings; it was not copied from the stale branch because doing so could overwrite newer mainline configuration. Before any future deployment, reconcile a narrowly scoped [functions.submit-business-assessment] verify_jwt = false entry into the current main config, review the complete config diff and verify the deployed gateway setting. This recovery does not alter deployment configuration.
+
 ## Known dependency exception
 
 The captured production handler imports npm:@supabase/supabase-js@2, a legacy floating Supabase SDK import. The repository's supply-chain policy requires exact SDK versions. Replacing the import during source recovery would make this snapshot differ from the deployed production source, so the policy test now permits this one exact path and continues to reject every other floating Edge Function SDK reference.
