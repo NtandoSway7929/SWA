@@ -654,6 +654,15 @@ test("the HTTP BFF limits failed sign-ins per client IP and returns Retry-After"
     assert.equal(response.status, 401);
   }
 
+  const limiterActors = Array.from(env.ADMIN_SESSIONS.actors.values())
+    .filter((actor) => actor.storage.values.has("admin_login_rate_limit_v1"));
+  assert.equal(limiterActors.length, 1);
+  assert.equal(
+    JSON.stringify(Array.from(limiterActors[0].storage.values.entries()))
+      .includes("203.0.113.10"),
+    false
+  );
+
   const requestCountBeforeBlock = mock.requests.length;
   const blocked = await handleAdminBffRequest(routerRequest("/api/login", {
     method: "POST",
@@ -698,6 +707,12 @@ test("a successful sign-in resets the client IP failure window", async () => {
     }), env);
     assert.equal(failed.status, 401);
   }
+
+  const ninth = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "incorrect-password" }
+  }), env);
+  assert.equal(ninth.status, 429);
 });
 
 test("the HTTP BFF fails closed when Cloudflare does not provide a client IP", async () => {
