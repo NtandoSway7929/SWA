@@ -125,7 +125,7 @@ test("the finance permission audit preserves service-role-only, RLS and owner-on
   assert.match(financialAudit, /confirmed RLS is enabled on all of these inspected tables/i);
   assert.match(financialAudit, /must not attempt to read them directly/i);
   assert.match(financialAudit, /is_swayphics_owner\(\)/);
-  assert.match(contracts, /\| R4 \| Owner-only destructive test-payment operations/);
+  assert.match(contracts, /\| R4 \| Owner-only controlled financial operations/);
   assert.match(financialAudit, /manual test-EFT void is fixed to one reviewed R700 test transaction/i);
 });
 
