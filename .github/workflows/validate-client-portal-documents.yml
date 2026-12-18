@@ -6,6 +6,9 @@ on:
     paths:
       - "supabase/functions/client-portal-documents/**"
       - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "scripts/bank-transfer-review.test.cjs"
       - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
       - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-security-hardening.test.cjs"
@@ -19,6 +22,9 @@ on:
     paths:
       - "supabase/functions/client-portal-documents/**"
       - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "scripts/bank-transfer-review.test.cjs"
       - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
       - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-security-hardening.test.cjs"
@@ -49,10 +55,12 @@ jobs:
         run: |
           deno check --no-lock supabase/functions/client-portal-documents/index.ts
           deno check --no-lock supabase/functions/upload-client-onboarding-assets/index.ts
+          deno check --no-lock supabase/functions/bank-transfer/index.ts
 
       - name: Test client portal document, upload and token security contracts
         run: |
           node --check scripts/client-portal-phase-5.test.cjs
           node --check scripts/client-portal-inline-handler.test.cjs
           node --check scripts/client-portal-security-hardening.test.cjs
-          node --test scripts/client-portal-phase-5.test.cjs scripts/client-portal-inline-handler.test.cjs scripts/client-portal-security-hardening.test.cjs
+          node --test scripts/client-portal-phase-5.test.cjs scripts/client-portal-inline-handler.test.cjs scripts/client-portal-security-hardening.test.cjs scripts/bank-transfer-review.test.cjs
+          deno test --allow-env --allow-net supabase/functions/tests/bank-transfer.test.ts
