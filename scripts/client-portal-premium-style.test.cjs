@@ -37,7 +37,7 @@ assert.ok(styles.includes("background:linear-gradient(125deg,#252B31 0%,#343A40 
 assert.ok(styles.includes("background:linear-gradient(145deg,#414A53,#293139)"), "Onboarding step markers must retain their charcoal treatment.");
 assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-3"'), "The standalone gradient stylesheet must be loaded with a refreshed versioned cache key.");
 assert.ok(portal.includes("id=\"onboarding-form\""), "The existing onboarding form must remain present.");
-assert.ok(portal.includes('href="./request-section-layout.css?v=20261218-request-layout-2"'), "The request layout stylesheet must be versioned and loaded.");
+assert.ok(portal.includes('href="./request-section-layout.css?v=20261218-request-layout-3"'), "The request layout stylesheet must be versioned and loaded.");
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);
@@ -49,6 +49,12 @@ assert.ok(portal.includes("id=\"request-form\""), "The existing client request f
 
 assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head,[\s\S]*?#documents-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
 assert.match(requestLayoutStyles, /#finances-section>\.portal-section-head\{[\s\S]*?padding-inline:25px/);
+assert.match(requestLayoutStyles, /#overview-section \.overview-stats>\.portal-section-head\{[\s\S]*?margin:0 0 8px[\s\S]*?padding-inline:17px/);
+assert.match(requestLayoutStyles, /#overview-section \.overview-stats>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
+assert.match(requestLayoutStyles, /#overview-section \.overview-stats>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);
+assert.match(requestLayoutStyles, /#overview-section \.overview-stats>\.portal-section-head p\{[\s\S]*?margin:0[\s\S]*?line-height:1\.55/);
+assert.match(requestLayoutStyles, /@media\(max-width:680px\)\{[\s\S]*?#overview-section \.overview-stats>\.portal-section-head\{[\s\S]*?margin-bottom:7px[\s\S]*?padding-inline:14px/);
+
 assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head>div,[\s\S]*?#finances-section>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
 assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head h2,[\s\S]*?#finances-section>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);
 assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head p,[\s\S]*?#finances-section>\.portal-section-head p\{[\s\S]*?margin:0[\s\S]*?line-height:1\.55/);
