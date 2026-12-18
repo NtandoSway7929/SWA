@@ -209,6 +209,7 @@ $checkLog = Join-Path $root 'checks.log'
 $db = 'swayphics_restore_test'
 $started = $false
 $restoreChecksPassed = $false
+$failureStage = $null
 
 $envKeys = @('PGHOST','PGPORT','PGDATABASE','PGUSER','PGPASSWORD','PGPASSFILE','PGSSLMODE','PGSERVICE','PGSERVICEFILE')
 $savedEnvironment = @{}
@@ -222,7 +223,7 @@ $result = [ordered]@{
     expectedTables=[int]$manifest.dump.tableDefinitionCount
     expectedSequences=[int]$manifest.dump.sequenceDefinitionCount
     actualTables=$null; actualSequences=$null; invalidConstraints=$null; invalidIndexes=$null
-    error=$null; cleanupError=$null; completedAtUtc=$null
+    error=$null; failureStage=$null; cleanupStage='not_required'; cleanupError=$null; completedAtUtc=$null
 }
 Save-RestoreResult
 
@@ -276,27 +277,41 @@ try {
     Save-RestoreResult
 } catch {
     $result.status = 'failed'
+    $failureStage = [string]$result.stage
+    $result.failureStage = $failureStage
     $result.error = $_.Exception.Message
-    Write-Host "Restore test failed at stage '$($result.stage)': $($result.error)" -ForegroundColor Red
+    Write-Host "Restore test failed at stage '$failureStage': $($result.error)" -ForegroundColor Red
 } finally {
     if ($result.status -eq 'running' -and -not $restoreChecksPassed) {
         $result.status = 'failed'
-        $result.error = "Execution was interrupted before completion at stage '$($result.stage)'."
+        $failureStage = [string]$result.stage
+        $result.failureStage = $failureStage
+        $result.error = "Execution was interrupted before completion at stage '$failureStage'."
     }
 
     if ($started) {
         try {
-            Set-RestoreStage 'stopping_cluster' 'Stopping the isolated PostgreSQL cluster.'
+            $result.cleanupStage = 'stopping_cluster'
+            Save-RestoreResult
+            Write-Host '[cleanup] Stopping the isolated PostgreSQL cluster.' -ForegroundColor Cyan
             Invoke-LocalPg $pgCtl @('-D',$data,'-m','fast','-w','stop') $controlLog -TimeoutSeconds 120 | Out-Null
             $started = $false
+            $result.cleanupStage = 'completed'
+            Save-RestoreResult
         } catch {
+            $result.cleanupStage = 'failed'
             $result.cleanupError = $_.Exception.Message
             if ($restoreChecksPassed -and $result.status -eq 'running') {
                 $result.status = 'failed'
+                $result.stage = 'cleanup'
+                $failureStage = 'cleanup'
+                $result.failureStage = $failureStage
                 $result.error = 'Restore validation checks passed, but the isolated PostgreSQL server could not be stopped.'
             }
             Write-Host "Cleanup warning: $($result.cleanupError)" -ForegroundColor Yellow
         }
+    } else {
+        $result.cleanupStage = 'not_required'
     }
 
     foreach ($key in $savedEnvironment.Keys) {
@@ -306,7 +321,11 @@ try {
         $result.status = 'passed'
     }
     $result.completedAtUtc = [DateTime]::UtcNow.ToString('o')
-    if ($result.status -eq 'passed') { $result.stage = 'completed' }
+    if ($result.status -eq 'passed') {
+        $result.stage = 'completed'
+    } elseif ($result.failureStage) {
+        $result.stage = $result.failureStage
+    }
     Save-RestoreResult
 }
 
