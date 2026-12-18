@@ -270,9 +270,9 @@ jobs:
           pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$tab_id" -o "$out_dir/homepage-desktop-1440x900.png"
 
           services_nav_output="$(pinchtab --server "$PINCHTAB_SERVER" nav "https://swayphics.co.za/services/" --new-tab)"
-          printf '%s\\n' "$services_nav_output" > "$out_dir/services-navigation.log"
-          services_tab_id="$(printf '%s\\n' "$services_nav_output" | sed -n '1p' | tr -d '\\r')"
-          if [[ -z "$services_tab_id" || "$services_tab_id" == \\{* ]]; then
+          printf '%s\n' "$services_nav_output" > "$out_dir/services-navigation.log"
+          services_tab_id="$(printf '%s\n' "$services_nav_output" | sed -n '1p' | tr -d '\r')"
+          if [[ -z "$services_tab_id" || "$services_tab_id" == \{* ]]; then
             echo "::error::Could not extract a tab ID for Services overview screenshot capture."
             cat "$out_dir/services-navigation.log"
             exit 1
