@@ -18,8 +18,6 @@ jobs:
         run: |
           set -e
           node --check admin-dashboard/admin-workspace.js
-          node --check business-opportunity-finder/business-opportunity-finder.js
-          node --check admin-dashboard/business-assessments.js
           node --check admin-dashboard/admin-budget-receipts.js
           node --check admin-dashboard/admin-settings-expanded.js
           node --check admin-dashboard/lead-whatsapp.js
@@ -39,6 +37,8 @@ jobs:
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
           node --check cloudflare/workers/admin-domain/worker.mjs
+          node --check business-opportunity-finder/business-opportunity-finder.js
+          node --check admin-dashboard/business-assessments.js
           node --check cloudflare/workers/admin-domain/admin-session-core.mjs
           node --check cloudflare/workers/admin-domain/admin-session-router.mjs
           node --check cloudflare/workers/admin-domain/admin-session-do.mjs
