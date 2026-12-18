@@ -122,5 +122,5 @@ test("CI installs a matching browser pair and passes both paths to axe-core", ()
   assert.ok(auditScript.includes("--chrome-path"));
   assert.ok(auditScript.includes("--chromedriver-path"));
   assert.ok(auditScript.includes('--chrome-options=no-sandbox,disable-setuid-sandbox,disable-dev-shm-usage'));
-  assert.ok(auditScript.includes('"\${AXE_BROWSER_ARGS[@]}"'));
+  assert.ok(auditScript.includes('"' + "$" + '{AXE_BROWSER_ARGS[@]}"'));
 });
