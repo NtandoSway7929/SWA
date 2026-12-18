@@ -32,6 +32,7 @@ class MemoryStorage {
   constructor() {
     this.values = new Map();
     this.alarmAt = null;
+    this.failNextPut = false;
   }
   async setAlarm(value) {
     this.alarmAt = value;
@@ -43,6 +44,10 @@ class MemoryStorage {
     return this.values.get(key) ?? null;
   }
   async put(key, value) {
+    if (this.failNextPut) {
+      this.failNextPut = false;
+      throw new Error("Synthetic storage write failure.");
+    }
     this.values.set(key, structuredClone(value));
   }
   async delete(key) {
@@ -625,6 +630,36 @@ test("planned key rotation rewraps active sessions before the previous key is re
   });
   const afterRetirement = await sendActor(actor, "/api/session");
   assert.equal(afterRetirement.status, 200);
+});
+
+test("a failed key rewrap returns a service error and preserves the old ciphertext for retry", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv();
+  const previous = JSON.parse(env.SESSION_ENCRYPTION_KEYRING);
+  const next = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  const nextKeyId = "test-key-2026-12-b";
+  const nextKey = next.keys["test-key-2026-12-a"];
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const originalEnvelope = await storage.get("admin_session_v1");
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: nextKeyId,
+    keys: {
+      [previous.activeKeyId]: previous.keys[previous.activeKeyId],
+      [nextKeyId]: nextKey
+    }
+  });
+
+  storage.failNextPut = true;
+  const failedRewrap = await sendActor(actor, "/api/session");
+  assert.equal(failedRewrap.status, 503);
+  assert.deepEqual(await storage.get("admin_session_v1"), originalEnvelope);
+
+  const retried = await sendActor(actor, "/api/session");
+  assert.equal(retried.status, 200);
+  assert.equal((await storage.get("admin_session_v1")).keyId, nextKeyId);
 });
 
 test("retiring a key before its sessions are rewrapped invalidates those sessions", async () => {
