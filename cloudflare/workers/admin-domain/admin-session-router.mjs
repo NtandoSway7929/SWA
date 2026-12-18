@@ -127,9 +127,19 @@ async function internalRequest(stub, pathname, search, request) {
 
 export async function handleAdminBffRequest(request, env) {
   const incoming = new URL(request.url);
-  if (incoming.hostname !== ADMIN_HOST && incoming.hostname !== "localhost" &&
-      incoming.hostname !== "127.0.0.1") {
+  const localDevelopmentHost = incoming.hostname === "localhost" ||
+    incoming.hostname === "127.0.0.1";
+  if (incoming.hostname !== ADMIN_HOST && !localDevelopmentHost) {
     return jsonError("Not found.", 404);
+  }
+  if (localDevelopmentHost) {
+    const configuredProject = String(env.SUPABASE_URL || "");
+    if (
+      env.BFF_ENVIRONMENT !== "test" ||
+      configuredProject.includes("sqifhribgsqfaxgtobsa.supabase.co")
+    ) {
+      return jsonError("Local BFF testing requires an isolated non-production Supabase project.", 503);
+    }
   }
 
   const method = request.method.toUpperCase();
