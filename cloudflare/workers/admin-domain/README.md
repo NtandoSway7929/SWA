@@ -35,6 +35,7 @@ Source:
 - `admin-session-do.mjs` — one Durable Object instance per browser session.
 - `admin-session-core.mjs` — Supabase Auth, active-admin verification, encrypted session persistence, refresh serialization, BOF assessment read endpoints, CRM conversion and logout.
 - `scripts/admin-session-bff.test.mjs` — Node tests with mocked Supabase responses and mocked Durable Object storage.
+- `package.json`, `vitest.config.mjs` and `test/admin-session-runtime.test.mjs` — Cloudflare Workers Vitest integration tests using the local Miniflare/workerd runtime, a SQLite-backed Durable Object, and mocked Supabase HTTP responses.
 
 The prototype uses the existing `public.is_swayphics_admin()` function. The current production function returns true only when the authenticated user has an active row in `public.admin_users`. Every protected BFF request checks both the Supabase Auth user endpoint and that function; no client-supplied role is trusted.
 
@@ -51,13 +52,18 @@ The Supabase access and refresh tokens are encrypted with AES-256-GCM before the
 
 The public BOF page and existing admin dashboard have **not** been migrated to these endpoints. Existing login and localStorage consumers remain unchanged. The additional manual-evidence and privacy-request workflows are not exposed through this prototype.
 
-### Synthetic test command
+### Synthetic test commands
 
 From the repository root:
 
 ```sh
 node --test scripts/admin-session-bff.test.mjs
+cd cloudflare/workers/admin-domain
+npm install --no-audit --no-fund
+npm test
 ```
+
+The Workers runtime suite overrides the Wrangler production Supabase variables with a synthetic `bof-runtime-test.supabase.co` endpoint, a test-only publishable key and a fixed test-only 32-byte encryption key. Supabase requests are intercepted by MSW. It checks the real local Workerd/Miniflare Durable Object binding, encrypted SQLite-backed storage, token refresh, active-admin denial, session alarm cleanup and per-IP throttling. It does not use a real Supabase project, Cloudflare account, production session, real business record or deployed Worker.
 
 The suite mocks Supabase Auth, the admin predicate, PostgREST and Durable Object storage. It does not sign in to production, access assessment records, create Cloudflare resources, or prove the Worker runtime's SQLite binding behavior.
 
@@ -71,7 +77,7 @@ The tracked Wrangler configuration declares the SQLite Durable Object binding an
 
 - Configure and test login rate limiting at the edge. Supabase Auth rate limits remain an upstream control but are not a substitute for a dedicated ingress policy.
 - Complete key custody, rotation, session recovery and deletion policy for `SESSION_ENCRYPTION_KEY`.
-- Exercise the actual Durable Object class and SQLite binding in Cloudflare's Workers Vitest integration or an isolated Worker Preview; Node unit tests do not replace this.
+- The local Cloudflare Workers Vitest suite has been added to exercise the actual Durable Object class, SQLite storage, alarms and BFF routes with a synthetic Supabase hostname. It must pass in GitHub Actions before the runtime gate is considered complete; it does not replace hosted preview verification of the deployed Cloudflare edge and `CF-Connecting-IP` provenance.
 - Migrate the login page and every dashboard token consumer to the BFF. Do not enable this partial prototype while the old browser token system remains active.
 - Add BFF endpoints for the existing manual-evidence and privacy-request workflows only after their backend and owner/privacy approvals exist.
 - Complete the dashboard regression suite, hosted admin/non-admin tests, and security review.
