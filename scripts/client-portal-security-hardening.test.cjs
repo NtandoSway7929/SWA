@@ -11,6 +11,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const portal = read("client-portal/index.html");
 const documents = read("supabase/functions/client-portal-documents/index.ts");
 const upload = read("supabase/functions/upload-client-onboarding-assets/index.ts");
+const bankTransfer = read("supabase/functions/bank-transfer/index.ts");
 const migration = read("supabase/migrations/20261219090000_client_portal_action_rate_limits.sql");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const workflow = read(".github/workflows/validate-client-portal-documents.yml");
@@ -121,6 +122,24 @@ test("admin document uploads match the private bucket size and MIME allowlist", 
 test("the shared private bucket and onboarding upload endpoint reject active SVG files", () => {
   assert.doesNotMatch(migration, /image\/svg\+xml/i);
   assert.doesNotMatch(upload, /image\/svg\+xml/i);
+});
+
+test("EFT proof uploads authenticate and rate-limit before multipart parsing", () => {
+  assert.match(bankTransfer, /x-client-portal-token/);
+  assert.match(bankTransfer, /p_action: "bank-transfer-proof"/);
+  assert.match(bankTransfer, /p_limit: 3/);
+  assert.doesNotMatch(bankTransfer, /form\.get\("token"\)/);
+
+  const handler = bankTransfer.slice(bankTransfer.indexOf("export function createBankTransferHandler"));
+  const tokenIndex = handler.indexOf('req.headers.get("x-client-portal-token")');
+  const resolveIndex = handler.indexOf("await deps.resolvePortal(admin, token)");
+  const limitIndex = handler.indexOf("consumeBankTransferProofRateLimit(");
+  const activityIndex = handler.indexOf("markPortalTokenUsed(admin, portal)");
+  const bodyIndex = handler.indexOf("readLimitedMultipart(req)");
+  assert.ok(tokenIndex >= 0 && resolveIndex > tokenIndex);
+  assert.ok(limitIndex > resolveIndex && activityIndex > limitIndex);
+  assert.ok(bodyIndex > activityIndex,
+    "EFT proof body must not be read until its portal token has passed the rate limit");
 });
 
 test("migration grants the atomic limiter only to service_role and constrains the private bucket", () => {
