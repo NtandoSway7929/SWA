@@ -506,3 +506,29 @@ test("configuration fails closed without the session encryption secret", async (
   assert.equal(await storage.get("admin_session_v1"), null);
   assert.equal(mock.requests.length, 0);
 });
+
+test("local BFF requests fail closed when configured for the production Supabase project", async () => {
+  const env = makeEnv({
+    ADMIN_ORIGIN: "http://localhost:8787",
+    BFF_ENVIRONMENT: "test",
+    SUPABASE_URL: "https://sqifhribgsqfaxgtobsa.supabase.co"
+  });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const request = new Request("http://localhost:8787/api/login", {
+    method: "POST",
+    headers: {
+      Origin: "http://localhost:8787",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      email: "admin@example.com",
+      password: "correct-password"
+    })
+  });
+  const response = await handleAdminBffRequest(request, env);
+
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
+});
