@@ -17,6 +17,10 @@ const BANK_TRANSFER_ID = "11111111-1111-4111-8111-111111111111";
 const CLIENT_ID = "22222222-2222-4222-8222-222222222222";
 const RECEIPT_PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
 const RECONCILIATION_CASE_ID = "44444444-4444-4444-8444-444444444444";
+const MANUAL_TEST_EFT_PAYMENT_ID = "4e8761b0-feec-429a-a690-7085b59aedcd";
+const MANUAL_TEST_EFT_INVOICE_ID = "19c2cc60-89d9-4a7e-b609-a33ca33b2dbb";
+const MANUAL_TEST_EFT_SUBMISSION_ID = "1eca46ef-3c9e-4e04-a72e-907431ad7bc6";
+const YOCOTEST_PAYMENT_ID = "12121212-1212-4121-8121-121212121212";
 const RECONCILIATION_EVIDENCE_ID = "55555555-5555-4555-8555-555555555555";
 const RELATED_PAYMENT_ID = "66666666-6666-4666-8666-666666666666";
 const BANK_STATEMENT_IMPORT_ID = "77777777-7777-4777-8777-777777777777";
@@ -312,6 +316,101 @@ function createMockSupabase(options = {}) {
         }, duplicate ? 200 : 201);
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.yocoCleanupCandidatesError) {
+        return json({ message: options.yocoCleanupCandidatesError.message }, options.yocoCleanupCandidatesError.status || 400);
+      }
+      return json(options.yocoCleanupCandidatesResult || {
+        ok: true,
+        payments: [{
+          payment_id: YOCOTEST_PAYMENT_ID,
+          invoice_id: INVOICE_ID,
+          invoice_number: "SWY-2026-TEST-0099",
+          client_name: "Synthetic Yoco Test Client",
+          amount: 450,
+          currency: "ZAR",
+          paid_at: "2026-12-18T09:00:00Z",
+          receipt_number: "SW-RCPT-TEST-000099",
+          provider: "yoco",
+          environment: "test"
+        }]
+      });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_get_manual_test_eft_void_status") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.manualTestEftStatusError) {
+        return json({ message: options.manualTestEftStatusError.message }, options.manualTestEftStatusError.status || 400);
+      }
+      return json(options.manualTestEftStatusResult || {
+        ok: true,
+        payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+        payment_status: "paid",
+        payment_provider: null,
+        amount: 700,
+        currency: "ZAR",
+        method: "EFT",
+        reference: "SWY",
+        invoice_id: MANUAL_TEST_EFT_INVOICE_ID,
+        invoice_number: "SWY-2026-0010",
+        invoice_status: "paid",
+        invoice_amount_paid: 700,
+        invoice_amount_outstanding: 0,
+        invoice_archived: true,
+        receipt_number: "SW-RCPT-2026-000001",
+        receipt_voided_at: null,
+        receipt_void_reason: null,
+        bank_transfer_submission_id: MANUAL_TEST_EFT_SUBMISSION_ID,
+        bank_transfer_status: "approved",
+        bank_transfer_voided_at: null,
+        bank_transfer_void_reason: null,
+        audit_id: null,
+        audit_created_at: null
+      });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_void_manual_test_eft") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.manualTestEftVoidError) {
+        return json({ message: options.manualTestEftVoidError.message }, options.manualTestEftVoidError.status || 400);
+      }
+      return json(options.manualTestEftVoidResult || {
+        ok: true,
+        payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+        invoice_id: MANUAL_TEST_EFT_INVOICE_ID,
+        invoice_number: "SWY-2026-0010",
+        receipt_number: "SW-RCPT-2026-000001",
+        bank_transfer_submission_id: MANUAL_TEST_EFT_SUBMISSION_ID,
+        audit_id: "abababab-abab-4bab-8bab-abababababab",
+        amount_voided: 700,
+        message: "The reviewed R700 test EFT was marked voided test."
+      });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_cleanup_yoco_test_payment") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.yocoCleanupError) {
+        return json({ message: options.yocoCleanupError.message }, options.yocoCleanupError.status || 400);
+      }
+      return json(options.yocoCleanupResult || {
+        ok: true,
+        payment_id: body?.p_payment_id,
+        payment_attempt_id: "cdcdcdcd-cdcd-4ccd-8ccd-cdcdcdcdcdcd",
+        receipt_number: "SW-RCPT-TEST-000099",
+        audit_id: "dededede-dede-4ede-8ede-dededededede",
+        message: "The verified Yoco test payment was removed and its audit snapshot retained."
+      });
     }
 
     if (url.pathname === "/rest/v1/rpc/admin_add_payment_reconciliation_evidence") {
@@ -2537,6 +2636,225 @@ test("invoice partial-payment save preserves the production RPC's ZAR/outstandin
 
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "Partial payment terms are currently supported for ZAR invoices only.");
+});
+
+test("Yoco test cleanup candidates require owner access and return only the fixed candidate projection", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/yoco-test-payments/cleanup-candidates",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.payments.length, 1);
+  assert.deepEqual(data.payments[0], {
+    payment_id: YOCOTEST_PAYMENT_ID,
+    invoice_id: INVOICE_ID,
+    invoice_number: "SWY-2026-TEST-0099",
+    client_name: "Synthetic Yoco Test Client",
+    amount: 450,
+    currency: "ZAR",
+    paid_at: "2026-12-18T09:00:00Z",
+    receipt_number: "SW-RCPT-TEST-000099"
+  });
+  const ownerChecks = mock.requests.filter((entry) => entry.path === "/rest/v1/rpc/is_swayphics_owner");
+  assert.equal(ownerChecks.length, 1);
+  const listRpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates"
+  );
+  assert.ok(listRpc);
+  assert.deepEqual(listRpc.body, {});
+});
+
+test("ordinary administrators are denied owner-only test payment candidates before any data RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ owner: false });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/yoco-test-payments/cleanup-candidates",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /active Swayphics owner/i);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates"
+  ), false);
+});
+
+test("manual R700 EFT void status is bound to the exact reviewed payment, invoice, receipt and submission", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/manual-test-eft/void-status",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.payment_id, MANUAL_TEST_EFT_PAYMENT_ID);
+  assert.equal(data.invoice_id, MANUAL_TEST_EFT_INVOICE_ID);
+  assert.equal(data.invoice_number, "SWY-2026-0010");
+  assert.equal(data.receipt_number, "SW-RCPT-2026-000001");
+  assert.equal(data.bank_transfer_submission_id, MANUAL_TEST_EFT_SUBMISSION_ID);
+  assert.equal(data.amount, 700);
+  assert.equal("client_email" in data, false);
+
+  assert.equal(mock.requests.filter((entry) => entry.path === "/rest/v1/rpc/is_swayphics_owner").length, 1);
+  const statusRpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_get_manual_test_eft_void_status"
+  );
+  assert.ok(statusRpc);
+  assert.deepEqual(statusRpc.body, {});
+});
+
+test("manual R700 EFT void accepts no caller payment ID and forwards the exact fixed transaction and confirmation", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const confirmation = "VOID TEST EFT PAYMENT " + MANUAL_TEST_EFT_PAYMENT_ID;
+  const reason = "Owner-confirmed entire EFT transaction was a test; no funds were received.";
+
+  const invalid = await handleAdminBffRequest(routerRequest("/api/admin/manual-test-eft/void", {
+    method: "POST",
+    cookie,
+    body: { confirmation: "VOID ANOTHER PAYMENT", reason }
+  }), env);
+  assert.equal(invalid.status, 400);
+
+  const injected = await handleAdminBffRequest(routerRequest("/api/admin/manual-test-eft/void", {
+    method: "POST",
+    cookie,
+    body: { confirmation, reason, p_payment_id: LEAD_ID }
+  }), env);
+  assert.equal(injected.status, 400);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/manual-test-eft/void", {
+    method: "POST",
+    cookie,
+    body: { confirmation, reason }
+  }), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.payment_id, MANUAL_TEST_EFT_PAYMENT_ID);
+  assert.equal(data.amount_voided, 700);
+  assert.equal(data.audit_id, "abababab-abab-4bab-8bab-abababababab");
+
+  const rpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_void_manual_test_eft"
+  );
+  assert.ok(rpc);
+  assert.deepEqual(rpc.body, {
+    p_payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+    p_confirmation: confirmation,
+    p_reason: reason
+  });
+});
+
+test("Yoco test cleanup binds the candidate ID to the route and rechecks eligibility before deleting", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const confirmation = "DELETE TEST PAYMENT " + YOCOTEST_PAYMENT_ID;
+  const reason = "Remove the verified disposable Yoco TEST payment after reconciliation review.";
+
+  const injected = await handleAdminBffRequest(routerRequest(
+    "/api/admin/yoco-test-payments/" + YOCOTEST_PAYMENT_ID + "/cleanup",
+    {
+      method: "POST",
+      cookie,
+      body: { confirmation, reason, p_payment_id: LEAD_ID }
+    }
+  ), env);
+  assert.equal(injected.status, 400);
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/yoco-test-payments/" + YOCOTEST_PAYMENT_ID + "/cleanup",
+    {
+      method: "POST",
+      cookie,
+      body: { confirmation, reason }
+    }
+  ), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.payment_id, YOCOTEST_PAYMENT_ID);
+  assert.equal(data.audit_id, "dededede-dede-4ede-8ede-dededededede");
+
+  const candidates = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates"
+  );
+  assert.ok(candidates);
+  const cleanup = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_cleanup_yoco_test_payment"
+  );
+  assert.ok(cleanup);
+  assert.deepEqual(cleanup.body, {
+    p_payment_id: YOCOTEST_PAYMENT_ID,
+    p_confirmation: confirmation,
+    p_reason: reason
+  });
+  assert.ok(mock.requests.findIndex(entry =>
+    entry.path === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates"
+  ) < mock.requests.findIndex(entry =>
+    entry.path === "/rest/v1/rpc/admin_cleanup_yoco_test_payment"
+  ));
+});
+
+test("Yoco test cleanup rejects candidate IDs no longer present in the server-verified list", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ yocoCleanupCandidatesResult: { ok: true, payments: [] } });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/yoco-test-payments/" + YOCOTEST_PAYMENT_ID + "/cleanup",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        confirmation: "DELETE TEST PAYMENT " + YOCOTEST_PAYMENT_ID,
+        reason: "Remove the verified disposable Yoco TEST payment after reconciliation review."
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 409);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/admin_cleanup_yoco_test_payment"
+  ), false);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
