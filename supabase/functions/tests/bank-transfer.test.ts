@@ -119,7 +119,6 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   }
 
   const form = new FormData();
-  form.append("token", "x".repeat(40));
   form.append("invoice_id", "123e4567-e89b-42d3-a456-426614174000");
   form.append("amount", "100.00");
   form.append("bank_reference", "TEST-REF");
@@ -130,6 +129,7 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   const upload = await handler(
     new Request("https://functions.test/bank-transfer", {
       method: "POST",
+      headers: { "x-client-portal-token": "x".repeat(40) },
       body: form,
     }),
   );
@@ -137,6 +137,31 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
     throw new Error(
       "Invalid portal token reached bank-transfer proof storage or data reads.",
     );
+  }
+});
+
+Deno.test("bank transfer rejects missing portal tokens before parsing multipart proof bodies", async () => {
+  let databaseInitializations = 0;
+  const handler = createBankTransferHandler({
+    createAdmin: () => {
+      databaseInitializations++;
+      throw new Error("Missing portal token must be rejected before database access");
+    },
+  });
+  const response = await handler(
+    new Request("https://functions.test/bank-transfer", {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=invalid" },
+      body: "this is not valid multipart data",
+    }),
+  );
+  const payload = await response.json();
+  if (
+    response.status !== 400 ||
+    payload.error !== "Private portal token required." ||
+    databaseInitializations !== 0
+  ) {
+    throw new Error("Missing portal token was not rejected before multipart parsing.");
   }
 });
 
