@@ -180,6 +180,83 @@ function createMockSupabase(options = {}) {
       }]);
     }
 
+    if (url.pathname === "/rest/v1/invoices") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([
+        {
+          id: INVOICE_ID,
+          invoice_number: "SWY-2026-0042",
+          total: 2500,
+          amount_outstanding: 1800,
+          status: "partially paid",
+          currency: "ZAR",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: ASSESSMENT_ID,
+          invoice_number: "SWY-2026-DRAFT",
+          total: 800,
+          amount_outstanding: 800,
+          status: "draft",
+          currency: "ZAR",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: LEAD_ID,
+          invoice_number: "SWY-2026-USD",
+          total: 100,
+          amount_outstanding: 100,
+          status: "sent",
+          currency: "USD",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: PAYMENT_ID,
+          invoice_number: "SWY-2026-PAID",
+          total: 500,
+          amount_outstanding: 0,
+          status: "paid",
+          currency: "ZAR",
+          partial_payment_enabled: false,
+          deposit_amount: null
+        },
+        {
+          id: CLIENT_ID,
+          invoice_number: "SWY-2026-NULL-BALANCE",
+          total: 725,
+          amount_outstanding: null,
+          status: "sent",
+          currency: "ZAR",
+          partial_payment_enabled: true,
+          deposit_amount: 125
+        }
+      ]);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_set_invoice_payment_settings") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.invoiceSettingsError) {
+        return json({
+          code: options.invoiceSettingsError.code || "P0001",
+          message: options.invoiceSettingsError.message
+        }, options.invoiceSettingsError.status || 400);
+      }
+      return json(options.invoiceSettingsResult || {
+        invoice_id: body?.p_invoice_id,
+        online_payment_enabled: true,
+        online_payment_provider: "paystack",
+        partial_payment_enabled: body?.p_partial_payment_enabled,
+        deposit_amount: body?.p_deposit_amount
+      });
+    }
+
     if (url.pathname === "/rest/v1/rpc/convert_business_assessment_to_lead") {
       if (accessToken !== access1 && accessToken !== access2) {
         return json({ message: "Invalid token" }, 401);
@@ -2268,6 +2345,198 @@ test("ordinary BFF mutations remain capped at 16 KB", async () => {
 
   assert.equal(response.status, 413);
   assert.equal(mock.requests.some(x => x.path === "/functions/v1/admin-manual-payment"), false);
+});
+
+test("invoice partial-payment queue returns only eligible ZAR invoices from a fixed query", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/invoices/partial-payment",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.deepEqual(data.invoices.map((item) => item.id), [INVOICE_ID, CLIENT_ID]);
+  assert.equal(data.invoices[0].amount_outstanding, 1800);
+  assert.equal(data.invoices[0].currency, "ZAR");
+  assert.equal(data.invoices[1].amount_outstanding, 725);
+
+  const upstream = mock.requests.find((entry) => entry.path.startsWith("/rest/v1/invoices?"));
+  assert.ok(upstream);
+  assert.equal(upstream.method, "GET");
+  assert.equal(
+    upstream.path,
+    "/rest/v1/invoices?select=id,invoice_number,total,amount_outstanding,status,currency,partial_payment_enabled,deposit_amount&order=created_at.desc&limit=200"
+  );
+  assert.equal(upstream.accessToken, mock.access2);
+});
+
+test("invoice partial-payment save binds the invoice ID to the path and fixes Paystack online payment server-side", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/invoices/" + INVOICE_ID + "/partial-payment",
+    {
+      method: "PUT",
+      cookie,
+      body: {
+        partial_payment_enabled: true,
+        deposit_amount: 250
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    invoice_id: INVOICE_ID,
+    online_payment_enabled: true,
+    online_payment_provider: "paystack",
+    partial_payment_enabled: true,
+    deposit_amount: 250
+  });
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_invoice_payment_settings"
+  );
+  assert.ok(upstream);
+  assert.equal(upstream.method, "POST");
+  assert.equal(upstream.accessToken, mock.access2);
+  assert.deepEqual(upstream.body, {
+    p_invoice_id: INVOICE_ID,
+    p_online_payment_enabled: true,
+    p_partial_payment_enabled: true,
+    p_deposit_amount: 250,
+    p_provider: "paystack"
+  });
+});
+
+test("invoice partial-payment save supports no minimum deposit and disabled partial payments", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/invoices/" + INVOICE_ID + "/partial-payment",
+    {
+      method: "PUT",
+      cookie,
+      body: {
+        partial_payment_enabled: false,
+        deposit_amount: null
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).partial_payment_enabled, false);
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_invoice_payment_settings"
+  );
+  assert.deepEqual(upstream.body, {
+    p_invoice_id: INVOICE_ID,
+    p_online_payment_enabled: true,
+    p_partial_payment_enabled: false,
+    p_deposit_amount: null,
+    p_provider: "paystack"
+  });
+});
+
+test("invoice partial-payment save rejects caller-selected provider, online flag, actor and invalid deposits before RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/invoices/" + INVOICE_ID + "/partial-payment";
+
+  const invalidBodies = [
+    { partial_payment_enabled: true, deposit_amount: 10.123 },
+    { partial_payment_enabled: true, deposit_amount: 0 },
+    { partial_payment_enabled: false, deposit_amount: 25 },
+    { partial_payment_enabled: "true", deposit_amount: null },
+    { partial_payment_enabled: true, deposit_amount: null, p_provider: "stripe" },
+    { partial_payment_enabled: true, deposit_amount: null, p_online_payment_enabled: false },
+    { partial_payment_enabled: true, deposit_amount: null, actor_user_id: USER_ID },
+    { partial_payment_enabled: true, deposit_amount: null, invoice_id: ASSESSMENT_ID }
+  ];
+
+  for (const body of invalidBodies) {
+    const response = await handleAdminBffRequest(routerRequest(route, {
+      method: "PUT",
+      cookie,
+      body
+    }), env);
+    assert.equal(response.status, 400);
+  }
+
+  const requestWithQuery = await handleAdminBffRequest(routerRequest(route + "?rpc=admin_set_invoice_payment_settings", {
+    method: "PUT",
+    cookie,
+    body: { partial_payment_enabled: true, deposit_amount: null }
+  }), env);
+  assert.equal(requestWithQuery.status, 400);
+
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_invoice_payment_settings"
+  ), false);
+});
+
+test("invoice partial-payment save preserves the production RPC's ZAR/outstanding validation", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    invoiceSettingsError: {
+      status: 400,
+      message: "Partial payment terms are currently supported for ZAR invoices only."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/invoices/" + INVOICE_ID + "/partial-payment",
+    {
+      method: "PUT",
+      cookie,
+      body: { partial_payment_enabled: true, deposit_amount: 250 }
+    }
+  ), env);
+
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "Partial payment terms are currently supported for ZAR invoices only.");
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
