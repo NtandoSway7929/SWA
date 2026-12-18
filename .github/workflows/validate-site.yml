@@ -183,6 +183,9 @@ jobs:
       - name: Test portfolio image optimisation and caching
         run: node --test scripts/portfolio-media-optimization.test.cjs
 
+      - name: Test Website Design responsive hero imagery
+        run: node --test scripts/website-design-responsive-hero.test.cjs
+
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
 
