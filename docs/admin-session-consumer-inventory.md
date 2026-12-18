@@ -96,3 +96,31 @@ Before migrating the shared login, each workflow needs a reviewed server-side ro
 This inventory is based on source-code searches and targeted inspection of the current release branch. It is not a live browser traffic trace and does not certify every runtime code path. Search results also included test fixtures and redaction code, which were excluded from the credential-consumer count.
 
 No existing token consumer was modified in this inventory step. The BFF prototype remains isolated, the current admin login and dashboard still use the existing localStorage session, and PR #505 remains a draft. No production Supabase, Cloudflare, DNS, secret, deployment or billing setting was changed.
+
+## 5A. Backend operation families found in the source
+
+The module scan found several distinct backend families. The following examples are concrete paths or operations present in source; the list is not a complete list of every RPC payload or dynamic table parameter.
+
+| Workflow area | Observed backend surface | BFF design implication |
+|---|---|---|
+| Dashboard identity and profile | Auth `/auth/v1/user`; `admin_users`; dashboard `portfolio_projects`. | Server session bootstrap must verify the user and active admin record; portfolio CRUD needs explicit scoped routes. |
+| Settings and automation | `admin_users`, `get_swayphics_automation_status`, `get_swayphics_automation_run_history`, `process_swayphics_stale_leads`, and `swayphics-bookings` Edge Function actions. | Keep role-sensitive settings and privileged automation operations behind separate named routes with server-side permission checks. |
+| Manual payment and bank transfer | `admin-manual-payment` and `bank-transfer` Edge Functions. | Preserve server-side validation and idempotency; do not let the browser choose arbitrary function names. |
+| Invoices, receipts and payment reconciliation | `admin_set_invoice_payment_settings`, receipt delivery through `deliver-payment-receipt`, reconciliation through `reconcile-payment`, plus evidence/status RPCs and invoice/receipt data tables. | Separate read, mutation, evidence and outbound-delivery routes. Require explicit authorization and audit behaviour for financial state changes. |
+| Bank statement imports | `bank_statement_imports`, `bank_statement_lines`, `payments`, `budget_entries`, and `import_bank_statement` / `review_bank_statement_line` RPCs. | Validate upload/import inputs and line-review transitions at the BFF. Preserve append-only/audit guarantees in the existing backend. |
+| Sales, quotes and delivery | `quotes`, `quote_items`, `quote_review_responses`, `quote_review_links`, `swayphics_project_agreements`, `client_projects`, dynamic quote-related RPCs, and `send-email`. | Treat email sending and commercial transitions as explicit business actions, not generic REST forwarding. Preserve approval and consent rules. |
+| Lead and consent management | `leads` and related consent fields/events; the standard lead-consent and tender/corporate modules build dynamic PostgREST table/query paths. | Define a table/action allowlist with strict column and filter controls, or replace groups of direct table access with domain-specific RPCs. Do not accept a browser-provided arbitrary table path. |
+| Client onboarding assets | `admin-client-onboarding-assets` Edge Function. | Keep asset authorization, client scoping and storage operations within a dedicated route. Do not return service-role credentials or unrestricted storage paths. |
+| InnerMe operations and governance | `innerme-autonomy`, `innerme-interventions`, `swayphics-ai` Edge Functions; incident, trust, predictive-intelligence and knowledge RPCs; multiple `innerme_*` tables. | This is a large operational surface. Split by capability and risk, preserve approval gates and ensure actions that execute interventions or change trust/knowledge status are separately authorized and audited. |
+
+The modules often construct request paths dynamically (for example, `/rest/v1/rpc/` plus a name, or `/rest/v1/` plus a table/query string). A BFF implementation must not copy that dynamic path concatenation into a general proxy. Each exposed operation needs a fixed server-side route or a fixed, reviewed allowlist of table/RPC/function names and allowed HTTP methods. Any dynamic filters, columns, query values, storage paths or payload fields must be validated against an operation-specific schema.
+
+## 5B. Refresh and authorization semantics to preserve
+
+- The main dashboard refreshes near-expiry sessions, serializes concurrent refresh calls in the browser, verifies the Auth user, then checks the active admin record. The BFF must provide equivalent server-side refresh serialization and identity checks.
+- Seven existing modules currently implement their own refresh-token requests and retry after a 401. Those duplicate refresh paths must be removed, not retained alongside the BFF.
+- The Settings module delegates refresh to the main dashboard global helper and waits for the global session-ready promise. This dependency must become a shared cookie-backed session/client contract.
+- Several modules only read the access-token key and do not implement refresh locally. They currently rely on the dashboard having refreshed the token already. Under the BFF every protected request must be authenticated server-side; a successful earlier `/api/session` call is not a substitute for checking each operation.
+- The active-admin predicate is the current production server-side check. Where the UI presently reads `admin_users.role` or other profile fields for presentation, the replacement may expose only the specific verified presentation data needed. A returned role/profile value must never become the authority for an action; the server-side route must enforce its own role/permission rule.
+- Cookie authentication introduces CSRF considerations. Keep exact Origin/Fetch Metadata checks for mutations and add appropriate protections to any future cross-origin integration.
+
