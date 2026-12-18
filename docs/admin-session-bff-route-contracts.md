@@ -130,10 +130,10 @@ The first production backend permission audit is recorded in [docs/admin-bff-fin
 
 | Proposed route | Fixed upstream mapping | Tier and contract |
 |---|---|---|
-| POST /api/admin/payment-reconciliation/run | reconcile-payment Edge Function with the fixed run parameter limit: 100. | R2. Keep test/production environment disclosure accurate. The UI has explicit environment assertions; preserve them server-side. |
-| POST /api/admin/payment-reconciliation/cases/:case_id/history | reconcile-payment with history_case_id plus bounded evidence_offset/action_offset. | R0/R2 read. Validate case ID and cap offsets/page sizes. |
-| POST /api/admin/payment-reconciliation/cases/:case_id/evidence | admin_add_payment_reconciliation_evidence with p_reconciliation_id, p_evidence_type, p_note and p_reference. | R2. Evidence is append-only; do not expose update/delete semantics. |
-| POST /api/admin/payment-reconciliation/cases/:case_id/status | admin_set_payment_reconciliation_status_v2 with new status, reason, outcome, optional related payment/refund IDs and expected updated_at. | R2. Validate transition graph, related records and expected version; rely on the RPC's authoritative audit. |
+| GET /api/admin/payment-reconciliation/overview | reconcile-payment Edge Function with the fixed { limit: 100 } body. | R0. Implemented/tested in the isolated BFF prototype. The BFF verifies environment=test and mode=read_only_manual_reconciliation and returns only the bounded read model. |
+| GET /api/admin/payment-reconciliation/cases/:case_id/history | reconcile-payment with route-bound history_case_id and bounded evidence_offset/action_offset query values. | R0. Implemented/tested. Offsets are whole numbers from 0 to 100000; unknown/duplicate query keys are rejected. The Edge Function confirms the case is in the current Yoco test queue. |
+| POST /api/admin/payment-reconciliation/cases/:case_id/evidence | admin_add_payment_reconciliation_evidence with p_reconciliation_id, p_evidence_type, p_note and p_reference. | R2. Proposed only; evidence is append-only. Must preserve active-admin DB check, test-case scope, fixed evidence enum, row lock, case version and action-history audit. |
+| POST /api/admin/payment-reconciliation/cases/:case_id/status | admin_set_payment_reconciliation_status_v2 with new status, reason, outcome, optional related payment/refund IDs and expected updated_at. | R2. Proposed only; validate transition graph, linked record ownership, Yoco test case scope and expected version; rely on the RPC's authoritative audit. |
 
 ### 4.4 Bank statement import and review
 
