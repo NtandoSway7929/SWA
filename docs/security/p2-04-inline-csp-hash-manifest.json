@@ -3,18 +3,18 @@
   "generatedAt": "2026-12-18",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
-    "commit": "588efff01b267fa843b037e98e225c15404f239e"
+    "branch": "chore/bof-homepage-release-baseline",
+    "commit": "efb8cb93c2f7b373699fb0dff7bb350339035f5a"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "588efff01b267fa843b037e98e225c15404f239e",
-    "note": "Manifest reconciled against the production HTML tree and referenced same-origin JavaScript assets. Quoted style attributes in JavaScript-generated markup are included in the page-level inventory; CI verifies exact counts and hashes."
+    "sourceCommit": "efb8cb93c2f7b373699fb0dff7bb350339035f5a",
+    "note": "CSP source inventory retained from the latest main homepage-runtime extraction and checked against the merged main homepage plus the BOF link-only additions. The two BOF HTML pages added to this tree contain no inline scripts, inline style blocks or quoted style attributes, so CSP material pages, hashes and totals remain unchanged; CI verifies the complete 53-file HTML tree."
   },
   "scope": {
-    "repositoryHtmlFilesScanned": 51,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Four scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
+    "repositoryHtmlFilesScanned": 53,
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Six scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: admin-dashboard/business-assessments.html, business-opportunity-finder/index.html, cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,
