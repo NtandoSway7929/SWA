@@ -33,7 +33,7 @@ for (const path of editorialFiles) {
 
 assert.ok(homepage.split('href="https://insights.swayphics.co.za/"').length - 1 >= 3, "Homepage desktop navigation, mobile navigation and footer should link to the standalone Insights subdomain.");
 assert.ok(page.includes("<title>Swayphics Insights | Clearer thinking for the business"), "Insights page needs a descriptive title.");
-assert.ok(page.includes('rel="canonical" href="https://swayphics.co.za/insights/'), "Insights page needs a canonical URL.");
+assert.ok(page.includes('rel="canonical" href="https://insights.swayphics.co.za/'), "Legacy Insights copy must canonicalize to the live publication subdomain.");
 assert.ok(page.includes("<h1 id=\"page-title\">Clearer thinking for the business you're building.</h1>"), "Insights page needs one clear primary heading.");
 assert.ok(page.includes('aria-label="Main navigation"'), "Insights navigation must have an accessible name.");
 assert.ok(page.includes('aria-expanded="false"'), "Mobile navigation must expose its expanded state.");
@@ -44,7 +44,7 @@ assert.ok(styles.includes("prefers-reduced-motion:reduce"), "Reduced-motion pref
 assert.ok(styles.includes(":focus-visible"), "Keyboard focus styles must be present.");
 assert.ok(template.includes('name="robots" content="noindex,nofollow"'), "Unpublished article template must remain out of search indexes.");
 assert.ok(template.includes("Sources &amp; further reading"), "Article template must include an editorial sources section.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/"), "Insights route must be listed in the sitemap.");
+assert.doesNotMatch(sitemap, /<loc>https:\/\/swayphics\.co\.za\/insights\//, "Redirected legacy Insights routes must not appear in the main-domain sitemap.");
 
 
 const articles = [
@@ -62,7 +62,8 @@ for (const [path, title] of articles) {
   assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
   assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
   assert.ok(article.includes("swayphics-insights-logo.webp"), "Article should use the Insights logo: " + path);
-  assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
+  assert.ok(article.includes('rel="canonical" href="https://insights.swayphics.co.za/'), `Article must canonicalize to the live Insights subdomain: ${path}`);
+  assert.ok(!sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Redirected legacy article must not appear in the main-domain sitemap: ${path}`);
 }
 assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
 assert.ok(page.includes('href="/insights/why-branding-is-more-than-a-logo/"'), "Insights index should link to the branding article.");
@@ -176,7 +177,7 @@ assert.ok(page.includes('data-insights-track="insights_presence_check_open"'), "
 assert.ok(page.includes('id="insights-cookie-banner"'), "Insights landing page needs its own consent banner.");
 assert.ok(page.includes('id="insights-cookie-preferences"'), "Insights footer must let readers reopen cookie preferences.");
 
-assert.ok(presencePage.includes('rel="canonical" href="https://swayphics.co.za/insights/business-presence-check/"'), "The Business Presence Check needs a canonical URL.");
+assert.ok(presencePage.includes('rel="canonical" href="https://insights.swayphics.co.za/business-presence-check/"'), "The Business Presence Check must canonicalize to the live Insights subdomain.");
 assert.equal((presencePage.match(/data-check-category=/g) || []).length, 8, "The Business Presence Check must contain eight scored areas.");
 assert.ok(presencePage.includes("Your answers are calculated in this browser"), "The tool must explain where answers are processed.");
 assert.ok(presencePage.includes("not a technical website audit, a Google ranking score"), "The result must not be presented as an official audit or ranking score.");
@@ -217,5 +218,5 @@ assert.ok(cookiePolicy.includes("Swayphics Insights pages"), "Cookie Policy must
 assert.ok(cookiePolicy.includes("question-by-question Analytics values"), "Cookie Policy must explain the limited tool analytics.");
 assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy must disclose the self-check analytics.");
 assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
+assert.ok(!sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "The redirected self-check URL must not appear in the main-domain sitemap.");
 assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");
