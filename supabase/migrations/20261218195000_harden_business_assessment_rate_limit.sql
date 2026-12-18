@@ -28,7 +28,7 @@ begin
  return query select v_attempts <= p_max_attempts,case when v_attempts <= p_max_attempts then 0 else v_retry_after end;
 end;
 $rate_limit$;
-revoke all on function public.take_business_assessment_rate_limit(text,text,integer,integer) from public,anon,authenticated;
+revoke all on function public.take_business_assessment_rate_limit(text,text,integer,integer) from public, anon, authenticated;
 grant execute on function public.take_business_assessment_rate_limit(text,text,integer,integer) to service_role;
 comment on function public.take_business_assessment_rate_limit(text,text,integer,integer) is
  'Atomically increments a server-side HMAC rate-limit bucket. Accepts the six existing BOF, testimonial and newsletter scopes; requires a 64-character lowercase hexadecimal identifier hash, max attempts 1–100 and window 60–604800 seconds. Retains buckets for eight days.';
