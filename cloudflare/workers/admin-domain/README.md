@@ -66,7 +66,7 @@ npm install --no-audit --no-fund
 npm test
 ```
 
-The Workers runtime suite overrides the Wrangler production Supabase variables with a synthetic `bof-runtime-test.supabase.co` endpoint, a test-only publishable key and a fixed test-only 32-byte encryption key. Supabase requests are intercepted by MSW. It checks the real local Workerd/Miniflare Durable Object binding, encrypted SQLite-backed storage, token refresh, active-admin denial, session alarm cleanup and per-IP throttling. It does not use a real Supabase project, Cloudflare account, production session, real business record or deployed Worker.
+The Workers runtime suite overrides the Wrangler production Supabase variables with a synthetic `bof-runtime-test.supabase.co` endpoint, a test-only publishable key and a fixed test-only 32-byte encryption key. Supabase requests are intercepted by MSW. It checks the real local Workerd/Miniflare Durable Object binding, encrypted SQLite-backed storage, token refresh, active-admin denial, session alarm cleanup and per-IP throttling. The latest site validation completed successfully, including the Node BFF tests and the local Workers runtime suite. It does not use a real Supabase project, Cloudflare account, production session, real business record or deployed Worker.
 
 The Node suite uses in-memory Durable Object storage. The separate Workers Vitest suite uses the real local Workerd/Miniflare runtime and SQLite-backed Durable Object binding, while intercepting Supabase HTTP calls. Neither suite signs in to production, accesses assessment records, creates Cloudflare resources or deploys a Worker.
 
