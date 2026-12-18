@@ -715,13 +715,24 @@ The lead write surface cannot be treated as ordinary CRUD:
 - Not Interested is handled by the dedicated `mark_swayphics_lead_not_interested` RPC, which updates the lead and its six-month re-engagement follow-up atomically. It must not be represented as an ordinary status patch.
 - `next_follow_up` is also derived and updated by the follow-up workflow. The generic lead form's direct date field can diverge from the corresponding `follow_ups` row. New scheduling must use the existing follow-up create/edit operations, not an unrestricted lead date update.
 
-### 29.4 Schema and UI mismatch requiring resolution
+### 29.4 Reconciled live status contract and migration drift
 
-The current lead form exposes `dormant`, and the current BFF lead-transition test fixture accepts that value. However, the checked-in Yoco production-schema baseline, captured on 12 November 2026, defines the lead status constraint without `dormant`. The base workspace SQL also lacks this value. The status evolution in `swayphics-business-flow.sql` and the Not Interested migration adds the other documented lifecycle values, but no checked-in lead status migration in this review adds `dormant`.
+A read-only catalog query against the active production project, 18 December 2026, returned the effective `public.leads` status constraint:
 
-The live database constraint has not been queried in this review, so its current effective value cannot be confirmed. A mocked BFF test returning HTTP 204 does not prove that the production database accepts the status. Do not enable or rely on a Dormant write until the intended status is confirmed against the dedicated staging database and, if required, introduced through a versioned migration. Alternatively, remove the unsupported UI state and its BFF test case.
+`new`, `contacted`, `interested`, `proposal sent`, `negotiating`, `follow-up`, `not interested`, `won`, `lost`, `dormant`.
 
-The UI's generic status selector also includes Won, Lost, Follow-up and Contacted even though those values have distinct conversion, terminal-state, contact-clock or automation semantics. The dedicated Not Interested RPC is not represented in that selector. Generic lead PATCH must not silently supersede these explicit lifecycle operations.
+Therefore the current production database **does accept `dormant`**. The earlier concern that the live database might reject the UI's Dormant transition is resolved. No production data or schema was changed by the inspection.
+
+The repository still has a migration-history gap:
+- `supabase/swayphics-admin-workspace.sql` creates the initial lead status check without `follow-up`, `not interested` or `dormant`; later SQL is expected to extend it.
+- `supabase/swayphics-business-flow.sql` extends the status set to include `follow-up`, but not `not interested` or `dormant`.
+- `supabase/migrations/20261009120000_swayphics_lead_not_interested.sql` adds `not interested`, but does not add `dormant`.
+- The checked-in `supabase/tests/yoco-production-schema-baseline.sql` is explicitly a 12 November 2026 historical fixture and does not include either current later status. It should not be rewritten as though it were a current schema snapshot.
+- The production migration history queried on 18 December 2026 contains the Not Interested migration but no migration specifically recording the later addition of `dormant`.
+
+The production database is ahead of the tracked migration history for this status value. The project named Swayphics Phase 4 Staging is inactive, so staging could not be used to verify the schema path. This review did not attempt to restore or modify that project.
+
+**Decision:** preserve `dormant` as a supported business status. Before generic lead create/edit work, add a forward migration that makes the status constraint reproducible from the tracked migration history, and align the canonical bootstrap SQL. Keep the historical Yoco baseline dated and unchanged. The migration must retain the complete production allowlist above, not replace it with a subset.
 
 ### 29.5 Approved design boundary for future lead routes
 
@@ -742,3 +753,12 @@ Before implementing these create/edit routes:
 4. Add POST/PATCH allowlists and regression tests for exact filters, payload types, field bounds, invalid status/lifecycle fields, spoofed actor/timestamps, missing CSRF, inactive admins and upstream RLS failures.
 
 The current BFF still permits only its narrow lead PATCH transition shapes; it does not permit lead POST or the generic lead editor payload. No lead create/edit route, frontend cut-over, database change or production deployment was initiated by this review. The PR branch update did trigger the repository's configured checks; GitHub recorded a successful Vercel status for the `swayphics-homepage-preview` project. No Vercel deployment was invoked directly, and the target alias/environment was not inspected.
+
+
+## 30. PR branch integration gate — 18 December 2026
+
+The lead status and authorization review is complete, but PR #442 is not currently a safe integration base. A GitHub compare against the current `main` head reports the feature branch as diverged: 462 commits ahead and 477 behind the merge base. GitHub currently reports the PR as not mergeable. This is not a normal small-behind-main update.
+
+Do not force-push, force-update the branch, merge it blindly, or overwrite current `main` dashboard modules with the older feature-branch copies. The next repository operation must be a controlled recovery: establish a fresh working branch from current `main`, then selectively port and reconcile the BFF files and frontend changes against the current dashboard, preserving all post-merge-base features. Keep PR #442 open until that recovery path and the scope of the replacement PR are understood.
+
+A Supabase CLI binary was not available in the working environment and the attempt to invoke it through `npx` timed out. No migration filename was fabricated and no new migration file was committed. Use `supabase migration new` in a repository checkout with the supported CLI before creating the status-normalisation migration, then validate it against an isolated database. The live production schema remains unchanged.
