@@ -17777,6 +17777,14 @@ body.sway-dark-mode #sway-admin-workspace .sway-workspace-main.sway-innerme-acti
 }
 
 
+/* Keep the header controls above the brand link's positioned stacking context.
+   This prevents the logo from intercepting pointer events on the theme control
+   when the compact header grid is constrained. */
+.admin-header-inner > .admin-header-right {
+    position: relative;
+    z-index: 2;
+}
+
 /* MOBILE COMPOSER STATUS MUST STACK BELOW THE INPUT ROW.
    Older dashboard CSS changes .sway-ai-form to a horizontal flex row below
    760px, which would place the live status beside the input and send button. */

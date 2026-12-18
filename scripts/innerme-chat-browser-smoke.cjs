@@ -71,6 +71,31 @@ function responseJson(body, status) {
   };
 }
 
+async function clickThemeToggle(page, context) {
+  const toggle = page.locator("#admin-theme-toggle");
+  await toggle.scrollIntoViewIfNeeded();
+  const hitTest = await toggle.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+      hitTag: hit?.tagName || null,
+      hitClass: typeof hit?.className === "string" ? hit.className : null,
+      receivesPointer: !!hit && (hit === element || element.contains(hit))
+    };
+  });
+  assert.ok(
+    hitTest.receivesPointer,
+    "Theme toggle must be the pointer hit target (" + context + "): " + JSON.stringify(hitTest)
+  );
+  await toggle.click();
+}
+
 function makeTestAccessToken(userId, email) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
@@ -636,7 +661,7 @@ async function askMockedQuestion(page) {
   await page.setViewportSize(originalViewport);
 
   // Confirm chart text remains readable against the actual dark-mode chart surface.
-  await page.locator("#admin-theme-toggle").click();
+  await clickThemeToggle(page, "page theme toggle");
   await page.waitForFunction(() => document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
   const darkChartColors = await chart.evaluate(section => ({
     background: getComputedStyle(section).backgroundColor,
@@ -648,7 +673,7 @@ async function askMockedQuestion(page) {
   assert.equal(darkChartColors.text, "rgb(248, 251, 255)", "Dark-mode chart text should remain light and readable");
   assert.equal(darkChartColors.label, darkChartColors.text, "Dark-mode chart labels should inherit readable text color");
   assert.equal(darkChartColors.value, darkChartColors.text, "Dark-mode chart values should inherit readable text color");
-  await page.locator("#admin-theme-toggle").click();
+  await clickThemeToggle(page, "page theme toggle");
   await page.waitForFunction(() => !document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
 
   // The reduced-motion preference must remove chart and control transitions.
@@ -1359,7 +1384,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     }
 
     // Verify readable copy in dark mode without depending on a screenshot.
-    await page.locator("#admin-theme-toggle").click();
+    await clickThemeToggle(page, "page theme toggle");
     await page.waitForFunction(() => document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
     const darkWelcomeColors = await welcomeToast.evaluate(node => ({
       title: getComputedStyle(node.querySelector(".swayphics-welcome-title")).color,
@@ -1367,7 +1392,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     }));
     assert.equal(darkWelcomeColors.title, "rgb(247, 250, 255)", "dark-mode greeting title must stay light and readable");
     assert.equal(darkWelcomeColors.subtitle, "rgb(192, 203, 224)", "dark-mode supporting message must stay readable");
-    await page.locator("#admin-theme-toggle").click();
+    await clickThemeToggle(page, "page theme toggle");
     await page.waitForFunction(() => !document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
 
     // The sign-in form and dashboard must share the admin origin so both
@@ -1582,7 +1607,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
       0,
       "New chat should clear the active visible transcript"
     );
-    await desktopPage.locator("#admin-theme-toggle").click();
+    await clickThemeToggle(desktopPage, "desktop theme toggle");
     assert.ok(await desktopPage.locator("body").evaluate(el => el.classList.contains("sway-dark-mode")), "Theme toggle should activate dark mode");
     await desktopPage.screenshot({ path: path.join(ARTIFACT_DIR, "desktop-dark-new-chat.png") });
     metrics.scenarios.push({
@@ -1679,7 +1704,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     assert.ok(mobileLayout.inputWidth > 100, "Mobile composer input should remain usable");
     assert.ok(mobileLayout.composerVisible, "Mobile composer should remain visible");
 
-    await mobilePage.locator("#admin-theme-toggle").click();
+    await clickThemeToggle(mobilePage, "mobile theme toggle");
     await mobilePage.waitForFunction(() => document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
     const mobileDarkColors = await mobileWelcome.evaluate(node => ({
       title: getComputedStyle(node.querySelector(".swayphics-welcome-title")).color,
@@ -1687,7 +1712,7 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     }));
     assert.equal(mobileDarkColors.title, "rgb(247, 250, 255)", "mobile dark-mode greeting title must remain readable");
     assert.equal(mobileDarkColors.subtitle, "rgb(192, 203, 224)", "mobile dark-mode supporting text must remain readable");
-    await mobilePage.locator("#admin-theme-toggle").click();
+    await clickThemeToggle(mobilePage, "mobile theme toggle");
     await mobilePage.waitForFunction(() => !document.body.classList.contains("sway-dark-mode"), undefined, { timeout: 5000 });
 
     await mobilePage.setViewportSize({ width: 320, height: 780 });
