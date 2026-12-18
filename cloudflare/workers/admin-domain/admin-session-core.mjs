@@ -1595,7 +1595,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       !["grant", "decline", "revoke"].includes(decision) ||
       responseName === null ||
       responseRole === null ||
-      evidence.length < 8 ||
+      Array.from(evidence).length < 8 ||
       Array.from(evidence).length > 8000 ||
       (responseName !== "" && Array.from(responseName).length > 200) ||
       (responseRole !== "" && Array.from(responseRole).length > 200) ||
