@@ -905,6 +905,11 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   }
 
   async function updateInvoicePartialPaymentSettings(request, pathname) {
+    const requestUrl = new URL(request.url);
+    if ([...requestUrl.searchParams.keys()].length > 0) {
+      return errorResponse("The invoice payment settings route does not accept query parameters.", 400);
+    }
+
     const match = pathname.match(
       /^\/api\/admin\/invoices\/([0-9a-f-]+)\/partial-payment$/i
     );
