@@ -1858,7 +1858,7 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     expect(supabase.budgetReceiptRequests.every((entry) =>
       [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
     )).toBe(true);
-    expect(supabase.budgetReceiptRequests[1].body).toEqual({ expiresIn: 120 });
+    expect(supabase.budgetReceiptRequests[2].body).toEqual({ expiresIn: 120 });
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
