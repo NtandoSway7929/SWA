@@ -16,6 +16,7 @@ on:
     branches: ["main"]
     paths:
       - "docs/disaster-recovery-backup-runbook.md"
+      - "scripts/test-powershell-5.1-native-stderr.ps1"
       - "scripts/backup-swayphics-database.ps1"
       - "scripts/verify-swayphics-backup.ps1"
       - "scripts/restore-test-swayphics-backup.ps1"
