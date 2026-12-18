@@ -84,7 +84,6 @@ jobs:
           npm install --no-package-lock --no-audit --no-fund
           npm test
 
-
       - name: Test admin subdomain Supabase CORS allowlists
         run: node --test scripts/admin-subdomain-cors.test.cjs
 
@@ -208,12 +207,17 @@ jobs:
       - name: Test Website Design responsive hero imagery
         run: node --test scripts/website-design-responsive-hero.test.cjs
 
+      - name: Test Website Design deferred CTA imagery
+        run: node --test scripts/website-design-lazy-imagery.test.cjs
+
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
 
+      - name: Validate homepage selected-work contrast
+        run: node --test scripts/homepage-selected-work-contrast.test.cjs
+
       - name: Test Business Opportunity Finder main-site integration
         run: node --test scripts/business-opportunity-finder-main-site.test.cjs
-
 
       - name: Test client portal link and access reliability
         run: node --test scripts/client-portal-access-reliability.test.cjs
