@@ -29,6 +29,12 @@ const BANK_STATEMENT_SOURCE_ID = "99999999-9999-4999-8999-999999999999";
 const TENDER_CAMPAIGN_ID = "a1111111-a111-4111-8111-111111111111";
 const TENDER_PROSPECT_ID = "b2222222-b222-4222-8222-222222222222";
 const TENDER_EVIDENCE_ID = "c3333333-c333-4333-8333-333333333333";
+const COMMERCIAL_QUOTE_ID = "d1111111-1111-4111-8111-111111111111";
+const COMMERCIAL_PROPOSAL_ID = "d2222222-2222-4222-8222-222222222222";
+const COMMERCIAL_VERSION_ID = "d3333333-3333-4333-8333-333333333333";
+const COMMERCIAL_REVIEW_LINK_ID = "d4444444-4444-4444-8444-444444444444";
+const COMMERCIAL_AGREEMENT_ID = "d5555555-5555-4555-8555-555555555555";
+const COMMERCIAL_PROJECT_ID = "d6666666-6666-4666-8666-666666666666";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -146,6 +152,129 @@ function createMockSupabase(options = {}) {
         return json({ message: "Invalid token" }, 401);
       }
       return json(owner);
+    }
+
+    if (url.pathname === "/rest/v1/quotes") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      const select = url.searchParams.get("select") || "";
+      if (select.includes("quote_number") && !select.includes("title")) {
+        return json([{
+          id: COMMERCIAL_QUOTE_ID,
+          status: "sent",
+          quote_number: "SWY-2026-0042",
+          proposal_id: COMMERCIAL_PROPOSAL_ID,
+          proposal_version_id: COMMERCIAL_VERSION_ID,
+          valid_until: "2026-12-31",
+          notes: "must not be selected"
+        }]);
+      }
+      if (select.includes("title") && select.includes("amount")) {
+        return json([{
+          id: COMMERCIAL_QUOTE_ID,
+          title: "Website and brand proposal",
+          amount: 12500,
+          status: "accepted",
+          quote_number: "SWY-2026-0042",
+          lead_id: LEAD_ID,
+          client_id: CLIENT_ID,
+          invoice_id: null,
+          proposal_id: COMMERCIAL_PROPOSAL_ID,
+          notes: "not in the fixed projection"
+        }]);
+      }
+      return json({ message: "Unexpected quote projection." }, 400);
+    }
+
+    if (url.pathname === "/rest/v1/quote_review_responses") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        quote_id: COMMERCIAL_QUOTE_ID,
+        decision: "accepted",
+        respondent_name: "Alex Example",
+        respondent_email: "alex@example.com",
+        message: "We accept the proposal.",
+        submitted_at: "2026-12-18T09:00:00Z",
+        terms_accepted: true
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/quote_review_links") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: COMMERCIAL_REVIEW_LINK_ID,
+        quote_id: COMMERCIAL_QUOTE_ID,
+        expires_at: "2026-12-31T23:59:59Z",
+        revoked_at: null,
+        responded_at: "2026-12-18T09:00:00Z",
+        token_hash: "must-not-be-returned"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/swayphics_project_agreements") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: COMMERCIAL_AGREEMENT_ID,
+        agreement_number: "SWY-AGR-2026-0042",
+        quote_id: options.salesAgreementQuoteMismatch ? LEAD_ID : COMMERCIAL_QUOTE_ID,
+        proposal_id: COMMERCIAL_PROPOSAL_ID,
+        proposal_version_id: COMMERCIAL_VERSION_ID,
+        lead_id: LEAD_ID,
+        client_id: CLIENT_ID,
+        agreement_title: "Accepted website proposal",
+        proposal_snapshot: { title: "Website and brand proposal", revision: 2 },
+        commercial_snapshot: { total: 12500, currency: "ZAR", line_count: 2 },
+        terms_url: "https://evil.example/terms",
+        terms_document_sha: "a".repeat(64),
+        terms_acceptance_statement: "I accept the terms.",
+        accepted_by_name: "Alex Example",
+        accepted_by_email: "alex@example.com",
+        accepted_at: "2026-12-18T09:00:00Z",
+        extra_private_snapshot: "not selected"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/client_projects") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: COMMERCIAL_PROJECT_ID,
+        client_id: CLIENT_ID,
+        name: "Website build",
+        status: "planning",
+        due_date: "2027-01-31",
+        value: 12500,
+        payment_status: "not invoiced",
+        source_quote_id: COMMERCIAL_QUOTE_ID,
+        source_agreement_id: COMMERCIAL_AGREEMENT_ID,
+        description: "not in the fixed projection"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/quote_items") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (url.searchParams.get("quote_id") !== "eq." + COMMERCIAL_QUOTE_ID) {
+        return json({ message: "Quote scope was not fixed." }, 400);
+      }
+      return json([{
+        service_name_snapshot: "Website Design",
+        description: "A responsive business website.",
+        quantity: 1,
+        billing_interval: "once-off",
+        position: 0,
+        unit_price: 12500,
+        line_total: 12500
+      }]);
     }
 
     if (url.pathname === "/rest/v1/business_assessments") {
@@ -3384,6 +3513,174 @@ test("Tender & Corporate Groups read route refuses evidence rows not linked to t
 
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /invalid or unlinked record/i);
+});
+
+test("proposal review board uses fixed projections and never returns review-link token hashes", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/proposals/review-board",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.quotes[0].id, COMMERCIAL_QUOTE_ID);
+  assert.equal(data.responses[0].decision, "accepted");
+  assert.equal(data.responses[0].respondent_email, "alex@example.com");
+  assert.equal(data.review_links[0].id, COMMERCIAL_REVIEW_LINK_ID);
+  assert.equal("token_hash" in data.review_links[0], false);
+  assert.equal("notes" in data.quotes[0], false);
+
+  const upstream = mock.requests.filter((entry) =>
+    ["/rest/v1/quotes", "/rest/v1/quote_review_responses", "/rest/v1/quote_review_links"].includes(entry.path)
+  );
+  assert.equal(upstream.length, 3);
+  assert.ok(upstream.every((entry) => entry.method === "GET"));
+  assert.ok(upstream.every((entry) => entry.accessToken === mock.access2));
+  assert.ok(upstream.every((entry) => !entry.path.includes("token_hash")));
+  assert.ok(upstream.every((entry) => entry.path.includes("limit=")));
+});
+
+test("proposal review board rejects caller-selected filters before upstream reads", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/proposals/review-board?select=token_hash",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 400);
+  assert.equal(mock.requests.some((entry) =>
+    ["/rest/v1/quotes", "/rest/v1/quote_review_links"].includes(entry.path)
+  ), false);
+});
+
+test("sales handoff returns accepted agreements and project linkage with canonical terms URL", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/sales-handoff",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+
+  assert.equal(data.quotes[0].id, COMMERCIAL_QUOTE_ID);
+  assert.equal(data.agreements[0].id, COMMERCIAL_AGREEMENT_ID);
+  assert.deepEqual(data.agreements[0].proposal_snapshot, {
+    title: "Website and brand proposal",
+    revision: 2
+  });
+  assert.deepEqual(data.agreements[0].commercial_snapshot, {
+    total: 12500,
+    currency: "ZAR",
+    line_count: 2
+  });
+  assert.equal(data.agreements[0].terms_url, "https://swayphics.co.za/terms-and-conditions/");
+  assert.equal(data.agreements[0].accepted_by_email, "alex@example.com");
+  assert.equal(data.projects[0].source_agreement_id, COMMERCIAL_AGREEMENT_ID);
+  assert.equal(data.projects[0].description, undefined);
+  assert.equal(data.quotes[0].notes, undefined);
+
+  const upstream = mock.requests.filter((entry) =>
+    ["/rest/v1/quotes", "/rest/v1/swayphics_project_agreements", "/rest/v1/client_projects"].includes(entry.path)
+  );
+  assert.equal(upstream.length, 3);
+  assert.ok(upstream.every((entry) => entry.method === "GET" && entry.accessToken === mock.access2));
+  assert.ok(upstream.every((entry) => entry.path.includes("limit=")));
+  assert.ok(upstream.some((entry) => entry.path.includes("source_quote_id=not.is.null")));
+});
+
+test("sales handoff rejects query injection and quote/agreement relationship mismatches", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const queryRejected = await handleAdminBffRequest(routerRequest(
+    "/api/admin/sales-handoff?client_id=eq." + CLIENT_ID,
+    { cookie }
+  ), env);
+  assert.equal(queryRejected.status, 400);
+
+  const mismatchMock = createMockSupabase({ salesAgreementQuoteMismatch: true });
+  mismatchMock.now = mock.now;
+  env.ADMIN_SESSIONS = makeNamespace(env, mismatchMock.fetchMock);
+  const login2 = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie2 = login2.headers.get("Set-Cookie").split(";")[0];
+  const mismatch = await handleAdminBffRequest(routerRequest(
+    "/api/admin/sales-handoff",
+    { cookie: cookie2 }
+  ), env);
+  assert.equal(mismatch.status, 502);
+});
+
+test("quote item route scopes the fixed projection to the path quote and strips unselected pricing fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/quotes/" + COMMERCIAL_QUOTE_ID + "/items",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.quote_id, COMMERCIAL_QUOTE_ID);
+  assert.equal(data.items.length, 1);
+  assert.equal(data.items[0].service_name_snapshot, "Website Design");
+  assert.equal(data.items[0].position, 0);
+  assert.equal("unit_price" in data.items[0], false);
+  assert.equal("line_total" in data.items[0], false);
+
+  const upstream = mock.requests.find((entry) => entry.path === "/rest/v1/quote_items");
+  assert.ok(upstream);
+  assert.ok(upstream.path.includes("quote_id=eq." + COMMERCIAL_QUOTE_ID));
+  assert.ok(upstream.path.includes("limit=101"));
+
+  const extraQuery = await handleAdminBffRequest(routerRequest(
+    "/api/admin/quotes/" + COMMERCIAL_QUOTE_ID + "/items?select=*",
+    { cookie }
+  ), env);
+  assert.equal(extraQuery.status, 400);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
