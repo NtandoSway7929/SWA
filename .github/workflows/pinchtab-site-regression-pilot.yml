@@ -448,6 +448,8 @@ jobs:
               "homepage-desktop-1440x900.png",
               "services-mobile-390x844.png",
               "services-desktop-1440x900.png",
+              "service-brand-identity-mobile-390x844.png",
+              "service-brand-identity-desktop-1440x900.png",
           ]
           responsive_missing = [
               name for name in responsive_files
