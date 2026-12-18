@@ -91,6 +91,16 @@ The captured production handler imports npm:@supabase/supabase-js@2, a legacy fl
 
 This is a documented, temporary exception, not a recommendation or deployment approval. Before any future function deployment, review SDK compatibility, pin an exact stable version, run the submission/contact/idempotency/security regression suites and update the source baseline deliberately.
 
+## Phase 3 hardening test coverage and remaining trust boundary
+
+The #447 candidate branch now includes additional synthetic regression coverage:
+
+- `scripts/business-assessment-submission-security.test.mjs` checks trusted-header selection, IP syntax, streamed body-byte limits and cancellation, exact JSON content type, CORS allowlisting, rate-limit failure handling, 429/Retry-After behaviour, and that valid assessment attempts are rate-limited before idempotency replay lookup.
+- `supabase/tests/business-assessment-contact-idempotency.test.sql` verifies first submission, identical replay, one-enquiry uniqueness, and changed-payload replay. The current RPC is first-write-wins: a later request with different contact details returns the existing enquiry ID and leaves the original contact row unchanged.
+- The disposable PostgreSQL conversion QA run passed the 13 contact-replay assertions and existing conversion/concurrency/rate-limit tests. The evidence QA run also passed the submission security test suite on its tested revision.
+
+**Important unresolved ingress trust boundary:** the candidate reads only `cf-connecting-ip` and fails closed if it is missing or malformed, but the function cannot prove that the header came from Supabase's managed ingress. Cloudflare documents the header for Cloudflare edge-to-origin traffic; Supabase has not published a formal hosted Edge Function guarantee that caller-supplied values are always overwritten or that no alternate ingress exists. The candidate helper comment and Phase 3 backend documentation now state this explicitly. Before production use, verify spoofed-header behaviour with a synthetic probe in an isolated Supabase project. The parser unit tests do not establish that trust boundary.
+
 ## Explicit safety boundary
 
 - No production database schema, migration history, Edge Function, secret, setting or deployment was changed during this recovery.
@@ -101,7 +111,8 @@ This is a documented, temporary exception, not a recommendation or deployment ap
 
 ## Next reconciliation work
 
-1. Compare the restored deployed handler with the #447 request-security changes and preserve the existing public endpoint contract.
-2. Test request-size enforcement, trusted-IP behaviour, rate-limit failures, idempotency, contact-request replay and CORS with synthetic fixtures.
+1. Verify the `cf-connecting-ip` provenance and spoofed-header behaviour through an isolated synthetic Supabase ingress probe. This is a release blocker for the candidate IP rate limiter.
+2. Finish reviewing the latest evidence/database QA runs after the trust-boundary documentation update.
 3. Reconcile the newsletter migration-ledger filename/version mismatch without changing the already-applied production migration.
-4. Only then prepare a focused security update; do not deploy it as part of source recovery.
+4. Resolve the admin-helper migration ordering with PR #496 so the pinned search_path and AAL2 requirements cannot overwrite one another.
+5. Keep the candidate security changes undeployed until the full test review, privacy/security review and explicit owner approval are complete.
