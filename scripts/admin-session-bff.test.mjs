@@ -19,6 +19,9 @@ const RECEIPT_PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
 const RECONCILIATION_CASE_ID = "44444444-4444-4444-8444-444444444444";
 const RECONCILIATION_EVIDENCE_ID = "55555555-5555-4555-8555-555555555555";
 const RELATED_PAYMENT_ID = "66666666-6666-4666-8666-666666666666";
+const BANK_STATEMENT_IMPORT_ID = "77777777-7777-4777-8777-777777777777";
+const BANK_STATEMENT_LINE_ID = "88888888-8888-4888-8888-888888888888";
+const BANK_STATEMENT_SOURCE_ID = "99999999-9999-4999-8999-999999999999";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -66,6 +69,7 @@ class MemoryStorage {
 function createMockSupabase(options = {}) {
   let now = options.now ?? Date.now();
   let admin = options.admin !== false;
+  let owner = options.owner !== false;
   let refreshCount = 0;
   let logoutCount = 0;
   const requests = [];
@@ -128,6 +132,13 @@ function createMockSupabase(options = {}) {
         return json({ message: "Invalid token" }, 401);
       }
       return json(admin);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/is_swayphics_owner") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json(owner);
     }
 
     if (url.pathname === "/rest/v1/business_assessments") {
@@ -467,6 +478,113 @@ function createMockSupabase(options = {}) {
         });
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/rest/v1/bank_statement_imports") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: BANK_STATEMENT_IMPORT_ID,
+        account_label: "Business Cheque",
+        source_file_name: "statement-nov-2026.csv",
+        period_start: "2026-11-01",
+        period_end: "2026-11-30",
+        row_count: 2,
+        status: "imported",
+        imported_at: "2026-12-18T08:00:00Z"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/bank_statement_lines") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (url.searchParams.get("match_status") === "eq.matched") {
+        return json([{
+          matched_source_type: "payment",
+          matched_source_id: BANK_STATEMENT_SOURCE_ID
+        }]);
+      }
+      return json([{
+        id: BANK_STATEMENT_LINE_ID,
+        row_number: 2,
+        transaction_date: "2026-11-03",
+        description: "Supplier settlement",
+        bank_reference: "BANK-2026-0003",
+        amount: -125.5,
+        match_status: "unmatched",
+        matched_source_type: null,
+        matched_source_id: null,
+        ignore_reason: null
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/payments") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: PAYMENT_ID,
+        amount: 125.5,
+        paid_at: "2026-11-03T10:00:00Z",
+        reference: "PAY-REF-003",
+        method: "EFT",
+        invoice: { invoice_number: "SWY-2026-0033" }
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/budget_entries") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: BANK_STATEMENT_SOURCE_ID,
+        amount: 125.5,
+        transaction_date: "2026-11-03",
+        entry_type: "expense",
+        category: "Supplier",
+        description: "Supplier payment",
+        counterparty: "Example Supplier",
+        reference: "BUD-REF-003",
+        payment_method: "EFT"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/import_bank_statement") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.bankStatementImportError) {
+        return json({
+          code: options.bankStatementImportError.code || "P0001",
+          message: options.bankStatementImportError.message
+        }, options.bankStatementImportError.status || 400);
+      }
+      return json({
+        ok: true,
+        import_id: BANK_STATEMENT_IMPORT_ID,
+        row_count: Array.isArray(body?.p_rows) ? body.p_rows.length : 0
+      });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/review_bank_statement_line") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.bankStatementReviewError) {
+        return json({
+          code: options.bankStatementReviewError.code || "P0001",
+          message: options.bankStatementReviewError.message
+        }, options.bankStatementReviewError.status || 400);
+      }
+      return json({
+        ok: true,
+        line_id: body?.p_line_id,
+        decision: body?.p_decision,
+        source_type: body?.p_source_type ?? null,
+        source_id: body?.p_source_id ?? null
+      });
     }
 
     if (url.pathname === "/auth/v1/logout") {
@@ -1785,6 +1903,371 @@ test("reconciliation status route maps database expected-version conflicts to HT
 
   assert.equal(response.status, 409);
   assert.match((await response.json()).error, /changed after it was loaded/);
+});
+
+test("bank-statement routes deny active non-owner administrators before table reads", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ owner: false });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-statements/imports",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /restricted to the active Swayphics owner/i);
+  assert.equal(mock.requests.filter(x => x.path === "/rest/v1/rpc/is_swayphics_owner").length, 1);
+  assert.equal(mock.requests.some(x => x.path.startsWith("/rest/v1/bank_statement_imports")), false);
+});
+
+test("bank-statement list uses the owner JWT and fixed bounded projection", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-statements/imports",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.imports.length, 1);
+  assert.equal(data.imports[0].id, BANK_STATEMENT_IMPORT_ID);
+  assert.equal(data.imports[0].account_label, "Business Cheque");
+  assert.equal("imported_by" in data.imports[0], false);
+
+  const ownerCheck = mock.requests.find(x => x.path === "/rest/v1/rpc/is_swayphics_owner");
+  const query = mock.requests.find(x => x.path.startsWith("/rest/v1/bank_statement_imports"));
+  assert.ok(ownerCheck);
+  assert.equal(ownerCheck.accessToken, mock.access2);
+  assert.ok(query.path.includes("limit=50"));
+  assert.ok(query.path.includes("order=imported_at.desc"));
+  assert.equal(query.accessToken, mock.access2);
+});
+
+test("bank-statement import accepts a batch above 16 KB through its route-specific body limit", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const rows = Array.from({ length: 500 }, (_, index) => ({
+    row_number: index + 2,
+    transaction_date: "2026-11-03",
+    description: "Supplier settlement ".padEnd(500, "X"),
+    bank_reference: "BANK-" + String(index).padStart(8, "0"),
+    amount: "-125.50",
+    line_fingerprint: "a".repeat(64)
+  }));
+  const payload = {
+    account_label: "Business Cheque",
+    source_file_name: "statement-nov-2026.csv",
+    source_file_sha256: "b".repeat(64),
+    period_start: "2026-11-01",
+    period_end: "2026-11-30",
+    rows
+  };
+  assert.ok(Buffer.byteLength(JSON.stringify(payload)) > 16 * 1024);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/bank-statements/imports", {
+    method: "POST",
+    cookie,
+    body: payload
+  }), env);
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    import_id: BANK_STATEMENT_IMPORT_ID,
+    row_count: 500
+  });
+
+  const rpc = mock.requests.find(x => x.path === "/rest/v1/rpc/import_bank_statement");
+  assert.ok(rpc);
+  assert.equal(rpc.accessToken, mock.access2);
+  assert.deepEqual(rpc.body, {
+    p_account_label: "Business Cheque",
+    p_source_file_name: "statement-nov-2026.csv",
+    p_source_file_sha256: "b".repeat(64),
+    p_period_start: "2026-11-01",
+    p_period_end: "2026-11-30",
+    p_rows: rows
+  });
+});
+
+test("bank-statement import rejects invalid rows, duplicate row numbers and extra fields before RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/bank-statements/imports";
+  const base = {
+    account_label: "Business Cheque",
+    source_file_name: "statement-nov-2026.csv",
+    source_file_sha256: "b".repeat(64),
+    period_start: "2026-11-01",
+    period_end: "2026-11-30",
+    rows: [{
+      row_number: 2,
+      transaction_date: "2026-11-03",
+      description: "Supplier settlement",
+      bank_reference: "BANK-REF",
+      amount: "-125.50",
+      line_fingerprint: "a".repeat(64)
+    }]
+  };
+
+  const extra = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, service_role: "not-allowed" }
+  }), env);
+  assert.equal(extra.status, 400);
+
+  const duplicate = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, rows: [base.rows[0], { ...base.rows[0] }] }
+  }), env);
+  assert.equal(duplicate.status, 400);
+
+  const invalidAmount = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, rows: [{ ...base.rows[0], amount: "0" }] }
+  }), env);
+  assert.equal(invalidAmount.status, 400);
+
+  const longReference = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, rows: [{ ...base.rows[0], bank_reference: "X".repeat(241) }] }
+  }), env);
+  assert.equal(longReference.status, 400);
+
+  assert.equal(mock.requests.some(x => x.path === "/rest/v1/rpc/import_bank_statement"), false);
+});
+
+test("bank-statement import preserves duplicate-file conflicts without automatic retry", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    bankStatementImportError: {
+      status: 400,
+      message: "This statement file has already been imported for this account."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/bank-statements/imports", {
+    method: "POST",
+    cookie,
+    body: {
+      account_label: "Business Cheque",
+      source_file_name: "statement-nov-2026.csv",
+      source_file_sha256: "b".repeat(64),
+      period_start: "2026-11-01",
+      period_end: "2026-11-30",
+      rows: [{
+        row_number: 2,
+        transaction_date: "2026-11-03",
+        description: "Supplier settlement",
+        bank_reference: "BANK-REF",
+        amount: "-125.50",
+        line_fingerprint: "a".repeat(64)
+      }]
+    }
+  }), env);
+
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "This statement file has already been imported for this account.");
+});
+
+test("bank-statement detail pagination and review-pool use fixed owner-scoped queries", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const details = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-statements/imports/" + BANK_STATEMENT_IMPORT_ID + "?offset=100",
+    { cookie }
+  ), env);
+  assert.equal(details.status, 200);
+  const detailData = await details.json();
+  assert.equal(detailData.import.id, BANK_STATEMENT_IMPORT_ID);
+  assert.equal(detailData.offset, 100);
+  assert.equal(detailData.lines[0].id, BANK_STATEMENT_LINE_ID);
+
+  const lineQuery = mock.requests.find(x =>
+    x.path.startsWith("/rest/v1/bank_statement_lines?") &&
+    x.path.includes("import_id=eq.")
+  );
+  assert.ok(lineQuery.path.includes("limit=101"));
+  assert.ok(lineQuery.path.includes("offset=100"));
+
+  const pool = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-statements/imports/" + BANK_STATEMENT_IMPORT_ID + "/review-pool",
+    { cookie }
+  ), env);
+  assert.equal(pool.status, 200);
+  const poolData = await pool.json();
+  assert.equal(poolData.payments[0].invoice.invoice_number, "SWY-2026-0033");
+  assert.equal(poolData.entries[0].payment_method, "EFT");
+  assert.deepEqual(poolData.used, [{
+    source_type: "payment",
+    source_id: BANK_STATEMENT_SOURCE_ID
+  }]);
+});
+
+test("bank-statement line review forwards only the fixed owner-authorized RPC fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/bank-statements/lines/" + BANK_STATEMENT_LINE_ID + "/review",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        decision: "matched",
+        source_type: "budget_entry",
+        source_id: BANK_STATEMENT_SOURCE_ID,
+        ignore_reason: null
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    line_id: BANK_STATEMENT_LINE_ID,
+    decision: "matched",
+    source_type: "budget_entry",
+    source_id: BANK_STATEMENT_SOURCE_ID
+  });
+
+  const rpc = mock.requests.find(x => x.path === "/rest/v1/rpc/review_bank_statement_line");
+  assert.ok(rpc);
+  assert.equal(rpc.accessToken, mock.access2);
+  assert.deepEqual(rpc.body, {
+    p_line_id: BANK_STATEMENT_LINE_ID,
+    p_decision: "matched",
+    p_source_type: "budget_entry",
+    p_source_id: BANK_STATEMENT_SOURCE_ID,
+    p_ignore_reason: null
+  });
+});
+
+test("bank-statement line review rejects unsupported decisions and caller actor fields before RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/bank-statements/lines/" + BANK_STATEMENT_LINE_ID + "/review";
+
+  const invalidSource = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      decision: "matched",
+      source_type: "refund",
+      source_id: BANK_STATEMENT_SOURCE_ID,
+      ignore_reason: null
+    }
+  }), env);
+  assert.equal(invalidSource.status, 400);
+
+  const extra = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      decision: "ignored",
+      source_type: null,
+      source_id: null,
+      ignore_reason: "Duplicate statement row.",
+      actor_user_id: USER_ID
+    }
+  }), env);
+  assert.equal(extra.status, 400);
+
+  assert.equal(mock.requests.some(x => x.path === "/rest/v1/rpc/review_bank_statement_line"), false);
+});
+
+test("ordinary BFF mutations remain capped at 16 KB", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/manual-payments", {
+    method: "POST",
+    cookie,
+    body: {
+      invoice_id: INVOICE_ID,
+      amount: "125.50",
+      method: "EFT",
+      reference: "BANK-REF-2042",
+      notes: "x".repeat(17 * 1024),
+      payment_date: "2026-12-18",
+      idempotency_key: "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    }
+  }), env);
+
+  assert.equal(response.status, 413);
+  assert.equal(mock.requests.some(x => x.path === "/functions/v1/admin-manual-payment"), false);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
