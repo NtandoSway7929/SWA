@@ -34,6 +34,8 @@ test("welcome banner matches the full-width service-page hero structure", () => 
   assert.ok(heroStyles.includes("#overview-section>.portal-hero{"));
   assert.match(heroStyles, /border-bottom:1px solid rgba\(0,49,197,\.08\)/);
   assert.match(heroStyles, /font-family:'Raleway',sans-serif/);
+  assert.match(heroStyles, /background:linear-gradient\(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%\)/);
+  assert.match(heroStyles, /-webkit-text-fill-color:transparent/);
   assert.match(heroStyles, /font-size:clamp\(2\.35rem,5\.6vw,4\.7rem\)/);
   assert.match(heroStyles, /text-align:center/);
 });
