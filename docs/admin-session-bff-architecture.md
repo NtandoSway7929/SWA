@@ -156,7 +156,12 @@ Reference: Cloudflare Durable Objects pricing and limits:
 - https://developers.cloudflare.com/durable-objects/platform/limits/
 - https://developers.cloudflare.com/workers/platform/storage-options/
 
+## Shared admin session consumer inventory
+
+The full source-level consumer map is maintained in [`admin-session-consumer-inventory.md`](admin-session-consumer-inventory.md). It covers the login form, dashboard shell, global refresh/identity contract, 20 existing admin token-consuming modules, the BOF assessment workspace, and non-authentication localStorage uses that must be preserved. Do not migrate the BOF page alone or enable mixed localStorage/BFF authentication.
+
 ## Local BFF prototype implementation status (18 December 2026)
+
 
 A first non-production prototype has now been added on PR #505 under `cloudflare/workers/admin-domain/`:
 
