@@ -15,8 +15,8 @@ export default defineConfig({
           BFF_ENVIRONMENT: "test",
           SUPABASE_URL: "https://bof-runtime-test.supabase.co",
           SUPABASE_PUBLISHABLE_KEY: "sb_publishable_runtime_test_key_0001",
-          // 32 zero bytes, base64 encoded. This key exists only in the test config.
-          SESSION_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+          // Synthetic 32-byte keyring; test-only and never used by a deployed Worker.
+          SESSION_ENCRYPTION_KEYRING: "{\"activeKeyId\":\"runtime-test-v1\",\"keys\":{\"runtime-test-v1\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}}"
         }
       }
     })
