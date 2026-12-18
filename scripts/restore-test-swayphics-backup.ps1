@@ -80,20 +80,32 @@ function Invoke-LocalPg {
         return $output
     }
 
-    $stdoutPath = Join-Path $env:TEMP ('Swayphics-PgStdout-' + [guid]::NewGuid().ToString('N') + '.log')
-    $stderrPath = Join-Path $env:TEMP ('Swayphics-PgStderr-' + [guid]::NewGuid().ToString('N') + '.log')
     $process = $null
-    $timedOut = $false
     $output = @()
     $code = -1
+    $timedOut = $false
     try {
         $argumentString = (($Arguments | ForEach-Object {
             ConvertTo-WindowsCommandLineArgument ([string]$_)
         }) -join ' ')
 
         "[$($startedAt.ToString('o'))] START $toolName timeout=$TimeoutSeconds seconds" | Add-Content -LiteralPath $Log -Encoding UTF8
-        $process = Start-Process -FilePath $Path -ArgumentList $argumentString -NoNewWindow -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -ErrorAction Stop
 
+        $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $startInfo.FileName = $Path
+        $startInfo.Arguments = $argumentString
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+
+        $process = New-Object System.Diagnostics.Process
+        $process.StartInfo = $startInfo
+        if (-not $process.Start()) { throw "Could not start $toolName." }
+
+        # Drain both redirected streams asynchronously to prevent pipe-buffer deadlocks.
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+        $stderrTask = $process.StandardError.ReadToEndAsync()
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         $nextHeartbeat = 15
         while (-not $process.WaitForExit(1000)) {
@@ -101,9 +113,12 @@ function Invoke-LocalPg {
                 $timedOut = $true
                 try {
                     $process.Kill()
-                    [void]$process.WaitForExit(10000)
+                    if (-not $process.WaitForExit(10000)) {
+                        throw "$toolName did not terminate after the timeout kill request."
+                    }
                 } catch {
-                    "[$([DateTime]::UtcNow.ToString('o'))] WARNING: Could not confirm termination after timeout: $($_.Exception.Message)" | Add-Content -LiteralPath $Log -Encoding UTF8
+                    "[$([DateTime]::UtcNow.ToString('o'))] WARNING: Termination after timeout failed: $($_.Exception.Message)" | Add-Content -LiteralPath $Log -Encoding UTF8
+                    throw "$toolName timed out after $TimeoutSeconds seconds and process termination could not be confirmed. Review $Log."
                 }
                 break
             }
@@ -112,15 +127,15 @@ function Invoke-LocalPg {
                 $nextHeartbeat += 15
             }
         }
-        if (-not $timedOut) {
-            $process.WaitForExit()
-            $code = $process.ExitCode
-        }
+        $process.WaitForExit()
+        $stdoutText = $stdoutTask.GetAwaiter().GetResult()
+        $stderrText = $stderrTask.GetAwaiter().GetResult()
+        if (-not $timedOut) { $code = $process.ExitCode }
 
         $stdout = @()
         $stderr = @()
-        if (Test-Path -LiteralPath $stdoutPath) { $stdout = @([IO.File]::ReadAllLines($stdoutPath)) }
-        if (Test-Path -LiteralPath $stderrPath) { $stderr = @([IO.File]::ReadAllLines($stderrPath)) }
+        if (-not [string]::IsNullOrEmpty($stdoutText)) { $stdout = @($stdoutText -split '\r?\n' | Where-Object { $_ -ne '' }) }
+        if (-not [string]::IsNullOrEmpty($stderrText)) { $stderr = @($stderrText -split '\r?\n' | Where-Object { $_ -ne '' }) }
         $output = @($stdout) + @($stderr)
 
         if ($stdout.Count) { $stdout | ForEach-Object { "[stdout] $_" } | Add-Content -LiteralPath $Log -Encoding UTF8 }
@@ -137,7 +152,6 @@ function Invoke-LocalPg {
     }
     finally {
         if ($process) { $process.Dispose() }
-        Remove-Item -LiteralPath $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
     }
 }
 
