@@ -146,3 +146,10 @@ The existing receipt UI also calls action test for its test-email button, but th
 The isolated BFF now includes GET /api/admin/payment-reconciliation/overview and GET /api/admin/payment-reconciliation/cases/:case_id/history. Both call the existing reconcile-payment Edge Function with the session-held user JWT. The overview uses a fixed limit of 100 and verifies the response declares environment=test and mode=read_only_manual_reconciliation. Case history binds the case UUID to the path and accepts only bounded evidence_offset/action_offset values. Unknown, repeated or oversized query parameters are rejected.
 
 This slice does not expose evidence recording or case-status mutations. Those remain separate permission-checked database RPC operations and must be implemented with their own audit, state-transition and optimistic-concurrency tests.
+
+
+### Yoco reconciliation write BFF prototype slice
+
+The isolated BFF now includes POST /api/admin/payment-reconciliation/cases/:case_id/evidence and POST /api/admin/payment-reconciliation/cases/:case_id/status. Both use fixed Supabase RPC paths and the administrator's server-held user JWT. Evidence is constrained to the database's six evidence categories and note/reference bounds. Status changes require a valid expected_updated_at value, a permitted status/outcome shape and same-case financial references when the financial-correction outcome is selected. The database functions independently verify auth.uid()/is_swayphics_admin(), lock the case, enforce Yoco test scope and state transitions, and write actor-attributed action history. Optimistic concurrency SQLSTATE 40001 maps to HTTP 409.
+
+The existing yoco-reconciliation.js UI has not yet been migrated to these BFF routes and continues to use the previous localStorage token model. The BFF endpoints remain non-deployed prototype operations.
