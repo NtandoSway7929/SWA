@@ -21271,7 +21271,7 @@ footer .footer-legal-links button:hover {
 }
 </style>
 <script>
-/* Defer the decorative hero video until after the initial page load. */
+/* Defer the decorative hero video; small screens keep the responsive still image. */
 (() => {
     const heroVideo = document.querySelector(".hero-video");
     const heroSource = heroVideo?.querySelector("source[data-src]");
@@ -21287,7 +21287,10 @@ footer .footer-legal-links button:hover {
     });
 
     const startHeroVideo = () => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const isSmallScreen = window.matchMedia("(max-width: 700px)").matches;
+
+        if (prefersReducedMotion || isSmallScreen) {
             return;
         }
 
