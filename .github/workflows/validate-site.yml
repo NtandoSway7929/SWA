@@ -176,6 +176,9 @@ jobs:
       - name: Test Insights analytics and interactive tools
         run: node scripts/swayphics-insights-interactive.test.cjs
 
+      - name: Test Insights toolkit print handlers
+        run: node --test scripts/insights-toolkit-print-handler.test.cjs
+
       - name: Test service-page layout and button contrast
         run: node --test scripts/service-page-button-contrast.test.cjs
 

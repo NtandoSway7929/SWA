@@ -44,7 +44,7 @@
       <p class="toolkit-resource-deck">A considered review of the essentials that help a business website communicate clearly, build confidence and turn relevant visits into enquiries.</p>
       <div class="toolkit-resource-meta"><span>For business owners and project leads</span><span>Version 1.0</span><span>Updated 11 December 2026</span></div>
       <div class="toolkit-resource-actions">
-        <button type="button" class="toolkit-print-button" onclick="window.print()">Print or save as PDF</button>
+        <button type="button" class="toolkit-print-button" id="website-checklist-print-button">Print or save as PDF</button>
         <span>Tick items as you review your website. Use your browser's print destination to save a PDF copy.</span>
       </div>
     </header>
@@ -161,6 +161,8 @@
   </footer>
   <script>
     (function () {
+      const printButton=document.getElementById("website-checklist-print-button");
+      if(printButton)printButton.addEventListener("click",function(){window.print();});
       const header=document.querySelector(".insights-header"),toggle=document.querySelector(".menu-toggle"),nav=document.querySelector(".primary-navigation");
       if(!header||!toggle||!nav)return;
       function closeMenu(){header.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}
