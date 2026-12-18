@@ -1769,8 +1769,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   }
 
   function commercialJsonSnapshot(value) {
-    if (!value || typeof value !== "object") return {};
-    if (Array.isArray(value)) return value.slice(0, 500);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
     return value;
   }
 
@@ -1833,7 +1832,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         !row ||
         typeof row !== "object" ||
         !UUID_PATTERN.test(String(row.id || "")) ||
-        !["draft", "sent", "accepted", "declined", "expired", "cancelled"].includes(row.status)
+        !["draft", "sent", "accepted", "rejected", "expired"].includes(row.status)
       ) {
         return errorResponse("The proposal quotation response contains an invalid record.", 502);
       }
@@ -1866,7 +1865,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         typeof row !== "object" ||
         !UUID_PATTERN.test(String(row.quote_id || "")) ||
         !quoteIds.has(String(row.quote_id).toLowerCase()) ||
-        !["accepted", "declined", "changes_requested"].includes(row.decision) ||
+        !["accepted", "rejected"].includes(row.decision) ||
         typeof row.respondent_name !== "string" ||
         typeof row.respondent_email !== "string"
       ) {
@@ -1970,7 +1969,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         !row ||
         typeof row !== "object" ||
         !UUID_PATTERN.test(String(row.id || "")) ||
-        !["draft", "sent", "accepted", "declined", "expired", "cancelled"].includes(row.status) ||
+        !["draft", "sent", "accepted", "rejected", "expired"].includes(row.status) ||
         typeof row.title !== "string" ||
         !row.title.trim() ||
         row.title.length > 240 ||
@@ -2066,8 +2065,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         !UUID_PATTERN.test(String(row.client_id || "")) ||
         !UUID_PATTERN.test(String(row.source_quote_id || "")) ||
         !quoteById.has(String(row.source_quote_id).toLowerCase()) ||
-        (row.source_agreement_id !== null && row.source_agreement_id !== undefined &&
-          !UUID_PATTERN.test(String(row.source_agreement_id)))
+        !UUID_PATTERN.test(String(row.source_agreement_id || ""))
       ) {
         return errorResponse("A project record is invalid or not linked to a returned quotation.", 502);
       }
