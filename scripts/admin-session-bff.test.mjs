@@ -160,7 +160,18 @@ function createMockSupabase(options = {}) {
       if (accessToken !== access1 && accessToken !== access2) {
         return json({ message: "Invalid token" }, 401);
       }
-      return json(options.budgetEntries || []);
+      return json(options.budgetEntries || [{
+        id: BANK_STATEMENT_SOURCE_ID,
+        amount: 125.5,
+        transaction_date: "2026-11-03",
+        entry_type: "expense",
+        status: "posted",
+        category: "Supplier",
+        description: "Supplier payment",
+        counterparty: "Example Supplier",
+        reference: "BUD-REF-003",
+        payment_method: "EFT"
+      }]);
     }
 
     if (url.pathname === "/rest/v1/budget_entry_receipts") {
@@ -3838,7 +3849,19 @@ test("budget receipt download resolves a metadata-owned object path and signs on
     { cookie }
   ), env);
 
-  assert.equal(response.status, 200);
+  assert.equal(
+    response.status,
+    200,
+    "Budget receipt download returned an unexpected response: " +
+      JSON.stringify({
+        response: await response.clone().json().catch(() => null),
+        upstreamRequests: mock.requests.map(entry => ({
+          path: entry.path,
+          method: entry.method,
+          status: entry.status
+        }))
+      })
+  );
   const data = await response.json();
   assert.equal(data.original_filename, "invoice.pdf");
   assert.equal(data.mime_type, "application/pdf");
