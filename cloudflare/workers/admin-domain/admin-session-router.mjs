@@ -155,6 +155,7 @@ function isKnownRoute(pathname, method) {
   if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/proof$/i.test(pathname)) return method === "GET";
   if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/approve$/i.test(pathname)) return method === "POST";
   if (/^\/api\/admin\/bank-transfers\/[0-9a-f-]+\/reject$/i.test(pathname)) return method === "POST";
+  if (pathname === "/api/admin/tender-corporate-groups") return method === "GET";
   if (pathname === "/api/admin/leads/email-consent") return method === "GET";
   if (/^\/api\/admin\/leads\/[0-9a-f-]+\/email-consent$/i.test(pathname)) return method === "POST";
   if (pathname === "/api/admin/payment-reconciliation/overview") return method === "GET";
