@@ -7,7 +7,7 @@ const test = require("node:test");
 
 const root = path.resolve(__dirname, "..");
 const workflow = fs.readFileSync(
-  path.join(root, ".github/workflows/lighthouse-performance-baseline.yml"),
+  path.join(root, ".github/workflows/validate-site.yml"),
   "utf8",
 );
 const mobile = JSON.parse(
@@ -28,11 +28,11 @@ const expectedRoutes = [
 test("Lighthouse measures the candidate site on five representative routes", () => {
   for (const route of expectedRoutes) {
     assert.ok(
-      workflow.includes("http://127.0.0.1:8765" + route),
+      workflow.includes("http://127.0.0.1:8766" + route),
       "missing Lighthouse route: " + route,
     );
   }
-  assert.match(workflow, /python3 -m http\.server 8765 --bind 127\.0\.0\.1/);
+  assert.match(workflow, /python3 -m http\\.server 8766 --bind 127\\.0\\.0\\.1/);
   assert.match(workflow, /Capture mobile Lighthouse baseline/);
   assert.match(workflow, /Capture desktop Lighthouse baseline/);
 });
