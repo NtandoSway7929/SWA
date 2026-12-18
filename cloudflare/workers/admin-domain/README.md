@@ -65,17 +65,17 @@ npm test
 
 The Workers runtime suite overrides the Wrangler production Supabase variables with a synthetic `bof-runtime-test.supabase.co` endpoint, a test-only publishable key and a fixed test-only 32-byte encryption key. Supabase requests are intercepted by MSW. It checks the real local Workerd/Miniflare Durable Object binding, encrypted SQLite-backed storage, token refresh, active-admin denial, session alarm cleanup and per-IP throttling. It does not use a real Supabase project, Cloudflare account, production session, real business record or deployed Worker.
 
-The suite mocks Supabase Auth, the admin predicate, PostgREST and Durable Object storage. It does not sign in to production, access assessment records, create Cloudflare resources, or prove the Worker runtime's SQLite binding behavior.
+The Node suite uses in-memory Durable Object storage. The separate Workers Vitest suite uses the real local Workerd/Miniflare runtime and SQLite-backed Durable Object binding, while intercepting Supabase HTTP calls. Neither suite signs in to production, accesses assessment records, creates Cloudflare resources or deploys a Worker.
 
 ### Local runtime safety
 
-Do not run a local Wrangler instance against the production Supabase project. The BFF router deliberately rejects local-host requests when `BFF_ENVIRONMENT=test` is not set or when `SUPABASE_URL` points to the production project. A live local-runtime test requires an isolated, non-production Supabase project and a test-only encryption key. The existing Phase 4 staging project is inactive, so that live test is not currently available.
+Do not run a local Wrangler development server against the production Supabase project. The BFF router rejects localhost requests unless `BFF_ENVIRONMENT=test` is set and the configured project is non-production. The Workers Vitest configuration supplies a synthetic test hostname, a test-only publishable key and a test-only encryption key, and MSW intercepts the outbound Auth/PostgREST requests. It does not require a real Supabase project. A hosted Worker Preview still needs a separate non-production environment and owner approval.
 
 The tracked Wrangler configuration declares the SQLite Durable Object binding and migration for the eventual Worker version. It does not create the namespace until a deployment/migration is performed. No Worker deployment, secret provisioning, route update or resource creation was performed as part of this prototype.
 
 ### Remaining security and release blockers
 
-- Configure and test login rate limiting at the edge. Supabase Auth rate limits remain an upstream control but are not a substitute for a dedicated ingress policy.
+- Verify the eight-attempt/15-minute limiter against the actual Cloudflare `CF-Connecting-IP` header in a hosted Preview. The local runtime suite only proves the Worker behavior with a synthetic header.
 - Complete key custody, rotation, session recovery and deletion policy for `SESSION_ENCRYPTION_KEY`.
 - The local Cloudflare Workers Vitest suite has been added to exercise the actual Durable Object class, SQLite storage, alarms and BFF routes with a synthetic Supabase hostname. It must pass in GitHub Actions before the runtime gate is considered complete; it does not replace hosted preview verification of the deployed Cloudflare edge and `CF-Connecting-IP` provenance.
 - Migrate the login page and every dashboard token consumer to the BFF. Do not enable this partial prototype while the old browser token system remains active.
