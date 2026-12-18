@@ -194,6 +194,7 @@ Manual evidence, evidence withdrawal, retention management and privacy-request e
 ### Known remaining controls
 
 - The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is used only as HMAC input under a purpose-specific HKDF-derived key; the raw IP is not persisted. Local Node and Workerd tests cover the rate limit with synthetic headers. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
+- A security review found that the HTTP size limiter read a cloned request stream. Because cloning tees the stream, the unread original branch could continue buffering while the clone was checked. The router now consumes the original request body directly and cancels it as soon as the 16 KB cap is exceeded. The regression test asserts that the original stream's `cancel()` handler runs; it passed in the current CI run.
 - Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
 - The prototype's current session expiry is absolute and fixed at eight hours.
 - Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
