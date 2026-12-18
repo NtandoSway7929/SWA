@@ -92,6 +92,31 @@ Deno.test("bank transfer handler rejects methods and cross-origin requests befor
   }
 });
 
+Deno.test("bank transfer JSON requests are bounded before database access", async () => {
+  let databaseInitializations = 0;
+  const handler = createBankTransferHandler({
+    createAdmin: () => {
+      databaseInitializations++;
+      throw new Error("Oversized JSON must be rejected before database access");
+    },
+  });
+  const oversized = JSON.stringify({
+    action: "details",
+    token: "x".repeat(17 * 1024),
+    invoice_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  const response = await handler(
+    new Request("https://functions.test/bank-transfer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: oversized,
+    }),
+  );
+  if (response.status !== 413 || databaseInitializations !== 0) {
+    throw new Error("Oversized bank-transfer JSON was parsed or reached database access.");
+  }
+});
+
 Deno.test("bank transfer detail and upload actions reject invalid private portal tokens", async () => {
   let reads = 0;
   const handler = createBankTransferHandler({
