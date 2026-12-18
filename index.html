@@ -7,7 +7,7 @@
     "@type": "Organization",
     "name": "Swayphics",
     "url": "https://swayphics.co.za/",
-    "logo": "https://swayphics.co.za/swayphics-logo.png",
+    "logo": "https://swayphics.co.za/swayphics-logo-320.webp",
     "description": "Swayphics is a Creative & Design Lab helping businesses build recognisable brands, effective websites and connected digital tools that make it easier for customers to discover, understand and engage with them.",
     "sameAs": [
         "https://www.tiktok.com/@swayphics",
@@ -98,9 +98,11 @@
 
     <link
     rel="preload"
-    as="video"
-    href="hero-video.mp4"
-    type="video/mp4"
+    as="image"
+    href="/hero-image-1920.webp"
+    imagesrcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+    imagesizes="100vw"
+    type="image/webp"
     fetchpriority="high"
 >
 
@@ -16202,6 +16204,23 @@ section[id] {
 
 <link rel="stylesheet" href="/swayphics-signature-gradient.css?v=20261211-signature-gradient-4">
 
+<style id="homepage-responsive-hero-poster">
+/* Keep the optimised responsive poster visible until the deferred video is playing. */
+.hero-showcase-image > .hero-image-final {
+    z-index: 1 !important;
+    opacity: 1 !important;
+}
+
+.hero-showcase-image > .hero-video {
+    z-index: 2 !important;
+    opacity: 0 !important;
+}
+
+.hero-showcase-image > .hero-video.is-ready {
+    opacity: 1 !important;
+}
+</style>
+
 </head>
 
 <body id="top">
@@ -16210,12 +16229,12 @@ section[id] {
 
     <a href="#top" class="logo">
         <img
-    src="swayphics-logo.png"
+    src="/swayphics-logo-320.webp"
     alt="Swayphics - Empowering through design"
-    width="200"
-    height="48"
+    width="320"
+    height="61"
     decoding="async"
-    fetchpriority="high"
+    fetchpriority="auto"
 >
     </a>
 
@@ -16310,6 +16329,19 @@ section[id] {
     <div class="hero-showcase" aria-hidden="true">
 
     <div class="hero-showcase-image">
+    <img
+        class="hero-image-final"
+        src="/hero-image-1280.webp"
+        srcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+        sizes="100vw"
+        alt=""
+        width="1920"
+        height="1072"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+        aria-hidden="true"
+    >
     <video
         class="hero-video"
         autoplay
@@ -16317,12 +16349,11 @@ section[id] {
         playsinline
         webkit-playsinline
         loop
-        preload="auto"
+        preload="none"
         tabindex="-1"
         aria-hidden="true"
-        poster="hero-image.webp"
     >
-        <source src="hero-video.mp4" type="video/mp4">
+        <source data-src="hero-video.mp4" type="video/mp4">
     </video>
 
 </div>
@@ -17034,10 +17065,9 @@ section[id] {
         id="contact-section-background-video"
         class="contact-section-background-video"
         muted
-        autoplay
         playsinline
         loop
-        preload="metadata"
+        preload="none"
         aria-hidden="true"
     ></video>
 
@@ -18367,14 +18397,13 @@ function buildSelectedWorkCard(project, index) {
         return `
             <video
                 class="card"
-                src="${mediaURL}"
+                data-src="${mediaURL}"
                 style="--i: ${index};"
                 muted
-                autoplay
                 playsinline
                 webkit-playsinline
                 loop
-                preload="auto"
+                preload="none"
                 tabindex="0"
                 aria-label="${title}"
             ></video>
@@ -18408,6 +18437,81 @@ function bindSelectedWorkCards() {
     if (!carousel) {
         return;
     }
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+
+    const loadVideoSource = (card) => {
+        if (card.dataset.sourceLoaded === "true") {
+            return;
+        }
+
+        const source = card.dataset.src;
+
+        if (!source) {
+            return;
+        }
+
+        card.preload = reducedMotion.matches
+            ? "metadata"
+            : "none";
+
+        card.src = source;
+        card.dataset.sourceLoaded = "true";
+        card.removeAttribute("data-src");
+        card.load();
+    };
+
+    const playVisibleVideo = (card) => {
+        if (
+            reducedMotion.matches ||
+            card.dataset.inViewport !== "true"
+        ) {
+            return;
+        }
+
+        loadVideoSource(card);
+
+        const playPromise = card.play();
+
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {});
+        }
+    };
+
+    const videoObserver =
+        "IntersectionObserver" in window
+            ? new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        const card = entry.target;
+
+                        card.dataset.inViewport =
+                            entry.isIntersecting
+                                ? "true"
+                                : "false";
+
+                        if (entry.isIntersecting) {
+                            loadVideoSource(card);
+
+                            if (reducedMotion.matches) {
+                                card.pause();
+                            } else {
+                                playVisibleVideo(card);
+                            }
+                        } else {
+                            card.pause();
+                        }
+                    });
+                },
+                {
+                    root: null,
+                    rootMargin: "0px 0px 160px 0px",
+                    threshold: 0.2
+                }
+            )
+            : null;
 
     carousel
         .querySelectorAll(
@@ -18461,51 +18565,39 @@ function bindSelectedWorkCards() {
                     "VIDEO"
                 ) {
 
-                    card.muted =
-                        true;
+                    card.muted = true;
+                    card.defaultMuted = true;
+                    card.volume = 0;
+                    card.autoplay = false;
+                    card.playsInline = true;
+                    card.preload = "none";
 
-                    card.defaultMuted =
-                        true;
+                    if (videoObserver) {
+                        videoObserver.observe(card);
+                    } else {
+                        loadVideoSource(card);
+                        card.dataset.inViewport = "true";
+                        playVisibleVideo(card);
+                    }
 
-                    card.volume =
-                        0;
+                    const handleMotionPreferenceChange = () => {
+                        if (reducedMotion.matches) {
+                            card.pause();
+                        } else {
+                            playVisibleVideo(card);
+                        }
+                    };
 
-                    card.autoplay =
-                        true;
-
-                    card.playsInline =
-                        true;
-
-                    const play =
-                        () => {
-
-                            const promise =
-                                card.play();
-
-                            if (
-                                promise &&
-                                typeof promise.catch ===
-                                    "function"
-                            ) {
-
-                                promise.catch(
-                                    () => {}
-                                );
-                            }
-
-                        };
-
-                    card.addEventListener(
-                        "loadeddata",
-                        play
-                    );
-
-                    card.addEventListener(
-                        "canplay",
-                        play
-                    );
-
-                    play();
+                    if (typeof reducedMotion.addEventListener === "function") {
+                        reducedMotion.addEventListener(
+                            "change",
+                            handleMotionPreferenceChange
+                        );
+                    } else if (typeof reducedMotion.addListener === "function") {
+                        reducedMotion.addListener(
+                            handleMotionPreferenceChange
+                        );
+                    }
                 }
 
             }
@@ -18619,7 +18711,8 @@ function setupContactFormBackgroundVideo() {
 
     if (
         !video ||
-        !section
+        !section ||
+        video.dataset.lazyVideoReady === "true"
     ) {
         return;
     }
@@ -18638,22 +18731,27 @@ function setupContactFormBackgroundVideo() {
         return;
     }
 
+    video.dataset.lazyVideoReady = "true";
+
     const mobileMediaQuery =
         window.matchMedia(
             "(max-width: 700px)"
         );
 
-    let usingMobileVideo =
-        false;
+    const reducedMotion =
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        );
+
+    let usingMobileVideo = false;
+    let isNearViewport = false;
 
     function getPreferredVideoURL() {
-
         const shouldUseMobile =
             mobileMediaQuery.matches &&
             Boolean(mobileURL);
 
-        usingMobileVideo =
-            shouldUseMobile;
+        usingMobileVideo = shouldUseMobile;
 
         return shouldUseMobile
             ? mobileURL
@@ -18661,197 +18759,185 @@ function setupContactFormBackgroundVideo() {
     }
 
     function applyVideoSource() {
-
-        const preferredURL =
-            getPreferredVideoURL();
+        const preferredURL = getPreferredVideoURL();
 
         if (
             !preferredURL ||
-            video.src === preferredURL
+            video.dataset.sourceUrl === preferredURL
+        ) {
+            return false;
+        }
+
+        video.pause();
+        video.src = preferredURL;
+        video.dataset.sourceUrl = preferredURL;
+        video.load();
+
+        return true;
+    }
+
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.autoplay = false;
+    video.loop = true;
+    video.preload = "none";
+
+    const playVideo = () => {
+        if (
+            !isNearViewport ||
+            reducedMotion.matches ||
+            document.visibilityState !== "visible"
         ) {
             return;
         }
 
-        video.src =
-            preferredURL;
+        applyVideoSource();
 
-        video.load();
-    }
+        const playPromise = video.play();
 
-    video.muted =
-        true;
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {});
+        }
+    };
 
-    video.defaultMuted =
-        true;
+    const pauseVideo = () => {
+        if (!video.paused) {
+            video.pause();
+        }
+    };
 
-    video.playsInline =
-        true;
+    video.onerror = () => {
+        if (
+            usingMobileVideo &&
+            video.dataset.sourceUrl !== desktopURL
+        ) {
+            usingMobileVideo = false;
+            video.src = desktopURL;
+            video.dataset.sourceUrl = desktopURL;
+            video.load();
 
-    video.autoplay =
-        true;
-
-    video.loop =
-        true;
-
-    video.onerror =
-        () => {
-
-            /*
-             * The mobile asset is optional until it is
-             * present in the repository. If it cannot load,
-             * immediately fall back to the proven desktop
-             * video instead of leaving the CTA blank.
-             */
-            if (
-                usingMobileVideo &&
-                video.src !== desktopURL
-            ) {
-
-                usingMobileVideo =
-                    false;
-
-                video.src =
-                    desktopURL;
-
-                video.load();
-
-                return;
+            if (isNearViewport && !reducedMotion.matches) {
+                playVideo();
             }
+        }
+    };
+
+    const handleVideoSourceChange = () => {
+        if (!isNearViewport) {
+            return;
+        }
+
+        const previousTime = video.currentTime || 0;
+        const sourceChanged = applyVideoSource();
+
+        if (!sourceChanged) {
+            return;
+        }
+
+        const resumePlayback = () => {
+            if (
+                previousTime > 0 &&
+                Number.isFinite(video.duration) &&
+                video.duration > 0
+            ) {
+                video.currentTime = Math.min(
+                    previousTime,
+                    Math.max(0, video.duration - 0.1)
+                );
+            }
+
+            playVideo();
         };
 
-    applyVideoSource();
+        video.addEventListener(
+            "loadedmetadata",
+            resumePlayback,
+            { once: true }
+        );
+    };
 
-    const handleVideoSourceChange =
-        () => {
-
-            const previousTime =
-                video.currentTime || 0;
-
-            const wasPlaying =
-                !video.paused;
-
-            applyVideoSource();
-
-            if (
-                video.src &&
-                previousTime > 0
-            ) {
-                video.currentTime =
-                    previousTime;
-            }
-
-            if (wasPlaying) {
-
-                const playPromise =
-                    video.play();
-
-                if (
-                    playPromise &&
-                    typeof playPromise.catch ===
-                        "function"
-                ) {
-                    playPromise.catch(() => {});
-                }
-            }
-        };
-
-    if (
-        typeof mobileMediaQuery.addEventListener ===
-        "function"
-    ) {
-
+    if (typeof mobileMediaQuery.addEventListener === "function") {
         mobileMediaQuery.addEventListener(
             "change",
             handleVideoSourceChange
         );
-
-    } else if (
-        typeof mobileMediaQuery.addListener ===
-        "function"
-    ) {
-
+    } else if (typeof mobileMediaQuery.addListener === "function") {
         mobileMediaQuery.addListener(
             handleVideoSourceChange
         );
     }
 
-    const playVideo =
-        () => {
+    const handleReducedMotionChange = () => {
+        if (reducedMotion.matches) {
+            pauseVideo();
+        } else if (isNearViewport) {
+            playVideo();
+        }
+    };
 
-            if (
-                document.visibilityState !==
-                "visible"
-            ) {
-                return;
+    if (typeof reducedMotion.addEventListener === "function") {
+        reducedMotion.addEventListener(
+            "change",
+            handleReducedMotionChange
+        );
+    } else if (typeof reducedMotion.addListener === "function") {
+        reducedMotion.addListener(
+            handleReducedMotionChange
+        );
+    }
+
+    const updateViewportState = (isIntersecting) => {
+        isNearViewport = isIntersecting;
+
+        if (isNearViewport) {
+            playVideo();
+        } else {
+            pauseVideo();
+        }
+    };
+
+    if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                updateViewportState(
+                    Boolean(entry && entry.isIntersecting)
+                );
+            },
+            {
+                root: null,
+                rootMargin: "180px 0px",
+                threshold: 0.01
             }
-
-            const playPromise =
-                video.play();
-
-            if (
-                playPromise &&
-                typeof playPromise.catch ===
-                    "function"
-            ) {
-                playPromise.catch(() => {});
-            }
-        };
-
-    const pauseVideo =
-        () => {
-
-            if (!video.paused) {
-                video.pause();
-            }
-
-        };
-
-    if (
-        "IntersectionObserver" in window
-    ) {
-
-        const observer =
-            new IntersectionObserver(
-                (entries) => {
-
-                    const entry =
-                        entries[0];
-
-                    if (
-                        entry &&
-                        entry.isIntersecting
-                    ) {
-                        playVideo();
-
-                    } else {
-                        pauseVideo();
-                    }
-
-                },
-                {
-                    threshold: 0.15
-                }
-            );
+        );
 
         observer.observe(section);
-
     } else {
-        playVideo();
+        const checkViewport = () => {
+            const rect = section.getBoundingClientRect();
+            updateViewportState(
+                rect.top < window.innerHeight + 180 &&
+                rect.bottom > -180
+            );
+        };
+
+        window.addEventListener("scroll", checkViewport, { passive: true });
+        window.addEventListener("resize", checkViewport);
+        checkViewport();
     }
 
     document.addEventListener(
         "visibilitychange",
         () => {
-
             if (
-                document.visibilityState ===
-                "visible"
+                document.visibilityState === "visible" &&
+                isNearViewport
             ) {
                 playVideo();
             } else {
                 pauseVideo();
             }
-
         }
     );
 }
@@ -21183,5 +21269,49 @@ footer .footer-legal-links button:hover {
     background: none !important;
 }
 </style>
+<script>
+/* Defer the decorative hero video until after the initial page load. */
+(() => {
+    const heroVideo = document.querySelector(".hero-video");
+    const heroSource = heroVideo?.querySelector("source[data-src]");
+
+    if (!heroVideo || !heroSource) return;
+
+    heroVideo.addEventListener("playing", () => {
+        heroVideo.classList.add("is-ready");
+    }, { once: true });
+
+    heroVideo.addEventListener("error", () => {
+        heroVideo.classList.remove("is-ready");
+    });
+
+    const startHeroVideo = () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+
+        const loadVideo = () => {
+            if (!heroSource.dataset.src) return;
+
+            heroSource.src = heroSource.dataset.src;
+            heroSource.removeAttribute("data-src");
+            heroVideo.load();
+        };
+
+        if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(loadVideo, { timeout: 2000 });
+        } else {
+            window.setTimeout(loadVideo, 1200);
+        }
+    };
+
+    if (document.readyState === "complete") {
+        startHeroVideo();
+    } else {
+        window.addEventListener("load", startHeroVideo, { once: true });
+    }
+})();
+</script>
+
 </body>
 </html>
