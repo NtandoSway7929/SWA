@@ -1586,7 +1586,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         typeof row !== "object" ||
         !UUID_PATTERN.test(String(row.id || "")) ||
         String(row.campaign_id || "").toLowerCase() !== campaignId ||
-        !["string"].includes(typeof row.business_name) ||
+        typeof row.business_name !== "string" ||
         !row.business_name.trim() ||
         typeof row.source_prospect_id !== "string" ||
         !row.source_prospect_id.trim() ||
@@ -1695,7 +1695,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       });
     }
 
-    return jsonResponse({
+    const responseData = {
       ok: true,
       campaign: {
         id: campaignId,
@@ -1711,7 +1711,12 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         prospects: prospects.length,
         tender_evidence: evidence.length
       }
-    });
+    };
+    if (new TextEncoder().encode(JSON.stringify(responseData)).byteLength > 2 * 1024 * 1024) {
+      return errorResponse("The campaign response exceeds the safe read size and requires paginated retrieval.", 422);
+    }
+
+    return jsonResponse(responseData);
   }
 
   async function leadConsentFailure(result, fallback) {
