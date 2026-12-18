@@ -16,6 +16,7 @@ const PAYMENT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const BANK_TRANSFER_ID = "11111111-1111-4111-8111-111111111111";
 const CLIENT_ID = "22222222-2222-4222-8222-222222222222";
 const RECEIPT_PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
+const RECONCILIATION_CASE_ID = "44444444-4444-4444-8444-444444444444";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -221,6 +222,76 @@ function createMockSupabase(options = {}) {
         }, duplicate ? 200 : 201);
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/functions/v1/reconcile-payment") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ ok: false, error: "Invalid administrator session." }, 401);
+      }
+      if (options.reconciliationError) {
+        return json({
+          ok: false,
+          error: options.reconciliationError.message
+        }, options.reconciliationError.status);
+      }
+
+      const historyCaseId = typeof body?.history_case_id === "string"
+        ? body.history_case_id
+        : null;
+      const environment = options.reconciliationEnvironment || "test";
+      return json({
+        ok: true,
+        mode: "read_only_manual_reconciliation",
+        environment,
+        generated_at: "2026-12-18T10:00:00.000Z",
+        monitoring_thresholds: {
+          checkout_attachment_warning_minutes: 15,
+          webhook_processing_warning_minutes: 5
+        },
+        operational_summary: {
+          alert_count: 0,
+          high_severity_count: 0,
+          medium_severity_count: 0,
+          monitoring_scope: "latest queried records only"
+        },
+        operational_alerts: [],
+        attempts: [],
+        open_cases: [{
+          id: RECONCILIATION_CASE_ID,
+          status: "open",
+          provider: "yoco",
+          environment: "test",
+          summary: "Runtime test reconciliation case"
+        }],
+        evidence: historyCaseId ? [{
+          id: ASSESSMENT_ID,
+          reconciliation_id: RECONCILIATION_CASE_ID,
+          evidence_type: "provider_reference",
+          reference: "Yoco test reference",
+          note: "Synthetic evidence.",
+          created_at: "2026-12-18T09:00:00Z"
+        }] : [],
+        case_actions: historyCaseId ? [{
+          id: LEAD_ID,
+          reconciliation_id: RECONCILIATION_CASE_ID,
+          action: "created",
+          previous_status: null,
+          new_status: "open",
+          created_at: "2026-12-18T09:00:00Z"
+        }] : [],
+        refunds: [],
+        attempts_needing_attention: [],
+        webhook_events_needing_attention: [],
+        history_page: {
+          case_id: historyCaseId,
+          page_size: 100,
+          evidence_offset: Number(body?.evidence_offset) || 0,
+          action_offset: Number(body?.action_offset) || 0,
+          evidence_has_more: false,
+          actions_have_more: false
+        },
+        actions_taken: []
+      });
     }
 
     if (url.pathname === "/functions/v1/deliver-payment-receipt") {
@@ -1236,6 +1307,123 @@ test("payment receipt test-email action is not exposed until the Edge Function s
   assert.equal(mock.requests.some((entry) =>
     entry.path === "/functions/v1/deliver-payment-receipt"
   ), false);
+});
+
+test("Yoco reconciliation overview is fixed to the read-only test environment", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/overview",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.environment, "test");
+  assert.equal(data.mode, "read_only_manual_reconciliation");
+  assert.equal(data.open_cases[0].id, RECONCILIATION_CASE_ID);
+  assert.deepEqual(data.actions_taken, []);
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/reconcile-payment"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, { limit: 100 });
+  assert.equal(upstream.accessToken, mock.access2);
+});
+
+test("Yoco reconciliation case history forwards bounded offsets and route-bound case ID", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID +
+      "/history?evidence_offset=100&action_offset=200",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.environment, "test");
+  assert.equal(data.history_page.case_id, RECONCILIATION_CASE_ID);
+  assert.equal(data.history_page.evidence_offset, 100);
+  assert.equal(data.history_page.action_offset, 200);
+  assert.equal(data.evidence[0].reconciliation_id, RECONCILIATION_CASE_ID);
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/reconcile-payment"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, {
+    limit: 100,
+    history_case_id: RECONCILIATION_CASE_ID,
+    evidence_offset: 100,
+    action_offset: 200
+  });
+});
+
+test("Yoco reconciliation rejects unknown query parameters and unsafe offsets before upstream calls", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const pathBase = "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/history";
+
+  const unknown = await handleAdminBffRequest(routerRequest(pathBase + "?rpc=admin_set_payment_reconciliation_status_v2", {
+    cookie
+  }), env);
+  assert.equal(unknown.status, 400);
+
+  const tooLarge = await handleAdminBffRequest(routerRequest(pathBase + "?evidence_offset=100001", {
+    cookie
+  }), env);
+  assert.equal(tooLarge.status, 400);
+
+  const duplicate = await handleAdminBffRequest(routerRequest(pathBase + "?action_offset=1&action_offset=2", {
+    cookie
+  }), env);
+  assert.equal(duplicate.status, 400);
+
+  assert.equal(mock.requests.some((entry) => entry.path === "/functions/v1/reconcile-payment"), false);
+});
+
+test("Yoco reconciliation fails closed when the Edge Function reports a non-test environment", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ reconciliationEnvironment: "live" });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/overview",
+    { cookie }
+  ), env);
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /expected read-only test-environment response/i);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
