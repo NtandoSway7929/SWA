@@ -926,6 +926,22 @@ test("a successful sign-in resets the client IP failure window", async () => {
   assert.equal(ninth.status, 429);
 });
 
+test("the HTTP BFF fails closed when the independent rate-limit HMAC secret is missing", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  delete env.LOGIN_RATE_LIMIT_HMAC_KEY;
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
+  assert.equal(env.ADMIN_SESSIONS.actors.size, 0);
+});
+
 test("the HTTP BFF fails closed when Cloudflare does not provide a client IP", async () => {
   const env = makeEnv({ ADMIN_ORIGIN });
   const mock = createMockSupabase();
