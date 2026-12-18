@@ -50,6 +50,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const ownerPaymentRequests = [];
   const leadConsentRequests = [];
   const tenderCampaignRequests = [];
+  const commercialRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -792,6 +793,141 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       }]);
     }),
 
+    http.get(SUPABASE_URL + "/rest/v1/quotes", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      const select = url.searchParams.get("select") || "";
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      if (select.includes("quote_number") && !select.includes("title")) {
+        return json([{
+          id: "d1111111-1111-4111-8111-111111111111",
+          status: "sent",
+          quote_number: "SWY-RUNTIME-0042",
+          proposal_id: "d2222222-2222-4222-8222-222222222222",
+          proposal_version_id: "d3333333-3333-4333-8333-333333333333",
+          valid_until: "2026-12-31"
+        }]);
+      }
+      if (select.includes("title") && select.includes("amount")) {
+        return json([{
+          id: "d1111111-1111-4111-8111-111111111111",
+          title: "Runtime accepted proposal",
+          amount: 12500,
+          status: "accepted",
+          quote_number: "SWY-RUNTIME-0042",
+          lead_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          client_id: "22222222-2222-4222-8222-222222222222",
+          invoice_id: null,
+          proposal_id: "d2222222-2222-4222-8222-222222222222"
+        }]);
+      }
+      return json({ message: "Unsupported quote projection." }, 400);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/quote_review_responses", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        quote_id: "d1111111-1111-4111-8111-111111111111",
+        decision: "accepted",
+        respondent_name: "Runtime Contact",
+        respondent_email: "runtime@example.com",
+        message: "Accepted.",
+        submitted_at: "2026-12-18T09:00:00Z"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/quote_review_links", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "d4444444-4444-4444-8444-444444444444",
+        quote_id: "d1111111-1111-4111-8111-111111111111",
+        expires_at: "2026-12-31T23:59:59Z",
+        revoked_at: null,
+        responded_at: "2026-12-18T09:00:00Z",
+        token_hash: "private-runtime-token-hash"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/swayphics_project_agreements", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "d5555555-5555-4555-8555-555555555555",
+        agreement_number: "SWY-RUNTIME-AGR-0042",
+        quote_id: "d1111111-1111-4111-8111-111111111111",
+        proposal_id: "d2222222-2222-4222-8222-222222222222",
+        proposal_version_id: "d3333333-3333-4333-8333-333333333333",
+        lead_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        client_id: "22222222-2222-4222-8222-222222222222",
+        agreement_title: "Runtime accepted agreement",
+        proposal_snapshot: { title: "Runtime proposal", version: 2 },
+        commercial_snapshot: { amount: 12500, currency: "ZAR" },
+        terms_url: "https://swayphics.co.za/terms-and-conditions/",
+        terms_document_sha: "b".repeat(64),
+        terms_acceptance_statement: "I accept the Terms and Conditions.",
+        accepted_by_name: "Runtime Contact",
+        accepted_by_email: "runtime@example.com",
+        accepted_at: "2026-12-18T09:00:00Z"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/client_projects", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "d6666666-6666-4666-8666-666666666666",
+        client_id: "22222222-2222-4222-8222-222222222222",
+        name: "Runtime website project",
+        status: "planning",
+        due_date: "2027-01-31",
+        value: 12500,
+        payment_status: "not invoiced",
+        source_quote_id: "d1111111-1111-4111-8111-111111111111",
+        source_agreement_id: "d5555555-5555-4555-8555-555555555555"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/quote_items", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid session." }, 401);
+      }
+      const url = new URL(request.url);
+      commercialRequests.push({ path: url.pathname + url.search, token });
+      if (url.searchParams.get("quote_id") !== "eq.d1111111-1111-4111-8111-111111111111") {
+        return json({ message: "Incorrect quote scope." }, 400);
+      }
+      return json([{
+        service_name_snapshot: "Website Design",
+        description: "Runtime responsive website scope.",
+        quantity: 1,
+        billing_interval: "once-off",
+        position: 0,
+        unit_price: 12500
+      }]);
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -809,7 +945,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     invoiceSettingsRequests,
     ownerPaymentRequests,
     leadConsentRequests,
-    tenderCampaignRequests
+    tenderCampaignRequests,
+    commercialRequests
   };
 }
 
@@ -1595,6 +1732,52 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     );
     expect(queryAttempt.status).toBe(400);
     expect(supabase.tenderCampaignRequests).toHaveLength(3);
+  });
+
+  it("routes proposal review board, sales handoff and quote items through fixed RLS-scoped reads", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const quoteId = "d1111111-1111-4111-8111-111111111111";
+
+    const boardResponse = await workerExports.default.fetch(
+      request("/api/admin/proposals/review-board", { cookie })
+    );
+    expect(boardResponse.status).toBe(200);
+    const board = await boardResponse.json();
+    expect(board.quotes[0].id).toBe(quoteId);
+    expect(board.responses[0].decision).toBe("accepted");
+    expect(board.review_links[0].id).toBe("d4444444-4444-4444-8444-444444444444");
+    expect(board.review_links[0].token_hash).toBeUndefined();
+
+    const handoffResponse = await workerExports.default.fetch(
+      request("/api/admin/sales-handoff", { cookie })
+    );
+    expect(handoffResponse.status).toBe(200);
+    const handoff = await handoffResponse.json();
+    expect(handoff.agreements[0].id).toBe("d5555555-5555-4555-8555-555555555555");
+    expect(handoff.projects[0].source_quote_id).toBe(quoteId);
+    expect(handoff.agreements[0].proposal_snapshot.title).toBe("Runtime proposal");
+
+    const itemsResponse = await workerExports.default.fetch(
+      request("/api/admin/quotes/" + quoteId + "/items", { cookie })
+    );
+    expect(itemsResponse.status).toBe(200);
+    const items = await itemsResponse.json();
+    expect(items.items[0].service_name_snapshot).toBe("Website Design");
+    expect(items.items[0].unit_price).toBeUndefined();
+
+    expect(supabase.commercialRequests).toHaveLength(8);
+    expect(supabase.commercialRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+    expect(supabase.commercialRequests.every((entry) => entry.path.includes("limit="))).toBe(true);
+    expect(supabase.commercialRequests.some((entry) =>
+      entry.path.includes("/quote_items?") &&
+      entry.path.includes("quote_id=eq." + quoteId)
+    )).toBe(true);
+    expect(supabase.commercialRequests.every((entry) => !entry.path.includes("token_hash"))).toBe(true);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
