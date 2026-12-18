@@ -133,3 +133,25 @@ A repository search on 18 December 2026 confirms these production admin source f
   - `admin-dashboard/innerme-knowledge-intelligence.js`
 
 The same search also surfaced browser smoke tests that intentionally seed synthetic token values. Those test fixtures must be migrated to a supported test-auth mechanism, but they are not production token consumers.
+
+## Cloudflare environment feasibility check (read-only, 18 December 2026)
+
+The authenticated Cloudflare account was inspected without changing resources.
+
+- The existing `swayphics-admin-domain` Worker is deployed on the `admin.swayphics.co.za/*` route.
+- Its deployed architecture currently has no D1 database binding and no Durable Object namespace binding.
+- The account-level D1 database list returned zero databases.
+- The account-level Durable Object namespace list returned zero namespaces.
+- The current Worker has logging and tracing disabled. Enablement and retention implications must be reviewed before any sensitive session data is handled.
+- No D1 database, Durable Object namespace, secret, binding, Worker version or route was created or changed.
+
+### Storage direction
+
+The first candidate to evaluate is a SQLite-backed Durable Object dedicated to the admin session boundary, because the session refresh lifecycle needs per-session coordination and strongly consistent state. Cloudflare documents SQLite-backed Durable Objects as available on Workers Free with plan limits; their storage and row usage must still be monitored, and operations beyond Free limits can fail. D1 is also available on Free and Paid plans, but the account currently has no D1 database. Neither product should be provisioned until the actual account plan, current limits, data-retention controls, backup/recovery, secret encryption and operational costs are verified and the owner approves resource creation.
+
+Do not use KV as the sole source of truth for refresh-token rotation because its eventual-consistency model is not an appropriate substitute for the required per-session coordination.
+
+Reference: Cloudflare Durable Objects pricing and limits:
+- https://developers.cloudflare.com/durable-objects/platform/pricing/
+- https://developers.cloudflare.com/durable-objects/platform/limits/
+- https://developers.cloudflare.com/workers/platform/storage-options/
