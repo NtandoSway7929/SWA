@@ -8,11 +8,15 @@
    heading retains its dedicated gradient treatment in handshake-hero.css. */
 .portal-shell h2,
 .portal-shell h3,
-.portal-shell h4,
-.portal-shell h5{
+.portal-shell h4{
   color:#0152F4;
   background:none;
   -webkit-text-fill-color:#0152F4;
+}
+.portal-shell h5{
+  color:#343A40;
+  background:none;
+  -webkit-text-fill-color:#343A40;
 }
 
 /* Keep descriptions, controls and financial detail in their existing neutral colours. */
