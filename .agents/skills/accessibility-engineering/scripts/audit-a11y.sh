@@ -41,7 +41,9 @@ case "$MODE" in
     if [ "${CI:-}" = "true" ]; then
       # GitHub-hosted Ubuntu runners may disable unprivileged user namespaces.
       # Keep the sandbox relaxation limited to this isolated CI browser process.
-      printf '%s\\n' '{"chromeLaunchConfig":{"args":["--no-sandbox","--disable-setuid-sandbox"]}}' > "$TEMP_DIR/pa11y-config.json"
+      cat > "$TEMP_DIR/pa11y-config.json" <<'JSON'
+{"chromeLaunchConfig":{"args":["--no-sandbox","--disable-setuid-sandbox"]}}
+JSON
       PA11Y_CONFIG_ARGS=(--config "$TEMP_DIR/pa11y-config.json")
     fi
 
