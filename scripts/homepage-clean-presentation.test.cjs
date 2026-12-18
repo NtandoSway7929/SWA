@@ -5,6 +5,7 @@ const test = require("node:test");
 
 const root = path.resolve(__dirname, "..");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const heroVideoScript = fs.readFileSync(path.join(root, "homepage-hero-video.js"), "utf8");
 const motionCss = fs.readFileSync(path.join(root, "swayphics-motion.css"), "utf8");
 const websiteDesign = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
 
@@ -136,17 +137,19 @@ test("the contact background video is deferred and respects reduced motion", () 
 
 
 test("small-screen homepage keeps the responsive still hero instead of loading decorative video", () => {
-  const loaderStart = home.indexOf("const startHeroVideo = () => {");
-  const loaderEnd = home.indexOf("const loadVideo = () => {", loaderStart);
+  const loaderStart = heroVideoScript.indexOf("const startHeroVideo = () => {");
+  const loaderEnd = heroVideoScript.indexOf("const loadVideo = () => {", loaderStart);
   assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
 
-  const loaderGuard = home.slice(loaderStart, loaderEnd);
+  const loaderGuard = heroVideoScript.slice(loaderStart, loaderEnd);
   assert.ok(loaderGuard.includes('window.matchMedia("(prefers-reduced-motion: reduce)").matches'));
   assert.ok(loaderGuard.includes('window.matchMedia("(max-width: 700px)").matches'));
   assert.ok(loaderGuard.includes("if (prefersReducedMotion || isSmallScreen)"));
   assert.ok(home.includes('class="hero-image-final"'));
   assert.ok(home.includes('fetchpriority="high"'));
   assert.ok(home.includes('data-src="hero-video.mp4"'));
+  assert.ok(home.includes('<script src="/homepage-hero-video.js?v=20261218-csp-hero-1"></script>'));
+  assert.equal(home.includes("Defer the decorative hero video; small screens keep the responsive still image."), false);
 });
 
 test("Website Design desktop and mobile hero background images are preloaded at high priority", () => {
