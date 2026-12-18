@@ -42,7 +42,9 @@ test("handshake photograph and overlays use the same treatment as service pages"
   assert.match(heroStyles, /background-image:url\("\.\/handshake-hero\.webp"\)/);
   assert.match(heroStyles, /background-size:cover/);
   assert.match(heroStyles, /filter:grayscale\(1\) saturate\(\.18\)/);
-  assert.match(heroStyles, /opacity:\.36/);
+  assert.match(heroStyles, /opacity:\.68/);
+  assert.match(heroStyles, /opacity:\.62/);
+  assert.match(heroStyles, /linear-gradient\(105deg,rgba\(255,255,255,\.42\) 0%,rgba\(255,255,255,\.36\) 48%,rgba\(255,255,255,\.44\) 100%\)/);
   assert.match(heroStyles, /linear-gradient\(to right,#F5F8FD/);
   assert.match(heroStyles, /linear-gradient\(120deg,rgba\(0,32,150,\.07\) 0%,rgba\(1,82,244,\.08\) 54%,rgba\(119,193,252,\.17\) 100%\)/);
 });
