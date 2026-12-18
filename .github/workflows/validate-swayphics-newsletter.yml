@@ -1,0 +1,40 @@
+name: Validate Swayphics newsletter function
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/swayphics-newsletter/**"
+      - "supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql"
+      - "scripts/newsletter-security.test.cjs"
+      - ".github/workflows/validate-swayphics-newsletter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/swayphics-newsletter/**"
+      - "supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql"
+      - "scripts/newsletter-security.test.cjs"
+      - ".github/workflows/validate-swayphics-newsletter.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  newsletter-function:
+    name: Newsletter security regression and Deno type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: v2.9.9
+
+      - name: Test newsletter security controls
+        run: node --test scripts/newsletter-security.test.cjs
+
+      - name: Type-check newsletter Edge Function
+        run: deno check supabase/functions/swayphics-newsletter/index.ts
