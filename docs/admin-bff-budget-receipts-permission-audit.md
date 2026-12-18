@@ -11,11 +11,13 @@ Budget receipt access is an **active-owner-only** capability, not a normal activ
 
 The BFF already has a server-side requireSwayphicsOwner() guard that calls this function with the session user token. New budget receipt routes must use that guard for every operation, then continue to use the same user JWT for PostgREST and Storage requests so the database and Storage RLS policies remain an independent authorization layer. Do not use a service-role key for this workflow.
 
-A narrow first slice is suitable for implementation:
-- GET /api/admin/budget/expenses-and-receipts — fixed read of the latest operating expenses and their receipt metadata.
-- GET /api/admin/budget/receipts/:receipt_id/download — resolve the storage path from the receipt metadata row, verify its linked expense and folder binding, then request a 120-second signed URL from the fixed private bucket.
+A narrow read-only slice is now implemented in the isolated BFF prototype:
+- GET /api/admin/budget/expenses-and-receipts — fixed read of the latest operating expenses and their linked receipt metadata.
+- GET /api/admin/budget/receipts/:receipt_id/download — resolve the storage path from the metadata row, verify the linked expense and folder binding, then request a 120-second signed URL from the fixed private bucket.
 
-Upload and deletion are **not** included in the first slice. They need separate idempotency, request-size, object/metadata compensation and retry handling.
+Both handlers call requireSwayphicsOwner() before protected data access and forward the current user JWT so RLS remains active. The list strips storage_path; the download route accepts only a receipt UUID and returns a validated signed URL plus display metadata.
+
+Upload and deletion are **not** included. They need separate idempotency, streaming request-size/MIME validation, object/metadata compensation and retry handling.
 
 ## 2. Production table permissions and RLS
 
@@ -110,7 +112,10 @@ For those reasons, the first BFF slice exposes no upload or delete operation. Be
 - Call Storage create-signed-URL only for the fixed swayphics-budget-receipts bucket and the path retrieved from metadata, with expiresIn = 120.
 - Verify the returned signed URL uses HTTPS, the configured Supabase origin, and the exact /storage/v1/object/sign/swayphics-budget-receipts/ path. Return URL, filename, MIME type, size and expiry only; never return storage_path.
 
-## 6. Release restrictions
+## 6. BFF prototype implementation status
+
+The two GET routes described in section 5 are implemented in the isolated BFF core and exact router allowlist. Node tests cover owner rejection, fixed query projections, storage-path omission, metadata-to-expense folder binding, private bucket signing, 120-second expiry and rejection of signed URLs outside the configured Supabase origin. A local Workerd runtime test covers owner-only list and preview using synthetic data. These routes are not deployed, and the existing admin-budget-receipts.js UI is not migrated.
+
 
 - The production permission audit is read-only. No production schema, policy, trigger, bucket or Storage setting changed.
 - The budget receipt UI remains on the prior localStorage bearer-token architecture and has not been migrated.
