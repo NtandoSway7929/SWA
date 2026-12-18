@@ -27,6 +27,10 @@ const ASSESSMENT_SELECT = [
 ].join(",");
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MANUAL_TEST_EFT_PAYMENT_ID = "4e8761b0-feec-429a-a690-7085b59aedcd";
+const MANUAL_TEST_EFT_INVOICE_ID = "19c2cc60-89d9-4a7e-b609-a33ca33b2dbb";
+const MANUAL_TEST_EFT_SUBMISSION_ID = "1eca46ef-3c9e-4e04-a72e-907431ad7bc6";
+const MANUAL_TEST_EFT_CONFIRMATION = "VOID TEST EFT PAYMENT " + MANUAL_TEST_EFT_PAYMENT_ID;
 const ALLOWED_ASSESSMENT_STATUSES = new Set([
   "completed",
   "contact_requested",
@@ -1787,7 +1791,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
   }
 
-  async function requireSwayphicsOwner() {
+  async function requireSwayphicsOwner(operation = "bank-statement") {
     const result = await upstream("/rest/v1/rpc/is_swayphics_owner", {
       method: "POST",
       accessToken: currentSession.accessToken,
@@ -1803,10 +1807,277 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     }
 
     if (result.data !== true) {
-      return errorResponse("This bank-statement operation is restricted to the active Swayphics owner.", 403);
+      return errorResponse("This " + operation + " operation is restricted to the active Swayphics owner.", 403);
     }
 
     return null;
+  }
+
+  async function ownerPaymentFailure(result, fallback) {
+    if (result.status === 401) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
+    }
+    if (result.status === 403) {
+      return errorResponse("This payment-maintenance operation requires active Swayphics owner access.", 403);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.message === "string"
+        ? result.data.message.trim().slice(0, 300)
+        : typeof result.data?.error === "string"
+          ? result.data.error.trim().slice(0, 300)
+          : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function callOwnerPaymentRpc(name, body, fallback) {
+    const result = await upstream("/rest/v1/rpc/" + name, {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        response: await ownerPaymentFailure(result, fallback)
+      };
+    }
+    return { ok: true, data: result.data };
+  }
+
+  async function listYocoTestPaymentCleanupCandidates() {
+    const ownerDenied = await requireSwayphicsOwner("test-payment cleanup");
+    if (ownerDenied) return ownerDenied;
+
+    const result = await callOwnerPaymentRpc(
+      "admin_list_yoco_test_payment_cleanup_candidates",
+      {},
+      "Verified Yoco test-payment cleanup candidates could not be loaded."
+    );
+    if (!result.ok) return result.response;
+
+    if (result.data?.ok !== true || !Array.isArray(result.data.payments)) {
+      return errorResponse("The Yoco test-payment candidate response could not be verified.", 502);
+    }
+
+    const payments = result.data.payments.flatMap((row) => {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.payment_id || "")) ||
+        !UUID_PATTERN.test(String(row.invoice_id || ""))
+      ) {
+        return [];
+      }
+      const amount = Number(row.amount);
+      return [{
+        payment_id: String(row.payment_id).toLowerCase(),
+        invoice_id: String(row.invoice_id).toLowerCase(),
+        invoice_number: typeof row.invoice_number === "string" ? row.invoice_number : "",
+        client_name: typeof row.client_name === "string" ? row.client_name : "",
+        amount: Number.isFinite(amount) ? amount : null,
+        currency: typeof row.currency === "string" ? row.currency : "",
+        paid_at: typeof row.paid_at === "string" ? row.paid_at : null,
+        receipt_number: typeof row.receipt_number === "string" ? row.receipt_number : ""
+      }];
+    });
+
+    return jsonResponse({ ok: true, payments });
+  }
+
+  async function getManualTestEftVoidStatus() {
+    const ownerDenied = await requireSwayphicsOwner("manual test-EFT void");
+    if (ownerDenied) return ownerDenied;
+
+    const result = await callOwnerPaymentRpc(
+      "admin_get_manual_test_eft_void_status",
+      {},
+      "The specific manual test-EFT status could not be loaded."
+    );
+    if (!result.ok) return result.response;
+
+    const row = result.data;
+    if (
+      !row ||
+      typeof row !== "object" ||
+      row.ok !== true ||
+      String(row.payment_id || "").toLowerCase() !== MANUAL_TEST_EFT_PAYMENT_ID ||
+      String(row.invoice_id || "").toLowerCase() !== MANUAL_TEST_EFT_INVOICE_ID ||
+      row.invoice_number !== "SWY-2026-0010" ||
+      row.receipt_number !== "SW-RCPT-2026-000001" ||
+      String(row.bank_transfer_submission_id || "").toLowerCase() !== MANUAL_TEST_EFT_SUBMISSION_ID
+    ) {
+      return errorResponse("The R700 manual test-EFT status no longer matches its fixed reviewed transaction.", 409);
+    }
+
+    return jsonResponse({
+      ok: true,
+      payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+      payment_status: row.payment_status,
+      payment_provider: row.payment_provider ?? null,
+      amount: Number(row.amount),
+      currency: row.currency,
+      method: row.method,
+      reference: row.reference,
+      invoice_id: MANUAL_TEST_EFT_INVOICE_ID,
+      invoice_number: row.invoice_number,
+      invoice_status: row.invoice_status,
+      invoice_amount_paid: Number(row.invoice_amount_paid),
+      invoice_amount_outstanding: Number(row.invoice_amount_outstanding),
+      invoice_archived: row.invoice_archived === true,
+      receipt_number: row.receipt_number,
+      receipt_voided_at: row.receipt_voided_at ?? null,
+      receipt_void_reason: row.receipt_void_reason ?? null,
+      bank_transfer_submission_id: MANUAL_TEST_EFT_SUBMISSION_ID,
+      bank_transfer_status: row.bank_transfer_status,
+      bank_transfer_voided_at: row.bank_transfer_voided_at ?? null,
+      bank_transfer_void_reason: row.bank_transfer_void_reason ?? null,
+      audit_id: row.audit_id ?? null,
+      audit_created_at: row.audit_created_at ?? null
+    });
+  }
+
+  async function voidManualTestEft(request) {
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    const body = parsed.value;
+    if (
+      Object.keys(body).some((key) => !["confirmation", "reason"].includes(key)) ||
+      body.confirmation !== MANUAL_TEST_EFT_CONFIRMATION ||
+      typeof body.reason !== "string" ||
+      body.reason.trim().length < 10 ||
+      body.reason.trim().length > 500
+    ) {
+      return errorResponse("The exact R700 test-EFT confirmation and a 10–500-character reason are required.", 400);
+    }
+
+    const ownerDenied = await requireSwayphicsOwner("manual test-EFT void");
+    if (ownerDenied) return ownerDenied;
+
+    const result = await callOwnerPaymentRpc(
+      "admin_void_manual_test_eft",
+      {
+        p_payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+        p_confirmation: MANUAL_TEST_EFT_CONFIRMATION,
+        p_reason: body.reason.trim()
+      },
+      "The fixed R700 manual test-EFT could not be voided. Reload its owner-only status before retrying."
+    );
+    if (!result.ok) return result.response;
+
+    const row = result.data;
+    if (
+      !row ||
+      row.ok !== true ||
+      String(row.payment_id || "").toLowerCase() !== MANUAL_TEST_EFT_PAYMENT_ID ||
+      String(row.invoice_id || "").toLowerCase() !== MANUAL_TEST_EFT_INVOICE_ID ||
+      String(row.bank_transfer_submission_id || "").toLowerCase() !== MANUAL_TEST_EFT_SUBMISSION_ID ||
+      row.invoice_number !== "SWY-2026-0010" ||
+      row.receipt_number !== "SW-RCPT-2026-000001" ||
+      !UUID_PATTERN.test(String(row.audit_id || "")) ||
+      Number(row.amount_voided) !== 700
+    ) {
+      return errorResponse("The fixed R700 test-EFT void response could not be verified. Refresh its owner-only status before retrying.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      payment_id: MANUAL_TEST_EFT_PAYMENT_ID,
+      invoice_id: MANUAL_TEST_EFT_INVOICE_ID,
+      invoice_number: "SWY-2026-0010",
+      receipt_number: "SW-RCPT-2026-000001",
+      bank_transfer_submission_id: MANUAL_TEST_EFT_SUBMISSION_ID,
+      audit_id: row.audit_id,
+      amount_voided: 700,
+      message: typeof row.message === "string" ? row.message.slice(0, 500) : ""
+    });
+  }
+
+  async function cleanupYocoTestPayment(request, pathname) {
+    const match = pathname.match(
+      /^\/api\/admin\/yoco-test-payments\/([0-9a-f-]+)\/cleanup$/i
+    );
+    const paymentId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!paymentId) return errorResponse("A valid Yoco test payment is required.", 400);
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    const body = parsed.value;
+    const expectedConfirmation = "DELETE TEST PAYMENT " + paymentId;
+    if (
+      Object.keys(body).some((key) => !["confirmation", "reason"].includes(key)) ||
+      body.confirmation !== expectedConfirmation ||
+      typeof body.reason !== "string" ||
+      body.reason.trim().length < 10 ||
+      body.reason.trim().length > 500
+    ) {
+      return errorResponse("The exact payment-bound cleanup confirmation and a 10–500-character reason are required.", 400);
+    }
+
+    const ownerDenied = await requireSwayphicsOwner("Yoco test-payment cleanup");
+    if (ownerDenied) return ownerDenied;
+
+    const candidates = await callOwnerPaymentRpc(
+      "admin_list_yoco_test_payment_cleanup_candidates",
+      {},
+      "Verified Yoco test-payment cleanup candidates could not be rechecked."
+    );
+    if (!candidates.ok) return candidates.response;
+    const eligible = candidates.data?.ok === true &&
+      Array.isArray(candidates.data.payments) &&
+      candidates.data.payments.some((row) =>
+        row && String(row.payment_id || "").toLowerCase() === paymentId
+      );
+    if (!eligible) {
+      return errorResponse("This payment is no longer in the verified Yoco test cleanup candidate list. Refresh the list before continuing.", 409);
+    }
+
+    const result = await callOwnerPaymentRpc(
+      "admin_cleanup_yoco_test_payment",
+      {
+        p_payment_id: paymentId,
+        p_confirmation: expectedConfirmation,
+        p_reason: body.reason.trim()
+      },
+      "The Yoco test payment could not be cleaned up. Refresh the candidate list before retrying."
+    );
+    if (!result.ok) return result.response;
+
+    const row = result.data;
+    if (
+      !row ||
+      row.ok !== true ||
+      String(row.payment_id || "").toLowerCase() !== paymentId ||
+      !UUID_PATTERN.test(String(row.payment_attempt_id || "")) ||
+      !UUID_PATTERN.test(String(row.audit_id || "")) ||
+      typeof row.receipt_number !== "string" ||
+      !row.receipt_number
+    ) {
+      return errorResponse("The Yoco test cleanup response could not be verified. Refresh the candidate list before retrying.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      payment_id: paymentId,
+      payment_attempt_id: row.payment_attempt_id,
+      receipt_number: row.receipt_number,
+      audit_id: row.audit_id,
+      message: typeof row.message === "string" ? row.message.slice(0, 500) : ""
+    });
   }
 
   function validBankStatementDate(value) {
@@ -2619,6 +2890,22 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (/^\/api\/admin\/bank-statements\/lines\/[0-9a-f-]+\/review$/i.test(url.pathname) && method === "POST") {
       return reviewBankStatementLine(request, url.pathname);
+    }
+
+    if (url.pathname === "/api/admin/yoco-test-payments/cleanup-candidates" && method === "GET") {
+      return listYocoTestPaymentCleanupCandidates();
+    }
+
+    if (url.pathname === "/api/admin/manual-test-eft/void-status" && method === "GET") {
+      return getManualTestEftVoidStatus();
+    }
+
+    if (url.pathname === "/api/admin/manual-test-eft/void" && method === "POST") {
+      return voidManualTestEft(request);
+    }
+
+    if (/^\/api\/admin\/yoco-test-payments\/[0-9a-f-]+\/cleanup$/i.test(url.pathname) && method === "POST") {
+      return cleanupYocoTestPayment(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/payment-reconciliation/overview" && method === "GET") {
