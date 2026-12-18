@@ -269,7 +269,7 @@ jobs:
           sleep 3
           pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$tab_id" -o "$out_dir/homepage-desktop-1440x900.png"
 
-          services_nav_output="$(pinchtab --server "$PINCHTAB_SERVER" nav "https://swayphics.co.za/services/" --new-tab)"
+          services_nav_output="$(pinchtab --server "$PINCHTAB_SERVER" nav "http://swayphics-preview:8765/services/" --new-tab)"
           printf '%s\n' "$services_nav_output" > "$out_dir/services-navigation.log"
           services_tab_id="$(printf '%s\n' "$services_nav_output" | sed -n '1p' | tr -d '\r')"
           if [[ -z "$services_tab_id" || "$services_tab_id" == \{* ]]; then
@@ -425,6 +425,8 @@ jobs:
               "homepage-mobile-390x844.png",
               "homepage-tablet-768x1024.png",
               "homepage-desktop-1440x900.png",
+              "services-mobile-390x844.png",
+              "services-desktop-1440x900.png",
           ]
           responsive_missing = [
               name for name in responsive_files
