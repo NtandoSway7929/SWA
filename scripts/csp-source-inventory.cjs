@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const EXCLUDED_DIRECTORIES = new Set([".git", "node_modules", ".agents", "tests"]);
+const EXCLUDED_DIRECTORIES = new Set([".git", ".github", "node_modules", ".agents", "tests"]);
 const HTML_EXTENSIONS = new Set([".html", ".htm"]);
 const INLINE_EVENT_NAMES = [
   "onabort", "onauxclick", "onbeforeinput", "onblur", "oncancel",
@@ -96,6 +96,20 @@ function scanHtml(relativePath, source) {
     }
   }
 
+  const stylePattern = /<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi;
+  const inlineStyles = [];
+  let inlineStyleBytes = 0;
+
+  for (const match of source.matchAll(stylePattern)) {
+    const body = match[2] || "";
+    if (!body.trim()) continue;
+
+    const hash = crypto.createHash("sha256").update(body, "utf8").digest("base64");
+    const bytes = Buffer.byteLength(body, "utf8");
+    inlineStyleBytes += bytes;
+    inlineStyles.push({ bytes, sha256: "sha256-" + hash });
+  }
+
   const resourceUrls = [];
   const resourceTagPattern = /<(?:script|link|img|iframe|source|video|audio)\b([^>]*)>/gi;
   for (const match of source.matchAll(resourceTagPattern)) {
@@ -122,6 +136,9 @@ function scanHtml(relativePath, source) {
     dynamicScriptUrls: [...new Set(dynamicScriptUrls)].sort(),
     remoteResourceHosts: [...new Set(resourceUrls.map(hostOf).filter(Boolean))].sort(),
     inlineEventHandlerAttributes: findQuotedEventAttributes(source),
+    inlineStyleBlockCount: inlineStyles.length,
+    inlineStyleBytes,
+    inlineStyleHashes: inlineStyles.map((item) => item.sha256),
     inlineStyleAttributeCount: [...source.matchAll(/\s+style\s*=\s*(?:\"[^\"]*\"|'[^']*')/gi)].length
   };
 }
@@ -138,6 +155,11 @@ function buildInventory(root = ROOT) {
     pagesWithInlineScripts: pages.filter((page) => page.inlineScriptCount > 0).length,
     pagesWithInlineEventHandlers: pages.filter((page) => page.inlineEventHandlerAttributes.length > 0).length,
     totalInlineScriptBytes: pages.reduce((sum, page) => sum + page.inlineScriptBytes, 0),
+    pagesWithInlineStyleBlocks: pages.filter((page) => page.inlineStyleBlockCount > 0).length,
+    pagesWithInlineStyleAttributes: pages.filter((page) => page.inlineStyleAttributeCount > 0).length,
+    totalInlineStyleBytes: pages.reduce((sum, page) => sum + page.inlineStyleBytes, 0),
+    totalInlineStyleAttributes: pages.reduce((sum, page) => sum + page.inlineStyleAttributeCount, 0),
+    inlineStyleHashes: [...new Set(pages.flatMap((page) => page.inlineStyleHashes))].sort(),
     externalScriptHosts: [...new Set(pages.flatMap((page) => page.externalScriptHosts))].sort(),
     externalScriptsMissingSri: [...new Set(pages.flatMap((page) => page.externalScriptsMissingSri))].sort(),
     pages
@@ -155,6 +177,11 @@ if (require.main === module) {
       "Pages with inline scripts: " + inventory.pagesWithInlineScripts + "\n" +
       "Pages with inline event handlers: " + inventory.pagesWithInlineEventHandlers + "\n" +
       "Total inline script bytes: " + inventory.totalInlineScriptBytes + "\n" +
+      "Pages with inline style blocks: " + inventory.pagesWithInlineStyleBlocks + "\n" +
+      "Total inline style bytes: " + inventory.totalInlineStyleBytes + "\n" +
+      "Pages with inline style attributes: " + inventory.pagesWithInlineStyleAttributes + "\n" +
+      "Total inline style attributes: " + inventory.totalInlineStyleAttributes + "\n" +
+      "Unique inline style hashes: " + inventory.inlineStyleHashes.length + "\n" +
       "External script hosts: " + inventory.externalScriptHosts.join(", ") + "\n" +
       "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n" +
       (inventory.externalScriptsMissingSri.length
@@ -164,7 +191,20 @@ if (require.main === module) {
       (inventory.pages.filter((page) => page.inlineEventHandlerAttributes.length > 0)
         .map((page) => "  - " + page.path + ": " +
           page.inlineEventHandlerAttributes.map((item) => item.name).join(", "))
-        .join("\n") || "  - none") + "\n"
+        .join("\n") || "  - none") + "\n" +
+      "Inline CSP details by page:\n" +
+      inventory.pages
+        .filter((page) => page.inlineScriptCount > 0 || page.inlineStyleBlockCount > 0 || page.inlineStyleAttributeCount > 0)
+        .map((page) => [
+          "  - " + page.path,
+          "scripts=" + page.inlineScriptCount + " (" + page.inlineScriptBytes + " bytes)",
+          "styles=" + page.inlineStyleBlockCount + " (" + page.inlineStyleBytes + " bytes)",
+          "styleAttributes=" + page.inlineStyleAttributeCount,
+          "eventHandlers=" + page.inlineEventHandlerAttributes.length,
+          "scriptHashes=" + (page.inlineScriptHashes.join(" ") || "none"),
+          "styleHashes=" + (page.inlineStyleHashes.join(" ") || "none")
+        ].join("; "))
+        .join("\n") + "\n"
     );
   }
 }

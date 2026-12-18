@@ -1,12 +1,15 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const {
   findQuotedEventAttributes,
-  scanHtml
+  scanHtml,
+  walkHtmlFiles
 } = require("./csp-source-inventory.cjs");
 
 test("source scan recognises quoted HTML event attributes, not on-prefixed identifiers", () => {
@@ -21,6 +24,20 @@ test("source scan recognises quoted HTML event attributes, not on-prefixed ident
 
   const events = findQuotedEventAttributes(source);
   assert.deepEqual(events.map((item) => item.name), ["onclick", "onerror"]);
+});
+
+test("repository metadata templates are excluded from the production HTML inventory", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "swayphics-csp-inventory-"));
+
+  try {
+    fs.mkdirSync(path.join(root, ".github", "templates"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".github", "templates", "article.html"), "<p>template</p>");
+    fs.writeFileSync(path.join(root, "index.html"), "<main>public page</main>");
+
+    assert.deepEqual(walkHtmlFiles(root), ["index.html"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("inline script inventory produces deterministic CSP SHA-256 hashes", () => {
@@ -44,6 +61,29 @@ test("remote script inventory distinguishes scripts without SRI", () => {
   ]);
   assert.deepEqual(page.externalScriptHosts, ["cdn.example.test"]);
   assert.deepEqual(page.remoteResourceHosts, ["cdn.example.test", "fonts.example.test"]);
+});
+
+test("inline style blocks are counted and produce deterministic CSP SHA-256 hashes", () => {
+  const css = "body { color: red; }";
+  const html = "<style>" + css + "</style>";
+  const page = scanHtml("sample.html", html);
+  const expected = "sha256-" + crypto.createHash("sha256").update(css, "utf8").digest("base64");
+
+  assert.equal(page.inlineStyleBlockCount, 1);
+  assert.equal(page.inlineStyleBytes, Buffer.byteLength(css, "utf8"));
+  assert.deepEqual(page.inlineStyleHashes, [expected]);
+});
+
+test("inline style attributes are counted separately from inline style blocks", () => {
+  const html = [
+    '<div style="color: red"></div>',
+    "<p style='display: none'></p>",
+    "<style>body { margin: 0; }</style>"
+  ].join("");
+  const page = scanHtml("sample.html", html);
+
+  assert.equal(page.inlineStyleBlockCount, 1);
+  assert.equal(page.inlineStyleAttributeCount, 2);
 });
 
 test("production portal legacy inline handler inventory remains bounded during remediation", () => {
