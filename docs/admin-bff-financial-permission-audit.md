@@ -155,6 +155,17 @@ The manual test-EFT void is fixed to one reviewed R700 test transaction. It veri
 
 Yoco cleanup accepts only validated Yoco test-mode payment evidence with a processed, signature-verified success webhook, no refund/reconciliation/bank-transfer evidence, an exact confirmation string tied to the selected payment ID and a 10–500-character reason. It writes an immutable cleanup audit snapshot before removing the test payment and receipt while retaining the provider attempt/webhook evidence. It is not a general payment-delete operation.
 
+### Owner-only BFF prototype routes
+
+The isolated BFF now exposes four R4 routes:
+
+- GET /api/admin/yoco-test-payments/cleanup-candidates calls only admin_list_yoco_test_payment_cleanup_candidates after a fresh is_swayphics_owner() check. The response is reduced to payment/invoice IDs, invoice number, client label, amount/currency, paid time and receipt number.
+- GET /api/admin/manual-test-eft/void-status calls only admin_get_manual_test_eft_void_status after the owner check. The BFF verifies the hard-pinned payment, invoice, receipt and approved submission IDs before returning the status projection.
+- POST /api/admin/manual-test-eft/void accepts only confirmation and reason. It takes no payment ID from the browser; the BFF supplies the one reviewed R700 payment ID and exact confirmation phrase, and verifies the exact invoice/receipt/submission/audit/amount response.
+- POST /api/admin/yoco-test-payments/:payment_id/cleanup derives the payment ID from the route, validates the exact payment-bound confirmation and reason, rechecks the owner-only eligible candidate RPC immediately before the cleanup RPC, and verifies the payment/attempt/receipt/audit response.
+
+The functions each independently check is_swayphics_owner() in PostgreSQL. The manual EFT RPC is pinned to the exact SWY-2026-0010 / SW-RCPT-2026-000001 / approved submission combination and blocks refunds, reconciliation, provider attempts and statement matches. The Yoco cleanup RPC requires a matched succeeded Yoco TEST attempt plus a signature-verified processed success webhook and excludes refunds, reconciliation and bank-transfer evidence; it writes an immutable cleanup audit snapshot and retains provider attempt/webhook evidence. No service-role key is used by the BFF. These routes are prototype-only, covered by mocked Node/Workerd tests, and not deployed. The existing payment-receipts.js UI still uses browser-held tokens.
+
 ## 8. Invoice partial-payment settings caveat
 
 admin_set_invoice_payment_settings(...) is an authenticated SECURITY DEFINER RPC that checks auth.uid() and is_swayphics_admin(), locks the invoice and requires an issued invoice with an outstanding balance. Partial payment is restricted to ZAR invoices; a deposit must be greater than zero and no more than the current outstanding amount.
