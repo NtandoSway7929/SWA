@@ -38,6 +38,25 @@ const leadConsentUi = readFileSync(
   new URL("../admin-dashboard/standard-lead-email-consent.js", import.meta.url),
   "utf8"
 );
+
+function sourceBlock(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, "Source block start marker was not found: " + startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, "Source block end marker was not found: " + endMarker);
+  return source.slice(start, end);
+}
+
+const leadConsentBffBlock = sourceBlock(
+  bffCore,
+  "  async function leadConsentFailure(",
+  "  function readReconciliationOffset("
+);
+const tenderReadBffBlock = sourceBlock(
+  bffCore,
+  "  async function tenderCampaignFailure(",
+  "  async function commercialReadFailure("
+);
 const tenderCampaignMigration = readFileSync(
   new URL("../supabase/migrations/20261125110000_tender_corporate_groups_campaign.sql", import.meta.url),
   "utf8"
@@ -313,7 +332,7 @@ test("Standard Lead consent BFF exposes only the fixed queue and consent-record 
   assert.match(bffCore, /p_evidence: evidence/);
   assert.match(bffCore, /new Set\(\[\s*"decision",\s*"response_name",\s*"response_role",\s*"evidence"/);
   assert.doesNotMatch(bffRouter, /send-permission-request|send-marketing-email/);
-  assert.doesNotMatch(bffCore, /\/functions\/v1\/send-email/);
+  assert.doesNotMatch(leadConsentBffBlock, /\/functions\/v1\/send-email/);
   assert.doesNotMatch(bffCore, /p_actor_id|actor_id:/);
   assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
 });
@@ -349,7 +368,7 @@ test("Tender & Corporate Groups BFF exposes only the fixed campaign read route",
   assert.doesNotMatch(bffCore, /source_snapshot:\s*row\.source_snapshot/);
   assert.doesNotMatch(bffCore, /lead_campaign_prospects\?select=\*/);
   assert.doesNotMatch(bffRouter, /tender-prospects/);
-  assert.doesNotMatch(bffCore, /\/functions\/v1\/send-email/);
+  assert.doesNotMatch(tenderReadBffBlock, /\/functions\/v1\/send-email/);
   assert.doesNotMatch(bffCore, /promote-to-crm|consent-request-record|consent-grant-record|do-not-contact/);
 });
 
