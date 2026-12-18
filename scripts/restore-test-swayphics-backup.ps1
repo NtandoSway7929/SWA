@@ -6,6 +6,7 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
 function Get-PgTool([string]$Name) {
     $path = Join-Path $PostgresBin ($Name + '.exe')
     if (Test-Path -LiteralPath $path -PathType Leaf) { return $path }
@@ -13,34 +14,164 @@ function Get-PgTool([string]$Name) {
     if ($command) { return $command.Source }
     throw "$Name not found; set -PostgresBin."
 }
-function Invoke-LocalPg([string]$Path,[string[]]$Arguments,[string]$Log) {
-    # Windows PowerShell 5.1 may promote redirected native stderr to a terminating error.
-    # Capture it without terminating, then use the native process exit code as authority.
+
+function ConvertTo-WindowsCommandLineArgument([string]$Argument) {
+    if ($null -eq $Argument) { return '""' }
+    $builder = New-Object System.Text.StringBuilder
+    [void]$builder.Append('"')
+    $backslashes = 0
+    for ($index = 0; $index -lt $Argument.Length; $index++) {
+        $character = $Argument[$index]
+        if ($character -eq [char]92) {
+            $backslashes++
+            continue
+        }
+        if ($character -eq [char]34) {
+            for ($count = 0; $count -lt (2 * $backslashes + 1); $count++) {
+                [void]$builder.Append([char]92)
+            }
+            [void]$builder.Append([char]34)
+        } else {
+            for ($count = 0; $count -lt $backslashes; $count++) {
+                [void]$builder.Append([char]92)
+            }
+            [void]$builder.Append($character)
+        }
+        $backslashes = 0
+    }
+    for ($count = 0; $count -lt (2 * $backslashes); $count++) {
+        [void]$builder.Append([char]92)
+    }
+    [void]$builder.Append('"')
+    return $builder.ToString()
+}
+
+function Invoke-LocalPg {
+    param(
+        [Parameter(Mandatory=$true)][string]$Path,
+        [Parameter(Mandatory=$true)][string[]]$Arguments,
+        [Parameter(Mandatory=$true)][string]$Log,
+        [ValidateRange(1,86400)][int]$TimeoutSeconds = 300
+    )
+
+    $toolName = Split-Path -Leaf $Path
+    $startedAt = Get-Date
+    Write-Host "[$($startedAt.ToString('HH:mm:ss'))] Running $toolName (timeout: $TimeoutSeconds seconds)." -ForegroundColor Cyan
+
+    # The .cmd branch is used only by the Windows PowerShell 5.1 regression probe.
+    # Real PostgreSQL tools are .exe files and use the bounded process runner below.
+    if ([IO.Path]::GetExtension($Path) -in @('.cmd','.bat')) {
+        $output = @()
+        $code = -1
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $output = @(& $Path @Arguments 2>&1)
+            $code = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
+        if ($output.Count) {
+            $output | ForEach-Object { [string]$_ } | Add-Content -LiteralPath $Log -Encoding UTF8
+        }
+        $global:LASTEXITCODE = $code
+        if ($code -ne 0) { throw "$toolName failed (exit $code). Review $Log." }
+        return $output
+    }
+
+    $stdoutPath = Join-Path $env:TEMP ('Swayphics-PgStdout-' + [guid]::NewGuid().ToString('N') + '.log')
+    $stderrPath = Join-Path $env:TEMP ('Swayphics-PgStderr-' + [guid]::NewGuid().ToString('N') + '.log')
+    $process = $null
+    $timedOut = $false
     $output = @()
     $code = -1
-    $previousErrorActionPreference = $ErrorActionPreference
     try {
-        $ErrorActionPreference = 'Continue'
-        $output = @(& $Path @Arguments 2>&1)
-        $code = $LASTEXITCODE
+        $argumentString = (($Arguments | ForEach-Object {
+            ConvertTo-WindowsCommandLineArgument ([string]$_)
+        }) -join ' ')
+
+        "[$($startedAt.ToString('o'))] START $toolName timeout=$TimeoutSeconds seconds" | Add-Content -LiteralPath $Log -Encoding UTF8
+        $process = Start-Process -FilePath $Path -ArgumentList $argumentString -NoNewWindow -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -ErrorAction Stop
+
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $nextHeartbeat = 15
+        while (-not $process.WaitForExit(1000)) {
+            if ($watch.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+                $timedOut = $true
+                try {
+                    $process.Kill()
+                    [void]$process.WaitForExit(10000)
+                } catch {
+                    "[$([DateTime]::UtcNow.ToString('o'))] WARNING: Could not confirm termination after timeout: $($_.Exception.Message)" | Add-Content -LiteralPath $Log -Encoding UTF8
+                }
+                break
+            }
+            if ($watch.Elapsed.TotalSeconds -ge $nextHeartbeat) {
+                Write-Host "$toolName is still running ($nextHeartbeat seconds elapsed)." -ForegroundColor DarkCyan
+                $nextHeartbeat += 15
+            }
+        }
+        if (-not $timedOut) {
+            $process.WaitForExit()
+            $code = $process.ExitCode
+        }
+
+        $stdout = @()
+        $stderr = @()
+        if (Test-Path -LiteralPath $stdoutPath) { $stdout = @([IO.File]::ReadAllLines($stdoutPath)) }
+        if (Test-Path -LiteralPath $stderrPath) { $stderr = @([IO.File]::ReadAllLines($stderrPath)) }
+        $output = @($stdout) + @($stderr)
+
+        if ($stdout.Count) { $stdout | ForEach-Object { "[stdout] $_" } | Add-Content -LiteralPath $Log -Encoding UTF8 }
+        if ($stderr.Count) { $stderr | ForEach-Object { "[stderr] $_" } | Add-Content -LiteralPath $Log -Encoding UTF8 }
+        if ($timedOut) {
+            "[$([DateTime]::UtcNow.ToString('o'))] TIMEOUT $toolName after $TimeoutSeconds seconds." | Add-Content -LiteralPath $Log -Encoding UTF8
+            throw "$toolName timed out after $TimeoutSeconds seconds. Review $Log."
+        }
+
+        "[$([DateTime]::UtcNow.ToString('o'))] EXIT $toolName code=$code elapsed=$([Math]::Round($watch.Elapsed.TotalSeconds,2))s" | Add-Content -LiteralPath $Log -Encoding UTF8
+        $global:LASTEXITCODE = $code
+        if ($code -ne 0) { throw "$toolName failed (exit $code). Review $Log." }
+        return $output
     }
     finally {
-        $ErrorActionPreference = $previousErrorActionPreference
+        if ($process) { $process.Dispose() }
+        Remove-Item -LiteralPath $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
     }
-    if ($output.Count) { $output | ForEach-Object { [string]$_ } | Add-Content -LiteralPath $Log -Encoding UTF8 }
-    if ($code -ne 0) { throw "$(Split-Path -Leaf $Path) failed (exit $code). Review $Log." }
-    return $output
 }
+
+function Save-RestoreResult {
+    $resultPath = Join-Path $root 'restore-test-result.json'
+    $temporaryPath = $resultPath + '.tmp'
+    $json = $result | ConvertTo-Json -Depth 8
+    [IO.File]::WriteAllText($temporaryPath,$json,(New-Object System.Text.UTF8Encoding($false)))
+    Move-Item -LiteralPath $temporaryPath -Destination $resultPath -Force
+}
+
+function Set-RestoreStage([string]$Stage,[string]$Message) {
+    $result.stage = $Stage
+    Save-RestoreResult
+    Write-Host "[$Stage] $Message" -ForegroundColor Cyan
+}
+
 $BackupDirectory = (Resolve-Path -LiteralPath $BackupDirectory).Path
+Write-Host '[validate] Verifying backup artifacts before creating the isolated cluster.' -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot 'verify-swayphics-backup.ps1') -BackupDirectory $BackupDirectory -PostgresBin $PostgresBin | Out-Null
+
 $manifest = Get-Content (Join-Path $BackupDirectory 'backup-manifest.json') -Raw | ConvertFrom-Json
 $roles = Get-Content (Join-Path $BackupDirectory 'role-inventory.json') -Raw | ConvertFrom-Json
 $extensions = Get-Content (Join-Path $BackupDirectory 'extension-inventory.json') -Raw | ConvertFrom-Json
-$initdb = Get-PgTool 'initdb'; $pgCtl = Get-PgTool 'pg_ctl'; $psql = Get-PgTool 'psql'
-$createdb = Get-PgTool 'createdb'; $pgRestore = Get-PgTool 'pg_restore'
+$initdb = Get-PgTool 'initdb'
+$pgCtl = Get-PgTool 'pg_ctl'
+$psql = Get-PgTool 'psql'
+$createdb = Get-PgTool 'createdb'
+$pgRestore = Get-PgTool 'pg_restore'
+
 $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$Port)
 try { $probe.Start() } catch { throw "Local restore-test port $Port is already in use." } finally { $probe.Stop() }
-$root = Join-Path $BackupDirectory ('restore-test-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssZ'))
+
+$root = Join-Path $BackupDirectory ('restore-test-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssfffZ'))
 New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
 $data = Join-Path $root 'pgdata'
 $serverLog = Join-Path $root 'postgres-server.log'
@@ -49,63 +180,104 @@ $restoreLog = Join-Path $root 'pg_restore.log'
 $checkLog = Join-Path $root 'checks.log'
 $db = 'swayphics_restore_test'
 $started = $false
+
 $envKeys = @('PGHOST','PGPORT','PGDATABASE','PGUSER','PGPASSWORD','PGPASSFILE','PGSSLMODE','PGSERVICE','PGSERVICEFILE')
 $savedEnvironment = @{}
 foreach ($key in $envKeys) { $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
 $env:PGSSLMODE = 'disable'
 Remove-Item Env:PGPASSWORD,Env:PGPASSFILE,Env:PGSERVICE,Env:PGSERVICEFILE -ErrorAction SilentlyContinue
+
 $result = [ordered]@{
-    status='running'; database=$db; host='127.0.0.1'; port=$Port
+    status='running'; stage='preparing'; database=$db; host='127.0.0.1'; port=$Port
     archiveSha256=$manifest.artifacts.'database.dump'.sha256
     expectedTables=[int]$manifest.dump.tableDefinitionCount
     expectedSequences=[int]$manifest.dump.sequenceDefinitionCount
     actualTables=$null; actualSequences=$null; invalidConstraints=$null; invalidIndexes=$null
-    error=$null; completedAtUtc=$null
+    error=$null; cleanupError=$null; completedAtUtc=$null
 }
+Save-RestoreResult
+
 try {
-    Invoke-LocalPg $initdb @('-D',$data,'--username=postgres','--encoding=UTF8','--auth-local=trust','--auth-host=trust') $controlLog | Out-Null
-    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog | Out-Null
+    Set-RestoreStage 'initialising_cluster' 'Creating a fresh local PostgreSQL cluster.'
+    Invoke-LocalPg $initdb @('-D',$data,'--username=postgres','--encoding=UTF8','--auth-local=trust','--auth-host=trust') $controlLog -TimeoutSeconds 180 | Out-Null
+
+    Set-RestoreStage 'starting_cluster' "Starting PostgreSQL on 127.0.0.1:$Port."
+    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog -TimeoutSeconds 120 | Out-Null
     $started = $true
+
     $base = @('-X','-A','-t','-q','--no-password','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d','postgres')
-    $available = Invoke-LocalPg $psql ($base + @('-c','SELECT name FROM pg_available_extensions ORDER BY name;')) $checkLog |
-        ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }
+    Set-RestoreStage 'checking_extensions' 'Checking that every required extension is available locally.'
+    $available = Invoke-LocalPg $psql ($base + @('-c','SELECT name FROM pg_available_extensions ORDER BY name;')) $checkLog -TimeoutSeconds 60 | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }
     $missing = @($extensions.extensions | Where-Object { $_ -notin $available })
     if ($missing.Count) { throw ('Missing local PostgreSQL extension packages: ' + ($missing -join ', ')) }
+
+    Set-RestoreStage 'recreating_roles' 'Creating NOLOGIN placeholders for archived role names.'
     foreach ($name in $roles.roles) {
         $role = [string]$name
         if ([string]::IsNullOrWhiteSpace($role) -or $role -eq 'postgres' -or $role.StartsWith('pg_')) { continue }
         $literal = $role.Replace("'","''")
         $identifier = '"' + $role.Replace('"','""') + '"'
-        $found = Invoke-LocalPg $psql ($base + @('-c',"SELECT 1 FROM pg_roles WHERE rolname='$literal';")) $checkLog
+        $found = Invoke-LocalPg $psql ($base + @('-c',"SELECT 1 FROM pg_roles WHERE rolname='$literal';")) $checkLog -TimeoutSeconds 60
         if ($found -notcontains '1') {
-            Invoke-LocalPg $psql ($base + @('-c',"CREATE ROLE $identifier NOLOGIN;")) $checkLog | Out-Null
+            Invoke-LocalPg $psql ($base + @('-c',"CREATE ROLE $identifier NOLOGIN;")) $checkLog -TimeoutSeconds 60 | Out-Null
         }
     }
-    Invoke-LocalPg $createdb @('-h','127.0.0.1','-p',[string]$Port,'-U','postgres',$db) $checkLog | Out-Null
-    Invoke-LocalPg $pgRestore @('--exit-on-error','--single-transaction','--no-owner','--no-acl','--host','127.0.0.1','--port',[string]$Port,'--username','postgres','--dbname',$db,(Join-Path $BackupDirectory 'database.dump')) $restoreLog | Out-Null
+
+    Set-RestoreStage 'creating_database' "Creating isolated database $db."
+    Invoke-LocalPg $createdb @('-h','127.0.0.1','-p',[string]$Port,'-U','postgres',$db) $checkLog -TimeoutSeconds 120 | Out-Null
+
+    Set-RestoreStage 'restoring_archive' 'Restoring database.dump transactionally. Verbose progress is recorded in pg_restore.log.'
+    Invoke-LocalPg $pgRestore @('--verbose','--exit-on-error','--single-transaction','--no-owner','--no-acl','--host','127.0.0.1','--port',[string]$Port,'--username','postgres','--dbname',$db,(Join-Path $BackupDirectory 'database.dump')) $restoreLog -TimeoutSeconds 1800 | Out-Null
 
     $tableSql = "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_schema');"
     $sequenceSql = "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='S' AND n.nspname NOT IN ('pg_catalog','information_schema');"
-    $result.actualTables = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c',$tableSql) $checkLog | Select-Object -Last 1).Trim())
-    $result.actualSequences = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c',$sequenceSql) $checkLog | Select-Object -Last 1).Trim())
-    $result.invalidConstraints = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c','SELECT count(*) FROM pg_constraint WHERE NOT convalidated;') $checkLog | Select-Object -Last 1).Trim())
-    $result.invalidIndexes = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c','SELECT count(*) FROM pg_index WHERE NOT indisvalid;') $checkLog | Select-Object -Last 1).Trim())
+
+    Set-RestoreStage 'validating_objects' 'Checking restored table and sequence counts, constraints and indexes.'
+    $result.actualTables = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c',$tableSql) $checkLog -TimeoutSeconds 60 | Select-Object -Last 1).Trim())
+    $result.actualSequences = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c',$sequenceSql) $checkLog -TimeoutSeconds 60 | Select-Object -Last 1).Trim())
+    $result.invalidConstraints = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c','SELECT count(*) FROM pg_constraint WHERE NOT convalidated;') $checkLog -TimeoutSeconds 60 | Select-Object -Last 1).Trim())
+    $result.invalidIndexes = [int]((Invoke-LocalPg $psql @('-X','-A','-t','-q','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d',$db,'-c','SELECT count(*) FROM pg_index WHERE NOT indisvalid;') $checkLog -TimeoutSeconds 60 | Select-Object -Last 1).Trim())
+
     if ($result.actualTables -ne $result.expectedTables) { throw 'Restored table count does not match archive inventory.' }
     if ($result.actualSequences -ne $result.expectedSequences) { throw 'Restored sequence count does not match archive inventory.' }
     if ($result.invalidConstraints -gt 0 -or $result.invalidIndexes -gt 0) { throw 'Restore contains invalid constraints or indexes; inspect checks.log.' }
     $result.status = 'passed'
+    $result.stage = 'restore_validated'
+    Save-RestoreResult
 } catch {
     $result.status = 'failed'
     $result.error = $_.Exception.Message
-    throw
+    Write-Host "Restore test failed at stage '$($result.stage)': $($result.error)" -ForegroundColor Red
 } finally {
-    if ($started) {
-        try { Invoke-LocalPg $pgCtl @('-D',$data,'-m','fast','-w','stop') $controlLog | Out-Null }
-        catch { $result.status='failed'; $result.error=$_.Exception.Message + '; local server stop failed. Inspect pg-control.log.' }
+    if ($result.status -eq 'running') {
+        $result.status = 'failed'
+        $result.error = "Execution was interrupted before completion at stage '$($result.stage)'."
     }
-    foreach ($key in $savedEnvironment.Keys) { [Environment]::SetEnvironmentVariable($key,$savedEnvironment[$key],'Process') }
+
+    if ($started) {
+        try {
+            Set-RestoreStage 'stopping_cluster' 'Stopping the isolated PostgreSQL cluster.'
+            Invoke-LocalPg $pgCtl @('-D',$data,'-m','fast','-w','stop') $controlLog -TimeoutSeconds 120 | Out-Null
+            $started = $false
+        } catch {
+            $result.cleanupError = $_.Exception.Message
+            if ($result.status -eq 'passed') {
+                $result.status = 'failed'
+                $result.error = 'Restore validation passed, but the isolated PostgreSQL server could not be stopped.'
+            }
+            Write-Host "Cleanup warning: $($result.cleanupError)" -ForegroundColor Yellow
+        }
+    }
+
+    foreach ($key in $savedEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($key,$savedEnvironment[$key],'Process')
+    }
     $result.completedAtUtc = [DateTime]::UtcNow.ToString('o')
-    $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $root 'restore-test-result.json') -Encoding UTF8
+    if ($result.status -eq 'passed') { $result.stage = 'completed' }
+    Save-RestoreResult
 }
-if ($result.status -ne 'passed') { throw "Local restore test did not pass. Results: $root" }
+
+if ($result.status -ne 'passed') {
+    throw "Local isolated restore test FAILED at stage '$($result.stage)'. Error: $($result.error). Results: $root"
+}
 Write-Host "Local isolated restore test passed. Results: $root" -ForegroundColor Green
