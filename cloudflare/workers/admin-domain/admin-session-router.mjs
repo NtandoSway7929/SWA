@@ -1,0 +1,195 @@
+const SESSION_COOKIE = "__Host-sway_admin_session";
+const MAX_BODY_BYTES = 16 * 1024;
+const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+const ADMIN_HOST = "admin.swayphics.co.za";
+
+function jsonError(message, status) {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, private",
+      "Pragma": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    }
+  });
+}
+
+function cookieValue(request, name) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  for (const item of cookieHeader.split(";")) {
+    const separator = item.indexOf("=");
+    if (separator < 0) continue;
+    if (item.slice(0, separator).trim() === name) {
+      return item.slice(separator + 1).trim();
+    }
+  }
+  return "";
+}
+
+function sessionCookie(value) {
+  return SESSION_COOKIE + "=" + value + "; Path=/; Max-Age=" +
+    SESSION_MAX_AGE_SECONDS + "; Secure; HttpOnly; SameSite=Lax";
+}
+
+function clearSessionCookie() {
+  return SESSION_COOKIE + "=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly; SameSite=Lax";
+}
+
+function addSecurityHeaders(response, setCookie) {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("Pragma", "no-cache");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.delete("Access-Control-Allow-Origin");
+  headers.delete("Access-Control-Allow-Credentials");
+  if (setCookie) headers.set("Set-Cookie", setCookie);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomSessionId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function validSessionId(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
+function expectedOrigin(env) {
+  return String(env.ADMIN_ORIGIN || ("https://" + ADMIN_HOST)).replace(/\/+$/, "");
+}
+
+function validateRequestOrigin(request, env, isMutation) {
+  const expected = expectedOrigin(env);
+  const origin = request.headers.get("origin");
+  const fetchSite = request.headers.get("sec-fetch-site");
+
+  if (origin && origin !== expected) return false;
+  if (fetchSite && fetchSite !== "same-origin") return false;
+  if (isMutation && origin !== expected) return false;
+  return true;
+}
+
+function isKnownRoute(pathname, method) {
+  if (pathname === "/api/login") return method === "POST";
+  if (pathname === "/api/session") return method === "GET";
+  if (pathname === "/api/logout") return method === "POST";
+  if (pathname === "/api/bof/assessments") return method === "GET";
+  if (/^\/api\/bof\/assessments\/[0-9a-f-]+$/i.test(pathname)) return method === "GET";
+  if (pathname === "/api/bof/convert") return method === "POST";
+  return false;
+}
+
+async function internalRequest(stub, pathname, search, request) {
+  const method = request.method.toUpperCase();
+  const headers = new Headers();
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+
+  let body;
+  if (method !== "GET" && method !== "HEAD") {
+    const length = Number(request.headers.get("content-length") || 0);
+    if (length > MAX_BODY_BYTES) return jsonError("The request is too large.", 413);
+    const bytes = await request.clone().arrayBuffer();
+    if (bytes.byteLength > MAX_BODY_BYTES) return jsonError("The request is too large.", 413);
+    body = bytes;
+  }
+
+  const internal = new Request(
+    "https://admin-session.internal" + pathname + search,
+    { method, headers, body }
+  );
+
+  return stub.fetch(internal);
+}
+
+export async function handleAdminBffRequest(request, env) {
+  const incoming = new URL(request.url);
+  if (incoming.hostname !== ADMIN_HOST && incoming.hostname !== "localhost" &&
+      incoming.hostname !== "127.0.0.1") {
+    return jsonError("Not found.", 404);
+  }
+
+  const method = request.method.toUpperCase();
+  const pathname = incoming.pathname;
+
+  if (!pathname.startsWith("/api/") && pathname !== "/api") return null;
+  if (!isKnownRoute(pathname, method)) {
+    if (method !== "GET" && method !== "POST") {
+      return jsonError("Method not allowed.", 405);
+    }
+    return jsonError("Not found.", 404);
+  }
+
+  const mutation = method !== "GET";
+  if (!validateRequestOrigin(request, env, mutation)) {
+    return jsonError("The request origin could not be verified.", 403);
+  }
+
+  if (mutation && !/^application\/json(?:\s*;|$)/i.test(
+    request.headers.get("content-type") || ""
+  )) {
+    return jsonError("A JSON request body is required.", 415);
+  }
+
+  if (!env.ADMIN_SESSIONS || typeof env.ADMIN_SESSIONS.idFromName !== "function") {
+    return jsonError("Administrator sessions are not configured.", 503);
+  }
+
+  if (pathname === "/api/login") {
+    const sessionId = randomSessionId();
+    const durableId = await sha256Hex("admin-session:" + sessionId);
+    const stub = env.ADMIN_SESSIONS.get(env.ADMIN_SESSIONS.idFromName(durableId));
+    const upstream = await internalRequest(stub, "/login", "", request);
+
+    if (!upstream.ok) return addSecurityHeaders(upstream);
+    return addSecurityHeaders(upstream, sessionCookie(sessionId));
+  }
+
+  const sessionId = cookieValue(request, SESSION_COOKIE);
+  if (!validSessionId(sessionId)) {
+    const response = jsonError("Sign in to continue.", 401);
+    return addSecurityHeaders(
+      response,
+      pathname === "/api/logout" ? clearSessionCookie() : null
+    );
+  }
+
+  const durableId = await sha256Hex("admin-session:" + sessionId);
+  const stub = env.ADMIN_SESSIONS.get(env.ADMIN_SESSIONS.idFromName(durableId));
+  const response = await internalRequest(
+    stub,
+    pathname,
+    incoming.search,
+    request
+  );
+
+  if (pathname === "/api/logout" || response.status === 401) {
+    return addSecurityHeaders(response, clearSessionCookie());
+  }
+  return addSecurityHeaders(response);
+}
+
+export const ADMIN_SESSION_COOKIE_NAME = SESSION_COOKIE;
