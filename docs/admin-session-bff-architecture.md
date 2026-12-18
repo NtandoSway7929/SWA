@@ -217,7 +217,7 @@ The single-key prototype setting has been replaced by one versioned secret bindi
 }
 ```
 
-This is a schema example only. It contains no real key material. The parser rejects a missing or malformed ring, a missing active key, invalid key identifiers, non-canonical Base64, any key that is not exactly 32 bytes, or more than eight retained keys. The keyring must be provisioned as a Cloudflare Worker **Secret**, not as a plaintext `[vars]` entry in `wrangler.toml`, a repository file, or a CI log. The repository contains no production keyring.
+This is a schema example only. It contains no real key material. The parser rejects a missing or malformed ring, a missing active key, invalid key identifiers, non-canonical Base64, any key that is not exactly 32 bytes, or more than eight retained keys. The keyring must be provisioned as a Cloudflare Worker **Secret**, not as a plaintext `[vars]` entry in `wrangler.toml`, a repository file, or a CI log. The repository contains no production keyring. The login throttle uses a separate 32-byte `LOGIN_RATE_LIMIT_HMAC_KEY` Worker Secret as its HKDF root; it is not derived from or reused as a session-encryption key. Routine session key rotation therefore does not reset per-IP throttle counters.
 
 Each stored session envelope is version 2 and contains `keyId`, a fresh 96-bit random AES-GCM IV, and ciphertext. The key ID and envelope version are bound into AES-GCM additional authenticated data (`swayphics-admin-session:v2:<keyId>`), so changing the key ID cannot redirect decryption to another retained key. The old prototype envelope format (version 1) is not migrated. Since the BFF has never been deployed, no live production sessions should exist in that format; any local prototype records using it must be invalidated and users must sign in again.
 
@@ -234,7 +234,7 @@ For an emergency compromise, remove the compromised key from the active keyring 
 
 ### Recovery and deletion
 
-Maintain a sealed recovery copy of the currently approved keyring in an owner-controlled encrypted secret vault, separate from GitHub and the Cloudflare Worker deployment configuration. Restrict access, record access, and test restoration in an isolated environment before the first production deployment and after any change to the backup procedure. A restored keyring must never be copied into chat, source control, ordinary documents, screenshots or build logs.
+Maintain sealed recovery copies of the currently approved `SESSION_ENCRYPTION_KEYRING` and `LOGIN_RATE_LIMIT_HMAC_KEY` in an owner-controlled encrypted secret vault, separate from GitHub and the Cloudflare Worker deployment configuration. Restrict access, record access, and test restoration in an isolated environment before the first production deployment and after any change to the backup procedure. A restored keyring must never be copied into chat, source control, ordinary documents, screenshots or build logs.
 
 If the current keyring is lost and cannot be recovered, generate a new keyring and require all administrators to authenticate again. Do not attempt to reconstruct a key from ciphertext, reuse an unrelated secret, or weaken encryption to recover a session. If key material is retired or compromised, remove it from the Worker secret and all approved backups according to the incident/retention decision; deleting the key from the active ring does not itself prove that old encrypted records have been physically erased.
 
