@@ -4,12 +4,12 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
-    "commit": "a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9"
+    "commit": "588efff01b267fa843b037e98e225c15404f239e"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9",
+    "sourceCommit": "588efff01b267fa843b037e98e225c15404f239e",
     "note": "Manifest reconciled against the production HTML tree and referenced same-origin JavaScript assets. Quoted style attributes in JavaScript-generated markup are included in the page-level inventory; CI verifies exact counts and hashes."
   },
   "scope": {
