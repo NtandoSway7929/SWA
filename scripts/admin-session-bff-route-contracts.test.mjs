@@ -263,3 +263,13 @@ test("owner-only test payment maintenance routes preserve hard-pinned transactio
   assert.match(paymentReceiptsUi, /admin_cleanup_yoco_test_payment/);
   assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("the router expires cookies for invalid sessions but preserves valid sessions after owner-only 403", () => {
+  assert.match(bffCore, /function invalidAdminSessionResponse\(message, status = 401\)/);
+  assert.match(bffCore, /"X-Admin-Session-Invalid": "true"/);
+  assert.match(bffCore, /invalidAdminSessionResponse\("Active Swayphics administrator access is required\.", 403\)/);
+  assert.match(bffRouter, /response\.headers\.get\("X-Admin-Session-Invalid"\) === "true"/);
+  assert.match(bffRouter, /response\.status === 401 \|\| invalidSession/);
+  assert.doesNotMatch(bffRouter, /response\.status === 401 \|\| response\.status === 403/);
+  assert.match(bffCore, /restricted to the active Swayphics owner/);
+});
