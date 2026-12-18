@@ -24,13 +24,17 @@ assert.match(styles, /\.modal-card\{[\s\S]*?background:linear-gradient\(145deg,#
 assert.match(styles, /\.onboarding-form \.field input[\s\S]*?background:#fff/, "Form controls must remain clear and readable against the neutral surfaces.");
 assert.ok(styles.includes("color:var(--blue)") && styles.includes("linear-gradient(135deg,var(--deep),var(--blue))"), "Swayphics blue must remain the accent and primary action colour.");
 assert.ok(gradientStyles.includes("--portal-heading-gradient:linear-gradient(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%)"), "The portal must use the established Swayphics blue heading gradient.");
+assert.ok(gradientStyles.includes("--portal-action-gradient:var(--portal-heading-gradient)"), "Primary portal actions must reuse the established three-colour Swayphics gradient.");
+assert.match(gradientStyles, /\.portal-button:not\(\.secondary\),\s*\.finance-payment-choice\.primary,\s*\.portal-section-nav a\.portal-request-shortcut\{[\s\S]*?background:var\(--portal-action-gradient\)[\s\S]*?color:#fff/);
+assert.match(gradientStyles, /\.portal-button\.add-service\{[\s\S]*?border:0[\s\S]*?box-shadow:0 10px 24px/);
+assert.match(styles, /\.portal-button\.secondary\{[\s\S]*?background:#F0F2F4/);
 assert.match(gradientStyles, /\.portal-section-head h2,\s*\.next-step-heading h2,\s*\.request-copy h3/);
 assert.match(gradientStyles, /-webkit-background-clip:text/);
 assert.match(gradientStyles, /-webkit-text-fill-color:transparent/);
 assert.ok(styles.includes(".portal-section-nav a.active{background:#343A40;color:#fff"), "The active portal navigation must retain its charcoal-grey treatment.");
 assert.ok(styles.includes("background:linear-gradient(125deg,#252B31 0%,#343A40 68%,#26394E 100%)"), "The financial overview must retain its charcoal-grey gradient.");
 assert.ok(styles.includes("background:linear-gradient(145deg,#414A53,#293139)"), "Onboarding step markers must retain their charcoal treatment.");
-assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-1"'), "The standalone gradient stylesheet must be loaded with a versioned cache key.");
+assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-2"'), "The standalone gradient stylesheet must be loaded with a refreshed versioned cache key.");
 assert.ok(portal.includes("id=\"onboarding-form\""), "The existing onboarding form must remain present.");
 assert.ok(portal.includes('href="./request-section-layout.css?v=20261218-request-layout-1"'), "The request layout stylesheet must be versioned and loaded.");
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
