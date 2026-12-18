@@ -1,7 +1,7 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** branch `security/p2-04-homepage-service-prefill-js-20261218` at `f3517246f18987321d98a81a3264aea1e866fece` (based on `main` at `298fb804ab28de3f7c2a85f8ae74151b60752dc3`).  
-**Inventory validation:** refreshed PR #531 source-inventory regression; the manifest is reconciled to the 843-byte prefill extraction.
+**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `429ee910639e99430835ea1fa648a823e5b35c58` (based on `main` at `1a91adbf48f6295dfc829dc452ea6a5e4411a1e8`).  
+**Inventory validation:** the manifest is reconciled to the 2,597-byte homepage anchor-navigation extraction and is checked against the full production HTML inventory by CI.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
 ## Verified source inventory
@@ -11,8 +11,8 @@
 | Repository HTML files scanned (excluding repository metadata/templates) | 51 |
 | Pages with inline CSP material | 47 |
 | Pages with inline script elements | 23 |
-| Inline script elements / bytes | 35 / 322,951 |
-| Inline script hash entries / unique hashes | 35 / 25 |
+| Inline script elements / bytes | 34 / 320,354 |
+| Inline script hash entries / unique hashes | 34 / 24 |
 | Pages with inline `<style>` blocks | 20 |
 | Inline style blocks / bytes | 72 / 715,534 |
 | Inline style hash entries / unique hashes | 72 / 68 |
@@ -41,7 +41,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 | `client-portal/index.html` | Excluded — client portal | 3 / 130,651 | 2 / 56,981 | 11 | 3 / 2 |
 | `cookie-policy/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
 | `data-deletion/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
-| `index.html` | Public apex — report-only active | 6 / 61,725 | 16 / 54,667 | 5 | 6 / 16 |
+| `index.html` | Public apex — report-only active | 5 / 59,128 | 16 / 54,667 | 5 | 6 / 16 |
 | `insights/business-briefing/cash-flow-growth/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 3 | 1 / 0 |
 | `insights/business-briefing/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 0 | 1 / 0 |
 | `insights/business-presence-check/index.html` | Insights — report-only active | 1 / 1,079 | 0 / 0 | 0 | 1 / 0 |
@@ -87,7 +87,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 |---|---|---|
 | Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
 | Client portal `client-portal/index.html` | 3 scripts / 130,651 bytes; 2 style blocks / 56,981 bytes; 11 style attributes | Treat as its own profile. Externalise large code and CSS, inspect the 11 style attributes, and test onboarding, documents, milestones and authenticated flows before report-only inclusion. |
-| Homepage `index.html` | 6 scripts / 61,725 bytes; 16 style blocks / 54,667 bytes; 5 style attributes | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
+| Homepage `index.html` | 5 scripts / 59,128 bytes; 16 style blocks / 54,667 bytes; 5 style attributes | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
 
 These three files contain 78.0% of all inventoried inline CSS bytes. The large dashboard and client-portal surfaces remain outside the two current public report-only rules and require separate route/Worker review.
 
