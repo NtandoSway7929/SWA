@@ -87,7 +87,7 @@ The isolated BFF prototype now exposes four named admin routes for the same acti
 - POST /api/admin/bank-transfers/:submission_id/approve calls the fixed approve action. The submission ID comes from the route. The Edge Function derives reviewerId from the verified user JWT and dispatches receipt delivery after the database transaction.
 - POST /api/admin/bank-transfers/:submission_id/reject accepts only a 1–1,000-character reason and calls the fixed reject action. The reviewer ID is never caller-supplied.
 
-The private portal details action and multipart proof-upload branch are not exposed through the admin BFF. The payment-receipt queue/send routes also passed the Node and local Workerd validation in run #50276651719. These prototype finance routes are not deployed; the existing bank-transfer and receipt dashboard modules still use localStorage tokens.
+The private portal details action and multipart proof-upload branch are not exposed through the admin BFF. The complete finance BFF prototype route set, including owner-only R4 maintenance, passed run #50299233915: 76/76 Node BFF tests, 14/14 route-contract tests and 13 Workerd runtime tests, within a 69-step green workflow. These prototype finance routes are not deployed; the existing dashboard modules still use localStorage tokens.
  
 ## 5. Receipt-delivery boundary
 
