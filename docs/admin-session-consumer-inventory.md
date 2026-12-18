@@ -9,7 +9,7 @@
 
 The session is a shared dashboard contract, not an isolated BOF feature. The login page writes a Supabase access-token and refresh-token pair to same-origin `localStorage`. The main dashboard shell reads that pair, refreshes it, verifies the signed-in user, publishes global readiness/refresh helpers, and uses the same bearer token for dashboard operations. A set of **20 existing admin JavaScript modules** also reads the access-token key directly. The standalone BOF assessment workspace adds one more credential-consuming module on this release branch.
 
-The current BFF prototype does not replace that contract yet. It has its own opaque HttpOnly session cookie and a limited BOF endpoint set, while the existing dashboard modules continue to call Supabase directly with browser-held bearer credentials. Enabling the prototype for BOF alone would create two overlapping session models and would not remediate the existing localStorage exposure.
+The BFF prototype now has named server routes for BOF, manual payments, bank-transfer review, invoice partial-payment settings, receipt queue/send, Yoco reconciliation, bank-statement review/import, proposal review delivery, commercial reads, tender/consent reads and owner-only financial maintenance. A same-origin browser client adapter is implemented and tested. However, the adapter is not loaded by either login or dashboard HTML, and **none of the 20 existing admin modules or the BOF workspace has been migrated**. All current consumers still call Supabase directly with browser-held bearer credentials. Enabling the BFF for only one or two modules would create two overlapping session models and would not remediate the localStorage exposure.
 
 ## 1. Authentication entry points and shared shell
 
@@ -65,27 +65,39 @@ The broad search also found local browser storage in:
 
 These uses should not be removed merely because they use localStorage. Their data ownership, privacy and persistence semantics are different from the access/refresh token pair.
 
-## 5. Current BFF coverage gap
+## 5. Current BFF coverage and remaining gap
 
-The prototype currently supports:
+The server prototype now exposes these named route families. This list describes backend routes only; it does not mean the corresponding browser modules have been migrated.
 
-- `POST /api/login`
-- `GET /api/session`
-- `POST /api/logout`
-- `GET /api/bof/assessments`
-- `GET /api/bof/assessments/:uuid`
-- `GET /api/bof/assessments/:uuid/enquiry`
-- `POST /api/bof/convert`
+**Shared session and BOF**
+- `POST /api/login`, `GET /api/session`, `POST /api/logout`
+- `GET /api/bof/assessments`, `GET /api/bof/assessments/:uuid`, `GET /api/bof/assessments/:uuid/enquiry`, `POST /api/bof/convert`
 
-It does **not** yet provide the generic operations used by the existing modules. Those include many different PostgREST tables and RPCs, Supabase Edge Functions, storage/asset operations and workflow-specific request bodies. A generic unrestricted `/rest/v1/*` or `/functions/v1/*` proxy would be an unacceptable shortcut: it would turn the BFF into a broad authenticated capability tunnel and obscure which admin actions are intentionally exposed.
+**Finance and records**
+- Manual payment queue/record; bank-transfer queue/proof/approve/reject.
+- Invoice partial-payment queue/update; payment-receipt queue/send.
+- Yoco reconciliation overview/history/evidence/status.
+- Bank-statement imports/detail/review-pool/import/line-review.
+- Owner-only manual-EFT void, Yoco test-payment cleanup, and bank-statement operations.
+- Budget expense/receipt list and receipt-ID-based signed preview/download. Budget upload/delete are not exposed.
 
-Before migrating the shared login, each workflow needs a reviewed server-side route contract. Routes should be named by business action, validate method/body/query parameters, enforce the intended active-admin and role requirements, use the caller's Supabase user bearer token so existing RLS remains effective, and return only the data needed by that workflow. Edge Function calls should be individually allowlisted, not dynamically proxied from arbitrary browser-supplied paths.
+**CRM, commercial and consent**
+- Tender/corporate-groups read-only campaign view.
+- Standard Lead email-consent queue and consent grant/decline/revoke recording.
+- Proposal review board/send-for-review/review-link revoke.
+- Sales-handoff and quote-item reads.
+
+The detailed operation catalogue is in `docs/admin-session-bff-route-contracts.md`; the per-consumer readiness assessment is in `docs/admin-session-migration-readiness.md`. Nine of the 21 current consumers still have no matching route, and several of the 13 consumers with some route coverage have only a partial workflow contract. The route set includes owner-only and test-only operations with explicit permission checks.
+
+The BFF deliberately does not provide a generic unrestricted `/rest/v1/*` or `/functions/v1/*` proxy. Such a proxy would create a broad authenticated capability tunnel and obscure which business actions are intentionally exposed. Each route must be named, method/path allowlisted, body/query validated, and bound to a fixed table/RPC/Edge Function operation while preserving user-JWT RLS.
+
+The remaining gap is therefore twofold: finish and verify the missing/partial backend operations, then migrate the shared login, dashboard shell and all token-consuming modules together. The browser client adapter is ready as a dormant building block but is not included in either live HTML page.
 
 ## 6. Coordinated migration sequence
 
 1. **Freeze the contract.** Finalise the cookie/session response shape, CSRF/origin controls, timeout/error semantics, logout, session expiry and refresh concurrency rules.
 2. **Map backend operations.** For every module in sections 2 and 3, inventory the exact REST tables, RPC names, Edge Function names, HTTP methods, query fields, request payloads, storage operations and required role checks. Identify existing RLS and any function-level authorisation.
-3. **Build named BFF routes.** Add only the reviewed business operations. No arbitrary path proxy and no service-role elevation. Keep Supabase Auth's user-scoped access token on the server and let RLS continue to authorise table access.
+3. **Complete named BFF routes.** Implemented routes are documented and regression-tested; add only the remaining reviewed business operations. No arbitrary path proxy and no service-role elevation. Keep Supabase Auth's user-scoped access token on the server and let RLS continue to authorise table access.
 4. **Migrate the shared dashboard shell and login together.** Switch the login, bootstrap, readiness promise, logout and all direct data operations as a coordinated release. The browser must not receive access or refresh tokens at any point.
 5. **Migrate all token consumers.** Remove direct key reads, refresh calls and Authorization bearer construction from every module listed above, including the BOF page. Preserve unrelated local preferences and user-local data.
 6. **Verify role boundaries and regressions.** Test owner/admin/non-admin behaviour, revoked admin access, session expiry, refresh races, logout across tabs, all module actions, RLS, Edge Function claims, mobile/desktop and failure recovery using synthetic data in hosted staging.
@@ -95,7 +107,7 @@ Before migrating the shared login, each workflow needs a reviewed server-side ro
 
 This inventory is based on source-code searches and targeted inspection of the current release branch. It is not a live browser traffic trace and does not certify every runtime code path. Search results also included test fixtures and redaction code, which were excluded from the credential-consumer count.
 
-No existing token consumer was modified in this inventory step. The BFF prototype remains isolated, the current admin login and dashboard still use the existing localStorage session, and PR #505 remains a draft. No production Supabase, Cloudflare, DNS, secret, deployment or billing setting was changed.
+The new admin-session-client.js adapter is a standalone dormant utility, not loaded by either login or dashboard HTML. No existing login or token-consuming module has been migrated. The BFF prototype remains isolated, the current admin login and dashboard still use the existing localStorage session, and PR #505 remains a draft. No production Supabase, Cloudflare, DNS, secret, deployment or billing setting was changed.
 
 ## 5A. Backend operation families found in the source
 
