@@ -138,6 +138,6 @@ test("receipt BFF exposes only the verified list/send actions and preserves deli
   assert.match(receiptEdge, /if \(action !== "send"\)/);
   assert.match(receiptEdge, /claim_payment_receipt_delivery/);
   assert.match(receiptEdge, /Idempotency-Key/);
-  assert.doesNotMatch(bffRouter, /payment-receipts\\/test/);
+  assert.ok(!bffRouter.includes("/api/admin/payment-receipts/test"));
   assert.doesNotMatch(bffCore, /action: "test"/);
 });
