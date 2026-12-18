@@ -3,15 +3,14 @@
   "generatedAt": "2026-12-18",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "security/p2-04-homepage-service-prefill-js-20261218",
-    "commit": "f3517246f18987321d98a81a3264aea1e866fece"
+    "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
+    "commit": "429ee910639e99430835ea1fa648a823e5b35c58"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "updatedInPullRequest": 531,
-    "sourceCommit": "f3517246f18987321d98a81a3264aea1e866fece",
-    "note": "Manifest reconciled against the exact homepage source inventory after externalising the service-enquiry prefill script; CI manifest-consistency test verifies the full page-level inventory."
+    "sourceCommit": "429ee910639e99430835ea1fa648a823e5b35c58",
+    "note": "Manifest reconciled against the full production HTML inventory after externalising the 2,597-byte homepage anchor-navigation script; CI verifies exact page-level counts and hashes."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -20,10 +19,10 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 35,
-    "inlineScriptBytes": 322951,
-    "inlineScriptHashEntries": 35,
-    "uniqueInlineScriptHashes": 25,
+    "inlineScriptElements": 34,
+    "inlineScriptBytes": 320354,
+    "inlineScriptHashEntries": 34,
+    "uniqueInlineScriptHashes": 24,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
     "inlineStyleBytes": 715534,
@@ -225,10 +224,9 @@
     },
     {
       "path": "index.html",
-      "inlineScriptCount": 6,
-      "inlineScriptBytes": 61725,
+      "inlineScriptCount": 5,
+      "inlineScriptBytes": 59128,
       "inlineScriptHashes": [
-        "sha256-rO7z3ScwidrLOFZeeY5aUeujsZmayCjR8LkI6z/RXjE=",
         "sha256-NHmeiK9824Dn1g4mOsr8qiNHBJBcgT8we7kltR0pTMs=",
         "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=",
         "sha256-XGZ24sSp1EDZJigTTNWkz1l38p7/f5KEfewHDYlEqXA=",
