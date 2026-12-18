@@ -250,7 +250,7 @@ try {
     $result.error = $_.Exception.Message
     Write-Host "Restore test failed at stage '$($result.stage)': $($result.error)" -ForegroundColor Red
 } finally {
-    if ($result.status -eq 'running') {
+    if ($result.status -eq 'running' -and -not $restoreChecksPassed) {
         $result.status = 'failed'
         $result.error = "Execution was interrupted before completion at stage '$($result.stage)'."
     }
