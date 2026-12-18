@@ -31,6 +31,17 @@ Release the existing BOF product with the smallest safe set of changes. Do not r
 - The existing Phase 4 staging project was recorded as inactive and the organisation's Free plan as already using its two active project slots. Do not pause another project, upgrade a plan, create a paid resource or incur costs without explicit approval.
 - The admin-session review identifies browser-readable Supabase tokens in localStorage and independent refresh paths. Resolve the release implications through an approved security plan and staging tests; do not silently waive this finding.
 
+## Current release-branch progress (18 December 2026)
+
+The clean release branch is PR #505: https://github.com/NtandoSway7929/SWA/pull/505
+
+- The public BOF page, styles and scripts are on the clean branch; the homepage desktop/mobile navigation and Explore footer link to BOF.
+- The public page now targets the active production Supabase project `sqifhribgsqfaxgtobsa`, not the inactive staging project `rmulofpvoxsezydqvfoq`. Its production submission function and base assessment table are present. The base assessment table currently contains zero records.
+- The current production database contains only the base BOF assessment and rate-limit tables. Manual-evidence and privacy-request tables are not deployed. The production `inspect-business-assessment` function is not present.
+- The core admin assessment workspace and its dashboard entry link have been added to PR #505. The workspace is intentionally limited to assessment viewing and CRM conversion; privacy-request administration and manual evidence review are explicitly withheld until their database workflows and approvals exist.
+- The admin workspace still uses the existing browser-local Supabase token model. The security concern remains open and must be covered by the approved security plan; the BOF integration must not be treated as a security sign-off.
+- The first CI run exposed a syntax error in the newly added test assertion. That assertion has been corrected and a new validation run is pending. Do not report the corrected run as passed until GitHub Actions completes.
+
 ## Classification of PR #447 content
 
 ### KEEP — subject to transplanting onto current main and re-running checks
