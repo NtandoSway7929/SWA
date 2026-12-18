@@ -167,6 +167,8 @@ function isKnownRoute(pathname, method) {
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/history$/i.test(pathname)) return method === "GET";
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/evidence$/i.test(pathname)) return method === "POST";
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/status$/i.test(pathname)) return method === "POST";
+  if (pathname === "/api/admin/budget/expenses-and-receipts") return method === "GET";
+  if (/^\/api\/admin\/budget\/receipts\/[0-9a-f-]+\/download$/i.test(pathname)) return method === "GET";
   if (pathname === "/api/admin/bank-statements/imports") return method === "GET" || method === "POST";
   if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+$/i.test(pathname)) return method === "GET";
   if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+\/review-pool$/i.test(pathname)) return method === "GET";
