@@ -1,0 +1,732 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createAdminSessionActor } from "../cloudflare/workers/admin-domain/admin-session-core.mjs";
+import {
+  handleAdminBffRequest,
+  ADMIN_SESSION_COOKIE_NAME
+} from "../cloudflare/workers/admin-domain/admin-session-router.mjs";
+import { AdminSessionDO } from "../cloudflare/workers/admin-domain/admin-session-do.mjs";
+
+const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const ASSESSMENT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const LEAD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
+
+function jwtWithExpiry(expiryMs) {
+  const payload = btoa(JSON.stringify({
+    sub: USER_ID,
+    exp: Math.floor(expiryMs / 1000)
+  })).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return "header." + payload + ".signature";
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+class MemoryStorage {
+  constructor() {
+    this.values = new Map();
+    this.alarmAt = null;
+  }
+  async setAlarm(value) {
+    this.alarmAt = value;
+  }
+  async deleteAlarm() {
+    this.alarmAt = null;
+  }
+  async get(key) {
+    return this.values.get(key) ?? null;
+  }
+  async put(key, value) {
+    this.values.set(key, structuredClone(value));
+  }
+  async delete(key) {
+    return this.values.delete(key);
+  }
+}
+
+function createMockSupabase(options = {}) {
+  let now = options.now ?? Date.now();
+  let admin = options.admin !== false;
+  let refreshCount = 0;
+  let logoutCount = 0;
+  const requests = [];
+  const access1 = jwtWithExpiry(now + 30_000);
+  const access2 = jwtWithExpiry(now + 60 * 60 * 1000);
+
+  async function fetchMock(input, init = {}) {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    const headers = new Headers(init.headers || {});
+    const accessToken = (headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    let body = null;
+
+    if (typeof init.body === "string") {
+      try { body = JSON.parse(init.body); } catch {}
+    }
+
+    requests.push({
+      path: url.pathname + url.search,
+      method: init.method || "GET",
+      accessToken,
+      body
+    });
+
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      if (body?.email !== "admin@example.com" || body?.password !== "correct-password") {
+        return json({ msg: "Invalid login" }, 400);
+      }
+      return json({
+        access_token: access1,
+        refresh_token: "refresh-token-1",
+        token_type: "bearer",
+        expires_in: 3600,
+        user: { id: USER_ID, email: "admin@example.com" }
+      });
+    }
+
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
+      if (body?.refresh_token !== "refresh-token-1" && body?.refresh_token !== "refresh-token-2") {
+        return json({ msg: "Invalid refresh token" }, 400);
+      }
+      refreshCount += 1;
+      return json({
+        access_token: access2,
+        refresh_token: "refresh-token-2",
+        token_type: "bearer",
+        expires_in: 3600,
+        user: { id: USER_ID, email: "admin@example.com" }
+      });
+    }
+
+    if (url.pathname === "/auth/v1/user") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ msg: "Invalid token" }, 401);
+      }
+      return json({ id: USER_ID, email: "admin@example.com" });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/is_swayphics_admin") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json(admin);
+    }
+
+    if (url.pathname === "/rest/v1/business_assessments") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (url.searchParams.get("id") === "eq." + ASSESSMENT_ID) {
+        return json([{
+          id: ASSESSMENT_ID,
+          business_name: "Example Foods",
+          status: "completed",
+          report: { title: "Example report" }
+        }]);
+      }
+      return json([{
+        id: ASSESSMENT_ID,
+        business_name: "Example Foods",
+        status: "completed",
+        contact_requested: true
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/website_enquiries") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        name: "Alex Example",
+        business_name: "Example Foods",
+        email: "alex@example.com",
+        phone: "+27123456789",
+        service: "Business Opportunity Finder",
+        message: "Please contact me.",
+        status: "new",
+        created_at: "2026-12-18T08:00:00Z",
+        source: "Business Opportunity Finder",
+        assessment_id: ASSESSMENT_ID
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/convert_business_assessment_to_lead") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json({
+        status: "linked_existing",
+        assessment_id: ASSESSMENT_ID,
+        lead_id: LEAD_ID
+      });
+    }
+
+    if (url.pathname === "/auth/v1/logout") {
+      logoutCount += 1;
+      return new Response(null, { status: 204 });
+    }
+
+    return json({ message: "Unexpected mock request" }, 404);
+  }
+
+  return {
+    fetchMock,
+    requests,
+    get refreshCount() { return refreshCount; },
+    get logoutCount() { return logoutCount; },
+    get access2() { return access2; },
+    setAdmin(value) { admin = value; },
+    setNow(value) { now = value; },
+    get now() { return now; }
+  };
+}
+
+function makeEnv(overrides = {}) {
+  const key = new Uint8Array(32);
+  crypto.getRandomValues(key);
+  let binary = "";
+  for (const value of key) binary += String.fromCharCode(value);
+  return {
+    SUPABASE_URL: "https://sqifhribgsqfaxgtobsa.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_public_key_123",
+    SESSION_ENCRYPTION_KEY: btoa(binary),
+    ...overrides
+  };
+}
+
+async function sendActor(actor, path, options = {}) {
+  return actor(new Request("https://session.internal" + path, options));
+}
+
+function loginRequest() {
+  return new Request("https://session.internal/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: "admin@example.com",
+      password: "correct-password"
+    })
+  });
+}
+
+function makeNamespace(env, fetchMock) {
+  const actors = new Map();
+  return {
+    idFromName(name) { return name; },
+    get(id) {
+      if (!actors.has(id)) {
+        const storage = new MemoryStorage();
+        const actor = createAdminSessionActor(storage, env, fetchMock);
+        actors.set(id, { actor, storage });
+      }
+      return {
+        fetch(request) {
+          return actors.get(id).actor(request);
+        }
+      };
+    },
+    actors
+  };
+}
+
+function routerRequest(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.origin !== null) {
+    headers.set("Origin", options.origin || ADMIN_ORIGIN);
+  }
+  if (options.fetchSite) headers.set("Sec-Fetch-Site", options.fetchSite);
+  if (options.cookie) headers.set("Cookie", options.cookie);
+  if (options.clientIp !== null) {
+    headers.set("CF-Connecting-IP", options.clientIp || "203.0.113.10");
+  }
+  if (options.body !== undefined) headers.set("Content-Type", options.contentType || "application/json");
+  return new Request(ADMIN_ORIGIN + path, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+}
+
+test("login verifies the Supabase identity and active Swayphics admin predicate", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  const response = await actor(loginRequest());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    authenticated: true,
+    user: { id: USER_ID, email: "admin@example.com" },
+    expiresAt: mock.now + 8 * 60 * 60 * 1000
+  });
+
+  const envelope = await storage.get("admin_session_v1");
+  assert.ok(envelope);
+  assert.equal(envelope.version, 1);
+  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
+  assert.equal(JSON.stringify(envelope).includes("refresh-token-1"), false);
+  assert.equal(JSON.stringify(envelope).includes("access_token"), false);
+});
+
+test("a valid Supabase user without active Swayphics admin access is denied", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase({ admin: false });
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  const response = await actor(loginRequest());
+  assert.equal(response.status, 403);
+  assert.equal(await storage.get("admin_session_v1"), null);
+});
+
+test("an expired access token is refreshed and rotated before protected data access", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const response = await sendActor(actor, "/api/session", { method: "GET" });
+
+  assert.equal(response.status, 200);
+  assert.equal(mock.refreshCount, 1);
+
+  const assessmentResponse = await sendActor(actor, "/api/bof/assessments?status=completed&limit=5");
+  assert.equal(assessmentResponse.status, 200);
+  const rows = await assessmentResponse.json();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, ASSESSMENT_ID);
+
+  const assessmentRequest = mock.requests.find((entry) =>
+    entry.path.includes("/rest/v1/business_assessments?") &&
+    entry.path.includes("status=eq.completed")
+  );
+  assert.ok(assessmentRequest);
+  const latestVerifiedToken = mock.requests
+    .filter((entry) => entry.path === "/auth/v1/user")
+    .at(-1)?.accessToken;
+  assert.equal(assessmentRequest.accessToken, latestVerifiedToken);
+  assert.equal(assessmentRequest.accessToken, mock.access2);
+});
+
+test("concurrent protected requests serialize refresh-token rotation per session", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const [first, second] = await Promise.all([
+    sendActor(actor, "/api/session"),
+    sendActor(actor, "/api/session")
+  ]);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(mock.refreshCount, 1);
+});
+
+test("protected endpoints reject missing sessions without contacting Supabase", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  const response = await sendActor(actor, "/api/bof/assessments");
+  assert.equal(response.status, 401);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("invalid conversion actions and references are rejected before the RPC call", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const response = await sendActor(actor, "/api/bof/convert", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      p_assessment_id: ASSESSMENT_ID,
+      p_action: "execute_sql",
+      p_confirm_create_new: true
+    })
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/convert_business_assessment_to_lead"
+  ), false);
+});
+
+test("role revocation invalidates the BFF session on the next protected request", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  mock.setAdmin(false);
+
+  const response = await sendActor(actor, "/api/session");
+  assert.equal(response.status, 403);
+  assert.equal(await storage.get("admin_session_v1"), null);
+});
+
+test("tampered encrypted session state fails closed and is deleted", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, makeEnv(), mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const envelope = await storage.get("admin_session_v1");
+  envelope.ciphertext = envelope.ciphertext.slice(0, -4) + "AAAA";
+  await storage.put("admin_session_v1", envelope);
+
+  const response = await sendActor(actor, "/api/session");
+  assert.equal(response.status, 401);
+  assert.equal(await storage.get("admin_session_v1"), null);
+});
+
+test("the HTTP BFF sets an opaque host-only cookie and never returns Supabase tokens", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(response.status, 200);
+  const cookie = response.headers.get("Set-Cookie");
+  assert.ok(cookie);
+  assert.match(cookie, /^__Host-sway_admin_session=[A-Za-z0-9_-]{43};/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /Path=\//);
+  assert.doesNotMatch(cookie, /Domain=/i);
+
+  const payload = await response.json();
+  assert.equal(JSON.stringify(payload).includes("access_token"), false);
+  assert.equal(JSON.stringify(payload).includes("refresh_token"), false);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("the HTTP BFF rejects cross-origin state changes before calling Supabase", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    origin: "https://attacker.example",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(response.status, 403);
+  assert.equal(mock.requests.length, 0);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("the HTTP BFF rejects cross-site fetch metadata and non-JSON mutations", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const crossSite = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    fetchSite: "cross-site",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(crossSite.status, 403);
+
+  const wrongContentType = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    contentType: "text/plain",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(wrongContentType.status, 415);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("BFF assessment read and CRM conversion use the HttpOnly session, not browser bearer headers", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const list = await handleAdminBffRequest(routerRequest("/api/bof/assessments?limit=5", {
+    cookie
+  }), env);
+  assert.equal(list.status, 200);
+  assert.equal((await list.json())[0].id, ASSESSMENT_ID);
+
+  const convert = await handleAdminBffRequest(routerRequest("/api/bof/convert", {
+    method: "POST",
+    cookie,
+    body: {
+      p_assessment_id: ASSESSMENT_ID,
+      p_action: "link_existing",
+      p_existing_lead_id: LEAD_ID
+    }
+  }), env);
+  assert.equal(convert.status, 200);
+  assert.equal((await convert.json()).lead_id, LEAD_ID);
+
+  const rpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/convert_business_assessment_to_lead"
+  );
+  assert.ok(rpc);
+  assert.equal(rpc.body.p_action, "link_existing");
+  assert.equal(rpc.accessToken.startsWith("header."), true);
+});
+
+test("BFF logout revokes the upstream session, deletes encrypted state and expires the cookie", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const logout = await handleAdminBffRequest(routerRequest("/api/logout", {
+    method: "POST",
+    cookie,
+    body: {}
+  }), env);
+
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.equal(mock.logoutCount, 1);
+
+  const followup = await handleAdminBffRequest(routerRequest("/api/session", {
+    cookie
+  }), env);
+  assert.equal(followup.status, 401);
+});
+
+test("the BFF returns 404 for unknown routes and does not expose a generic Supabase proxy", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/rest/v1/admin_users"), env);
+  assert.equal(response.status, 404);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("configuration fails closed without the session encryption secret", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv();
+  delete env.SESSION_ENCRYPTION_KEY;
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  const response = await actor(loginRequest());
+  assert.equal(response.status, 503);
+  assert.equal(await storage.get("admin_session_v1"), null);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("local BFF requests fail closed when configured for the production Supabase project", async () => {
+  const env = makeEnv({
+    ADMIN_ORIGIN: "http://localhost:8787",
+    BFF_ENVIRONMENT: "test",
+    SUPABASE_URL: "https://sqifhribgsqfaxgtobsa.supabase.co"
+  });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const request = new Request("http://localhost:8787/api/login", {
+    method: "POST",
+    headers: {
+      Origin: "http://localhost:8787",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      email: "admin@example.com",
+      password: "correct-password"
+    })
+  });
+  const response = await handleAdminBffRequest(request, env);
+
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("BFF returns only the linked enquiry for the requested assessment", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/bof/assessments/" + ASSESSMENT_ID + "/enquiry",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const enquiry = await response.json();
+  assert.equal(enquiry.assessment_id, ASSESSMENT_ID);
+  assert.equal(enquiry.email, "alex@example.com");
+
+  const upstream = mock.requests.find((entry) => entry.path.startsWith("/rest/v1/website_enquiries?"));
+  assert.ok(upstream);
+  assert.match(upstream.path, /assessment_id=eq\./);
+  assert.match(upstream.path, /limit=1/);
+});
+
+test("the Durable Object alarm removes an abandoned session record after expiry", async () => {
+  const storage = new MemoryStorage();
+  const env = makeEnv();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  assert.ok(await storage.get("admin_session_v1"));
+  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
+
+  await storage.put("admin_login_rate_limit_v1", {
+    attempts: 4,
+    windowStartedAt: mock.now
+  });
+
+  const durableObject = new AdminSessionDO({ storage }, env);
+  await durableObject.alarm();
+
+  assert.equal(await storage.get("admin_session_v1"), null);
+  assert.equal(await storage.get("admin_login_rate_limit_v1"), null);
+  assert.equal(storage.alarmAt, null);
+});
+
+test("the HTTP BFF enforces its body limit while streaming an unknown-length request", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const oversized = "x".repeat(16 * 1024 + 1);
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+
+  const request = new Request(ADMIN_ORIGIN + "/api/login", {
+    method: "POST",
+    headers: {
+      Origin: ADMIN_ORIGIN,
+      "CF-Connecting-IP": "203.0.113.77",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  });
+  const response = await handleAdminBffRequest(request, env);
+
+  assert.equal(response.status, 413);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("the HTTP BFF limits failed sign-ins per client IP and returns Retry-After", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const response = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(response.status, 401);
+  }
+
+  const limiterActors = Array.from(env.ADMIN_SESSIONS.actors.values())
+    .filter((actor) => actor.storage.values.has("admin_login_rate_limit_v1"));
+  assert.equal(limiterActors.length, 1);
+  assert.equal(
+    JSON.stringify(Array.from(limiterActors[0].storage.values.entries()))
+      .includes("203.0.113.10"),
+    false
+  );
+
+  const requestCountBeforeBlock = mock.requests.length;
+  const blocked = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+  assert.equal(mock.requests.length, requestCountBeforeBlock);
+
+  const otherIp = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    clientIp: "203.0.113.11",
+    body: { email: "admin@example.com", password: "incorrect-password" }
+  }), env);
+  assert.equal(otherIp.status, 401);
+});
+
+test("a successful sign-in resets the client IP failure window", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const failed = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(failed.status, 401);
+  }
+
+  const successful = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(successful.status, 200);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const failed = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(failed.status, 401);
+  }
+
+  const ninth = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "incorrect-password" }
+  }), env);
+  assert.equal(ninth.status, 429);
+});
+
+test("the HTTP BFF fails closed when Cloudflare does not provide a client IP", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    clientIp: null,
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
+});
