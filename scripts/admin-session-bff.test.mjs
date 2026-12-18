@@ -23,6 +23,8 @@ const MANUAL_TEST_EFT_SUBMISSION_ID = "1eca46ef-3c9e-4e04-a72e-907431ad7bc6";
 const YOCOTEST_PAYMENT_ID = "12121212-1212-4121-8121-121212121212";
 const RECONCILIATION_EVIDENCE_ID = "55555555-5555-4555-8555-555555555555";
 const RELATED_PAYMENT_ID = "66666666-6666-4666-8666-666666666666";
+const BUDGET_ENTRY_ID = "abababab-abab-4bab-8bab-abababababab";
+const BUDGET_RECEIPT_ID = "bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc";
 const BANK_STATEMENT_IMPORT_ID = "77777777-7777-4777-8777-777777777777";
 const BANK_STATEMENT_LINE_ID = "88888888-8888-4888-8888-888888888888";
 const BANK_STATEMENT_SOURCE_ID = "99999999-9999-4999-8999-999999999999";
@@ -152,6 +154,30 @@ function createMockSupabase(options = {}) {
         return json({ message: "Invalid token" }, 401);
       }
       return json(owner);
+    }
+
+    if (url.pathname === "/rest/v1/budget_entries") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json(options.budgetEntries || []);
+    }
+
+    if (url.pathname === "/rest/v1/budget_entry_receipts") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json(options.budgetReceipts || []);
+    }
+
+    if (url.pathname.startsWith("/storage/v1/object/sign/swayphics-budget-receipts/")) {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      const objectPath = url.pathname.split("/storage/v1/object/sign/swayphics-budget-receipts/")[1];
+      const signedURL = options.budgetSignedUrl ||
+        "/object/sign/swayphics-budget-receipts/" + objectPath + "?token=synthetic-budget-receipt";
+      return json({ signedURL });
     }
 
     if (url.pathname === "/rest/v1/quotes") {
@@ -3697,6 +3723,206 @@ test("quote item route scopes the fixed projection to the path quote and strips 
     { cookie }
   ), env);
   assert.equal(extraQuery.status, 400);
+});
+
+test("budget receipt list uses owner-only fixed projections and omits private storage paths", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    budgetEntries: [{
+      id: BUDGET_ENTRY_ID,
+      description: "Software subscription",
+      category: "Software",
+      amount: 250,
+      transaction_date: "2026-12-01",
+      status: "posted",
+      entry_type: "expense"
+    }],
+    budgetReceipts: [{
+      id: BUDGET_RECEIPT_ID,
+      budget_entry_id: BUDGET_ENTRY_ID,
+      storage_path: BUDGET_ENTRY_ID + "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-invoice.pdf",
+      original_filename: "invoice.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 2048,
+      uploaded_at: "2026-12-02T10:00:00Z"
+    }]
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/budget/expenses-and-receipts",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.entries.length, 1);
+  assert.equal(data.entries[0].id, BUDGET_ENTRY_ID);
+  assert.equal(data.receipts.length, 1);
+  assert.equal(data.receipts[0].id, BUDGET_RECEIPT_ID);
+  assert.equal(data.receipts[0].original_filename, "invoice.pdf");
+  assert.equal("storage_path" in data.receipts[0], false);
+
+  const ownerIndex = mock.requests.findIndex(x => x.path === "/rest/v1/rpc/is_swayphics_owner");
+  const entriesIndex = mock.requests.findIndex(x => x.path.startsWith("/rest/v1/budget_entries?"));
+  const receiptsIndex = mock.requests.findIndex(x => x.path.startsWith("/rest/v1/budget_entry_receipts?"));
+  assert.ok(ownerIndex >= 0 && ownerIndex < entriesIndex && ownerIndex < receiptsIndex);
+
+  const entriesRequest = mock.requests[entriesIndex];
+  assert.match(entriesRequest.path, /entry_type=eq\.expense/);
+  assert.match(entriesRequest.path, /limit=201/);
+  assert.match(entriesRequest.path, /select=id,description,category,amount,transaction_date,status,entry_type/);
+  const receiptsRequest = mock.requests[receiptsIndex];
+  assert.match(receiptsRequest.path, /limit=1001/);
+  assert.doesNotMatch(receiptsRequest.path, /storage_path/);
+});
+
+test("budget receipt list is denied to a non-owner before protected records are requested", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ owner: false });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/budget/expenses-and-receipts",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 403);
+  assert.equal(
+    mock.requests.some(x => x.path.startsWith("/rest/v1/budget_entries?") ||
+      x.path.startsWith("/rest/v1/budget_entry_receipts?")),
+    false
+  );
+});
+
+test("budget receipt download resolves a metadata-owned object path and signs only the fixed private bucket", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const storagePath = BUDGET_ENTRY_ID + "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-invoice.pdf";
+  const mock = createMockSupabase({
+    budgetReceipts: [{
+      id: BUDGET_RECEIPT_ID,
+      budget_entry_id: BUDGET_ENTRY_ID,
+      storage_path: storagePath,
+      original_filename: "invoice.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 2048
+    }],
+    budgetEntries: [{
+      id: BUDGET_ENTRY_ID,
+      entry_type: "expense",
+      status: "void"
+    }]
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/budget/receipts/" + BUDGET_RECEIPT_ID + "/download",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.original_filename, "invoice.pdf");
+  assert.equal(data.mime_type, "application/pdf");
+  assert.equal(data.size_bytes, 2048);
+  assert.equal(data.expires_in, 120);
+  assert.match(data.signed_url, /^https:\/\/sqifhribgsqfaxgtobsa\.supabase\.co\/storage\/v1\/object\/sign\/swayphics-budget-receipts\//);
+  assert.equal("storage_path" in data, false);
+
+  const signRequest = mock.requests.find(x =>
+    x.path.startsWith("/storage/v1/object/sign/swayphics-budget-receipts/")
+  );
+  assert.ok(signRequest);
+  assert.equal(signRequest.body.expiresIn, 120);
+  assert.equal(signRequest.accessToken, mock.access2);
+  assert.ok(mock.requests.some(x => x.path.startsWith("/rest/v1/budget_entries?")));
+});
+
+test("budget receipt download rejects metadata paths outside the linked expense folder", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    budgetReceipts: [{
+      id: BUDGET_RECEIPT_ID,
+      budget_entry_id: BUDGET_ENTRY_ID,
+      storage_path: "another-expense/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-invoice.pdf",
+      original_filename: "invoice.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 2048
+    }],
+    budgetEntries: [{
+      id: BUDGET_ENTRY_ID,
+      entry_type: "expense",
+      status: "posted"
+    }]
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/budget/receipts/" + BUDGET_RECEIPT_ID + "/download",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 409);
+  assert.equal(mock.requests.some(x => x.path.startsWith("/storage/v1/object/sign/")), false);
+});
+
+test("budget receipt download rejects signed URLs outside the configured Supabase origin", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const storagePath = BUDGET_ENTRY_ID + "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-invoice.pdf";
+  const mock = createMockSupabase({
+    budgetSignedUrl: "https://evil.example/storage/v1/object/sign/swayphics-budget-receipts/" + storagePath + "?token=forged",
+    budgetReceipts: [{
+      id: BUDGET_RECEIPT_ID,
+      budget_entry_id: BUDGET_ENTRY_ID,
+      storage_path: storagePath,
+      original_filename: "invoice.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 2048
+    }],
+    budgetEntries: [{
+      id: BUDGET_ENTRY_ID,
+      entry_type: "expense",
+      status: "posted"
+    }]
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/budget/receipts/" + BUDGET_RECEIPT_ID + "/download",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 502);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
