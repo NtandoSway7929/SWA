@@ -1,0 +1,25 @@
+{
+  "name": "swayphics-admin-bff-poc",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ADMIN_SESSIONS",
+        "class_name": "AdminSessionDurableObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["AdminSessionDurableObject"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  }
+}

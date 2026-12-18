@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>BOF BFF Pilot | Swayphics</title>
+  <style>
+    :root{color-scheme:light;--navy:#040f2e;--blue:#002096;--bright:#1b56f6;--ink:#172033;--muted:#5e687b;--line:#dce2ec;--surface:#f7f8fc;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",Arial,sans-serif}
+    .shell{max-width:1180px;margin:auto;padding:28px 22px 52px}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:20px}
+    .brand{font-weight:800;color:var(--navy);letter-spacing:.02em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:.13em;color:var(--bright)}h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:10px 0}h2{font-size:20px;margin:0 0 12px}
+    p{color:var(--muted)}button,input{font:inherit}button{border:1px solid var(--blue);background:var(--blue);color:white;border-radius:6px;padding:10px 15px;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    input,select,textarea{width:100%;border:1px solid #aeb8c9;border-radius:6px;padding:11px 12px;background:white;color:var(--ink)}textarea{resize:vertical}form{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}form label{display:grid;gap:6px}label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+    .panel{background:white;border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:22px}.narrow{max-width:430px}.hidden{display:none!important}
+    .status{padding:12px 14px;border-radius:6px;background:#eaf0ff;color:var(--navy);margin:18px 0}.status[data-state=error]{background:#fff0f0;color:#8b1e1e}.status[data-state=success]{background:#edf8f0;color:#15552a}
+    .toolbar{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap}.toolbar label{flex:1;min-width:220px}.records{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+    .record-list{display:grid;gap:8px;align-content:start}.record{display:block;width:100%;text-align:left;background:white;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:13px}.record[aria-pressed=true]{border-color:var(--bright);box-shadow:inset 3px 0 var(--bright)}
+    .record strong,.record span{display:block}.record span,.meta{font-size:12px;color:var(--muted)}.detail{min-height:260px}.detail h3{margin:0 0 5px}.detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;background:var(--surface);padding:14px;border-radius:6px}
+    .actions{display:flex;gap:10px;align-items:center}.secondary{background:white;color:var(--blue)}footer{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}
+    .mfa-copy{font-size:13px;line-height:1.65;margin:8px 0 15px}
+    .mfa-qr-wrap{display:grid;place-items:center;padding:18px;border:1px solid var(--line);border-radius:8px;background:#fff;margin:12px 0}
+    .mfa-qr-wrap img{display:block;width:190px;height:190px;object-fit:contain}
+    .mfa-secret-wrap{display:grid;gap:7px;margin:14px 0}
+    .mfa-secret{display:block;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--navy);font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    .mfa-actions{display:flex;gap:10px;flex-wrap:wrap}
+    @media(max-width:760px){.records{grid-template-columns:1fr}.shell{padding:20px 15px 40px}.top{align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand">SWAYPHICS<small>ADMINISTRATION / ISOLATED BFF PILOT</small></div><button id="logout" class="secondary hidden" type="button">Sign out</button></header>
+    <section class="panel">
+      <span class="eyebrow">BUSINESS OPPORTUNITY FINDER</span>
+      <h1>Assessment review pilot</h1>
+      <p>This isolated preview uses the server-managed admin session. It does not use the legacy browser token store.</p>
+      <div id="status" class="status" role="status" aria-live="polite">Checking the BFF session…</div>
+    </section>
+    <section id="login-panel" class="panel narrow hidden">
+      <h2>Administrator sign in</h2>
+      <form id="login-form">
+        <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+        <div style="margin-top:18px"><button id="login-submit" type="submit">Sign in securely</button></div>
+      </form>
+    </section>
+    <section id="mfa-panel" class="panel narrow hidden" aria-labelledby="mfa-heading">
+      <h2 id="mfa-heading">Verify your administrator sign-in</h2>
+      <p id="mfa-description" class="mfa-copy">Enter the current code from your authenticator app.</p>
+      <div id="mfa-qr-wrap" class="mfa-qr-wrap hidden">
+        <img id="mfa-qr" alt="Swayphics administrator authenticator QR code">
+      </div>
+      <div id="mfa-secret-wrap" class="mfa-secret-wrap hidden">
+        <strong>Manual setup key</strong>
+        <code id="mfa-secret" class="mfa-secret"></code>
+      </div>
+      <form id="mfa-form">
+        <label for="mfa-code">Authenticator code</label>
+        <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required>
+        <div class="mfa-actions">
+          <button id="mfa-verify" type="submit">Verify code</button>
+          <button id="mfa-cancel" class="secondary" type="button">Cancel sign-in</button>
+        </div>
+      </form>
+    </section>
+    <section id="workspace" class="panel hidden">
+      <div class="toolbar"><div><span class="eyebrow">PRIVATE ADMINISTRATOR VIEW</span><h2>Submitted assessments</h2></div><div class="actions"><button id="refresh" class="secondary" type="button">Refresh</button></div></div>
+      <label for="search">Search by business, industry or status</label><input id="search" type="search" autocomplete="off" placeholder="Search assessments">
+      <div class="records"><section><h2>Records</h2><div id="record-list" class="record-list"><p>No records loaded.</p></div></section>
+      <section class="detail" aria-live="polite"><h2>Assessment details</h2><div id="detail"><p>Select an assessment to view its submitted details.</p></div></section></div>
+    </section>
+    <footer>Prototype only. No production login, dashboard, Supabase project or Worker route is changed by this page.</footer>
+  </main>
+  <script src="./pilot.js" defer></script>
+</body>
+</html>

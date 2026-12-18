@@ -1,0 +1,47 @@
+name: Admin BFF Prototype QA
+
+on:
+  push:
+    branches:
+      - poc/admin-bff-session-prototype
+    paths:
+      - "prototypes/admin-bff/**"
+      - ".github/workflows/admin-bff-prototype.yml"
+  pull_request:
+    paths:
+      - "prototypes/admin-bff/**"
+      - ".github/workflows/admin-bff-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-bff-prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        working-directory: prototypes/admin-bff
+        run: npm run check
+      - name: Run isolated BFF tests
+        working-directory: prototypes/admin-bff
+        run: npm test
+
+      - name: Install pinned Cloudflare runtime test dependencies
+        working-directory: prototypes/admin-bff
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Run BFF tests in the Cloudflare Workers runtime
+        working-directory: prototypes/admin-bff
+        run: npm run test:runtime
