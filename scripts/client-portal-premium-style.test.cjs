@@ -28,8 +28,8 @@ assert.ok(gradientStyles.includes("--portal-action-gradient:var(--portal-heading
 assert.match(gradientStyles, /\.portal-button:not\(\.secondary\),\s*\.finance-payment-choice\.primary,\s*\.portal-section-nav a\.portal-request-shortcut\{[\s\S]*?background:var\(--portal-action-gradient\)[\s\S]*?color:#fff/);
 assert.match(gradientStyles, /\.portal-button\.add-service\{[\s\S]*?border:0[\s\S]*?box-shadow:0 10px 24px/);
 assert.match(styles, /\.portal-button\.secondary\{[\s\S]*?background:#F0F2F4/);
-assert.match(gradientStyles, /\.portal-section-head h2,[\s\S]*?\.request-copy h3,[\s\S]*?\.card-head h3,[\s\S]*?\.modal-head h3,[\s\S]*?\.onboarding-section-head h4/);
-assert.match(gradientStyles, /color:#0152F4;[\s\S]*?background:none;[\s\S]*?-webkit-text-fill-color:#0152F4/);
+assert.match(gradientStyles, /\.portal-shell h2,\s*\.portal-shell h3,\s*\.portal-shell h4,\s*\.portal-shell h5\{\s*color:#0152F4;\s*background:none;\s*-webkit-text-fill-color:#0152F4/);
+assert.match(gradientStyles, /\.portal-section-head p,[\s\S]*?\.card-head p,[\s\S]*?\.request-copy p/);
 assert.match(gradientStyles, /\.portal-section-head p,[\s\S]*?\.card-head p,[\s\S]*?\.request-copy p/);
 assert.ok(!gradientStyles.includes("background:var(--portal-heading-gradient)"), "General interface headings must not use the gradient treatment.");
 assert.ok(styles.includes(".portal-section-nav a.active{background:#343A40;color:#fff"), "The active portal navigation must retain its charcoal-grey treatment.");
