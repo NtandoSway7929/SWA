@@ -37,6 +37,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   const accessToken2 = jwt(Date.now() + 60 * 60 * 1000);
   let refreshCount = 0;
   let passwordAttempts = 0;
+  const manualPaymentRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -98,6 +99,48 @@ function registerSupabaseMocks({ admin = true } = {}) {
       return json(admin);
     }),
 
+    http.post(SUPABASE_URL + "/functions/v1/admin-manual-payment", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ error: "Invalid session." }, 401);
+      }
+      const body = await request.json();
+      manualPaymentRequests.push({ token, body });
+      if (body.action === "list") {
+        return json({
+          ok: true,
+          invoices: [{
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            invoice_number: "SWY-2026-0042",
+            status: "partially paid",
+            currency: "ZAR",
+            total: 2500,
+            amount_paid: 500,
+            amount_outstanding: 2000,
+            due_date: "2026-12-31",
+            partial_payment_enabled: true,
+            client: {
+              business_name: "Example Foods",
+              contact_name: "Alex Example",
+              email: "alex@example.com"
+            }
+          }]
+        });
+      }
+      if (body.action === "record") {
+        return json({
+          ok: true,
+          duplicate: false,
+          payment_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+          receipt_number: "SW-RCPT-2026-000123",
+          amount: 125.5,
+          currency: "ZAR",
+          email_status: "pending"
+        }, 201);
+      }
+      return json({ ok: false, error: "Unsupported action." }, 400);
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -105,7 +148,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     accessToken1,
     accessToken2,
     get refreshCount() { return refreshCount; },
-    get passwordAttempts() { return passwordAttempts; }
+    get passwordAttempts() { return passwordAttempts; },
+    manualPaymentRequests
   };
 }
 
@@ -224,6 +268,56 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       request("/api/session", { cookie })
     );
     expect(expiredResponse.status).toBe(401);
+  });
+
+  it("routes manual payment queue and recording through the named BFF routes with the server-held user token", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const queueResponse = await workerExports.default.fetch(
+      request("/api/admin/manual-payments/queue", { cookie })
+    );
+    expect(queueResponse.status).toBe(200);
+    const queue = await queueResponse.json();
+    expect(queue.invoices).toHaveLength(1);
+    expect(queue.invoices[0].id).toBe("dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+    expect(queue.invoices[0].client.business_name).toBe("Example Foods");
+    expect(queue.invoices[0].client.email).toBeUndefined();
+
+    const payload = {
+      invoice_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      amount: "125.50",
+      method: "EFT",
+      reference: "BANK-REF-2042",
+      notes: "Verified in bank statement.",
+      payment_date: "2026-12-18",
+      idempotency_key: "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    };
+    const recordResponse = await workerExports.default.fetch(
+      request("/api/admin/manual-payments", {
+        method: "POST",
+        cookie,
+        body: payload
+      })
+    );
+    expect(recordResponse.status).toBe(201);
+    const recorded = await recordResponse.json();
+    expect(recorded.payment_id).toBe("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+    expect(recorded.receipt_number).toBe("SW-RCPT-2026-000123");
+    expect(recorded.email_status).toBe("pending");
+
+    expect(supabase.manualPaymentRequests).toHaveLength(2);
+    expect(supabase.manualPaymentRequests[0].body).toEqual({ action: "list" });
+    expect(supabase.manualPaymentRequests[1].body).toEqual({
+      action: "record",
+      ...payload
+    });
+    expect([
+      supabase.accessToken1,
+      supabase.accessToken2
+    ]).toContain(supabase.manualPaymentRequests[1].token);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
