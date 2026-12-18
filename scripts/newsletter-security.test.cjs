@@ -40,7 +40,7 @@ test("public newsletter submissions use the trusted Supabase ingress IP, not for
 test("newsletter rate limits are keyed by HMAC hashes for both IP and email", () => {
   assert.match(
     handler,
-    /crypto\.subtle\.importKey\(\s*"raw",\s*new TextEncoder\(\)\.encode\(SERVICE_ROLE_KEY)/,
+    /crypto\.subtle\.importKey\(\s*"raw",\s*new TextEncoder\(\)\.encode\(SERVICE_ROLE_KEY\\)/,
   );
   assert.match(handler, /scope \+ ":" \+ identifier/);
   assert.match(
