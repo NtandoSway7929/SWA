@@ -1,6 +1,20 @@
 name: BOF lead conversion database QA
 
 on:
+  push:
+    branches: ["poc/bof-phase4-mainline-reconciliation"]
+    paths:
+      - "supabase/migrations/20261126162735_business_opportunity_assessments.sql"
+      - "supabase/migrations/20261126181839_business_assessment_lead_conversion.sql"
+      - "supabase/migrations/20261213120000_bof_conversion_relationship_integrity.sql"
+      - "supabase/migrations/20261213140000_harden_swayphics_admin_helper_search_path.sql"
+      - "supabase/migrations/20261213180000_harden_business_assessment_rate_limit_arguments.sql"
+      - "supabase/tests/business-assessment-conversion-baseline.sql"
+      - "supabase/tests/business-assessment-conversion.test.sql"
+      - "supabase/tests/business-assessment-contact-idempotency.test.sql"
+      - "scripts/bof-lead-conversion-concurrency.test.sh"
+      - "scripts/bof-assessment-rate-limit-concurrency.test.sh"
+      - ".github/workflows/bof-lead-conversion-db-qa.yml"
   pull_request:
     branches: [main]
     paths:
