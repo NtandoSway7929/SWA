@@ -177,7 +177,7 @@ The prototype still has **no deployed BFF**. The existing login page and every d
 
 ### Validation status
 
-The GitHub Actions validation run for the latest PR head must complete before the Node and Workers runtime suites are marked passed. The Node suite uses an in-memory storage mock. A separate Cloudflare Workers Vitest suite has now been added to execute the actual Durable Object class and SQLite binding locally in Workerd/Miniflare, with a synthetic Supabase hostname and mocked Auth/PostgREST HTTP responses. Its CI result is still pending. A hosted Worker Preview remains necessary to validate the Cloudflare edge, real `CF-Connecting-IP` header provenance, and deployment-specific bindings.
+GitHub Actions run [#50261629756](https://github.com/NtandoSway7929/SWA/actions/runs/50261629756) completed successfully on commit `9f7c7eacd1f2a2f021e3bccdc91645176663ad58`. The run passed the 22-test Node BFF suite, existing admin subdomain regression suite, local Cloudflare Workers Vitest suite (Workerd/Miniflare with SQLite-backed Durable Object), BOF homepage test and the remaining steps in the site-validation workflow. A hosted Worker Preview remains necessary to validate the deployed Cloudflare edge, real `CF-Connecting-IP` header provenance, and deployment-specific bindings. Other independent PR checks were still in progress at the time of this status update.
 
 ### Current endpoint coverage
 
