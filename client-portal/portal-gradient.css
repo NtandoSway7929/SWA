@@ -1,6 +1,7 @@
 /* Swayphics gradient accents — layered onto the portal's charcoal-grey foundation. */
 :root{
   --portal-heading-gradient:linear-gradient(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%);
+  --portal-action-gradient:var(--portal-heading-gradient);
 }
 
 /* Use the service-page gradient for the main navigation-level content headings. */
@@ -25,4 +26,17 @@
 .onboarding-section-head p,
 .portal-document-card h3{
   -webkit-text-fill-color:initial;
+}
+
+
+/* Match filled primary actions to the established three-colour Swayphics gradient. */
+.portal-button:not(.secondary),
+.finance-payment-choice.primary,
+.portal-section-nav a.portal-request-shortcut{
+  background:var(--portal-action-gradient);
+  color:#fff;
+}
+.portal-button.add-service{
+  border:0;
+  box-shadow:0 10px 24px rgba(1,82,244,.16);
 }
