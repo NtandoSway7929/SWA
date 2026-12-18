@@ -26,6 +26,14 @@ const reconciliationEdge = readFileSync(
   new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
   "utf8"
 );
+const leadConsentMigration = readFileSync(
+  new URL("../supabase/migrations/20261127140000_standard_lead_email_consent.sql", import.meta.url),
+  "utf8"
+);
+const leadConsentUi = readFileSync(
+  new URL("../admin-dashboard/standard-lead-email-consent.js", import.meta.url),
+  "utf8"
+);
 const bankStatementSchema = readFileSync(
   new URL("../supabase/migrations/20261118060043_bank_statement_reconciliation.sql", import.meta.url),
   "utf8"
@@ -272,4 +280,42 @@ test("the router expires cookies for invalid sessions but preserves valid sessio
   assert.match(bffRouter, /response\.status === 401 \|\| invalidSession/);
   assert.doesNotMatch(bffRouter, /response\.status === 401 \|\| response\.status === 403/);
   assert.match(bffCore, /restricted to the active Swayphics owner/);
+});
+
+
+test("Standard Lead consent BFF exposes only the fixed queue and consent-record operations", () => {
+  assert.ok(bffRouter.includes("/api/admin/leads/email-consent"));
+  assert.ok(bffRouter.includes("/email-consent$/i.test(pathname)"));
+  assert.match(bffCore, /\/rest\/v1\/leads\?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel/);
+  assert.match(bffCore, /email_consent_required=eq\.true/);
+  assert.match(bffCore, /order=business_name\.asc&limit=100/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/record_swayphics_lead_email_consent/);
+  assert.match(bffCore, /p_lead_id: leadId/);
+  assert.match(bffCore, /p_decision: decision/);
+  assert.match(bffCore, /p_response_name: responseName/);
+  assert.match(bffCore, /p_response_role: responseRole/);
+  assert.match(bffCore, /p_evidence: evidence/);
+  assert.match(bffCore, /new Set\(\[\s*"decision",\s*"response_name",\s*"response_role",\s*"evidence"/);
+  assert.doesNotMatch(bffRouter, /send-permission-request|send-marketing-email/);
+  assert.doesNotMatch(bffCore, /\/functions\/v1\/send-email/);
+  assert.doesNotMatch(bffCore, /p_actor_id|actor_id:/);
+  assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("Standard Lead consent RPC enforces active-admin, row-lock, evidence and immutable audit rules", () => {
+  assert.match(leadConsentMigration, /create or replace function public\.record_swayphics_lead_email_consent/i);
+  assert.match(leadConsentMigration, /security definer/i);
+  assert.match(leadConsentMigration, /set search_path = ''/i);
+  assert.match(leadConsentMigration, /auth\.uid\(\) is null or not public\.is_swayphics_admin\(\)/i);
+  assert.match(leadConsentMigration, /for update/i);
+  assert.match(leadConsentMigration, /v_decision not in \('grant', 'decline', 'revoke'\)/i);
+  assert.match(leadConsentMigration, /length\(v_evidence\) < 8 or length\(v_evidence\) > 8000/i);
+  assert.match(leadConsentMigration, /v_lead\.email_consent_status <> 'requested'/i);
+  assert.match(leadConsentMigration, /v_lead\.email_consent_status <> 'granted'/i);
+  assert.match(leadConsentMigration, /lead_email_consent_events/i);
+  assert.match(leadConsentMigration, /actor_id, created_at/i);
+  assert.match(leadConsentMigration, /from public, anon/i);
+  assert.match(leadConsentMigration, /to authenticated/i);
+  assert.match(leadConsentMigration, /guard_lead_email_consent_fields/i);
+  assert.match(leadConsentUi, /record_swayphics_lead_email_consent/);
 });
