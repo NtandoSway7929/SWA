@@ -7,7 +7,7 @@
     "@type": "Organization",
     "name": "Swayphics",
     "url": "https://swayphics.co.za/",
-    "logo": "https://swayphics.co.za/swayphics-logo.png",
+    "logo": "https://swayphics.co.za/swayphics-logo-320.webp",
     "description": "Swayphics is a Creative & Design Lab helping businesses build recognisable brands, effective websites and connected digital tools that make it easier for customers to discover, understand and engage with them.",
     "sameAs": [
         "https://www.tiktok.com/@swayphics",
@@ -99,7 +99,9 @@
     <link
     rel="preload"
     as="image"
-    href="/hero-image.webp"
+    href="/hero-image-1920.webp"
+    imagesrcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+    imagesizes="100vw"
     type="image/webp"
     fetchpriority="high"
 >
@@ -16202,6 +16204,24 @@ section[id] {
 
 <link rel="stylesheet" href="/swayphics-signature-gradient.css?v=20261211-signature-gradient-4">
 
+
+<style id="homepage-responsive-hero-poster">
+/* Keep the optimised responsive poster visible until the deferred video is playing. */
+.hero-showcase-image > .hero-image-final {
+    z-index: 1 !important;
+    opacity: 1 !important;
+}
+
+.hero-showcase-image > .hero-video {
+    z-index: 2 !important;
+    opacity: 0 !important;
+}
+
+.hero-showcase-image > .hero-video.is-ready {
+    opacity: 1 !important;
+}
+</style>
+
 </head>
 
 <body id="top">
@@ -16210,12 +16230,12 @@ section[id] {
 
     <a href="#top" class="logo">
         <img
-    src="swayphics-logo.png"
+    src="/swayphics-logo-320.webp"
     alt="Swayphics - Empowering through design"
-    width="200"
-    height="48"
+    width="320"
+    height="61"
     decoding="async"
-    fetchpriority="high"
+    fetchpriority="auto"
 >
     </a>
 
@@ -16315,6 +16335,19 @@ section[id] {
     <div class="hero-showcase" aria-hidden="true">
 
     <div class="hero-showcase-image">
+    <img
+        class="hero-image-final"
+        src="/hero-image-1280.webp"
+        srcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+        sizes="100vw"
+        alt=""
+        width="1920"
+        height="1072"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+        aria-hidden="true"
+    >
     <video
         class="hero-video"
         autoplay
@@ -16325,7 +16358,6 @@ section[id] {
         preload="none"
         tabindex="-1"
         aria-hidden="true"
-        poster="hero-image.webp"
     >
         <source data-src="hero-video.mp4" type="video/mp4">
     </video>
@@ -21577,6 +21609,14 @@ footer .footer-legal-links button:hover {
     const heroSource = heroVideo?.querySelector("source[data-src]");
 
     if (!heroVideo || !heroSource) return;
+
+    heroVideo.addEventListener("playing", () => {
+        heroVideo.classList.add("is-ready");
+    }, { once: true });
+
+    heroVideo.addEventListener("error", () => {
+        heroVideo.classList.remove("is-ready");
+    });
 
     const startHeroVideo = () => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
