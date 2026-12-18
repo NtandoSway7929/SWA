@@ -73,14 +73,6 @@ nav.scrolled {
   color: #263b61 !important;
 }
 
-.sway-journey-graphic {
-  padding: 14px !important;
-  border: 1px solid var(--home-line) !important;
-  border-radius: 16px !important;
-  background: #ffffff !important;
-  box-shadow: 0 18px 42px rgba(8, 21, 51, 0.09) !important;
-}
-
 .sway-journey-stage {
   border-color: #e2e7ef !important;
   border-radius: 10px !important;
@@ -145,11 +137,6 @@ nav.scrolled {
   max-width: 660px;
   color: var(--home-muted) !important;
   line-height: 1.75 !important;
-}
-
-.package-grid {
-  gap: 14px !important;
-  margin-bottom: 82px !important;
 }
 
 .package-card {
@@ -270,10 +257,6 @@ nav.scrolled {
 }
 
 /* Testimonials: remove glass effects and let the words carry the section. */
-.testimonials {
-  background: #ffffff !important;
-}
-
 .testimonials::after,
 .testimonials .section-edge-fade {
   display: none !important;
@@ -404,22 +387,7 @@ nav.scrolled {
     padding: 72px 20px !important;
   }
 
-  .sway-journey-graphic {
-    padding: 10px !important;
-  }
-
-  .package-grid {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    margin-bottom: 58px !important;
-  }
-
-  .package-card {
-    padding: 26px !important;
-  }
-
   .why-grid {
-    grid-template-columns: 1fr !important;
     gap: 0 !important;
   }
 
@@ -544,11 +512,6 @@ nav,
   box-shadow: none !important;
 }
 
-.service-catalog {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 34px 48px !important;
-}
-
 .service-category {
   padding: 24px 0 !important;
   border: 0 !important;
@@ -595,13 +558,8 @@ nav,
   transform: none !important;
 }
 
-.testimonial-card::after {
-  display: none !important;
-}
-
 /* 10: remove decorative stripes from ordinary content cards. */
-.why-card::before,
-.testimonial-card::after {
+.why-card::before {
   display: none !important;
 }
 
@@ -660,29 +618,6 @@ nav,
 .innerme-message[data-role="assistant"] .innerme-bubble {
   background: #f3f5f8 !important;
   box-shadow: none !important;
-}
-
-/* Responsive editorial lists. */
-@media (max-width: 760px) {
-  .service-catalog {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-  }
-
-  .service-category {
-    padding: 22px 0 !important;
-  }
-
-  .testimonial-card,
-  .testimonial-card:nth-child(1),
-  .testimonial-card:nth-child(2),
-  .testimonial-card:nth-child(3) {
-    padding: 24px 0 !important;
-  }
-
-  .sway-journey-graphic {
-    width: 100%;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1372,10 +1307,6 @@ body .why-swayphics .why-human-context figcaption span {
     body .about .about-photo--lead {
         min-height: 300px !important;
         aspect-ratio: 0.82 !important;
-    }
-
-    body .about .about-photo-supporting {
-        gap: 8px !important;
     }
 
     body .about .about-photo-supporting .about-photo {
