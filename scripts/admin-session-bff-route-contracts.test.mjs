@@ -127,7 +127,7 @@ test("protected routes preserve server-side admin verification, user JWT and RLS
 });
 
 test("sensitive email, financial and InnerMe actions have explicit safety gates", () => {
-  assert.match(contracts, /DNC flag are read again server-side/i);
+  assert.match(contracts, /one-way DNC/i);
   assert.match(contracts, /idempotency or duplicate-send protection/i);
   assert.match(contracts, /human approval and execution remain distinct actions/i);
   assert.match(contracts, /current policy result of ready, recorded approval, explicit confirmation/i);
