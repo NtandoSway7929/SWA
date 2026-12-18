@@ -135,4 +135,6 @@ Private research_snapshot, tender source_snapshot, campaign email-consent eviden
 - This route is not deployed and no UI module calls it yet.
 - No campaign prospect field is modified by the new BFF route.
 - Consent/DNC/workflow writes, outbound email and CRM promotion remain excluded pending a separately approved database/server-side design and its own concurrency/security tests.
+Validation evidence: GitHub Actions run #50305550032 passed all 70 site-validation workflow steps on code head c5cc06bbed6536651fdfac1fad1c52c782883380. Focused suites passed 85/85 Node BFF tests, 20/20 route-contract tests and 15/15 Workerd runtime tests; admin routing passed 10/10. Tender-specific tests cover the fixed campaign read, bounded projections, query rejection, campaign/evidence linkage, private-field exclusion and deliberate absence of campaign write/send/CRM-promotion routes.
+
 - No production migration, policy, trigger, RPC, Edge Function, secret or deployment was changed during this audit.
