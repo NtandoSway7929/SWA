@@ -91,7 +91,18 @@ function createBrowser(options) {
       return cookieString;
     },
     set cookie(value) {
-      cookieWrites.push(String(value));
+      const write = String(value);
+      cookieWrites.push(write);
+      const pair = write.split(";")[0].trim();
+      const separator = pair.indexOf("=");
+      if (separator < 1) return;
+
+      const name = pair.slice(0, separator);
+      const deleting = /;\s*Max-Age=0(?:;|$)/i.test(write);
+      const retained = cookieString.split(";").map(item => item.trim()).filter(Boolean)
+        .filter(item => item.split("=")[0] !== name);
+      if (!deleting) retained.push(pair);
+      cookieString = retained.join("; ");
     },
     dispatch(type, event) {
       for (const callback of documentListeners.get(type) || []) callback(event || {});
@@ -102,6 +113,7 @@ function createBrowser(options) {
     location: {
       hostname: settings.hostname || "swayphics.co.za",
       pathname: settings.pathname || "/services/web-design/",
+      protocol: settings.protocol || "https:",
       search: settings.search || "",
       hash: settings.hash || ""
     },
@@ -211,7 +223,16 @@ function assertConsentEvent(browser, index, expected) {
 
   browser.clickAccept();
 
-  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "accepted");
+  assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=accepted"), true);
+  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
+  assert.ok(browser.cookieWrites.some(value =>
+    /^swayphics_cookie_consent=accepted/.test(value) &&
+    /Domain=swayphics\\.co\\.za/i.test(value) &&
+    /; Secure/i.test(value) &&
+    /SameSite=Lax/i.test(value) &&
+    /Path=\\//i.test(value) &&
+    /Max-Age=31536000/i.test(value)
+  ), "Consent must be stored in a secure parent-domain cookie shared with Insights.");
   assertConsentEvent(browser, 0, {
     event_type: "accepted",
     analytics_consent: true,
@@ -231,7 +252,8 @@ function assertConsentEvent(browser, index, expected) {
   const browser = createBrowser();
   browser.clickReject();
 
-  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "rejected");
+  assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=rejected"), true);
+  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
   assertConsentEvent(browser, 0, {
     event_type: "rejected",
     analytics_consent: false,
@@ -254,7 +276,8 @@ function assertConsentEvent(browser, index, expected) {
   assert.equal(browser.banner.classList.contains("is-visible"), true);
   browser.clickAccept();
 
-  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "accepted");
+  assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=accepted"), true);
+  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
   assertConsentEvent(browser, 0, {
     event_type: "changed",
     analytics_consent: true,
@@ -270,7 +293,8 @@ function assertConsentEvent(browser, index, expected) {
   browser.clickFooterPreferences();
   browser.clickReject();
 
-  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "rejected");
+  assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=rejected"), true);
+  assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
   assertConsentEvent(browser, 0, {
     event_type: "accepted",
     analytics_consent: true,
