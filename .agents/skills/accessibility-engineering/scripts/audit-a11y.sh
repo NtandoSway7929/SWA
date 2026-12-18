@@ -21,6 +21,17 @@ MODE="${1:-}"
 TARGET="${2:-}"
 FORMAT="${3:-text}"
 
+AXE_BROWSER_ARGS=()
+if [ -n "${CHROMEDRIVER_PATH:-}" ]; then
+  AXE_BROWSER_ARGS+=(--chromedriver-path "$CHROMEDRIVER_PATH")
+fi
+if [ -n "${CHROME_PATH:-}" ]; then
+  AXE_BROWSER_ARGS+=(--chrome-path "$CHROME_PATH")
+fi
+if [ "${CI:-}" = "true" ]; then
+  AXE_BROWSER_ARGS+=(--chrome-options=no-sandbox,disable-setuid-sandbox,disable-dev-shm-usage)
+fi
+
 if [ -z "$MODE" ] || [ -z "$TARGET" ]; then
   echo "Usage: bash audit-a11y.sh url <url> [--json]" >&2
   echo "       bash audit-a11y.sh file <path> [--json]" >&2
@@ -30,7 +41,7 @@ fi
 case "$MODE" in
   url)
     echo "Running axe-core audit on $TARGET..." >&2
-    if npx --yes "@axe-core/cli@$AXE_VERSION" "$TARGET" --dir "$TEMP_DIR" --save axe-report.json >&2; then
+    if npx --yes "@axe-core/cli@$AXE_VERSION" "$TARGET" "${AXE_BROWSER_ARGS[@]}" --dir "$TEMP_DIR" --save axe-report.json >&2; then
       AXE_EXIT=0
     else
       AXE_EXIT=$?
