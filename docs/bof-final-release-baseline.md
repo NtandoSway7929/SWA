@@ -220,3 +220,10 @@ Added `admin-dashboard/admin-session-client.js` as a dormant same-origin client 
 The wrapper uses the HttpOnly session cookie through `credentials: "same-origin"`, no-store JSON requests, and does not expose an Authorization header, Supabase token access, localStorage or an arbitrary external URL. It restricts methods to GET/POST/PUT and validates request-body shape before fetching. Added 13 Node tests in `scripts/admin-session-client.test.cjs` and wired them into `validate-site.yml`.
 
 **The adapter is not loaded by `admin/index.html` or `admin-dashboard/index.html`.** The current login and dashboard remain unchanged on the browser-token architecture. This is a migration building block only; it does not enable mixed BFF/localStorage authentication. The shared-shell migration must still move the login, bootstrap, logout and all 20 token consumers together.
+
+
+### Owner-only Budget Receipt read-only BFF prototype slice
+
+The isolated BFF now includes GET /api/admin/budget/expenses-and-receipts and GET /api/admin/budget/receipts/:receipt_id/download. Both require the server-side is_swayphics_owner() predicate and use the administrator's session user JWT so RLS and Storage policies remain in force. The list uses fixed projections and bounded sentinel queries, returns only expense rows and linked receipt metadata, and never returns storage_path. The preview route accepts only a receipt UUID, resolves its object path from metadata, verifies the linked expense and exact expense-folder prefix, signs only in the fixed private bucket for 120 seconds, and validates the returned signed URL's Supabase origin and object path.
+
+Upload and delete are deliberately excluded because the existing browser workflow has two-resource partial-failure modes: Storage upload can succeed while metadata insertion fails, and object deletion can succeed while metadata deletion fails. A future write route needs a server-generated path, binary 10 MiB/MIME enforcement, idempotent retry and explicit orphan/dangling metadata recovery. The existing budget receipt UI remains on localStorage tokens and is not migrated.
