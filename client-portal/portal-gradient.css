@@ -4,27 +4,27 @@
   --portal-action-gradient:var(--portal-heading-gradient);
 }
 
-/* Use the service-page gradient for the main navigation-level content headings. */
+/* Use solid Swayphics brand blue for interface headings. The personalised welcome
+   heading retains its dedicated gradient treatment in handshake-hero.css. */
 .portal-section-head h2,
 .next-step-heading h2,
-.request-copy h3{
-  color:#0031C5;
-  background:var(--portal-heading-gradient);
-  -webkit-background-clip:text;
-  background-clip:text;
-  -webkit-text-fill-color:transparent;
+.request-copy h3,
+.card-head h3,
+.modal-head h3,
+.onboarding-section-head h4,
+.portal-document-card h3{
+  color:#0152F4;
+  background:none;
+  -webkit-text-fill-color:#0152F4;
   text-wrap:balance;
 }
 
-/* Keep secondary labels, body copy, controls and financial detail in charcoal grey. */
+/* Keep descriptions, controls and financial detail in their existing neutral colours. */
 .portal-section-head p,
-.card-head h3,
 .card-head p,
 .next-step-content p,
 .request-copy p,
-.onboarding-section-head h4,
-.onboarding-section-head p,
-.portal-document-card h3{
+.onboarding-section-head p{
   -webkit-text-fill-color:initial;
 }
 
