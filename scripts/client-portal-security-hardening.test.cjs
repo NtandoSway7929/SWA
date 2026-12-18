@@ -4,20 +4,59 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const portal = read("client-portal/index.html");
 const documents = read("supabase/functions/client-portal-documents/index.ts");
 const upload = read("supabase/functions/upload-client-onboarding-assets/index.ts");
-const migration = read("supabase/migrations/20261217183000_client_portal_action_rate_limits.sql");
+const migration = read("supabase/migrations/20261219220000_client_portal_p0_security_hardening.sql");
 const workflow = read(".github/workflows/validate-client-portal-documents.yml");
 
 test("portal token is removed from the address bar after same-tab session storage", () => {
   assert.match(portal, /<meta name="referrer" content="no-referrer">/);
   assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
   assert.match(portal, /params\.delete\("token"\)/);
-  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl\)/);
+  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl(?:\.toString\(\))?\)/);
+});
+
+test("portal token is scrubbed from the URL even when sessionStorage is unavailable", () => {
+  const start = portal.indexOf('const params=new URLSearchParams(window.location.search);');
+  const end = portal.indexOf('let portalDocuments=[];', start);
+  assert.ok(start >= 0 && end > start, "portal token bootstrap must be present");
+  const bootstrap = portal.slice(start, end);
+  assert.doesNotMatch(bootstrap, /portalTokenStored/);
+
+  const windowRef = {
+    location: {
+      search: "?token=private-portal-token",
+      href: "https://swayphics.co.za/client-portal/?token=private-portal-token"
+    },
+    history: {
+      state: { existing: true },
+      replaceState(_state, _title, url) {
+        windowRef.location.href = String(url);
+      }
+    }
+  };
+  const context = {
+    window: windowRef,
+    URL,
+    URLSearchParams,
+    sessionStorage: {
+      setItem() {
+        throw new Error("Storage is unavailable.");
+      },
+      getItem() {
+        return null;
+      }
+    }
+  };
+
+  vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
+  assert.equal(context.capturedPortalToken, "private-portal-token");
+  assert.equal(windowRef.location.href, "https://swayphics.co.za/client-portal/");
 });
 
 test("document endpoint bounds JSON request size before parsing", () => {
@@ -32,8 +71,21 @@ test("document list, signed URL and invoice PDF actions use atomic token-scoped 
   assert.match(documents, /documents-list/);
   assert.match(documents, /document-url/);
   assert.match(documents, /invoice-pdf/);
-  assert.match(documents, /status: 429/);
+  assert.match(documents, /},\s*429,\s*\{\s*"Retry-After"/);
   assert.match(documents, /Retry-After/);
+});
+
+test("document endpoint applies action limits before writing token activity", () => {
+  const resolverStart = documents.indexOf("async function resolvePortalToken");
+  const resolverEnd = documents.indexOf(String.fromCharCode(10) + "}", resolverStart);
+  assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, "portal token resolver must be present");
+  assert.doesNotMatch(documents.slice(resolverStart, resolverEnd), /last_used_at/);
+
+  const handler = documents.slice(documents.indexOf("Deno.serve(async (req: Request)"));
+  const limitIndex = handler.indexOf("consumePortalActionRateLimit(");
+  const activityIndex = handler.indexOf("markPortalTokenUsed(admin, portalToken)");
+  assert.ok(limitIndex >= 0 && activityIndex > limitIndex,
+    "token activity must only be written after the action rate limit passes");
 });
 
 test("multipart upload body is bounded before formData parsing", () => {
@@ -42,7 +94,8 @@ test("multipart upload body is bounded before formData parsing", () => {
   assert.match(upload, /MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES \+ 256 \* 1024/);
   assert.match(upload, /readBoundedRequestBody\(req, MAX_REQUEST_BODY_BYTES\)/);
   assert.match(upload, /new Uint8Array\(formBody\)\.set\(requestBody\)/);
-  assert.match(upload, /new Request\(req\.url, \{ method: "POST", headers: req\.headers, body: formBody \}\)/);
+  assert.match(upload, /formHeaders\.delete\("content-length"\)/);
+  assert.match(upload, /new Request\(req\.url, \{[\s\S]*?headers: formHeaders,[\s\S]*?body: formBody/);
   assert.match(upload, /json\(\{ ok: false, error: "The upload request exceeds the 32 MB batch limit\." \}, 413\)/);
 });
 
@@ -60,8 +113,8 @@ test("upload endpoint rate-limits each valid portal token and verifies file sign
 test("migration grants the atomic limiter only to service_role and constrains the private bucket", () => {
   assert.match(migration, /create table if not exists public\.client_portal_action_rate_limits/i);
   assert.match(migration, /enable row level security/i);
-  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits from public, anon, authenticated/i);
-  assert.match(migration, /grant all on table public\.client_portal_action_rate_limits to service_role/i);
+  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits\s+from public, anon, authenticated/i);
+  assert.match(migration, /grant all on table public\.client_portal_action_rate_limits\s+to service_role/i);
   assert.match(migration, /on conflict \(token_hash, action, window_started_at\)/i);
   assert.match(migration, /security invoker/i);
   assert.match(migration, /set search_path = ''/i);
@@ -81,8 +134,16 @@ test("portal security checks are executed in CI", () => {
 test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
   const handler = upload.slice(upload.indexOf("Deno.serve(async (req)"));
   assert.ok(handler.indexOf('req.headers.get("x-client-portal-token")') < handler.indexOf("await tokenClient(token)"));
-  assert.ok(handler.indexOf("await tokenClient(token)") < handler.indexOf("consume_client_portal_action_rate_limit"));
-  assert.ok(handler.indexOf("consume_client_portal_action_rate_limit") < handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)"));
+  const limiterIndex = handler.indexOf("consume_client_portal_action_rate_limit");
+  const activityIndex = handler.indexOf('update({ last_used_at: new Date().toISOString() })');
+  const bodyIndex = handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)");
+  assert.ok(handler.indexOf("await tokenClient(token)") < limiterIndex);
+  assert.ok(limiterIndex >= 0 && activityIndex > limiterIndex,
+    "upload token activity must only be written after the token-based rate limit passes");
+  assert.ok(activityIndex < bodyIndex,
+    "upload token activity may be written only after throttling and before body parsing");
+  assert.doesNotMatch(upload, /get_client_portal/,
+    "upload authentication must not invoke the full client portal data RPC");
   assert.match(upload, /Access-Control-Allow-Headers/);
   assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
 });
@@ -90,7 +151,7 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
 
 test("client portal boot retry uses an event listener instead of an inline handler", () => {
   assert.match(portal, /id="portal-boot-retry"/);
-  assert.match(portal, /retryButton\.addEventListener\("click"/);
-  assert.match(portal, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(portal, /\sonclick\s*=/i);
+  assert.match(portal, /retryButton\\.addEventListener\\("click"/);
+  assert.match(portal, /window\\.location\\.reload\\(\\)/);
+  assert.doesNotMatch(portal, /\\sonclick\\s*=/i);
 });
