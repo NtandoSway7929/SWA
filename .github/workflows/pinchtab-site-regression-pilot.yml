@@ -239,7 +239,7 @@ jobs:
           cookie-policy|https://swayphics.co.za/cookie-policy/
           terms-and-conditions|https://swayphics.co.za/terms-and-conditions/
           paia-manual|https://swayphics.co.za/paia-manual/
-          services|https://swayphics.co.za/services/
+          services|http://swayphics-preview:8765/services/
           ROUTES
 
       - name: Capture deterministic responsive screenshots
