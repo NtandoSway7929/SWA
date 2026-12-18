@@ -26,10 +26,6 @@ const reconciliationEdge = readFileSync(
   new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
   "utf8"
 );
-const reconciliationEdge = readFileSync(
-  new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
-  "utf8"
-);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
