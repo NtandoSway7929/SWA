@@ -28,34 +28,38 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          PAGES_BUILD_ID: ${{ github.event.build.id }}
+          PAGES_EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
 
-          if [[ -z "${PAGES_BUILD_ID}" ]]; then
-            echo "::error::The page_build event did not include a Pages build ID."
+          expected_sha="${PAGES_EXPECTED_SHA}"
+          if [[ -z "${expected_sha}" ]]; then
+            echo "::error::The page_build event did not provide a commit SHA."
             exit 1
           fi
+          echo "Waiting for GitHub Pages build and deployment of ${expected_sha}."
 
-          expected_sha=""
           build_ready=0
           for attempt in $(seq 1 30); do
-            build_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/${PAGES_BUILD_ID}" 2>/dev/null || true)"
+            build_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" 2>/dev/null || true)"
             if [[ -n "${build_response}" ]]; then
               build_status="$(jq -r '.status // empty' <<< "${build_response}")"
               build_commit="$(jq -r '.commit // empty' <<< "${build_response}")"
 
-              if [[ "${build_status}" == "built" && -n "${build_commit}" ]]; then
-                expected_sha="${build_commit}"
+              if [[ "${build_commit}" == "${expected_sha}" && "${build_status}" == "built" ]]; then
                 build_ready=1
-                echo "Pages build completed for ${expected_sha}."
+                echo "Pages build completed successfully for ${expected_sha}."
                 break
               fi
 
-              if [[ "${build_status}" == "errored" ]]; then
+              if [[ "${build_commit}" == "${expected_sha}" && "${build_status}" == "errored" ]]; then
                 error_message="$(jq -r '.error.message // "No Pages build error detail was returned."' <<< "${build_response}")"
-                echo "::error::Pages build failed: ${error_message}"
+                echo "::error::Pages build failed for ${expected_sha}: ${error_message}"
                 exit 1
+              fi
+
+              if [[ -n "${build_commit}" && "${build_commit}" != "${expected_sha}" ]]; then
+                echo "Latest Pages build is for ${build_commit}; waiting for event commit ${expected_sha}."
               fi
             fi
 
@@ -63,7 +67,7 @@ jobs:
           done
 
           if [[ "${build_ready}" != "1" ]]; then
-            echo "::error::The Pages build did not complete successfully within 5 minutes."
+            echo "::error::The latest Pages build did not reach built for ${expected_sha} within 5 minutes."
             exit 1
           fi
 
@@ -82,8 +86,11 @@ jobs:
                 break
                 ;;
               deployment_failed|deployment_content_failed|deployment_attempt_error|deployment_cancelled|deployment_lost)
-                echo "::error::Pages deployment ended with status: ${deployment_status}"
+                echo "::error::Pages deployment ended with status ${deployment_status} for ${expected_sha}."
                 exit 1
+                ;;
+              *)
+                echo "Pages deployment status for ${expected_sha}: ${deployment_status:-not available yet}."
                 ;;
             esac
 
@@ -91,7 +98,7 @@ jobs:
           done
 
           if [[ "${deployment_ready}" != "1" ]]; then
-            echo "::error::The Pages deployment did not reach succeed within 10 minutes."
+            echo "::error::The Pages deployment did not reach succeed for ${expected_sha} within 10 minutes."
             exit 1
           fi
 
@@ -168,6 +175,7 @@ jobs:
           from pathlib import Path
 
           root = Path("artifacts/lighthouse")
+          root.mkdir(parents=True, exist_ok=True)
           routes = ["home", "website-design", "booking", "insights"]
           modes = ["mobile", "desktop"]
           rows = []
