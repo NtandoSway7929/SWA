@@ -93,6 +93,7 @@ jobs:
               "instanceDefaults": {
                   "mode": "headless",
                   "noRestore": True,
+                  "noAnimations": True,
                   "maxTabs": 4,
                   "maxParallelTabs": 1,
               },
