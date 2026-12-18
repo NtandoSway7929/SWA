@@ -120,6 +120,8 @@ Deno.test("portal token resolver hashes the raw token and enforces active and ex
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
   let selectedHash = "";
   let updated = false;
+  let ignoreActiveFilter = false;
+  let activeFilterRequested = false;
 
   let row: {
     id: string;
@@ -143,8 +145,11 @@ Deno.test("portal token resolver hashes the raw token and enforces active and ex
         },
         eq(column: string, value: unknown) {
           if (column === "token_hash") selectedHash = String(value);
-          if (column === "active" && value === true && row.active !== true) {
-            return { maybeSingle: async () => ({ data: null, error: null }) };
+          if (column === "active" && value === true) {
+            activeFilterRequested = true;
+            if (row.active !== true && !ignoreActiveFilter) {
+              return { maybeSingle: async () => ({ data: null, error: null }) };
+            }
           }
           return this;
         },
@@ -165,8 +170,14 @@ Deno.test("portal token resolver hashes the raw token and enforces active and ex
       "A valid token was not securely hashed, resolved and touched.",
     );
   }
+  if (!activeFilterRequested) {
+    throw new Error("The token query did not require active = true.");
+  }
   if (await resolvePortalToken(admin, "short")) {
     throw new Error("A short portal token was accepted.");
+  }
+  if (await resolvePortalToken(admin, "x".repeat(513))) {
+    throw new Error("An overlong portal token was accepted.");
   }
 
   row = { ...row, expires_at: new Date(Date.now() - 60_000).toISOString() };
@@ -176,6 +187,19 @@ Deno.test("portal token resolver hashes the raw token and enforces active and ex
   row = { ...row, active: false, expires_at: null };
   if (await resolvePortalToken(admin, token)) {
     throw new Error("An inactive portal token was accepted.");
+  }
+
+  // Simulate a stale or incorrect data-layer response that ignores the active
+  // filter. The resolver must still reject the returned inactive row itself.
+  updated = false;
+  ignoreActiveFilter = true;
+  if (await resolvePortalToken(admin, token)) {
+    throw new Error(
+      "An inactive row was accepted despite the defensive state check.",
+    );
+  }
+  if (updated) {
+    throw new Error("A revoked token's last-used timestamp was updated.");
   }
 });
 
