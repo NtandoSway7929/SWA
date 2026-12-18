@@ -13,5 +13,6 @@ export class AdminSessionDO {
     // Session records are short-lived and must not remain at rest after expiry,
     // even when a browser abandons the session without calling /api/logout.
     await this.ctx.storage.delete("admin_session_v1");
+    await this.ctx.storage.deleteAlarm();
   }
 }
