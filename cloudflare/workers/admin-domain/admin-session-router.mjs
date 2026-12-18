@@ -77,10 +77,25 @@ async function hmacHex(secret, value) {
   if (rawKey.byteLength !== 32) {
     throw new Error("Session encryption is not configured.");
   }
-  const key = await crypto.subtle.importKey(
+
+  // Derive a purpose-specific HMAC key so the AES-GCM encryption key is never
+  // reused directly as a signing key.
+  const rootKey = await crypto.subtle.importKey(
     "raw",
     rawKey,
-    { name: "HMAC", hash: "SHA-256" },
+    "HKDF",
+    false,
+    ["deriveKey"]
+  );
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new TextEncoder().encode("swayphics-admin-bff-kdf-v1"),
+      info: new TextEncoder().encode("login-rate-limit-hmac-key-v1")
+    },
+    rootKey,
+    { name: "HMAC", hash: "SHA-256", length: 256 },
     false,
     ["sign"]
   );
