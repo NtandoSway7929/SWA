@@ -41,6 +41,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   const bankTransferRequests = [];
   const receiptRequests = [];
   const reconciliationRequests = [];
+  const reconciliationWriteRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -333,6 +334,31 @@ function registerSupabaseMocks({ admin = true } = {}) {
       });
     }),
 
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_add_payment_reconciliation_evidence", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      const body = await request.json();
+      reconciliationWriteRequests.push({ route: "evidence", token, body });
+      return json("55555555-5555-4555-8555-555555555555");
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/admin_set_payment_reconciliation_status_v2", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      const body = await request.json();
+      reconciliationWriteRequests.push({ route: "status", token, body });
+      return json({
+        reconciliation_id: body.p_reconciliation_id,
+        previous_status: body.p_new_status === "investigating" ? "open" : "investigating",
+        status: body.p_new_status,
+        outcome: body.p_outcome ?? null
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -344,7 +370,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     manualPaymentRequests,
     bankTransferRequests,
     receiptRequests,
-    reconciliationRequests
+    reconciliationRequests,
+    reconciliationWriteRequests
   };
 }
 
@@ -673,6 +700,78 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       }
     ]);
     expect(supabase.reconciliationRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+  });
+
+  it("routes reconciliation evidence and status writes through fixed user-authorized RPCs", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const caseId = "44444444-4444-4444-8444-444444444444";
+    const evidenceId = "55555555-5555-4555-8555-555555555555";
+
+    const evidence = await workerExports.default.fetch(
+      request("/api/admin/payment-reconciliation/cases/" + caseId + "/evidence", {
+        method: "POST",
+        cookie,
+        body: {
+          evidence_type: "provider_support",
+          note: "Provider support confirmed the sandbox transaction was not captured.",
+          reference: "YOCO-CASE-001"
+        }
+      })
+    );
+    expect(evidence.status).toBe(201);
+    expect((await evidence.json()).evidence_id).toBe(evidenceId);
+
+    const action = await workerExports.default.fetch(
+      request("/api/admin/payment-reconciliation/cases/" + caseId + "/status", {
+        method: "POST",
+        cookie,
+        body: {
+          status: "investigating",
+          reason: "Investigate the remaining provider discrepancy.",
+          outcome: null,
+          related_payment_id: null,
+          related_refund_id: null,
+          expected_updated_at: "2026-12-18T10:00:00.000Z"
+        }
+      })
+    );
+    expect(action.status).toBe(200);
+    const actionData = await action.json();
+    expect(actionData.previous_status).toBe("open");
+    expect(actionData.status).toBe("investigating");
+
+    expect(supabase.reconciliationWriteRequests.map((entry) => ({
+      route: entry.route,
+      body: entry.body
+    }))).toEqual([
+      {
+        route: "evidence",
+        body: {
+          p_reconciliation_id: caseId,
+          p_evidence_type: "provider_support",
+          p_note: "Provider support confirmed the sandbox transaction was not captured.",
+          p_reference: "YOCO-CASE-001"
+        }
+      },
+      {
+        route: "status",
+        body: {
+          p_reconciliation_id: caseId,
+          p_new_status: "investigating",
+          p_reason: "Investigate the remaining provider discrepancy.",
+          p_outcome: null,
+          p_related_payment_id: null,
+          p_related_refund_id: null,
+          p_expected_updated_at: "2026-12-18T10:00:00.000Z"
+        }
+      }
+    ]);
+    expect(supabase.reconciliationWriteRequests.every((entry) =>
       [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
     )).toBe(true);
   });
