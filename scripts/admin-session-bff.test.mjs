@@ -3636,7 +3636,7 @@ test("sales handoff rejects query injection and quote/agreement relationship mis
   assert.equal(queryRejected.status, 400);
 
   const mismatchMock = createMockSupabase({ salesAgreementQuoteMismatch: true });
-  mismatchMock.now = mock.now;
+
   env.ADMIN_SESSIONS = makeNamespace(env, mismatchMock.fetchMock);
   const login2 = await handleAdminBffRequest(routerRequest("/api/login", {
     method: "POST",
