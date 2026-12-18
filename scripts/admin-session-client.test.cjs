@@ -88,12 +88,16 @@ test("signOut posts an empty JSON object so the BFF can clear the HttpOnly cooki
   const calls = [];
   const client = createClient(async (url, init) => {
     calls.push({ url, init });
-    return jsonResponse({ authenticated: false });
+    return {
+      ok: true,
+      status: 204,
+      json: async () => { throw new Error("204 responses have no JSON body"); }
+    };
   });
 
   const result = await client.signOut();
 
-  assert.equal(result.authenticated, false);
+  assert.equal(result, null);
   assert.equal(calls[0].url, "/api/logout");
   assert.equal(calls[0].init.method, "POST");
   assert.deepEqual(JSON.parse(calls[0].init.body), {});
