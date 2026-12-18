@@ -1,0 +1,109 @@
+# BOF Final Release Baseline
+
+Status: execution baseline; not a production-release approval.
+Date established: 18 December 2026.
+
+## Product placement — fixed decision
+
+Business Opportunity Finder (BOF) is a product of the main Swayphics website. It is not part of Swayphics Insights.
+
+- Public route: `/business-opportunity-finder/`
+- Homepage must provide a clear BOF entry point and navigation access.
+- The BOF page must use the main Swayphics website identity and navigation.
+- Do not add BOF to the Insights navigation, Insights content architecture, or Insights product positioning.
+
+## Release objective
+
+Release the existing BOF product with the smallest safe set of changes. Do not restart completed phases, redesign the assessment, or expand scope with automated scanning.
+
+## Verified baseline
+
+- PR #447 is draft, open and unmerged: https://github.com/NtandoSway7929/SWA/pull/447
+- PR #447 contains 109 changed files, approximately 22,788 additions and 446 deletions.
+- Its branch `poc/bof-phase4-mainline-reconciliation` is substantially diverged from `main` (GitHub compare reported 205 commits ahead and 469 behind). Do not merge this branch wholesale.
+- PR #447 contains the standalone public BOF page at `business-opportunity-finder/index.html`, with associated CSS and JavaScript. These files are on the PR branch, not currently on `main`.
+- The PR branch's `index.html` does not yet provide a BOF homepage entry point. Homepage integration is therefore an explicit release task.
+- The original Phase 3 assessment and lead-conversion migrations and `submit-business-assessment` function were recorded as present in production in the read-only inventory documented by PR #447 on 14 December 2026. Re-check the live inventory immediately before release; do not infer current state from this historical snapshot.
+- Phase 4 evidence/manual-review, retention and privacy migrations and `inspect-business-assessment` were recorded as absent from production in that same inventory. They are candidate changes only and must not be deployed before the release gates are met.
+- Candidate database QA and local synthetic browser QA have passed as described in PR #447. They are not a substitute for hosted, signed-in staging verification.
+- The CRM conversion implementation exists on the candidate branch, including duplicate-match review, existing-lead linking, new-lead creation and relationship-integrity controls. Hosted integration verification remains outstanding.
+- The manual review path is provider-free. External inspection automation remains disabled. Do not enable TinyFish or another external inspection provider without the previously required signed restricted-processing agreement.
+- The existing Phase 4 staging project was recorded as inactive and the organisation's Free plan as already using its two active project slots. Do not pause another project, upgrade a plan, create a paid resource or incur costs without explicit approval.
+- The admin-session review identifies browser-readable Supabase tokens in localStorage and independent refresh paths. Resolve the release implications through an approved security plan and staging tests; do not silently waive this finding.
+
+## Classification of PR #447 content
+
+### KEEP — subject to transplanting onto current main and re-running checks
+
+- Public assessment implementation:
+  - `business-opportunity-finder/index.html`
+  - `business-opportunity-finder/business-opportunity-finder.css`
+  - `business-opportunity-finder/business-opportunity-finder.js`
+- BOF admin workspace:
+  - `admin-dashboard/business-assessments.html`
+  - `admin-dashboard/business-assessments.css`
+  - `admin-dashboard/business-assessments.js`
+  - `admin-dashboard/business-assessments-nav.js`
+- Required BOF submission, rules, evidence and manual-review functions/migrations, including the later integrity, consent, retention and privacy hardening migrations.
+- Required BOF database tests, browser tests, security tests and CI workflows.
+- BOF-specific privacy disclosures and reviewer operating procedure, after owner/privacy review.
+- Only the minimal shared-admin integration required to expose BOF in the existing admin workspace. Preserve newer mainline admin workflows and consent logic; do not transplant whole shared dashboard files blindly.
+
+### FIX — release work still required
+
+1. Rebase/reconstruct the BOF release as a small integration branch from current `main`; do not merge the 205-commit/109-file PR branch wholesale.
+2. Add a prominent BOF entry point to the main Swayphics homepage and the appropriate main-site navigation. Keep BOF out of Insights.
+3. Bring across the standalone public BOF page and verify its canonical route, assets, responsive layout, accessibility and main-site navigation.
+4. Integrate the BOF admin workspace into current-main admin navigation without regressing existing dashboard functionality.
+5. Reconcile Supabase migration history and function configuration against the live production project immediately before any deployment.
+6. Establish isolated hosted staging without interrupting another active project or incurring unapproved costs.
+7. Obtain owner/privacy approval for the actual manual-review notice, separate consent purposes, reviewer procedure, retention schedule, withdrawal/correction process and data-subject request handling.
+8. Verify the real hosted `cf-connecting-ip` ingress and fail-closed rate-limiting behaviour in non-production.
+9. Complete hosted signed-in tests with synthetic records and dedicated admin/non-admin identities.
+10. Complete the approved admin-session security remediation or documented release decision, including refresh, CSRF/origin, authorization and RLS verification.
+11. Verify CRM conversion end-to-end in staging: duplicate review, link existing lead, create new lead, repeat conversion, relationship integrity and assessment history.
+12. Complete final diff review, CI, production migration/function deployment plan, smoke tests and rollback plan.
+
+### EXCLUDE FROM THE FIRST RELEASE
+
+- Phase 7 website scanner expansion.
+- The open-source provider/private gateway proof of concept and its host-hardening infrastructure.
+- Automated crawling, external search, social-platform inspection or other automated evidence collection.
+- TinyFish or any external inspection provider until a signed restricted-processing agreement is in place and separately approved.
+- Any unrelated dashboard refactor or broad security cleanup that is not a necessary release dependency. Track wider work separately; do not hide material security risks.
+
+## Original phase status
+
+| Original phase | Baseline status |
+|---|---|
+| Phase 1 — design specification | Complete; retain. |
+| Phase 2 — public frontend | Built on candidate branch; transplant, homepage-integrate and verify on hosted staging. |
+| Phase 3 — core backend | Original submission and lead-conversion backend recorded in production; re-verify live state before release. |
+| Phase 4 — evidence inspection | Manual-review implementation exists on candidate branch; owner/privacy and hosted-staging gates outstanding. |
+| Phase 5 — CRM integration | Implementation exists on candidate branch; hosted end-to-end verification outstanding. |
+| Phase 6 — verification and rollout | Incomplete; required for launch. |
+| Phase 7 — scanner expansion | Deferred; not a launch dependency. |
+
+## Definition of done
+
+BOF is complete only when all of the following are true:
+
+- [ ] BOF is accessible from the main Swayphics homepage and main-site navigation, not Insights.
+- [ ] The public assessment works on mobile and desktop.
+- [ ] The report and recommendations render safely and accurately.
+- [ ] Assessment submission, rate limiting and idempotency work in the verified hosted environment.
+- [ ] The manual evidence-review flow is approved, consent-separated, auditable and operational.
+- [ ] Privacy requests, withdrawal, correction and retention handling have approved procedures.
+- [ ] The admin workspace is integrated with current mainline admin and access is restricted correctly.
+- [ ] CRM duplicate review, lead linking/creation and repeat protection pass hosted tests.
+- [ ] Required migrations and functions are deployed in the correct order with verified inventory and rollback plan.
+- [ ] Security, privacy, staging and production release gates are signed off.
+- [ ] Production smoke tests and monitoring pass.
+
+## Change-control rules
+
+- This document is a release baseline, not permission to deploy or merge.
+- Do not change production schema, functions, authentication, DNS, billing, Supabase project status or active projects without explicit approval.
+- Do not enable automated inspection or transmit real business data to external providers without the signed restricted-processing agreement.
+- Do not reopen completed phases unless a reproducible defect or failed acceptance test demonstrates a need.
+- Any proposed new feature must be classified as post-launch unless it blocks one of the definition-of-done criteria.
