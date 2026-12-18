@@ -104,3 +104,23 @@ test("Services overview has responsive layouts and visible focus treatments", ()
 test("Services overview is discoverable from the XML sitemap", () => {
   assert.ok(sitemap.includes("<loc>https://swayphics.co.za/services/</loc>"));
 });
+
+
+test("CI installs a matching browser pair and passes both paths to axe-core", () => {
+  const auditScript = fs.readFileSync(
+    path.join(root, ".agents/skills/accessibility-engineering/scripts/audit-a11y.sh"),
+    "utf8"
+  );
+  const validationWorkflow = fs.readFileSync(
+    path.join(root, ".github/workflows/validate-site.yml"),
+    "utf8"
+  );
+
+  assert.ok(validationWorkflow.includes("browser-driver-manager@2.0.1"));
+  assert.ok(validationWorkflow.includes("CHROME_PATH=$CHROME_TEST_PATH"));
+  assert.ok(validationWorkflow.includes("CHROMEDRIVER_PATH=$CHROMEDRIVER_TEST_PATH"));
+  assert.ok(auditScript.includes("--chrome-path"));
+  assert.ok(auditScript.includes("--chromedriver-path"));
+  assert.ok(auditScript.includes('--chrome-options=no-sandbox,disable-setuid-sandbox,disable-dev-shm-usage'));
+  assert.ok(auditScript.includes('"\${AXE_BROWSER_ARGS[@]}"'));
+});
