@@ -21320,35 +21320,32 @@ footer .footer-legal-links button:hover {
 
 
 <style id="testimonial-banner-line-removal">
-/* Remove decorative rules and pseudo-element separators from the testimonial banner only. */
+/* Remove decorative lines from the Testimonials banner text and its descendants. */
 .testimonials .testimonials-header,
 .testimonials .testimonials-header > :not(.testimonials-banner-image),
-.testimonials .testimonials-header .testimonials-kicker,
-.testimonials .testimonials-header .section-title,
-.testimonials .testimonials-header .testimonials-intro {
+.testimonials .testimonials-header > :not(.testimonials-banner-image) * {
     border: 0 !important;
     border-top: 0 !important;
     border-right: 0 !important;
     border-bottom: 0 !important;
     border-left: 0 !important;
+    border-image: none !important;
     outline: 0 !important;
     box-shadow: none !important;
     text-decoration: none !important;
+    background-image: none !important;
 }
 
 .testimonials .testimonials-header > :not(.testimonials-banner-image)::before,
 .testimonials .testimonials-header > :not(.testimonials-banner-image)::after,
-.testimonials .testimonials-header .testimonials-kicker::before,
-.testimonials .testimonials-header .testimonials-kicker::after,
-.testimonials .testimonials-header .section-title::before,
-.testimonials .testimonials-header .section-title::after,
-.testimonials .testimonials-header .testimonials-intro::before,
-.testimonials .testimonials-header .testimonials-intro::after {
+.testimonials .testimonials-header > :not(.testimonials-banner-image) *::before,
+.testimonials .testimonials-header > :not(.testimonials-banner-image) *::after {
     content: none !important;
     display: none !important;
     border: 0 !important;
     box-shadow: none !important;
     background: none !important;
+    background-image: none !important;
 }
 
 .testimonials .testimonials-header hr {
