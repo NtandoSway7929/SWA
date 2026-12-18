@@ -29,7 +29,7 @@ test("homepage selected-work hint retains readable muted text at full opacity", 
   const hintRule = artDirection.match(/\.selected-work-hint\s*\{([^}]*)\}/);
   assert.ok(hintRule, "the homepage selected-work hint style must exist");
   assert.match(hintRule[1], /opacity:\s*1\s*!important\s*;/i);
-  assert.match(hintRule[1], /color:\s*var\(--home-muted\)\s*!important\s*;/i);
+  assert.match(artDirection, /\.selected-work-intro\s*,\s*\n\.selected-work-hint\s*,\s*\n\.about-content p\s*\{[^}]*color:\s*var\(--home-muted\)\s*!important\s*;/i);
 
   const ratio = contrastRatio("#536078", "#f4f6f9");
   assert.ok(ratio >= 4.5, "selected-work hint must meet WCAG AA; measured " + ratio.toFixed(2) + ":1");
