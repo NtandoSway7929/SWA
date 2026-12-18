@@ -208,12 +208,66 @@ export async function handleAdminBffRequest(request, env) {
   }
 
   if (pathname === "/api/login") {
+    const clientIp = String(request.headers.get("cf-connecting-ip") || "").trim();
+    if (!/^[0-9a-fA-F:.]{2,64}$/.test(clientIp)) {
+      return jsonError("Administrator sign-in is temporarily unavailable.", 503);
+    }
+
+    // Hash the edge-provided address together with the server secret. The raw
+    // address is not persisted or passed into the Durable Object request.
+    const limiterName = await sha256Hex(
+      "admin-login-rate:" + clientIp + ":" + String(env.SESSION_ENCRYPTION_KEY || "missing")
+    );
+    const limiter = env.ADMIN_SESSIONS.get(
+      env.ADMIN_SESSIONS.idFromName(limiterName)
+    );
+    const gate = await internalRequest(
+      limiter,
+      "/login-rate/consume",
+      "",
+      new Request("https://admin-session.internal/login-rate/consume", { method: "POST" })
+    );
+
+    if (!gate.ok) {
+      return jsonError("Administrator sign-in is temporarily unavailable.", 503);
+    }
+
+    let gateResult;
+    try {
+      gateResult = await gate.json();
+    } catch {
+      return jsonError("Administrator sign-in is temporarily unavailable.", 503);
+    }
+
+    if (gateResult?.allowed !== true) {
+      const blocked = jsonError("Too many sign-in attempts. Please try again later.", 429);
+      const headers = new Headers(blocked.headers);
+      headers.set("Retry-After", String(
+        Number.isInteger(gateResult?.retryAfter)
+          ? Math.max(1, gateResult.retryAfter)
+          : 900
+      ));
+      return new Response(blocked.body, {
+        status: blocked.status,
+        headers
+      });
+    }
+
     const sessionId = randomSessionId();
     const durableId = await sha256Hex("admin-session:" + sessionId);
     const stub = env.ADMIN_SESSIONS.get(env.ADMIN_SESSIONS.idFromName(durableId));
     const upstream = await internalRequest(stub, "/login", "", request);
 
     if (!upstream.ok) return addSecurityHeaders(upstream);
+
+    // A successful sign-in clears the failed-attempt window for this client.
+    await internalRequest(
+      limiter,
+      "/login-rate/reset",
+      "",
+      new Request("https://admin-session.internal/login-rate/reset", { method: "POST" })
+    );
+
     return addSecurityHeaders(upstream, sessionCookie(sessionId));
   }
 
