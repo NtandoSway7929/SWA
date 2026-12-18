@@ -26,6 +26,18 @@ const reconciliationEdge = readFileSync(
   new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
   "utf8"
 );
+const budgetReceiptMigration = readFileSync(
+  new URL("../supabase/migrations/20261118074618_budget_entry_receipts.sql", import.meta.url),
+  "utf8"
+);
+const budgetLedgerMigration = readFileSync(
+  new URL("../supabase/migrations/20261117170000_swayphics_budget_management.sql", import.meta.url),
+  "utf8"
+);
+const budgetReceiptAudit = readFileSync(
+  new URL("../docs/admin-bff-budget-receipts-permission-audit.md", import.meta.url),
+  "utf8"
+);
 const commercialReadAudit = readFileSync(
   new URL("../docs/admin-bff-commercial-read-permission-audit.md", import.meta.url),
   "utf8"
@@ -422,4 +434,31 @@ test("proposal and sales handoff BFF reads use explicit active-admin RLS project
   assert.match(commercialReadAudit, /quote_review_links\.token_hash/);
   assert.match(commercialReadAudit, /does not call any commercial write RPC/);
   assert.match(commercialReadAudit, /zero rows in these six tables at audit time/);
+});
+
+
+test("budget receipt BFF exposes only owner-checked list and receipt-ID signed-preview reads", () => {
+  assert.ok(bffRouter.includes("/api/admin/budget/expenses-and-receipts"));
+  assert.ok(bffRouter.includes("/download$/i.test(pathname)"));
+  assert.match(bffCore, /requireSwayphicsOwner\("budget receipts"\)/);
+  assert.match(bffCore, /requireSwayphicsOwner\("budget receipt"\)/);
+  assert.match(bffCore, /budget_entry_receipts\?select=id,budget_entry_id,original_filename,mime_type,size_bytes,uploaded_at/);
+  assert.match(bffCore, /budget_entries\?select=id,entry_type,status/);
+  assert.match(bffCore, /safeBudgetReceiptStoragePath/);
+  assert.match(bffCore, /storage\/v1\/object\/sign\/swayphics-budget-receipts/);
+  assert.match(bffCore, /expiresIn: 120/);
+  assert.match(bffCore, /signedUrl\.origin !== base\.origin/);
+  assert.match(bffCore, /decodedObjectPath !== storagePath/);
+  assert.doesNotMatch(bffRouter, /budget\/receipts\/upload/);
+  assert.doesNotMatch(bffRouter, /budget\/receipts\\/\[0-9a-f-\\]\+\\/download.*DELETE/);
+  assert.match(budgetReceiptMigration, /insert into storage\.buckets/);
+  assert.match(budgetReceiptMigration, /swayphics-budget-receipts/);
+  assert.match(budgetReceiptMigration, /public = false/);
+  assert.match(budgetReceiptMigration, /10485760/);
+  assert.match(budgetReceiptMigration, /public\.is_swayphics_owner\(\)/);
+  assert.match(budgetReceiptMigration, /trg_validate_budget_entry_receipt/);
+  assert.match(budgetLedgerMigration, /trg_guard_budget_entry_ledger/);
+  assert.match(budgetLedgerMigration, /Posted budget entry details are immutable/);
+  assert.match(budgetReceiptAudit, /upload and deletion are \*\*not\*\* included/i);
+  assert.match(budgetReceiptAudit, /The production permission audit is read-only/i);
 });
