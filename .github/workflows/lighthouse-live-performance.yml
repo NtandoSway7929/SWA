@@ -89,6 +89,7 @@ jobs:
           python3 - <<'PY'
           import csv
           import json
+          import os
           from pathlib import Path
 
           root = Path("artifacts/lighthouse")
@@ -185,5 +186,5 @@ jobs:
           retention-days: 14
 
       - name: Fail if one or more Lighthouse runs did not complete
-        if: always() && env.LIGHTHOUSE_AUDIT_FAILED == '1'
+        if: always() && (env.LIGHTHOUSE_AUDIT_FAILED == '1' || env.LIGHTHOUSE_SUMMARY_FAILED == '1')
         run: exit 1
