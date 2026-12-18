@@ -11,6 +11,6 @@ const workflow = fs.readFileSync(
 );
 
 test("Lighthouse measures the active Insights domain rather than its legacy redirect", () => {
-  assert.match(workflow, /^\\s+insights\\|https:\\/\\/insights\\.swayphics\\.co\\.za\\/$/m);
-  assert.doesNotMatch(workflow, /^\\s+insights\\|https:\\/\\/swayphics\\.co\\.za\\/insights\\/$/m);
+  assert.ok(workflow.includes("insights|https://insights.swayphics.co.za/"));
+  assert.equal(workflow.includes("insights|https://swayphics.co.za/insights/"), false);
 });
