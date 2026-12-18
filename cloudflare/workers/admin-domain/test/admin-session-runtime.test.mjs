@@ -1319,8 +1319,14 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
         request(pathname, { ...options, cookie })
       );
       expect(response.status).toBe(403);
+      expect(response.headers.get("X-Admin-Session-Invalid")).toBeNull();
+      expect(response.headers.get("Set-Cookie")).toBeNull();
     }
 
+    const sessionAfterOwnerDenial = await workerExports.default.fetch(
+      request("/api/session", { cookie })
+    );
+    expect(sessionAfterOwnerDenial.status).toBe(200);
     expect(supabase.ownerPaymentRequests).toHaveLength(0);
   });
 
