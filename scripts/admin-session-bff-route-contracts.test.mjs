@@ -26,6 +26,18 @@ const reconciliationEdge = readFileSync(
   new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
   "utf8"
 );
+const bankStatementSchema = readFileSync(
+  new URL("../supabase/migrations/20261118060043_bank_statement_reconciliation.sql", import.meta.url),
+  "utf8"
+);
+const bankStatementImport = readFileSync(
+  new URL("../supabase/migrations/20261118061550_bank_statement_atomic_import.sql", import.meta.url),
+  "utf8"
+);
+const bankStatementReview = readFileSync(
+  new URL("../supabase/migrations/20261118072204_bank_statement_line_review.sql", import.meta.url),
+  "utf8"
+);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
@@ -178,3 +190,23 @@ test("reconciliation write BFF exposes only fixed evidence/status RPC operations
   assert.doesNotMatch(bffCore, /rpcName|clientRpc|body\.rpc/);
 });
 
+test("bank-statement BFF exposes owner-only fixed routes and isolates the large import limit", () => {
+  assert.ok(bffRouter.includes("/api/admin/bank-statements/imports"));
+  assert.ok(bffRouter.includes("/review-pool$/i.test(pathname)"));
+  assert.ok(bffRouter.includes("/lines\\/\\[0-9a-f-\\]\\+\\/review"));
+  assert.match(bffCore, /requireSwayphicsOwner\(\)/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/is_swayphics_owner/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/import_bank_statement/);
+  assert.match(bffCore, /\/rest\/v1\/rpc\/review_bank_statement_line/);
+  assert.match(bffCore, /MAX_BANK_STATEMENT_IMPORT_BODY_BYTES = 12 \* 1024 \* 1024/);
+  assert.match(bffCore, /readJsonBody\(request, MAX_BANK_STATEMENT_IMPORT_BODY_BYTES\)/);
+  assert.match(bffRouter, /MAX_BANK_STATEMENT_IMPORT_BODY_BYTES = 12 \* 1024 \* 1024/);
+  assert.match(bffRouter, /pathname === "\/api\/admin\/bank-statements\/imports" && method === "POST"/);
+  assert.match(bankStatementImport, /is_swayphics_owner\(\)/);
+  assert.match(bankStatementImport, /security invoker/i);
+  assert.match(bankStatementReview, /is_swayphics_owner\(\)/);
+  assert.match(bankStatementReview, /security invoker/i);
+  assert.match(bankStatementSchema, /bank_statement_imports_file_once/);
+  assert.match(bankStatementSchema, /unique \(import_id, row_number\)/);
+  assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
+});
