@@ -101,7 +101,8 @@ function setupMobileNavigation() {
     insideMenu,
     toggleChild,
     documentListeners,
-    windowListeners
+    windowListeners,
+    window
   };
 }
 
@@ -160,11 +161,11 @@ test("the menu stays open at 700px and closes above the mobile breakpoint", () =
   assert.equal(typeof resize, "function");
 
   toggleClick();
-  state.windowListeners.innerWidth = 700;
+  state.window.innerWidth = 700;
   resize();
   assert.equal(state.mobileMenu.classList.contains("open"), true);
 
-  state.windowListeners.innerWidth = 701;
+  state.window.innerWidth = 701;
   resize();
   assert.equal(state.mobileMenu.classList.contains("open"), false);
   assert.equal(state.mobileToggle.getAttribute("aria-expanded"), "false");
