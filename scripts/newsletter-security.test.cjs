@@ -147,7 +147,7 @@ test("subscriber records and rate-limit records remain private to the server rol
     /revoke all[^;]*newsletter_subscribers[^;]*public,\s*anon,\s*authenticated/i,
   );
   assert.match(rateLimitMigration, /business_assessment_rate_limits/);
-  assert.match(rateLimitMigration, /create or replace function public\\.take_business_assessment_rate_limit/i);
-  assert.match(rateLimitMigration, /p_scope not in \\([\\s\\S]*newsletter_ip[\\s\\S]*newsletter_email[\\s\\S]*\\)/);
+  assert.match(rateLimitMigration, /create or replace function public\.take_business_assessment_rate_limit/i);
+  assert.match(rateLimitMigration, /p_scope not in \([\s\S]*newsletter_ip[\s\S]*newsletter_email[\s\S]*\)/);
   assert.doesNotMatch(rateLimitMigration, /security definer/i);
 });
