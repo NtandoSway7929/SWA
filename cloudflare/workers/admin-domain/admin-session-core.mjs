@@ -364,20 +364,29 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     // malformed deployment secret must fail as a service error, not destroy
     // otherwise recoverable session ciphertext.
     const keyring = readSessionEncryptionKeyring(env);
+    let decrypted;
     try {
-      const decrypted = await decryptSession(encrypted, keyring);
-      if (decrypted.keyId !== keyring.activeKeyId) {
-        // Planned rotation: rewrap this session with the active key on its
-        // next successful request while the previous key remains available.
-        await saveSession(decrypted.session);
-      }
-      return decrypted.session;
+      decrypted = await decryptSession(encrypted, keyring);
     } catch {
       // Unknown/retired key IDs, invalid envelopes and authentication failures
       // invalidate this session. The browser must authenticate again.
       await clearSession();
       return null;
     }
+
+    if (decrypted.session.expiresAt <= now()) {
+      await clearSession();
+      return null;
+    }
+
+    if (decrypted.keyId !== keyring.activeKeyId) {
+      // Planned rotation: rewrap this session with the active key on its
+      // next request. If storage fails, propagate a 503 and preserve the
+      // previous ciphertext so the administrator can retry safely.
+      await saveSession(decrypted.session);
+    }
+
+    return decrypted.session;
   }
 
   async function clearSession() {
