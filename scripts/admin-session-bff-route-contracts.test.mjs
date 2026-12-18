@@ -22,6 +22,10 @@ const receiptEdge = readFileSync(
   new URL("../supabase/functions/deliver-payment-receipt/index.ts", import.meta.url),
   "utf8"
 );
+const reconciliationEdge = readFileSync(
+  new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
+  "utf8"
+);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
@@ -140,4 +144,20 @@ test("receipt BFF exposes only the verified list/send actions and preserves deli
   assert.match(receiptEdge, /Idempotency-Key/);
   assert.ok(!bffRouter.includes("/api/admin/payment-receipts/test"));
   assert.doesNotMatch(bffCore, /action: "test"/);
+});
+
+test("Yoco reconciliation BFF exposes only bounded read-only test-environment routes", () => {
+  assert.ok(bffRouter.includes("/api/admin/payment-reconciliation/overview"));
+  assert.ok(bffRouter.includes("/history$/i.test(pathname)"));
+  assert.match(bffCore, /\/functions\/v1\/reconcile-payment/);
+  assert.match(bffCore, /body: \{ limit: 100 \}/);
+  assert.match(bffCore, /history_case_id: caseId/);
+  assert.match(bffCore, /evidence_offset: evidenceOffset/);
+  assert.match(bffCore, /action_offset: actionOffset/);
+  assert.match(bffCore, /read_only_manual_reconciliation/);
+  assert.match(bffCore, /data\.environment !== "test"/);
+  assert.match(reconciliationEdge, /mode: "read_only_manual_reconciliation"/);
+  assert.match(reconciliationEdge, /environment: "test"/);
+  assert.doesNotMatch(reconciliationEdge, /admin_add_payment_reconciliation_evidence/);
+  assert.doesNotMatch(reconciliationEdge, /admin_set_payment_reconciliation_status_v2/);
 });
