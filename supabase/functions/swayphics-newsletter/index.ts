@@ -146,13 +146,13 @@ async function sendConfirmationEmail(
   }
 
   const confirmationUrl =
-    "https://insights.swayphics.co.za/?newsletter_action=confirm&token=" +
+    "https://insights.swayphics.co.za/#newsletter-confirm=" +
     encodeURIComponent(rawToken);
   const oneClickUnsubscribeUrl = SUPABASE_URL +
     "/functions/v1/swayphics-newsletter?action=unsubscribe&token=" +
     encodeURIComponent(rawToken);
   const unsubscribePageUrl =
-    "https://insights.swayphics.co.za/?newsletter_action=unsubscribe&token=" +
+    "https://insights.swayphics.co.za/#newsletter-unsubscribe=" +
     encodeURIComponent(rawToken);
 
   const safeConfirmationUrl = escapeHtml(confirmationUrl);
