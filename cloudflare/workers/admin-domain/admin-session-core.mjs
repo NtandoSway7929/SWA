@@ -1213,6 +1213,166 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
   }
 
+  async function paymentReceiptFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    if (result.status === 404) {
+      return errorResponse("The payment receipt could not be found.", 404);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function listPaymentReceipts() {
+    const result = await upstream("/functions/v1/deliver-payment-receipt", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: { action: "list" }
+    });
+
+    if (!result.ok) {
+      return paymentReceiptFailure(result, "Payment receipts could not be loaded.");
+    }
+    if (result.data?.ok !== true || !Array.isArray(result.data.receipts)) {
+      return errorResponse("Payment receipts could not be loaded.", 503);
+    }
+
+    const receipts = result.data.receipts.flatMap((row) => {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !UUID_PATTERN.test(String(row.payment_id || ""))
+      ) {
+        return [];
+      }
+
+      const client = row.client && typeof row.client === "object" ? row.client : {};
+      const delivery = row.delivery && typeof row.delivery === "object"
+        ? row.delivery
+        : {};
+      const deliveryStatus = ["pending", "sending", "sent", "failed"].includes(delivery.status)
+        ? delivery.status
+        : "pending";
+      const providerStatus = [
+        "unknown", "delivered", "delayed", "bounced", "complained"
+      ].includes(delivery.provider_delivery_status)
+        ? delivery.provider_delivery_status
+        : "unknown";
+
+      return [{
+        id: row.id,
+        payment_id: row.payment_id,
+        receipt_number: typeof row.receipt_number === "string" ? row.receipt_number : "",
+        issued_at: typeof row.issued_at === "string" ? row.issued_at : null,
+        voided_at: typeof row.voided_at === "string" ? row.voided_at : null,
+        void_reason: typeof row.void_reason === "string" ? row.void_reason.slice(0, 500) : null,
+        payment_status: typeof row.payment_status === "string" ? row.payment_status : null,
+        amount: row.amount === null || row.amount === undefined ? null : Number(row.amount),
+        currency: typeof row.currency === "string" ? row.currency : "ZAR",
+        method: typeof row.method === "string" ? row.method : null,
+        client: {
+          business_name: typeof client.business_name === "string" ? client.business_name : null,
+          contact_name: typeof client.contact_name === "string" ? client.contact_name : null,
+          email: typeof client.email === "string" ? client.email : null
+        },
+        delivery: {
+          status: deliveryStatus,
+          recipient_email: typeof delivery.recipient_email === "string" ? delivery.recipient_email : null,
+          attempt_count: Number.isFinite(Number(delivery.attempt_count))
+            ? Number(delivery.attempt_count)
+            : 0,
+          last_attempt_at: typeof delivery.last_attempt_at === "string" ? delivery.last_attempt_at : null,
+          sent_at: typeof delivery.sent_at === "string" ? delivery.sent_at : null,
+          last_error: typeof delivery.last_error === "string" ? delivery.last_error.slice(0, 1000) : null,
+          provider_delivery_status: providerStatus,
+          provider_delivered_at: typeof delivery.provider_delivered_at === "string"
+            ? delivery.provider_delivered_at
+            : null
+        }
+      }];
+    });
+
+    return jsonResponse({ ok: true, receipts });
+  }
+
+  async function sendPaymentReceipt(request, pathname) {
+    const match = pathname.match(
+      /^\/api\/admin\/payment-receipts\/([0-9a-f-]+)\/send$/i
+    );
+    const paymentId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!paymentId) {
+      return errorResponse("A valid payment is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    if (Object.keys(parsed.value).length !== 0) {
+      return errorResponse("The receipt request contains unsupported fields.", 400);
+    }
+
+    const result = await upstream("/functions/v1/deliver-payment-receipt", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        action: "send",
+        payment_id: paymentId
+      }
+    });
+
+    if (!result.ok) {
+      return paymentReceiptFailure(result, "The payment receipt could not be sent. Refresh its delivery status before retrying.");
+    }
+    if (
+      result.data?.ok !== true ||
+      typeof result.data.receipt_number !== "string" ||
+      !result.data.receipt_number
+    ) {
+      return errorResponse("The payment receipt response could not be verified.", 502);
+    }
+
+    if (result.data.already_sent === true) {
+      return jsonResponse({
+        ok: true,
+        already_sent: true,
+        receipt_number: result.data.receipt_number,
+        recipient: null,
+        provider_message_id: null
+      });
+    }
+
+    const recipient = typeof result.data.recipient === "string"
+      ? result.data.recipient.trim()
+      : "";
+    if (!recipient || recipient.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+      return errorResponse("The receipt was processed, but its delivery response could not be verified. Refresh the queue before retrying.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      already_sent: false,
+      receipt_number: result.data.receipt_number,
+      recipient,
+      provider_message_id: typeof result.data.provider_message_id === "string"
+        ? result.data.provider_message_id.slice(0, 200)
+        : null
+    });
+  }
+
   async function revokeAndClear() {
     const session = await loadSession();
     if (session && session.accessToken && config) {
@@ -1296,6 +1456,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/admin/manual-payments" && method === "POST") {
       return recordManualPayment(request);
+    }
+
+    if (url.pathname === "/api/admin/payment-receipts/queue" && method === "GET") {
+      return listPaymentReceipts();
+    }
+
+    if (/^\/api\/admin\/payment-receipts\/[0-9a-f-]+\/send$/i.test(url.pathname) && method === "POST") {
+      return sendPaymentReceipt(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/bank-transfers/queue" && method === "GET") {
