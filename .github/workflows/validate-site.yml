@@ -18,6 +18,7 @@ jobs:
         run: |
           set -e
           node --check admin-dashboard/admin-workspace.js
+          node --check business-opportunity-finder/business-opportunity-finder.js
           node --check admin-dashboard/admin-budget-receipts.js
           node --check admin-dashboard/admin-settings-expanded.js
           node --check admin-dashboard/lead-whatsapp.js
@@ -169,6 +170,9 @@ jobs:
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
+
+      - name: Test Business Opportunity Finder main-site integration
+        run: node --test scripts/business-opportunity-finder-main-site.test.cjs
 
       - name: Test client portal link and access reliability
         run: node --test scripts/client-portal-access-reliability.test.cjs
