@@ -372,7 +372,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.get(SUPABASE_URL + "/rest/v1/bank_statement_imports", ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
@@ -389,7 +389,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.get(SUPABASE_URL + "/rest/v1/bank_statement_lines", ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
@@ -415,7 +415,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.get(SUPABASE_URL + "/rest/v1/payments", ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
@@ -430,7 +430,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.get(SUPABASE_URL + "/rest/v1/budget_entries", ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
@@ -448,7 +448,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.post(SUPABASE_URL + "/rest/v1/rpc/import_bank_statement", async ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
@@ -462,7 +462,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.post(SUPABASE_URL + "/rest/v1/rpc/review_bank_statement_line", async ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
