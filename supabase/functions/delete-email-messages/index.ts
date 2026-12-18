@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { ImapFlow } from "npm:imapflow@2.0.5";
 import {
   resolveEmailAttachmentStoragePaths,

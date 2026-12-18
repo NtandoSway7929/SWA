@@ -19,6 +19,7 @@ const SENTRY_ENVELOPE_URL =
 const ALLOWED_ORIGINS = new Set([
   "https://swayphics.co.za",
   "https://www.swayphics.co.za",
+  "https://admin.swayphics.co.za",
   "http://127.0.0.1:5500",
   "http://localhost:5500"
 ]);

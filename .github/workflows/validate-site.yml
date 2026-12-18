@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate standalone JavaScript
         run: |
@@ -36,9 +36,19 @@ jobs:
           node --check supabase/functions/_shared/booking-notification-core.mjs
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
+          node --check cloudflare/workers/admin-domain/worker.mjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
+
+      - name: Enforce dependency and action pinning policy
+        run: node --test scripts/supply-chain-policy.test.cjs
+
+      - name: Verify Supabase CDN SRI bytes and CORS headers
+        run: node scripts/verify-supabase-cdn-sri.cjs
+
+      - name: Test Supabase CDN script references
+        run: node --test scripts/supabase-cdn-sri.test.cjs
 
       - name: Test Swayphics Google Calendar integration
         run: node --test scripts/swayphics-google-calendar.test.cjs
@@ -48,6 +58,15 @@ jobs:
 
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
+
+      - name: Test admin subdomain routing and origin isolation
+        run: node --test scripts/admin-domain.test.cjs
+
+      - name: Test admin subdomain Supabase CORS allowlists
+        run: node --test scripts/admin-subdomain-cors.test.cjs
+
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
@@ -195,6 +214,7 @@ jobs:
               pathlib.Path("index.html"),
               pathlib.Path("admin/index.html"),
               pathlib.Path("admin-dashboard/index.html"),
+              pathlib.Path("admin-dashboard/bank-reconciliation.html"),
               pathlib.Path("client-portal/index.html"),
               pathlib.Path("card/index.html"),
               pathlib.Path("testimonial/index.html"),

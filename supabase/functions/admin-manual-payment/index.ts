@@ -1,6 +1,7 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const ORIGIN = "https://swayphics.co.za";
+const ALLOWED_ORIGINS = new Set([ORIGIN, "https://admin.swayphics.co.za"]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
@@ -107,11 +108,11 @@ async function dispatchReceipt(paymentId: string, admin: any) {
   return delivery?.status || "pending";
 }
 
-Deno.serve(async (req: Request) => {
+const handleRequest = async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
   const origin = req.headers.get("origin");
-  if (origin && origin !== ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: "Origin not allowed." }, 403);
 
   const auth = await authorize(req);
   if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
@@ -164,4 +165,26 @@ Deno.serve(async (req: Request) => {
     currency: result.currency,
     email_status: emailStatus,
   }, result.duplicate ? 200 : 201);
+};
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response("Origin not allowed.", { status: 403 });
+  }
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });

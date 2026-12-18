@@ -12,6 +12,30 @@
 
     <meta name="robots" content="noindex, nofollow, noarchive">
 
+    <script>
+(function () {
+    "use strict";
+    var host = String(window.location.hostname || "").toLowerCase();
+    if (host !== "swayphics.co.za" && host !== "www.swayphics.co.za") return;
+
+    var path = window.location.pathname || "/";
+    if (path === "/admin" || path === "/admin/index.html") {
+        path = "/admin/";
+    } else if (path === "/admin-dashboard/index.html") {
+        path = "/admin-dashboard/";
+    }
+
+    if (path !== "/admin/" && !path.startsWith("/admin-dashboard/")) return;
+
+    window.location.replace(
+        "https://admin.swayphics.co.za" +
+        path +
+        window.location.search +
+        window.location.hash
+    );
+})();
+</script>
+
     <meta
         name="description"
         content="Swayphics private administration dashboard."
@@ -11623,7 +11647,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
         </button>
 
         <a
-            href="../"
+            href="https://swayphics.co.za/"
             class="admin-brand"
             aria-label="Swayphics home"
         >
@@ -14588,7 +14612,7 @@ portfolioForm.addEventListener(
 </script>
 
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js" integrity="sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ" crossorigin="anonymous"></script>
 <script src="admin-welcome.js?v=20261110-greeting-animation-setting-1"></script>
 <script src="admin-table-controls.js?v=20261106-admin-bulk-delete-operations-1"></script>
 <script src="lead-whatsapp.js?v=20261024-lead-whatsapp-1"></script>

@@ -12,6 +12,30 @@
 
     <meta name="robots" content="noindex, nofollow, noarchive">
 
+    <script>
+(function () {
+    "use strict";
+    var host = String(window.location.hostname || "").toLowerCase();
+    if (host !== "swayphics.co.za" && host !== "www.swayphics.co.za") return;
+
+    var path = window.location.pathname || "/";
+    if (path === "/admin" || path === "/admin/index.html") {
+        path = "/admin/";
+    } else if (path === "/admin-dashboard/index.html") {
+        path = "/admin-dashboard/";
+    }
+
+    if (path !== "/admin/" && !path.startsWith("/admin-dashboard/")) return;
+
+    window.location.replace(
+        "https://admin.swayphics.co.za" +
+        path +
+        window.location.search +
+        window.location.hash
+    );
+})();
+</script>
+
     <meta
         name="description"
         content="Swayphics private administration."
@@ -353,7 +377,7 @@
 
     <header class="brand">
 
-    <a href="../" aria-label="Swayphics home">
+    <a href="https://swayphics.co.za/" aria-label="Swayphics home">
 
         <img
             src="../swayphics-logo.png"
@@ -640,7 +664,7 @@
                     () => {
 
                        window.location.href =
-                          "/admin-dashboard/";
+                          "https://admin.swayphics.co.za/admin-dashboard/";
 
                     },
                     700

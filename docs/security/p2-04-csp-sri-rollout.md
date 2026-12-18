@@ -1,7 +1,7 @@
 # P2-04: CSP and Subresource Integrity rollout
 
 **Assessment date:** 18 December 2026  
-**Status:** design and inventory only; no CSP or SRI production change is included in this document.
+**Status:** design and inventory only; no CSP response header or CSP reporting collector change is included. PR #499's Supabase SDK version pinning and SRI changes are already merged into `main` at commit `97d8c5be5ab76d2f82cbe92d6178dc3bd2ef72c4`.
 
 ## Executive finding
 
@@ -52,7 +52,7 @@ Additional observed script and connection dependencies:
 - Sentry: the SDK is dynamically imported from `https://cdn.jsdelivr.net/npm/@sentry/browser@11.23.0/+esm`; event delivery uses the Sentry ingest service and the first-party Sentry tunnel path.
 - The booking frontend makes API requests to the Supabase project; its public hostname is handled by the booking-domain Worker.
 
-At the `main` baseline used for this assessment, the browser SDK references were floating or pinned without SRI. PR #499 now standardises the admin dashboard and five published Insights article pages on the same explicit asset, `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js`, and adds `integrity` plus `crossorigin="anonymous"` to all six script tags. GitHub Actions fetched the exact CDN response (223,654 bytes, HTTP 200, `application/javascript; charset=utf-8`) and calculated `sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ`. The CDN returned `Access-Control-Allow-Origin: *` when requested with the apex, Insights and admin origins. A repeatable CI verifier now re-fetches the asset, recalculates SHA-384, checks CORS, and compares the result against all six HTML declarations. This is branch-level work in PR #499, which remains unmerged; the `main` baseline is not yet changed.
+Before PR #499, the `main` branch contained floating or pinned-without-SRI Supabase browser SDK references. PR #499 merged into `main` on 18 December 2026 at merge commit `97d8c5be5ab76d2f82cbe92d6178dc3bd2ef72c4`. The merged change standardises the admin dashboard and five published Insights article pages on `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js` and adds `integrity` plus `crossorigin="anonymous"` to all six script tags. GitHub Actions fetched the exact CDN response (223,654 bytes, HTTP 200, `application/javascript; charset=utf-8`) and calculated `sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ`. The CDN returned `Access-Control-Allow-Origin: *` when requested with the apex, Insights and admin origins. A repeatable CI verifier re-fetches the asset, recalculates SHA-384, checks CORS and compares the result against all six HTML declarations. This is now merged mainline work, not a pending PR-only change.
 
 The Sentry SDK is loaded with a JavaScript dynamic `import()`, not a normal `<script src>` element. A regular script-tag SRI attribute cannot simply be added to that import expression. The safer options are to bundle and self-host a reviewed Sentry SDK artifact, or to document and accept the pinned external module as a temporary exception.
 
@@ -70,7 +70,7 @@ node scripts/csp-source-inventory.cjs --json
 
 The site validation workflow also runs the tests and prints the summary. This is a source-level inventory, not a browser network trace: it does not identify every runtime-loaded URL, CSS `url()` request, iframe navigation, or dynamically assembled URL. Browser tests and report-only CSP reports remain necessary before enforcing a policy.
 
-### CI inventory baseline (18 December 2026)
+### Pre-merge source inventory baseline (18 December 2026, before PR #499 SRI merge)
 
 The site-validation workflow ran the source scanner against 52 production HTML pages. Its output was:
 
@@ -86,15 +86,15 @@ The five affected source files in that CI snapshot were:
 
 | Page | Attribute | Remediation status |
 |---|---|---|
-| `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 replaces it with an event listener; the PR's four CI workflows passed, but the change is not merged yet |
-| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
+| `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 has been rebuilt on current `main`; fresh CI is running and the change remains unmerged |
+| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #503 has been rebuilt on current `main`; fresh CI is running and the change remains unmerged |
 | `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
 | `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
 | `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
 
 The two SRI findings are separate from the dynamically imported Sentry module described above. The `@2` URL is a floating major-version reference and must first be changed to a reviewed, exact version before an integrity digest can be treated as reproducible. The `2.50.0` URL is versioned but still needs its digest calculated from the exact bytes that the browser will receive, plus confirmation of the CDN's CORS response. Do not copy an integrity hash from a different version or build.
 
-These are source-scan findings from the tested commit, not a live browser request trace. The two URLs above are the pre-pin baseline: PR #499 changes both references in its branch to the exact version `2.120.1`, but that PR is not merged and the pinned scripts still require independently verified SRI digests. Re-run the scanner after PRs #501 and #503 are merged; the inline-handler page count should then fall from five to zero only if both remediations are present and no new handlers have been introduced. Re-run it after PR #499 lands to confirm the final script URLs and SRI state.
+These are source-scan findings from the tested commit, not a live browser request trace. The two CDN URLs listed above are historical pre-pin findings. PR #499 has since merged into `main`; both references are now version-pinned to `2.120.1` and carry the verified SHA-384 SRI digest described earlier. The current scanner output and its CI result should be used to confirm that no external script tags remain without SRI. PRs #501 and #503 have been rebuilt on current `main` to remove the five quoted inline event handlers; they remain unmerged while fresh CI runs. Re-run the inventory after both merge; the affected event-handler page count should then fall from five to zero if the remediations are present and no new handlers have been introduced.
 
 
 ## CSP reporting collector selection

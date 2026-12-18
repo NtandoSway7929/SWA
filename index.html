@@ -7,7 +7,7 @@
     "@type": "Organization",
     "name": "Swayphics",
     "url": "https://swayphics.co.za/",
-    "logo": "https://swayphics.co.za/swayphics-logo.png",
+    "logo": "https://swayphics.co.za/swayphics-logo-320.webp",
     "description": "Swayphics is a Creative & Design Lab helping businesses build recognisable brands, effective websites and connected digital tools that make it easier for customers to discover, understand and engage with them.",
     "sameAs": [
         "https://www.tiktok.com/@swayphics",
@@ -98,9 +98,11 @@
 
     <link
     rel="preload"
-    as="video"
-    href="hero-video.mp4"
-    type="video/mp4"
+    as="image"
+    href="/hero-image-1920.webp"
+    imagesrcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+    imagesizes="100vw"
+    type="image/webp"
     fetchpriority="high"
 >
 
@@ -1079,7 +1081,7 @@ nav.scrolled .logo img {
 
 .about-content .section-title {
     margin-bottom:
-        38px;
+        36px;
 
     color:
         var(--text-dark);
@@ -7863,7 +7865,7 @@ body {
             -2.5px;
 
         margin-bottom:
-            30px;
+            16px;
     }
 
     .about-content p {
@@ -8614,16 +8616,7 @@ nav.scrolled {
     pointer-events: none;
 }
 
-.testimonial-card::after {
-    content: "";
-    position: absolute;
-    left: 34px;
-    right: 34px;
-    top: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #0152F4, #0152F4, #0152F4);
-    opacity: 0.75;
-}
+/* Removed decorative top accent line from testimonial cards. */
 
 .testimonial-card:hover {
     transform: translateY(-8px);
@@ -8675,8 +8668,8 @@ nav.scrolled {
     align-items: center;
     gap: 13px;
     margin-top: 38px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(1, 82, 244,0.09);
+    padding-top: 0;
+    border-top: 0;
 }
 
 .testimonial-avatar,
@@ -12897,245 +12890,7 @@ nav.scrolled {
         display: block !important;
     }
 }
-  /* =========================================================
-   SWAYPHICS - PREMIUM SOCIAL CONNECTIONS
-   ========================================================= */
-
-.contact-social {
-    position: relative;
-    z-index: 3;
-    width: 100%;
-    margin-top: 60px;
-    padding-top: 32px;
-    border-top: 1px solid rgba(255,255,255,0.32);
-}
-
-.contact-social-heading {
-    text-align: center;
-    margin-bottom: 26px;
-}
-
-.contact-social-heading span {
-    display: block;
-    color: #FFFFFF;
-    font-size: 0.82rem;
-    font-weight: 800;
-    letter-spacing: 1.8px;
-    line-height: 1.35;
-    text-transform: uppercase;
-}
-
-.contact-social-heading p {
-    max-width: 520px;
-    margin: 10px auto 0;
-    color: rgba(255,255,255,0.90);
-    font-size: 0.96rem;
-    font-weight: 500;
-    line-height: 1.65;
-}
-
-
-/* =========================================================
-   SOCIAL LINKS
-   ========================================================= */
-
-.contact-social-links {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 10px;
-
-    flex-wrap: wrap;
-}
-
-
-.contact-social-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-height: 48px;
-    padding: 0 18px;
-    border: 1px solid #FFFFFF;
-    border-radius: 999px;
-    background: #FFFFFF;
-    color: #0152F4;
-    font-size: 0.8rem;
-    font-weight: 800;
-    line-height: 1.35;
-    text-decoration: none;
-    transition:
-        transform 0.25s ease,
-        background 0.25s ease,
-        border-color 0.25s ease,
-        color 0.25s ease;
-}
-
-
-.contact-social-link svg {
-    width:
-        17px;
-
-    height:
-        17px;
-
-    flex:
-        0 0 17px;
-
-    fill:
-        none;
-
-    stroke:
-        currentColor;
-
-    stroke-width:
-        1.8;
-
-    stroke-linecap:
-        round;
-
-    stroke-linejoin:
-        round;
-}
-
-
-.contact-social-link .contact-icon-fill {
-    fill:
-        currentColor;
-
-    stroke:
-        none;
-}
-
-
-.contact-social-link:hover {
-    transform: translateY(-2px);
-    border-color: #0152F4;
-    background: #0152F4;
-    color: #0152F4;
-}
-
-
-/* WhatsApp gets stronger conversion emphasis */
-
-.contact-social-whatsapp {
-    border-color: #0152F4;
-    background: #0152F4;
-    color: #0152F4;
-}
-
-
-.contact-social-whatsapp:hover {
-    border-color:
-        rgba(119,193,252,0.52);
-
-    background:
-        rgba(1,82,244,0.30);
-
-    box-shadow:
-        0 12px 30px
-        rgba(1,82,244,0.18);
-}
-
-
-/* =========================================================
-   MOBILE
-   ========================================================= */
-
-@media (max-width: 700px) {
-
-    .contact-social {
-        margin-top:
-            45px;
-
-        padding-top:
-            25px;
-    }
-
-
-    .contact-social-heading {
-        margin-bottom:
-            20px;
-    }
-
-
-    .contact-social-heading span {
-        font-size: 0.78rem;
-        letter-spacing: 1.5px;
-    }
-
-    .contact-social-heading p {
-        max-width: 340px;
-        margin: 9px auto 0;
-        font-size: 0.9rem;
-        line-height: 1.6;
-    }
-
-
-    .contact-social-links {
-        display:
-            grid;
-
-        grid-template-columns:
-            repeat(2, minmax(0, 1fr));
-
-        gap:
-            9px;
-
-        width:
-            100%;
-    }
-
-
-    .contact-social-link {
-        justify-content:
-            center;
-
-        width:
-            100%;
-
-        min-height:
-            46px;
-
-        padding:
-            0 10px;
-
-        font-size:
-            0.69rem;
-    }
-
-
-    .contact-social-whatsapp {
-        grid-column:
-            auto;
-    }
-
-}
-
-
-/* =========================================================
-   VERY SMALL MOBILE
-   ========================================================= */
-
-@media (max-width: 380px) {
-
-    .contact-social-links {
-        grid-template-columns:
-            repeat(2, minmax(0, 1fr));
-    }
-
-
-    .contact-social-whatsapp {
-        grid-column:
-            auto;
-    }
-
-}  
-
-    /* =========================================
+      /* =========================================
    FOOTER LEGAL LINKS
    ========================================= */
 
@@ -16372,11 +16127,7 @@ section[id] {
     min-height: 0;
 }
 
-.testimonial-card::after {
-    left: 0;
-    right: 0;
-    height: 3px;
-}
+/* No testimonial card top accent line. */
 
 .testimonial-card::before {
     top: 38px;
@@ -16424,7 +16175,7 @@ section[id] {
 }
 </style>
     <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
-<link rel="stylesheet" href="/homepage-art-direction.css?v=20261211-clean-section-rules-1">
+<link rel="stylesheet" href="/homepage-art-direction.css?v=20261218-social-icon-links-1">
 
 <style id="swayphics-live-contrast-and-button-colour">
 /* Testimonials: preserve the blue banner and make every heading line readable. */
@@ -16453,32 +16204,45 @@ section[id] {
 
 <link rel="stylesheet" href="/swayphics-signature-gradient.css?v=20261211-signature-gradient-4">
 
+<style id="homepage-responsive-hero-poster">
+/* Keep the optimised responsive poster visible until the deferred video is playing. */
+.hero-showcase-image > .hero-image-final {
+    z-index: 1 !important;
+    opacity: 1 !important;
+}
+
+.hero-showcase-image > .hero-video {
+    z-index: 2 !important;
+    opacity: 0 !important;
+}
+
+.hero-showcase-image > .hero-video.is-ready {
+    opacity: 1 !important;
+}
+</style>
+
 </head>
 
 <body id="top">
-
-    </script>
 
     <nav>
 
     <a href="#top" class="logo">
         <img
-    src="swayphics-logo.png"
+    src="/swayphics-logo-320.webp"
     alt="Swayphics - Empowering through design"
-    width="200"
-    height="48"
+    width="320"
+    height="61"
     decoding="async"
-    fetchpriority="high"
+    fetchpriority="auto"
 >
     </a>
 
     <ul class="nav-links">
         <li><a href="#services">Services</a></li>
-        <li><a href="#why-swayphics">Why Swayphics</a></li>
         <li><a href="#selected-work">Our Work</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="https://insights.swayphics.co.za/">Insights</a></li>
-        <li><a href="https://booking.swayphics.co.za/">Book a Consultation</a></li>
         <li><a href="#contact">Let's Talk</a></li>
     </ul>
 
@@ -16503,10 +16267,6 @@ section[id] {
 
         <li>
             <a href="#services">Services</a>
-        </li>
-
-        <li>
-            <a href="#why-swayphics">Why Swayphics</a>
         </li>
 
         <li>
@@ -16569,6 +16329,19 @@ section[id] {
     <div class="hero-showcase" aria-hidden="true">
 
     <div class="hero-showcase-image">
+    <img
+        class="hero-image-final"
+        src="/hero-image-1280.webp"
+        srcset="/hero-image-768.webp 768w, /hero-image-1280.webp 1280w, /hero-image-1920.webp 1920w"
+        sizes="100vw"
+        alt=""
+        width="1920"
+        height="1072"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+        aria-hidden="true"
+    >
     <video
         class="hero-video"
         autoplay
@@ -16576,19 +16349,14 @@ section[id] {
         playsinline
         webkit-playsinline
         loop
-        preload="auto"
+        preload="none"
         tabindex="-1"
         aria-hidden="true"
-        poster="hero-image.webp"
     >
-        <source src="hero-video.mp4" type="video/mp4">
+        <source data-src="hero-video.mp4" type="video/mp4">
     </video>
 
 </div>
-
-</div>
-
-        </div>
 
 
         <div class="hero-showcase-footer">
@@ -16628,330 +16396,7 @@ section[id] {
 
 </section>
                 
-        <!-- MOTION JOURNEY -->
-<section class="sway-journey" id="digital-journey" data-sway-journey data-stage="0" aria-labelledby="sway-journey-title">
-    <div class="sway-journey-inner">
-        <div class="sway-journey-copy">
-            <span class="sway-journey-eyebrow">A connected digital experience</span>
-            <h2 id="sway-journey-title">From first impression to the <span>next enquiry.</span></h2>
-            <p>A customer might find you on Google, visit your website, then make an enquiry. Your brand and digital tools should make each step clear.</p>
-            <div class="sway-journey-proofline" aria-label="Connected Swayphics services">
-                <span>Website design</span>
-                <span>Local visibility</span>
-                <span>Enquiry pathways</span>
-                <span>Client workspace</span>
-            </div>
-        </div>
-
-        <div class="sway-journey-graphic" aria-label="Illustrative animated demonstration of a connected customer journey for Kopano Home Services">
-            <div class="sway-journey-graphic-head">
-                <div class="sway-journey-graphic-brand">
-                    <strong>Kopano Home Services</strong>
-                    <span>Connected customer journey</span>
-                </div>
-                <div class="sway-journey-graphic-heading"><h3>Customer journey</h3><p>See how each part of a business can work together.</p></div>
-            </div>
-
-            <div class="sway-journey-mobile-bar" aria-hidden="true">
-                <span class="sway-journey-mobile-stage" data-sway-journey-mobile-label>Website design</span>
-                <div class="sway-journey-mobile-segments">
-                    <button type="button" class="sway-journey-mobile-seg is-current" data-sway-journey-seg="0" tabindex="-1"><span class="sway-journey-step-fill"></span></button>
-                    <button type="button" class="sway-journey-mobile-seg" data-sway-journey-seg="1" tabindex="-1"><span class="sway-journey-step-fill"></span></button>
-                    <button type="button" class="sway-journey-mobile-seg" data-sway-journey-seg="2" tabindex="-1"><span class="sway-journey-step-fill"></span></button>
-                    <button type="button" class="sway-journey-mobile-seg" data-sway-journey-seg="3" tabindex="-1"><span class="sway-journey-step-fill"></span></button>
-                    <button type="button" class="sway-journey-mobile-seg" data-sway-journey-seg="4" tabindex="-1"><span class="sway-journey-step-fill"></span></button>
-                </div>
-            </div>
-
-            <div class="sway-journey-steps" role="tablist" aria-label="Choose a part of the journey">
-                <button class="sway-journey-step is-current" id="sway-journey-tab-0" type="button" role="tab" aria-selected="true" aria-controls="sway-journey-panel-0" tabindex="0" data-sway-journey-step="0" aria-current="step">
-                    <span class="sway-journey-step-label">Website</span>
-                    <span class="sway-journey-step-fill" aria-hidden="true"></span>
-                </button>
-                <button class="sway-journey-step" id="sway-journey-tab-1" type="button" role="tab" aria-selected="false" aria-controls="sway-journey-panel-1" tabindex="-1" data-sway-journey-step="1">
-                    <span class="sway-journey-step-label">Local</span>
-                    <span class="sway-journey-step-fill" aria-hidden="true"></span>
-                </button>
-                <button class="sway-journey-step" id="sway-journey-tab-2" type="button" role="tab" aria-selected="false" aria-controls="sway-journey-panel-2" tabindex="-1" data-sway-journey-step="2">
-                    <span class="sway-journey-step-label">Discovery</span>
-                    <span class="sway-journey-step-fill" aria-hidden="true"></span>
-                </button>
-                <button class="sway-journey-step" id="sway-journey-tab-3" type="button" role="tab" aria-selected="false" aria-controls="sway-journey-panel-3" tabindex="-1" data-sway-journey-step="3">
-                    <span class="sway-journey-step-label">Enquiry</span>
-                    <span class="sway-journey-step-fill" aria-hidden="true"></span>
-                </button>
-                <button class="sway-journey-step" id="sway-journey-tab-4" type="button" role="tab" aria-selected="false" aria-controls="sway-journey-panel-4" tabindex="-1" data-sway-journey-step="4">
-                    <span class="sway-journey-step-label">Support</span>
-                    <span class="sway-journey-step-fill" aria-hidden="true"></span>
-                </button>
-            </div>
-
-            <div class="sway-journey-stage" aria-hidden="true">
-                <!-- Persistent Layer 1: Kopano Home Services Website Browser -->
-                <div class="sj-layer sj-layer-browser">
-                    <div class="sj-browser-bar">
-                        <span class="sj-browser-dots"><i></i><i></i><i></i></span>
-                        <span class="sj-browser-url">
-                            <svg class="sj-icon-lock" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3">
-                                <rect x="2.5" y="5.5" width="7" height="5" rx="1.2"></rect>
-                                <path d="M4 5.5V4a2 2 0 1 1 4 0v1.5"></path>
-                            </svg>
-                            <span>kopanohomeservices.co.za</span>
-                        </span>
-                    </div>
-                    <div class="sj-browser-viewport">
-                        <div class="sj-browser-scroll">
-                            <div class="sj-web-nav">
-                                <span class="sj-web-brand">
-                                    <svg class="sj-web-mark" viewBox="0 0 18 18" fill="none">
-                                        <path d="M2.5 8.5L9 3l6.5 5.5" stroke="#0152F4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                                        <path d="M4.5 8.2V14.5h9V8.2" stroke="#0152F4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
-                                    </svg>
-                                    <span>Kopano Home Services</span>
-                                </span>
-                                <span class="sj-web-links">
-                                    <span>Services</span>
-                                    <span>About</span>
-                                    <span class="sj-web-nav-cta">Enquire</span>
-                                </span>
-                            </div>
-
-                            <div class="sj-web-hero">
-                                <div class="sj-web-hero-copy">
-                                    <span class="sj-web-kicker">HOME CARE &amp; MAINTENANCE</span>
-                                    <strong class="sj-web-h1">Reliable home care, clearly booked.</strong>
-                                    <p class="sj-web-sub">Plumbing, electrical and general repairs with a straightforward route to get help.</p>
-                                    <span class="sj-web-cta">Request a quote</span>
-                                </div>
-                                <div class="sj-web-hero-visual">
-                                    <svg viewBox="0 0 156 118" fill="none">
-                                        <rect x="1" y="1" width="154" height="116" rx="9" fill="#F4F6F8" stroke="#F4F6F8"></rect>
-                                        <path d="M22 86V50l28-20 28 20v36" stroke="#0152F4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-                                        <rect x="40" y="62" width="20" height="24" rx="2" fill="#F4F6F8" stroke="#0152F4" stroke-width="1.5"></rect>
-                                        <rect x="90" y="34" width="46" height="22" rx="5" fill="#FFFFFF" stroke="#F4F6F8"></rect>
-                                        <line x1="98" y1="42" x2="124" y2="42" stroke="#0152F4" stroke-width="2.2" stroke-linecap="round"></line>
-                                        <line x1="98" y1="49" x2="118" y2="49" stroke="#0152F4" stroke-width="2" stroke-linecap="round"></line>
-                                        <rect x="90" y="64" width="46" height="22" rx="5" fill="#FFFFFF" stroke="#F4F6F8"></rect>
-                                        <line x1="98" y1="72" x2="126" y2="72" stroke="#0152F4" stroke-width="2.2" stroke-linecap="round"></line>
-                                        <line x1="98" y1="79" x2="114" y2="79" stroke="#0152F4" stroke-width="2" stroke-linecap="round"></line>
-                                        <line x1="16" y1="96" x2="140" y2="96" stroke="#F4F6F8" stroke-width="1.4" stroke-linecap="round"></line>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="sj-web-services">
-                                <div class="sj-web-service-card">
-                                    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5">
-                                        <path d="M5 13.5l8.5-8.5M10.5 4.5l3 3M4 11l3 3" stroke-linecap="round"></path>
-                                    </svg>
-                                    <strong>Plumbing</strong>
-                                    <span>Leaks &amp; fittings</span>
-                                </div>
-                                <div class="sj-web-service-card">
-                                    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5">
-                                        <path d="M10 2.5L4.5 10h4.5l-1 5.5L13.5 8H9l1-5.5z" stroke-linejoin="round"></path>
-                                    </svg>
-                                    <strong>Electrical</strong>
-                                    <span>Faults &amp; safety</span>
-                                </div>
-                                <div class="sj-web-service-card">
-                                    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5">
-                                        <rect x="3" y="4" width="12" height="10" rx="2"></rect>
-                                        <path d="M6.5 9h5M6.5 11.5h3" stroke-linecap="round"></path>
-                                    </svg>
-                                    <strong>Maintenance</strong>
-                                    <span>Home upkeep</span>
-                                </div>
-                            </div>
-
-                            <div class="sj-web-action-strip">
-                                <span>Clear pricing scope and fast enquiry route</span>
-                                <span class="sj-web-strip-btn">Request a quote</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Persistent Layer 2: Local Search + Business Profile Card -->
-                <div class="sj-layer sj-layer-local">
-                    <div class="sj-search-bar">
-                        <svg class="sj-icon-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-                            <circle cx="7" cy="7" r="4.5"></circle>
-                            <path d="M10.5 10.5L14 14" stroke-linecap="round"></path>
-                        </svg>
-                        <span class="sj-search-query"><span>home maintenance near me</span></span>
-                    </div>
-                    <div class="sj-profile-card">
-                        <div class="sj-profile-map">
-                            <svg viewBox="0 0 260 66" fill="none" preserveAspectRatio="xMidYMid slice">
-                                <rect width="260" height="66" fill="#F4F6F8"></rect>
-                                <path d="M-10 20L76 26L146 14L270 30" stroke="#FFFFFF" stroke-width="6"></path>
-                                <path d="M40 -6L62 72" stroke="#FFFFFF" stroke-width="5"></path>
-                                <path d="M162 -6L142 72" stroke="#FFFFFF" stroke-width="5"></path>
-                                <path d="M10 54L120 44L255 58" stroke="#F4F6F8" stroke-width="3"></path>
-                                <rect x="180" y="34" width="52" height="22" rx="4" fill="#F4F6F8"></rect>
-                                <path d="M126 16c-5.5 0-10 4.4-10 9.8 0 6.8 10 18.2 10 18.2s10-11.4 10-18.2c0-5.4-4.5-9.8-10-9.8z" fill="#0152F4"></path>
-                                <circle cx="126" cy="25.5" r="3.4" fill="#FFFFFF"></circle>
-                            </svg>
-                        </div>
-                        <div class="sj-profile-body">
-                            <span class="sj-profile-kicker">GOOGLE BUSINESS PROFILE</span>
-                            <strong>Kopano Home Services</strong>
-                            <p>Home maintenance · Local service area · Open weekdays</p>
-                            <div class="sj-profile-actions">
-                                <span class="sj-profile-btn sj-profile-btn-primary">Website</span>
-                                <span class="sj-profile-btn">Call</span>
-                                <span class="sj-profile-btn">Directions</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Persistent Layer 3: SVG Discovery Path Connector -->
-                <svg class="sj-layer-connector sj-connector-desktop" viewBox="0 0 600 380" fill="none" preserveAspectRatio="none">
-                    <path class="sj-connector-path" pathLength="100" d="M98 286 C132 286 144 246 174 246"></path>
-                    <path class="sj-connector-arrow" d="M168 240 L176 246 L168 252" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-                <svg class="sj-layer-connector sj-connector-mobile" viewBox="0 0 320 368" fill="none" preserveAspectRatio="none">
-                    <path class="sj-connector-path" pathLength="100" d="M68 148 L68 168"></path>
-                    <path class="sj-connector-arrow" d="M63 163 L68 169 L73 163" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-
-                <!-- Persistent Layer 4: Mobile Enquiry Phone -->
-                <div class="sj-layer sj-layer-phone">
-                    <div class="sj-phone-notch"></div>
-                    <div class="sj-phone-screen">
-                        <div class="sj-phone-head">
-                            <span>KOPANO HOME SERVICES</span>
-                            <strong>Request a quote</strong>
-                        </div>
-                        <div class="sj-phone-field sj-field-1">
-                            <small>Name</small>
-                            <span>Thabo M. (Example)</span>
-                        </div>
-                        <div class="sj-phone-field sj-field-2">
-                            <small>Service needed</small>
-                            <span>Plumbing &amp; leaks</span>
-                        </div>
-                        <div class="sj-phone-field sj-field-3">
-                            <small>Preferred day</small>
-                            <span>Thursday morning</span>
-                        </div>
-                        <div class="sj-phone-submit">
-                            <span class="sj-submit-default">Send enquiry</span>
-                            <span class="sj-submit-sent">Enquiry sent</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Persistent Layer 5: Business Client Workspace / Inbox -->
-                <div class="sj-layer sj-layer-inbox">
-                    <div class="sj-inbox-head">
-                        <strong>Client Workspace</strong>
-                        <span>Enquiry routes</span>
-                    </div>
-                    <div class="sj-inbox-featured">
-                        <div class="sj-inbox-featured-top">
-                            <span class="sj-inbox-tag">Website form</span>
-                            <span class="sj-inbox-status-wrap">
-                                <span class="sj-status-pill sj-status-new">New</span>
-                                <span class="sj-status-pill sj-status-replied">Replied</span>
-                                <span class="sj-status-pill sj-status-booked">Booked</span>
-                            </span>
-                        </div>
-                        <strong>Plumbing &amp; leaks enquiry</strong>
-                        <p>Thursday morning · Callback requested</p>
-                    </div>
-                    <div class="sj-inbox-row">
-                        <span class="sj-inbox-channel">WhatsApp</span>
-                        <span class="sj-inbox-summary">Availability question</span>
-                        <span class="sj-inbox-state">Direct reply</span>
-                    </div>
-                    <div class="sj-inbox-row">
-                        <span class="sj-inbox-channel">Booking</span>
-                        <span class="sj-inbox-summary">Electrical inspection</span>
-                        <span class="sj-inbox-state">Scheduled</span>
-                    </div>
-                </div>
-
-                <!-- Persistent Layer 6: Ongoing Care & Support Checklist -->
-                <div class="sj-layer sj-layer-support">
-                    <div class="sj-support-head">
-                        <span>ONGOING DIGITAL SUPPORT</span>
-                        <strong>Every touchpoint kept current</strong>
-                    </div>
-                    <ul class="sj-support-list">
-                        <li class="sj-support-item sj-check-1">
-                            <span class="sj-check-box">
-                                <svg viewBox="0 0 14 14" fill="none">
-                                    <path pathLength="100" d="M3 7.3L5.8 10L11 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </span>
-                            <span>Website services and copy updated</span>
-                        </li>
-                        <li class="sj-support-item sj-check-2">
-                            <span class="sj-check-box">
-                                <svg viewBox="0 0 14 14" fill="none">
-                                    <path pathLength="100" d="M3 7.3L5.8 10L11 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </span>
-                            <span>Business profile details kept consistent</span>
-                        </li>
-                        <li class="sj-support-item sj-check-3">
-                            <span class="sj-check-box">
-                                <svg viewBox="0 0 14 14" fill="none">
-                                    <path pathLength="100" d="M3 7.3L5.8 10L11 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </span>
-                            <span>Enquiry and booking routes tested</span>
-                        </li>
-                        <li class="sj-support-item sj-check-4">
-                            <span class="sj-check-box">
-                                <svg viewBox="0 0 14 14" fill="none">
-                                    <path pathLength="100" d="M3 7.3L5.8 10L11 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-                                </svg>
-                            </span>
-                            <span>Regular review and refinement</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="sway-journey-captions">
-                <article class="sway-journey-panel is-active" id="sway-journey-panel-0" role="tabpanel" aria-labelledby="sway-journey-tab-0" data-sway-journey-panel="0" data-step-title="Website design" aria-hidden="false">
-                    <span class="sway-journey-panel-kicker">Website design</span>
-                    <p>A clear, structured website presents Kopano Home Services cleanly and gives visitors an obvious next step.</p>
-                </article>
-                <article class="sway-journey-panel" id="sway-journey-panel-1" role="tabpanel" aria-labelledby="sway-journey-tab-1" data-sway-journey-panel="1" data-step-title="Local visibility" aria-hidden="true">
-                    <span class="sway-journey-panel-kicker">Local visibility</span>
-                    <p>When someone searches locally, a consistent Google Business Profile surfaces accurate details and direct actions.</p>
-                </article>
-                <article class="sway-journey-panel" id="sway-journey-panel-2" role="tabpanel" aria-labelledby="sway-journey-tab-2" data-sway-journey-panel="2" data-step-title="Discovery" aria-hidden="true">
-                    <span class="sway-journey-panel-kicker">Discovery</span>
-                    <p>One tap on the profile moves the visitor straight into the matching service section and quote button.</p>
-                </article>
-                <article class="sway-journey-panel" id="sway-journey-panel-3" role="tabpanel" aria-labelledby="sway-journey-tab-3" data-sway-journey-panel="3" data-step-title="Enquiry workflow" aria-hidden="true">
-                    <span class="sway-journey-panel-kicker">Enquiry workflow</span>
-                    <p>A short mobile enquiry lands straight inside the business workspace alongside WhatsApp and booking requests.</p>
-                </article>
-                <article class="sway-journey-panel" id="sway-journey-panel-4" role="tabpanel" aria-labelledby="sway-journey-tab-4" data-sway-journey-panel="4" data-step-title="Ongoing support" aria-hidden="true">
-                    <span class="sway-journey-panel-kicker">Ongoing support</span>
-                    <p>Website, profile and enquiry routes stay aligned through routine checks and refinements as the business grows.</p>
-                </article>
-            </div>
-
-            <div class="sway-journey-controls">
-                <span class="sway-journey-status" data-sway-journey-status role="status" aria-live="off">Website design</span>
-                <div class="sway-journey-control-buttons">
-                    <button type="button" data-sway-journey-previous aria-label="Previous part of the journey">Previous</button>
-                    <button type="button" data-sway-journey-toggle aria-pressed="false" aria-label="Pause the animated journey">Pause</button>
-                    <button type="button" data-sway-journey-next aria-label="Next part of the journey">Next</button>
-                </div>
-            </div>
-            <p class="sway-journey-note">Illustrative workflow using fictional sample business Kopano Home Services. No real contact details, rankings or performance data are shown.</p>
-        </div>
-    </div>
-</section>
+        
 <!-- END MOTION JOURNEY -->
 
 <!-- SERVICES -->
@@ -17486,75 +16931,12 @@ section[id] {
        
 
 
-<!-- WHY SWAYPHICS -->
-<section class="why-swayphics" id="why-swayphics" aria-labelledby="why-swayphics-title">
-    <div class="why-layout">
-        <header class="why-header">
-            <span class="why-kicker">The Swayphics approach</span>
-            <h2 id="why-swayphics-title">The Swayphics <span>difference</span></h2>
-            <p class="why-intro">
-                Good design does more than look the part. We bring your brand identity,
-                website and practical digital tools together so every touchpoint gives
-                people a clearer, more consistent experience of your business.
-            </p>
-            <a href="#contact" class="why-link">Talk through your next step</a>
-            <figure class="why-human-context">
-                <img
-                    src="https://images.pexels.com/photos/3992863/pexels-photo-3992863.jpeg?auto=compress&amp;dpr=1&amp;h=700&amp;w=900"
-                    alt="A hair stylist consulting with a client in a modern salon"
-                    loading="lazy"
-                    decoding="async"
-                >
-                <figcaption>
-                    <strong>Good work begins with understanding people.</strong>
-                    <span>Representative service-business photography · <a href="https://www.pexels.com/photo/getting-a-haircut-3992863/" target="_blank" rel="noopener noreferrer">cottonbro studio</a> / Pexels</span>
-                </figcaption>
-            </figure>
-        </header>
 
-        <div class="why-principles" aria-label="The principles behind our work">
-            <article class="why-principle">
-                <span class="why-principle-type">Clarity</span>
-                <div>
-                    <h3>Make your value clear</h3>
-                    <p>A considered identity, useful messaging and well-structured pages
-                        help people understand what you offer and why it matters.</p>
-                </div>
-            </article>
-
-            <article class="why-principle">
-                <span class="why-principle-type">Continuity</span>
-                <div>
-                    <h3>Connect every touchpoint</h3>
-                    <p>From the first search to the website and the enquiry, each part
-                        of your digital presence should feel like the same business.</p>
-                </div>
-            </article>
-
-            <article class="why-principle">
-                <span class="why-principle-type">Practicality</span>
-                <div>
-                    <h3>Build what matters now</h3>
-                    <p>We focus on the improvement that will be most useful today,
-                        then build on it as your business and its needs develop.</p>
-                </div>
-            </article>
-
-            <article class="why-principle">
-                <span class="why-principle-type">Partnership</span>
-                <div>
-                    <h3>Work with one creative partner</h3>
-                    <p>Brand identity, website design and practical digital support
-                        are considered together, with a consistent point of contact.</p>
-                </div>
-            </article>
-        </div>
-    </div>
-</section>
 
 <!-- CLIENT STORIES -->
 <section class="testimonials" id="testimonials" aria-labelledby="testimonials-title">
- <header class="testimonials-header"><span class="testimonials-kicker">Swayphics, through their eyes</span><h2 class="section-title" id="testimonials-title">Stories<span>.</span></h2><p class="testimonials-intro">A good working relationship is about more than the finished design. Read what clients have shared about the experience of working with us.</p></header>
+ <header class="testimonials-header">
+ <img class="testimonials-banner-image" src="/assets/testimonials-photo-strip.webp?v=d3531675" alt="" aria-hidden="true" decoding="async" fetchpriority="low"><span class="testimonials-kicker">Swayphics, through their eyes</span><h2 class="section-title" id="testimonials-title">Stories<span>.</span></h2><p class="testimonials-intro">A good working relationship is about more than the finished design. Read what clients have shared about the experience of working with us.</p></header>
  <div class="testimonial-grid"></div>
  <div class="testimonials-cta"><div class="testimonials-cta-content"><span class="testimonials-cta-label">Worked with Swayphics?</span><h3>Your perspective helps others choose with confidence.</h3><p>Tell us what the process was like, what we worked on and what stood out to you.</p></div><a href="testimonial/" class="testimonials-cta-button">Share your experience</a></div>
 </section>
@@ -17604,16 +16986,17 @@ section[id] {
         </h2>
 
         <p>
-            Swayphics is a Creative & Design Lab helping businesses bring
-            their brand, digital presence and customer experience into
-            better alignment.
+            Swayphics is a Creative &amp; Design Lab helping businesses build
+            a recognisable brand, a purposeful digital presence and a clearer
+            customer experience.
         </p>
 
         <p>
-            From developing a distinctive brand identity to building a
-            purposeful website and implementing practical digital tools,
-            we consider what your business needs to communicate and how
-            customers need to engage with it.
+            Good design does more than look the part. We bring brand identity,
+            websites and practical digital tools into one considered experience,
+            making it easier for customers to understand your value and take
+            the next step. Our work starts with what matters to your business
+            now, with room to build on it over time.
         </p>
 
     </div>
@@ -17645,15 +17028,6 @@ section[id] {
                 >
             </figure>
         </div>
-        <p class="about-photo-credit">
-            Representative photography, not client portraits.
-            Photos by
-            <a href="https://www.pexels.com/photo/unrecognizable-black-woman-taking-notes-and-using-laptop-9430881/" target="_blank" rel="noopener noreferrer">Monstera Production</a>,
-            <a href="https://www.pexels.com/photo/laughing-businesswoman-working-in-office-with-laptop-3756679/" target="_blank" rel="noopener noreferrer">Andrea Piacquadio</a>
-            and
-            <a href="https://www.pexels.com/photo/businessman-working-on-laptop-in-studio-setting-29063681/" target="_blank" rel="noopener noreferrer">Ditmar Tabacaru</a>
-            via Pexels.
-        </p>
     </div>
 
     <div class="about-belief">
@@ -17691,10 +17065,9 @@ section[id] {
         id="contact-section-background-video"
         class="contact-section-background-video"
         muted
-        autoplay
         playsinline
         loop
-        preload="metadata"
+        preload="none"
         aria-hidden="true"
     ></video>
 
@@ -17838,9 +17211,18 @@ section[id] {
     </label>
 </div>
         
-        <button type="submit" class="btn btn-primary">
-            Send Enquiry
-        </button>
+        <div class="project-form-actions">
+            <button type="submit" class="btn btn-primary">
+                Send Enquiry
+            </button>
+            <a
+                href="https://booking.swayphics.co.za/"
+                class="appointment-booking-link"
+                aria-label="Book an online appointment with Swayphics"
+            >
+                Book an online appointment
+            </a>
+        </div>
 
     </form>
 
@@ -17852,95 +17234,129 @@ section[id] {
     hidden
 ></div>
 
-    <div class="contact-social">
+    
+</section>
 
-    <div class="contact-social-heading">
-        <span>CONNECT WITH SWAYPHICS</span>
+    </main>
 
-        <p>
-            Follow the work, talk to us or start your next project.
-        </p>
-    </div>
+    <footer class="site-footer">
+        <div class="site-footer-main">
+            <div class="footer-link-group" aria-labelledby="footer-explore-heading">
+                <h2 id="footer-explore-heading">Explore</h2>
+                <div class="footer-group-links">
+                    <a href="#services">Our Services</a>
+                    <a href="#about">About Swayphics</a>
+                    <a href="https://insights.swayphics.co.za/">Swayphics Insights</a>
+                    <a href="#selected-work">Selected Work</a>
+                </div>
+            </div>
+
+            <div class="footer-link-group" aria-labelledby="footer-connect-heading">
+                <h2 id="footer-connect-heading">Connect</h2>
+                <div class="footer-group-links">
+                    <a href="#contact">Send an Enquiry</a>
+                    <a href="https://booking.swayphics.co.za/">Book an Appointment</a>
+                    <a href="testimonial/">Share Your Experience</a>
+                </div>
+            </div>
+
+            <div class="footer-link-group footer-legal-group" aria-labelledby="footer-legal-heading">
+                <h2 id="footer-legal-heading">Legal &amp; Policies</h2>
+                <div class="footer-legal-links">
+                    <a href="privacy-policy/">Privacy Policy</a>
+                    <a href="cookie-policy/">Cookie Policy</a>
+                    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
+                    <a href="paia-manual/">PAIA Manual</a>
+                    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
+                </div>
+            </div>
 
 
-    <div class="contact-social-links">
+        <div class="footer-social" aria-labelledby="footer-social-heading">
+            <div class="footer-social-copy">
+                <h2 class="footer-social-heading" id="footer-social-heading">CONNECT WITH SWAYPHICS</h2>
+                <p class="footer-social-description">Follow the work, talk to us or start your next project.</p>
+            </div>
+
+            <div class="footer-social-links" aria-label="Swayphics social and contact links">
+
 
         <!-- Instagram -->
         <a
             href="https://instagram.com/swayphics"
-            class="contact-social-link"
+            class="footer-social-link"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Swayphics on Instagram"
         >
-            <svg class="contact-brand-icon contact-brand-icon--instagram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>
+            <svg class="footer-brand-icon footer-brand-icon--instagram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>
 
-            <span>Instagram</span>
+            
         </a>
 
 
         <!-- TikTok -->
         <a
             href="https://www.tiktok.com/@swayphics?_r=1&_t=ZS-99KZ6XTvYZh"
-            class="contact-social-link"
+            class="footer-social-link"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Swayphics on TikTok"
         >
-            <svg class="contact-brand-icon contact-brand-icon--tiktok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53 1.12 3.09 2.24 4.18 1.12 1.09 2.68 1.62 4.2 1.79v4.05c-1.42-.05-2.86-.34-4.2-.96-.58-.26-1.12-.59-1.65-.94-.01 2.92.01 5.84-.02 8.76-.08 1.4-.54 2.79-1.35 3.94-1.3 1.91-3.56 3.15-5.87 3.19-1.42.08-2.84-.3-4.05-1.05-2.01-1.22-3.39-3.46-3.6-5.8-.02-.5-.03-1 .01-1.5.18-1.92 1.13-3.76 2.62-5 1.69-1.45 4.05-2.14 6.25-1.73.02 1.49-.04 2.98-.04 4.47-.99-.32-2.15-.23-3.02.38-.64.42-1.13 1.08-1.28 1.84-.13.56-.1 1.16.06 1.72.41 1.35 1.78 2.26 3.19 2.14.94-.01 1.85-.52 2.38-1.29.18-.3.34-.62.44-.96.08-.55.08-1.11.08-1.66.01-5.13-.01-10.26.02-15.39Z"/></svg>
+            <svg class="footer-brand-icon footer-brand-icon--tiktok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53 1.12 3.09 2.24 4.18 1.12 1.09 2.68 1.62 4.2 1.79v4.05c-1.42-.05-2.86-.34-4.2-.96-.58-.26-1.12-.59-1.65-.94-.01 2.92.01 5.84-.02 8.76-.08 1.4-.54 2.79-1.35 3.94-1.3 1.91-3.56 3.15-5.87 3.19-1.42.08-2.84-.3-4.05-1.05-2.01-1.22-3.39-3.46-3.6-5.8-.02-.5-.03-1 .01-1.5.18-1.92 1.13-3.76 2.62-5 1.69-1.45 4.05-2.14 6.25-1.73.02 1.49-.04 2.98-.04 4.47-.99-.32-2.15-.23-3.02.38-.64.42-1.13 1.08-1.28 1.84-.13.56-.1 1.16.06 1.72.41 1.35 1.78 2.26 3.19 2.14.94-.01 1.85-.52 2.38-1.29.18-.3.34-.62.44-.96.08-.55.08-1.11.08-1.66.01-5.13-.01-10.26.02-15.39Z"/></svg>
 
-            <span>TikTok</span>
+            
         </a>
 
 
         <!-- Facebook -->
         <a
             href="https://www.facebook.com/share/1EiFqLLcj8/?mibextid=wwXIfr"
-            class="contact-social-link"
+            class="footer-social-link"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Swayphics on Facebook"
         >
-            <svg class="contact-brand-icon contact-brand-icon--facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>
+            <svg class="footer-brand-icon footer-brand-icon--facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>
 
-            <span>Facebook</span>
+            
         </a>
 
 
         <!-- YouTube -->
         <a
             href="https://www.youtube.com/channel/UC03iLgp2cPLqbJiOswlLI7g"
-            class="contact-social-link"
+            class="footer-social-link"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Swayphics on YouTube"
         >
-            <svg class="contact-brand-icon contact-brand-icon--youtube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            <span>YouTube</span>
+            <svg class="footer-brand-icon footer-brand-icon--youtube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            
         </a>
 
 
         <!-- WhatsApp -->
         <a
             href="https://wa.me/message/TNUQDUUWXFEIE1"
-            class="contact-social-link contact-social-whatsapp"
+            class="footer-social-link"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat with Swayphics on WhatsApp"
         >
-            <svg class="contact-brand-icon contact-brand-icon--whatsapp" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+            <svg class="footer-brand-icon footer-brand-icon--whatsapp" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
 
-            <span>WhatsApp</span>
+            
         </a>
 
 
         <!-- Email -->
         <a
             href="mailto:info@swayphics.co.za"
-            class="contact-social-link"
+            class="footer-social-link"
             aria-label="Email Swayphics"
         >
-            <svg class="contact-email-icon"
+            <svg class="footer-email-icon"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
             >
@@ -17957,37 +17373,19 @@ section[id] {
                 ></path>
             </svg>
 
-            <span>Email</span>
+            
         </a>
 
-    </div>
+    
+            </div>
+        </div>
 
-</div>
-</section>
+        </div>
 
-    </main>
-
-    <footer>
-
-            <div class="footer-legal-links">
-    <a href="https://insights.swayphics.co.za/">Insights</a>
-    <span>·</span>
-    <a href="privacy-policy/">Privacy Policy</a>
-    <span>·</span>
-    <a href="cookie-policy/">Cookie Policy</a>
-    <span>·</span>
-    <button type="button" id="sway-cookie-preferences">Cookie preferences</button>
-    <span>·</span>
-    <a href="terms-and-conditions/">Terms &amp; Conditions</a>
-    <span>·</span>
-    <a href="paia-manual/">PAIA Manual</a>
-</div>
-
-    <div class="footer-right">
-        <span>© 2026 Swayphics</span>
-    </div>
-
-</footer>
+        <div class="site-footer-bottom">
+            <span>Copyright © 2026 Swayphics. All rights reserved.</span>
+        </div>
+    </footer>
 
 <script>
 
@@ -18464,11 +17862,11 @@ async function loadTestimonials() {
             );
 
             /*
-             * Keep the section hidden if testimonials
-             * cannot be loaded.
+             * Keep the Testimonials section shell visible
+             * when the data request is unavailable.
              */
 
-            testimonialSection.hidden = true;
+            testimonialSection.hidden = false;
 
             return;
         }
@@ -18600,11 +17998,11 @@ async function loadTestimonials() {
         );
 
         /*
-         * If the request fails unexpectedly,
-         * don't leave an empty section on the page.
+         * Keep the Testimonials section shell visible
+         * if the request fails unexpectedly.
          */
 
-        testimonialSection.hidden = true;
+        testimonialSection.hidden = false;
     }
 }
 
@@ -18677,6 +18075,65 @@ function getSafePortfolioURL(value) {
     }
 }
 
+/* Render a visible, recoverable state when the portfolio cannot be loaded. */
+function renderSelectedWorkError(carousel) {
+
+    portfolioCarouselState.projects = [];
+
+    carousel.classList.remove(
+        "portfolio-fallback",
+        "single",
+        "double",
+        "triple"
+    );
+
+    carousel.style.removeProperty("--n");
+
+    carousel.innerHTML = `
+        <div
+            class="portfolio-empty portfolio-empty--error"
+            style="grid-area: 1 / 1;"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+            <div class="portfolio-empty-accent" aria-hidden="true"></div>
+
+            <div class="portfolio-empty-content">
+                <span class="portfolio-empty-label">
+                    TEMPORARILY UNAVAILABLE
+                </span>
+
+                <h3>
+                    Our selected work couldn't load just now.
+                </h3>
+
+                <p>
+                    The portfolio preview is temporarily unavailable.
+                    Please try again in a moment.
+                </p>
+
+                <button
+                    class="portfolio-empty-retry"
+                    type="button"
+                    data-portfolio-retry
+                >
+                    Try again
+                </button>
+            </div>
+        </div>
+    `;
+
+    const retryButton = carousel.querySelector("[data-portfolio-retry]");
+
+    if (retryButton) {
+        retryButton.addEventListener("click", () => {
+            retryButton.disabled = true;
+            retryButton.textContent = "Retrying...";
+            loadSelectedWorkPortfolio();
+        }, { once: true });
+    }
+}
+
 
 /* =========================================================
    PORTFOLIO MEDIA HELPERS
@@ -18738,16 +18195,19 @@ async function loadSelectedWorkPortfolio() {
                 response.status
             );
 
+            renderSelectedWorkError(carousel);
+            setupContactFormBackgroundVideo();
             return;
         }
 
         const projects =
             await response.json();
 
-        portfolioCarouselState.projects =
-            Array.isArray(projects)
-                ? projects
-                : [];
+        if (!Array.isArray(projects)) {
+            throw new TypeError("Portfolio response was not an array.");
+        }
+
+        portfolioCarouselState.projects = projects;
 
         const count =
             portfolioCarouselState.projects.length;
@@ -18903,6 +18363,7 @@ async function loadSelectedWorkPortfolio() {
             error
         );
 
+        renderSelectedWorkError(carousel);
         setupContactFormBackgroundVideo();
     }
 
@@ -18937,14 +18398,13 @@ function buildSelectedWorkCard(project, index) {
         return `
             <video
                 class="card"
-                src="${mediaURL}"
+                data-src="${mediaURL}"
                 style="--i: ${index};"
                 muted
-                autoplay
                 playsinline
                 webkit-playsinline
                 loop
-                preload="auto"
+                preload="none"
                 tabindex="0"
                 aria-label="${title}"
             ></video>
@@ -18978,6 +18438,81 @@ function bindSelectedWorkCards() {
     if (!carousel) {
         return;
     }
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+
+    const loadVideoSource = (card) => {
+        if (card.dataset.sourceLoaded === "true") {
+            return;
+        }
+
+        const source = card.dataset.src;
+
+        if (!source) {
+            return;
+        }
+
+        card.preload = reducedMotion.matches
+            ? "metadata"
+            : "none";
+
+        card.src = source;
+        card.dataset.sourceLoaded = "true";
+        card.removeAttribute("data-src");
+        card.load();
+    };
+
+    const playVisibleVideo = (card) => {
+        if (
+            reducedMotion.matches ||
+            card.dataset.inViewport !== "true"
+        ) {
+            return;
+        }
+
+        loadVideoSource(card);
+
+        const playPromise = card.play();
+
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {});
+        }
+    };
+
+    const videoObserver =
+        "IntersectionObserver" in window
+            ? new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        const card = entry.target;
+
+                        card.dataset.inViewport =
+                            entry.isIntersecting
+                                ? "true"
+                                : "false";
+
+                        if (entry.isIntersecting) {
+                            loadVideoSource(card);
+
+                            if (reducedMotion.matches) {
+                                card.pause();
+                            } else {
+                                playVisibleVideo(card);
+                            }
+                        } else {
+                            card.pause();
+                        }
+                    });
+                },
+                {
+                    root: null,
+                    rootMargin: "0px 0px 160px 0px",
+                    threshold: 0.2
+                }
+            )
+            : null;
 
     carousel
         .querySelectorAll(
@@ -19031,51 +18566,39 @@ function bindSelectedWorkCards() {
                     "VIDEO"
                 ) {
 
-                    card.muted =
-                        true;
+                    card.muted = true;
+                    card.defaultMuted = true;
+                    card.volume = 0;
+                    card.autoplay = false;
+                    card.playsInline = true;
+                    card.preload = "none";
 
-                    card.defaultMuted =
-                        true;
+                    if (videoObserver) {
+                        videoObserver.observe(card);
+                    } else {
+                        loadVideoSource(card);
+                        card.dataset.inViewport = "true";
+                        playVisibleVideo(card);
+                    }
 
-                    card.volume =
-                        0;
+                    const handleMotionPreferenceChange = () => {
+                        if (reducedMotion.matches) {
+                            card.pause();
+                        } else {
+                            playVisibleVideo(card);
+                        }
+                    };
 
-                    card.autoplay =
-                        true;
-
-                    card.playsInline =
-                        true;
-
-                    const play =
-                        () => {
-
-                            const promise =
-                                card.play();
-
-                            if (
-                                promise &&
-                                typeof promise.catch ===
-                                    "function"
-                            ) {
-
-                                promise.catch(
-                                    () => {}
-                                );
-                            }
-
-                        };
-
-                    card.addEventListener(
-                        "loadeddata",
-                        play
-                    );
-
-                    card.addEventListener(
-                        "canplay",
-                        play
-                    );
-
-                    play();
+                    if (typeof reducedMotion.addEventListener === "function") {
+                        reducedMotion.addEventListener(
+                            "change",
+                            handleMotionPreferenceChange
+                        );
+                    } else if (typeof reducedMotion.addListener === "function") {
+                        reducedMotion.addListener(
+                            handleMotionPreferenceChange
+                        );
+                    }
                 }
 
             }
@@ -19189,7 +18712,8 @@ function setupContactFormBackgroundVideo() {
 
     if (
         !video ||
-        !section
+        !section ||
+        video.dataset.lazyVideoReady === "true"
     ) {
         return;
     }
@@ -19208,22 +18732,27 @@ function setupContactFormBackgroundVideo() {
         return;
     }
 
+    video.dataset.lazyVideoReady = "true";
+
     const mobileMediaQuery =
         window.matchMedia(
             "(max-width: 700px)"
         );
 
-    let usingMobileVideo =
-        false;
+    const reducedMotion =
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        );
+
+    let usingMobileVideo = false;
+    let isNearViewport = false;
 
     function getPreferredVideoURL() {
-
         const shouldUseMobile =
             mobileMediaQuery.matches &&
             Boolean(mobileURL);
 
-        usingMobileVideo =
-            shouldUseMobile;
+        usingMobileVideo = shouldUseMobile;
 
         return shouldUseMobile
             ? mobileURL
@@ -19231,197 +18760,185 @@ function setupContactFormBackgroundVideo() {
     }
 
     function applyVideoSource() {
-
-        const preferredURL =
-            getPreferredVideoURL();
+        const preferredURL = getPreferredVideoURL();
 
         if (
             !preferredURL ||
-            video.src === preferredURL
+            video.dataset.sourceUrl === preferredURL
+        ) {
+            return false;
+        }
+
+        video.pause();
+        video.src = preferredURL;
+        video.dataset.sourceUrl = preferredURL;
+        video.load();
+
+        return true;
+    }
+
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.autoplay = false;
+    video.loop = true;
+    video.preload = "none";
+
+    const playVideo = () => {
+        if (
+            !isNearViewport ||
+            reducedMotion.matches ||
+            document.visibilityState !== "visible"
         ) {
             return;
         }
 
-        video.src =
-            preferredURL;
+        applyVideoSource();
 
-        video.load();
-    }
+        const playPromise = video.play();
 
-    video.muted =
-        true;
+        if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {});
+        }
+    };
 
-    video.defaultMuted =
-        true;
+    const pauseVideo = () => {
+        if (!video.paused) {
+            video.pause();
+        }
+    };
 
-    video.playsInline =
-        true;
+    video.onerror = () => {
+        if (
+            usingMobileVideo &&
+            video.dataset.sourceUrl !== desktopURL
+        ) {
+            usingMobileVideo = false;
+            video.src = desktopURL;
+            video.dataset.sourceUrl = desktopURL;
+            video.load();
 
-    video.autoplay =
-        true;
-
-    video.loop =
-        true;
-
-    video.onerror =
-        () => {
-
-            /*
-             * The mobile asset is optional until it is
-             * present in the repository. If it cannot load,
-             * immediately fall back to the proven desktop
-             * video instead of leaving the CTA blank.
-             */
-            if (
-                usingMobileVideo &&
-                video.src !== desktopURL
-            ) {
-
-                usingMobileVideo =
-                    false;
-
-                video.src =
-                    desktopURL;
-
-                video.load();
-
-                return;
+            if (isNearViewport && !reducedMotion.matches) {
+                playVideo();
             }
+        }
+    };
+
+    const handleVideoSourceChange = () => {
+        if (!isNearViewport) {
+            return;
+        }
+
+        const previousTime = video.currentTime || 0;
+        const sourceChanged = applyVideoSource();
+
+        if (!sourceChanged) {
+            return;
+        }
+
+        const resumePlayback = () => {
+            if (
+                previousTime > 0 &&
+                Number.isFinite(video.duration) &&
+                video.duration > 0
+            ) {
+                video.currentTime = Math.min(
+                    previousTime,
+                    Math.max(0, video.duration - 0.1)
+                );
+            }
+
+            playVideo();
         };
 
-    applyVideoSource();
+        video.addEventListener(
+            "loadedmetadata",
+            resumePlayback,
+            { once: true }
+        );
+    };
 
-    const handleVideoSourceChange =
-        () => {
-
-            const previousTime =
-                video.currentTime || 0;
-
-            const wasPlaying =
-                !video.paused;
-
-            applyVideoSource();
-
-            if (
-                video.src &&
-                previousTime > 0
-            ) {
-                video.currentTime =
-                    previousTime;
-            }
-
-            if (wasPlaying) {
-
-                const playPromise =
-                    video.play();
-
-                if (
-                    playPromise &&
-                    typeof playPromise.catch ===
-                        "function"
-                ) {
-                    playPromise.catch(() => {});
-                }
-            }
-        };
-
-    if (
-        typeof mobileMediaQuery.addEventListener ===
-        "function"
-    ) {
-
+    if (typeof mobileMediaQuery.addEventListener === "function") {
         mobileMediaQuery.addEventListener(
             "change",
             handleVideoSourceChange
         );
-
-    } else if (
-        typeof mobileMediaQuery.addListener ===
-        "function"
-    ) {
-
+    } else if (typeof mobileMediaQuery.addListener === "function") {
         mobileMediaQuery.addListener(
             handleVideoSourceChange
         );
     }
 
-    const playVideo =
-        () => {
+    const handleReducedMotionChange = () => {
+        if (reducedMotion.matches) {
+            pauseVideo();
+        } else if (isNearViewport) {
+            playVideo();
+        }
+    };
 
-            if (
-                document.visibilityState !==
-                "visible"
-            ) {
-                return;
+    if (typeof reducedMotion.addEventListener === "function") {
+        reducedMotion.addEventListener(
+            "change",
+            handleReducedMotionChange
+        );
+    } else if (typeof reducedMotion.addListener === "function") {
+        reducedMotion.addListener(
+            handleReducedMotionChange
+        );
+    }
+
+    const updateViewportState = (isIntersecting) => {
+        isNearViewport = isIntersecting;
+
+        if (isNearViewport) {
+            playVideo();
+        } else {
+            pauseVideo();
+        }
+    };
+
+    if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                updateViewportState(
+                    Boolean(entry && entry.isIntersecting)
+                );
+            },
+            {
+                root: null,
+                rootMargin: "180px 0px",
+                threshold: 0.01
             }
-
-            const playPromise =
-                video.play();
-
-            if (
-                playPromise &&
-                typeof playPromise.catch ===
-                    "function"
-            ) {
-                playPromise.catch(() => {});
-            }
-        };
-
-    const pauseVideo =
-        () => {
-
-            if (!video.paused) {
-                video.pause();
-            }
-
-        };
-
-    if (
-        "IntersectionObserver" in window
-    ) {
-
-        const observer =
-            new IntersectionObserver(
-                (entries) => {
-
-                    const entry =
-                        entries[0];
-
-                    if (
-                        entry &&
-                        entry.isIntersecting
-                    ) {
-                        playVideo();
-
-                    } else {
-                        pauseVideo();
-                    }
-
-                },
-                {
-                    threshold: 0.15
-                }
-            );
+        );
 
         observer.observe(section);
-
     } else {
-        playVideo();
+        const checkViewport = () => {
+            const rect = section.getBoundingClientRect();
+            updateViewportState(
+                rect.top < window.innerHeight + 180 &&
+                rect.bottom > -180
+            );
+        };
+
+        window.addEventListener("scroll", checkViewport, { passive: true });
+        window.addEventListener("resize", checkViewport);
+        checkViewport();
     }
 
     document.addEventListener(
         "visibilitychange",
         () => {
-
             if (
-                document.visibilityState ===
-                "visible"
+                document.visibilityState === "visible" &&
+                isNearViewport
             ) {
                 playVideo();
             } else {
                 pauseVideo();
             }
-
         }
     );
 }
@@ -20477,12 +19994,6 @@ if (formStatus) {
         align-self: stretch !important;
         width: 100% !important;
     }
-    .contact-social-links {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
-    .contact-social-links .contact-social-link:nth-child(6) { order: 4; }
-    .contact-social-links .contact-social-link:nth-child(5) { order: 5; }
 }
 .package-button { margin-top: 24px; }
 
@@ -20635,24 +20146,16 @@ if (formStatus) {
     width: calc(100% + 14.0%);
     max-width: none;
     margin: 0 -7% !important;
-    padding: clamp(64px, 8vw, 108px) 7% 112px;
+    padding: clamp(112px, 14vw, 168px) 7% 92px;
     color: #FFFFFF;
-    background: #0152F4;
+    background-color: #0152F4;
     position: relative;
-    isolation: isolate;
+    overflow: hidden;
 }
+.testimonials-header::before,
 .testimonials-header::after {
-    content: "S";
-    position: absolute;
-    z-index: -1;
-    right: 8%;
-    bottom: -0.42em;
-    color: rgba(255,255,255,0.07);
-    font-family: "Raleway", sans-serif;
-    font-size: clamp(18rem, 38vw, 34rem);
-    font-weight: 800;
-    line-height: 1;
-    pointer-events: none;
+    content: none !important;
+    display: none !important;
 }
 .testimonials-kicker {
     color: #FFFFFF;
@@ -20706,16 +20209,7 @@ if (formStatus) {
     font-size: 0.9rem;
     line-height: 1.8;
 }
-.testimonial-card blockquote::after {
-    content: "";
-    position: absolute;
-    left: 28px;
-    bottom: -16px;
-    width: 0;
-    height: 0;
-    border-top: 18px solid #F4F6F8;
-    border-right: 18px solid transparent;
-}
+/* Removed decorative speech-bubble edge. */
 .testimonial-author {
     display: flex;
     align-items: center;
@@ -20788,7 +20282,7 @@ if (formStatus) {
     .testimonials-header {
         width: calc(100% + 12%);
         margin: 0 -6% !important;
-        padding: 66px 6% 104px;
+        padding: 104px 6% 72px;
     }
     .testimonials-header::after {
         display: none;
@@ -20954,52 +20448,103 @@ if (formStatus) {
 </script>
     <script src="/swayphics-motion.js?v=20261121-motion-system-1" defer></script>
 
-<style id="homepage-contact-footer-refinement">
+<style id="homepage-footer-social-refinement">
 /* Final homepage contact actions: clear brand-blue surfaces and white labels. */
-.contact-social-links {
-    gap: 12px !important;
+/* Keep all footer icons consistent and readable on the charcoal footer. */
+.site-footer .footer-social-links {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 7px !important;
+    width: auto !important;
+    flex-wrap: wrap !important;
 }
-.contact-social-link,
-.contact-social-link:visited,
-.contact-social-whatsapp {
-    min-height: 50px !important;
-    padding: 0 20px !important;
-    border: 1px solid #0152F4 !important;
-    border-radius: 12px !important;
-    background: #FFFFFF !important;
-    color: #0152F4 !important;
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    font-weight: 700 !important;
+.site-footer .footer-social-link,
+.site-footer .footer-social-link:link,
+.site-footer .footer-social-link:visited {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
     text-decoration: none !important;
+    line-height: 1 !important;
+    transition: color 180ms ease, transform 180ms ease !important;
 }
-.contact-social-link svg {
-    width: 18px !important;
-    height: 18px !important;
-    flex: 0 0 18px !important;
+.site-footer .footer-social-link svg {
+    display: block !important;
+    width: 22px !important;
+    height: 22px !important;
+    flex: 0 0 22px !important;
+    margin: 0 !important;
+    fill: currentColor !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
+}
+.site-footer .footer-social-link svg path {
+    fill: currentColor !important;
+    stroke: none !important;
+}
+.site-footer .footer-social-link svg.footer-email-icon,
+.site-footer .footer-social-link svg.footer-email-icon rect,
+.site-footer .footer-social-link svg.footer-email-icon path {
     fill: none !important;
     stroke: currentColor !important;
     stroke-width: 1.8 !important;
     stroke-linecap: round !important;
     stroke-linejoin: round !important;
 }
-.contact-social-link .contact-icon-fill {
-    fill: currentColor !important;
-    stroke: none !important;
+.site-footer .footer-social-link:hover,
+.site-footer .footer-social-link:focus-visible {
+    border: 0 !important;
+    background: transparent !important;
+    color: #77C1FC !important;
+    -webkit-text-fill-color: #77C1FC !important;
+    box-shadow: none !important;
+    transform: translateY(-2px) !important;
 }
-.contact-social-link:hover,
-.contact-social-link:focus-visible,
-.contact-social-whatsapp:hover {
-    border-color: #0031C5 !important;
-    background: #F4F7FF !important;
-    color: #0031C5 !important;
-    transform: translateY(-2px);
-}
-.contact-social-link:focus-visible {
-    outline: 3px solid #77C1FC !important;
+.site-footer .footer-social-link:focus-visible {
+    outline: 2px solid #77C1FC !important;
     outline-offset: 3px !important;
 }
-.contact-social-link:active {
-    transform: translateY(0);
+.site-footer .footer-social-link:active {
+    transform: scale(.96) !important;
+}
+@media (max-width: 700px) {
+    .site-footer .footer-social-links {
+        justify-content: flex-start !important;
+        gap: 8px !important;
+    }
+}
+@media (max-width: 380px) {
+    .site-footer .footer-social-links {
+        gap: 6px !important;
+    }
+    .site-footer .footer-social-link,
+    .site-footer .footer-social-link:visited {
+        flex-basis: 40px !important;
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+    }
+    .site-footer .footer-social-link svg {
+        width: 20px !important;
+        height: 20px !important;
+        flex-basis: 20px !important;
+    }
 }
 
 /* Quiet charcoal footer with readable white legal and brand text. */
@@ -21024,17 +20569,6 @@ footer .footer-legal-links span {
 footer .footer-legal-links a:hover,
 footer .footer-legal-links button:hover {
     color: #77C1FC !important;
-}
-@media (max-width: 700px) {
-    .contact-social-links {
-        gap: 9px !important;
-    }
-    .contact-social-link,
-    .contact-social-whatsapp {
-        min-height: 48px !important;
-        padding: 0 10px !important;
-        border-radius: 10px !important;
-    }
 }
 </style>
 
@@ -21084,8 +20618,95 @@ footer .footer-legal-links button:hover {
 </style>
 
 
-<style id="homepage-footer-vertical-links">
-  /* Keep footer navigation readable as a vertical list. */
+<style id="homepage-footer-layout-and-booking-actions">
+  /* Keep the enquiry and appointment actions together and clearly differentiated. */
+  .project-form-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .project-form-actions .btn.btn-primary {
+    width: auto !important;
+    min-width: 170px;
+    min-height: 52px;
+    margin-top: 0 !important;
+    padding: 0 24px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .appointment-booking-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid #0152F4;
+    border-radius: 999px;
+    background: #0152F4;
+    color: #FFFFFF !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .appointment-booking-link:hover {
+    border-color: #0031C5;
+    background: #0031C5;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+  }
+
+  .appointment-booking-link:focus-visible {
+    outline: 3px solid #77C1FC;
+    outline-offset: 3px;
+  }
+
+  /* Arrange footer navigation by purpose rather than as one long link list. */
+  footer {
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 32px !important;
+  }
+
+  .footer-groups {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(44px, 7vw, 96px);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .footer-link-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .footer-link-group h2 {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  footer .footer-group-links,
   footer .footer-legal-links {
     display: flex !important;
     flex-direction: column !important;
@@ -21095,18 +20716,783 @@ footer .footer-legal-links button:hover {
     width: max-content;
     max-width: 100%;
     margin: 0 !important;
+    padding: 0;
     flex-wrap: nowrap !important;
   }
-  footer .footer-legal-links > span {
-    display: none !important;
-  }
-  footer .footer-legal-links a,
-  footer .footer-legal-links button {
+
+  footer .footer-link-group a,
+  footer .footer-link-group button {
     display: inline-flex;
     align-items: center;
     min-height: 26px;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.5;
     text-align: left;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  footer .footer-link-group button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  footer .footer-link-group a:hover,
+  footer .footer-link-group button:hover {
+    color: #77C1FC !important;
+  }
+
+  footer .footer-right {
+    align-self: flex-end;
+    margin-top: auto;
+    padding-top: 4px;
+    color: rgba(255, 255, 255, 0.72) !important;
+  }
+
+  @media (max-width: 768px) {
+    .project-form-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .project-form-actions .btn.btn-primary,
+    .project-form-actions .appointment-booking-link {
+      width: 100% !important;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 54px;
+      box-sizing: border-box;
+    }
+  }
+
+  @media (max-width: 700px) {
+    footer {
+      align-items: flex-start !important;
+      flex-direction: column !important;
+      gap: 26px !important;
+    }
+
+    .footer-groups {
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+    }
+
+    footer .footer-right {
+      align-self: flex-start;
+      margin-top: 0;
+      padding-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .appointment-booking-link {
+      transition: none;
+    }
   }
 </style>
+
+<style id="homepage-footer-premium-refinement">
+  .site-footer {
+    display: block !important;
+    width: 100%;
+    padding: 64px 7% 22px !important;
+    background: #202936 !important;
+    border-top: 2px solid rgba(1, 82, 244, 0.72) !important;
+    color: #FFFFFF !important;
+  }
+
+  .site-footer-main,
+  /* Social follow block, positioned after footer navigation and before legal details. */
+  .footer-social {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    width: min(100%, 1180px);
+    margin: 0 auto;
+    padding: 25px 0 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .footer-social-copy {
+    min-width: 0;
+  }
+
+  .footer-social-heading {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .footer-social-description {
+    margin: 6px 0 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+
+  .footer-social-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .footer-social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #FFFFFF;
+    line-height: 1;
+    text-decoration: none;
+    transition: color 180ms ease, transform 180ms ease;
+  }
+
+  .footer-social-link svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .footer-social-link .footer-email-icon,
+  .footer-social-link .footer-email-icon rect,
+  .footer-social-link .footer-email-icon path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .footer-social-link:hover,
+  .footer-social-link:focus-visible {
+    color: #77C1FC;
+    transform: translateY(-2px);
+  }
+
+  .footer-social-link:focus-visible {
+    outline: 2px solid #77C1FC;
+    outline-offset: 3px;
+  }
+
+  .footer-social-link:active {
+    transform: scale(0.96);
+  }
+
+  .site-footer-bottom {
+    width: min(100%, 1180px);
+    margin-inline: auto;
+  }
+
+  .site-footer-main {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    column-gap: clamp(40px, 7vw, 104px);
+    row-gap: 42px;
+    padding-bottom: 48px;
+  }
+
+  .site-footer .footer-link-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 16px;
+  }
+
+  .site-footer .footer-link-group h2 {
+    margin: 0;
+    padding: 0;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.4;
+    text-transform: none;
+  }
+
+  .site-footer .footer-group-links,
+  .site-footer .footer-legal-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .site-footer .footer-link-group a,
+  .site-footer .footer-link-group button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    max-width: 100%;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.72) !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.55;
+    text-align: left;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+
+  .site-footer .footer-link-group button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .site-footer .footer-link-group a:hover,
+  .site-footer .footer-link-group button:hover {
+    color: #77C1FC !important;
+    transform: translateX(2px);
+  }
+
+  .site-footer .footer-link-group a:focus-visible,
+  .site-footer .footer-link-group button:focus-visible {
+    outline: 2px solid #77C1FC;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .site-footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 28px;
+    flex-wrap: wrap;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.58);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .footer-bottom-note {
+    color: rgba(255, 255, 255, 0.46);
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 800px) {
+    .site-footer-main {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+      row-gap: 38px;
+    }
+
+    .site-footer .footer-link-group:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .footer-social {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 14px;
+      padding: 22px 0 24px;
+    }
+
+    .footer-social-links {
+      justify-content: flex-start;
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .footer-social-links {
+      gap: 6px;
+    }
+
+    .footer-social-link {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .footer-social-link svg {
+      width: 20px;
+      height: 20px;
+      flex-basis: 20px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer-social-link {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .site-footer {
+      padding: 48px 6% 20px !important;
+    }
+
+    .site-footer-main {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 30px;
+      padding-bottom: 34px;
+    }
+
+    .site-footer .footer-link-group {
+      gap: 13px;
+    }
+
+    .site-footer .footer-group-links,
+    .site-footer .footer-legal-links {
+      gap: 8px !important;
+    }
+
+    .site-footer-bottom {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer .footer-link-group a,
+    .site-footer .footer-link-group button {
+      transition: none;
+    }
+  }
+</style>
+
+<style id="testimonial-horizontal-rule-removal">
+/* Remove every decorative horizontal rule from testimonial cards and quote bubbles. */
+.testimonials,
+.testimonials-header,
+.testimonials .testimonial-card,
+.testimonials .testimonial-card blockquote,
+.testimonials .testimonial-author,
+.testimonials .testimonials-cta {
+    border: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+}
+
+.testimonials .testimonial-card::before,
+.testimonials .testimonial-card::after,
+.testimonials .testimonial-card blockquote::before,
+.testimonials .testimonial-card blockquote::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.testimonials .testimonial-card blockquote {
+    border: 0 !important;
+    border-top: 0 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.testimonials .testimonial-author {
+    border-top: 0 !important;
+    padding-top: 0 !important;
+}
+</style>
+
+
+<style id="testimonial-real-image-and-no-rules">
+/* Desktop design reference: a 1200 x 400 banner frame. */
+.testimonials .testimonials-header {
+    position: relative !important;
+    isolation: isolate !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    width: calc(100% + 14%) !important;
+    height: 400px !important;
+    min-height: 400px !important;
+    max-height: 400px !important;
+    box-sizing: border-box !important;
+    padding: 48px 7% !important;
+    overflow: hidden !important;
+    background: #0152F4 !important;
+}
+
+/* Keep the full source image visible at its natural 1200:226 ratio. */
+.testimonials .testimonials-header .testimonials-banner-image {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    filter: saturate(0.88) contrast(1.04) !important;
+    pointer-events: none !important;
+}
+
+.testimonials .testimonials-header::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    display: block !important;
+    background: linear-gradient(
+        110deg,
+        rgba(0, 32, 150, 0.48) 0%,
+        rgba(1, 82, 244, 0.38) 52%,
+        rgba(0, 32, 150, 0.50) 100%
+    ) !important;
+    pointer-events: none !important;
+}
+
+.testimonials .testimonials-header > *:not(.testimonials-banner-image) {
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+.testimonials .testimonials-header::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Remove every decorative line around testimonial cards and quote bubbles. */
+.testimonials .testimonial-card,
+.testimonials .testimonial-card blockquote,
+.testimonials .testimonial-author,
+.testimonials .testimonials-cta {
+    border: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+    background-image: none !important;
+}
+
+.testimonials .testimonial-card::before,
+.testimonials .testimonial-card::after,
+.testimonials .testimonial-card blockquote::before,
+.testimonials .testimonial-card blockquote::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.testimonials .testimonial-author {
+    padding-top: 0 !important;
+}
+
+/* Responsive frame: retain the full collage without cropping on phones. */
+@media (max-width: 700px) {
+    .testimonials .testimonials-header {
+        height: 320px !important;
+        min-height: 320px !important;
+        max-height: 320px !important;
+        padding: 34px 6% !important;
+    }
+
+    .testimonials .testimonials-header .testimonials-banner-image {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        object-fit: cover !important;
+        object-position: center center !important;
+        transform: none !important;
+    }
+}
+</style>
+
+
+<style id="testimonial-intro-underline-removal">
+/* No underline, divider, shadow or decorative rule beneath the testimonial intro copy. */
+.testimonials .testimonials-header .testimonials-intro {
+    border: 0 !important;
+    border-bottom: 0 !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+    background: none !important;
+    background-image: none !important;
+    outline: 0 !important;
+}
+
+.testimonials .testimonials-header .testimonials-intro::before,
+.testimonials .testimonials-header .testimonials-intro::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+}
+</style>
+<script>
+/* Defer the decorative hero video; small screens keep the responsive still image. */
+(() => {
+    const heroVideo = document.querySelector(".hero-video");
+    const heroSource = heroVideo?.querySelector("source[data-src]");
+
+    if (!heroVideo || !heroSource) return;
+
+    heroVideo.addEventListener("playing", () => {
+        heroVideo.classList.add("is-ready");
+    }, { once: true });
+
+    heroVideo.addEventListener("error", () => {
+        heroVideo.classList.remove("is-ready");
+    });
+
+    const startHeroVideo = () => {
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const isSmallScreen = window.matchMedia("(max-width: 700px)").matches;
+
+        if (prefersReducedMotion || isSmallScreen) {
+            return;
+        }
+
+        const loadVideo = () => {
+            if (!heroSource.dataset.src) return;
+
+            heroSource.src = heroSource.dataset.src;
+            heroSource.removeAttribute("data-src");
+            heroVideo.load();
+        };
+
+        if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(loadVideo, { timeout: 2000 });
+        } else {
+            window.setTimeout(loadVideo, 1200);
+        }
+    };
+
+    if (document.readyState === "complete") {
+        startHeroVideo();
+    } else {
+        window.addEventListener("load", startHeroVideo, { once: true });
+    }
+})();
+</script>
+
+
+
+<style id="testimonial-banner-line-removal">
+/* Remove decorative lines from the Testimonials banner text and its descendants. */
+.testimonials .testimonials-header,
+.testimonials .testimonials-header > :not(.testimonials-banner-image),
+.testimonials .testimonials-header > :not(.testimonials-banner-image) * {
+    border: 0 !important;
+    border-top: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-left: 0 !important;
+    border-image: none !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    background-image: none !important;
+}
+
+.testimonials .testimonials-header > :not(.testimonials-banner-image)::before,
+.testimonials .testimonials-header > :not(.testimonials-banner-image)::after,
+.testimonials .testimonials-header > :not(.testimonials-banner-image) *::before,
+.testimonials .testimonials-header > :not(.testimonials-banner-image) *::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    background-image: none !important;
+}
+
+.testimonials .testimonials-header hr {
+    display: none !important;
+    border: 0 !important;
+}
+</style>
+
+<style id="homepage-footer-social-rounded-square-layout">
+/* Place social links in the final footer column, following the compact Woolworths-style hierarchy. */
+.site-footer .site-footer-main {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    column-gap: clamp(18px, 2.5vw, 32px) !important;
+}
+
+.site-footer .footer-social {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.site-footer .footer-social-copy {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.site-footer .footer-social-heading {
+    margin: 0 !important;
+    color: #FFFFFF !important;
+}
+
+.site-footer .footer-social-description {
+    margin: 8px 0 0 !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.site-footer .footer-social-links {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    flex: 0 1 auto !important;
+    flex-wrap: wrap !important;
+}
+
+.site-footer .footer-social-link,
+.site-footer .footer-social-link:link,
+.site-footer .footer-social-link:visited {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    color: #202936 !important;
+    -webkit-text-fill-color: #202936 !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    transition: background-color 180ms ease, color 180ms ease, transform 180ms ease !important;
+}
+
+.site-footer .footer-social-link svg {
+    display: block !important;
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    fill: currentColor !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
+}
+
+.site-footer .footer-social-link svg path {
+    fill: currentColor !important;
+    stroke: none !important;
+}
+
+.site-footer .footer-social-link svg.footer-email-icon,
+.site-footer .footer-social-link svg.footer-email-icon rect,
+.site-footer .footer-social-link svg.footer-email-icon path {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+
+.site-footer .footer-social-link:hover {
+    background: #77C1FC !important;
+    color: #002096 !important;
+    -webkit-text-fill-color: #002096 !important;
+    transform: translateY(-2px) !important;
+}
+
+.site-footer .footer-social-link:focus-visible {
+    outline: 2px solid #77C1FC !important;
+    outline-offset: 3px !important;
+    border-radius: 6px !important;
+}
+
+.site-footer .footer-social-link:active {
+    transform: scale(.96) !important;
+}
+
+@media (max-width: 800px) {
+    .site-footer .site-footer-main {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        column-gap: 40px !important;
+    }
+
+    .site-footer .footer-legal-group {
+        grid-column: auto !important;
+    }
+}
+
+@media (max-width: 520px) {
+    .site-footer .site-footer-main {
+        grid-template-columns: minmax(0, 1fr) !important;
+        row-gap: 30px !important;
+        padding-bottom: 34px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-footer .footer-social-link {
+        transition: none !important;
+    }
+}
+</style>
+
 </body>
 </html>

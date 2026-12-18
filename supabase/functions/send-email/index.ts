@@ -1,10 +1,11 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import {
   looksLikeRichEmailHtml,
   richHtmlToPlainText,
   sanitizeEmailRichHtml,
 } from "./rich-text-helpers.mjs";
 
+const ALLOWED_ORIGINS = new Set(["https://swayphics.co.za", "https://admin.swayphics.co.za"]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://swayphics.co.za",
   "Access-Control-Allow-Headers":
@@ -300,7 +301,7 @@ async function buildDashboardEmailPreview(
   return previewHtml;
 }
 
-Deno.serve(async (req) => {
+const handleRequest = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders,
@@ -1261,4 +1262,26 @@ Deno.serve(async (req) => {
       },
     );
   }
+};
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response("Origin not allowed.", { status: 403 });
+  }
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });
