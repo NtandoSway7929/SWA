@@ -614,15 +614,18 @@ test("the Durable Object alarm removes an abandoned session record after expiry"
   assert.equal(storage.alarmAt, null);
 });
 
-test("the HTTP BFF enforces its body limit while streaming an unknown-length request", async () => {
+test("the HTTP BFF enforces its body limit and cancels the original unknown-length stream", async () => {
   const env = makeEnv({ ADMIN_ORIGIN });
   const mock = createMockSupabase();
   env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
   const oversized = "x".repeat(16 * 1024 + 1);
+  let sourceCancelled = false;
   const body = new ReadableStream({
     start(controller) {
       controller.enqueue(new TextEncoder().encode(oversized));
-      controller.close();
+    },
+    cancel() {
+      sourceCancelled = true;
     }
   });
 
@@ -639,6 +642,7 @@ test("the HTTP BFF enforces its body limit while streaming an unknown-length req
   const response = await handleAdminBffRequest(request, env);
 
   assert.equal(response.status, 413);
+  assert.equal(sourceCancelled, true);
   assert.equal(mock.requests.length, 0);
 });
 

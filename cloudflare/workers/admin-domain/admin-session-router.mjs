@@ -156,7 +156,8 @@ async function readBoundedBody(request) {
   }
   if (!request.body) return { ok: true, bytes: new Uint8Array() };
 
-  const reader = request.clone().body.getReader();
+  // Consume the original stream: cloning tees it and can leave an unread branch buffering the body.
+  const reader = request.body.getReader();
   const chunks = [];
   let total = 0;
 
