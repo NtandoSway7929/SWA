@@ -54,5 +54,5 @@ test("keeps hardened v13 submission candidate separate from captured production 
  const candidate=read("supabase/functions/submit-business-assessment/candidate-v13/index.ts");
  const helper=read("supabase/functions/submit-business-assessment/candidate-v13/request-security.mjs");
  assert.match(candidate,/getTrustedClientIp/);assert.match(candidate,/readBoundedRequestText/);assert.match(candidate,/isJsonContentType/);
- assert.match(candidate,/npm:@supabase\\/supabase-js@2\\.120\\.1/);assert.match(helper,/headers\\.get\\("cf-connecting-ip"\\)/);assert.doesNotMatch(helper,/x-forwarded-for|x-real-ip/);
+ assert.match(candidate,/npm:@supabase\/supabase-js@2\.120\.1/);assert.match(helper,/headers\.get\("cf-connecting-ip"\)/);assert.doesNotMatch(helper,/x-forwarded-for|x-real-ip/);
 });

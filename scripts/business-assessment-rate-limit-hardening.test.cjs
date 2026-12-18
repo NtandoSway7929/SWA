@@ -10,5 +10,5 @@ test("forward rate-limit hardening preserves all six scopes and service-role-onl
 });
 test("BOF admin conversion UI and RPC agree on reviewed match IDs",()=>{
  const ui=read("admin-dashboard/business-assessments.js");const sql=read("supabase/migrations/20261218193000_bof_conversion_relationship_integrity.sql");
- assert.match(ui,/p_confirmed_match_ids:\\s*reviewedMatchIds/);assert.match(sql,/p_confirmed_match_ids uuid\\[\\] default null/i);assert.match(sql,/'status', 'review_required'/);assert.match(sql,/'status', 'relationship_conflict'/);assert.match(sql,/if p_action is null or p_action not in/i);
+ assert.match(ui,/p_confirmed_match_ids:\s*reviewedMatchIds/);assert.match(sql,/p_confirmed_match_ids uuid\[\] default null/i);assert.match(sql,/'status', 'review_required'/);assert.match(sql,/'status', 'relationship_conflict'/);assert.match(sql,/if p_action is null or p_action not in/i);
 });

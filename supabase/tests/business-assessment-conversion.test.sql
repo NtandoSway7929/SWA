@@ -4,7 +4,7 @@ select extensions.plan(69);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal2')::text, true);
 select extensions.throws_ok(
- $select public.convert_business_assessment_to_lead('cccccccc-cccc-4ccc-8ccc-ccccccccccc1', null)$,
+ $bof_null_action$ select public.convert_business_assessment_to_lead('cccccccc-cccc-4ccc-8ccc-ccccccccccc1', null) $bof_null_action$,
  '22023', 'Choose a valid assessment conversion action.', 'a NULL conversion action is rejected'
 );
 
