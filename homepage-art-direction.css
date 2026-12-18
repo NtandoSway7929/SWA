@@ -1610,3 +1610,101 @@ body .why-swayphics .why-human-context figcaption span {
 .custom-services-header {
   border-bottom: 0 !important;
 }
+
+
+/* A recoverable error state for the Selected Work portfolio. */
+.selected-work .portfolio-empty--error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 980px);
+    min-height: 330px;
+    margin-inline: auto;
+    padding: clamp(32px, 4vw, 52px);
+    box-sizing: border-box;
+    border-color: #dfe5ee;
+    border-radius: 14px;
+    background: #ffffff;
+    text-align: center;
+}
+
+.selected-work .portfolio-empty--error .portfolio-empty-content {
+    width: 100%;
+    max-width: 680px;
+}
+
+.selected-work .portfolio-empty--error .portfolio-empty-label {
+    color: #002096;
+    letter-spacing: 0.14em;
+}
+
+.selected-work .portfolio-empty--error h3 {
+    margin: 0 0 14px;
+    color: #081533;
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+}
+
+.selected-work .portfolio-empty--error p {
+    max-width: 560px;
+    margin: 0 auto;
+    color: #536078;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.94rem;
+    line-height: 1.75;
+}
+
+.selected-work .portfolio-empty-retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    margin: 24px auto 0;
+    padding: 0 20px;
+    border: 1px solid #0152f4;
+    border-radius: 8px;
+    background: #0152f4;
+    color: #ffffff;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.selected-work .portfolio-empty-retry:hover,
+.selected-work .portfolio-empty-retry:focus-visible {
+    border-color: #0031c5;
+    background: #0031c5;
+}
+
+.selected-work .portfolio-empty-retry:focus-visible {
+    outline: 3px solid #77c1fc;
+    outline-offset: 3px;
+}
+
+.selected-work .portfolio-empty-retry:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+@media (max-width: 700px) {
+    .selected-work .portfolio-empty--error {
+        min-height: 280px;
+        padding: 30px 22px;
+    }
+
+    .selected-work .portfolio-empty--error h3 {
+        font-size: clamp(1.65rem, 7vw, 2.2rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .selected-work .portfolio-empty-retry {
+        transition: none;
+    }
+}

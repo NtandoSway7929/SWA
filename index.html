@@ -16411,7 +16411,7 @@ section[id] {
 }
 </style>
     <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
-<link rel="stylesheet" href="/homepage-art-direction.css?v=20261218-package-tablet-layout-1">
+<link rel="stylesheet" href="/homepage-art-direction.css?v=20261218-selected-work-error-fallback-1">
 
 <style id="swayphics-live-contrast-and-button-colour">
 /* Testimonials: preserve the blue banner and make every heading line readable. */
@@ -18676,6 +18676,65 @@ function getSafePortfolioURL(value) {
     }
 }
 
+/* Render a visible, recoverable state when the portfolio cannot be loaded. */
+function renderSelectedWorkError(carousel) {
+
+    portfolioCarouselState.projects = [];
+
+    carousel.classList.remove(
+        "portfolio-fallback",
+        "single",
+        "double",
+        "triple"
+    );
+
+    carousel.style.removeProperty("--n");
+
+    carousel.innerHTML = `
+        <div
+            class="portfolio-empty portfolio-empty--error"
+            style="grid-area: 1 / 1;"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+            <div class="portfolio-empty-accent" aria-hidden="true"></div>
+
+            <div class="portfolio-empty-content">
+                <span class="portfolio-empty-label">
+                    TEMPORARILY UNAVAILABLE
+                </span>
+
+                <h3>
+                    Our selected work couldn't load just now.
+                </h3>
+
+                <p>
+                    The portfolio preview is temporarily unavailable.
+                    Please try again in a moment.
+                </p>
+
+                <button
+                    class="portfolio-empty-retry"
+                    type="button"
+                    data-portfolio-retry
+                >
+                    Try again
+                </button>
+            </div>
+        </div>
+    `;
+
+    const retryButton = carousel.querySelector("[data-portfolio-retry]");
+
+    if (retryButton) {
+        retryButton.addEventListener("click", () => {
+            retryButton.disabled = true;
+            retryButton.textContent = "Retrying...";
+            loadSelectedWorkPortfolio();
+        }, { once: true });
+    }
+}
+
 
 /* =========================================================
    PORTFOLIO MEDIA HELPERS
@@ -18737,16 +18796,19 @@ async function loadSelectedWorkPortfolio() {
                 response.status
             );
 
+            renderSelectedWorkError(carousel);
+            setupContactFormBackgroundVideo();
             return;
         }
 
         const projects =
             await response.json();
 
-        portfolioCarouselState.projects =
-            Array.isArray(projects)
-                ? projects
-                : [];
+        if (!Array.isArray(projects)) {
+            throw new TypeError("Portfolio response was not an array.");
+        }
+
+        portfolioCarouselState.projects = projects;
 
         const count =
             portfolioCarouselState.projects.length;
@@ -18902,6 +18964,7 @@ async function loadSelectedWorkPortfolio() {
             error
         );
 
+        renderSelectedWorkError(carousel);
         setupContactFormBackgroundVideo();
     }
 
