@@ -1,0 +1,318 @@
+# Shared admin BFF route contracts
+
+**Status:** Source-audited contract proposal for PR #505. Not implemented as live routes.  
+**Reviewed:** 18 December 2026  
+**Scope:** Existing admin login/dashboard token consumers, including the BOF workspace on this branch.  
+**Security boundary:** No production Supabase, Cloudflare, DNS, secret, authentication or database change is authorised by this document.
+
+## 1. Contract objective
+
+The BFF must replace the browser's shared Supabase bearer-token contract without removing existing dashboard capabilities. Each route is a named business operation. The Worker selects the upstream table, RPC or Edge Function itself; the browser supplies only validated business identifiers and fields.
+
+This is deliberately not a generic PostgREST or Edge Function proxy. The existing client helpers in Settings, Tender & Corporate Groups, standard lead consent, proposals, payment receipts and InnerMe trust workflows sometimes accept a table name, RPC name or path as a variable. Those generic helpers must be dismantled during migration. The BFF must never accept a client-supplied upstream path, table, RPC name, Edge Function name, bucket name or arbitrary function action.
+
+The proposed names below are stable design contracts for implementation. They do not exist as deployed endpoints today. The current prototype routes remain unchanged:
+
+- POST /api/login
+- GET /api/session
+- POST /api/logout
+- GET /api/bof/assessments
+- GET /api/bof/assessments/:assessment_id
+- GET /api/bof/assessments/:assessment_id/enquiry
+- POST /api/bof/convert
+
+## 2. Common request and authorization contract
+
+### 2.1 Session verification
+
+Every protected route must:
+
+1. Resolve the opaque __Host-sway_admin_session cookie to the server-side Durable Object session.
+2. Verify the Supabase Auth user and the current server-side public.is_swayphics_admin() predicate.
+3. Reject expired, missing, tampered or revoked sessions before performing the operation.
+4. Use only that session's Supabase user access token for its upstream request. Supabase RLS remains an independent authorization boundary.
+5. Return only the fields required by the consuming workspace. Never return access tokens, refresh tokens, publishable configuration as an authorization substitute, session identifiers or raw upstream credentials.
+
+No service-role key or Supabase secret key is to be introduced into the BFF.
+
+### 2.2 Route-level authorization tiers
+
+The active-administrator predicate is the common admission check, not a universal permission grant for every business action. The repository shows UI role data and some operation-specific backend functions, but this source review does not establish a complete, authoritative role/capability matrix. Do not infer role names, role hierarchy or owner-only privileges from UI code.
+
+| Tier | Operation class | Minimum contract before implementation |
+|---|---|---|
+| R0 | Read-only workspace data | Active admin session, fixed select/filters/columns, user JWT and RLS. Add row ownership/tenant scoping wherever the data model requires it. |
+| R1 | Routine record update | R0 plus strict field allowlist, typed validation, fixed resource scope, and concurrency handling for state transitions. |
+| R2 | Financial, commercial, consent or external communication | R1 plus a server-enforced operation-specific permission check, authoritative preconditions, auditable actor/action/result, and idempotency or duplicate-send protection. Do not rely on a disabled UI button or browser confirmation. |
+| R3 | InnerMe intervention, controlled action or governance transition | R2 plus the existing server-side policy/evaluation/approval sequence. Safety evaluation, human approval and execution remain distinct actions. The BFF must not skip, combine or impersonate any gate. |
+
+If an authoritative permission rule cannot be established from the existing database function, RLS policy or Edge Function, that route is **blocked**, not silently treated as ordinary active-admin access. A browser-supplied role, capability, approval flag or trust stage is never authoritative.
+
+### 2.3 HTTP and data handling
+
+- Reads use GET. State changes use POST, PUT or PATCH only where the action semantics are explicit. DELETE is reserved for a named deletion operation with verified lifecycle behaviour.
+- Every mutation retains the router's exact Origin and Fetch Metadata checks, JSON content-type requirement where applicable, bounded request body, no-store response and generic safe error handling.
+- UUIDs, dates, amounts, currencies, enums, page sizes, sort keys and filters are validated server-side. Query fields and response columns are fixed per route.
+- No caller-supplied PostgREST filter expression, select string, order expression, conflict column or arbitrary body is forwarded.
+- Mutations that can be retried must define an idempotency key or a safe duplicate-detection strategy. State transitions should pass an expected updated_at/version where the existing operation supports it.
+- Sensitive actions must produce an authoritative audit record. A client timestamp or client-authored audit row is not a substitute for server-side actor attribution.
+- Storage routes must bind a fixed private bucket, resource owner and storage-path prefix. Never sign or delete an arbitrary path supplied by the browser.
+- Binary upload routes need a separately reviewed streaming limit, content-type allowlist and storage quota. They must not inherit the ordinary 16 KB JSON body limit or bypass it without a defined cap.
+- Edge Function routes call one fixed function and one fixed server-selected action. The BFF verifies that the existing function independently validates the user's JWT and required permissions.
+
+### 2.4 Identity and permission metadata
+
+The current Settings UI reads admin_users fields including user_id, email, full_name, role and active. The BFF may expose the minimum verified display metadata through GET /api/admin/identity. The role field is presentation data until a server-side capability rule is explicitly defined and tested. It must not be used as a client-controlled authorization assertion.
+
+The existing is_swayphics_admin() predicate remains the first server-side gate. Operation-specific policies, especially for payment mutation, refunds/voids, consent, outbound marketing, project conversion and InnerMe execution, must be verified against production function/RLS definitions before the corresponding route is enabled.
+
+## 3. Identity, Settings and administration
+
+| Proposed route | Consumer / fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/identity | Dashboard shell and Settings identity. Read the signed-in Auth user plus only the matching admin_users profile fields required by the UI. | R0. The session actor already verifies active admin. Never trust a browser role. |
+| GET /api/admin/settings/governance | Settings reads admin_settings_audit_log and admin_users for governance display. | R0. Fixed columns, bounded result count, no arbitrary table selection. |
+| GET /api/admin/settings/workflow | Settings reads workflow_settings. | R0. Fixed singleton record. |
+| PATCH /api/admin/settings/workflow | Settings updates workflow_settings, including the review_link setting. | R1 or R2 depending on the field; field-by-field permissions must be reviewed. |
+| GET /api/admin/settings/invoice | Settings reads invoice_settings. | R0. Fixed singleton record. |
+| PATCH /api/admin/settings/invoice | Settings updates invoice_settings. | R2 where payment provider or invoice behaviour changes; server-side validation and audit required. |
+| GET /api/admin/settings/notification-preferences | Settings reads admin_notification_preferences for the authenticated admin. | R0. Scope by session user ID; never accept another user_id. |
+| PUT /api/admin/settings/notification-preferences | Settings upserts admin_notification_preferences. | R1. Fixed preference schema; server supplies user_id. |
+| GET /api/admin/settings/dashboard-preferences | Settings reads admin_dashboard_preferences for the authenticated admin. | R0. Scope by session user ID. |
+| PUT /api/admin/settings/dashboard-preferences | Settings upserts admin_dashboard_preferences. | R1. Server supplies user_id and restricts fields to supported preferences. |
+| GET /api/admin/settings/communication-templates | Settings lists communication_templates. | R0. Fixed result fields and bounded pagination. |
+| PUT /api/admin/settings/communication-templates/:template_key | Settings upserts a known communication template. | R2. Allowlisted template keys and fields, revision/audit behaviour, and no unrestricted HTML/script payload. |
+| GET /api/admin/settings/scorecard | Settings scorecard reads leads, quotes and invoices. | R0. Fixed date range semantics, columns and bounded records or a reviewed aggregate RPC. |
+| GET /api/admin/automation/status | Calls get_swayphics_automation_status. | R0. Fixed RPC. |
+| GET /api/admin/automation/runs | Calls get_swayphics_automation_run_history with a server-capped limit. | R0. Fixed RPC; limit is validated and capped. |
+| POST /api/admin/automation/stale-leads/run | Calls process_swayphics_stale_leads. This can create pending follow-up records. | R2. Explicit confirmation, operation permission, audit and idempotency/retry semantics. It must not send email or WhatsApp as a side effect. |
+| POST /api/admin/bookings/calendar-connection-check | Calls swayphics-bookings with the fixed action check-calendar-connection. This is a read-only connection diagnostic. | R0. Do not expose Google OAuth secrets or accept an arbitrary booking-function action. |
+| POST /api/admin/security/password-reset | Calls Supabase Auth /auth/v1/recover for the currently verified admin email. | R2. No arbitrary email target; rate limit, anti-enumeration response and no password/token output. |
+| POST /api/logout | Existing shared logout route. Revoke upstream session where possible, clear Durable Object state and expire cookie. | Required session control. Preserve one shared logout pathway. |
+
+## 4. Financial operations and payment controls
+
+Financial routes are R2 unless they are strictly read-only. The front-end's current confirmation prompts are UX only; the server must independently validate all amounts, resource relationships, workflow states and authorization.
+
+### 4.1 Manual payments and bank transfers
+
+| Proposed route | Fixed upstream mapping | Tier and contract |
+|---|---|---|
+| GET /api/admin/manual-payments/queue | admin-manual-payment Edge Function, fixed action list. | R0/R2 boundary: verify the function's data disclosure and active-admin rules. Return only the queue fields. |
+| POST /api/admin/manual-payments | admin-manual-payment Edge Function, fixed action record. Source payload includes invoice_id, amount and payment-method fields. | R2. Validate invoice status, amount, currency, method, reference and duplicate state against authoritative server data. Do not accept an arbitrary action value. |
+| GET /api/admin/bank-transfers/queue | bank-transfer Edge Function, fixed action list. | R0. |
+| GET /api/admin/bank-transfers/:submission_id/proof | bank-transfer Edge Function, fixed action proof. Return only a short-lived signed proof link after server-side ownership/path validation. | R2 for proof disclosure. Never accept a full storage URL from the caller. |
+| POST /api/admin/bank-transfers/:submission_id/approve | bank-transfer Edge Function, fixed action approve. | R2. Confirm the transfer is still pending and match it to the expected invoice/customer before recording. Require audit and idempotency. |
+| POST /api/admin/bank-transfers/:submission_id/reject | bank-transfer Edge Function, fixed action reject; the UI supplies a reason. | R2. Require a non-empty validated reason and audit. |
+
+### 4.2 Invoice settings, receipts and test-payment cleanup
+
+| Proposed route | Fixed upstream mapping | Tier and contract |
+|---|---|---|
+| GET /api/admin/invoices/partial-payment | invoices read with the fixed fields currently used by Yoco invoice settings. | R0. Return only invoices eligible for configuration. |
+| PUT /api/admin/invoices/:invoice_id/partial-payment | admin_set_invoice_payment_settings with p_invoice_id, p_online_payment_enabled, p_partial_payment_enabled, p_deposit_amount and fixed provider paystack as used by the current UI. | R2. Validate amount/currency/provider, invoice eligibility and current state. Provider must not be caller-selectable unless a reviewed provider allowlist exists. |
+| GET /api/admin/payment-receipts/queue | deliver-payment-receipt Edge Function, fixed action list. | R0. |
+| POST /api/admin/payment-receipts/test | deliver-payment-receipt Edge Function, fixed action test. | R2. Test send only; must not be reinterpreted as customer receipt delivery. |
+| POST /api/admin/payment-receipts/:payment_id/send | deliver-payment-receipt Edge Function, fixed action send and payment_id. | R2. Verify the payment is settled/eligible, recipient and receipt state server-side; support safe retry without duplicate dispatch. |
+| GET /api/admin/yoco-test-payments/cleanup-candidates | admin_list_yoco_test_payment_cleanup_candidates. | R2 read because the result identifies payment records eligible for destructive cleanup. Return only exact candidate evidence. |
+| GET /api/admin/manual-test-eft/void-status | admin_get_manual_test_eft_void_status. | R2 read. Keep the current one-off test-EFT scope; do not generalise it into an arbitrary payment-void route. |
+| POST /api/admin/manual-test-eft/void | admin_void_manual_test_eft. | R2. The current UI targets one owner-confirmed R700 test EFT for invoice SWY-2026-0010 and states no funds were received. The BFF must preserve the server-side one-off scope and must not accept arbitrary invoice/payment identifiers. |
+| POST /api/admin/yoco-test-payments/:candidate_id/cleanup | admin_cleanup_yoco_test_payment. | R2 destructive operation. Revalidate the candidate against current server state, preserve audit evidence and make repeated cleanup safe. |
+
+### 4.3 Payment reconciliation
+
+| Proposed route | Fixed upstream mapping | Tier and contract |
+|---|---|---|
+| POST /api/admin/payment-reconciliation/run | reconcile-payment Edge Function with the fixed run parameter limit: 100. | R2. Keep test/production environment disclosure accurate. The UI has explicit environment assertions; preserve them server-side. |
+| POST /api/admin/payment-reconciliation/cases/:case_id/history | reconcile-payment with history_case_id plus bounded evidence_offset/action_offset. | R0/R2 read. Validate case ID and cap offsets/page sizes. |
+| POST /api/admin/payment-reconciliation/cases/:case_id/evidence | admin_add_payment_reconciliation_evidence with p_reconciliation_id, p_evidence_type, p_note and p_reference. | R2. Evidence is append-only; do not expose update/delete semantics. |
+| POST /api/admin/payment-reconciliation/cases/:case_id/status | admin_set_payment_reconciliation_status_v2 with new status, reason, outcome, optional related payment/refund IDs and expected updated_at. | R2. Validate transition graph, related records and expected version; rely on the RPC's authoritative audit. |
+
+### 4.4 Bank statement import and review
+
+| Proposed route | Fixed upstream mapping | Tier and contract |
+|---|---|---|
+| GET /api/admin/bank-statements/imports | bank_statement_imports fixed list query. | R0. |
+| GET /api/admin/bank-statements/imports/:import_id | bank_statement_imports single record plus paged bank_statement_lines. | R0. Verify import ID and scope every line query to that import. |
+| GET /api/admin/bank-statements/review-pool | Fixed reads of paid EFT payments, posted budget_entries and already matched bank_statement_lines. | R0. Date range and page size are validated; browser cannot change select/filter expressions. |
+| POST /api/admin/bank-statements/imports | import_bank_statement with account_label, source_file_name, source_file_sha256, period_start, period_end and validated rows. | R2. The existing RPC performs the atomic import. Define a maximum CSV/row/byte count and duplicate-hash behaviour before route implementation. |
+| POST /api/admin/bank-statements/lines/:line_id/review | review_bank_statement_line with a validated decision payload. | R2. Validate allowed match/ignore decisions and target source references; preserve the RPC's transaction/audit rules. |
+
+### 4.5 Budget receipts and private storage
+
+| Proposed route | Fixed upstream mapping | Tier and contract |
+|---|---|---|
+| GET /api/admin/budget/expenses-and-receipts | Read budget_entries and budget_entry_receipts using fixed columns and limits. | R0. |
+| POST /api/admin/budget/receipts/upload | Upload to the fixed receipt bucket and create budget_entry_receipts metadata. | R2. BFF must choose the object path, bind it to a valid budget_entry_id, enforce an approved streaming byte/content-type limit, and avoid orphaned object/metadata state. A compensating cleanup or transactional backend operation is required. |
+| GET /api/admin/budget/receipts/:receipt_id/download | Resolve storage_path from the server-owned metadata row, then issue a short-lived signed URL. Existing UI requests a 120-second expiry. | R2 disclosure. Do not accept a storage path or URL from the browser. |
+| DELETE /api/admin/budget/receipts/:receipt_id | Resolve the path from budget_entry_receipts, delete only that fixed-bucket object, then remove metadata with verified ordering/compensation. | R2 destructive. Preserve an audit trail and handle partial failure safely. |
+
+## 5. Proposals, commercial handoff and onboarding assets
+
+| Proposed route | Consumer / fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/proposals/review-board | Fixed reads of quotes, quote_review_responses and quote_review_links. | R0. Fixed columns, bounded pagination. |
+| POST /api/admin/proposals/:quote_id/issue-review-link | admin_issue_swayphics_quote_review with p_quote_id. | R2. Validate quote status/version and ensure only one valid review link policy is applied. |
+| POST /api/admin/proposal-review-links/:review_link_id/revoke | admin_revoke_swayphics_quote_review with p_review_link_id and fixed validated reason. | R2. Preserve audit and do not allow arbitrary review-link IDs. |
+| POST /api/admin/proposals/:quote_id/send-for-review | Orchestrates review-link issuance and send-email with the fixed proposal-review email template. If sending fails or is ambiguous, follow the current revoke/reconciliation procedure. | R2 external communication. Do not accept an arbitrary recipient, template or function path. Resolve recipient from the quote/client record and preserve the existing proposal workflow. |
+| GET /api/admin/sales-handoff | Fixed reads of quotes, swayphics_project_agreements and client_projects. | R0. |
+| GET /api/admin/quotes/:quote_id/items | quote_items scoped to the specified quote. | R0. |
+| POST /api/admin/quotes/:quote_id/convert-to-client | admin_convert_accepted_quote_to_client with p_quote_id. | R2. Verify accepted quote status and prevent duplicate client creation. |
+| POST /api/admin/quotes/:quote_id/create-project | admin_create_project_from_accepted_quote with p_quote_id, validated project name/service/description/due date and supported assignee semantics. | R2. Validate quote acceptance, project scope, due date and assignee. |
+| GET /api/admin/client-onboarding/assets | admin-client-onboarding-assets Edge Function with a fixed maximum list size and optional validated client_id. | R2 disclosure. Confirm caller is permitted to access that client. |
+| GET /api/admin/client-onboarding/assets/:asset_id/download | Resolve asset identity through the fixed onboarding-assets function, then issue/return only an approved short-lived signed URL. | R2 disclosure. Validate storage origin, bucket, object path and client ownership; never pass an arbitrary signed URL through. |
+
+## 6. CRM, tender prospects and email consent
+
+### 6.1 Tender & Corporate Groups
+
+The current module reads three fixed collections: lead_campaigns, lead_campaign_prospects and lead_campaign_tender_evidence. It also reads and writes leads when promoting a qualified prospect. The BFF must not retain the module's generic /rest/v1/ + path helper.
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/tender-corporate-groups | Read the one configured campaign, its prospects and linked tender evidence. | R0. Campaign key is fixed server-side; no caller-selected campaign/table. |
+| PATCH /api/admin/tender-prospects/:prospect_id/workflow | Update only qualification_status and stage on lead_campaign_prospects. | R2 because campaign stages can enable outreach. Reject reactivation from do_not_contact. Refuse marketing stages unless server-verified consent is granted. |
+| POST /api/admin/tender-prospects/:prospect_id/consent-request-record | Record email_consent_status=requested, timestamp, channel, evidence and consent-requested stage after the one-time permission email was actually sent. | R2. This route records evidence; it does not send email. |
+| POST /api/admin/tender-prospects/:prospect_id/consent-grant-record | Record affirmative grant evidence, response channel/name/designation and granted timestamp. | R2. Validate non-empty evidence and the server-side consent state transition. |
+| POST /api/admin/tender-prospects/:prospect_id/do-not-contact | Set do_not_contact, reason, revoked consent state and terminal do_not_contact stage. | R2. Treat as a one-way restriction in this workspace. No reactivation route is proposed. |
+| POST /api/admin/tender-prospects/:prospect_id/promote-to-crm | Search leads by exact normalized email/business match; create a new uncontacted lead only when no match exists; link lead_id back to the prospect. | R2. Keep duplicate detection and linking server-side. Do not overwrite an existing CRM lead. No message is sent. |
+
+### 6.2 Standard lead email consent and outbound email
+
+The standard lead consent module reads leads where email_consent_required=true and records grant/decline/revoke through record_swayphics_lead_email_consent.
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/leads/email-consent | Read the bounded set of consent-required leads and only the consent/contact fields used by the UI. | R0. |
+| POST /api/admin/leads/:lead_id/email-consent | record_swayphics_lead_email_consent with p_lead_id, p_decision, p_response_name, p_response_role and p_evidence. Decisions are limited to grant, decline and revoke. | R2. Grant requires full name, designation/authority and explicit written evidence. Decline/revoke evidence is retained. The database RPC remains authoritative. |
+| POST /api/admin/leads/:lead_id/send-permission-request | send-email with the fixed one-time permission-request template. | R2. Only send if no request is already in-flight/requested/granted/declined/revoked, and reconcile ambiguous delivery before retry. |
+| POST /api/admin/leads/:lead_id/send-marketing-email | send-email with a fixed approved marketing/proposal template selection. | R2. Recheck explicit granted consent and do-not-contact state on the server for every send. UI state is not sufficient. |
+| POST /api/admin/tender-prospects/:prospect_id/send-permission-request | send-email to the prospect's verified business email with the fixed one-time permission text. | R2. The prospect-specific consent state and DNC flag are read again server-side. |
+| POST /api/admin/proposals/:quote_id/send-for-review | Defined in section 5; proposal delivery uses the same fixed send-email integration but its own business action and template. | R2. Proposal email is not a general-purpose mail proxy. |
+
+The current browser composer checks some consent state before opening and updates local UI after sending. Those checks must be repeated at the server boundary. The BFF must not accept arbitrary recipient, sender, subject/body HTML, campaign identity or Edge Function path. User-authored content, where the workflow genuinely supports it, must be limited to a defined schema and escaped/sanitized by the downstream mail service.
+
+## 7. InnerMe operations and governance
+
+InnerMe operations have a wider and more consequential action surface than ordinary dashboard reads. Read routes may use R0. Evidence capture and review use R2. Any intervention or controlled action uses R3 and must preserve all existing safety gates.
+
+### 7.1 Health, autonomy, provider usage and predictive intelligence
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/innerme/workspace-health | swayphics-ai with the fixed action innerme_workspace_read_health. | R0. Fixed read-only action. |
+| GET /api/admin/innerme/autonomy/status | innerme-autonomy Edge Function with the fixed action status. | R0. Status only; this route does not authorize or execute autonomous actions. |
+| GET /api/admin/innerme/provider-usage | get_innerme_provider_health_summary RPC. | R0. |
+| POST /api/admin/innerme/predictive-intelligence/refresh | refresh_innerme_predictive_business_intelligence RPC. | R2. Treat as a bounded analysis job; add request de-duplication and audit. |
+| GET /api/admin/innerme/predictive-intelligence/forecasts | Read innerme_predictive_forecasts with fixed fields and limits. | R0. |
+
+### 7.2 Operational incidents and interventions
+
+The incident workspace reads innerme_operational_incidents, innerme_incident_intelligence, innerme_incident_root_analysis, innerme_incident_hypothesis_tests, innerme_incident_counterfactuals, innerme_incident_intervention_selection, innerme_incident_intervention_executions, innerme_intervention_outcomes, innerme_incident_intervention_options, innerme_incident_dependencies, innerme_operational_incident_events, innerme_agent_coordination_runs, innerme_agent_coordination_assignments, innerme_agent_coordination_handoffs and innerme_agents.
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/innerme/incidents | Fixed, paged reads of the incident workspace collections above. | R0. Every child query is scoped to the requested incident/run; no unrestricted table/column selection. |
+| POST /api/admin/innerme/incidents/generate | generate_innerme_operational_incidents RPC. | R2. Bounded generation job; validate allowed parameters and de-duplicate. |
+| POST /api/admin/innerme/incidents/run-intelligence | run_innerme_incident_intelligence RPC. | R2. Analysis/refresh only; it must not itself execute an intervention. |
+| POST /api/admin/innerme/incidents/:incident_id/refresh-intelligence | refresh_innerme_incident_intelligence RPC. | R2. Fixed incident scope. |
+| POST /api/admin/innerme/incidents/:incident_id/review | review_innerme_operational_incident with p_incident_id and a fixed status enum. | R2. Validate transition graph and audit. |
+| POST /api/admin/innerme/incidents/:incident_id/refresh-analysis | Fixed refresh RPCs for root analysis, hypothesis tests, counterfactuals and intervention selection. | R2. Use separate server-selected operations; never accept an arbitrary RPC name. |
+| POST /api/admin/innerme/interventions/:execution_id/prepare | prepare_innerme_intervention_execution with a selected option/selection ID. | R3. Validate incident/selection relationship and existing policy conditions. |
+| POST /api/admin/innerme/interventions/:execution_id/review | review_innerme_intervention_execution with a fixed decision enum. | R3. Human review only; approval does not itself execute the intervention. |
+| POST /api/admin/innerme/interventions/:execution_id/execute | innerme-interventions Edge Function with a server-fixed execute action and execution ID. | R3. Require prior server-recorded approval, successful policy/safety gates, explicit confirmation, idempotency and outcome tracking. |
+| POST /api/admin/innerme/interventions/:execution_id/verify | innerme-interventions Edge Function with a server-fixed verify action. | R3. Verification only; do not mutate execution approval. |
+| POST /api/admin/innerme/incidents/:incident_id/propose-learning | propose_innerme_intervention_learning_candidate RPC. | R2. Creates a candidate only; does not apply it. |
+
+Other incident refresh operations in the current UI are fixed RPCs: refresh_innerme_agent_coordination, refresh_innerme_incident_intervention_selection, refresh_innerme_incident_counterfactuals, refresh_innerme_incident_hypothesis_tests and refresh_innerme_incident_root_analysis. Expose these only through fixed named operations under the incident workspace route family.
+
+### 7.3 Trust calibration
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/innerme/trust-calibration | Read innerme_agents, innerme_agent_trust_evidence and innerme_trust_calibration_reviews using fixed columns and limits. | R0. |
+| POST /api/admin/innerme/trust-evidence | record_innerme_agent_trust_evidence. | R2. Validate source, evidence type and target agent; actor metadata is server-derived. |
+| POST /api/admin/innerme/trust-evidence/:evidence_id/review | review_innerme_agent_trust_evidence with fixed review decision and evidence ID. | R2. Review is auditable and cannot directly grant execution permission. |
+| POST /api/admin/innerme/trust-calibration/refresh | refresh_innerme_agent_trust_calibration. | R2. Calculation only. |
+| POST /api/admin/innerme/trust-calibration/:review_id/review | review_innerme_trust_calibration; approval may trigger run_innerme_incident_intelligence as a separate fixed server-side step. | R3. The source UI explicitly states that trust-stage approval changes the recorded stage only, not registered permissions or execution authority. Preserve that separation. |
+
+### 7.4 Knowledge, decisions, execution plans and learning
+
+The InnerMe knowledge workspace is a multi-capability module. Its data reads include innerme_knowledge, innerme_knowledge_sources, innerme_knowledge_gaps, innerme_knowledge_acquisition_tasks, innerme_decision_candidates, innerme_decisions, innerme_execution_plans, innerme_execution_steps, innerme_execution_step_events, innerme_action_proposals, innerme_action_policy_reviews, innerme_strategic_reviews, innerme_strategic_recommendations, innerme_outcomes, innerme_outcome_observations, innerme_experiments, innerme_experiment_observations, innerme_learning_candidates, innerme_evaluation_runs, innerme_evaluation_cases, innerme_evaluation_results, innerme_judge_calibration_runs and innerme_judge_calibration_results.
+
+The named action routes are:
+
+| Proposed route | Fixed upstream operation | Tier and contract |
+|---|---|---|
+| GET /api/admin/innerme/knowledge-workspace | Fixed reads of knowledge, sources, gaps, acquisition tasks and verification status. | R0. |
+| POST /api/admin/innerme/knowledge/analyze | analyze_innerme_knowledge RPC. | R2. Analysis only. |
+| POST /api/admin/innerme/knowledge/verify | verify_innerme_knowledge RPC. | R2. Require evidence/source and verification method. |
+| POST /api/admin/innerme/knowledge/embed | swayphics-ai fixed action embed_knowledge. | R2. Validate a bounded list of knowledge IDs; no arbitrary action. |
+| POST /api/admin/innerme/knowledge/search | swayphics-ai fixed action search_knowledge. | R0/R2 read depending on provider cost and side effects; bound query length and result count. |
+| POST /api/admin/innerme/knowledge/gaps/generate | swayphics-ai fixed action generate_knowledge_gap_candidates. | R2. Analysis only; generated candidates remain unpublished. |
+| POST /api/admin/innerme/knowledge/drafts/generate | swayphics-ai fixed action generate_knowledge_draft with validated acquisition_task_id and source_excerpt. | R2. Draft only; no publication. |
+| POST /api/admin/innerme/knowledge/sources/:source_id/verify | verify_innerme_acquisition_source RPC. | R2. Validate source/task relationship and evidence. |
+| POST /api/admin/innerme/knowledge/drafts/:knowledge_id/publish | publish_innerme_knowledge_draft RPC with knowledge and acquisition-task IDs. | R3. Require verified source, valid draft status and server-side publication eligibility. |
+| POST /api/admin/innerme/knowledge/gaps/:gap_id/review | review_innerme_knowledge_gap with a fixed decision enum. | R2. |
+| POST /api/admin/innerme/decisions/intelligence | swayphics-ai fixed action decision_intelligence. | R2. Generate candidates only. |
+| POST /api/admin/innerme/decision-candidates/:candidate_id/review | review_innerme_decision_candidate with a fixed decision. | R2/R3 according to the decision transition; the route must not approve an execution plan. |
+| POST /api/admin/innerme/execution-plans/generate | swayphics-ai fixed action generate_execution_plan with a decision ID. | R2. Produces a draft plan only. |
+| POST /api/admin/innerme/execution-plans/:plan_id/review | review_innerme_execution_plan with a fixed decision. | R3. Approval is separate from action execution. |
+| POST /api/admin/innerme/execution-plans/:plan_id/prepare-actions | swayphics-ai fixed action propose_execution_actions with a plan ID. | R3. Creates proposals; does not approve or execute them. |
+| POST /api/admin/innerme/execution-steps/:step_id/transition | transition_innerme_execution_step with fixed transition enum, note, checkpoint and completion evidence fields. | R3. Server validates dependencies and current plan state. |
+| POST /api/admin/innerme/action-proposals/:proposal_id/evaluate | evaluate_innerme_action_policy with proposal ID. | R3. Safety evaluation only. |
+| POST /api/admin/innerme/action-proposals/:proposal_id/review | review_innerme_action_proposal with proposal ID and fixed approve/reject decision. | R3. Human approval is recorded separately. |
+| POST /api/admin/innerme/action-proposals/:proposal_id/execute | swayphics-ai fixed action execute_innerme_action with proposal ID. | R3. Require a current policy result of ready, recorded approval, explicit confirmation and one-time/idempotent execution. Never accept a raw execution payload from the browser. |
+| POST /api/admin/innerme/strategic-intelligence/generate | swayphics-ai fixed action generate_strategic_intelligence. | R2. Creates a review, not a decision or execution. |
+| POST /api/admin/innerme/strategic-reviews/:review_id/review | review_innerme_strategic_review. | R2. |
+| POST /api/admin/innerme/strategic-recommendations/:recommendation_id/review | review_innerme_strategic_recommendation. | R2. |
+| POST /api/admin/innerme/strategic-recommendations/:recommendation_id/promote | promote_innerme_strategic_recommendation. | R3. Validate review state and promotion preconditions. |
+| POST /api/admin/innerme/learning-candidates/generate | swayphics-ai fixed action generate_closed_loop_learning_candidate. | R2. Candidate generation only. |
+| POST /api/admin/innerme/learning-candidates/:candidate_id/review | mark_innerme_learning_candidate_reviewed. | R2. Fixed decision enum and audit. |
+| POST /api/admin/innerme/learning-candidates/:candidate_id/apply | apply_innerme_learning_candidate. | R3. Validate verification and regression prerequisites; application is not equivalent to review. |
+| GET /api/admin/innerme/outcomes-and-experiments | Fixed reads of outcomes, observations, experiments and experiment observations. | R0. |
+| POST /api/admin/innerme/outcomes/prepare-review | prepare_innerme_outcome_review with plan ID. | R2. |
+| POST /api/admin/innerme/outcomes/:outcome_id/measure | measure_innerme_outcome. | R2. Measurement only. |
+| POST /api/admin/innerme/outcomes/:outcome_id/review | review_innerme_outcome with fixed status, attribution and summary. | R3. Preserve evidence and verification requirements. |
+| POST /api/admin/innerme/experiments/:experiment_id/review | review_innerme_experiment. | R2/R3 according to the transition; validate status/result/learning fields and preserve the review trail. |
+| POST /api/admin/innerme/evaluations/benchmark | swayphics-ai fixed action run_innerme_benchmark. | R2. Bounded benchmark execution and cost controls. |
+| POST /api/admin/innerme/evaluations/judge-calibration | swayphics-ai fixed action run_innerme_judge_calibration. | R2. Bounded calibration job and audit. |
+
+The source UI deliberately separates plan approval, action policy evaluation, action approval and action execution. Those must remain four separate server-validated transitions. The BFF must not accept arbitrary action_type, proposal payload, provider action or generated instruction and forward it to an Edge Function.
+
+## 8. BOF-specific limits
+
+The current production schema has been verified for business_assessments, its rate-limit table and website_enquiries.assessment_id. The existing BFF endpoints for assessment list/detail, linked enquiry and CRM conversion remain the only BOF operations in the prototype.
+
+The branch's assessment UI also contains draft manual-evidence, evidence-withdrawal, retention-hold and privacy-request workflows. Those tables/functions are not deployed in the verified production schema and require separate owner/privacy approval. No route is approved for:
+
+- manual evidence create/update/withdrawal,
+- evidence retention holds/releases/events,
+- privacy request intake/identity verification/status changes,
+- data-subject access, correction, deletion or restriction handling.
+
+Do not expose those client calls through the BFF until the production schema, RLS, retention/legal basis, notices, owner approval and a tested audit workflow are in place.
+
+## 9. Implementation order and acceptance criteria
+
+The source audit identifies operation families; it does not certify the backend permissions of every referenced production RPC or Edge Function. Implement in small vertical slices and complete the permission review before enabling each slice.
+
+1. **Contract infrastructure:** common request/response schemas, named endpoint registry, identity metadata route and safe error handling. No generic PostgREST/RPC/Edge Function proxy.
+2. **Financial vertical:** manual payments, bank transfers, invoices, receipts, reconciliation and statement imports. Confirm the exact underlying function/RPC authorization, test/live separation, audit semantics, idempotency and transition rules.
+3. **CRM and communications:** tender prospects, lead email consent, outbound permission requests, marketing emails and proposal delivery. Verify consent and DNC state on the server at send time.
+4. **Commercial and client workspaces:** quote review, accepted-quote conversion, project creation and onboarding asset access.
+5. **Settings:** preferences, templates, governance reads, automation and booking diagnostics. Separate read-only checks from actions that create records.
+6. **InnerMe read-only and governance:** read models first, then evidence/review/recalculation actions, then controlled action flows only after policy RPC/function authorization has been verified.
+7. **Shared-shell migration:** only after all token consumers have a complete supported route or an approved non-credential alternative. Login, dashboard bootstrap, logout, all modules and BOF must switch together; no mixed localStorage/BFF session.
+8. **Hosted staging and release:** synthetic data, active admin/non-admin/revoked-admin tests, per-operation authorization tests, RLS, duplicate/retry tests, upload boundaries, browser regressions, audit review, rollback and monitoring. Hosted Cloudflare Preview requires separate explicit approval.
+
+Each implemented endpoint must have:
+- an exact route/method/body/query schema and fixed upstream mapping;
+- a read/write classification and authoritative permission source;
+- user-JWT/RLS behaviour verified in staging;
+- allow/deny tests for unauthenticated, non-admin, revoked-admin and insufficient-capability cases;
+- schema/enum/ownership/size validation tests;
+- audit, idempotency and concurrency tests appropriate to the action;
+- a regression test for the consuming dashboard workflow.
+
+**Completion condition:** every token-consuming module in the consumer inventory has a named, reviewed and tested BFF contract; no browser module sends a Supabase bearer token; no arbitrary upstream proxy exists; and all workflows remain functionally available. Until that condition is met, the BFF prototype stays disabled in production.
