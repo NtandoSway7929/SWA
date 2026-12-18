@@ -181,8 +181,8 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   const onboardingEnd = portal.indexOf('const result=await response.json()', onboardingStart);
   assert.ok(onboardingStart >= 0 && onboardingEnd > onboardingStart);
   const onboardingUpload = portal.slice(onboardingStart, onboardingEnd);
-  assert.doesNotMatch(onboardingUpload, /formData\\.append\\("token",\\s*token\\)/);
+  assert.doesNotMatch(onboardingUpload, /formData\.append\("token",\s*token\)/);
   assert.match(onboardingUpload, /x-client-portal-token/);
-  assert.match(portal, /headers\\["x-client-portal-token"\\]=token/);
-  assert.doesNotMatch(portal, /formData\\.append\\("token",token\\)/);
+  assert.match(portal, /headers\["x-client-portal-token"\]=token/);
+  assert.doesNotMatch(portal, /formData\.append\("token",token\)/);
 });
