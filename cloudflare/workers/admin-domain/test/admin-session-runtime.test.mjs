@@ -40,6 +40,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   const manualPaymentRequests = [];
   const bankTransferRequests = [];
   const receiptRequests = [];
+  const reconciliationRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -270,6 +271,68 @@ function registerSupabaseMocks({ admin = true } = {}) {
       return json({ ok: false, error: "Unsupported receipt action." }, 400);
     }),
 
+    http.post(SUPABASE_URL + "/functions/v1/reconcile-payment", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ ok: false, error: "Invalid administrator session." }, 401);
+      }
+      const body = await request.json();
+      reconciliationRequests.push({ token, body });
+      const historyCaseId = typeof body.history_case_id === "string"
+        ? body.history_case_id
+        : null;
+      return json({
+        ok: true,
+        mode: "read_only_manual_reconciliation",
+        environment: "test",
+        generated_at: "2026-12-18T10:00:00.000Z",
+        monitoring_thresholds: {
+          checkout_attachment_warning_minutes: 15,
+          webhook_processing_warning_minutes: 5
+        },
+        operational_summary: {
+          alert_count: 0,
+          high_severity_count: 0,
+          medium_severity_count: 0,
+          monitoring_scope: "latest queried records only"
+        },
+        operational_alerts: [],
+        attempts: [],
+        open_cases: [{
+          id: "44444444-4444-4444-8444-444444444444",
+          status: "open",
+          provider: "yoco",
+          environment: "test"
+        }],
+        evidence: historyCaseId ? [{
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          reconciliation_id: historyCaseId,
+          evidence_type: "provider_reference",
+          reference: "runtime-ref",
+          note: "Synthetic runtime evidence."
+        }] : [],
+        case_actions: historyCaseId ? [{
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          reconciliation_id: historyCaseId,
+          action: "created",
+          previous_status: null,
+          new_status: "open"
+        }] : [],
+        refunds: [],
+        attempts_needing_attention: [],
+        webhook_events_needing_attention: [],
+        history_page: {
+          case_id: historyCaseId,
+          page_size: 100,
+          evidence_offset: Number(body.evidence_offset) || 0,
+          action_offset: Number(body.action_offset) || 0,
+          evidence_has_more: false,
+          actions_have_more: false
+        },
+        actions_taken: []
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -280,7 +343,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     get passwordAttempts() { return passwordAttempts; },
     manualPaymentRequests,
     bankTransferRequests,
-    receiptRequests
+    receiptRequests,
+    reconciliationRequests
   };
 }
 
@@ -568,6 +632,49 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       })
     );
     expect(testAction.status).toBe(404);
+  });
+
+  it("routes read-only Yoco reconciliation overview and paginated case history through the fixed user-token Edge Function", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const caseId = "44444444-4444-4444-8444-444444444444";
+
+    const overview = await workerExports.default.fetch(
+      request("/api/admin/payment-reconciliation/overview", { cookie })
+    );
+    expect(overview.status).toBe(200);
+    const summary = await overview.json();
+    expect(summary.environment).toBe("test");
+    expect(summary.mode).toBe("read_only_manual_reconciliation");
+    expect(summary.open_cases[0].id).toBe(caseId);
+    expect(summary.actions_taken).toEqual([]);
+
+    const history = await workerExports.default.fetch(
+      request("/api/admin/payment-reconciliation/cases/" + caseId +
+        "/history?evidence_offset=100&action_offset=200", { cookie })
+    );
+    expect(history.status).toBe(200);
+    const historyData = await history.json();
+    expect(historyData.environment).toBe("test");
+    expect(historyData.history_page.case_id).toBe(caseId);
+    expect(historyData.history_page.evidence_offset).toBe(100);
+    expect(historyData.history_page.action_offset).toBe(200);
+    expect(historyData.evidence[0].reconciliation_id).toBe(caseId);
+
+    expect(supabase.reconciliationRequests.map((entry) => entry.body)).toEqual([
+      { limit: 100 },
+      {
+        limit: 100,
+        history_case_id: caseId,
+        evidence_offset: 100,
+        action_offset: 200
+      }
+    ]);
+    expect(supabase.reconciliationRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
