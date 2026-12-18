@@ -26,6 +26,7 @@ jobs:
           node --check admin-dashboard/bank-reconciliation-import.js
           node --check admin-dashboard/payment-receipts.js
           node --check admin-dashboard/admin-manual-payments.js
+          node --check admin-dashboard/portfolio-image-optimizer.js
           node --check admin-dashboard/innerme-provider-usage.js
           node --check insights/community.js
           node --check insights/analytics.js
@@ -200,6 +201,9 @@ jobs:
 
       - name: Test service-page layout and button contrast
         run: node --test scripts/service-page-button-contrast.test.cjs
+
+      - name: Test portfolio image optimisation and caching
+        run: node --test scripts/portfolio-media-optimization.test.cjs
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
