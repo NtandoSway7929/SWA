@@ -3372,6 +3372,301 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return UUID_PATTERN.test(id) ? id.toLowerCase() : "";
   }
 
+  async function budgetReceiptFailure(result, fallback) {
+    if (result.status === 401) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
+    }
+    if (result.status === 403) {
+      return errorResponse("This budget receipt operation requires active Swayphics owner access.", 403);
+    }
+    if (result.status === 404) {
+      return errorResponse("The budget receipt or linked expense could not be found.", 404);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.message === "string"
+        ? result.data.message.trim().slice(0, 300)
+        : typeof result.data?.error === "string"
+          ? result.data.error.trim().slice(0, 300)
+          : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  function safeBudgetReceiptStoragePath(storagePath, budgetEntryId) {
+    if (
+      typeof storagePath !== "string" ||
+      storagePath.length < 1 ||
+      storagePath.length > 500 ||
+      typeof budgetEntryId !== "string" ||
+      !UUID_PATTERN.test(budgetEntryId)
+    ) {
+      return false;
+    }
+
+    const parts = storagePath.split("/");
+    if (
+      parts.length !== 2 ||
+      parts[0] !== budgetEntryId ||
+      !parts[1] ||
+      parts[1] === "." ||
+      parts[1] === ".." ||
+      !/^[A-Za-z0-9._-]{1,180}$/.test(parts[1]) ||
+      /[\u0000-\u001f\u007f\\%?#]/.test(storagePath)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  async function listBudgetExpensesAndReceipts(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The budget receipt list does not accept query parameters.", 400);
+    }
+
+    const ownerError = await requireSwayphicsOwner("budget receipts");
+    if (ownerError) return ownerError;
+
+    const [entriesResult, receiptsResult] = await Promise.all([
+      upstream(
+        "/rest/v1/budget_entries?select=id,description,category,amount,transaction_date,status,entry_type&entry_type=eq.expense&order=transaction_date.desc,created_at.desc&limit=201",
+        { method: "GET", accessToken: currentSession.accessToken }
+      ),
+      upstream(
+        "/rest/v1/budget_entry_receipts?select=id,budget_entry_id,original_filename,mime_type,size_bytes,uploaded_at&order=uploaded_at.desc&limit=1001",
+        { method: "GET", accessToken: currentSession.accessToken }
+      )
+    ]);
+
+    if (!entriesResult.ok) {
+      return await budgetReceiptFailure(entriesResult, "Operating expenses could not be loaded.");
+    }
+    if (!receiptsResult.ok) {
+      return await budgetReceiptFailure(receiptsResult, "Budget receipt records could not be loaded.");
+    }
+    if (!Array.isArray(entriesResult.data) || !Array.isArray(receiptsResult.data)) {
+      return errorResponse("The budget receipt data response was invalid.", 502);
+    }
+    if (entriesResult.data.length > 200 || receiptsResult.data.length > 1000) {
+      return errorResponse("The budget receipt list exceeds the supported page size. Narrow the ledger before retrying.", 422);
+    }
+
+    const entries = entriesResult.data.flatMap((row) => {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        row.entry_type !== "expense" ||
+        !["posted", "void"].includes(row.status) ||
+        typeof row.description !== "string" ||
+        typeof row.category !== "string" ||
+        !Number.isFinite(Number(row.amount)) ||
+        Number(row.amount) <= 0 ||
+        typeof row.transaction_date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date)
+      ) {
+        return [];
+      }
+
+      return [{
+        id: row.id,
+        description: row.description,
+        category: row.category,
+        amount: Number(row.amount),
+        transaction_date: row.transaction_date,
+        status: row.status,
+        entry_type: "expense"
+      }];
+    });
+
+    const entryIds = new Set(entries.map((entry) => entry.id));
+    const allowedMimeTypes = new Set([
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ]);
+    const receipts = receiptsResult.data.flatMap((row) => {
+      const sizeBytes = Number(row?.size_bytes);
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !UUID_PATTERN.test(String(row.budget_entry_id || "")) ||
+        !entryIds.has(row.budget_entry_id) ||
+        typeof row.original_filename !== "string" ||
+        row.original_filename.trim().length < 1 ||
+        row.original_filename.length > 255 ||
+        !allowedMimeTypes.has(row.mime_type) ||
+        !Number.isInteger(sizeBytes) ||
+        sizeBytes < 1 ||
+        sizeBytes > 10 * 1024 * 1024 ||
+        typeof row.uploaded_at !== "string"
+      ) {
+        return [];
+      }
+
+      return [{
+        id: row.id,
+        budget_entry_id: row.budget_entry_id,
+        original_filename: row.original_filename,
+        mime_type: row.mime_type,
+        size_bytes: sizeBytes,
+        uploaded_at: row.uploaded_at
+      }];
+    });
+
+    return jsonResponse({ ok: true, entries, receipts });
+  }
+
+  async function getBudgetReceiptDownloadUrl(pathname) {
+    const receiptId = routeUuid(
+      pathname,
+      /^\/api\/admin\/budget\/receipts\/([0-9a-f-]+)\/download$/i
+    );
+    if (!receiptId) {
+      return errorResponse("A valid budget receipt is required.", 400);
+    }
+
+    const ownerError = await requireSwayphicsOwner("budget receipt");
+    if (ownerError) return ownerError;
+
+    const receiptResult = await upstream(
+      "/rest/v1/budget_entry_receipts?select=id,budget_entry_id,storage_path,original_filename,mime_type,size_bytes&id=eq." +
+        encodeURIComponent(receiptId) +
+        "&limit=1",
+      { method: "GET", accessToken: currentSession.accessToken }
+    );
+
+    if (!receiptResult.ok) {
+      return await budgetReceiptFailure(receiptResult, "The budget receipt could not be located.");
+    }
+    if (!Array.isArray(receiptResult.data)) {
+      return errorResponse("The budget receipt lookup response was invalid.", 502);
+    }
+    if (receiptResult.data.length === 0) {
+      return errorResponse("The budget receipt could not be found.", 404);
+    }
+    if (receiptResult.data.length !== 1) {
+      return errorResponse("The budget receipt lookup returned an unexpected result.", 502);
+    }
+
+    const receipt = receiptResult.data[0];
+    const budgetEntryId = typeof receipt?.budget_entry_id === "string"
+      ? receipt.budget_entry_id.toLowerCase()
+      : "";
+    const storagePath = receipt?.storage_path;
+    const allowedMimeTypes = new Set([
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ]);
+    const sizeBytes = Number(receipt?.size_bytes);
+
+    if (
+      !UUID_PATTERN.test(String(receipt?.id || "")) ||
+      receipt.id.toLowerCase() !== receiptId ||
+      !UUID_PATTERN.test(budgetEntryId) ||
+      !safeBudgetReceiptStoragePath(storagePath, budgetEntryId) ||
+      typeof receipt.original_filename !== "string" ||
+      receipt.original_filename.trim().length < 1 ||
+      receipt.original_filename.length > 255 ||
+      !allowedMimeTypes.has(receipt.mime_type) ||
+      !Number.isInteger(sizeBytes) ||
+      sizeBytes < 1 ||
+      sizeBytes > 10 * 1024 * 1024
+    ) {
+      return errorResponse("The budget receipt metadata failed validation.", 409);
+    }
+
+    const entryResult = await upstream(
+      "/rest/v1/budget_entries?select=id,entry_type,status&id=eq." +
+        encodeURIComponent(budgetEntryId) +
+        "&limit=1",
+      { method: "GET", accessToken: currentSession.accessToken }
+    );
+
+    if (!entryResult.ok) {
+      return await budgetReceiptFailure(entryResult, "The linked budget expense could not be verified.");
+    }
+    if (
+      !Array.isArray(entryResult.data) ||
+      entryResult.data.length !== 1 ||
+      entryResult.data[0]?.id !== budgetEntryId ||
+      entryResult.data[0]?.entry_type !== "expense" ||
+      !["posted", "void"].includes(entryResult.data[0]?.status)
+    ) {
+      return errorResponse("The budget receipt is not linked to a valid expense entry.", 409);
+    }
+
+    const encodedStoragePath = storagePath.split("/").map(encodeURIComponent).join("/");
+    const signedResult = await upstream(
+      "/storage/v1/object/sign/swayphics-budget-receipts/" + encodedStoragePath,
+      {
+        method: "POST",
+        accessToken: currentSession.accessToken,
+        body: { expiresIn: 120 }
+      }
+    );
+
+    if (!signedResult.ok) {
+      return await budgetReceiptFailure(signedResult, "A secure budget receipt link could not be created.");
+    }
+
+    const rawSignedUrl = typeof signedResult.data?.signedURL === "string"
+      ? signedResult.data.signedURL
+      : typeof signedResult.data?.signedUrl === "string"
+        ? signedResult.data.signedUrl
+        : "";
+
+    let signedUrl;
+    try {
+      if (!rawSignedUrl) throw new Error("Missing signed URL.");
+      let candidate = rawSignedUrl;
+      if (!/^https?:\/\//i.test(candidate)) {
+        if (candidate.startsWith("/object/")) {
+          candidate = "/storage/v1" + candidate;
+        } else if (!candidate.startsWith("/storage/v1/")) {
+          throw new Error("Unexpected signed URL path.");
+        }
+      }
+      signedUrl = new URL(candidate, config.baseUrl);
+      const base = new URL(config.baseUrl);
+      const expectedPrefix = "/storage/v1/object/sign/swayphics-budget-receipts/";
+      const encodedObjectPath = signedUrl.pathname.startsWith(expectedPrefix)
+        ? signedUrl.pathname.slice(expectedPrefix.length)
+        : "";
+      const decodedObjectPath = decodeURIComponent(encodedObjectPath);
+
+      if (
+        signedUrl.protocol !== "https:" ||
+        signedUrl.origin !== base.origin ||
+        signedUrl.username ||
+        signedUrl.password ||
+        signedUrl.hash ||
+        !encodedObjectPath ||
+        decodedObjectPath !== storagePath ||
+        !signedUrl.search
+      ) {
+        throw new Error("The signed URL does not match the requested private object.");
+      }
+    } catch {
+      return errorResponse("The budget receipt link could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      signed_url: signedUrl.toString(),
+      original_filename: receipt.original_filename,
+      mime_type: receipt.mime_type,
+      size_bytes: sizeBytes,
+      expires_in: 120
+    });
+  }
+
   async function listBankStatementImports(url) {
     if ([...url.searchParams.keys()].length > 0) {
       return errorResponse("The bank-statement list does not accept query parameters.", 400);
@@ -4119,6 +4414,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       return recordManualPayment(request);
     }
 
+
+    if (url.pathname === "/api/admin/budget/expenses-and-receipts" && method === "GET") {
+      return listBudgetExpensesAndReceipts(url);
+    }
+
+    if (/^\/api\/admin\/budget\/receipts\/[0-9a-f-]+\/download$/i.test(url.pathname) && method === "GET") {
+      return getBudgetReceiptDownloadUrl(url.pathname);
+    }
 
     if (url.pathname === "/api/admin/bank-statements/imports" && method === "GET") {
       return listBankStatementImports(url);
