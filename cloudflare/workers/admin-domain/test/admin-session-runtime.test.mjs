@@ -108,7 +108,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     }),
 
     http.post(SUPABASE_URL + "/rest/v1/rpc/is_swayphics_owner", ({ request }) => {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (token !== accessToken1 && token !== accessToken2) {
         return json({ message: "Invalid access token." }, 401);
       }
