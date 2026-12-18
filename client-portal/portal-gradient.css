@@ -6,17 +6,13 @@
 
 /* Use solid Swayphics brand blue for interface headings. The personalised welcome
    heading retains its dedicated gradient treatment in handshake-hero.css. */
-.portal-section-head h2,
-.next-step-heading h2,
-.request-copy h3,
-.card-head h3,
-.modal-head h3,
-.onboarding-section-head h4,
-.portal-document-card h3{
+.portal-shell h2,
+.portal-shell h3,
+.portal-shell h4,
+.portal-shell h5{
   color:#0152F4;
   background:none;
   -webkit-text-fill-color:#0152F4;
-  text-wrap:balance;
 }
 
 /* Keep descriptions, controls and financial detail in their existing neutral colours. */
