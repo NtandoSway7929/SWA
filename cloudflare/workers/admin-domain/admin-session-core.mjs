@@ -580,6 +580,36 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       : errorResponse("The assessment could not be found.", 404);
   }
 
+  async function getLinkedEnquiry(pathname) {
+    const match = pathname.match(/^\\/api\\/bof\\/assessments\\/([0-9a-f-]+)\\/enquiry$/i);
+    const assessmentId = match && match[1];
+    if (!assessmentId || !UUID_PATTERN.test(assessmentId)) {
+      return errorResponse("The assessment reference is invalid.", 400);
+    }
+
+    const params = new URLSearchParams({
+      select: "id,name,business_name,email,phone,service,message,status,created_at,source,assessment_id",
+      assessment_id: "eq." + assessmentId,
+      limit: "1"
+    });
+
+    const result = await upstream("/rest/v1/website_enquiries?" + params.toString(), {
+      accessToken: currentSession.accessToken
+    });
+
+    if (!result.ok) {
+      return errorResponse(
+        isTransientStatus(result.status)
+          ? "The linked contact request is temporarily unavailable."
+          : "The linked contact request could not be loaded.",
+        isTransientStatus(result.status) ? 503 : 502
+      );
+    }
+
+    const row = Array.isArray(result.data) ? result.data[0] : null;
+    return row ? jsonResponse(row) : jsonResponse(null);
+  }
+
   async function convertAssessment(request) {
     const parsed = await readJsonBody(request);
     if (!parsed.ok) {
@@ -707,6 +737,10 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/bof/assessments" && method === "GET") {
       return listAssessments(url);
+    }
+
+    if (/^\\/api\\/bof\\/assessments\\/[0-9a-f-]+\\/enquiry$/i.test(url.pathname) && method === "GET") {
+      return getLinkedEnquiry(url.pathname);
     }
 
     if (url.pathname.startsWith("/api/bof/assessments/") && method === "GET") {
