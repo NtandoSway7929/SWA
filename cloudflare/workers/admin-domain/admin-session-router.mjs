@@ -63,6 +63,37 @@ async function sha256Hex(value) {
     .join("");
 }
 
+function decodeBase64Bytes(value) {
+  const binary = atob(String(value || ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+async function hmacHex(secret, value) {
+  const rawKey = decodeBase64Bytes(secret);
+  if (rawKey.byteLength !== 32) {
+    throw new Error("Session encryption is not configured.");
+  }
+  const key = await crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(value)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function randomSessionId() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   let binary = "";
@@ -215,9 +246,15 @@ export async function handleAdminBffRequest(request, env) {
 
     // Hash the edge-provided address together with the server secret. The raw
     // address is not persisted or passed into the Durable Object request.
-    const limiterName = await sha256Hex(
-      "admin-login-rate:" + clientIp + ":" + String(env.SESSION_ENCRYPTION_KEY || "missing")
-    );
+    let limiterName;
+    try {
+      limiterName = await hmacHex(
+        String(env.SESSION_ENCRYPTION_KEY || ""),
+        "admin-login-rate:" + clientIp
+      );
+    } catch {
+      return jsonError("Administrator sign-in is temporarily unavailable.", 503);
+    }
     const limiter = env.ADMIN_SESSIONS.get(
       env.ADMIN_SESSIONS.idFromName(limiterName)
     );
