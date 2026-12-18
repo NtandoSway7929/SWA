@@ -316,3 +316,35 @@ Each implemented endpoint must have:
 - a regression test for the consuming dashboard workflow.
 
 **Completion condition:** every token-consuming module in the consumer inventory has a named, reviewed and tested BFF contract; no browser module sends a Supabase bearer token; no arbitrary upstream proxy exists; and all workflows remain functionally available. Until that condition is met, the BFF prototype stays disabled in production.
+
+
+## 10. Source-consumer coverage map
+
+This contract covers the 20 existing admin token-consuming modules identified by the source inventory. The BOF assessment workspace is an additional PR #505 consumer and is included separately.
+
+| Existing consumer | Contract section |
+|---|---|
+| admin-dashboard/innerme-workspace-health.js | 7.1 |
+| admin-dashboard/admin-manual-payments.js | 4.1 |
+| admin-dashboard/bank-transfer-review.js | 4.1 |
+| admin-dashboard/yoco-invoice-settings.js | 4.2 |
+| admin-dashboard/payment-receipts.js | 4.2 |
+| admin-dashboard/yoco-reconciliation.js | 4.3 |
+| admin-dashboard/bank-reconciliation-import.js | 4.4 |
+| admin-dashboard/innerme-autonomy.js | 7.1 |
+| admin-dashboard/innerme-provider-usage.js | 7.1 |
+| admin-dashboard/proposal-delivery.js | 5 and 6.2 |
+| admin-dashboard/innerme-incidents.js | 7.2 |
+| admin-dashboard/proposal-sales-handoff.js | 5 |
+| admin-dashboard/admin-onboarding-assets.js | 5 |
+| admin-dashboard/admin-budget-receipts.js | 4.5 |
+| admin-dashboard/tender-corporate-groups.js | 6.1 |
+| admin-dashboard/innerme-trust-calibration.js | 7.3 |
+| admin-dashboard/standard-lead-email-consent.js | 6.2 |
+| admin-dashboard/innerme-predictive-intelligence.js | 7.1 |
+| admin-dashboard/innerme-knowledge-intelligence.js | 7.4 |
+| admin-dashboard/admin-settings-expanded.js | 3 |
+
+Additional shared-shell surfaces: admin/index.html and admin-dashboard/index.html. Additional release-branch consumer: admin-dashboard/business-assessments.js, covered by section 8 and the existing /api/bof/* contracts.
+
+This is a source-level coverage assertion, not proof that every runtime request has been discovered. Dynamic modules, future scripts and newly added actions must be re-inventoried before the shared login migration.
