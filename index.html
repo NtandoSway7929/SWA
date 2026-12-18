@@ -109,7 +109,8 @@
    <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/homepage-foundation.css?v=20261218-csp-foundation-1">
+<link rel="stylesheet" href="/homepage-foundation.css?v=20261218-csp-foundation-2">
+<link rel="stylesheet" href="/homepage-sections.css?v=20261218-csp-sections-1">
     
     
 
@@ -3393,7 +3394,9 @@ function buildSelectedWorkCard(project, index) {
             src="${mediaURL}"
             alt="${title}"
             style="--i: ${index};"
+            loading="lazy"
             decoding="async"
+            fetchpriority="low"
             tabindex="0"
         >
     `;
