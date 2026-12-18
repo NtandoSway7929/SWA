@@ -72,6 +72,9 @@ jobs:
       - name: Test shared admin BFF authentication and session safeguards
         run: node --test scripts/admin-session-bff.test.mjs
 
+      - name: Test shared admin BFF route contract coverage
+        run: node --test scripts/admin-session-bff-route-contracts.test.mjs
+
       - name: Test admin BFF in an isolated Cloudflare Workers runtime
         shell: bash
         run: |
