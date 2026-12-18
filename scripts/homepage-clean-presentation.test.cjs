@@ -141,3 +141,19 @@ test("Website Design hero background image is preloaded at high priority", () =>
   ));
   assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
 });
+
+test("homepage foundation CSS is externalised at its original cascade position", () => {
+  const fontsStylesheet = home.indexOf('<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">');
+  const foundationStylesheet = home.indexOf('<link rel="stylesheet" href="/homepage-foundation.css?v=20261218-csp-foundation-1">');
+  const laterHomepageOverrides = home.indexOf('<style id="sway-public-announcements">');
+
+  assert.ok(fontsStylesheet >= 0, "Google Fonts stylesheet must remain");
+  assert.ok(foundationStylesheet > fontsStylesheet, "foundation stylesheet must follow Google Fonts");
+  assert.ok(laterHomepageOverrides > foundationStylesheet, "later homepage overrides must retain their original order");
+  assert.equal([...home.matchAll(/<style\\b[^>]*>/gi)].length, 16, "only the two largest foundation blocks should be externalised");
+
+  const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
+  assert.ok(foundationCss.includes(".nav-links a.active"), "foundation navigation styles must be retained");
+  assert.ok(foundationCss.includes(".hero {"), "foundation hero styles must be retained");
+  assert.equal(/<\\/?style\\b/i.test(foundationCss), false, "the external file must contain CSS only");
+});
