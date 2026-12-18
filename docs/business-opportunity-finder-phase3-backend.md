@@ -60,6 +60,20 @@ The server validates the full question set and generates the findings and report
 
 A valid contact request creates one `website_enquiries` row with source `Business Opportunity Finder` and the assessment link. It uses the existing enquiry notification trigger. The assessment row is updated to `contact_requested`; no lead is created and no contacted timestamp is set. Retries return the existing enquiry reference rather than creating duplicates. This is first-write-wins: if a later request reuses the same assessment reference with different contact details, the RPC returns the original enquiry ID and leaves the stored contact fields unchanged. The disposable database regression test covers identical replay and changed-payload replay. A future contact-detail correction flow must be explicit, separately authorised and audited; clients must not assume that retrying updates an existing enquiry.
 
+## Trusted client-IP provenance hold
+
+The Phase 3 hardening candidate uses only `cf-connecting-ip` for IP rate-limit identifiers and fails closed when it is absent or invalid. It deliberately does not fall back to `x-real-ip` or `x-forwarded-for`.
+
+This is a safer parsing policy, but the source helper cannot authenticate who supplied the header. Cloudflare documents `CF-Connecting-IP` as the client address on Cloudflare edge-to-origin traffic ([Cloudflare HTTP headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/)). Supabase does not currently publish a formal guarantee that every hosted Edge Function route overwrites caller-supplied `cf-connecting-ip` values or that no alternate ingress bypasses that path; the current Supabase community discussion on this exact question is unanswered ([Supabase discussion #54958](https://github.com/orgs/supabase/discussions/54958)).
+
+Therefore:
+- The unit tests prove header selection and IP syntax validation only. They do not prove ingress provenance.
+- Treat the header as a deployment assumption, not a verified security boundary.
+- Before production use, run a synthetic probe on an isolated Supabase project: send requests with deliberately forged `CF-Connecting-IP`, `x-real-ip` and `x-forwarded-for` values, verify the value visible inside the function is the actual client address, and confirm the public route cannot bypass the managed ingress.
+- If that behaviour cannot be verified, do not rely on this header as the sole abuse-control identity. Select a separately verified platform signal or add an independently validated abuse-control layer.
+
+No production probe, deployment or real respondent request has been performed as part of this source review.
+
 ## Database controls
 
 - `business_assessments` stores versioned answers, server-generated findings and the report snapshot.
