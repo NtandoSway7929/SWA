@@ -26,6 +26,9 @@ const RELATED_PAYMENT_ID = "66666666-6666-4666-8666-666666666666";
 const BANK_STATEMENT_IMPORT_ID = "77777777-7777-4777-8777-777777777777";
 const BANK_STATEMENT_LINE_ID = "88888888-8888-4888-8888-888888888888";
 const BANK_STATEMENT_SOURCE_ID = "99999999-9999-4999-8999-999999999999";
+const TENDER_CAMPAIGN_ID = "a1111111-a111-4111-8111-111111111111";
+const TENDER_PROSPECT_ID = "b2222222-b222-4222-8222-222222222222";
+const TENDER_EVIDENCE_ID = "c3333333-c333-4333-8333-333333333333";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -761,6 +764,128 @@ function createMockSupabase(options = {}) {
         source_type: body?.p_source_type ?? null,
         source_id: body?.p_source_id ?? null
       });
+    }
+
+    if (url.pathname === "/rest/v1/lead_campaigns") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (
+        url.searchParams.get("campaign_key") !== "eq.tender-corporate-groups-2026" ||
+        url.searchParams.get("limit") !== "2"
+      ) {
+        return json({ message: "Unexpected campaign query." }, 400);
+      }
+      return json(options.tenderCampaign || [{
+        id: TENDER_CAMPAIGN_ID,
+        campaign_key: "tender-corporate-groups-2026",
+        name: "Tender & Corporate Groups",
+        description: "Synthetic campaign.",
+        status: "active",
+        updated_at: "2026-12-18T12:00:00Z"
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/lead_campaign_prospects") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (
+        url.searchParams.get("campaign_id") !== "eq." + TENDER_CAMPAIGN_ID ||
+        url.searchParams.get("order") !== "business_name.asc" ||
+        url.searchParams.get("limit") !== "251" ||
+        url.searchParams.get("select")?.includes("*")
+      ) {
+        return json({ message: "Unexpected prospect query." }, 400);
+      }
+      return json(options.tenderProspects || [{
+        id: TENDER_PROSPECT_ID,
+        campaign_id: TENDER_CAMPAIGN_ID,
+        lead_id: null,
+        source_prospect_id: "TENDER-001",
+        business_name: "Example Group Holdings",
+        registered_company_name: "Example Group Holdings (Pty) Ltd",
+        business_category: "Holding company",
+        industry: "Corporate services",
+        province: "Gauteng",
+        city: "Pretoria",
+        website_url: "https://example-group.test",
+        website_status: "Potential issues",
+        website_issues: "The website has outdated contact information.",
+        affected_urls: "/contact",
+        email: "info@example-group.test",
+        additional_email: null,
+        phone: "+27123456789",
+        whatsapp: null,
+        physical_address: "Pretoria, Gauteng",
+        tender_participation_evidence: "Participated in an advertised tender.",
+        tender_award_history: "No verified awards recorded.",
+        tender_reference: "TND-2026-001",
+        procuring_entity: "Example Municipality",
+        tender_award_value: "Not disclosed",
+        verified_award_count: 0,
+        tender_dependence_evidence: "Insufficient evidence.",
+        digital_opportunity: "Website content requires review.",
+        recommended_services: "Website design and development",
+        original_priority: "Medium",
+        original_score: 64,
+        outreach_angle: "Digital presence review.",
+        source_urls: "https://example-source.test/record",
+        contact_verification_status: "Unverified",
+        audit_status: "Not independently reviewed",
+        audit_notes: "Synthetic audit note.",
+        audit_evidence_urls: "https://example-source.test/audit",
+        audit_outreach_disposition: "Hold",
+        qualification_status: "research_required",
+        stage: "research_required",
+        email_consent_status: "not_requested",
+        do_not_contact: false,
+        contact_person: "Alex Example",
+        contact_source: "Company website",
+        website_audit_problem: "Outdated content.",
+        website_audit_evidence: "Synthetic website evidence.",
+        website_recommended_improvement: "Update content and contact details.",
+        website_commercial_opportunity: "Potential website improvement.",
+        website_audit_priority: "Medium",
+        website_audit_score: 62,
+        commercial_intelligence_assessment: "Insufficient evidence for qualification.",
+        score_breakdown: "Historical source score.",
+        recommended_outreach_approach: "Research further before contact.",
+        updated_at: "2026-12-18T12:00:00Z",
+        email_consent_evidence: "private evidence must not be returned",
+        research_snapshot: { internal: "must not be returned" }
+      }]);
+    }
+
+    if (url.pathname === "/rest/v1/lead_campaign_tender_evidence") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (
+        url.searchParams.get("campaign_id") !== "eq." + TENDER_CAMPAIGN_ID ||
+        url.searchParams.get("order") !== "tender_record_id.asc" ||
+        url.searchParams.get("limit") !== "1001" ||
+        url.searchParams.get("select")?.includes("source_snapshot")
+      ) {
+        return json({ message: "Unexpected tender-evidence query." }, 400);
+      }
+      return json(options.tenderEvidence || [{
+        id: TENDER_EVIDENCE_ID,
+        campaign_id: TENDER_CAMPAIGN_ID,
+        prospect_id: TENDER_PROSPECT_ID,
+        source_prospect_id: "TENDER-001",
+        tender_record_id: "AWARD-001",
+        company_name: "Example Group Holdings",
+        tender_reference: "TND-2026-001",
+        procuring_institution: "Example Municipality",
+        tender_description: "Supply of office equipment.",
+        award_value: "R250,000",
+        award_date: "2026-08-14",
+        procurement_role: "Awardee",
+        company_award_count: 1,
+        evidence_url: "https://example-source.test/award",
+        source_snapshot: { internal: "must not be returned" }
+      }]);
     }
 
     if (url.pathname === "/rest/v1/leads") {
@@ -3148,6 +3273,117 @@ test("the lead consent BFF does not expose a permission-request or marketing sen
   assert.equal(mock.requests.some((entry) =>
     entry.path === "/functions/v1/send-email"
   ), false);
+});
+
+test("Tender & Corporate Groups read route returns the fixed campaign and bounded prospect/evidence projections", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/tender-corporate-groups",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.campaign.id, TENDER_CAMPAIGN_ID);
+  assert.equal(data.campaign.campaign_key, "tender-corporate-groups-2026");
+  assert.equal(data.counts.prospects, 1);
+  assert.equal(data.counts.tender_evidence, 1);
+  assert.equal(data.prospects[0].id, TENDER_PROSPECT_ID);
+  assert.equal(data.prospects[0].business_name, "Example Group Holdings");
+  assert.equal(data.prospects[0].email, "info@example-group.test");
+  assert.equal(data.prospects[0].qualification_status, "research_required");
+  assert.equal(data.prospects[0].do_not_contact, false);
+  assert.equal("email_consent_evidence" in data.prospects[0], false);
+  assert.equal("research_snapshot" in data.prospects[0], false);
+  assert.equal(data.tender_evidence[0].id, TENDER_EVIDENCE_ID);
+  assert.equal(data.tender_evidence[0].prospect_id, TENDER_PROSPECT_ID);
+  assert.equal(data.tender_evidence[0].evidence_url, "https://example-source.test/award");
+  assert.equal("source_snapshot" in data.tender_evidence[0], false);
+
+  const requests = mock.requests.filter((entry) =>
+    ["/rest/v1/lead_campaigns", "/rest/v1/lead_campaign_prospects", "/rest/v1/lead_campaign_tender_evidence"]
+      .includes(new URL("https://supabase.test" + entry.path).pathname)
+  );
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((entry) =>
+    entry.accessToken === mock.access2 || entry.accessToken.startsWith("header.")
+  ));
+  const campaignRequest = requests.find(entry => entry.path.startsWith("/rest/v1/lead_campaigns?"));
+  const prospectRequest = requests.find(entry => entry.path.startsWith("/rest/v1/lead_campaign_prospects?"));
+  const evidenceRequest = requests.find(entry => entry.path.startsWith("/rest/v1/lead_campaign_tender_evidence?"));
+  assert.ok(campaignRequest.path.includes("campaign_key=eq.tender-corporate-groups-2026"));
+  assert.ok(prospectRequest.path.includes("limit=251"));
+  assert.ok(!prospectRequest.path.includes("select=*"));
+  assert.ok(evidenceRequest.path.includes("limit=1001"));
+  assert.ok(!evidenceRequest.path.includes("source_snapshot"));
+});
+
+test("Tender & Corporate Groups read route rejects caller-selected campaign/query parameters", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/tender-corporate-groups?campaign_key=other",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 400);
+  assert.equal(mock.requests.some(entry =>
+    entry.path.startsWith("/rest/v1/lead_campaigns")
+  ), false);
+});
+
+test("Tender & Corporate Groups read route refuses evidence rows not linked to the fixed campaign prospect set", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    tenderEvidence: [{
+      id: TENDER_EVIDENCE_ID,
+      campaign_id: TENDER_CAMPAIGN_ID,
+      prospect_id: CLIENT_ID,
+      source_prospect_id: "TENDER-999",
+      tender_record_id: "AWARD-999",
+      company_name: "Unlinked Company",
+      tender_reference: "TND-999",
+      procuring_institution: "Unknown",
+      tender_description: "Unlinked row",
+      award_value: null,
+      award_date: null,
+      procurement_role: "Participant",
+      company_award_count: 0,
+      evidence_url: null
+    }]
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/tender-corporate-groups",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /invalid or unlinked record/i);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
