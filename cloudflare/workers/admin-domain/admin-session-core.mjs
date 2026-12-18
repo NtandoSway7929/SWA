@@ -1794,6 +1794,313 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return "https://swayphics.co.za/terms-and-conditions/";
   }
 
+  function escapeProposalHtml(value) {
+    const replacements = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#039;"
+    };
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/[&<>"']/g, (character) => replacements[character]);
+  }
+
+  function proposalWriteFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      return errorResponse(
+        result.status === 401
+          ? "Administrator authentication has expired. Sign in again."
+          : "This administrator is not permitted to perform the proposal operation.",
+        result.status
+      );
+    }
+
+    const code = typeof result.data?.code === "string" ? result.data.code : "";
+    const message = typeof result.data?.message === "string"
+      ? result.data.message.trim().slice(0, 300)
+      : typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+
+    if (code === "P0002" || result.status === 404) {
+      return errorResponse(message || "The requested quotation or review link could not be found.", 404);
+    }
+    if (code === "42501") {
+      return errorResponse(message || "The proposal operation is not permitted.", 403);
+    }
+    if (code === "55000" || code === "23505" || result.status === 409) {
+      return errorResponse(message || fallback, 409);
+    }
+    if (["23514", "23503", "22023"].includes(code)) {
+      return errorResponse(message || fallback, 422);
+    }
+    if (result.status === 400) {
+      return errorResponse(message || fallback, 400);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function revokeProposalReviewLinkRpc(reviewLinkId, reason) {
+    const result = await upstream("/rest/v1/rpc/admin_revoke_swayphics_quote_review", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_review_link_id: reviewLinkId,
+        p_reason: reason
+      }
+    });
+
+    if (!result.ok) {
+      return {
+        ok: false,
+        response: proposalWriteFailure(result, "The proposal review link could not be revoked.")
+      };
+    }
+
+    if (
+      !result.data ||
+      typeof result.data !== "object" ||
+      result.data.success !== true ||
+      !UUID_PATTERN.test(String(result.data.quote_id || ""))
+    ) {
+      return {
+        ok: false,
+        response: errorResponse(
+          typeof result.data?.message === "string"
+            ? result.data.message.slice(0, 300)
+            : "The proposal review link revocation could not be confirmed.",
+          409
+        )
+      };
+    }
+
+    return {
+      ok: true,
+      quoteId: String(result.data.quote_id).toLowerCase()
+    };
+  }
+
+  async function sendProposalForReview(request, pathname) {
+    const match = pathname.match(/^\/api\/admin\/proposals\/([0-9a-f-]+)\/send-for-review$/i);
+    const quoteId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!quoteId) {
+      return errorResponse("A valid quotation is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    if (Object.keys(parsed.value).length !== 0) {
+      return errorResponse("The proposal send request does not accept caller-supplied recipient, content or action fields.", 400);
+    }
+
+    const issued = await upstream("/rest/v1/rpc/admin_issue_swayphics_quote_review", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: { p_quote_id: quoteId }
+    });
+
+    if (!issued.ok) {
+      return proposalWriteFailure(issued, "The proposal review link could not be issued.");
+    }
+
+    const item = issued.data;
+    const token = typeof item?.token === "string" ? item.token : "";
+    const reviewLinkId = typeof item?.review_link_id === "string" &&
+      UUID_PATTERN.test(item.review_link_id)
+      ? item.review_link_id.toLowerCase()
+      : "";
+    const recipientEmail = typeof item?.recipient_email === "string"
+      ? item.recipient_email.trim()
+      : "";
+    const contactType = item?.contact_type;
+    const contactId = typeof item?.contact_id === "string" ? item.contact_id.toLowerCase() : "";
+    const expiresAt = typeof item?.expires_at === "string" ? item.expires_at : "";
+    const expiryDate = expiresAt ? new Date(expiresAt) : null;
+    const quoteNumber = typeof item?.quote_number === "string" ? item.quote_number.trim() : "";
+    const proposalTitle = typeof item?.proposal_title === "string" ? item.proposal_title.trim() : "";
+    const businessName = typeof item?.business_name === "string" ? item.business_name.trim() : "";
+    const recipientName = typeof item?.recipient_name === "string" ? item.recipient_name.trim() : "";
+    const requiresEmailConsent = item?.requires_email_consent === true;
+
+    const issuedResultValid =
+      Boolean(reviewLinkId) &&
+      /^[0-9a-f]{64}$/i.test(token) &&
+      String(item?.quote_id || "").toLowerCase() === quoteId &&
+      ["lead", "client"].includes(contactType) &&
+      UUID_PATTERN.test(contactId) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) &&
+      recipientEmail.length <= 254 &&
+      quoteNumber.length <= 80 &&
+      proposalTitle.length <= 240 &&
+      businessName.length <= 240 &&
+      recipientName.length <= 160 &&
+      expiryDate &&
+      Number.isFinite(expiryDate.getTime()) &&
+      expiryDate.getTime() > now() &&
+      expiryDate.getTime() <= now() + 14 * 24 * 60 * 60 * 1000 + 60_000 &&
+      (!requiresEmailConsent || contactType === "lead");
+
+    if (!issuedResultValid) {
+      if (reviewLinkId) {
+        await revokeProposalReviewLinkRpc(
+          reviewLinkId,
+          "Proposal review link issuance returned an invalid server response."
+        );
+      }
+      return errorResponse("The proposal review link could not be verified. Refresh the quotation before retrying.", 502);
+    }
+
+    const reviewUrl = "https://swayphics.co.za/proposal-review/?token=" + token;
+    const greeting = recipientName
+      ? "Hello " + escapeProposalHtml(recipientName) + ","
+      : "Hello,";
+    const quoteLabel = escapeProposalHtml(quoteNumber || "your quotation");
+    const proposalLabel = escapeProposalHtml(proposalTitle || "your proposal");
+    const businessLabel = escapeProposalHtml(businessName || "your business");
+    const expiryLabel = new Intl.DateTimeFormat("en-ZA", { dateStyle: "long" }).format(expiryDate);
+    const htmlMessage =
+      "<p>" + greeting + "</p>" +
+      "<p>We have prepared <strong>" + proposalLabel + "</strong> and the accompanying commercial quotation for " + businessLabel + ".</p>" +
+      "<p>The quotation reference is <strong>" + quoteLabel + "</strong>. The review page includes the project scope, deliverables, once-off investment and any recurring charges.</p>" +
+      '<p style="margin:24px 0;"><a href="' + reviewUrl + '" style="display:inline-block;background:#0152F4;color:#FFFFFF;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700;">Review proposal</a></p>' +
+      "<p>This private review link is available until " + escapeProposalHtml(expiryLabel) + ". You can accept or decline the quotation directly on the review page.</p>" +
+      "<p>Kind regards,<br><strong>Swayphics</strong></p>";
+
+    const emailResult = await upstream("/functions/v1/send-email", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        contact_type: contactType,
+        contact_id: contactId,
+        recipient_email: recipientEmail,
+        subject: "Your Swayphics proposal | " + (quoteNumber || ""),
+        message: htmlMessage,
+        proposal_type: "not-website-related",
+        ...(requiresEmailConsent ? { email_consent_action: "marketing" } : {})
+      }
+    });
+
+    if (!emailResult.ok) {
+      if (emailResult.status >= 500 || emailResult.status === 401) {
+        if (emailResult.status === 401) {
+          await clearSession();
+        }
+        return jsonResponse({
+          ok: false,
+          delivery_status: "unknown",
+          review_link_active: true,
+          do_not_retry: true,
+          quote_id: quoteId,
+          quote_number: quoteNumber || null,
+          recipient_email: recipientEmail,
+          error: "Email delivery could not be confirmed. The review link remains active; check Swayphics Mail and the quote status before retrying or revoking it."
+        }, 502);
+      }
+
+      const revoked = await revokeProposalReviewLinkRpc(
+        reviewLinkId,
+        "Proposal email delivery failed before a successful send was confirmed."
+      );
+      if (!revoked.ok) {
+        return jsonResponse({
+          ok: false,
+          delivery_status: "failed",
+          review_link_active: true,
+          reconciliation_required: true,
+          quote_id: quoteId,
+          quote_number: quoteNumber || null,
+          error: "The email was not confirmed, and the issued review link could not be revoked. Check the quote status before retrying."
+        }, 502);
+      }
+
+      const sendMessage = typeof emailResult.data?.error === "string"
+        ? emailResult.data.error.trim().slice(0, 300)
+        : typeof emailResult.data?.message === "string"
+          ? emailResult.data.message.trim().slice(0, 300)
+          : "The proposal email could not be sent.";
+      return jsonResponse({
+        ok: false,
+        delivery_status: "failed",
+        review_link_active: false,
+        link_revoked: true,
+        quote_id: quoteId,
+        quote_number: quoteNumber || null,
+        error: sendMessage
+      }, 502);
+    }
+
+    const emailData = emailResult.data;
+    if (
+      emailData?.success !== true ||
+      typeof emailData.recipient !== "string" ||
+      emailData.recipient.trim().toLowerCase() !== recipientEmail.toLowerCase()
+    ) {
+      return jsonResponse({
+        ok: false,
+        delivery_status: "unknown",
+        review_link_active: true,
+        do_not_retry: true,
+        quote_id: quoteId,
+        quote_number: quoteNumber || null,
+        recipient_email: recipientEmail,
+        error: "The email service response could not be verified. The review link remains active; check Swayphics Mail before retrying."
+      }, 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      delivery_status: "sent",
+      quote_id: quoteId,
+      quote_number: quoteNumber || null,
+      review_link_id: reviewLinkId,
+      recipient_email: recipientEmail,
+      expires_at: expiresAt,
+      email_message_logged: emailData.email_message_logged === true,
+      email_consent_recorded: emailData.email_consent_recorded === true
+    }, 201);
+  }
+
+  async function revokeProposalReviewLink(request, pathname) {
+    const match = pathname.match(/^\/api\/admin\/proposal-review-links\/([0-9a-f-]+)\/revoke$/i);
+    const reviewLinkId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!reviewLinkId) {
+      return errorResponse("A valid proposal review link is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+    if (Object.keys(parsed.value).length !== 0) {
+      return errorResponse("The proposal revocation request does not accept caller-supplied reasons or actions.", 400);
+    }
+
+    const result = await revokeProposalReviewLinkRpc(
+      reviewLinkId,
+      "Revoked by a Swayphics administrator."
+    );
+    if (!result.ok) return result.response;
+
+    return jsonResponse({
+      ok: true,
+      quote_id: result.quoteId,
+      review_link_id: reviewLinkId
+    });
+  }
+
   async function listProposalReviewBoard(url) {
     if ([...url.searchParams.keys()].length > 0) {
       return errorResponse("The proposal review-board route does not accept query parameters.", 400);
@@ -3851,6 +4158,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/admin/proposals/review-board" && method === "GET") {
       return listProposalReviewBoard(url);
+    }
+
+    if (/^\/api\/admin\/proposals\/[0-9a-f-]+\/send-for-review$/i.test(url.pathname) && method === "POST") {
+      return sendProposalForReview(request, url.pathname);
+    }
+
+    if (/^\/api\/admin\/proposal-review-links\/[0-9a-f-]+\/revoke$/i.test(url.pathname) && method === "POST") {
+      return revokeProposalReviewLink(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/sales-handoff" && method === "GET") {
