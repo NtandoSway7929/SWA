@@ -120,7 +120,7 @@ The function performs its own Bearer-token Auth getUser check and is_swayphics_a
 
 The isolated BFF now exposes GET /api/admin/payment-reconciliation/overview and GET /api/admin/payment-reconciliation/cases/:case_id/history. Both call the existing reconcile-payment Edge Function with the verified administrator's server-held user JWT. The overview is fixed at 100 rows; the BFF requires the response mode read_only_manual_reconciliation and environment test. History accepts only a route-bound case UUID and bounded, single-value evidence_offset/action_offset query parameters. The Edge Function itself confirms the case remains in the current Yoco test queue and returns paged evidence and action history.
 
-The BFF does not call a mutation RPC in this slice. Evidence creation and status transitions remain separate write operations with their own RLS/function permission, row-lock, audit and optimistic-concurrency controls. The read-only routes are prototype-only and the existing dashboard still uses browser-held tokens.
+The BFF now exposes two named write routes in the isolated prototype, described below. The existing dashboard is not migrated and still uses browser-held tokens.
 
 The two inspected write RPCs have separate database-level authorization:
 
@@ -128,6 +128,17 @@ The two inspected write RPCs have separate database-level authorization:
 - admin_set_payment_reconciliation_status_v2 requires auth.uid() and is_swayphics_admin(), requires p_expected_updated_at, restricts changes to Yoco test cases, and permits only open to investigating or investigating to open/resolved/dismissed. Closing requires an approved outcome enum. A financial-correction outcome requires a linked payment or refund belonging to the same invoice. The function records the state transition and actor in payment_reconciliation_actions.
 
 The BFF should call these named RPCs only through reviewed operation handlers and keep the optimistic concurrency value intact. It must not expose a generic RPC selector or a refund execution route under the read-only reconciliation operation.
+
+### BFF reconciliation write routes
+
+The isolated prototype also exposes two named same-origin POST routes:
+
+- POST /api/admin/payment-reconciliation/cases/:case_id/evidence calls only public.admin_add_payment_reconciliation_evidence. The BFF accepts the six database-approved categories (provider_dashboard, bank_statement, client_confirmation, provider_support, internal_review, other), trims and bounds the note (1–2,000 characters), trims and bounds the optional reference (1–240 characters), rejects all extra fields, and derives the case ID from the route. It sends the current administrator's user JWT; it does not send actor identity or call a service-role function. A non-UUID response is treated as an upstream contract error.
+- POST /api/admin/payment-reconciliation/cases/:case_id/status calls only public.admin_set_payment_reconciliation_status_v2. The BFF accepts only status, reason, outcome, related_payment_id, related_refund_id and expected_updated_at; it validates the enumerations, required close outcome, financial-correction reference rule, UUIDs and timestamp. It returns the database transition result only after verifying that the RPC response identifies the same case/status/outcome.
+
+Both SQL functions are SECURITY DEFINER with empty search_path, granted to authenticated/postgres, and independently require auth.uid() plus is_swayphics_admin(). They use row locks. The status RPC requires the exact expected updated_at, verifies the Yoco test invoice anchor and permitted state transition, checks linked payment/refund ownership when financial_correction_recorded is claimed, and writes an actor-attributed action record. SQLSTATE 40001 is surfaced as HTTP 409 so the caller must reload/review history; the BFF does not retry a stale transition.
+
+The prototype does not weaken RLS or access the service role. These routes are covered by mocked Node and local Workerd tests but are not deployed, and the existing yoco-reconciliation.js UI still uses its previous localStorage bearer-token REST calls.
 
 ## 7. Owner-only destructive test-payment operations
 
