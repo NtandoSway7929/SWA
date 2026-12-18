@@ -37,7 +37,15 @@ case "$MODE" in
     fi
 
     echo "Running pa11y audit on $TARGET..." >&2
-    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json 2>"$TEMP_DIR/pa11y-stderr.log" > "$TEMP_DIR/pa11y-report.json"; then
+    PA11Y_CONFIG_ARGS=()
+    if [ "${CI:-}" = "true" ]; then
+      # GitHub-hosted Ubuntu runners may disable unprivileged user namespaces.
+      # Keep the sandbox relaxation limited to this isolated CI browser process.
+      printf '%s\\n' '{"chromeLaunchConfig":{"args":["--no-sandbox","--disable-setuid-sandbox"]}}' > "$TEMP_DIR/pa11y-config.json"
+      PA11Y_CONFIG_ARGS=(--config "$TEMP_DIR/pa11y-config.json")
+    fi
+
+    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" "${PA11Y_CONFIG_ARGS[@]}" --reporter json 2>"$TEMP_DIR/pa11y-stderr.log" > "$TEMP_DIR/pa11y-report.json"; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
