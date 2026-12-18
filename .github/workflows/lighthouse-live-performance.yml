@@ -1,0 +1,189 @@
+name: Live Lighthouse Performance Baseline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/lighthouse-live-performance.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-live-baseline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Measure live public pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Prepare report directory and verify Lighthouse
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/lighthouse
+          npx --yes lighthouse@13.9.0 --version
+
+      - name: Run mobile and desktop audits against public routes
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          failed=0
+          while IFS='|' read -r slug url; do
+            for mode in mobile desktop; do
+              output="artifacts/lighthouse/${slug}-${mode}.json"
+              log="artifacts/lighthouse/${slug}-${mode}.log"
+
+              command=(
+                npx --yes lighthouse@13.9.0 "$url"
+                --quiet
+                --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
+                --output=json
+                --output-path="$GITHUB_WORKSPACE/$output"
+              )
+
+              if [[ "$mode" == "desktop" ]]; then
+                command+=(--preset=desktop)
+              fi
+
+              echo "::group::Lighthouse $mode audit: $url"
+              if "${command[@]}" > "$log" 2>&1; then
+                echo "Audit completed: $slug ($mode)"
+              else
+                exit_code=$?
+                echo "Audit failed: $slug ($mode), exit $exit_code"
+                cat "$log"
+                failed=1
+              fi
+              echo "::endgroup::"
+            done
+          done <<'ROUTES'
+          home|https://swayphics.co.za/
+          website-design|https://swayphics.co.za/services/website-design/
+          booking|https://swayphics.co.za/book/
+          insights|https://swayphics.co.za/insights/
+          ROUTES
+
+          echo "LIGHTHOUSE_AUDIT_FAILED=$failed" >> "$GITHUB_ENV"
+
+      - name: Create metrics summary
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/lighthouse")
+          routes = ["home", "website-design", "booking", "insights"]
+          modes = ["mobile", "desktop"]
+          rows = []
+
+          metric_names = {
+              "fcp_ms": "first-contentful-paint",
+              "lcp_ms": "largest-contentful-paint",
+              "tbt_ms": "total-blocking-time",
+              "cls": "cumulative-layout-shift",
+              "speed_index_ms": "speed-index",
+              "ttfb_ms": "server-response-time",
+          }
+
+          for route in routes:
+              for mode in modes:
+                  path = root / f"{route}-{mode}.json"
+                  row = {"route": route, "device": mode, "report": path.name}
+                  try:
+                      report = json.loads(path.read_text(encoding="utf-8"))
+                      categories = report.get("categories", {})
+                      row.update({
+                          "performance_pct": round((categories.get("performance", {}).get("score") or 0) * 100, 1),
+                          "accessibility_pct": round((categories.get("accessibility", {}).get("score") or 0) * 100, 1),
+                          "best_practices_pct": round((categories.get("best-practices", {}).get("score") or 0) * 100, 1),
+                          "seo_pct": round((categories.get("seo", {}).get("score") or 0) * 100, 1),
+                          "requested_url": report.get("requestedUrl", ""),
+                          "final_url": report.get("finalDisplayedUrl", ""),
+                          "fetch_time": report.get("fetchTime", ""),
+                          "status": "completed",
+                      })
+                      audits = report.get("audits", {})
+                      for field, audit_id in metric_names.items():
+                          value = (audits.get(audit_id) or {}).get("numericValue")
+                          row[field] = round(value, 2) if isinstance(value, (int, float)) else ""
+                  except Exception as exc:
+                      row.update({"status": f"missing or invalid report: {type(exc).__name__}"})
+                  rows.append(row)
+
+          fields = [
+              "route", "device", "status", "performance_pct", "accessibility_pct",
+              "best_practices_pct", "seo_pct", "fcp_ms", "lcp_ms", "tbt_ms",
+              "cls", "speed_index_ms", "ttfb_ms", "requested_url", "final_url",
+              "fetch_time", "report",
+          ]
+          with (root / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
+              writer = csv.DictWriter(handle, fieldnames=fields)
+              writer.writeheader()
+              writer.writerows(rows)
+
+          lines = [
+              "# Swayphics live Lighthouse baseline",
+              "",
+              "Lighthouse 13.9.0 results for four public routes, measured in mobile and desktop modes.",
+              "",
+              "| Route | Device | Performance | Accessibility | Best practices | SEO | FCP (ms) | LCP (ms) | TBT (ms) | CLS |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+          ]
+          for row in rows:
+              def show(key):
+                  value = row.get(key, "")
+                  return value if value != "" else "n/a"
+              lines.append(
+                  f"| {row['route']} | {row['device']} | {show('performance_pct')}% | "
+                  f"{show('accessibility_pct')}% | {show('best_practices_pct')}% | "
+                  f"{show('seo_pct')}% | {show('fcp_ms')} | {show('lcp_ms')} | "
+                  f"{show('tbt_ms')} | {show('cls')} |"
+              )
+          lines += [
+              "",
+              "## Interpretation",
+              "",
+              "- Mobile audits use Lighthouse's default mobile configuration and simulated throttling.",
+              "- Desktop audits use Lighthouse's desktop preset.",
+              "- These are lab measurements, not Chrome UX Report field data or PageSpeed Insights field Core Web Vitals.",
+              "- No pass/fail performance thresholds are applied in this baseline run. Use the reports to identify bottlenecks before setting budgets.",
+              "- Raw JSON reports and per-run logs are included in this workflow artifact.",
+              "",
+          ]
+          (root / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+          print("\n".join(lines))
+          PY
+          cat artifacts/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swayphics-lighthouse-baseline-${{ github.run_id }}
+          path: artifacts/lighthouse/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail if one or more Lighthouse runs did not complete
+        if: always() && env.LIGHTHOUSE_AUDIT_FAILED == '1'
+        run: exit 1
