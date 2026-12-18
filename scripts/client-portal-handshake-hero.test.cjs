@@ -31,7 +31,7 @@ test("welcome banner matches the full-width service-page hero structure", () => 
   assert.match(heroStyles, /border-radius:0!important/);
   assert.match(heroStyles, /box-shadow:none!important/);
   assert.match(heroStyles, /max-width:none!important/);
-  assert.match(heroStyles, /#overview-section>\\.portal-hero/);
+  assert.ok(heroStyles.includes("#overview-section>.portal-hero{"));
   assert.match(heroStyles, /border-bottom:1px solid rgba\(0,49,197,\.08\)/);
   assert.match(heroStyles, /font-family:'Raleway',sans-serif/);
   assert.match(heroStyles, /font-size:clamp\(2\.35rem,5\.6vw,4\.7rem\)/);
