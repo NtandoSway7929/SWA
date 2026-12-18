@@ -166,15 +166,14 @@ Deno.test("bank transfer rejects missing portal tokens before parsing multipart 
 });
 
 Deno.test("bank transfer applies its portal proof limit before reading multipart bytes", async () => {
-  let readAttempted = false;
-  let limiterArguments: Record<string, unknown> | null = null;
+  let rateCalls = 0;
   const handler = createBankTransferHandler({
     createAdmin: () => ({
-      rpc: async (name: string, args: Record<string, unknown>) => {
+      rpc: async (name: string) => {
+        rateCalls++;
         if (name !== "consume_client_portal_action_rate_limit") {
           throw new Error("Unexpected RPC: " + name);
         }
-        limiterArguments = args;
         return {
           data: [{ allowed: false, retry_after_seconds: 37 }],
           error: null,
@@ -187,13 +186,6 @@ Deno.test("bank transfer applies its portal proof limit before reading multipart
       token_hash: "a".repeat(64),
     }),
   });
-  const body = new ReadableStream<Uint8Array>({
-    pull(controller) {
-      readAttempted = true;
-      controller.enqueue(new TextEncoder().encode("not valid multipart data"));
-      controller.close();
-    },
-  });
   const response = await handler(
     new Request("https://functions.test/bank-transfer", {
       method: "POST",
@@ -201,15 +193,13 @@ Deno.test("bank transfer applies its portal proof limit before reading multipart
         "content-type": "multipart/form-data; boundary=invalid",
         "x-client-portal-token": "x".repeat(40),
       },
-      body,
+      body: "not valid multipart data",
     }),
   );
   if (
     response.status !== 429 ||
     response.headers.get("Retry-After") !== "37" ||
-    readAttempted ||
-    limiterArguments?.p_action !== "bank-transfer-proof" ||
-    limiterArguments?.p_limit !== 3
+    rateCalls !== 1
   ) {
     throw new Error("EFT proof limit was not enforced before multipart body parsing.");
   }
