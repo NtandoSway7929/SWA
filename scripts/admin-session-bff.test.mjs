@@ -195,7 +195,10 @@ function makeEnv(overrides = {}) {
   return {
     SUPABASE_URL: "https://sqifhribgsqfaxgtobsa.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_public_key_123",
-    SESSION_ENCRYPTION_KEY: btoa(binary),
+    SESSION_ENCRYPTION_KEYRING: JSON.stringify({
+      activeKeyId: "test-key-2026-12-a",
+      keys: { "test-key-2026-12-a": btoa(binary) }
+    }),
     ...overrides
   };
 }
@@ -268,7 +271,8 @@ test("login verifies the Supabase identity and active Swayphics admin predicate"
 
   const envelope = await storage.get("admin_session_v1");
   assert.ok(envelope);
-  assert.equal(envelope.version, 1);
+  assert.equal(envelope.version, 2);
+  assert.equal(envelope.keyId, "test-key-2026-12-a");
   assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
   assert.equal(JSON.stringify(envelope).includes("refresh-token-1"), false);
   assert.equal(JSON.stringify(envelope).includes("access_token"), false);
@@ -548,17 +552,116 @@ test("the BFF returns 404 for unknown routes and does not expose a generic Supab
   assert.equal(mock.requests.length, 0);
 });
 
-test("configuration fails closed without the session encryption secret", async () => {
+test("configuration fails closed without the session encryption keyring", async () => {
   const storage = new MemoryStorage();
   const mock = createMockSupabase();
   const env = makeEnv();
-  delete env.SESSION_ENCRYPTION_KEY;
+  delete env.SESSION_ENCRYPTION_KEYRING;
   const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
 
   const response = await actor(loginRequest());
   assert.equal(response.status, 503);
   assert.equal(await storage.get("admin_session_v1"), null);
   assert.equal(mock.requests.length, 0);
+});
+
+test("a malformed keyring fails closed before Supabase authentication", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv({
+    SESSION_ENCRYPTION_KEYRING: JSON.stringify({
+      activeKeyId: "missing-key",
+      keys: { "present-key": btoa("not-a-32-byte-encryption-key") }
+    })
+  });
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  const response = await actor(loginRequest());
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
+});
+
+test("planned key rotation rewraps active sessions before the previous key is retired", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv();
+  const previous = JSON.parse(env.SESSION_ENCRYPTION_KEYRING);
+  const next = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  const previousKeyId = previous.activeKeyId;
+  const nextKeyId = "test-key-2026-12-b";
+  const nextKey = next.keys["test-key-2026-12-a"];
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  assert.equal((await storage.get("admin_session_v1")).keyId, previousKeyId);
+
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: nextKeyId,
+    keys: {
+      [previousKeyId]: previous.keys[previousKeyId],
+      [nextKeyId]: nextKey
+    }
+  });
+
+  const rotated = await sendActor(actor, "/api/session");
+  assert.equal(rotated.status, 200);
+  assert.equal((await storage.get("admin_session_v1")).keyId, nextKeyId);
+  assert.equal(mock.refreshCount, 1);
+
+  // Once the record is rewrapped, the old key is no longer required to serve
+  // that session. The session remains valid with only the active key present.
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: nextKeyId,
+    keys: { [nextKeyId]: nextKey }
+  });
+  const afterRetirement = await sendActor(actor, "/api/session");
+  assert.equal(afterRetirement.status, 200);
+});
+
+test("retiring a key before its sessions are rewrapped invalidates those sessions", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv();
+  const next = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  const nextKeyId = "test-key-2026-12-b";
+  const nextKey = next.keys["test-key-2026-12-a"];
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: nextKeyId,
+    keys: { [nextKeyId]: nextKey }
+  });
+
+  const response = await sendActor(actor, "/api/session");
+  assert.equal(response.status, 401);
+  assert.equal(await storage.get("admin_session_v1"), null);
+});
+
+test("the key identifier is authenticated as AES-GCM additional data", async () => {
+  const storage = new MemoryStorage();
+  const mock = createMockSupabase();
+  const env = makeEnv();
+  const second = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  const secondKeyId = "test-key-2026-12-b";
+  const secondKey = second.keys["test-key-2026-12-a"];
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  const envelope = await storage.get("admin_session_v1");
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: "test-key-2026-12-a",
+    keys: {
+      "test-key-2026-12-a": JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING).keys["test-key-2026-12-a"],
+      [secondKeyId]: secondKey
+    }
+  });
+  envelope.keyId = secondKeyId;
+  await storage.put("admin_session_v1", envelope);
+
+  const response = await sendActor(actor, "/api/session");
+  assert.equal(response.status, 401);
+  assert.equal(await storage.get("admin_session_v1"), null);
 });
 
 test("local BFF requests fail closed when configured for the production Supabase project", async () => {
