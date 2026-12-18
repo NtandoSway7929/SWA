@@ -80,6 +80,12 @@ try {
     $successCommand = "[Console]::Error.WriteLine('process-runner diagnostic stderr'); [Console]::WriteLine('process-runner stdout'); exit 0"
     $runnerOutput = @(Invoke-LocalPg $nativePowerShell @('-NoLogo','-NoProfile','-NonInteractive','-Command',$successCommand) $runnerLog -TimeoutSeconds 30)
     if ($global:LASTEXITCODE -ne 0) { throw "Successful .exe process runner returned exit $global:LASTEXITCODE." }
+
+    # Exercise inherited console handles: this is required for pg_ctl start because
+    # its detached postgres child otherwise inherits redirected stdout/stderr pipes.
+    $inheritCommand = "[Console]::WriteLine('inherited-output process completed'); exit 0"
+    Invoke-LocalPg $nativePowerShell @('-NoLogo','-NoProfile','-NonInteractive','-Command',$inheritCommand) $runnerLog -TimeoutSeconds 30 -InheritOutput | Out-Null
+    if ($global:LASTEXITCODE -ne 0) { throw "Inherited-output process runner returned exit $global:LASTEXITCODE." }
     if (($runnerOutput -join [Environment]::NewLine) -notmatch 'process-runner diagnostic stderr') {
         throw 'The .exe process runner did not capture native stderr.'
     }
