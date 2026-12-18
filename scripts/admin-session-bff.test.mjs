@@ -17,6 +17,8 @@ const BANK_TRANSFER_ID = "11111111-1111-4111-8111-111111111111";
 const CLIENT_ID = "22222222-2222-4222-8222-222222222222";
 const RECEIPT_PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
 const RECONCILIATION_CASE_ID = "44444444-4444-4444-8444-444444444444";
+const RECONCILIATION_EVIDENCE_ID = "55555555-5555-4555-8555-555555555555";
+const RELATED_PAYMENT_ID = "66666666-6666-4666-8666-666666666666";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -222,6 +224,38 @@ function createMockSupabase(options = {}) {
         }, duplicate ? 200 : 201);
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_add_payment_reconciliation_evidence") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.reconciliationEvidenceError) {
+        return json({
+          code: options.reconciliationEvidenceError.code || "P0001",
+          message: options.reconciliationEvidenceError.message
+        }, options.reconciliationEvidenceError.status || 400);
+      }
+      return json(options.reconciliationEvidenceResult || RECONCILIATION_EVIDENCE_ID);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_set_payment_reconciliation_status_v2") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.reconciliationStatusError) {
+        return json({
+          code: options.reconciliationStatusError.code || "P0001",
+          message: options.reconciliationStatusError.message
+        }, options.reconciliationStatusError.status || 400);
+      }
+      const requested = body?.p_new_status || "investigating";
+      return json(options.reconciliationStatusResult || {
+        reconciliation_id: body?.p_reconciliation_id,
+        previous_status: requested === "investigating" ? "open" : "investigating",
+        status: requested,
+        outcome: body?.p_outcome ?? null
+      });
     }
 
     if (url.pathname === "/functions/v1/reconcile-payment") {
@@ -1424,6 +1458,333 @@ test("Yoco reconciliation fails closed when the Edge Function reports a non-test
   ), env);
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /expected read-only test-environment response/i);
+});
+
+test("reconciliation evidence route calls only its fixed RPC and derives actor from the session JWT", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/evidence",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        evidence_type: "bank_statement",
+        note: "  Statement reviewed; no matching incoming payment.  ",
+        reference: "  STMT-2026-014  "
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    reconciliation_id: RECONCILIATION_CASE_ID,
+    evidence_id: RECONCILIATION_EVIDENCE_ID
+  });
+
+  const rpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_add_payment_reconciliation_evidence"
+  );
+  assert.ok(rpc);
+  assert.equal(rpc.method, "POST");
+  assert.equal(rpc.accessToken, mock.access2);
+  assert.deepEqual(rpc.body, {
+    p_reconciliation_id: RECONCILIATION_CASE_ID,
+    p_evidence_type: "bank_statement",
+    p_note: "Statement reviewed; no matching incoming payment.",
+    p_reference: "STMT-2026-014"
+  });
+});
+
+test("reconciliation evidence route rejects arbitrary fields, invalid categories and oversize notes before calling Supabase", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/evidence";
+
+  const extra = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      evidence_type: "bank_statement",
+      note: "Valid note.",
+      reference: null,
+      created_by: USER_ID
+    }
+  }), env);
+  assert.equal(extra.status, 400);
+
+  const category = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      evidence_type: "arbitrary",
+      note: "Valid note.",
+      reference: null
+    }
+  }), env);
+  assert.equal(category.status, 400);
+
+  const longNote = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      evidence_type: "bank_statement",
+      note: "x".repeat(2001),
+      reference: null
+    }
+  }), env);
+  assert.equal(longNote.status, 400);
+
+  const invalidReference = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      evidence_type: "bank_statement",
+      note: "Valid note.",
+      reference: 42
+    }
+  }), env);
+  assert.equal(invalidReference.status, 400);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/admin_add_payment_reconciliation_evidence"
+  ), false);
+});
+
+test("reconciliation evidence route preserves the database closed-case rejection", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    reconciliationEvidenceError: {
+      status: 400,
+      message: "Evidence cannot be added to a closed reconciliation case."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/evidence",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        evidence_type: "internal_review",
+        note: "Late evidence attempt.",
+        reference: null
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "Evidence cannot be added to a closed reconciliation case.");
+});
+
+test("reconciliation status route preserves expected-version concurrency and forwards the exact RPC payload", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const payload = {
+    status: "investigating",
+    reason: "Begin controlled investigation of the provider response.",
+    outcome: null,
+    related_payment_id: null,
+    related_refund_id: null,
+    expected_updated_at: "2026-12-18T10:00:00.000Z"
+  };
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/status",
+    { method: "POST", cookie, body: payload }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    reconciliation_id: RECONCILIATION_CASE_ID,
+    previous_status: "open",
+    status: "investigating",
+    outcome: null
+  });
+
+  const rpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_payment_reconciliation_status_v2"
+  );
+  assert.ok(rpc);
+  assert.equal(rpc.accessToken, mock.access2);
+  assert.deepEqual(rpc.body, {
+    p_reconciliation_id: RECONCILIATION_CASE_ID,
+    p_new_status: "investigating",
+    p_reason: "Begin controlled investigation of the provider response.",
+    p_outcome: null,
+    p_related_payment_id: null,
+    p_related_refund_id: null,
+    p_expected_updated_at: "2026-12-18T10:00:00.000Z"
+  });
+});
+
+test("reconciliation status route accepts financial-correction closure only with an existing reference", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/status",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        status: "resolved",
+        reason: "A separate test payment correction was confirmed.",
+        outcome: "financial_correction_recorded",
+        related_payment_id: RELATED_PAYMENT_ID,
+        related_refund_id: null,
+        expected_updated_at: "2026-12-18T10:00:00+00:00"
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const rpc = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_payment_reconciliation_status_v2"
+  );
+  assert.deepEqual(rpc.body, {
+    p_reconciliation_id: RECONCILIATION_CASE_ID,
+    p_new_status: "resolved",
+    p_reason: "A separate test payment correction was confirmed.",
+    p_outcome: "financial_correction_recorded",
+    p_related_payment_id: RELATED_PAYMENT_ID,
+    p_related_refund_id: null,
+    p_expected_updated_at: "2026-12-18T10:00:00+00:00"
+  });
+});
+
+test("reconciliation status route rejects invalid transitions, stale fields and caller-supplied actor data before the RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/status";
+  const base = {
+    status: "resolved",
+    reason: "A decision note.",
+    outcome: "no_financial_effect",
+    related_payment_id: null,
+    related_refund_id: null,
+    expected_updated_at: "2026-12-18T10:00:00.000Z"
+  };
+
+  const extra = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, actor_user_id: USER_ID }
+  }), env);
+  assert.equal(extra.status, 400);
+
+  const noExpectedVersion = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, expected_updated_at: "" }
+  }), env);
+  assert.equal(noExpectedVersion.status, 400);
+
+  const invalidOutcomeRefs = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, outcome: "no_financial_effect", related_payment_id: RELATED_PAYMENT_ID }
+  }), env);
+  assert.equal(invalidOutcomeRefs.status, 400);
+
+  const noFinancialReference = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, outcome: "financial_correction_recorded" }
+  }), env);
+  assert.equal(noFinancialReference.status, 400);
+
+  const badStatus = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { ...base, status: "archived" }
+  }), env);
+  assert.equal(badStatus.status, 400);
+
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/admin_set_payment_reconciliation_status_v2"
+  ), false);
+});
+
+test("reconciliation status route maps database expected-version conflicts to HTTP 409", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    reconciliationStatusError: {
+      status: 400,
+      code: "40001",
+      message: "This case changed after it was loaded. Refresh the case and review its latest status and history before trying again."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-reconciliation/cases/" + RECONCILIATION_CASE_ID + "/status",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        status: "investigating",
+        reason: "Begin investigation.",
+        outcome: null,
+        related_payment_id: null,
+        related_refund_id: null,
+        expected_updated_at: "2026-12-18T10:00:00.000Z"
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /changed after it was loaded/);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
