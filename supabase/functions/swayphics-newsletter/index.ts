@@ -106,7 +106,7 @@ async function hmacIdentifier(value: string): Promise<string> {
 }
 
 async function consumeRateLimit(
-  db: ReturnType<typeof createClient>,
+  db: any,
   scope: keyof typeof RATE_LIMITS,
   identifier: string,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
