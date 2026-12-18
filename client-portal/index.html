@@ -7,7 +7,7 @@
 <meta name="description" content="Private Swayphics client portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" type="image/webp" href="../FIST.webp">
 <title>Swayphics | Client Portal</title>
 <style>
@@ -607,7 +607,7 @@ body{
 
 </style>
     <link rel="stylesheet" href="/swayphics-motion.css?v=20261121-motion-system-1">
-    <link rel="stylesheet" href="./handshake-hero.css?v=20261218-handshake-hero-1">
+    <link rel="stylesheet" href="./handshake-hero.css?v=20261218-handshake-hero-2">
 </head>
 <body>
 <div id="app" class="loading">
@@ -1487,7 +1487,7 @@ app.innerHTML=
 '</div>'+
 '</nav>'+
 '<section class="portal-section" id="overview-section">'+
-'<section class="portal-hero"><span class="portal-kicker">SWAYPHICS CLIENT PORTAL</span><h1>Welcome, '+esc(c.contact_name||c.business_name||"Client")+'.</h1><p>Your private Swayphics workspace brings your projects, finances and next steps together in one place.</p><div class="portal-hero-actions"><a class="portal-button" href="#projects-section">View my projects</a><a class="portal-button secondary" href="#request-section">Make a request</a></div></section>'+
+'<section class="portal-hero" aria-label="Welcome to your Swayphics client portal"><span class="portal-kicker">SWAYPHICS CLIENT PORTAL</span><h1>Welcome, '+esc(c.contact_name||c.business_name||"Client")+'.</h1></section><div class="portal-hero-support"><p>Your private Swayphics workspace brings your projects, finances and next steps together in one place.</p><div class="portal-hero-actions"><a class="portal-button" href="#projects-section">View my projects</a><a class="portal-button secondary" href="#request-section">Make a request</a></div></div>'+
 '<section class="next-step-card" aria-labelledby="next-step-title"><div class="next-step-content"><span class="next-step-kicker">YOUR NEXT STEP</span><div class="next-step-heading"><h2 id="next-step-title">'+esc(nextStep.title)+'</h2>'+chip(nextStep.badge)+'</div><p>'+esc(nextStep.description)+'</p></div><a class="portal-button next-step-action" href="#'+esc(nextStep.target)+'">'+esc(nextStep.action)+' <span aria-hidden="true">→</span></a></section>'+
 '<section class="overview-stats"><div class="portal-section-head"><div><h2>At a glance</h2><p>A quick view of your Swayphics account.</p></div></div><div class="portal-stats">'+
 '<article class="stat-card"><span>Active projects</span><strong'+portalCounterAttributes(active.length,"integer")+'>'+active.length+'</strong><small>'+(projects.length?projects.length+" total project"+(projects.length===1?"":"s"):"No projects yet")+'</small></article>'+

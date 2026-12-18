@@ -18,21 +18,38 @@ test("welcome heading remains client-specific and HTML-escaped", () => {
   );
 });
 
-test("welcome hero links its isolated stylesheet and uses the service-page image treatment", () => {
-  assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-1"'));
-  assert.match(heroStyles, /#overview-section \.portal-hero\{[\s\S]*?isolation:isolate/);
-  assert.match(heroStyles, /#overview-section \.portal-hero::before\{[\s\S]*?background-image:url\("\.\/handshake-hero\.webp"\)/);
+test("welcome banner matches the full-width service-page hero structure", () => {
+  assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-2"'));
+  assert.ok(portal.includes("family=Raleway:wght@500;600;700;800"));
+  const bannerStart = portal.indexOf('<section class="portal-hero" aria-label="Welcome to your Swayphics client portal">');
+  const bannerEnd = portal.indexOf("</section>", bannerStart);
+  const supportStart = portal.indexOf('<div class="portal-hero-support">', bannerStart);
+  assert.ok(bannerStart >= 0 && bannerEnd > bannerStart && supportStart > bannerEnd,
+    "Supporting copy and actions must follow, not sit inside, the image banner.");
+  assert.match(heroStyles, /width:100vw/);
+  assert.match(heroStyles, /margin-left:calc\(50% - 50vw\)/);
+  assert.match(heroStyles, /border-radius:0/);
+  assert.match(heroStyles, /border-bottom:1px solid rgba\(0,49,197,\.08\)/);
+  assert.match(heroStyles, /font-family:'Raleway',sans-serif/);
+  assert.match(heroStyles, /font-size:clamp\(2\.35rem,5\.6vw,4\.7rem\)/);
+  assert.match(heroStyles, /text-align:center/);
+});
+
+test("handshake photograph and overlays use the same treatment as service pages", () => {
+  assert.match(heroStyles, /background-image:url\("\.\/handshake-hero\.webp"\)/);
   assert.match(heroStyles, /background-size:cover/);
   assert.match(heroStyles, /filter:grayscale\(1\) saturate\(\.18\)/);
   assert.match(heroStyles, /opacity:\.36/);
-  assert.match(heroStyles, /#overview-section \.portal-hero::after\{[\s\S]*?linear-gradient\(to right,#F5F8FD/);
+  assert.match(heroStyles, /linear-gradient\(to right,#F5F8FD/);
   assert.match(heroStyles, /linear-gradient\(120deg,rgba\(0,32,150,\.07\) 0%,rgba\(1,82,244,\.08\) 54%,rgba\(119,193,252,\.17\) 100%\)/);
 });
 
-test("welcome hero preserves readable content layering and responsive image placement", () => {
-  assert.match(heroStyles, /#overview-section \.portal-hero>\*\{[\s\S]*?z-index:1/);
-  assert.match(heroStyles, /@media\(max-width:760px\)\{[\s\S]*?#overview-section \.portal-hero::before\{[\s\S]*?background-position:72% center/);
-  assert.match(heroStyles, /@media\(max-width:430px\)\{[\s\S]*?#overview-section \.portal-hero\{/);
+test("supporting copy and actions sit below the banner and remain responsive", () => {
+  assert.match(portal, /<div class="portal-hero-support"><p>Your private Swayphics workspace/);
+  assert.match(heroStyles, /#overview-section \.portal-hero-support\{[\s\S]*?justify-content:space-between/);
+  assert.match(heroStyles, /@media\(max-width:700px\)\{[\s\S]*?#overview-section \.portal-hero-support\{[\s\S]*?flex-direction:column/);
+  assert.match(heroStyles, /#overview-section \.portal-hero-support \.portal-hero-actions \.portal-button\{[\s\S]*?width:100%/);
+  assert.doesNotMatch(heroStyles, /border-radius:(?:18|22)px/);
 });
 
 test("handshake hero asset is a valid WebP file", () => {
