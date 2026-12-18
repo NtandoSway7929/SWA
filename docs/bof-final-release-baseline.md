@@ -168,3 +168,15 @@ Line review supports only payment/budget_entry matching or a reasoned ignore, an
 The isolated prototype now includes GET /api/admin/invoices/partial-payment and PUT /api/admin/invoices/:invoice_id/partial-payment. The list route uses a fixed invoices projection and filters to issued ZAR invoices with a positive effective outstanding balance. The save route derives the invoice UUID from the path and accepts only partial_payment_enabled and deposit_amount; it calls admin_set_invoice_payment_settings with online payment enabled and Paystack fixed server-side. The existing SQL RPC remains authoritative for active-admin verification, row locking, invoice eligibility, ZAR restriction and deposit-versus-outstanding validation.
 
 The current yoco-invoice-settings.js module has not been migrated and still uses browser-held Supabase tokens. The new routes are prototype-only and not deployed.
+
+### Owner-only test-payment maintenance BFF prototype slice
+
+The isolated prototype now includes:
+- GET /api/admin/yoco-test-payments/cleanup-candidates
+- GET /api/admin/manual-test-eft/void-status
+- POST /api/admin/manual-test-eft/void
+- POST /api/admin/yoco-test-payments/:payment_id/cleanup
+
+Every route checks the live is_swayphics_owner() predicate before accessing payment records. The manual EFT void is fixed to the single R700 test transaction and its exact invoice, receipt and approved bank-transfer submission; callers cannot supply a payment ID. The Yoco cleanup route binds the payment ID to its path, uses an exact payment-bound confirmation, and rechecks the owner-only candidate list before calling the audited cleanup RPC. The PostgreSQL functions independently enforce owner access, hard-coded test evidence, exclusion of financial/reconciliation evidence and immutable audit snapshots.
+
+The routes are not deployed, and the existing payment-receipts.js maintenance UI still uses the old localStorage token architecture.
