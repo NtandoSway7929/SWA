@@ -763,6 +763,61 @@ function createMockSupabase(options = {}) {
       });
     }
 
+    if (url.pathname === "/rest/v1/leads") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json(options.leadConsentQueue || [
+        {
+          id: LEAD_ID,
+          business_name: "Example Foods",
+          contact_name: "Alex Example",
+          email: "alex@example.com",
+          phone: "+27123456789",
+          email_consent_required: true,
+          email_consent_status: "not_requested",
+          email_consent_requested_at: null,
+          email_consent_granted_at: null,
+          email_consent_channel: null,
+          email_consent_evidence: "private evidence must not be returned"
+        },
+        {
+          id: CLIENT_ID,
+          business_name: "Second Example",
+          contact_name: null,
+          email: "second@example.com",
+          phone: null,
+          email_consent_required: true,
+          email_consent_status: "requested",
+          email_consent_requested_at: "2026-12-18T12:00:00Z",
+          email_consent_granted_at: null,
+          email_consent_channel: "Email"
+        }
+      ]);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/record_swayphics_lead_email_consent") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      if (options.leadConsentError) {
+        return json({
+          message: options.leadConsentError.message
+        }, options.leadConsentError.status || 400);
+      }
+      const status = body?.p_decision === "grant"
+        ? "granted"
+        : body?.p_decision === "decline"
+          ? "declined"
+          : "revoked";
+      return json({
+        success: true,
+        lead_id: body?.p_lead_id,
+        email_consent_status: status,
+        recorded_at: "2026-12-18T13:00:00.000Z"
+      });
+    }
+
     if (url.pathname === "/auth/v1/logout") {
       logoutCount += 1;
       return new Response(null, { status: 204 });
@@ -2863,6 +2918,235 @@ test("Yoco test cleanup rejects candidate IDs no longer present in the server-ve
   assert.equal(response.status, 409);
   assert.equal(mock.requests.some((entry) =>
     entry.path === "/rest/v1/rpc/admin_cleanup_yoco_test_payment"
+  ), false);
+});
+
+test("standard lead consent queue uses a fixed projection and strips private consent evidence", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/leads/email-consent",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.count, 2);
+  assert.equal(data.leads[0].id, LEAD_ID);
+  assert.equal(data.leads[0].email_consent_status, "not_requested");
+  assert.equal(data.leads[1].email_consent_status, "requested");
+  assert.equal("email_consent_evidence" in data.leads[0], false);
+  assert.equal("email_consent_response_name" in data.leads[0], false);
+
+  const upstream = mock.requests.find((entry) => entry.path.startsWith("/rest/v1/leads?"));
+  assert.ok(upstream);
+  assert.equal(upstream.method, "GET");
+  assert.equal(
+    upstream.path,
+    "/rest/v1/leads?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel&email_consent_required=eq.true&order=business_name.asc&limit=100"
+  );
+  assert.ok(upstream.accessToken.startsWith("header."));
+});
+
+test("standard lead consent grant calls only the fixed RPC and derives the actor from the session token", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const payload = {
+    decision: "grant",
+    response_name: "Alex Example",
+    response_role: "Managing Director",
+    evidence: "Yes, I consent to receive email marketing from Swayphics."
+  };
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/leads/" + LEAD_ID + "/email-consent",
+    { method: "POST", cookie, body: payload }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    lead_id: LEAD_ID,
+    email_consent_status: "granted",
+    recorded_at: "2026-12-18T13:00:00.000Z"
+  });
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/rest/v1/rpc/record_swayphics_lead_email_consent"
+  );
+  assert.ok(upstream);
+  assert.equal(upstream.method, "POST");
+  assert.equal(upstream.accessToken.startsWith("header."), true);
+  assert.deepEqual(upstream.body, {
+    p_lead_id: LEAD_ID,
+    p_decision: "grant",
+    p_response_name: "Alex Example",
+    p_response_role: "Managing Director",
+    p_evidence: payload.evidence
+  });
+  assert.equal("p_actor_id" in upstream.body, false);
+  assert.equal("actor_id" in upstream.body, false);
+});
+
+test("standard lead consent accepts decline and revoke through the same fixed database state machine", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  for (const decision of ["decline", "revoke"]) {
+    const response = await handleAdminBffRequest(routerRequest(
+      "/api/admin/leads/" + LEAD_ID + "/email-consent",
+      {
+        method: "POST",
+        cookie,
+        body: {
+          decision,
+          response_name: "",
+          response_role: "",
+          evidence: "The contact confirmed the decision in writing."
+        }
+      }
+    ), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).email_consent_status, decision === "decline" ? "declined" : "revoked");
+  }
+
+  const writes = mock.requests.filter((entry) =>
+    entry.path === "/rest/v1/rpc/record_swayphics_lead_email_consent"
+  );
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes.map(entry => entry.body.p_decision), ["decline", "revoke"]);
+});
+
+test("standard lead consent rejects extra fields, invalid decisions and weak grants before the RPC", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/leads/" + LEAD_ID + "/email-consent";
+
+  const weakGrant = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      decision: "grant",
+      response_name: "Alex Example",
+      response_role: "Director",
+      evidence: "Okay, sounds good."
+    }
+  }), env);
+  assert.equal(weakGrant.status, 400);
+
+  const invalidDecision = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      decision: "send",
+      response_name: "",
+      response_role: "",
+      evidence: "The written response has enough characters."
+    }
+  }), env);
+  assert.equal(invalidDecision.status, 400);
+
+  const injected = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {
+      decision: "grant",
+      response_name: "Alex Example",
+      response_role: "Director",
+      evidence: "Yes, I consent to receive email marketing.",
+      p_actor_id: USER_ID,
+      rpc: "record_swayphics_lead_email_consent"
+    }
+  }), env);
+  assert.equal(injected.status, 400);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/rest/v1/rpc/record_swayphics_lead_email_consent"
+  ), false);
+});
+
+test("standard lead consent preserves database state errors without expiring a valid admin session", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    leadConsentError: {
+      status: 400,
+      message: "A permission request must be recorded before a response can be captured."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/leads/" + LEAD_ID + "/email-consent",
+    {
+      method: "POST",
+      cookie,
+      body: {
+        decision: "grant",
+        response_name: "Alex Example",
+        response_role: "Managing Director",
+        evidence: "Yes, I consent to receive email marketing from Swayphics."
+      }
+    }
+  ), env);
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /permission request must be recorded/i);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+
+  const session = await handleAdminBffRequest(routerRequest("/api/session", { cookie }), env);
+  assert.equal(session.status, 200);
+});
+
+test("the lead consent BFF does not expose a permission-request or marketing send action", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const send = await handleAdminBffRequest(routerRequest(
+    "/api/admin/leads/" + LEAD_ID + "/send-permission-request",
+    { method: "POST", cookie, body: {} }
+  ), env);
+
+  assert.equal(send.status, 404);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/functions/v1/send-email"
   ), false);
 });
 
