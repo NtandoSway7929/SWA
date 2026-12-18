@@ -37,7 +37,7 @@ No service-role key or Supabase secret key is to be introduced into the BFF.
 
 ### 2.2 Route-level authorization tiers
 
-The active-administrator predicate is the common admission check, not a universal permission grant for every business action. The repository shows UI role data and some operation-specific backend functions, but this source review does not establish a complete, authoritative role/capability matrix. Do not infer role names, role hierarchy or owner-only privileges from UI code.
+The active-administrator predicate is the common admission check, not a universal permission grant for every business action. The production database audit now confirms that the four manual-test-EFT/Yoco-test-payment status, candidate, void and cleanup functions require the authoritative is_swayphics_owner() predicate. Do not infer role names or privilege from UI role data. The full financial permission findings are recorded in docs/admin-bff-financial-permission-audit.md.
 
 | Tier | Operation class | Minimum contract before implementation |
 |---|---|---|
@@ -45,6 +45,7 @@ The active-administrator predicate is the common admission check, not a universa
 | R1 | Routine record update | R0 plus strict field allowlist, typed validation, fixed resource scope, and concurrency handling for state transitions. |
 | R2 | Financial, commercial, consent or external communication | R1 plus a server-enforced operation-specific permission check, authoritative preconditions, auditable actor/action/result, and idempotency or duplicate-send protection. Do not rely on a disabled UI button or browser confirmation. |
 | R3 | InnerMe intervention, controlled action or governance transition | R2 plus the existing server-side policy/evaluation/approval sequence. Safety evaluation, human approval and execution remain distinct actions. The BFF must not skip, combine or impersonate any gate. |
+| R4 | Owner-only destructive test-payment operations | A fresh server-side is_swayphics_owner() check on the operation, exact fixed/test-only scope, exact confirmation phrase, validated reason, immutable audit snapshot and duplicate/replay protection. Active-admin access alone is insufficient. |
 
 If an authoritative permission rule cannot be established from the existing database function, RLS policy or Edge Function, that route is **blocked**, not silently treated as ordinary active-admin access. A browser-supplied role, capability, approval flag or trust stage is never authoritative.
 
@@ -98,26 +99,32 @@ Financial routes are R2 unless they are strictly read-only. The front-end's curr
 
 | Proposed route | Fixed upstream mapping | Tier and contract |
 |---|---|---|
-| GET /api/admin/manual-payments/queue | admin-manual-payment Edge Function, fixed action list. | R0/R2 boundary: verify the function's data disclosure and active-admin rules. Return only the queue fields. |
-| POST /api/admin/manual-payments | admin-manual-payment Edge Function, fixed action record. Source payload includes invoice_id, amount and payment-method fields. | R2. Validate invoice status, amount, currency, method, reference and duplicate state against authoritative server data. Do not accept an arbitrary action value. |
+| GET /api/admin/manual-payments/queue | admin-manual-payment Edge Function, fixed action list. | R0. The BFF prototype route is implemented and tested. The response is reduced to the invoice/payment-form fields and removes client email. |
+| POST /api/admin/manual-payments | admin-manual-payment Edge Function, fixed action record. Source payload includes invoice_id, amount, method, reference, notes, payment_date and idempotency_key. | R2. The BFF prototype route is implemented and tested. It accepts only those seven fields, validates them, and preserves the caller's idempotency key. The Edge Function re-verifies JWT and is_swayphics_admin(); only that function calls the service-role-only payment RPC. The database transaction locks the request key and invoice, checks balance/eligibility, and creates payment plus receipt atomically. |
 | GET /api/admin/bank-transfers/queue | bank-transfer Edge Function, fixed action list. | R0. |
 | GET /api/admin/bank-transfers/:submission_id/proof | bank-transfer Edge Function, fixed action proof. Return only a short-lived signed proof link after server-side ownership/path validation. | R2 for proof disclosure. Never accept a full storage URL from the caller. |
 | POST /api/admin/bank-transfers/:submission_id/approve | bank-transfer Edge Function, fixed action approve. | R2. Confirm the transfer is still pending and match it to the expected invoice/customer before recording. Require audit and idempotency. |
 | POST /api/admin/bank-transfers/:submission_id/reject | bank-transfer Edge Function, fixed action reject; the UI supplies a reason. | R2. Require a non-empty validated reason and audit. |
+
+
+
+### Verified finance permission evidence
+
+The first production backend permission audit is recorded in [docs/admin-bff-financial-permission-audit.md](admin-bff-financial-permission-audit.md). It confirms the function-level JWT/admin checks, service-role-only RPC boundaries, row-lock/idempotency behaviour, payment and receipt transaction semantics, RLS/table privilege constraints, test-only reconciliation transitions and owner-only destructive test-payment operations. No production setting was changed. Bank-transfer, receipt-delivery, reconciliation and owner-only BFF routes remain proposed.
 
 ### 4.2 Invoice settings, receipts and test-payment cleanup
 
 | Proposed route | Fixed upstream mapping | Tier and contract |
 |---|---|---|
 | GET /api/admin/invoices/partial-payment | invoices read with the fixed fields currently used by Yoco invoice settings. | R0. Return only invoices eligible for configuration. |
-| PUT /api/admin/invoices/:invoice_id/partial-payment | admin_set_invoice_payment_settings with p_invoice_id, p_online_payment_enabled, p_partial_payment_enabled, p_deposit_amount and fixed provider paystack as used by the current UI. | R2. Validate amount/currency/provider, invoice eligibility and current state. Provider must not be caller-selectable unless a reviewed provider allowlist exists. |
+| PUT /api/admin/invoices/:invoice_id/partial-payment | admin_set_invoice_payment_settings with p_invoice_id, a server-fixed p_online_payment_enabled=true, p_partial_payment_enabled and p_deposit_amount; the provider is fixed to Paystack by the current SQL function. | R2. The RPC verifies is_swayphics_admin(), locks an eligible invoice, restricts partial payment to ZAR, and validates a positive deposit not exceeding outstanding. It currently forces online payment enabled and provider Paystack regardless of the corresponding input parameters; the BFF must not expose provider/online-payment selection as caller-controlled options. |
 | GET /api/admin/payment-receipts/queue | deliver-payment-receipt Edge Function, fixed action list. | R0. |
 | POST /api/admin/payment-receipts/test | deliver-payment-receipt Edge Function, fixed action test. | R2. Test send only; must not be reinterpreted as customer receipt delivery. |
 | POST /api/admin/payment-receipts/:payment_id/send | deliver-payment-receipt Edge Function, fixed action send and payment_id. | R2. Verify the payment is settled/eligible, recipient and receipt state server-side; support safe retry without duplicate dispatch. |
-| GET /api/admin/yoco-test-payments/cleanup-candidates | admin_list_yoco_test_payment_cleanup_candidates. | R2 read because the result identifies payment records eligible for destructive cleanup. Return only exact candidate evidence. |
-| GET /api/admin/manual-test-eft/void-status | admin_get_manual_test_eft_void_status. | R2 read. Keep the current one-off test-EFT scope; do not generalise it into an arbitrary payment-void route. |
-| POST /api/admin/manual-test-eft/void | admin_void_manual_test_eft. | R2. The current UI targets one owner-confirmed R700 test EFT for invoice SWY-2026-0010 and states no funds were received. The BFF must preserve the server-side one-off scope and must not accept arbitrary invoice/payment identifiers. |
-| POST /api/admin/yoco-test-payments/:candidate_id/cleanup | admin_cleanup_yoco_test_payment. | R2 destructive operation. Revalidate the candidate against current server state, preserve audit evidence and make repeated cleanup safe. |
+| GET /api/admin/yoco-test-payments/cleanup-candidates | admin_list_yoco_test_payment_cleanup_candidates. | R4 owner-only read. The database function itself checks is_swayphics_owner(). Return only the exact Yoco test candidates selected by the server-side evidence query. |
+| GET /api/admin/manual-test-eft/void-status | admin_get_manual_test_eft_void_status. | R4 owner-only read. The database function itself checks is_swayphics_owner() and is hard-scoped to the one reviewed test EFT. |
+| POST /api/admin/manual-test-eft/void | admin_void_manual_test_eft. | R4. The database function checks owner access, hard-codes the one reviewed R700 test EFT/invoice/submission/receipt, requires exact confirmation and a 10–500-character reason, verifies no refund/reconciliation evidence, and writes an immutable audit snapshot. No caller-selected payment ID is accepted by the BFF route. |
+| POST /api/admin/yoco-test-payments/:candidate_id/cleanup | admin_cleanup_yoco_test_payment. | R4 destructive operation. Owner-only database predicate, Yoco test-mode evidence validation, exact payment-bound confirmation, 10–500-character reason and immutable audit snapshot are mandatory. Never generalise this into a payment-delete route. |
 
 ### 4.3 Payment reconciliation
 
