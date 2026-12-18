@@ -4,13 +4,13 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
-    "commit": "429ee910639e99430835ea1fa648a823e5b35c58"
+    "commit": "7508487aea59be689c0f7b1b6b646b064561111f"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "429ee910639e99430835ea1fa648a823e5b35c58",
-    "note": "Manifest reconciled against the full production HTML inventory after externalising the 2,597-byte homepage anchor-navigation script; CI verifies exact page-level counts and hashes."
+    "sourceCommit": "7508487aea59be689c0f7b1b6b646b064561111f",
+    "note": "Manifest reconciled against the full production HTML inventory after externalising the 1,865-byte homepage mobile-navigation script; CI verifies exact page-level counts and hashes."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -19,10 +19,10 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 34,
-    "inlineScriptBytes": 320354,
-    "inlineScriptHashEntries": 34,
-    "uniqueInlineScriptHashes": 24,
+    "inlineScriptElements": 33,
+    "inlineScriptBytes": 318489,
+    "inlineScriptHashEntries": 33,
+    "uniqueInlineScriptHashes": 23,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
     "inlineStyleBytes": 715534,
@@ -224,10 +224,9 @@
     },
     {
       "path": "index.html",
-      "inlineScriptCount": 5,
-      "inlineScriptBytes": 59128,
+      "inlineScriptCount": 4,
+      "inlineScriptBytes": 57263,
       "inlineScriptHashes": [
-        "sha256-NHmeiK9824Dn1g4mOsr8qiNHBJBcgT8we7kltR0pTMs=",
         "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=",
         "sha256-XGZ24sSp1EDZJigTTNWkz1l38p7/f5KEfewHDYlEqXA=",
         "sha256-4E5i8IRjg/0a34BslQCEJIj1k5Fm6yftd5K2k0FASSM=",
