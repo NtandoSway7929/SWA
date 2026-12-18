@@ -13,9 +13,9 @@ as $function$
         and (auth.jwt() ->> 'aal') = 'aal2'
         and exists (
             select 1
-              from public.admin_users au
-             where au.user_id = auth.uid()
-               and au.active is true
+              from public.admin_users
+             where user_id = auth.uid()
+               and active = true
         ),
         false
     );
