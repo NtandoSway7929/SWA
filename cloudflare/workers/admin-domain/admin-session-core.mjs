@@ -822,6 +822,189 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return jsonResponse(result.data);
   }
 
+  async function invoiceSettingsFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.message === "string"
+        ? result.data.message.trim().slice(0, 300)
+        : typeof result.data?.error === "string"
+          ? result.data.error.trim().slice(0, 300)
+          : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function listInvoicePartialPaymentSettings(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The invoice settings list does not accept query parameters.", 400);
+    }
+
+    const result = await upstream(
+      "/rest/v1/invoices?select=id,invoice_number,total,amount_outstanding,status,currency,partial_payment_enabled,deposit_amount&order=created_at.desc&limit=200",
+      {
+        method: "GET",
+        accessToken: currentSession.accessToken
+      }
+    );
+
+    if (!result.ok) {
+      return invoiceSettingsFailure(result, "Eligible invoice payment settings could not be loaded.");
+    }
+    if (!Array.isArray(result.data)) {
+      return errorResponse("Eligible invoice payment settings could not be loaded.", 502);
+    }
+
+    const invoices = result.data.flatMap((row) => {
+      if (!row || typeof row !== "object" || !UUID_PATTERN.test(String(row.id || ""))) {
+        return [];
+      }
+
+      const status = String(row.status || "").trim().toLowerCase();
+      const currency = String(row.currency || "ZAR").trim().toUpperCase();
+      const outstandingValue = row.amount_outstanding === null ||
+        row.amount_outstanding === undefined
+        ? row.total
+        : row.amount_outstanding;
+      const outstanding = Number(outstandingValue);
+
+      if (
+        ["draft", "cancelled", "paid"].includes(status) ||
+        currency !== "ZAR" ||
+        !Number.isFinite(outstanding) ||
+        outstanding <= 0
+      ) {
+        return [];
+      }
+
+      const total = Number(row.total);
+      const deposit = row.deposit_amount === null || row.deposit_amount === undefined
+        ? null
+        : Number(row.deposit_amount);
+
+      return [{
+        id: row.id.toLowerCase(),
+        invoice_number: typeof row.invoice_number === "string" ? row.invoice_number : "",
+        total: Number.isFinite(total) ? total : null,
+        amount_outstanding: outstanding,
+        status: typeof row.status === "string" ? row.status : "",
+        currency: "ZAR",
+        partial_payment_enabled: row.partial_payment_enabled === true,
+        deposit_amount: deposit !== null && Number.isFinite(deposit) ? deposit : null
+      }];
+    });
+
+    return jsonResponse({ ok: true, invoices });
+  }
+
+  async function updateInvoicePartialPaymentSettings(request, pathname) {
+    const match = pathname.match(
+      /^\/api\/admin\/invoices\/([0-9a-f-]+)\/partial-payment$/i
+    );
+    const invoiceId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!invoiceId) {
+      return errorResponse("A valid invoice is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedFields = new Set(["partial_payment_enabled", "deposit_amount"]);
+    if (Object.keys(body).some((key) => !allowedFields.has(key))) {
+      return errorResponse("The invoice payment settings contain unsupported fields.", 400);
+    }
+
+    if (typeof body.partial_payment_enabled !== "boolean") {
+      return errorResponse("Partial payment must be explicitly enabled or disabled.", 400);
+    }
+
+    let depositAmount = null;
+    if (body.deposit_amount !== null && body.deposit_amount !== undefined) {
+      const amountText = typeof body.deposit_amount === "string"
+        ? body.deposit_amount.trim()
+        : typeof body.deposit_amount === "number"
+          ? String(body.deposit_amount)
+          : "";
+
+      if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(amountText)) {
+        return errorResponse("The minimum deposit must be a valid amount with up to two decimal places.", 400);
+      }
+
+      depositAmount = Number(amountText);
+      if (
+        !Number.isFinite(depositAmount) ||
+        depositAmount <= 0 ||
+        depositAmount > 9999999999.99
+      ) {
+        return errorResponse("The minimum deposit must be greater than zero and within the supported amount range.", 400);
+      }
+    }
+
+    if (!body.partial_payment_enabled && depositAmount !== null) {
+      return errorResponse("A minimum deposit can only be configured when partial payments are enabled.", 400);
+    }
+
+    const result = await upstream("/rest/v1/rpc/admin_set_invoice_payment_settings", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_invoice_id: invoiceId,
+        p_online_payment_enabled: true,
+        p_partial_payment_enabled: body.partial_payment_enabled,
+        p_deposit_amount: depositAmount,
+        p_provider: "paystack"
+      }
+    });
+
+    if (!result.ok) {
+      return invoiceSettingsFailure(result, "The invoice payment settings could not be saved. Refresh the invoice and try again.");
+    }
+
+    const settings = result.data;
+    if (
+      !settings ||
+      typeof settings !== "object" ||
+      Array.isArray(settings) ||
+      String(settings.invoice_id || "").toLowerCase() !== invoiceId ||
+      settings.online_payment_enabled !== true ||
+      settings.online_payment_provider !== "paystack" ||
+      settings.partial_payment_enabled !== body.partial_payment_enabled
+    ) {
+      return errorResponse("The invoice payment settings response could not be verified.", 502);
+    }
+
+    const savedDeposit = settings.deposit_amount === null || settings.deposit_amount === undefined
+      ? null
+      : Number(settings.deposit_amount);
+    if (
+      (depositAmount === null && savedDeposit !== null) ||
+      (depositAmount !== null &&
+        (!Number.isFinite(savedDeposit) || Math.abs(savedDeposit - depositAmount) > 0.001))
+    ) {
+      return errorResponse("The invoice payment settings response could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      invoice_id: invoiceId,
+      online_payment_enabled: true,
+      online_payment_provider: "paystack",
+      partial_payment_enabled: body.partial_payment_enabled,
+      deposit_amount: savedDeposit
+    });
+  }
+
   async function manualPaymentFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
@@ -2385,7 +2568,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         : errorResponse("Method not allowed.", 405);
     }
 
-    if (method !== "GET" && method !== "POST") {
+    if (method !== "GET" && method !== "POST" && method !== "PUT") {
       return errorResponse("Method not allowed.", 405);
     }
 
@@ -2399,6 +2582,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         user: currentSession.user,
         expiresAt: currentSession.expiresAt
       });
+    }
+
+    if (url.pathname === "/api/admin/invoices/partial-payment" && method === "GET") {
+      return listInvoicePartialPaymentSettings(url);
+    }
+
+    if (/^\/api\/admin\/invoices\/[0-9a-f-]+\/partial-payment$/i.test(url.pathname) && method === "PUT") {
+      return updateInvoicePartialPaymentSettings(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/manual-payments/queue" && method === "GET") {
