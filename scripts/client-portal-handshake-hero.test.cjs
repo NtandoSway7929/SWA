@@ -27,7 +27,7 @@ test("welcome hero uses a full-bleed service-page banner without a rounded card 
   assert.match(heroStyles, /#overview-section \.portal-hero\{[\s\S]*?isolation:isolate/);
   assert.match(heroStyles, /display:grid;[\s\S]*?place-items:center/);
   assert.match(heroStyles, /width:100vw;[\s\S]*?margin-left:calc\(50% - 50vw\)/);
-  assert.match(heroStyles, /html,body\\{overflow-x:clip\\}/);
+  assert.match(heroStyles, /html,body\{overflow-x:clip\}/);
   assert.match(heroStyles, /overflow:visible/);
   assert.match(heroStyles, /border:0/);
   assert.doesNotMatch(heroStyles, /border-radius\s*:/);
