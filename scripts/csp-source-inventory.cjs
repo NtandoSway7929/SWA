@@ -60,23 +60,32 @@ function hostOf(value) {
 }
 
 function countQuotedStyleAttributes(source) {
-  return [...source.matchAll(/\\s+style\\s*=\\s*(?:\"[^\"]*\"|'[^']*')/gi)].length;
+  return [...source.matchAll(/\s+style\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
 }
 
 function resolveLocalScriptPath(relativePath, sourceUrl, root = ROOT) {
   try {
-    const origin = "https://swayphics.inventory";
-    const pagePath = relativePath.replace(/\\\\/g, "/");
+    const origin = "https://swayphics.co.za";
+    const pagePath = relativePath.replace(/\\/g, "/");
     const pageUrl = new URL(pagePath, origin + "/");
     const scriptUrl = new URL(sourceUrl, pageUrl);
-    if (scriptUrl.origin !== origin) return null;
-    if (!/\\.(?:m?js)$/i.test(scriptUrl.pathname)) return null;
+
+    if (
+      scriptUrl.protocol !== "https:" ||
+      (scriptUrl.origin !== origin && scriptUrl.origin !== "https://www.swayphics.co.za")
+    ) {
+      return null;
+    }
+
+    if (!/\.(?:m?js)$/i.test(scriptUrl.pathname)) return null;
 
     const decodedPath = decodeURIComponent(scriptUrl.pathname);
     const absolutePath = path.resolve(root, "." + decodedPath);
     const relativeToRoot = path.relative(path.resolve(root), absolutePath);
+
     if (relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot)) return null;
     if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) return null;
+
     return absolutePath;
   } catch (_) {
     return null;
@@ -111,6 +120,7 @@ function scanHtml(relativePath, source, root = ROOT) {
       scripts.push({ src, integrity: attributes.has("integrity") });
       const localScriptPath = resolveLocalScriptPath(relativePath, src, root);
       if (localScriptPath) localScriptPaths.add(localScriptPath);
+
       if (/^https?:\/\//i.test(src)) {
         externalScriptUrls.push(src);
         if (!attributes.has("integrity")) missingSri.push(src);
@@ -136,6 +146,12 @@ function scanHtml(relativePath, source, root = ROOT) {
     inlineStyleBytes += bytes;
     inlineStyles.push({ bytes, sha256: "sha256-" + hash });
   }
+
+  const externalScriptStyleAttributeCount = [...localScriptPaths].reduce(
+    (total, scriptPath) =>
+      total + countQuotedStyleAttributes(fs.readFileSync(scriptPath, "utf8")),
+    0
+  );
 
   const resourceUrls = [];
   const resourceTagPattern = /<(?:script|link|img|iframe|source|video|audio)\b([^>]*)>/gi;
@@ -166,7 +182,8 @@ function scanHtml(relativePath, source, root = ROOT) {
     inlineStyleBlockCount: inlineStyles.length,
     inlineStyleBytes,
     inlineStyleHashes: inlineStyles.map((item) => item.sha256),
-    inlineStyleAttributeCount: [...source.matchAll(/\s+style\s*=\s*(?:\"[^\"]*\"|'[^']*')/gi)].length
+    inlineStyleAttributeCount: countQuotedStyleAttributes(source) + externalScriptStyleAttributeCount,
+    externalScriptStyleAttributeCount
   };
 }
 
@@ -209,6 +226,7 @@ if (require.main === module) {
       "Total inline style bytes: " + inventory.totalInlineStyleBytes + "\n" +
       "Pages with inline style attributes: " + inventory.pagesWithInlineStyleAttributes + "\n" +
       "Total inline style attributes: " + inventory.totalInlineStyleAttributes + "\n" +
+      "External-script-generated style attributes: " + inventory.totalExternalScriptStyleAttributes + "\n" +
       "Unique inline style hashes: " + inventory.inlineStyleHashes.length + "\n" +
       "External script hosts: " + inventory.externalScriptHosts.join(", ") + "\n" +
       "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n" +
