@@ -161,7 +161,39 @@ admin_set_invoice_payment_settings(...) is an authenticated SECURITY DEFINER RPC
 
 The current SQL implementation sets online_payment_enabled = true and online_payment_provider = paystack internally, regardless of the corresponding p_online_payment_enabled / p_provider parameters. A new BFF route must not expose those as caller-selectable controls or imply that it can choose another provider. Its UI/contract should expose only the supported partial-payment and deposit settings until the RPC semantics are deliberately revised under a separately approved schema change.
 
-## 9. Release restrictions and remaining gaps
+## 9. Bank-statement import and review: owner-only invoker operations
+
+**Production permission result:** the bank-statement import and line-review workflows are Owner-only, not ordinary active-admin operations. The production catalog, ACL and RLS queries were read-only.
+
+### Database functions
+
+- public.is_swayphics_owner() is a SECURITY DEFINER predicate with an empty search_path. It returns true only for the authenticated user whose admin_users record is active and has the owner role.
+- public.import_bank_statement(p_account_label text, p_source_file_name text, p_source_file_sha256 text, p_period_start date, p_period_end date, p_rows jsonb) is SECURITY INVOKER with an empty search_path and an authenticated execute grant. It independently requires auth.uid() and is_swayphics_owner(); accepts 1–10,000 rows; enforces an ordered statement period and the account/file hash uniqueness constraint; and inserts the import header and all statement lines in one transaction. It checks that the inserted row count matches the submitted JSON row count before returning {ok, import_id, row_count}.
+- public.review_bank_statement_line(p_line_id uuid, p_decision text, p_source_type text, p_source_id uuid, p_ignore_reason text) is SECURITY INVOKER with an empty search_path and an authenticated execute grant. It independently requires auth.uid() and is_swayphics_owner(), locks the selected line FOR UPDATE, and accepts only an unmatched line. A matched decision permits only payment or budget_entry sources and uses a transaction-level advisory lock to prevent reusing the same source. An ignored decision requires a reason of 1–1,000 characters and no source reference.
+
+### RLS and table grants
+
+bank_statement_imports and bank_statement_lines both have RLS enabled. Their policies restrict SELECT/INSERT/UPDATE to the active owner. Import inserts must carry imported_by=auth.uid(); statement-line reads are scoped through an import owned by auth.uid(); line inserts must begin unmatched with no matched source, reviewer or ignore reason. The review function performs the state transition through its invoker privileges and owner-scoped RLS. There is no general public or service-role BFF shortcut.
+
+Payments and budget_entries remain independently subject to their own RLS and business rules. The candidate reads used by the review pool are fixed server-selected projections; line matching is not allowed to turn into a generic lookup or arbitrary source selector.
+
+### BFF implementation boundary
+
+The isolated BFF exposes five fixed routes:
+
+- GET /api/admin/bank-statements/imports: a bounded 50-row import list.
+- GET /api/admin/bank-statements/imports/:import_id: one import header plus a paged set of at most 100 statement lines; offset is bounded.
+- GET /api/admin/bank-statements/imports/:import_id/review-pool: fixed reads of eligible EFT payment candidates, posted ZAR budget entries and already matched source references for the statement period with a seven-day margin.
+- POST /api/admin/bank-statements/imports: validates the normalized rows and calls only public.import_bank_statement.
+- POST /api/admin/bank-statements/lines/:line_id/review: validates matched/ignored fields and calls only public.review_bank_statement_line.
+
+Every route calls public.is_swayphics_owner() with the session's user JWT before making table/RPC requests. The invoker RPCs and RLS repeat the permission boundary. The BFF never accepts an actor/user ID, bucket, table, select/filter expression or RPC name from the browser.
+
+The import body has a dedicated 12 MiB streaming limit because the RPC accepts up to 10,000 normalized rows; the router applies that exception only to POST /api/admin/bank-statements/imports. The normal 16 KiB limit remains unchanged for every other BFF route. The BFF constrains descriptions to 500 characters, bank references to 240 characters, numeric values to non-zero two-decimal amounts, and row fingerprints/file hashes to lowercase SHA-256 hex. It rejects duplicate row numbers before the RPC. The CSV itself is parsed in the browser and only normalized rows are submitted; the BFF does not receive or store a raw file.
+
+The current admin-dashboard/bank-reconciliation-import.js UI has not been migrated and still calls Supabase using the old browser-held token model. These BFF routes are prototype-only and are not deployed. No production function, table, grant, RLS policy or migration was changed.
+
+## 10. Release restrictions and remaining gaps
 
 - The manual-payment BFF slice is implemented only in the PR #505 prototype and covered by mocked Node and local Workerd tests. It has not been hosted-preview-tested or deployed.
 - No existing login/dashboard module has been migrated to the BFF. The current manual-payment UI still uses the prior localStorage bearer-token model.
