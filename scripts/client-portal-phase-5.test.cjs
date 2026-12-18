@@ -160,12 +160,14 @@ test("the Edge Function is configured for application-level portal-token authent
 });
 
 
-test("business asset uploads use the same database-side portal token validation as portal access", () => {
-  assert.match(uploadEdge, /portalClient\.rpc\("get_client_portal",\s*\{\s*p_token:\s*token\s*\}\)/);
-  assert.match(uploadEdge, /SUPABASE_ANON_KEY.*SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(uploadEdge, /data\?\.ok === true \? data\.client\?\.id : null/);
-  assert.match(uploadEdge, /if \(error \|\| !clientId\) return null/);
+test("business asset uploads validate the hashed portal token without loading the full portal payload", () => {
+  assert.match(uploadEdge, /async function sha256Hex/);
+  assert.match(uploadEdge, /from\("client_portal_tokens"\)/);
+  assert.match(uploadEdge, /select\("id,client_id,active,expires_at"\)/);
+  assert.match(uploadEdge, /\.eq\("token_hash", tokenHash\)/);
+  assert.match(uploadEdge, /\.eq\("active", true\)/);
   assert.match(uploadEdge, /auth\.clientId/);
-  assert.doesNotMatch(uploadEdge, /crypto\.subtle\.digest/);
+  assert.match(uploadEdge, /consume_client_portal_action_rate_limit/);
+  assert.doesNotMatch(uploadEdge, /get_client_portal/);
   assert.doesNotMatch(uploadEdge, /auth\.token\.client_id/);
 });
