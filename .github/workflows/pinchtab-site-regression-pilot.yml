@@ -207,7 +207,7 @@ jobs:
             docker logs --tail 240 pinchtab-ci > artifacts/pinchtab/server.log 2>&1 || true
             exit 1
           fi
-      - name: Audit all eight selected public routes
+      - name: Audit all ten selected public routes
         shell: bash
         run: |
           set -euo pipefail
@@ -240,6 +240,8 @@ jobs:
           terms-and-conditions|https://swayphics.co.za/terms-and-conditions/
           paia-manual|https://swayphics.co.za/paia-manual/
           services|http://swayphics-preview:8765/services/
+          service-brand-identity|http://swayphics-preview:8765/services/brand-identity/
+          service-website-design|http://swayphics-preview:8765/services/website-design/
           ROUTES
 
       - name: Capture deterministic responsive screenshots
@@ -284,6 +286,21 @@ jobs:
           sleep 3
           pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$services_tab_id" -o "$out_dir/services-desktop-1440x900.png"
 
+          brand_nav_output="$(pinchtab --server "$PINCHTAB_SERVER" nav "http://swayphics-preview:8765/services/brand-identity/" --new-tab)"
+          printf '%s\\n' "$brand_nav_output" > "$out_dir/service-brand-identity-navigation.log"
+          brand_tab_id="$(printf '%s\\n' "$brand_nav_output" | sed -n '1p' | tr -d '\\r')"
+          if [[ -z "$brand_tab_id" || "$brand_tab_id" == \\{* ]]; then
+            echo "::error::Could not extract a tab ID for Brand Identity service screenshot capture."
+            cat "$out_dir/service-brand-identity-navigation.log"
+            exit 1
+          fi
+          pinchtab --server "$PINCHTAB_SERVER" set viewport 390 844 --dpr 1 --mobile --tab "$brand_tab_id"
+          sleep 3
+          pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$brand_tab_id" -o "$out_dir/service-brand-identity-mobile-390x844.png"
+          pinchtab --server "$PINCHTAB_SERVER" set viewport 1440 900 --dpr 1 --tab "$brand_tab_id"
+          sleep 3
+          pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$brand_tab_id" -o "$out_dir/service-brand-identity-desktop-1440x900.png"
+
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -294,6 +311,8 @@ jobs:
               "homepage-desktop-1440x900.png",
               "services-mobile-390x844.png",
               "services-desktop-1440x900.png",
+              "service-brand-identity-mobile-390x844.png",
+              "service-brand-identity-desktop-1440x900.png",
           ]
           errors = []
           for name in required:
@@ -317,7 +336,7 @@ jobs:
           if pinchtab --server "$PINCHTAB_SERVER" compare \
               "https://swayphics.co.za" \
               "$preview_url" \
-              --pages "/,/services/,/card/,/testimonial/,/privacy-policy/,/cookie-policy/,/terms-and-conditions/,/paia-manual/" \
+              --pages "/,/services/,/services/brand-identity/,/services/website-design/,/card/,/testimonial/,/privacy-policy/,/cookie-policy/,/terms-and-conditions/,/paia-manual/" \
               --concurrency 1 \
               --format html \
               --output-dir "$compare_dir" \
@@ -350,6 +369,8 @@ jobs:
               ("terms-and-conditions", "https://swayphics.co.za/terms-and-conditions/"),
               ("paia-manual", "https://swayphics.co.za/paia-manual/"),
               ("services", "https://swayphics.co.za/services/"),
+              ("service-brand-identity", "https://swayphics.co.za/services/brand-identity/"),
+              ("service-website-design", "https://swayphics.co.za/services/website-design/"),
           ]
           failures = []
           rows = []
@@ -554,7 +575,7 @@ jobs:
               lines.append(f"| {row['slug']} | {status} | {score} | {js} | {assets} | {failed} | {missing} |")
           lines.extend([
               "",
-              "Responsive screenshot artifacts: responsive/homepage-mobile-390x844.png, responsive/homepage-tablet-768x1024.png, responsive/homepage-desktop-1440x900.png, responsive/services-mobile-390x844.png, responsive/services-desktop-1440x900.png.",
+              "Responsive screenshot artifacts: responsive/homepage-mobile-390x844.png, responsive/homepage-tablet-768x1024.png, responsive/homepage-desktop-1440x900.png, responsive/services-mobile-390x844.png, responsive/services-desktop-1440x900.png, responsive/service-brand-identity-mobile-390x844.png, responsive/service-brand-identity-desktop-1440x900.png.",
               "Artifacts: audit route folders, responsive screenshots, visual-compare, summary.json, summary.csv.",
               "This workflow is observational: it does not fail on existing site findings or visual differences. It fails only when PinchTab cannot produce valid reports.",
           ])
