@@ -141,3 +141,14 @@ test("Website Design hero background image is preloaded at high priority", () =>
   ));
   assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
 });
+
+
+test("the homepage shows selected work before client testimonials", () => {
+  const selectedWork = home.indexOf('<section class="selected-work"');
+  const testimonials = home.indexOf('<section class="testimonials"');
+  const about = home.indexOf('<section class="about"');
+
+  assert.ok(selectedWork >= 0, "Selected Work section must exist");
+  assert.ok(testimonials > selectedWork, "visitors should see examples of the work before testimonials");
+  assert.ok(about > testimonials, "About should follow the proof sections");
+});
