@@ -287,9 +287,9 @@ jobs:
           pinchtab --server "$PINCHTAB_SERVER" screenshot --tab "$services_tab_id" -o "$out_dir/services-desktop-1440x900.png"
 
           brand_nav_output="$(pinchtab --server "$PINCHTAB_SERVER" nav "http://swayphics-preview:8765/services/brand-identity/" --new-tab)"
-          printf '%s\\n' "$brand_nav_output" > "$out_dir/service-brand-identity-navigation.log"
-          brand_tab_id="$(printf '%s\\n' "$brand_nav_output" | sed -n '1p' | tr -d '\\r')"
-          if [[ -z "$brand_tab_id" || "$brand_tab_id" == \\{* ]]; then
+          printf '%s\n' "$brand_nav_output" > "$out_dir/service-brand-identity-navigation.log"
+          brand_tab_id="$(printf '%s\n' "$brand_nav_output" | sed -n '1p' | tr -d '\r')"
+          if [[ -z "$brand_tab_id" || "$brand_tab_id" == \{* ]]; then
             echo "::error::Could not extract a tab ID for Brand Identity service screenshot capture."
             cat "$out_dir/service-brand-identity-navigation.log"
             exit 1
