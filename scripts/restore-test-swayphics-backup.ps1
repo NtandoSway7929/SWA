@@ -151,7 +151,10 @@ function Invoke-LocalPg {
         return $output
     }
     finally {
-        if ($process) { $process.Dispose() }
+        if ($process) {
+            try { if (-not $process.HasExited) { $process.Kill(); [void]$process.WaitForExit(10000) } } catch { }
+            $process.Dispose()
+        }
     }
 }
 
@@ -217,8 +220,9 @@ try {
     Invoke-LocalPg $initdb @('-D',$data,'--username=postgres','--encoding=UTF8','--auth-local=trust','--auth-host=trust') $controlLog -TimeoutSeconds 180 | Out-Null
 
     Set-RestoreStage 'starting_cluster' "Starting PostgreSQL on 127.0.0.1:$Port."
-    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog -TimeoutSeconds 120 | Out-Null
+    # Mark startup as attempted so cleanup also checks/stops a server if pg_ctl times out after spawning it.
     $started = $true
+    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog -TimeoutSeconds 120 | Out-Null
 
     $base = @('-X','-A','-t','-q','--no-password','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d','postgres')
     Set-RestoreStage 'checking_extensions' 'Checking that every required extension is available locally.'
