@@ -102,7 +102,7 @@ test("the manual-payment BFF slice uses only fixed Edge Function actions and the
 
 test("the finance permission audit preserves service-role-only, RLS and owner-only boundaries", () => {
   assert.match(financialAudit, /service_role and postgres, not authenticated/i);
-  assert.match(financialAudit, /RLS is enabled/i);
+  assert.match(financialAudit, /RLS enabled on all of these inspected tables/i);
   assert.match(financialAudit, /must not attempt to read them directly/i);
   assert.match(financialAudit, /is_swayphics_owner\(\)/);
   assert.match(contracts, /\| R4 \| Owner-only destructive test-payment operations/);
