@@ -73,7 +73,9 @@ test("text feedback and accessible ratings remain after icon removal", () => {
   assert.ok(home.includes("Your enquiry has been received"));
   const accessibleRating = "aria-label=" + '"' + "$" + "{rating} out of 5 rating" + '"' ;
   assert.ok(home.includes(accessibleRating));
-  assert.ok(home.includes(".form-status.success"));
+  const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
+  const sectionsCss = fs.readFileSync(path.join(root, "homepage-sections.css"), "utf8");
+  assert.ok(home.includes(".form-status.success") || foundationCss.includes(".form-status.success") || sectionsCss.includes(".form-status.success"));
 });
 
 
@@ -156,4 +158,24 @@ test("Website Design desktop and mobile hero background images are preloaded at 
   ), "mobile hero image should be preloaded at high priority");
   assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
   assert.ok(websiteDesign.includes("--sp-service-hero-image-mobile: url("));
+});
+
+test("homepage foundation stylesheets preserve the original two-style cascade boundaries", () => {
+  const fontsStylesheet = home.indexOf('<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">');
+  const foundationStylesheet = home.indexOf('<link rel="stylesheet" href="/homepage-foundation.css?v=20261218-csp-foundation-2">');
+  const sectionsStylesheet = home.indexOf('<link rel="stylesheet" href="/homepage-sections.css?v=20261218-csp-sections-1">');
+  const laterHomepageOverrides = home.indexOf('<style id="sway-public-announcements">');
+
+  assert.ok(fontsStylesheet >= 0, "Google Fonts stylesheet must remain");
+  assert.ok(foundationStylesheet > fontsStylesheet, "foundation stylesheet must follow Google Fonts");
+  assert.ok(sectionsStylesheet > foundationStylesheet, "second extracted stylesheet must follow the first");
+  assert.ok(laterHomepageOverrides > sectionsStylesheet, "later homepage overrides must retain their original order");
+  assert.equal([...home.matchAll(/<style\b[^>]*>/gi)].length, 16, "only the two largest foundation blocks should be externalised");
+
+  const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
+  const sectionsCss = fs.readFileSync(path.join(root, "homepage-sections.css"), "utf8");
+  assert.ok(foundationCss.includes(".nav-links a.active"), "foundation navigation styles must be retained");
+  assert.ok(sectionsCss.includes(".mobile-menu"), "second stylesheet must retain mobile menu styles");
+  assert.ok(sectionsCss.includes(".why-swayphics"), "second stylesheet must retain homepage section styles");
+  assert.equal(/<\/?style\b/i.test(foundationCss + sectionsCss), false, "external files must contain CSS only");
 });
