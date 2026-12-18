@@ -450,7 +450,7 @@ test("budget receipt BFF exposes only owner-checked list and receipt-ID signed-p
   assert.match(bffCore, /signedUrl\.origin !== base\.origin/);
   assert.match(bffCore, /decodedObjectPath !== storagePath/);
   assert.doesNotMatch(bffRouter, /budget\/receipts\/upload/);
-  assert.doesNotMatch(bffRouter, /budget\/receipts\\/\[0-9a-f-\\]\+\\/download.*DELETE/);
+  assert.ok(!bffRouter.includes("/api/admin/budget/receipts/upload"));
   assert.match(budgetReceiptMigration, /insert into storage\.buckets/);
   assert.match(budgetReceiptMigration, /swayphics-budget-receipts/);
   assert.match(budgetReceiptMigration, /public = false/);
