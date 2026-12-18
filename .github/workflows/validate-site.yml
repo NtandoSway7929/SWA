@@ -22,6 +22,7 @@ jobs:
           node --check homepage-service-enquiry-prefill.js
           node --check homepage-anchor-navigation.js
           node --check homepage-mobile-navigation.js
+          node --check homepage-public-experience.js
           node --check admin-dashboard/admin-budget-receipts.js
           node --check admin-dashboard/admin-settings-expanded.js
           node --check admin-dashboard/lead-whatsapp.js
@@ -204,6 +205,9 @@ jobs:
 
       - name: Test homepage mobile navigation extraction
         run: node --test scripts/homepage-mobile-navigation.test.cjs
+
+      - name: Test homepage public-experience extraction
+        run: node --test scripts/homepage-public-experience.test.cjs
 
       - name: Validate homepage selected-work contrast
         run: node --test scripts/homepage-selected-work-contrast.test.cjs
