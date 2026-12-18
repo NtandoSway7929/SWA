@@ -158,7 +158,7 @@ test("checked-in CSP hash manifest matches the current production HTML source tr
   assert.equal(adminDashboard.externalScriptStyleAttributeCount, 63);
   assert.equal(bankReconciliation.externalScriptStyleAttributeCount, 1);
   assert.equal(inventory.totalExternalScriptStyleAttributes, 68);
-  assert.equal(inventory.totalInlineStyleAttributes, 123);
+  assert.equal(inventory.totalInlineStyleAttributes, 119);
   assert.equal(inventory.pagesWithInlineStyleAttributes, 23);
 
   assert.equal(manifest.scope.repositoryHtmlFilesScanned, inventory.pageCount);
