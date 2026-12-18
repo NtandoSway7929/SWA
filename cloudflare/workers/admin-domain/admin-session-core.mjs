@@ -2,6 +2,9 @@ const SESSION_KEY = "admin_session_v1";
 const MAX_BODY_BYTES = 16 * 1024;
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const REFRESH_SKEW_MS = 2 * 60 * 1000;
+const LOGIN_RATE_LIMIT_KEY = "admin_login_rate_limit_v1";
+const LOGIN_RATE_LIMIT_MAX = 8;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 const ASSESSMENT_SELECT = [
   "id",
@@ -291,6 +294,47 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     if (typeof storage.deleteAlarm === "function") {
       await storage.deleteAlarm();
     }
+  }
+
+  async function consumeLoginAttempt() {
+    const timestamp = now();
+    let record = await storage.get(LOGIN_RATE_LIMIT_KEY);
+
+    if (
+      !record ||
+      !Number.isFinite(record.windowStartedAt) ||
+      !Number.isFinite(record.attempts) ||
+      timestamp >= record.windowStartedAt + LOGIN_RATE_LIMIT_WINDOW_MS
+    ) {
+      record = { attempts: 0, windowStartedAt: timestamp };
+    }
+
+    if (record.attempts >= LOGIN_RATE_LIMIT_MAX) {
+      return {
+        allowed: false,
+        retryAfter: Math.max(
+          1,
+          Math.ceil((record.windowStartedAt + LOGIN_RATE_LIMIT_WINDOW_MS - timestamp) / 1000)
+        )
+      };
+    }
+
+    record.attempts += 1;
+    await storage.put(LOGIN_RATE_LIMIT_KEY, record);
+
+    if (typeof storage.setAlarm === "function") {
+      await storage.setAlarm(record.windowStartedAt + LOGIN_RATE_LIMIT_WINDOW_MS);
+    }
+
+    return { allowed: true, remaining: LOGIN_RATE_LIMIT_MAX - record.attempts };
+  }
+
+  async function resetLoginAttempts() {
+    await storage.delete(LOGIN_RATE_LIMIT_KEY);
+    if (typeof storage.deleteAlarm === "function") {
+      await storage.deleteAlarm();
+    }
+    return { reset: true };
   }
 
   async function refreshSession(session) {
@@ -701,6 +745,18 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function handle(request) {
     const url = new URL(request.url);
     const method = request.method.toUpperCase();
+
+    if (url.pathname === "/login-rate/consume") {
+      return method === "POST"
+        ? jsonResponse(await consumeLoginAttempt())
+        : errorResponse("Method not allowed.", 405);
+    }
+
+    if (url.pathname === "/login-rate/reset") {
+      return method === "POST"
+        ? jsonResponse(await resetLoginAttempts())
+        : errorResponse("Method not allowed.", 405);
+    }
 
     if (!config) {
       return errorResponse("Administrator services are not configured.", 503);
