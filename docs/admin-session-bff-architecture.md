@@ -187,7 +187,7 @@ Manual evidence, evidence withdrawal, retention management and privacy-request e
 
 ### Known remaining controls
 
-- No dedicated edge login rate-limit is implemented in this prototype yet.
+- The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is combined with the session encryption secret to derive the limiter ID; the raw IP is not persisted. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
 - Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
 - The prototype's current session expiry is absolute and fixed at eight hours.
 - Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
