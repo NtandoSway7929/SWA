@@ -177,7 +177,7 @@ The prototype still has **no deployed BFF**. The existing login page and every d
 
 ### Validation status
 
-GitHub Actions run [#50302876804](https://github.com/NtandoSway7929/SWA/actions/runs/50302876804) completed successfully on post-sync prototype commit `bfaced637c98388ee1aa7ed35eff88032a3e9a8a`. All **70 site-validation workflow steps** passed. Focused suites passed: admin routing **10/10**, mocked BFF authentication/session tests **82/82**, route-contract and financial-permission tests **17/17**, and local Cloudflare Workers Workerd/Miniflare SQLite Durable Object runtime tests **14/14**. The run also passed homepage service-enquiry prefill regression and CSP source inventory (**9/9**); the manifest matched all 53 HTML pages. BFF coverage includes manual payments, bank transfers, receipt delivery, invoice settings, Yoco reconciliation reads/writes, owner-only R4 test-payment maintenance, owner-only bank-statement import/review, and Standard Lead consent queue/response-recording. The branch is 0 commits behind main; two later commits update only documentation. Existing dashboard modules remain on the prior token model; no BFF is deployed.
+GitHub Actions run [#50305550032](https://github.com/NtandoSway7929/SWA/actions/runs/50305550032) completed successfully on current prototype commit `c5cc06bbed6536651fdfac1fad1c52c782883380`. All **70 site-validation workflow steps** passed. Focused suites passed: admin routing **10/10**, mocked BFF authentication/session tests **85/85**, route-contract and financial-permission tests **20/20**, and local Cloudflare Workers Workerd/Miniflare SQLite Durable Object runtime tests **15/15**. Tender coverage includes the fixed campaign read, bounded prospects/evidence, private-field exclusion and the intentionally withheld campaign writes/email/CRM promotion. The run also covered the Standard Lead consent queue/record routes, Yoco, finance and BOF. The branch is 0 commits behind main. Existing dashboard modules remain on the prior token model; no BFF is deployed.
 
 This is CI evidence only. Hosted Worker Preview verification has not been performed: the deployed admin Worker has previews disabled, and the prototype has not been deployed with its Durable Object binding. The BFF remains disabled in production. No production secret has been provisioned.
 
@@ -195,6 +195,7 @@ This is CI evidence only. Hosted Worker Preview verification has not been perfor
 - `POST /api/admin/bank-transfers/:submission_id/reject`
 - `GET /api/admin/leads/email-consent`
 - `POST /api/admin/leads/:lead_id/email-consent`
+- `GET /api/admin/tender-corporate-groups`
 - `GET /api/admin/tender-corporate-groups`
 - `GET /api/admin/payment-receipts/queue`
 - `POST /api/admin/payment-receipts/:payment_id/send`
