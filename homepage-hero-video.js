@@ -1,3 +1,4 @@
+
 /* Defer the decorative hero video; small screens keep the responsive still image. */
 (() => {
     const heroVideo = document.querySelector(".hero-video");
