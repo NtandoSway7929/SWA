@@ -103,6 +103,41 @@ function isKnownRoute(pathname, method) {
   return false;
 }
 
+async function readBoundedBody(request) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return { ok: false, tooLarge: true };
+  }
+  if (!request.body) return { ok: true, bytes: new Uint8Array() };
+
+  const reader = request.clone().body.getReader();
+  const chunks = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return { ok: false, tooLarge: true };
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return { ok: false, tooLarge: false };
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes };
+}
+
 async function internalRequest(stub, pathname, search, request) {
   const method = request.method.toUpperCase();
   const headers = new Headers();
@@ -111,11 +146,14 @@ async function internalRequest(stub, pathname, search, request) {
 
   let body;
   if (method !== "GET" && method !== "HEAD") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > MAX_BODY_BYTES) return jsonError("The request is too large.", 413);
-    const bytes = await request.clone().arrayBuffer();
-    if (bytes.byteLength > MAX_BODY_BYTES) return jsonError("The request is too large.", 413);
-    body = bytes;
+    const bounded = await readBoundedBody(request);
+    if (!bounded.ok) {
+      return jsonError(
+        bounded.tooLarge ? "The request is too large." : "The request body could not be read.",
+        bounded.tooLarge ? 413 : 400
+      );
+    }
+    body = bounded.bytes;
   }
 
   const internal = new Request(
