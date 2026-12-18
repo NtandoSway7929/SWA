@@ -1,5 +1,6 @@
 const SESSION_KEY = "admin_session_v1";
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BANK_STATEMENT_IMPORT_BODY_BYTES = 12 * 1024 * 1024;
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const REFRESH_SKEW_MS = 2 * 60 * 1000;
 const LOGIN_RATE_LIMIT_KEY = "admin_login_rate_limit_v1";
@@ -258,9 +259,9 @@ function jwtExpiryMs(token) {
   }
 }
 
-async function readJsonBody(request) {
+async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
+  if (declaredLength > maxBytes) {
     return { ok: false, status: 413, value: null };
   }
 
@@ -271,7 +272,7 @@ async function readJsonBody(request) {
     return { ok: false, status: 400, value: null };
   }
 
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
     return { ok: false, status: 413, value: null };
   }
 
@@ -1603,6 +1604,561 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
   }
 
+  async function requireSwayphicsOwner() {
+    const result = await upstream("/rest/v1/rpc/is_swayphics_owner", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {}
+    });
+
+    if (!result.ok) {
+      if (result.status === 401) {
+        await clearSession();
+        return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
+      }
+      return errorResponse("Owner permissions could not be verified.", 503);
+    }
+
+    if (result.data !== true) {
+      return errorResponse("This bank-statement operation is restricted to the active Swayphics owner.", 403);
+    }
+
+    return null;
+  }
+
+  function validBankStatementDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00.000Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function shiftBankStatementDate(value, days) {
+    const date = new Date(value + "T00:00:00.000Z");
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function bankStatementFailure(result, fallback) {
+    if (result.status === 401) {
+      return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
+    }
+    if (result.status === 403) {
+      return errorResponse("The owner-only bank-statement permission was denied.", 403);
+    }
+    if (result.status === 404) {
+      return errorResponse("The selected bank-statement record could not be found.", 404);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.message === "string"
+        ? result.data.message.trim().slice(0, 300)
+        : typeof result.data?.error === "string"
+          ? result.data.error.trim().slice(0, 300)
+          : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  function bankStatementImportId(pathname, suffix = "") {
+    const pattern = new RegExp(
+      "^/api/admin/bank-statements/imports/([0-9a-f-]+)" + suffix + "$",
+      "i"
+    );
+    const match = pathname.match(pattern);
+    const id = match && match[1] ? match[1] : "";
+    return UUID_PATTERN.test(id) ? id.toLowerCase() : "";
+  }
+
+  async function listBankStatementImports(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The bank-statement list does not accept query parameters.", 400);
+    }
+
+    const ownerError = await requireSwayphicsOwner();
+    if (ownerError) return ownerError;
+
+    const result = await upstream(
+      "/rest/v1/bank_statement_imports?select=id,account_label,source_file_name,period_start,period_end,row_count,status,imported_at&order=imported_at.desc&limit=50",
+      {
+        method: "GET",
+        accessToken: currentSession.accessToken
+      }
+    );
+
+    if (!result.ok) {
+      return bankStatementFailure(result, "Saved bank statements could not be loaded.");
+    }
+    if (!Array.isArray(result.data)) {
+      return errorResponse("The saved bank-statement list response was invalid.", 502);
+    }
+
+    const imports = result.data.flatMap((row) => {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        typeof row.account_label !== "string" ||
+        typeof row.source_file_name !== "string" ||
+        !validBankStatementDate(row.period_start) ||
+        !validBankStatementDate(row.period_end) ||
+        !Number.isInteger(Number(row.row_count)) ||
+        Number(row.row_count) < 0 ||
+        !["imported", "reviewed", "archived"].includes(row.status)
+      ) {
+        return [];
+      }
+      return [{
+        id: row.id,
+        account_label: row.account_label,
+        source_file_name: row.source_file_name,
+        period_start: row.period_start,
+        period_end: row.period_end,
+        row_count: Number(row.row_count),
+        status: row.status,
+        imported_at: typeof row.imported_at === "string" ? row.imported_at : null
+      }];
+    });
+
+    return jsonResponse({ imports });
+  }
+
+  async function getBankStatementImport(url, pathname) {
+    const importId = bankStatementImportId(pathname);
+    if (!importId) {
+      return errorResponse("A valid bank-statement import is required.", 400);
+    }
+
+    for (const key of url.searchParams.keys()) {
+      if (key !== "offset" || url.searchParams.getAll(key).length !== 1) {
+        return errorResponse("The bank-statement line page query is invalid.", 400);
+      }
+    }
+
+    const offsetValues = url.searchParams.getAll("offset");
+    let offset = 0;
+    if (offsetValues.length) {
+      if (!/^\d{1,5}$/.test(offsetValues[0])) {
+        return errorResponse("The line offset must be a whole number between 0 and 10000.", 400);
+      }
+      offset = Number(offsetValues[0]);
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10000) {
+        return errorResponse("The line offset must be a whole number between 0 and 10000.", 400);
+      }
+    }
+
+    const ownerError = await requireSwayphicsOwner();
+    if (ownerError) return ownerError;
+
+    const encodedId = encodeURIComponent(importId);
+    const [importResult, lineResult] = await Promise.all([
+      upstream(
+        "/rest/v1/bank_statement_imports?select=id,account_label,period_start,period_end,row_count,status,imported_at&id=eq." + encodedId + "&limit=1",
+        { method: "GET", accessToken: currentSession.accessToken }
+      ),
+      upstream(
+        "/rest/v1/bank_statement_lines?select=id,row_number,transaction_date,description,bank_reference,amount,match_status,matched_source_type,matched_source_id,ignore_reason&import_id=eq." + encodedId + "&order=row_number.asc&limit=101&offset=" + offset,
+        { method: "GET", accessToken: currentSession.accessToken }
+      )
+    ]);
+
+    if (!importResult.ok) {
+      return bankStatementFailure(importResult, "The saved bank statement could not be loaded.");
+    }
+    if (!lineResult.ok) {
+      return bankStatementFailure(lineResult, "Statement transaction rows could not be loaded.");
+    }
+
+    const record = Array.isArray(importResult.data) ? importResult.data[0] : null;
+    if (!record || record.id !== importId) {
+      return errorResponse("The selected bank-statement import could not be found.", 404);
+    }
+    if (!Array.isArray(lineResult.data)) {
+      return errorResponse("The statement line response was invalid.", 502);
+    }
+
+    const lines = lineResult.data.flatMap((row) => {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !Number.isInteger(Number(row.row_number)) ||
+        !validBankStatementDate(row.transaction_date) ||
+        typeof row.description !== "string" ||
+        !Number.isFinite(Number(row.amount)) ||
+        !["unmatched", "matched", "ignored"].includes(row.match_status)
+      ) {
+        return [];
+      }
+      return [{
+        id: row.id,
+        row_number: Number(row.row_number),
+        transaction_date: row.transaction_date,
+        description: row.description,
+        bank_reference: typeof row.bank_reference === "string" ? row.bank_reference : null,
+        amount: Number(row.amount),
+        match_status: row.match_status,
+        matched_source_type: typeof row.matched_source_type === "string" ? row.matched_source_type : null,
+        matched_source_id: typeof row.matched_source_id === "string" ? row.matched_source_id : null,
+        ignore_reason: typeof row.ignore_reason === "string" ? row.ignore_reason : null
+      }];
+    });
+
+    const hasMore = lines.length > 100;
+    return jsonResponse({
+      import: {
+        id: record.id,
+        account_label: record.account_label,
+        period_start: record.period_start,
+        period_end: record.period_end,
+        row_count: Number(record.row_count),
+        status: record.status,
+        imported_at: record.imported_at || null
+      },
+      lines: lines.slice(0, 100),
+      offset,
+      has_more: hasMore
+    });
+  }
+
+  async function getBankStatementReviewPool(url, pathname) {
+    const importId = bankStatementImportId(pathname, "/review-pool");
+    if (!importId || [...url.searchParams.keys()].length > 0) {
+      return errorResponse("The bank-statement review-pool request is invalid.", 400);
+    }
+
+    const ownerError = await requireSwayphicsOwner();
+    if (ownerError) return ownerError;
+
+    const recordResult = await upstream(
+      "/rest/v1/bank_statement_imports?select=id,period_start,period_end&id=eq." + encodeURIComponent(importId) + "&limit=1",
+      { method: "GET", accessToken: currentSession.accessToken }
+    );
+    if (!recordResult.ok) {
+      return bankStatementFailure(recordResult, "The selected bank statement could not be loaded.");
+    }
+    const record = Array.isArray(recordResult.data) ? recordResult.data[0] : null;
+    if (!record || record.id !== importId ||
+        !validBankStatementDate(record.period_start) ||
+        !validBankStatementDate(record.period_end)) {
+      return errorResponse("The selected bank-statement period could not be verified.", 404);
+    }
+
+    const start = shiftBankStatementDate(record.period_start, -7);
+    const end = shiftBankStatementDate(record.period_end, 7);
+    const paymentPath =
+      "/rest/v1/payments?select=id,amount,paid_at,reference,method,invoice:invoices(invoice_number)" +
+      "&status=eq.paid&provider=is.null&method=eq.EFT&currency=eq.ZAR" +
+      "&paid_at=gte." + start + "&paid_at=lte." + end + "&limit=1000";
+    const budgetPath =
+      "/rest/v1/budget_entries?select=id,amount,transaction_date,entry_type,category,description,counterparty,reference,payment_method" +
+      "&status=eq.posted&currency=eq.ZAR&transaction_date=gte." + start +
+      "&transaction_date=lte." + end + "&limit=1000";
+    const usedPath =
+      "/rest/v1/bank_statement_lines?select=matched_source_type,matched_source_id&match_status=eq.matched&limit=10000";
+
+    const [paymentsResult, entriesResult, usedResult] = await Promise.all([
+      upstream(paymentPath, { method: "GET", accessToken: currentSession.accessToken }),
+      upstream(budgetPath, { method: "GET", accessToken: currentSession.accessToken }),
+      upstream(usedPath, { method: "GET", accessToken: currentSession.accessToken })
+    ]);
+
+    for (const result of [paymentsResult, entriesResult, usedResult]) {
+      if (!result.ok) {
+        return bankStatementFailure(result, "Eligible bank-matching records could not be loaded.");
+      }
+      if (!Array.isArray(result.data)) {
+        return errorResponse("The bank-matching candidate response was invalid.", 502);
+      }
+    }
+
+    return jsonResponse({
+      payments: paymentsResult.data.flatMap((row) => {
+        if (!UUID_PATTERN.test(String(row?.id || "")) ||
+            !Number.isFinite(Number(row.amount)) ||
+            typeof row.paid_at !== "string") return [];
+        const invoice = row.invoice && typeof row.invoice === "object" ? row.invoice : {};
+        return [{
+          id: row.id,
+          amount: Number(row.amount),
+          paid_at: row.paid_at,
+          reference: typeof row.reference === "string" ? row.reference : null,
+          method: typeof row.method === "string" ? row.method : null,
+          invoice: { invoice_number: typeof invoice.invoice_number === "string" ? invoice.invoice_number : null }
+        }];
+      }),
+      entries: entriesResult.data.flatMap((row) => {
+        if (!UUID_PATTERN.test(String(row?.id || "")) ||
+            !Number.isFinite(Number(row.amount)) ||
+            !validBankStatementDate(row.transaction_date)) return [];
+        return [{
+          id: row.id,
+          amount: Number(row.amount),
+          transaction_date: row.transaction_date,
+          entry_type: typeof row.entry_type === "string" ? row.entry_type : null,
+          category: typeof row.category === "string" ? row.category : null,
+          description: typeof row.description === "string" ? row.description : null,
+          counterparty: typeof row.counterparty === "string" ? row.counterparty : null,
+          reference: typeof row.reference === "string" ? row.reference : null,
+          payment_method: typeof row.payment_method === "string" ? row.payment_method : null
+        }];
+      }),
+      used: usedResult.data.flatMap((row) => {
+        if (!["payment", "budget_entry"].includes(row?.matched_source_type) ||
+            !UUID_PATTERN.test(String(row?.matched_source_id || ""))) return [];
+        return [{
+          source_type: row.matched_source_type,
+          source_id: row.matched_source_id
+        }];
+      })
+    });
+  }
+
+  async function importBankStatement(request) {
+    const ownerError = await requireSwayphicsOwner();
+    if (ownerError) return ownerError;
+
+    const parsed = await readJsonBody(request, MAX_BANK_STATEMENT_IMPORT_BODY_BYTES);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413
+          ? "The bank-statement import request exceeds the 12 MiB limit."
+          : "The bank-statement import body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set([
+      "account_label",
+      "source_file_name",
+      "source_file_sha256",
+      "period_start",
+      "period_end",
+      "rows"
+    ]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The bank-statement import contains unsupported fields.", 400);
+    }
+
+    const accountLabel = typeof body.account_label === "string" ? body.account_label.trim() : "";
+    const fileName = typeof body.source_file_name === "string" ? body.source_file_name.trim() : "";
+    const fileHash = typeof body.source_file_sha256 === "string" ? body.source_file_sha256 : "";
+    const periodStart = body.period_start;
+    const periodEnd = body.period_end;
+    const rows = body.rows;
+
+    if (
+      accountLabel.length < 1 || accountLabel.length > 100 ||
+      fileName.length < 1 || fileName.length > 240 ||
+      !/^[a-f0-9]{64}$/.test(fileHash) ||
+      !validBankStatementDate(periodStart) ||
+      !validBankStatementDate(periodEnd) ||
+      periodEnd < periodStart ||
+      !Array.isArray(rows) ||
+      rows.length < 1 ||
+      rows.length > 10000
+    ) {
+      return errorResponse("Check the account label, file details, statement period and 1–10,000 transaction rows.", 400);
+    }
+
+    const rowNumbers = new Set();
+    const validatedRows = [];
+    for (const row of rows) {
+      if (!row || typeof row !== "object" || Array.isArray(row)) {
+        return errorResponse("Each statement row must be an object.", 400);
+      }
+      const rowKeys = new Set([
+        "row_number",
+        "transaction_date",
+        "description",
+        "bank_reference",
+        "amount",
+        "line_fingerprint"
+      ]);
+      if (Object.keys(row).some((key) => !rowKeys.has(key))) {
+        return errorResponse("A statement row contains unsupported fields.", 400);
+      }
+      const rowNumber = Number(row.row_number);
+      const date = row.transaction_date;
+      const description = typeof row.description === "string" ? row.description.trim() : "";
+      const bankReference = row.bank_reference === null || row.bank_reference === undefined
+        ? ""
+        : typeof row.bank_reference === "string"
+          ? row.bank_reference.trim()
+          : null;
+      const amountText = typeof row.amount === "string" || typeof row.amount === "number"
+        ? String(row.amount).trim()
+        : "";
+      const amount = Number(amountText);
+      const fingerprint = typeof row.line_fingerprint === "string" ? row.line_fingerprint : "";
+
+      if (
+        !Number.isInteger(rowNumber) || rowNumber < 1 || rowNumber > 10001 ||
+        rowNumbers.has(rowNumber) ||
+        !validBankStatementDate(date) ||
+        !description || Array.from(description).length > 500 ||
+        bankReference === null || Array.from(bankReference).length > 240 ||
+        !/^-?(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(amountText) ||
+        !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 9999999999.99 ||
+        !/^[a-f0-9]{64}$/.test(fingerprint)
+      ) {
+        return errorResponse("A transaction row has an invalid row number, date, description, reference, amount or fingerprint.", 400);
+      }
+
+      rowNumbers.add(rowNumber);
+      validatedRows.push({
+        row_number: rowNumber,
+        transaction_date: date,
+        description,
+        bank_reference: bankReference,
+        amount: amountText,
+        line_fingerprint: fingerprint
+      });
+    }
+
+    const result = await upstream("/rest/v1/rpc/import_bank_statement", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_account_label: accountLabel,
+        p_source_file_name: fileName,
+        p_source_file_sha256: fileHash,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+        p_rows: validatedRows
+      }
+    });
+
+    if (!result.ok) {
+      if (result.status === 401) {
+        await clearSession();
+        return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
+      }
+      if (result.status === 403) {
+        return errorResponse("The owner-only bank-statement import permission was denied.", 403);
+      }
+      if (result.status === 400 || result.status === 409) {
+        const message = typeof result.data?.message === "string"
+          ? result.data.message.trim().slice(0, 300)
+          : typeof result.data?.error === "string"
+            ? result.data.error.trim().slice(0, 300)
+            : "";
+        return errorResponse(message || "The statement import was rejected. Refresh the saved statements list before retrying.", result.status);
+      }
+      return errorResponse("The statement import result could not be confirmed. Refresh the saved statements list before retrying.", 503);
+    }
+
+    const importId = String(result.data?.import_id || "");
+    if (
+      result.data?.ok !== true ||
+      !UUID_PATTERN.test(importId) ||
+      Number(result.data.row_count) !== validatedRows.length
+    ) {
+      return errorResponse("The statement import response could not be verified. Refresh the saved statements list before retrying.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      import_id: importId,
+      row_count: validatedRows.length
+    }, 201);
+  }
+
+  async function reviewBankStatementLine(request, pathname) {
+    const lineId = bankStatementImportId(
+      pathname.replace("/api/admin/bank-statements/lines/", "/api/admin/bank-statements/imports/"),
+      ""
+    );
+    if (!lineId) {
+      return errorResponse("A valid bank-statement line is required.", 400);
+    }
+
+    const ownerError = await requireSwayphicsOwner();
+    if (ownerError) return ownerError;
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set(["decision", "source_type", "source_id", "ignore_reason"]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The line-review decision contains unsupported fields.", 400);
+    }
+
+    const decision = typeof body.decision === "string" ? body.decision : "";
+    const sourceType = body.source_type === null || body.source_type === undefined
+      ? null
+      : typeof body.source_type === "string"
+        ? body.source_type
+        : "";
+    const sourceId = body.source_id === null || body.source_id === undefined
+      ? null
+      : typeof body.source_id === "string"
+        ? body.source_id.toLowerCase()
+        : "";
+    const ignoreReason = body.ignore_reason === null || body.ignore_reason === undefined
+      ? null
+      : typeof body.ignore_reason === "string"
+        ? body.ignore_reason.trim()
+        : "";
+
+    if (
+      decision === "ignored"
+        ? sourceType !== null || sourceId !== null ||
+          typeof ignoreReason !== "string" || !ignoreReason ||
+          Array.from(ignoreReason).length > 1000
+        : decision === "matched"
+          ? !["payment", "budget_entry"].includes(sourceType) ||
+            !UUID_PATTERN.test(String(sourceId || "")) ||
+            ignoreReason !== null
+          : true
+    ) {
+      return errorResponse("Check the match/ignore decision, source reference and required reason.", 400);
+    }
+
+    const result = await upstream("/rest/v1/rpc/review_bank_statement_line", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_line_id: lineId,
+        p_decision: decision,
+        p_source_type: sourceType,
+        p_source_id: sourceId,
+        p_ignore_reason: ignoreReason
+      }
+    });
+
+    if (!result.ok) {
+      return bankStatementFailure(
+        result,
+        "The bank-statement review decision could not be recorded. Refresh this line before retrying."
+      );
+    }
+
+    if (
+      result.data?.ok !== true ||
+      result.data.line_id !== lineId ||
+      result.data.decision !== decision ||
+      (decision === "matched" &&
+        (result.data.source_type !== sourceType || result.data.source_id !== sourceId))
+    ) {
+      return errorResponse("The bank-statement review response could not be verified. Refresh this line before retrying.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      line_id: lineId,
+      decision,
+      source_type: decision === "matched" ? sourceType : null,
+      source_id: decision === "matched" ? sourceId : null
+    });
+  }
+
   async function paymentReceiptFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
@@ -1848,6 +2404,27 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/admin/manual-payments" && method === "POST") {
       return recordManualPayment(request);
+    }
+
+
+    if (url.pathname === "/api/admin/bank-statements/imports" && method === "GET") {
+      return listBankStatementImports(url);
+    }
+
+    if (url.pathname === "/api/admin/bank-statements/imports" && method === "POST") {
+      return importBankStatement(request);
+    }
+
+    if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+$/i.test(url.pathname) && method === "GET") {
+      return getBankStatementImport(url, url.pathname);
+    }
+
+    if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+\/review-pool$/i.test(url.pathname) && method === "GET") {
+      return getBankStatementReviewPool(url, url.pathname);
+    }
+
+    if (/^\/api\/admin\/bank-statements\/lines\/[0-9a-f-]+\/review$/i.test(url.pathname) && method === "POST") {
+      return reviewBankStatementLine(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/payment-reconciliation/overview" && method === "GET") {
