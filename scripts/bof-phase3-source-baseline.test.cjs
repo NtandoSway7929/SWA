@@ -48,3 +48,11 @@ test("documents the deployed function provenance and non-deployment boundary", (
   assert.match(baseline, /1a448cddd6128a08060ca6fa959284b340811fb4ff281c56515c588e20b6ec74/);
   assert.match(baseline, /Do not replay either migration against production/);
 });
+
+
+test("keeps hardened v13 submission candidate separate from captured production v12 snapshot", () => {
+ const candidate=read("supabase/functions/submit-business-assessment/candidate-v13/index.ts");
+ const helper=read("supabase/functions/submit-business-assessment/candidate-v13/request-security.mjs");
+ assert.match(candidate,/getTrustedClientIp/);assert.match(candidate,/readBoundedRequestText/);assert.match(candidate,/isJsonContentType/);
+ assert.match(candidate,/npm:@supabase\\/supabase-js@2\\.120\\.1/);assert.match(helper,/headers\\.get\\("cf-connecting-ip"\\)/);assert.doesNotMatch(helper,/x-forwarded-for|x-real-ip/);
+});

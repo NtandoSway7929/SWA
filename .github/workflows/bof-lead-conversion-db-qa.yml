@@ -1,0 +1,125 @@
+name: BOF lead conversion database QA
+
+on:
+  push:
+    branches: ["chore/bof-homepage-release-baseline"]
+    paths:
+      - "supabase/migrations/20261126162735_business_opportunity_assessments.sql"
+      - "supabase/migrations/20261126181839_business_assessment_lead_conversion.sql"
+      - "supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql"
+      - "supabase/migrations/20261218193000_bof_conversion_relationship_integrity.sql"
+      - "supabase/migrations/20261218195000_harden_business_assessment_rate_limit.sql"
+
+      - "supabase/tests/business-assessment-conversion-baseline.sql"
+      - "supabase/tests/business-assessment-conversion.test.sql"
+      - "supabase/tests/business-assessment-contact-idempotency.test.sql"
+      - "supabase/tests/business-assessment-rate-limit-hardening.test.sql"
+      - "scripts/business-assessment-conversion.test.cjs"
+      - "scripts/business-assessment-rate-limit-hardening.test.cjs"
+      - "scripts/business-assessment-submission-security.test.mjs"
+      - "scripts/bof-lead-conversion-concurrency.test.sh"
+      - "scripts/bof-assessment-rate-limit-concurrency.test.sh"
+      - ".github/workflows/bof-lead-conversion-db-qa.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20261126162735_business_opportunity_assessments.sql"
+      - "supabase/migrations/20261126181839_business_assessment_lead_conversion.sql"
+      - "supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql"
+      - "supabase/migrations/20261218193000_bof_conversion_relationship_integrity.sql"
+      - "supabase/migrations/20261218195000_harden_business_assessment_rate_limit.sql"
+
+      - "supabase/tests/business-assessment-conversion-baseline.sql"
+      - "supabase/tests/business-assessment-conversion.test.sql"
+      - "supabase/tests/business-assessment-contact-idempotency.test.sql"
+      - "supabase/tests/business-assessment-rate-limit-hardening.test.sql"
+      - "scripts/business-assessment-conversion.test.cjs"
+      - "scripts/business-assessment-rate-limit-hardening.test.cjs"
+      - "scripts/business-assessment-submission-security.test.mjs"
+      - "scripts/bof-lead-conversion-concurrency.test.sh"
+      - "scripts/bof-assessment-rate-limit-concurrency.test.sh"
+      - ".github/workflows/bof-lead-conversion-db-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bof-lead-conversion-db-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # The branch-scoped push trigger keeps synthetic Phase 3 replay QA runnable while this recovery PR remains draft.
+  conversion:
+    name: Disposable PostgreSQL lead-conversion integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_WORKDIR: /tmp/bof-lead-conversion-supabase
+    steps:
+      - name: Check out candidate branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Initialise disposable Supabase project
+        run: |
+          set -euo pipefail
+          mkdir -p "$SUPABASE_WORKDIR"
+          supabase init --workdir "$SUPABASE_WORKDIR"
+          mkdir -p "$SUPABASE_WORKDIR/supabase/tests"
+          cp "$GITHUB_WORKSPACE/supabase/tests/business-assessment-conversion.test.sql" "$SUPABASE_WORKDIR/supabase/tests/"
+          cp "$GITHUB_WORKSPACE/supabase/tests/business-assessment-contact-idempotency.test.sql" "$SUPABASE_WORKDIR/supabase/tests/"
+          cp "$GITHUB_WORKSPACE/supabase/tests/business-assessment-rate-limit-hardening.test.sql" "$SUPABASE_WORKDIR/supabase/tests/"
+      - name: Start disposable Supabase
+        working-directory: /tmp/bof-lead-conversion-supabase
+        run: supabase start
+      - name: Apply conversion-only baseline and candidate migrations
+        working-directory: /tmp/bof-lead-conversion-supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "$GITHUB_WORKSPACE/supabase/tests/business-assessment-conversion-baseline.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261126162735_business_opportunity_assessments.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261126181839_business_assessment_lead_conversion.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261218103000_newsletter_rate_limit_scopes.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261218193000_bof_conversion_relationship_integrity.sql" \
+            -f "$GITHUB_WORKSPACE/supabase/migrations/20261218195000_harden_business_assessment_rate_limit.sql"
+      - name: Execute database integration assertions
+        working-directory: /tmp/bof-lead-conversion-supabase
+        run: |
+          supabase test db supabase/tests/business-assessment-conversion.test.sql
+          supabase test db supabase/tests/business-assessment-contact-idempotency.test.sql
+          supabase test db supabase/tests/business-assessment-rate-limit-hardening.test.sql
+      - name: Run two-session conversion concurrency test
+        working-directory: /tmp/bof-lead-conversion-supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
+          test -n "$DB_URL"
+          export DB_URL
+          bash "$GITHUB_WORKSPACE/scripts/bof-lead-conversion-concurrency.test.sh"
+      - name: Run concurrent BOF rate-limit bucket test
+        working-directory: /tmp/bof-lead-conversion-supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
+          test -n "$DB_URL"
+          export DB_URL
+          bash "$GITHUB_WORKSPACE/scripts/bof-assessment-rate-limit-concurrency.test.sh"
+
+      - name: Stop disposable Supabase
+        if: always()
+        working-directory: /tmp/bof-lead-conversion-supabase
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          fi

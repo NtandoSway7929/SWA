@@ -141,3 +141,30 @@ On PR head `0842acde59738d9bfc7fca7e28d895fce434f0b6`, GitHub Actions run `50371
 3. Reconcile the newsletter migration-ledger filename/version mismatch without changing the already-applied production migration.
 4. The candidate helper definitions now preserve both the pinned search_path and AAL2 predicate from PR #496; complete the updated concurrency QA and review PR #496's separate wrapper/RLS changes after its branch is synchronized.
 5. Keep the candidate security changes undeployed until the full test review, privacy/security review and explicit owner approval are complete.
+
+
+## Phase 3 source reconciliation and hardening candidate (18 December 2026)
+
+### Conversion RPC contract mismatch
+
+The recovered production conversion function has the five-argument signature from migration `20261126181839`, while the current BOF admin workspace sends the additional `p_confirmed_match_ids` argument after reviewing possible duplicate leads. Without a forward migration, PostgREST cannot resolve that six-argument call. This is a verified source-to-client mismatch and a release blocker.
+
+The branch adds `20261218193000_bof_conversion_relationship_integrity.sql`, a forward-only migration that upgrades the RPC to the six-argument contract, verifies assessment/enquiry lead relationships, rechecks the administrator-reviewed match-ID snapshot before separate-lead creation, and rejects a NULL conversion action. It does not change the shared admin helper or production data. It is source-only and has not been applied.
+
+### Rate-limit RPC hardening
+
+The live rate-limit RPC accepts six scopes, but housekeeping deletes buckets after two days while the function permits windows up to seven days. Parameter validation also lacks explicit NULL checks. The branch adds `20261218195000_harden_business_assessment_rate_limit.sql` after the current mainline newsletter-scope migration. It preserves all six scopes, rejects NULL/out-of-range parameters, retains buckets for eight days, keeps `SECURITY INVOKER` with an empty search path, and preserves service-role-only execution. It does not rename or replay the newsletter migration whose production ledger version differs from the repository filename.
+
+### Submission handler v12 and candidate v13
+
+The root `submit-business-assessment/index.ts` and `rules.mjs` remain the byte-exact captured production v12 snapshot. A stricter candidate is isolated under `submit-business-assessment/candidate-v13/`: it uses a pinned SDK, exact JSON media-type validation, bounded streaming request reads, rate limiting before idempotency replay, and fail-closed IP rate limiting using only `cf-connecting-ip`.
+
+Candidate v13 is not deployable from its current nested path and is not approved for promotion. Its trust assumption remains unverified: Supabase has not published a formal guarantee that hosted Edge Function ingress always overwrites caller-supplied `cf-connecting-ip`. A synthetic spoofed-header probe in an isolated Supabase project is required before promotion. Unit tests do not establish header provenance.
+
+### MFA dependency and release boundary
+
+The current production `is_swayphics_admin()` helper has an empty search path and checks the active administrator allowlist, but the live definition does not require AAL2. PR #496 contains the separate AAL2 login/database enforcement work; it remains unmerged and first-admin TOTP enrollment has not been confirmed. This Phase 3 reconciliation does not duplicate or apply that migration. Production MFA/AAL2 rollout remains a separate release gate.
+
+### Synthetic verification
+
+The branch adds disposable Supabase QA for conversion integrity, contact idempotency, six-scope rate-limit validation, bucket retention and two-session concurrency. The synthetic test fixture models the stricter AAL2 helper contract; it is not evidence that production MFA is enabled. No production migrations, Edge Functions, secrets, settings or respondent records were changed.
