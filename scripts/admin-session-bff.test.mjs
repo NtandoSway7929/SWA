@@ -189,9 +189,13 @@ function createMockSupabase(options = {}) {
 
 function makeEnv(overrides = {}) {
   const key = new Uint8Array(32);
+  const rateLimitKey = new Uint8Array(32);
   crypto.getRandomValues(key);
+  crypto.getRandomValues(rateLimitKey);
   let binary = "";
+  let rateLimitBinary = "";
   for (const value of key) binary += String.fromCharCode(value);
+  for (const value of rateLimitKey) rateLimitBinary += String.fromCharCode(value);
   return {
     SUPABASE_URL: "https://sqifhribgsqfaxgtobsa.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_public_key_123",
@@ -199,6 +203,7 @@ function makeEnv(overrides = {}) {
       activeKeyId: "test-key-2026-12-a",
       keys: { "test-key-2026-12-a": btoa(binary) }
     }),
+    LOGIN_RATE_LIMIT_HMAC_KEY: btoa(rateLimitBinary),
     ...overrides
   };
 }
