@@ -31,10 +31,12 @@ test("preserves the captured deployed submission handler rather than the #447 ca
 
 test("records the deployed public submission gateway JWT setting without changing other functions", () => {
   const config = read("supabase/config.toml");
-  const sections = [...config.matchAll(/^\\[functions\\.submit-business-assessment\\]\\s*\\n([\\s\\S]*?)(?=^\\[|$)/gm)];
+  const marker = "[functions.submit-business-assessment]";
 
-  assert.equal(sections.length, 1, "the public BOF submission function must have exactly one config section");
-  assert.match(sections[0][1], /^verify_jwt\\s*=\\s*false\\s*$/m,
+  assert.equal(config.split(marker).length - 1, 1,
+    "the public BOF submission function must have exactly one config section");
+  const section = config.split(marker)[1].split("\n[")[0];
+  assert.match(section, /verify_jwt = false/,
     "the function gateway must defer to the handler's public-origin, payload and rate-limit checks");
 });
 
