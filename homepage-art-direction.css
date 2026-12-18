@@ -1319,10 +1319,9 @@ body .why-swayphics .why-human-context figcaption span {
   color: var(--home-muted) !important;
 }
 
-/* The belief is the closing thought of About, not a visually separate
-   third section. Match its label, typography and restrained divider. */
+/* Keep the About belief statement visually connected without a divider. */
 .about .about-belief {
-  border-top: 1px solid var(--home-line) !important;
+  border-top: 0 !important;
   padding-top: clamp(26px, 3vw, 38px) !important;
 }
 
