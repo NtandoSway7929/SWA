@@ -167,7 +167,7 @@ A first non-production prototype has now been added on PR #505 under `cloudflare
 
 - `admin-session-router.mjs`: same-origin endpoint allowlist, exact Origin validation for mutations, Fetch Metadata check, bounded JSON bodies, opaque `__Host-` cookie and no-store responses.
 - `admin-session-do.mjs`: per-session Durable Object entry point.
-- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, fixed manual-payment queue/record, bank-transfer queue/proof/approve/reject and payment-receipt queue/send routes via their independently JWT/admin-verifying Edge Functions, read-only Yoco test reconciliation overview/case-history routes via the existing read-only Edge Function, assessment list/detail, linked enquiry and CRM conversion endpoints.
+- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, fixed manual-payment queue/record, bank-transfer queue/proof/approve/reject and payment-receipt queue/send routes via their independently JWT/admin-verifying Edge Functions, read-only Yoco test reconciliation overview/case-history routes via the existing read-only Edge Function, plus named evidence/status routes via the existing authenticated SECURITY DEFINER RPCs, assessment list/detail, linked enquiry and CRM conversion endpoints.
 - `worker.mjs`: routes only the explicitly allowed `/api/*` endpoints to the BFF and preserves the existing static-page/Sentry proxy behaviour.
 - `wrangler.toml`: declares a SQLite-backed Durable Object binding and class migration for a future deployment.
 - `scripts/admin-session-bff.test.mjs`: mocked Node test suite for auth, encryption-at-rest envelope, refresh rotation, concurrent requests, role revocation, invalid conversion, request origin/CSRF controls, cookie properties, assessment/contact-request retrieval, conversion and logout.
@@ -197,12 +197,14 @@ This is CI evidence only. Hosted Worker Preview verification has not been perfor
 - `POST /api/admin/payment-receipts/:payment_id/send`
 - `GET /api/admin/payment-reconciliation/overview`
 - `GET /api/admin/payment-reconciliation/cases/:case_id/history`
+- `POST /api/admin/payment-reconciliation/cases/:case_id/evidence`
+- `POST /api/admin/payment-reconciliation/cases/:case_id/status`
 - `GET /api/bof/assessments`
 - `GET /api/bof/assessments/:uuid`
 - `GET /api/bof/assessments/:uuid/enquiry`
 - `POST /api/bof/convert`
 
-Manual evidence, evidence withdrawal, retention management and privacy-request endpoints are intentionally not included. They are not backed by the verified production schema and have separate owner/privacy approval requirements. The manual-payment, bank-transfer and receipt prototype routes are not yet wired into the current admin UI; these modules still use localStorage bearer tokens. The current receipt test-email button sends an action unsupported by the Edge Function source and is intentionally not included in BFF routes. Reconciliation evidence/status mutations are still separate proposed routes and are not part of this read-only slice. The read-only financial authorization findings are documented in `docs/admin-bff-financial-permission-audit.md`.
+Manual evidence, evidence withdrawal, retention management and privacy-request endpoints are intentionally not included. They are not backed by the verified production schema and have separate owner/privacy approval requirements. The manual-payment, bank-transfer and receipt prototype routes are not yet wired into the current admin UI; these modules still use localStorage bearer tokens. The current receipt test-email button sends an action unsupported by the Edge Function source and is intentionally not included in BFF routes. Reconciliation evidence/status routes are now implemented in the isolated prototype; the current yoco-reconciliation.js UI still uses the localStorage token path and has not been migrated. The read-only financial authorization findings are documented in `docs/admin-bff-financial-permission-audit.md`.
 
 ### Known remaining controls
 
