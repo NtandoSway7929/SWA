@@ -139,3 +139,10 @@ The isolated BFF prototype now includes GET /api/admin/bank-transfers/queue, GET
 The isolated prototype now includes GET /api/admin/payment-receipts/queue and POST /api/admin/payment-receipts/:payment_id/send. Both call the fixed deliver-payment-receipt Edge Function using the server-held user JWT. The queue removes internal PDF storage paths; send is bound to the path payment ID and leaves payment eligibility, void checks, service-role-only delivery claims, PDF generation, provider idempotency and delivery audit to the Edge Function. The BFF preserves already-sent and in-progress conflict responses and does not automatically retry.
 
 The existing receipt UI also calls action test for its test-email button, but the current Edge Function source handles only list and send. No BFF test-email route is exposed until that existing UI/function mismatch is resolved in a separately reviewed change. The existing receipt UI remains on the localStorage token model; the new BFF routes are not deployed.
+
+
+### Read-only Yoco reconciliation BFF prototype slice
+
+The isolated BFF now includes GET /api/admin/payment-reconciliation/overview and GET /api/admin/payment-reconciliation/cases/:case_id/history. Both call the existing reconcile-payment Edge Function with the session-held user JWT. The overview uses a fixed limit of 100 and verifies the response declares environment=test and mode=read_only_manual_reconciliation. Case history binds the case UUID to the path and accepts only bounded evidence_offset/action_offset values. Unknown, repeated or oversized query parameters are rejected.
+
+This slice does not expose evidence recording or case-status mutations. Those remain separate permission-checked database RPC operations and must be implemented with their own audit, state-transition and optimistic-concurrency tests.
