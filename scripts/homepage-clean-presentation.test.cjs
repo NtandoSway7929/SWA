@@ -6,6 +6,7 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const heroVideoScript = fs.readFileSync(path.join(root, "homepage-hero-video.js"), "utf8");
+const publicExperience = fs.readFileSync(path.join(root, "homepage-public-experience.js"), "utf8");
 const motionCss = fs.readFileSync(path.join(root, "swayphics-motion.css"), "utf8");
 const websiteDesign = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
 
@@ -39,7 +40,7 @@ test("decorative glowing dots and icon glyphs are removed from the homepage", ()
   }
   assert.equal(motionCss.includes(".sway-journey-proofline span::before"), false);
   assert.equal(/innerme/i.test(home), false, "public homepage must not expose InnerMe before launch");
-  assert.ok(home.includes('const ratingText = rating + "/5";'));
+  assert.ok(publicExperience.includes('const ratingText = rating + "/5";'));
   assert.equal(home.includes('class="form-status-icon"'), false);
   assert.equal(home.includes("Enquiry Sent ✓"), false);
 });
@@ -71,9 +72,9 @@ test("the homepage contains no em-dash characters", () => {
 });
 
 test("text feedback and accessible ratings remain after icon removal", () => {
-  assert.ok(home.includes("Your enquiry has been received"));
+  assert.ok(publicExperience.includes("Your enquiry has been received"));
   const accessibleRating = "aria-label=" + '"' + "$" + "{rating} out of 5 rating" + '"' ;
-  assert.ok(home.includes(accessibleRating));
+  assert.ok(publicExperience.includes(accessibleRating));
   const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
   const sectionsCss = fs.readFileSync(path.join(root, "homepage-sections.css"), "utf8");
   assert.ok(home.includes(".form-status.success") || foundationCss.includes(".form-status.success") || sectionsCss.includes(".form-status.success"));
@@ -81,14 +82,14 @@ test("text feedback and accessible ratings remain after icon removal", () => {
 
 
 test("homepage portfolio videos load only near the viewport", () => {
-  const builderStart = home.indexOf("function buildSelectedWorkCard(project, index)");
-  const bindingStart = home.indexOf("function bindSelectedWorkCards()");
-  const rotationStart = home.indexOf("SELECTED WORK 3D ROTATION ENGINE", bindingStart);
+  const builderStart = publicExperience.indexOf("function buildSelectedWorkCard(project, index)");
+  const bindingStart = publicExperience.indexOf("function bindSelectedWorkCards()");
+  const rotationStart = publicExperience.indexOf("SELECTED WORK 3D ROTATION ENGINE", bindingStart);
 
   assert.ok(builderStart >= 0 && bindingStart > builderStart && rotationStart > bindingStart);
 
-  const builder = home.slice(builderStart, bindingStart);
-  const bindings = home.slice(bindingStart, rotationStart);
+  const builder = publicExperience.slice(builderStart, bindingStart);
+  const bindings = publicExperience.slice(bindingStart, rotationStart);
 
   assert.ok(builder.includes('data-src="${mediaURL}"'));
   assert.equal(builder.includes('\n                src="${mediaURL}"'), false);
@@ -103,11 +104,11 @@ test("homepage portfolio videos load only near the viewport", () => {
 });
 
 test("homepage selected-work portfolio images load lazily at low priority", () => {
-  const builderStart = home.indexOf("function buildSelectedWorkCard(project, index)");
-  const bindingStart = home.indexOf("function bindSelectedWorkCards()");
+  const builderStart = publicExperience.indexOf("function buildSelectedWorkCard(project, index)");
+  const bindingStart = publicExperience.indexOf("function bindSelectedWorkCards()");
   assert.ok(builderStart >= 0 && bindingStart > builderStart);
 
-  const builder = home.slice(builderStart, bindingStart);
+  const builder = publicExperience.slice(builderStart, bindingStart);
   assert.ok(builder.includes('loading="lazy"'));
   assert.ok(builder.includes('decoding="async"'));
   assert.ok(builder.includes('fetchpriority="low"'));
@@ -118,14 +119,14 @@ test("the contact background video is deferred and respects reduced motion", () 
   const contactElement = home.indexOf('id="contact-section-background-video"');
   const markupStart = home.lastIndexOf("<video", contactElement);
   const markupEnd = home.indexOf("</video>", markupStart);
-  const functionStart = home.indexOf("function setupContactFormBackgroundVideo()");
-  const functionEnd = home.indexOf("/* Load testimonials */", functionStart);
+  const functionStart = publicExperience.indexOf("function setupContactFormBackgroundVideo()");
+  const functionEnd = publicExperience.indexOf("/* Load testimonials */", functionStart);
 
   assert.ok(markupStart >= 0 && markupEnd > markupStart);
-  assert.ok(functionStart > markupEnd && functionEnd > functionStart);
+  assert.ok(functionStart >= 0 && functionEnd > functionStart);
 
   const markup = home.slice(markupStart, markupEnd);
-  const loader = home.slice(functionStart, functionEnd);
+  const loader = publicExperience.slice(functionStart, functionEnd);
 
   assert.ok(markup.includes('preload="none"'));
   assert.equal(/\bautoplay\b/.test(markup), false);
