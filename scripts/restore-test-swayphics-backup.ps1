@@ -51,7 +51,8 @@ function Invoke-LocalPg {
         [Parameter(Mandatory=$true)][string]$Path,
         [Parameter(Mandatory=$true)][string[]]$Arguments,
         [Parameter(Mandatory=$true)][string]$Log,
-        [ValidateRange(1,86400)][int]$TimeoutSeconds = 300
+        [ValidateRange(1,86400)][int]$TimeoutSeconds = 300,
+        [switch]$InheritOutput
     )
 
     $toolName = Split-Path -Leaf $Path
@@ -95,17 +96,23 @@ function Invoke-LocalPg {
         $startInfo.FileName = $Path
         $startInfo.Arguments = $argumentString
         $startInfo.UseShellExecute = $false
-        $startInfo.CreateNoWindow = $true
-        $startInfo.RedirectStandardOutput = $true
-        $startInfo.RedirectStandardError = $true
+        $startInfo.CreateNoWindow = -not $InheritOutput
+        $startInfo.RedirectStandardOutput = -not $InheritOutput
+        $startInfo.RedirectStandardError = -not $InheritOutput
 
         $process = New-Object System.Diagnostics.Process
         $process.StartInfo = $startInfo
         if (-not $process.Start()) { throw "Could not start $toolName." }
 
-        # Drain both redirected streams asynchronously to prevent pipe-buffer deadlocks.
-        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-        $stderrTask = $process.StandardError.ReadToEndAsync()
+        # Do not redirect output for commands that launch detached child processes.
+        # pg_ctl start can pass inherited pipe handles to the background postgres server,
+        # which keeps ReadToEndAsync pending after pg_ctl itself has exited.
+        $stdoutTask = $null
+        $stderrTask = $null
+        if (-not $InheritOutput) {
+            $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+            $stderrTask = $process.StandardError.ReadToEndAsync()
+        }
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         $nextHeartbeat = 15
         while (-not $process.WaitForExit(1000)) {
@@ -128,8 +135,12 @@ function Invoke-LocalPg {
             }
         }
         $process.WaitForExit()
-        $stdoutText = $stdoutTask.GetAwaiter().GetResult()
-        $stderrText = $stderrTask.GetAwaiter().GetResult()
+        $stdoutText = ''
+        $stderrText = ''
+        if (-not $InheritOutput) {
+            $stdoutText = $stdoutTask.GetAwaiter().GetResult()
+            $stderrText = $stderrTask.GetAwaiter().GetResult()
+        }
         if (-not $timedOut) { $code = $process.ExitCode }
 
         $stdout = @()
@@ -222,7 +233,7 @@ try {
     Set-RestoreStage 'starting_cluster' "Starting PostgreSQL on 127.0.0.1:$Port."
     # Mark startup as attempted so cleanup also checks/stops a server if pg_ctl times out after spawning it.
     $started = $true
-    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog -TimeoutSeconds 120 | Out-Null
+    Invoke-LocalPg $pgCtl @('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $Port -c listen_addresses=127.0.0.1",'-w','start') $controlLog -TimeoutSeconds 120 -InheritOutput | Out-Null
 
     $base = @('-X','-A','-t','-q','--no-password','-h','127.0.0.1','-p',[string]$Port,'-U','postgres','-d','postgres')
     Set-RestoreStage 'checking_extensions' 'Checking that every required extension is available locally.'
