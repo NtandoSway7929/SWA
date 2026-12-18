@@ -208,7 +208,7 @@ function assertConsentEvent(browser, index, expected) {
     assert.equal(payload[key], value, "unexpected consent event field: " + key);
   }
   assert.equal(payload.session_id, "11111111-1111-4111-8111-111111111111");
-  assert.equal(payload.policy_version, "2026-11-09");
+  assert.equal(payload.policy_version, "2026-12-18");
   assert.equal(payload.page_path, "/services/web-design/");
   return payload;
 }
