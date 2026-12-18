@@ -1849,7 +1849,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     const paymentPath =
       "/rest/v1/payments?select=id,amount,paid_at,reference,method,invoice:invoices(invoice_number)" +
       "&status=eq.paid&provider=is.null&method=eq.EFT&currency=eq.ZAR" +
-      "&paid_at=gte." + start + "&paid_at=lte." + end + "&limit=1000";
+      "&paid_at=gte." + start + "&paid_at=lt." + shiftBankStatementDate(end, 1) + "&limit=1000";
     const budgetPath =
       "/rest/v1/budget_entries?select=id,amount,transaction_date,entry_type,category,description,counterparty,reference,payment_method" +
       "&status=eq.posted&currency=eq.ZAR&transaction_date=gte." + start +
