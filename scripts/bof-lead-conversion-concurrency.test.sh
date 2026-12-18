@@ -32,14 +32,17 @@ values
  ('$ENQUIRY_B', '$ASSESSMENT_B', 'Concurrent Contact B', '$EMAIL', '$PHONE', '$BUSINESS', 'new', null);
 SQL
 
-preview_a="$(PGAPPNAME=bof-concurrency-preview-a psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select set_config('request.jwt.claim.sub', '$ADMIN_A', false); select public.convert_business_assessment_to_lead('$ASSESSMENT_A', 'preview')->>'status';" | tail -n 1)"
-preview_b="$(PGAPPNAME=bof-concurrency-preview-b psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select set_config('request.jwt.claim.sub', '$ADMIN_B', false); select public.convert_business_assessment_to_lead('$ASSESSMENT_B', 'preview')->>'status';" | tail -n 1)"
+preview_a="$(PGAPPNAME=bof-concurrency-preview-a psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select set_config('request.jwt.claim.sub', '$ADMIN_A', false);
+select set_config('request.jwt.claims', jsonb_build_object('sub', '$ADMIN_A', 'aal', 'aal2')::text, false); select public.convert_business_assessment_to_lead('$ASSESSMENT_A', 'preview')->>'status';" | tail -n 1)"
+preview_b="$(PGAPPNAME=bof-concurrency-preview-b psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atc "select set_config('request.jwt.claim.sub', '$ADMIN_B', false);
+select set_config('request.jwt.claims', jsonb_build_object('sub', '$ADMIN_B', 'aal', 'aal2')::text, false); select public.convert_business_assessment_to_lead('$ASSESSMENT_B', 'preview')->>'status';" | tail -n 1)"
 test "$preview_a" = "ready_to_create"
 test "$preview_b" = "ready_to_create"
 
 PGAPPNAME=bof-concurrency-a psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At >"$A_OUT" <<SQL &
 begin;
 select set_config('request.jwt.claim.sub', '$ADMIN_A', false);
+select set_config('request.jwt.claims', jsonb_build_object('sub', '$ADMIN_A', 'aal', 'aal2')::text, false);
 select public.convert_business_assessment_to_lead('$ASSESSMENT_A', 'create_new', null, null, true, array[]::uuid[])->>'status';
 select pg_sleep(15);
 commit;
@@ -49,6 +52,7 @@ A_PID=$!
 sleep 1
 PGAPPNAME=bof-concurrency-b psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At >"$B_OUT" <<SQL &
 select set_config('request.jwt.claim.sub', '$ADMIN_B', false);
+select set_config('request.jwt.claims', jsonb_build_object('sub', '$ADMIN_B', 'aal', 'aal2')::text, false);
 select public.convert_business_assessment_to_lead('$ASSESSMENT_B', 'create_new', null, null, true, array[]::uuid[])->>'status';
 SQL
 B_PID=$!
