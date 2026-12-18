@@ -1,7 +1,7 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** branch `security/p2-04-homepage-service-prefill-js-20261218` at `f3517246f18987321d98a81a3264aea1e866fece` (based on `main` at `298fb804ab28de3f7c2a85f8ae74151b60752dc3`).  
-**Inventory validation:** refreshed PR #531 source-inventory regression; the manifest is reconciled to the 843-byte prefill extraction.
+**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `588efff01b267fa843b037e98e225c15404f239e` (based on `main` at `8911156ad01385bb87b10e3a2c04821c4ef0f180`).  
+**Inventory validation:** the manifest includes literal quoted style attributes found in the HTML source and referenced same-origin JavaScript assets. The full page-level inventory is checked by CI.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
 ## Verified source inventory
@@ -11,13 +11,14 @@
 | Repository HTML files scanned (excluding repository metadata/templates) | 51 |
 | Pages with inline CSP material | 47 |
 | Pages with inline script elements | 23 |
-| Inline script elements / bytes | 35 / 322,951 |
-| Inline script hash entries / unique hashes | 35 / 25 |
+| Inline script elements / bytes | 32 / 273,423 |
+| Inline script hash entries / unique hashes | 32 / 22 |
 | Pages with inline `<style>` blocks | 20 |
 | Inline style blocks / bytes | 72 / 715,534 |
 | Inline style hash entries / unique hashes | 72 / 68 |
-| Pages with `style=` attributes | 22 |
-| Inline style attributes | 55 |
+| Style attributes found in referenced same-origin JavaScript assets | 68 across 3 pages |
+| Pages with `style=` attributes in HTML or referenced JavaScript | 23 |
+| Inline style attributes, including referenced-script markup | 119 |
 | Pages with quoted inline event handlers | 0 |
 | External script tags missing SRI | 0 |
 
@@ -32,8 +33,8 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 | Page | Current route scope | Inline scripts / bytes | Inline style blocks / bytes | Style attributes | Script hashes / style hashes |
 |---|---|---:|---:|---:|---:|
 | `404.html` | Public apex — report-only active | 0 / 0 | 1 / 9,633 | 0 | 0 / 1 |
-| `admin-dashboard/bank-reconciliation.html` | Excluded — admin dashboard | 2 / 8,822 | 1 / 6,159 | 1 | 2 / 1 |
-| `admin-dashboard/index.html` | Excluded — admin dashboard | 4 / 72,390 | 37 / 446,622 | 0 | 4 / 37 |
+| `admin-dashboard/bank-reconciliation.html` | Excluded — admin dashboard | 2 / 8,822 | 1 / 6,159 | 2 (1 in JS) | 2 / 1 |
+| `admin-dashboard/index.html` | Excluded — admin dashboard | 4 / 72,390 | 37 / 446,622 | 63 (all in JS) | 4 / 37 |
 | `admin/index.html` | Excluded — admin path | 2 / 7,041 | 1 / 4,894 | 0 | 2 / 1 |
 | `book/index.html` | Excluded — booking path | 0 / 0 | 1 / 22,017 | 0 | 0 / 1 |
 | `book/manage/index.html` | Excluded — booking path | 0 / 0 | 1 / 12,759 | 0 | 0 / 1 |
@@ -41,7 +42,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 | `client-portal/index.html` | Excluded — client portal | 3 / 130,651 | 2 / 56,981 | 11 | 3 / 2 |
 | `cookie-policy/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
 | `data-deletion/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
-| `index.html` | Public apex — report-only active | 6 / 61,725 | 16 / 54,667 | 5 | 6 / 16 |
+| `index.html` | Public apex — report-only active | 3 / 12,197 | 16 / 54,667 | 5 | 6 / 16 |
 | `insights/business-briefing/cash-flow-growth/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 3 | 1 / 0 |
 | `insights/business-briefing/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 0 | 1 / 0 |
 | `insights/business-presence-check/index.html` | Insights — report-only active | 1 / 1,079 | 0 / 0 | 0 | 1 / 0 |
@@ -85,9 +86,9 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 
 | Surface | Finding | Recommended treatment |
 |---|---|---|
-| Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
+| Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes; 63 quoted style attributes in referenced JavaScript | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
 | Client portal `client-portal/index.html` | 3 scripts / 130,651 bytes; 2 style blocks / 56,981 bytes; 11 style attributes | Treat as its own profile. Externalise large code and CSS, inspect the 11 style attributes, and test onboarding, documents, milestones and authenticated flows before report-only inclusion. |
-| Homepage `index.html` | 6 scripts / 61,725 bytes; 16 style blocks / 54,667 bytes; 5 style attributes | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
+| Homepage `index.html` | 3 scripts / 12,197 bytes; 16 style blocks / 54,667 bytes; 5 style attributes (4 emitted from referenced JS markup) | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
 
 These three files contain 78.0% of all inventoried inline CSS bytes. The large dashboard and client-portal surfaces remain outside the two current public report-only rules and require separate route/Worker review.
 
