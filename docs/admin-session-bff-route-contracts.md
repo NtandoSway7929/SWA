@@ -139,11 +139,11 @@ The first production backend permission audit is recorded in [docs/admin-bff-fin
 
 | Proposed route | Fixed upstream mapping | Tier and contract |
 |---|---|---|
-| GET /api/admin/bank-statements/imports | bank_statement_imports fixed list query. | R0. |
-| GET /api/admin/bank-statements/imports/:import_id | bank_statement_imports single record plus paged bank_statement_lines. | R0. Verify import ID and scope every line query to that import. |
-| GET /api/admin/bank-statements/review-pool | Fixed reads of paid EFT payments, posted budget_entries and already matched bank_statement_lines. | R0. Date range and page size are validated; browser cannot change select/filter expressions. |
-| POST /api/admin/bank-statements/imports | import_bank_statement with account_label, source_file_name, source_file_sha256, period_start, period_end and validated rows. | R2. The existing RPC performs the atomic import. Define a maximum CSV/row/byte count and duplicate-hash behaviour before route implementation. |
-| POST /api/admin/bank-statements/lines/:line_id/review | review_bank_statement_line with a validated decision payload. | R2. Validate allowed match/ignore decisions and target source references; preserve the RPC's transaction/audit rules. |
+| GET /api/admin/bank-statements/imports | Fixed select of bank_statement_imports, ordered by imported_at and limited to 50. | R4 owner-only. Implemented/tested in the isolated prototype. The BFF checks is_swayphics_owner() for every request before any table read; authenticated RLS independently scopes the rows to the owner. |
+| GET /api/admin/bank-statements/imports/:import_id | Fixed import-header select plus paged bank_statement_lines scoped to the route import UUID. | R4 owner-only. Implemented/tested. Page size is 100 (the query fetches 101 rows to determine has_more); offsets are bounded to 0–10000. |
+| GET /api/admin/bank-statements/imports/:import_id/review-pool | Fixed reads of paid, non-provider EFT ZAR payments, posted ZAR budget_entries, and already matched statement-line references for the import's period plus/minus seven days. | R4 owner-only. Implemented/tested. Date ranges, fields and limits are server-selected; browser cannot supply query/filter expressions. |
+| POST /api/admin/bank-statements/imports | import_bank_statement with account_label, source_file_name, source_file_sha256, period_start, period_end and validated p_rows. | R4 owner-only. Implemented/tested. The SQL SECURITY INVOKER RPC independently checks is_swayphics_owner(), and RLS/grants remain in force. BFF enforces 1–10000 rows, unique row numbers, valid dates, non-zero numeric(12,2) amounts, 500-character descriptions, SHA-256 fingerprints, and a 240-character bank-reference limit. Only this exact POST route has a 12 MiB streaming body cap; every other BFF request retains the normal 16 KiB cap. The RPC inserts the import and lines atomically and rejects duplicate account/file hashes. |
+| POST /api/admin/bank-statements/lines/:line_id/review | review_bank_statement_line with a fixed decision and source/ignore fields. | R4 owner-only. Implemented/tested. The SQL SECURITY INVOKER RPC rechecks the owner predicate, locks an unmatched line, permits only payment/budget_entry matches or a reasoned ignore, and prevents a source being matched more than once. |
 
 ### 4.5 Budget receipts and private storage
 
