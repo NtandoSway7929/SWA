@@ -79,7 +79,7 @@ test("text feedback and accessible ratings remain after icon removal", () => {
 test("homepage portfolio videos load only near the viewport", () => {
   const builderStart = home.indexOf("function buildSelectedWorkCard(project, index)");
   const bindingStart = home.indexOf("function bindSelectedWorkCards()");
-  const rotationStart = home.indexOf("/* =========================================================\\n   SELECTED WORK 3D ROTATION ENGINE", bindingStart);
+  const rotationStart = home.indexOf("/* =========================================================\n   SELECTED WORK 3D ROTATION ENGINE", bindingStart);
 
   assert.ok(builderStart >= 0 && bindingStart > builderStart && rotationStart > bindingStart);
 
@@ -87,7 +87,7 @@ test("homepage portfolio videos load only near the viewport", () => {
   const bindings = home.slice(bindingStart, rotationStart);
 
   assert.ok(builder.includes('data-src="${mediaURL}"'));
-  assert.equal(builder.includes('\\n                src="${mediaURL}"'), false);
+  assert.equal(builder.includes('\n                src="${mediaURL}"'), false);
   assert.ok(builder.includes('preload="none"'));
   assert.equal(builder.includes("autoplay"), false);
 
@@ -99,7 +99,7 @@ test("homepage portfolio videos load only near the viewport", () => {
 });
 
 test("the contact background video is deferred and respects reduced motion", () => {
-  const markupStart = home.indexOf('<video\\n        id="contact-section-background-video"');
+  const markupStart = home.indexOf('<video\n        id="contact-section-background-video"');
   const markupEnd = home.indexOf("</video>", markupStart);
   const functionStart = home.indexOf("function setupContactFormBackgroundVideo()");
   const functionEnd = home.indexOf("/* Load testimonials */", functionStart);
@@ -111,7 +111,7 @@ test("the contact background video is deferred and respects reduced motion", () 
   const loader = home.slice(functionStart, functionEnd);
 
   assert.ok(markup.includes('preload="none"'));
-  assert.equal(/\\bautoplay\\b/.test(markup), false);
+  assert.equal(/\bautoplay\b/.test(markup), false);
   assert.ok(loader.includes('rootMargin: "180px 0px"'));
   assert.ok(loader.includes('"(prefers-reduced-motion: reduce)"'));
   assert.ok(loader.includes('if (!isNearViewport ||'));
