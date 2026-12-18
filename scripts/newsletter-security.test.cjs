@@ -18,6 +18,14 @@ const subscriberMigration = fs.readFileSync(
   path.join(root, "supabase/migrations/20261218100000_swayphics_edit_newsletter.sql"),
   "utf8",
 );
+const doubleOptInMigration = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261218110000_newsletter_double_opt_in.sql"),
+  "utf8",
+);
+const newsletterBrowser = fs.readFileSync(
+  path.join(root, "insights/newsletter.js"),
+  "utf8",
+);
 
 test("public newsletter submissions use the trusted Supabase ingress IP, not forwarded client headers", () => {
   assert.match(handler, /req\.headers\.get\("cf-connecting-ip"\)/);
@@ -65,4 +73,46 @@ test("subscriber records and rate-limit records remain private to the server rol
   assert.match(subscriberMigration, /alter table public\.newsletter_subscribers enable row level security/i);
   assert.match(subscriberMigration, /revoke all[^;]*newsletter_subscribers[^;]*public,\s*anon,\s*authenticated/i);
   assert.match(rateLimitMigration, /business_assessment_rate_limits/);
+});
+
+test("newsletter activation requires a 24-hour email confirmation", () => {
+  assert.match(handler, /CONFIRMATION_WINDOW_SECONDS = 24 \* 60 \* 60/);
+  assert.match(handler, /confirmation_token_hash/);
+  assert.match(handler, /confirmation_expires_at/);
+  assert.match(handler, /sendConfirmationEmail\(email, rawToken\)/);
+  assert.match(handler, /if \(action === "confirm"\)/);
+  assert.match(handler, /\.eq\("status", "pending"\)/);
+  assert.match(handler, /\.gt\("confirmation_expires_at", now\)/);
+  assert.match(handler, /status: "active",\s*confirmation_token_hash: null/);
+  assert.match(doubleOptInMigration, /newsletter_confirmation_state_check/);
+  assert.match(doubleOptInMigration, /status = 'pending'[\s\S]*confirmation_token_hash is not null/);
+  assert.match(doubleOptInMigration, /status = 'active'[\s\S]*confirmed_at is not null/);
+});
+
+test("the confirmation email has a deliberate confirmation link and expiry notice", () => {
+  assert.match(handler, /newsletter_action=confirm&token=/);
+  assert.match(handler, /Confirm subscription/);
+  assert.match(handler, /This confirmation link expires in 24 hours/);
+  assert.match(handler, /No newsletter issues will be sent unless you confirm/);
+  assert.match(newsletterBrowser, /newsletter_action.*confirm/);
+  assert.match(newsletterBrowser, /button\.addEventListener\("click"/);
+  assert.match(newsletterBrowser, /call\(\{ action: "confirm", token: token \}\)/);
+});
+
+test("one token can cancel a pending request or unsubscribe an active address", () => {
+  assert.match(handler, /confirmation_token_hash: tokenHash/);
+  assert.match(handler, /unsubscribe_token_hash: tokenHash/);
+  assert.match(handler, /\.in\("status", \["pending", "active"\]\)/);
+  assert.match(handler, /confirmation_token_hash: null,[\s\S]*unsubscribe_token_hash: null/);
+  assert.match(handler, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/);
+});
+
+test("the confirmation screen is not activated by a page load alone", () => {
+  const confirmationStart = newsletterBrowser.indexOf("function showConfirmation()");
+  const unsubscribeStart = newsletterBrowser.indexOf("function showUnsubscribe()");
+  assert.ok(confirmationStart >= 0 && unsubscribeStart > confirmationStart);
+  const confirmation = newsletterBrowser.slice(confirmationStart, unsubscribeStart);
+  assert.match(confirmation, /button\.addEventListener\("click"/);
+  assert.match(confirmation, /call\(\{ action: "confirm", token: token \}\)/);
+  assert.doesNotMatch(confirmation, /call\(\{ action: "confirm", token: token \}\)\.then/);
 });
