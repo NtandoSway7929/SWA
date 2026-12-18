@@ -10,6 +10,10 @@ const source = fs.readFileSync(
   path.join(__dirname, "..", "homepage-service-enquiry-prefill.js"),
   "utf8"
 );
+const homepage = fs.readFileSync(
+  path.join(__dirname, "..", "index.html"),
+  "utf8"
+);
 
 function runPrefill({
   search = "",
@@ -107,4 +111,15 @@ test("missing service parameters and a missing service field are safe no-ops", (
     includeSelect: false
   });
   assert.equal(withoutField.dispatchedEvents.length, 0);
+});
+
+
+test("the external prefill retains its original element id and page position", () => {
+  const externalTag = '<script id="sway-service-enquiry-prefill" src="/homepage-service-enquiry-prefill.js?v=20261218-csp-service-prefill-1"></script>';
+  const prefillPosition = homepage.indexOf(externalTag);
+  const motionPosition = homepage.indexOf('<script src="/swayphics-motion.js');
+
+  assert.ok(prefillPosition >= 0, "the named prefill script should be externally loaded");
+  assert.ok(motionPosition > prefillPosition, "the prefill should remain before the deferred motion script");
+  assert.equal(homepage.includes('<script id="sway-service-enquiry-prefill">'), false);
 });
