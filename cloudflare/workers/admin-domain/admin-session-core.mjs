@@ -351,6 +351,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     };
   }
 
+  async function revokeUnstoredSession(accessToken) {
+    if (!accessToken) return;
+    await upstream("/auth/v1/logout", {
+      method: "POST",
+      accessToken
+    });
+  }
+
   async function establishSession(body) {
     if (!config) return errorResponse("Administrator sign-in is temporarily unavailable.", 503);
     try {
@@ -398,6 +406,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     const userCheck = await verifyUser(session);
     if (!userCheck.ok) {
+      await revokeUnstoredSession(session.accessToken);
       return errorResponse(
         isTransientStatus(userCheck.status)
           ? "Administrator sign-in is temporarily unavailable."
@@ -408,6 +417,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     const adminCheck = await verifyAdmin(session);
     if (!adminCheck.ok) {
+      await revokeUnstoredSession(session.accessToken);
       return errorResponse(
         isTransientStatus(adminCheck.status)
           ? "Administrator access could not be verified. Please try again."
@@ -419,6 +429,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     try {
       await saveSession(session);
     } catch {
+      await revokeUnstoredSession(session.accessToken);
       return errorResponse("A secure administrator session could not be created.", 503);
     }
 
