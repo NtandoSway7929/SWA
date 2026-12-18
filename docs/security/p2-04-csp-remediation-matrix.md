@@ -1,6 +1,6 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `588efff01b267fa843b037e98e225c15404f239e` (based on `main` at `8911156ad01385bb87b10e3a2c04821c4ef0f180`).  
+**Source snapshot:** branch `security/p2-04-homepage-navigation-helper-js-20261218` at `0bc1a3c4ee951719f01061560c92024c74bfe7c8` (based on `main` after PR #532).  
 **Inventory validation:** the manifest includes literal quoted style attributes found in the HTML source and referenced same-origin JavaScript assets. The full page-level inventory is checked by CI.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
@@ -11,8 +11,8 @@
 | Repository HTML files scanned (excluding repository metadata/templates) | 51 |
 | Pages with inline CSP material | 47 |
 | Pages with inline script elements | 23 |
-| Inline script elements / bytes | 32 / 273,423 |
-| Inline script hash entries / unique hashes | 32 / 22 |
+| Inline script elements / bytes | 31 / 271,058 |
+| Inline script hash entries / unique hashes | 31 / 21 |
 | Pages with inline `<style>` blocks | 20 |
 | Inline style blocks / bytes | 72 / 715,534 |
 | Inline style hash entries / unique hashes | 72 / 68 |
@@ -42,7 +42,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 | `client-portal/index.html` | Excluded — client portal | 3 / 130,651 | 2 / 56,981 | 11 | 3 / 2 |
 | `cookie-policy/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
 | `data-deletion/index.html` | Public apex — report-only active | 0 / 0 | 1 / 9,432 | 0 | 0 / 1 |
-| `index.html` | Public apex — report-only active | 3 / 12,197 | 16 / 54,667 | 5 | 6 / 16 |
+| `index.html` | Public apex — report-only active | 2 / 9,832 | 16 / 54,667 | 5 | 2 / 16 |
 | `insights/business-briefing/cash-flow-growth/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 3 | 1 / 0 |
 | `insights/business-briefing/index.html` | Insights — report-only active | 1 / 898 | 0 / 0 | 0 | 1 / 0 |
 | `insights/business-presence-check/index.html` | Insights — report-only active | 1 / 1,079 | 0 / 0 | 0 | 1 / 0 |
