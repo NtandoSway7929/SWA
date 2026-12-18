@@ -95,7 +95,7 @@ test("newsletter activation requires a 24-hour email confirmation", () => {
 });
 
 test("the confirmation email has a deliberate confirmation link and expiry notice", () => {
-  assert.match(handler, /newsletter_action=confirm&token=/);
+  assert.match(handler, /#newsletter-confirm=/);
   assert.match(handler, /Confirm subscription/);
   assert.match(handler, /This confirmation link expires in 24 hours/);
   assert.match(handler, /No newsletter issues will be sent unless you confirm/);
@@ -125,7 +125,7 @@ test("the confirmation screen is not activated by a page load alone", () => {
 
 
 test("confirmation email uses the active Insights browser page for manual unsubscribe and the endpoint for one-click", () => {
-  assert.match(handler, /newsletter_action=unsubscribe&token=/);
+  assert.match(handler, /#newsletter-unsubscribe=/);
   assert.match(handler, /oneClickUnsubscribeUrl = SUPABASE_URL/);
   assert.match(handler, /"List-Unsubscribe": "<" \+ oneClickUnsubscribeUrl \+ ">"/);
   assert.match(handler, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/);
