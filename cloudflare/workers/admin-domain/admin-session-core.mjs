@@ -1452,6 +1452,206 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return { ok: true, data };
   }
 
+  async function leadConsentFailure(result, fallback) {
+    if (result.status === 401) {
+      await clearSession();
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", 401);
+    }
+
+    const message = typeof result.data?.message === "string"
+      ? result.data.message.trim().slice(0, 300)
+      : typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+
+    if (result.status === 403) {
+      return errorResponse(message || "Active administrator permission is required for this lead-consent operation.", 403);
+    }
+    if (result.status === 400 || result.status === 409) {
+      return errorResponse(message || fallback, result.status);
+    }
+    if (result.status === 404) {
+      return errorResponse(message || "The Standard Lead record could not be found.", 404);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function listLeadEmailConsent(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The lead-consent queue does not accept query parameters.", 400);
+    }
+
+    const path =
+      "/rest/v1/leads?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel" +
+      "&email_consent_required=eq.true&order=business_name.asc&limit=100";
+    const result = await upstream(path, {
+      method: "GET",
+      accessToken: currentSession.accessToken
+    });
+
+    if (!result.ok) {
+      return await leadConsentFailure(result, "The lead email-consent queue could not be loaded.");
+    }
+    if (!Array.isArray(result.data) || result.data.length > 100) {
+      return errorResponse("The lead email-consent queue response was invalid.", 502);
+    }
+
+    const allowedStatuses = new Set([
+      "not_requested",
+      "sending",
+      "requested",
+      "granted",
+      "declined",
+      "revoked"
+    ]);
+    const leads = [];
+    for (const row of result.data) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        typeof row.business_name !== "string" ||
+        !row.business_name.trim() ||
+        row.email_consent_required !== true ||
+        !allowedStatuses.has(row.email_consent_status)
+      ) {
+        return errorResponse("The lead email-consent queue contains an invalid record.", 502);
+      }
+
+      const email = typeof row.email === "string" && row.email.length <= 320 &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email.trim())
+        ? row.email.trim()
+        : null;
+
+      leads.push({
+        id: row.id,
+        business_name: row.business_name.trim(),
+        contact_name: typeof row.contact_name === "string" ? row.contact_name.trim().slice(0, 200) : null,
+        email,
+        phone: typeof row.phone === "string" ? row.phone.trim().slice(0, 80) : null,
+        email_consent_required: true,
+        email_consent_status: row.email_consent_status,
+        email_consent_requested_at: typeof row.email_consent_requested_at === "string"
+          ? row.email_consent_requested_at
+          : null,
+        email_consent_granted_at: typeof row.email_consent_granted_at === "string"
+          ? row.email_consent_granted_at
+          : null,
+        email_consent_channel: typeof row.email_consent_channel === "string"
+          ? row.email_consent_channel.trim().slice(0, 80)
+          : null
+      });
+    }
+
+    return jsonResponse({ ok: true, leads, count: leads.length });
+  }
+
+  async function recordLeadEmailConsent(request, pathname) {
+    const match = pathname.match(/^\/api\/admin\/leads\/([0-9a-f-]+)\/email-consent$/i);
+    const leadId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!leadId) {
+      return errorResponse("A valid Standard Lead record is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set([
+      "decision",
+      "response_name",
+      "response_role",
+      "evidence"
+    ]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The lead-consent request contains unsupported fields.", 400);
+    }
+
+    const decision = typeof body.decision === "string" ? body.decision : "";
+    const responseName = body.response_name === null || body.response_name === undefined
+      ? ""
+      : typeof body.response_name === "string"
+        ? body.response_name.trim()
+        : null;
+    const responseRole = body.response_role === null || body.response_role === undefined
+      ? ""
+      : typeof body.response_role === "string"
+        ? body.response_role.trim()
+        : null;
+    const evidence = typeof body.evidence === "string" ? body.evidence.trim() : "";
+
+    const affirmativeConsentEvidence =
+      /\b(yes|consent|agree|approve|opt[ -]?in)\b/i.test(evidence) &&
+      /\b(email|marketing)\b/i.test(evidence);
+
+    if (
+      !["grant", "decline", "revoke"].includes(decision) ||
+      responseName === null ||
+      responseRole === null ||
+      evidence.length < 8 ||
+      Array.from(evidence).length > 8000 ||
+      (responseName !== "" && Array.from(responseName).length > 200) ||
+      (responseRole !== "" && Array.from(responseRole).length > 200) ||
+      (decision === "grant" && (!responseName || !responseRole || !affirmativeConsentEvidence))
+    ) {
+      return errorResponse("Check the consent decision, required responder details and evidence (8–8,000 characters).", 400);
+    }
+
+    const result = await upstream("/rest/v1/rpc/record_swayphics_lead_email_consent", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_lead_id: leadId,
+        p_decision: decision,
+        p_response_name: responseName || null,
+        p_response_role: responseRole || null,
+        p_evidence: evidence
+      }
+    });
+
+    if (!result.ok) {
+      return await leadConsentFailure(
+        result,
+        "The consent response could not be confirmed. Refresh the lead-consent record before retrying."
+      );
+    }
+
+    const expectedStatus = decision === "grant"
+      ? "granted"
+      : decision === "decline"
+        ? "declined"
+        : "revoked";
+    const data = result.data;
+    if (
+      !data ||
+      typeof data !== "object" ||
+      data.success !== true ||
+      String(data.lead_id || "").toLowerCase() !== leadId ||
+      data.email_consent_status !== expectedStatus ||
+      typeof data.recorded_at !== "string" ||
+      !Number.isFinite(Date.parse(data.recorded_at))
+    ) {
+      return errorResponse(
+        "The consent RPC result could not be verified. Refresh the lead-consent record before retrying.",
+        502
+      );
+    }
+
+    return jsonResponse({
+      ok: true,
+      lead_id: leadId,
+      email_consent_status: expectedStatus,
+      recorded_at: data.recorded_at
+    });
+  }
+
   function readReconciliationOffset(url, key) {
     const values = url.searchParams.getAll(key);
     if (values.length === 0) return 0;
@@ -2917,6 +3117,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (/^\/api\/admin\/yoco-test-payments\/[0-9a-f-]+\/cleanup$/i.test(url.pathname) && method === "POST") {
       return cleanupYocoTestPayment(request, url.pathname);
+    }
+
+    if (url.pathname === "/api/admin/leads/email-consent" && method === "GET") {
+      return listLeadEmailConsent(url);
+    }
+
+    if (/^\/api\/admin\/leads\/[0-9a-f-]+\/email-consent$/i.test(url.pathname) && method === "POST") {
+      return recordLeadEmailConsent(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/payment-reconciliation/overview" && method === "GET") {
