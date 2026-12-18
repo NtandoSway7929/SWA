@@ -1452,6 +1452,268 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return { ok: true, data };
   }
 
+  async function tenderCampaignFailure(result, fallback) {
+    if (result.status === 401) {
+      await clearSession();
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", 401);
+    }
+    if (result.status === 403) {
+      return errorResponse("Active Swayphics administrator permission is required for the Tender & Corporate Groups workspace.", 403);
+    }
+    if (result.status === 404) {
+      return errorResponse("The Tender & Corporate Groups campaign could not be found.", 404);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  function tenderText(value, max = 4000) {
+    if (typeof value !== "string") return null;
+    return value.trim().slice(0, max);
+  }
+
+  function tenderNullableInteger(value, min, max) {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : null;
+  }
+
+  async function listTenderCorporateGroups(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The Tender & Corporate Groups read route does not accept query parameters.", 400);
+    }
+
+    const campaignPath =
+      "/rest/v1/lead_campaigns?select=id,campaign_key,name,description,status,updated_at" +
+      "&campaign_key=eq.tender-corporate-groups-2026&limit=2";
+    const campaignResult = await upstream(campaignPath, {
+      method: "GET",
+      accessToken: currentSession.accessToken
+    });
+    if (!campaignResult.ok) {
+      return tenderCampaignFailure(campaignResult, "The Tender & Corporate Groups campaign could not be loaded.");
+    }
+    if (!Array.isArray(campaignResult.data) || campaignResult.data.length === 0) {
+      return errorResponse("The Tender & Corporate Groups campaign has not been configured.", 404);
+    }
+    if (campaignResult.data.length !== 1) {
+      return errorResponse("The Tender & Corporate Groups campaign configuration is ambiguous.", 502);
+    }
+
+    const campaignRow = campaignResult.data[0];
+    if (
+      !campaignRow ||
+      !UUID_PATTERN.test(String(campaignRow.id || "")) ||
+      campaignRow.campaign_key !== "tender-corporate-groups-2026" ||
+      typeof campaignRow.name !== "string" ||
+      !["draft", "active", "paused", "completed", "archived"].includes(campaignRow.status)
+    ) {
+      return errorResponse("The Tender & Corporate Groups campaign record is invalid.", 502);
+    }
+    const campaignId = campaignRow.id.toLowerCase();
+
+    const prospectSelect = [
+      "id","campaign_id","lead_id","source_prospect_id","business_name",
+      "registered_company_name","business_category","industry","province","city",
+      "website_url","website_status","website_issues","affected_urls",
+      "email","additional_email","phone","whatsapp","physical_address",
+      "tender_participation_evidence","tender_award_history","tender_reference",
+      "procuring_entity","tender_award_value","verified_award_count",
+      "tender_dependence_evidence","digital_opportunity","recommended_services",
+      "original_priority","original_score","outreach_angle","source_urls",
+      "contact_verification_status","audit_status","audit_notes","audit_evidence_urls",
+      "audit_outreach_disposition","qualification_status","stage","email_consent_status",
+      "do_not_contact","contact_person","contact_source","website_audit_problem",
+      "website_audit_evidence","website_recommended_improvement",
+      "website_commercial_opportunity","website_audit_priority","website_audit_score",
+      "commercial_intelligence_assessment","score_breakdown","recommended_outreach_approach",
+      "updated_at"
+    ].join(",");
+    const evidenceSelect = [
+      "id","campaign_id","prospect_id","source_prospect_id","tender_record_id",
+      "company_name","tender_reference","procuring_institution","tender_description",
+      "award_value","award_date","procurement_role","company_award_count","evidence_url"
+    ].join(",");
+
+    const prospectPath =
+      "/rest/v1/lead_campaign_prospects?select=" + prospectSelect +
+      "&campaign_id=eq." + campaignId +
+      "&order=business_name.asc&limit=251";
+    const evidencePath =
+      "/rest/v1/lead_campaign_tender_evidence?select=" + evidenceSelect +
+      "&campaign_id=eq." + campaignId +
+      "&order=tender_record_id.asc&limit=1001";
+
+    const [prospectResult, evidenceResult] = await Promise.all([
+      upstream(prospectPath, {
+        method: "GET",
+        accessToken: currentSession.accessToken
+      }),
+      upstream(evidencePath, {
+        method: "GET",
+        accessToken: currentSession.accessToken
+      })
+    ]);
+
+    if (!prospectResult.ok) {
+      return tenderCampaignFailure(prospectResult, "Campaign prospects could not be loaded.");
+    }
+    if (!evidenceResult.ok) {
+      return tenderCampaignFailure(evidenceResult, "Campaign tender evidence could not be loaded.");
+    }
+
+    if (
+      !Array.isArray(prospectResult.data) ||
+      !Array.isArray(evidenceResult.data) ||
+      prospectResult.data.length > 250 ||
+      evidenceResult.data.length > 1000
+    ) {
+      return errorResponse("The campaign exceeds the fixed read limit and requires a paginated workspace route.", 422);
+    }
+
+    const qualificationStatuses = new Set(["research_required", "qualified", "disqualified"]);
+    const campaignStages = new Set([
+      "research_required","verified","consent_requested","consent_granted",
+      "outreach_ready","engaged","preview_shared","proposal_sent","negotiating",
+      "won","lost","nurture","do_not_contact"
+    ]);
+    const consentStatuses = new Set(["not_requested","requested","granted","declined","revoked"]);
+    const prospectIds = new Set();
+    const prospects = [];
+
+    for (const row of prospectResult.data) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        String(row.campaign_id || "").toLowerCase() !== campaignId ||
+        !["string"].includes(typeof row.business_name) ||
+        !row.business_name.trim() ||
+        typeof row.source_prospect_id !== "string" ||
+        !row.source_prospect_id.trim() ||
+        !qualificationStatuses.has(row.qualification_status) ||
+        !campaignStages.has(row.stage) ||
+        !consentStatuses.has(row.email_consent_status) ||
+        typeof row.do_not_contact !== "boolean" ||
+        (row.do_not_contact && row.stage !== "do_not_contact") ||
+        (row.lead_id !== null && row.lead_id !== undefined && !UUID_PATTERN.test(String(row.lead_id)))
+      ) {
+        return errorResponse("The campaign prospect response contains an invalid record.", 502);
+      }
+      const id = row.id.toLowerCase();
+      if (prospectIds.has(id)) {
+        return errorResponse("The campaign prospect response contains duplicate records.", 502);
+      }
+      prospectIds.add(id);
+
+      prospects.push({
+        id,
+        campaign_id: campaignId,
+        lead_id: row.lead_id ? String(row.lead_id).toLowerCase() : null,
+        source_prospect_id: tenderText(row.source_prospect_id, 160),
+        business_name: tenderText(row.business_name, 240),
+        registered_company_name: tenderText(row.registered_company_name, 240),
+        business_category: tenderText(row.business_category, 160),
+        industry: tenderText(row.industry, 160),
+        province: tenderText(row.province, 100),
+        city: tenderText(row.city, 120),
+        website_url: tenderText(row.website_url, 2048),
+        website_status: tenderText(row.website_status, 500),
+        website_issues: tenderText(row.website_issues, 8000),
+        affected_urls: tenderText(row.affected_urls, 8000),
+        email: tenderText(row.email, 320),
+        additional_email: tenderText(row.additional_email, 320),
+        phone: tenderText(row.phone, 80),
+        whatsapp: tenderText(row.whatsapp, 80),
+        physical_address: tenderText(row.physical_address, 1000),
+        tender_participation_evidence: tenderText(row.tender_participation_evidence, 8000),
+        tender_award_history: tenderText(row.tender_award_history, 8000),
+        tender_reference: tenderText(row.tender_reference, 240),
+        procuring_entity: tenderText(row.procuring_entity, 500),
+        tender_award_value: tenderText(row.tender_award_value, 240),
+        verified_award_count: tenderNullableInteger(row.verified_award_count, 0, 2147483647),
+        tender_dependence_evidence: tenderText(row.tender_dependence_evidence, 8000),
+        digital_opportunity: tenderText(row.digital_opportunity, 8000),
+        recommended_services: tenderText(row.recommended_services, 2000),
+        original_priority: tenderText(row.original_priority, 80),
+        original_score: tenderNullableInteger(row.original_score, 0, 100),
+        outreach_angle: tenderText(row.outreach_angle, 4000),
+        source_urls: tenderText(row.source_urls, 8000),
+        contact_verification_status: tenderText(row.contact_verification_status, 160),
+        audit_status: tenderText(row.audit_status, 160),
+        audit_notes: tenderText(row.audit_notes, 8000),
+        audit_evidence_urls: tenderText(row.audit_evidence_urls, 8000),
+        audit_outreach_disposition: tenderText(row.audit_outreach_disposition, 500),
+        qualification_status: row.qualification_status,
+        stage: row.stage,
+        email_consent_status: row.email_consent_status,
+        do_not_contact: row.do_not_contact,
+        contact_person: tenderText(row.contact_person, 240),
+        contact_source: tenderText(row.contact_source, 1000),
+        website_audit_problem: tenderText(row.website_audit_problem, 8000),
+        website_audit_evidence: tenderText(row.website_audit_evidence, 8000),
+        website_recommended_improvement: tenderText(row.website_recommended_improvement, 8000),
+        website_commercial_opportunity: tenderText(row.website_commercial_opportunity, 8000),
+        website_audit_priority: tenderText(row.website_audit_priority, 120),
+        website_audit_score: tenderNullableInteger(row.website_audit_score, 0, 100),
+        commercial_intelligence_assessment: tenderText(row.commercial_intelligence_assessment, 8000),
+        score_breakdown: tenderText(row.score_breakdown, 8000),
+        recommended_outreach_approach: tenderText(row.recommended_outreach_approach, 8000),
+        updated_at: typeof row.updated_at === "string" ? row.updated_at : null
+      });
+    }
+
+    const evidence = [];
+    for (const row of evidenceResult.data) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        String(row.campaign_id || "").toLowerCase() !== campaignId ||
+        !UUID_PATTERN.test(String(row.prospect_id || "")) ||
+        !prospectIds.has(String(row.prospect_id).toLowerCase()) ||
+        typeof row.tender_record_id !== "string" ||
+        !row.tender_record_id.trim()
+      ) {
+        return errorResponse("The campaign tender-evidence response contains an invalid or unlinked record.", 502);
+      }
+
+      evidence.push({
+        id: String(row.id).toLowerCase(),
+        campaign_id: campaignId,
+        prospect_id: String(row.prospect_id).toLowerCase(),
+        source_prospect_id: tenderText(row.source_prospect_id, 160),
+        tender_record_id: tenderText(row.tender_record_id, 240),
+        company_name: tenderText(row.company_name, 240),
+        tender_reference: tenderText(row.tender_reference, 240),
+        procuring_institution: tenderText(row.procuring_institution, 500),
+        tender_description: tenderText(row.tender_description, 8000),
+        award_value: tenderText(row.award_value, 240),
+        award_date: tenderText(row.award_date, 120),
+        procurement_role: tenderText(row.procurement_role, 120),
+        company_award_count: tenderNullableInteger(row.company_award_count, 0, 2147483647),
+        evidence_url: tenderText(row.evidence_url, 2048)
+      });
+    }
+
+    return jsonResponse({
+      ok: true,
+      campaign: {
+        id: campaignId,
+        campaign_key: campaignRow.campaign_key,
+        name: tenderText(campaignRow.name, 160),
+        description: tenderText(campaignRow.description, 2000),
+        status: campaignRow.status,
+        updated_at: typeof campaignRow.updated_at === "string" ? campaignRow.updated_at : null
+      },
+      prospects,
+      tender_evidence: evidence,
+      counts: {
+        prospects: prospects.length,
+        tender_evidence: evidence.length
+      }
+    });
+  }
+
   async function leadConsentFailure(result, fallback) {
     if (result.status === 401) {
       await clearSession();
@@ -3117,6 +3379,10 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (/^\/api\/admin\/yoco-test-payments\/[0-9a-f-]+\/cleanup$/i.test(url.pathname) && method === "POST") {
       return cleanupYocoTestPayment(request, url.pathname);
+    }
+
+    if (url.pathname === "/api/admin/tender-corporate-groups" && method === "GET") {
+      return listTenderCorporateGroups(url);
     }
 
     if (url.pathname === "/api/admin/leads/email-consent" && method === "GET") {
