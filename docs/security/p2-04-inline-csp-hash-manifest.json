@@ -3,19 +3,19 @@
   "generatedAt": "2026-12-18",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "security/p2-04-homepage-service-prefill-js-20261218",
-    "commit": "f3517246f18987321d98a81a3264aea1e866fece"
+    "branch": "chore/bof-homepage-release-baseline",
+    "commit": "0328bdf98903544c663807bb195ebc64fa0a7c44"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "updatedInPullRequest": 531,
-    "sourceCommit": "f3517246f18987321d98a81a3264aea1e866fece",
-    "note": "Manifest reconciled against the exact homepage source inventory after externalising the service-enquiry prefill script; CI manifest-consistency test verifies the full page-level inventory."
+    "updatedInPullRequest": 505,
+    "sourceCommit": "0328bdf98903544c663807bb195ebc64fa0a7c44",
+    "note": "Regenerated against the merged PR #505 homepage/admin tree after the service-enquiry prefill externalisation. Includes the two BOF HTML pages in the repository scan; those pages contain no inline CSP material. The checked-in source-inventory regression validates all 53 repository HTML files."
   },
   "scope": {
-    "repositoryHtmlFilesScanned": 51,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. These are source-level findings, not a runtime network trace. Four scanned HTML files have no inline scripts, inline style blocks or style attributes: `cookie-policy.html`, `google7bf144dd91c745e0.html`, `privacy-policy.html`, `terms-and-conditions.html`."
+    "repositoryHtmlFilesScanned": 53,
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. These are source-level findings, not a runtime network trace. Six scanned HTML files have no inline scripts, inline style blocks or style attributes: `admin-dashboard/business-assessments.html`, `business-opportunity-finder/index.html`, `cookie-policy.html`, `google7bf144dd91c745e0.html`, `privacy-policy.html`, `terms-and-conditions.html`."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,
@@ -29,8 +29,8 @@
     "inlineStyleBytes": 715534,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
-    "pagesWithInlineStyleAttributes": 22,
-    "inlineStyleAttributes": 55,
+    "pagesWithInlineStyleAttributes": 23,
+    "inlineStyleAttributes": 56,
     "pagesWithQuotedInlineEventHandlers": 0,
     "quotedInlineEventHandlers": 0,
     "externalScriptHosts": [
@@ -119,7 +119,7 @@
         "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
         "sha256-OhQFF4ntMxZUK5cm2ZYJl26HEQ2vEFR+nW/+tVZO95c="
       ],
-      "inlineStyleAttributeCount": 0,
+      "inlineStyleAttributeCount": 1,
       "inlineEventHandlerCount": 0
     },
     {
