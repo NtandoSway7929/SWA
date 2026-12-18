@@ -39,7 +39,7 @@ jobs:
 
           expected_sha=""
           build_ready=0
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 30); do
             build_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/${PAGES_BUILD_ID}" 2>/dev/null || true)"
             if [[ -n "${build_response}" ]]; then
               build_status="$(jq -r '.status // empty' <<< "${build_response}")"
@@ -63,12 +63,12 @@ jobs:
           done
 
           if [[ "${build_ready}" != "1" ]]; then
-            echo "::error::The Pages build did not complete successfully within 15 minutes."
+            echo "::error::The Pages build did not complete successfully within 5 minutes."
             exit 1
           fi
 
           deployment_ready=0
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 60); do
             deployment_response="$(gh api "repos/${GITHUB_REPOSITORY}/pages/deployments/${expected_sha}" 2>/dev/null || true)"
             deployment_status=""
             if [[ -n "${deployment_response}" ]]; then
@@ -91,7 +91,7 @@ jobs:
           done
 
           if [[ "${deployment_ready}" != "1" ]]; then
-            echo "::error::The Pages deployment did not reach succeed within 15 minutes."
+            echo "::error::The Pages deployment did not reach succeed within 10 minutes."
             exit 1
           fi
 
