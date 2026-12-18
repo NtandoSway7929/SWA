@@ -34,7 +34,7 @@ create table if not exists public.leads (
     phone text,
     service_interest text,
     source text,
-    status text not null default 'new' check (status in ('new','contacted','interested','proposal sent','negotiating','won','lost')),
+    status text not null default 'new' check (status in ('new', 'contacted', 'interested', 'proposal sent', 'negotiating', 'follow-up', 'not interested', 'won', 'lost', 'dormant')),
     estimated_value numeric(12,2) default 0,
     assigned_to uuid references public.admin_users(user_id) on delete set null,
     next_follow_up date,

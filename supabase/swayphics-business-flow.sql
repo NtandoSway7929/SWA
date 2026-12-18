@@ -59,9 +59,11 @@ alter table public.leads
             'proposal sent',
             'negotiating',
             'follow-up',
+            'not interested',
             'won',
-            'lost'
-        )
+            'lost',
+            'dormant'
+)
     );
 
 create index if not exists leads_last_contacted_idx
