@@ -33,6 +33,14 @@ try {
             $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $case.Function
         }, $true)
         if (-not $functionAst) { throw "Function $($case.Function) not found in $($case.File)." }
+        if ($case.File -eq 'scripts/restore-test-swayphics-backup.ps1') {
+            $argumentFunctionAst = $ast.Find({
+                param($node)
+                $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'ConvertTo-WindowsCommandLineArgument'
+            }, $true)
+            if (-not $argumentFunctionAst) { throw 'Windows command-line argument helper not found in restore script.' }
+            Invoke-Expression $argumentFunctionAst.Extent.Text
+        }
         Invoke-Expression $functionAst.Extent.Text
 
         $logPath = Join-Path $temporaryRoot (($case.File -replace '[^A-Za-z0-9]','_') + '.log')
@@ -65,6 +73,42 @@ try {
         }
         if (-not $failedAsExpected) { throw "Non-zero native exit was accepted by $($case.File)." }
     }
+    # Exercise the .exe process runner used for PostgreSQL tools, including stderr,
+    # non-zero exit handling, argument quoting, and command timeouts under Windows PowerShell 5.1.
+    $nativePowerShell = Join-Path $PSHOME 'powershell.exe'
+    $runnerLog = Join-Path $temporaryRoot 'restore-process-runner.log'
+    $successCommand = "[Console]::Error.WriteLine('process-runner diagnostic stderr'); [Console]::WriteLine('process-runner stdout'); exit 0"
+    $runnerOutput = @(Invoke-LocalPg $nativePowerShell @('-NoLogo','-NoProfile','-NonInteractive','-Command',$successCommand) $runnerLog -TimeoutSeconds 30)
+    if ($global:LASTEXITCODE -ne 0) { throw "Successful .exe process runner returned exit $global:LASTEXITCODE." }
+    if (($runnerOutput -join [Environment]::NewLine) -notmatch 'process-runner diagnostic stderr') {
+        throw 'The .exe process runner did not capture native stderr.'
+    }
+    if (-not (Select-String -LiteralPath $runnerLog -Pattern 'process-runner diagnostic stderr' -Quiet)) {
+        throw 'The .exe process runner did not write stderr to its log.'
+    }
+
+    $runnerFailureCommand = "[Console]::Error.WriteLine('process-runner simulated failure'); exit 7"
+    $runnerFailureCaught = $false
+    try {
+        Invoke-LocalPg $nativePowerShell @('-NoLogo','-NoProfile','-NonInteractive','-Command',$runnerFailureCommand) $runnerLog -TimeoutSeconds 30 | Out-Null
+    } catch {
+        $runnerFailureCaught = $true
+    }
+    if (-not $runnerFailureCaught -or $global:LASTEXITCODE -ne 7) {
+        throw 'The .exe process runner did not reject the simulated non-zero exit.'
+    }
+
+    $timeoutCommand = 'Start-Sleep -Seconds 3'
+    $timeoutCaught = $false
+    try {
+        Invoke-LocalPg $nativePowerShell @('-NoLogo','-NoProfile','-NonInteractive','-Command',$timeoutCommand) $runnerLog -TimeoutSeconds 1 | Out-Null
+    } catch {
+        $timeoutCaught = $_.Exception.Message -match 'timed out after 1 seconds'
+    }
+    if (-not $timeoutCaught -or -not (Select-String -LiteralPath $runnerLog -Pattern 'TIMEOUT powershell.exe after 1 seconds' -Quiet)) {
+        throw 'The .exe process runner did not enforce and log its timeout.'
+    }
+
     # A caught probe failure leaves LASTEXITCODE non-zero; the test process itself passed.
     $global:LASTEXITCODE = 0
     Write-Host 'Windows PowerShell 5.1 native stderr regression test passed.' -ForegroundColor Green
