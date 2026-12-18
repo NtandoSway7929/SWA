@@ -4,17 +4,17 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
-    "commit": "8c3d1d7e42a2c34b4400b23e2ca3b2d2a4a5a7e4"
+    "commit": "a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "8c3d1d7e42a2c34b4400b23e2ca3b2d2a4a5a7e4",
-    "note": "Manifest reconciled against the full production HTML inventory after externalising the 45,066-byte homepage public-experience script; CI verifies exact page-level counts and hashes."
+    "sourceCommit": "a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9",
+    "note": "Manifest reconciled against the production HTML tree and referenced same-origin JavaScript assets. Quoted style attributes in JavaScript-generated markup are included in the page-level inventory; CI verifies exact counts and hashes."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. These are source-level findings, not a runtime network trace. Four scanned HTML files have no inline scripts, inline style blocks or style attributes: `cookie-policy.html`, `google7bf144dd91c745e0.html`, `privacy-policy.html`, `terms-and-conditions.html`."
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Four scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,
@@ -28,14 +28,15 @@
     "inlineStyleBytes": 715534,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
-    "pagesWithInlineStyleAttributes": 22,
-    "inlineStyleAttributes": 55,
+    "pagesWithInlineStyleAttributes": 23,
+    "inlineStyleAttributes": 123,
     "pagesWithQuotedInlineEventHandlers": 0,
     "quotedInlineEventHandlers": 0,
     "externalScriptHosts": [
       "cdn.jsdelivr.net"
     ],
-    "externalScriptTagsMissingSri": 0
+    "externalScriptTagsMissingSri": 0,
+    "externalScriptStyleAttributes": 68
   },
   "pages": [
     {
@@ -49,7 +50,8 @@
         "sha256-KsUh+ufuqqvNuNDUaLgcXIwnmNPtEpoOFnOOp64+pEA="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "admin-dashboard/bank-reconciliation.html",
@@ -64,8 +66,9 @@
       "inlineStyleHashes": [
         "sha256-9B/DtHm+9MjhRql41OTItgTi2XsJI3yslAqBPwbtBs0="
       ],
-      "inlineStyleAttributeCount": 1,
-      "inlineEventHandlerCount": 0
+      "inlineStyleAttributeCount": 2,
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 1
     },
     {
       "path": "admin-dashboard/index.html",
@@ -118,8 +121,9 @@
         "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
         "sha256-OhQFF4ntMxZUK5cm2ZYJl26HEQ2vEFR+nW/+tVZO95c="
       ],
-      "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineStyleAttributeCount": 63,
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 63
     },
     {
       "path": "admin/index.html",
@@ -135,7 +139,8 @@
         "sha256-fxP+exLko/lToAJ7ZHcWzvDCFC4XPkTaiXaOUQDJci0="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "book/index.html",
@@ -148,7 +153,8 @@
         "sha256-9Fw577ySapo2reG6ysom8a3MQ4U1PumsStDFCuhtFBc="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "book/manage/index.html",
@@ -161,7 +167,8 @@
         "sha256-I+aVGGcCbDmXwhgm8tbWDQ9nyE4MnJ3Fnlttiy8ygxI="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "card/index.html",
@@ -176,7 +183,8 @@
         "sha256-e6kkoT2GZn7hSVnaGPIFtnRLdgBIFfSwE/DCAY7M7ug="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "client-portal/index.html",
@@ -194,7 +202,8 @@
         "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "cookie-policy/index.html",
@@ -207,7 +216,8 @@
         "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "data-deletion/index.html",
@@ -220,7 +230,8 @@
         "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "index.html",
@@ -252,7 +263,8 @@
         "sha256-iDt1g1YO9h8au2isBGJS9nlAlPuauED0jwuiq0yvnSU="
       ],
       "inlineStyleAttributeCount": 5,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 4
     },
     {
       "path": "insights/business-briefing/cash-flow-growth/index.html",
@@ -265,7 +277,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 3,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/business-briefing/index.html",
@@ -278,7 +291,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/business-presence-check/index.html",
@@ -291,7 +305,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/executive-toolkit/cash-flow-forecast-template/index.html",
@@ -304,7 +319,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/executive-toolkit/customer-enquiry-framework/index.html",
@@ -317,7 +333,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/executive-toolkit/index.html",
@@ -330,7 +347,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/executive-toolkit/pricing-profitability-review/index.html",
@@ -343,7 +361,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/executive-toolkit/website-launch-checklist/index.html",
@@ -356,7 +375,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/expert-perspectives/index.html",
@@ -369,7 +389,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/google-business-profile-local-visibility/index.html",
@@ -382,7 +403,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/how-to-ask-customers-for-google-reviews/index.html",
@@ -395,7 +417,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/index.html",
@@ -408,7 +431,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/website-checklist-for-small-business/index.html",
@@ -421,7 +445,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "insights/why-branding-is-more-than-a-logo/index.html",
@@ -434,7 +459,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "paia-manual/index.html",
@@ -447,7 +473,8 @@
         "sha256-srpIXZ/G20AcS0YD82pQzenPPJL/+9hqER+7kjZnP6g="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "privacy-policy/index.html",
@@ -460,7 +487,8 @@
         "sha256-qUb1ZWkhFA0uWXUNb4U25rch/SR1jEC94xv6r/CFWts="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "proposal-review/index.html",
@@ -475,7 +503,8 @@
         "sha256-is7+kEaCuopLCFa4dLmZ3YxN6fITwWb8aTh/RaeGXyw="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/ai-customer-replies/index.html",
@@ -486,7 +515,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/apparel-design/index.html",
@@ -497,7 +527,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/booking-systems/index.html",
@@ -508,7 +539,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/brand-identity/index.html",
@@ -521,7 +553,8 @@
         "sha256-DSSZu65VvCpUjQB9lqOeFJoB9O7eN0guZERW5KsEnYU="
       ],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/business-card-design/index.html",
@@ -532,7 +565,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/company-registration/index.html",
@@ -543,7 +577,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/digital-business-card/index.html",
@@ -554,7 +589,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/flyer-design/index.html",
@@ -567,7 +603,8 @@
         "sha256-PNfmCet7svJ7V/PZLyNSTc60eU0BoYPviloiT1Y+z6U="
       ],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/google-business-profile/index.html",
@@ -578,7 +615,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 4,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/letterhead-design/index.html",
@@ -589,7 +627,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/packaging-design/index.html",
@@ -600,7 +639,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/poster-design/index.html",
@@ -613,7 +653,8 @@
         "sha256-PNfmCet7svJ7V/PZLyNSTc60eU0BoYPviloiT1Y+z6U="
       ],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/professional-email-setup/index.html",
@@ -624,7 +665,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/review-collection/index.html",
@@ -635,7 +677,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/website-design/index.html",
@@ -646,7 +689,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 1,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "services/website-maintenance/index.html",
@@ -657,7 +701,8 @@
       "inlineStyleBytes": 0,
       "inlineStyleHashes": [],
       "inlineStyleAttributeCount": 2,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "terms-and-conditions/index.html",
@@ -670,7 +715,8 @@
         "sha256-3zQSvjwZo+6DYLzBC+gxKM7KBJI948aQ0ediju66IhQ="
       ],
       "inlineStyleAttributeCount": 0,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "testimonial.html",
@@ -685,7 +731,8 @@
         "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE="
       ],
       "inlineStyleAttributeCount": 1,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     },
     {
       "path": "testimonial/index.html",
@@ -700,7 +747,8 @@
         "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE="
       ],
       "inlineStyleAttributeCount": 1,
-      "inlineEventHandlerCount": 0
+      "inlineEventHandlerCount": 0,
+      "externalScriptStyleAttributeCount": 0
     }
   ]
 }
