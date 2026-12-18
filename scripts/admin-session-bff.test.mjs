@@ -6,6 +6,7 @@ import {
   handleAdminBffRequest,
   ADMIN_SESSION_COOKIE_NAME
 } from "../cloudflare/workers/admin-domain/admin-session-router.mjs";
+import { AdminSessionDO } from "../cloudflare/workers/admin-domain/admin-session-do.mjs";
 
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ASSESSMENT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -30,6 +31,13 @@ function json(data, status = 200) {
 class MemoryStorage {
   constructor() {
     this.values = new Map();
+    this.alarmAt = null;
+  }
+  async setAlarm(value) {
+    this.alarmAt = value;
+  }
+  async deleteAlarm() {
+    this.alarmAt = null;
   }
   async get(key) {
     return this.values.get(key) ?? null;
@@ -258,6 +266,7 @@ test("login verifies the Supabase identity and active Swayphics admin predicate"
   const envelope = await storage.get("admin_session_v1");
   assert.ok(envelope);
   assert.equal(envelope.version, 1);
+  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
   assert.equal(JSON.stringify(envelope).includes("refresh-token-1"), false);
   assert.equal(JSON.stringify(envelope).includes("access_token"), false);
 });
@@ -577,4 +586,48 @@ test("BFF returns only the linked enquiry for the requested assessment", async (
   assert.ok(upstream);
   assert.match(upstream.path, /assessment_id=eq\./);
   assert.match(upstream.path, /limit=1/);
+});
+
+test("the Durable Object alarm removes an abandoned session record after expiry", async () => {
+  const storage = new MemoryStorage();
+  const env = makeEnv();
+  const mock = createMockSupabase();
+  const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
+
+  assert.equal((await actor(loginRequest())).status, 200);
+  assert.ok(await storage.get("admin_session_v1"));
+  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
+
+  const durableObject = new AdminSessionDO({ storage }, env);
+  await durableObject.alarm();
+
+  assert.equal(await storage.get("admin_session_v1"), null);
+  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
+});
+
+test("the HTTP BFF enforces its body limit while streaming an unknown-length request", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+  const oversized = "x".repeat(16 * 1024 + 1);
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+
+  const request = new Request(ADMIN_ORIGIN + "/api/login", {
+    method: "POST",
+    headers: {
+      Origin: ADMIN_ORIGIN,
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  });
+  const response = await handleAdminBffRequest(request, env);
+
+  assert.equal(response.status, 413);
+  assert.equal(mock.requests.length, 0);
 });
