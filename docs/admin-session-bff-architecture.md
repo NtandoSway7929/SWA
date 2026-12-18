@@ -177,7 +177,11 @@ The prototype still has **no deployed BFF**. The existing login page and every d
 
 ### Validation status
 
-GitHub Actions run [#50261833864](https://github.com/NtandoSway7929/SWA/actions/runs/50261833864) completed successfully on the pre-sync PR head (`742f314d81d4854792cf793f767dc6f94621781b`). It passed the existing admin subdomain routing suite (10/10), the mocked Node BFF suite (22/22), the local Cloudflare Workers Workerd/Miniflare SQLite Durable Object suite (3/3), the BOF homepage integration test and all other steps in the site-validation workflow. This is CI evidence only. The branch has since been reconciled with current `main` in merge commit `423fbade7b5609ad1e5f9d6165681880d5f64add` and is now 0 commits behind. The newly synced tree requires a fresh validation run. A hosted Worker Preview remains outstanding: the deployed admin Worker has previews disabled and the prototype has not been deployed with its Durable Object binding.
+GitHub Actions run [#50270407125](https://github.com/NtandoSway7929/SWA/actions/runs/50270407125) completed successfully on code commit `38d2838121ac951e7c068dcf5383070e0cfbea31`. All 64 site-validation workflow steps passed. Focused suites passed: admin subdomain routing **10/10**, mocked BFF authentication/session/key-lifecycle tests **29/29**, and local Cloudflare Workers Workerd/Miniflare SQLite Durable Object tests **3/3**. The 29 BFF tests include malformed keyring rejection, previous-key decryption, lazy rewrapping, early key retirement, AES-GCM key-ID authentication, persistence-failure recovery, and proof that routine encryption-key rotation does not reset per-IP throttling.
+
+The current PR head is merge commit `5dab142be0201787400c83a5816cc5c49bc815cd`; it merges the latest `main` commit and adds only the current mainline booking-page and Lighthouse-workflow updates on top of the tested BFF code. A fresh full validation run [#50270566837](https://github.com/NtandoSway7929/SWA/actions/runs/50270566837) for this exact merge head is queued and is not being reported as passed. The branch is **0 commits behind and 118 ahead** of `main`, with 25 changed paths.
+
+This is CI evidence only. Hosted Worker Preview verification has not been performed: the deployed admin Worker has previews disabled, and the prototype has not been deployed with its Durable Object binding. The BFF remains disabled in production. No production secret has been provisioned.
 
 ### Current endpoint coverage
 
