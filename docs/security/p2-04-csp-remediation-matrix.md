@@ -1,6 +1,6 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9` (based on `main` at `1a91adbf48f6295dfc829dc452ea6a5e4411a1e8`).  
+**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `588efff01b267fa843b037e98e225c15404f239e` (based on `main` at `8911156ad01385bb87b10e3a2c04821c4ef0f180`).  
 **Inventory validation:** the manifest includes literal quoted style attributes found in the HTML source and referenced same-origin JavaScript assets. The full page-level inventory is checked by CI.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
