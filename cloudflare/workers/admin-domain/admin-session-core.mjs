@@ -581,7 +581,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   }
 
   async function getLinkedEnquiry(pathname) {
-    const match = pathname.match(/^\\/api\\/bof\\/assessments\\/([0-9a-f-]+)\\/enquiry$/i);
+    const match = pathname.match(/^\/api\/bof\/assessments\/([0-9a-f-]+)\/enquiry$/i);
     const assessmentId = match && match[1];
     if (!assessmentId || !UUID_PATTERN.test(assessmentId)) {
       return errorResponse("The assessment reference is invalid.", 400);
@@ -739,7 +739,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       return listAssessments(url);
     }
 
-    if (/^\\/api\\/bof\\/assessments\\/[0-9a-f-]+\\/enquiry$/i.test(url.pathname) && method === "GET") {
+    if (/^\/api\/bof\/assessments\/[0-9a-f-]+\/enquiry$/i.test(url.pathname) && method === "GET") {
       return getLinkedEnquiry(url.pathname);
     }
 
