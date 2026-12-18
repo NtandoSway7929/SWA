@@ -1,6 +1,6 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** `main` at `dd3699868dac711d791c022a63057d641c37e6c3`
+**Source snapshot:** `main` at `dd3699868dac711d791c022a63057d641c37e6c3`  
 **Inventory run:** GitHub Actions `50287467536` on PR #527, completed successfully on 18 December 2026.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
@@ -103,8 +103,8 @@ These three files contain 78.0% of all inventoried inline CSS bytes. The large d
 ### P2 — public marketing and Insights
 
 - Homepage: convert its 16 inline style blocks (54,667 bytes) into same-origin CSS, preserving cascade order and all existing visual/contrast requirements.
-- Service pages: 33 `style=` attributes occur across 16 service pages; prefer CSS classes over allowing inline style attributes. Prefer CSS classes over permitting inline style attributes.
-- Insights: 14 pages contain inline scripts (20154 bytes total). Several share identical script hashes, so the repeated bootstrap logic can be externalised once or authorised with exact hashes in the Insights-specific policy. One cash-flow article also has three style attributes.
+- Service pages: 33 `style=` attributes occur across 16 service pages; prefer CSS classes over permitting inline style attributes.
+- Insights: 14 pages contain inline scripts (20,154 bytes total). Several share identical script hashes, so the repeated bootstrap logic can be externalised once or authorised with exact hashes in the Insights-specific policy. One cash-flow article also has three style attributes.
 - Testimonials and digital business card pages: review the small inline scripts and their Supabase connections separately; duplicate testimonial HTML routes share the same source hashes.
 - Legal pages and the 404 document: inline style blocks are mostly repeated, approximately 9.4–9.7 KB each. Shared styles can be moved to a common same-origin stylesheet rather than carrying duplicate hashes.
 
