@@ -81,3 +81,6 @@ verify_jwt = false
 # Public newsletter subscription and token-based unsubscribe; origin and input are validated in the function.
 [functions.swayphics-newsletter]
 verify_jwt = false
+# Public BOF assessment submissions validate origin, payload and idempotency in the handler.
+[functions.submit-business-assessment]
+verify_jwt = false
