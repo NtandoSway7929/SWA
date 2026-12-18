@@ -160,7 +160,7 @@ test("migration grants the atomic limiter only to service_role and constrains th
 test("portal security checks are executed in CI", () => {
   assert.match(workflow, /client-portal-security-hardening\.test\.cjs/);
   assert.match(workflow, /deno check --no-lock supabase\/functions\/upload-client-onboarding-assets\/index\.ts/);
-  assert.match(workflow, /20261217183000_client_portal_action_rate_limits\.sql/);
+  assert.match(workflow, /20261219090000_client_portal_action_rate_limits\.sql/);
 });
 
 test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
