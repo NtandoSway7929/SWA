@@ -38,6 +38,18 @@ const bankStatementReview = readFileSync(
   new URL("../supabase/migrations/20261118072204_bank_statement_line_review.sql", import.meta.url),
   "utf8"
 );
+const yocoCleanupMigration = readFileSync(
+  new URL("../supabase/migrations/20261127110000_admin_yoco_test_payment_cleanup.sql", import.meta.url),
+  "utf8"
+);
+const manualEftVoidMigration = readFileSync(
+  new URL("../supabase/migrations/20261127115000_admin_void_manual_test_eft.sql", import.meta.url),
+  "utf8"
+);
+const paymentReceiptsUi = readFileSync(
+  new URL("../admin-dashboard/payment-receipts.js", import.meta.url),
+  "utf8"
+);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
@@ -220,4 +232,34 @@ test("invoice partial-payment BFF routes bind invoice IDs and fix Paystack onlin
   assert.match(bffCore, /p_provider: "paystack"/);
   assert.match(bffCore, /new Set\(\["partial_payment_enabled", "deposit_amount"\]\)/);
   assert.match(bffCore, /settings\.online_payment_provider !== "paystack"/);
+});
+
+test("owner-only test payment maintenance routes preserve hard-pinned transaction controls", () => {
+  assert.ok(bffRouter.includes("/api/admin/yoco-test-payments/cleanup-candidates"));
+  assert.ok(bffRouter.includes("/api/admin/manual-test-eft/void-status"));
+  assert.ok(bffRouter.includes("/api/admin/manual-test-eft/void"));
+  assert.ok(bffRouter.includes("/cleanup$/i.test(pathname)"));
+  assert.match(bffCore, /requireSwayphicsOwner\("test-payment cleanup"\)/);
+  assert.match(bffCore, /requireSwayphicsOwner\("manual test-EFT void"\)/);
+  assert.match(bffCore, /admin_list_yoco_test_payment_cleanup_candidates/);
+  assert.match(bffCore, /admin_get_manual_test_eft_void_status/);
+  assert.match(bffCore, /admin_void_manual_test_eft/);
+  assert.match(bffCore, /admin_cleanup_yoco_test_payment/);
+  assert.match(bffCore, /4e8761b0-feec-429a-a690-7085b59aedcd/);
+  assert.match(bffCore, /19c2cc60-89d9-4a7e-b609-a33ca33b2dbb/);
+  assert.match(bffCore, /1eca46ef-3c9e-4e04-a72e-907431ad7bc6/);
+  assert.match(yocoCleanupMigration, /not coalesce\(public\.is_swayphics_owner\(\), false\)/);
+  assert.match(yocoCleanupMigration, /pa\.environment = 'test'/);
+  assert.match(yocoCleanupMigration, /e\.signature_verified is true/);
+  assert.match(yocoCleanupMigration, /DELETE TEST PAYMENT/);
+  assert.match(yocoCleanupMigration, /yoco_test_payment_cleanup_audit/);
+  assert.match(manualEftVoidMigration, /not coalesce\(public\.is_swayphics_owner\(\), false\)/);
+  assert.match(manualEftVoidMigration, /4e8761b0-feec-429a-a690-7085b59aedcd/);
+  assert.match(manualEftVoidMigration, /VOID TEST EFT PAYMENT/);
+  assert.match(manualEftVoidMigration, /SWY-2026-0010/);
+  assert.match(manualEftVoidMigration, /manual_test_eft_void_audit/);
+  assert.match(paymentReceiptsUi, /admin_list_yoco_test_payment_cleanup_candidates/);
+  assert.match(paymentReceiptsUi, /admin_void_manual_test_eft/);
+  assert.match(paymentReceiptsUi, /admin_cleanup_yoco_test_payment/);
+  assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
 });
