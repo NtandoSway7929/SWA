@@ -1340,7 +1340,21 @@ async function availabilityResponse(
         error,
         "GOOGLE_CALENDAR_AVAILABILITY_FAILED",
       );
-      console.error("Swayphics Google Calendar availability failed:", code);
+      const details = error && typeof error === "object"
+        ? error as { status?: unknown; providerCode?: unknown }
+        : {};
+      const providerStatus = Number.isInteger(details.status)
+        ? details.status
+        : 0;
+      const providerCode = typeof details.providerCode === "string"
+        ? details.providerCode
+        : "";
+      // Provider error descriptions and OAuth credential material are never logged.
+      console.error("Swayphics Google Calendar availability failed:", {
+        code,
+        providerStatus,
+        providerCode: providerCode || "unavailable",
+      });
       return jsonResponse(
         {
           ok: false,

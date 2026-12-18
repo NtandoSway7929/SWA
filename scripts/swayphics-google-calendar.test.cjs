@@ -226,19 +226,38 @@ test("calendar event retries recover an event already created before a previous 
   assert.equal(result.htmlLink, "https://calendar.google.com/calendar/event?eid=existing");
 });
 
-test("calendar errors do not disclose OAuth secrets in error messages", async () => {
+test("OAuth provider diagnostics expose only a safe error code, never its description", async () => {
   const { GoogleCalendarError, getGoogleAccessToken } = await loadCalendar();
   await assert.rejects(
     getGoogleAccessToken({
       config,
       fetcher: async () => new Response(JSON.stringify({
         error: "invalid_grant",
-        error_description: "refresh token is invalid",
+        error_description: "refresh token is invalid: do-not-log-this-value",
       }), { status: 400 }),
     }),
     (error) => error instanceof GoogleCalendarError &&
       error.code === "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED" &&
-      !String(error.message).includes("refresh token"),
+      error.status === 400 &&
+      error.providerCode === "invalid_grant" &&
+      !String(error.message).includes("do-not-log-this-value") &&
+      !JSON.stringify(error).includes("do-not-log-this-value"),
+  );
+});
+
+test("untrusted provider error text is not accepted as a diagnostic code", async () => {
+  const { GoogleCalendarError, getGoogleAccessToken } = await loadCalendar();
+  await assert.rejects(
+    getGoogleAccessToken({
+      config,
+      fetcher: async () => new Response(JSON.stringify({
+        error: "invalid grant; refresh_token=secret-value",
+        error_description: "not for logs",
+      }), { status: 400 }),
+    }),
+    (error) => error instanceof GoogleCalendarError &&
+      error.providerCode === "" &&
+      !JSON.stringify(error).includes("secret-value"),
   );
 });
 
