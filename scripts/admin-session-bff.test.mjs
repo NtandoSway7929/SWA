@@ -153,6 +153,7 @@ function createMockSupabase(options = {}) {
     requests,
     get refreshCount() { return refreshCount; },
     get logoutCount() { return logoutCount; },
+    get access2() { return access2; },
     setAdmin(value) { admin = value; },
     setNow(value) { now = value; },
     get now() { return now; }
@@ -274,10 +275,11 @@ test("an expired access token is refreshed and rotated before protected data acc
     entry.path.includes("status=eq.completed")
   );
   assert.ok(assessmentRequest);
-  assert.equal(assessmentRequest.accessToken, mock.requests
-    .filter((entry) => entry.path === "/auth/v1/token?grant_type=refresh_token").length
-      ? mock.requests.find((entry) => entry.path === "/auth/v1/user" && entry.accessToken !== "")?.accessToken
-      : "");
+  const latestVerifiedToken = mock.requests
+    .filter((entry) => entry.path === "/auth/v1/user")
+    .at(-1)?.accessToken;
+  assert.equal(assessmentRequest.accessToken, latestVerifiedToken);
+  assert.equal(assessmentRequest.accessToken, mock.access2);
 });
 
 test("concurrent protected requests serialize refresh-token rotation per session", async () => {
@@ -502,4 +504,5 @@ test("configuration fails closed without the session encryption secret", async (
   const response = await actor(loginRequest());
   assert.equal(response.status, 503);
   assert.equal(await storage.get("admin_session_v1"), null);
+  assert.equal(mock.requests.length, 0);
 });
