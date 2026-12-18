@@ -1709,6 +1709,7 @@ renderFinanceReturnState(status,"warning",providerName,"Payment confirmation is 
 async function bankTransferPortalApi(action,payload,formData){
 const headers={"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY,"Accept":"application/json"};
 if(!formData)headers["Content-Type"]="application/json";
+else headers["x-client-portal-token"]=token;
 const response=await fetch(SUPABASE_URL+"/functions/v1/bank-transfer",{method:"POST",headers:headers,body:formData?formData:JSON.stringify(Object.assign({action:action,token:token},payload||{})),cache:"no-store"});
 const raw=await response.text();let result=null;try{result=raw?JSON.parse(raw):null}catch(_){result=null}
 if(!response.ok||!result||result.ok!==true)throw new Error(result&&result.error||"The bank transfer service could not complete the request.");
@@ -1734,7 +1735,7 @@ const form=event.currentTarget,button=form.querySelector("button[type=submit]"),
 if(!Number.isFinite(amountValue)||amountValue<=0||amountValue>amount+0.000001){message.hidden=false;message.className="finance-online-status error";message.textContent="Enter an amount within the outstanding balance.";animatePortalFeedback(message);return}
 if(!referenceInput.value.trim()||!file){message.hidden=false;message.className="finance-online-status error";message.textContent="Enter your bank transaction reference and select proof of payment.";animatePortalFeedback(message);return}
 if(file.size>5*1024*1024){message.hidden=false;message.className="finance-online-status error";message.textContent="The proof file must be 5 MB or smaller.";animatePortalFeedback(message);return}
-const formData=new FormData();formData.append("token",token);formData.append("invoice_id",data.id);formData.append("amount",amountValue.toFixed(2));formData.append("bank_reference",referenceInput.value.trim());formData.append("proof",file,file.name);
+const formData=new FormData();formData.append("invoice_id",data.id);formData.append("amount",amountValue.toFixed(2));formData.append("bank_reference",referenceInput.value.trim());formData.append("proof",file,file.name);
 button.disabled=true;button.textContent="Submitting proof...";message.hidden=false;message.className="finance-online-status";message.textContent="Uploading your proof securely...";animatePortalFeedback(message);
 try{const result=await bankTransferPortalApi("submit",null,formData);message.className="finance-online-status success";message.textContent=result.message||"Proof submitted for review.";animatePortalFeedback(message);button.textContent="Proof submitted";form.reset();const history=modal.querySelector("#bank-transfer-history");if(history)history.innerHTML=renderBankTransferSubmissionHistory((details.submissions||[]).concat([result.submission]));}
 catch(error){message.className="finance-online-status error";message.textContent=error&&error.message||"The proof could not be submitted.";animatePortalFeedback(message);button.disabled=false;button.textContent="Try again";}
