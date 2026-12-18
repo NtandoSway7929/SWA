@@ -172,16 +172,17 @@ test("the menu stays open at 700px and closes above the mobile breakpoint", () =
   assert.equal(state.mobileToggle.getAttribute("aria-label"), "Open navigation");
 });
 
-test("the external classic script preserves its original position before the contact form", () => {
+test("the external classic script preserves its original position before the public-experience runtime", () => {
   const tag = '<script id="sway-homepage-mobile-navigation" src="/homepage-mobile-navigation.js?v=20261218-csp-mobile-nav-1"></script>';
   const anchorTag = '<script id="sway-homepage-anchor-navigation" src="/homepage-anchor-navigation.js?v=20261218-csp-anchor-navigation-1"></script>';
   const position = homepage.indexOf(tag);
   const anchorPosition = homepage.indexOf(anchorTag);
-  const contactPosition = homepage.indexOf("SWAYPHICS - CONTACT FORM / SUPABASE", position);
+  const publicExperienceTag = '<script id="sway-homepage-public-experience" src="/homepage-public-experience.js?v=20261218-csp-public-experience-1"></script>';
+  const publicExperiencePosition = homepage.indexOf(publicExperienceTag);
 
   assert.ok(anchorPosition >= 0, "the anchor-navigation extraction should remain present");
   assert.ok(position > anchorPosition, "mobile navigation should remain after anchor navigation");
-  assert.ok(contactPosition > position, "mobile navigation should remain before the contact form script");
+  assert.ok(publicExperiencePosition > position, "mobile navigation should remain before the public-experience runtime");
   assert.equal(homepage.includes('<script id="sway-homepage-mobile-navigation">'), false);
   assert.equal(Buffer.byteLength(source, "utf8"), 1865);
   assert.doesNotMatch(tag, /\b(?:async|defer)\b/);
