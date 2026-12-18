@@ -91,6 +91,9 @@ test('restore test is isolated and records bounded, stage-aware recovery results
   assert.match(source, /WaitForExit\(1000\)/);
   assert.match(source, /-TimeoutSeconds 1800/);
   assert.match(source, /--verbose/);
+  assert.match(source, /\[switch\]\$InheritOutput/);
+  assert.match(source, /-TimeoutSeconds 120 -InheritOutput/);
+  assert.match(source, /if \(-not \$InheritOutput\)/);
   assert.match(source, /cleanupError=\$null/);
   assert.match(source, /Execution was interrupted before completion/);
   assert.match(source, /Restore validation checks passed, but the isolated PostgreSQL server could not be stopped/);
