@@ -227,3 +227,11 @@ The wrapper uses the HttpOnly session cookie through `credentials: "same-origin"
 The isolated BFF now includes GET /api/admin/budget/expenses-and-receipts and GET /api/admin/budget/receipts/:receipt_id/download. Both require the server-side is_swayphics_owner() predicate and use the administrator's session user JWT so RLS and Storage policies remain in force. The list uses fixed projections and bounded sentinel queries, returns only expense rows and linked receipt metadata, and never returns storage_path. The preview route accepts only a receipt UUID, resolves its object path from metadata, verifies the linked expense and exact expense-folder prefix, signs only in the fixed private bucket for 120 seconds, and validates the returned signed URL's Supabase origin and object path.
 
 Upload and delete are deliberately excluded because the existing browser workflow has two-resource partial-failure modes: Storage upload can succeed while metadata insertion fails, and object deletion can succeed while metadata deletion fails. A future write route needs a server-generated path, binary 10 MiB/MIME enforcement, idempotent retry and explicit orphan/dangling metadata recovery. The existing budget receipt UI remains on localStorage tokens and is not migrated.
+
+
+## BOF pull-request hygiene (18 December 2026)
+
+- Current BOF release work: PR #505 (draft; not merged or deployed).
+- Superseded homepage/integration/preview drafts closed: #302, #345, #447 and #448. Their branches are retained for reference.
+- Deferred Phase 4 and Phase 5 drafts closed: #379 and #380. Their branches are retained for future rebase/review when those phases are prioritised.
+- PR #496 remains the separate AAL2/MFA dependency; PR #458 remains a separate admin-session/BFF workstream.
