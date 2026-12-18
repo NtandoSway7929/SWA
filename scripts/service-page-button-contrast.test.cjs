@@ -52,37 +52,56 @@ test("all 16 service pages load the current motion and service stylesheets", () 
   }
 });
 
-test("service pages contain no desktop or mobile navigation bar", () => {
-  for (const relativePath of pages) {
-    const html = fs.readFileSync(path.join(root, relativePath), "utf8");
-    const navElements = html.match(/<nav\b[^>]*>/gi) || [];
-    assert.equal(navElements.length, 1, relativePath + " must contain only the accessible Home return landmark");
-    assert.match(navElements[0], /^<nav class="sp-back-link-bar" aria-label="Home">$/i, relativePath + " must not introduce a desktop or mobile navigation bar");
-    assert.doesNotMatch(html, /aria-label=["']Main navigation["']/i, relativePath + " must not retain navigation landmark metadata");
-    assert.doesNotMatch(html, /\b(?:sp-header|sp-nav-links|sp-mobile-navigation|sp-mobile-menu|sp-mobile-toggle|nav-links|mobile-navigation|mobile-menu|mobile-menu-toggle)\b/, relativePath + " must not retain desktop or mobile navigation markup");
-  }
-})
-
-test("all 16 service pages place a homepage back link at the top-left before the hero", () => {
+test("all 16 service pages use the shared desktop and mobile navigation", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
     const bodyIndex = html.indexOf("<body");
-    const mainIndex = html.indexOf("<main>", bodyIndex);
-    const linkIndex = html.indexOf('<a class="sp-back-link" href="../../index.html">Back to Swayphics</a>');
-    assert.ok(bodyIndex >= 0 && linkIndex > bodyIndex && linkIndex < mainIndex, relativePath + " must place the homepage back link above the main service content");
-    assert.equal((html.match(/class="sp-back-link"/g) || []).length, 1, relativePath + " must have exactly one homepage back link");
+    const headerIndex = html.indexOf('<header class="sp-header">');
+    const mainIndex = html.indexOf('<main id="main-content">');
+    const desktopNav = html.match(/<nav class="sp-nav" aria-label="Main navigation">/g) || [];
+    const mobileNav = html.match(/<nav class="sp-mobile-menu" id="sp-mobile-navigation" aria-label="Mobile navigation">/g) || [];
+
+    assert.ok(bodyIndex >= 0 && headerIndex > bodyIndex, relativePath + " must render the shared header after body start");
+    assert.ok(mainIndex > headerIndex, relativePath + " must place main content after navigation");
+    assert.equal(desktopNav.length, 1, relativePath + " must have one named desktop navigation landmark");
+    assert.equal(mobileNav.length, 1, relativePath + " must have one named mobile navigation landmark");
+    assert.match(html, /<a class="sp-skip-link" href="#main-content">Skip to main content<\/a>/);
+    assert.match(html, /<button class="sp-mobile-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sp-mobile-navigation">/);
+    assert.match(html, /<main id="main-content">/);
+    assert.match(html, /<img src="\/swayphics-logo-320\.webp" alt="Swayphics"/);
+    assert.match(html, /<a href="\/services\/" aria-current="location">Services<\/a>/);
+    for (const link of [
+      'href="/index.html"',
+      'href="/index.html#selected-work"',
+      'href="/index.html#about"',
+      'href="https://insights.swayphics.co.za/"',
+      'href="/index.html#contact"'
+    ]) {
+      assert.ok(html.includes(link), relativePath + " must retain shared navigation destination " + link);
+    }
+    assert.doesNotMatch(html, /sp-back-link-bar|sp-back-link/, relativePath + " must not retain the retired back-link-only bar");
+    assert.match(html, /<script src="[^"]*service-pages\.js"><\/script>/, relativePath + " must load the shared navigation controller");
   }
-  for (const selector of [
-    "body.sp-page .sp-back-link-bar",
-    "body.sp-page .sp-back-link",
-    "body.sp-page .sp-back-link:hover",
-    "body.sp-page .sp-back-link:focus-visible",
-    "color: #0031C5 !important;",
-    "outline: 2px solid #0152F4;"
-  ]) assert.ok(css.includes(selector), "missing accessible homepage back-link styling: " + selector);
-  assert.ok(contrastRatio("#0031C5", "#FFFFFF") >= 4.5, "back-link text must meet WCAG AA on white");
 });
-;
+
+test("shared service navigation has visible keyboard focus and an opaque readable surface", () => {
+  const skipLink = css.slice(css.lastIndexOf("2026-12-18: consistent, opaque service-page navigation"));
+  assert.match(skipLink, /body\.sp-page \.sp-header[\s\S]*?background: #FFFFFF !important;/);
+  assert.match(skipLink, /backdrop-filter: none !important;/);
+  assert.match(skipLink, /body\.sp-page \.sp-skip-link:focus[\s\S]*?outline: 3px solid #0152F4;/);
+  assert.match(skipLink, /body\.sp-page \.sp-mobile-toggle:focus-visible/);
+  assert.match(skipLink, /body\.sp-page \.sp-mobile-menu \{[\s\S]*?background: #FFFFFF !important;/);
+  assert.ok(contrastRatio("#26334D", "#FFFFFF") >= 4.5, "navigation text must meet WCAG AA on white");
+  assert.ok(contrastRatio("#002096", "#FFFFFF") >= 4.5, "active navigation text must meet WCAG AA on white");
+});
+
+test("the shared mobile navigation closes with Escape and restores focus to its toggle", () => {
+  const serviceJS = fs.readFileSync(path.join(root, "service-pages.js"), "utf8");
+  assert.match(serviceJS, /event\.key !== "Escape" \|\| !menu\.classList\.contains\("is-open"\)/);
+  assert.match(serviceJS, /closeMobileMenu\(\);\s*toggle\.focus\(\);/);
+  assert.match(serviceJS, /toggle\.setAttribute\("aria-expanded", "false"\)/);
+  assert.match(serviceJS, /toggle\.setAttribute\("aria-label", "Open navigation"\)/);
+});
 
 test("all 16 service pages use the image hero and compact service actions", () => {
   for (const relativePath of pages) {
