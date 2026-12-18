@@ -1295,6 +1295,7 @@ body .why-swayphics .why-human-context figcaption span {
   margin: 24px auto 0 !important;
   text-align: center !important;
   font-size: 0.82rem !important;
+  opacity: 1 !important;
 }
 
 /* Keep the portfolio 3D presentation intact while aligning its canvas,
