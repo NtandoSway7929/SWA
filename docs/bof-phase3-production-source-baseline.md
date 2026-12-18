@@ -17,7 +17,7 @@ The following historical migration files were recovered from PR #447, head commi
 | supabase/migrations/20261126162735_business_opportunity_assessments.sql | b3eee86e3f98293504a734454b53d5e220d2cb0f | 20261126162735 — applied |
 | supabase/migrations/20261126181839_business_assessment_lead_conversion.sql | 914a782908d945e01bd6df1e2d9afa8771714f2f | 20261126181839 — applied |
 
-Supabase records migration versions, not the original SQL file bytes. Therefore, the ledger confirms that these migration versions were applied, but cannot independently prove the exact historical file bytes used at deployment. The conversion function body currently in production matches the #447 migration body after whitespace normalisation. The contact-request function has an INSERT column-list formatting difference; it has not been certified byte-for-byte or formally proven semantically identical.
+Supabase records migration versions, not the original SQL file bytes. Therefore, the ledger confirms that these migration versions were applied, but cannot independently prove the exact historical file bytes used at deployment. A read-only comparison of live `pg_proc.prosrc` bodies with the restored migration sources on 18 December 2026 confirmed that `convert_business_assessment_to_lead` and `request_business_assessment_contact` match their respective migration bodies after whitespace normalisation. The visible INSERT column-list difference in the contact function is formatting only. The original Phase 3 `take_business_assessment_rate_limit` body is expected to differ because a later migration expanded its scope allowlist; the live body matches the current `20261218103000_newsletter_rate_limit_scopes.sql` source after whitespace normalisation. The production ledger records that later migration as `20261218141848`, so the filename/version provenance mismatch remains unresolved.
 
 **Do not replay either migration against production.** The live schema already contains the Phase 3 assessment tables, constraints, indexes, relationships, RLS and grants. Use a disposable local/staging database for migration tests.
 
@@ -104,6 +104,27 @@ The disposable PostgreSQL conversion QA run **50366902657** passed all 13 contac
 The admin-helper migration conflict has also been reconciled at source level: the #447 search_path-hardening migration now retains the same AAL2 predicates as PR #496 for both `is_swayphics_admin()` and `is_swayphics_owner()`. The conversion DB test now includes 68 assertions for AAL1 denial, AAL2 allowlist access and RLS. On run **50369069053**, the 68 conversion assertions and 13 contact-replay assertions passed, but the two-session concurrency script failed because its synthetic sessions did not present AAL2 claims to the RPC. Run **50369495834** still failed with the same authorization error despite session-level claim settings. The script now sets both JWT subject and AAL2 claims transaction-locally inside explicit transactions for both preview and concurrent sessions. Fresh disposable database QA run **50369988405** completed successfully: migrations applied, all 68 conversion/AAL2 assertions and 13 contact-replay assertions passed, both concurrency suites passed, and local Supabase cleanup completed. No production function or migration was changed.
 
 **Important unresolved ingress trust boundary:** the candidate reads only `cf-connecting-ip` and fails closed if it is missing or malformed, but the function cannot prove that the header came from Supabase's managed ingress. Cloudflare documents the header for Cloudflare edge-to-origin traffic; Supabase has not published a formal hosted Edge Function guarantee that caller-supplied values are always overwritten or that no alternate ingress exists. The candidate helper comment and Phase 3 backend documentation now state this explicitly. Before production use, verify spoofed-header behaviour with a synthetic probe in an isolated Supabase project. The parser unit tests do not establish that trust boundary.
+
+## Additional read-only source reconciliation (18 December 2026)
+
+The active production Edge Function was fetched directly from the Swayphics Web project without reading respondent records or changing configuration. The live metadata reports version 12, status ACTIVE, gateway JWT verification false, and bundle SHA-256 metadata `1a448cddd6128a08060ca6fa959284b340811fb4ff281c56515c588e20b6ec74`. Both repository files in this PR were compared directly with the live bundle contents:
+
+| File | Repository blob SHA | Live content comparison |
+|---|---|---|
+| `index.ts` | `981c2c04dc476af29d6bd1f9b326fee077ee6915` | Byte-for-byte match |
+| `rules.mjs` | `ddc0580ed7b72c81afa850b25da40bffaf50d9e5` | Byte-for-byte match |
+
+This confirms the two restored files are the current deployed version-12 source, not merely a similar candidate. The bundle SHA remains Supabase deployment metadata, not an independently computed per-file hash.
+
+### Candidate hardening branch boundary
+
+The focused request-security candidate currently exists on the old PR #447 head, branch `poc/bof-phase4-mainline-reconciliation` (head `b01761a77929a5b7a197c24e5d7554e9aca192e7`). On 18 December 2026, GitHub reported that branch as 222 commits ahead and 738 behind `main`, with the PR not mergeable. Its `request-security.mjs` helper and submission-security test are therefore reference material only; do not merge or transplant the branch wholesale. PR #505 deliberately retains the byte-exact deployed handler and does not yet include those candidate files.
+
+The candidate helper removes fallback to caller-controlled `x-real-ip` and `x-forwarded-for`, validates `cf-connecting-ip`, fails closed when it is absent, reads request bodies with a streaming byte limit, and requires the exact JSON media type. Its unit tests establish helper behaviour for synthetic Request objects, not the provenance of that header on hosted Supabase Edge Function ingress. That trust boundary remains an explicit release blocker and requires a synthetic probe against an isolated Supabase project before the candidate handler can be considered deployable.
+
+### Current PR #505 validation snapshot
+
+On PR head `0842acde59738d9bfc7fca7e28d895fce434f0b6`, GitHub Actions run `50371878400` completed the site-validation workflow successfully, including the Phase 3 source-baseline test and BOF main-site integration test (74 workflow steps passed). Dependency/security policy run `50371878478` also passed. These results validate the current PR head's checked-in baseline and existing tests; they do not validate the stale PR #447 candidate or the hosted ingress trust boundary.
 
 ## Explicit safety boundary
 
