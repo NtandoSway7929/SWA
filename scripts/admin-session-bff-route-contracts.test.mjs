@@ -174,7 +174,7 @@ test("reconciliation write BFF exposes only fixed evidence/status RPC operations
   assert.match(financialAudit, /auth\.uid\(\) and is_swayphics_admin\(\)/);
   assert.match(financialAudit, /locks the case/i);
   assert.match(financialAudit, /p_expected_updated_at/);
-  assert.match(financialAudit, /action-history row/);
+  assert.match(financialAudit, /action row with actor_user_id/);
   assert.doesNotMatch(bffCore, /rpcName|clientRpc|body\.rpc/);
 });
 
