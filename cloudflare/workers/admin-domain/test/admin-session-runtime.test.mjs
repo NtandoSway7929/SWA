@@ -13,6 +13,9 @@ const network = setupNetwork();
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 const SUPABASE_URL = "https://bof-runtime-test.supabase.co";
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const BANK_STATEMENT_IMPORT_ID = "77777777-7777-4777-8777-777777777777";
+const BANK_STATEMENT_LINE_ID = "88888888-8888-4888-8888-888888888888";
+const BANK_STATEMENT_SOURCE_ID = "99999999-9999-4999-8999-999999999999";
 
 function base64UrlJson(value) {
   return btoa(JSON.stringify(value))
@@ -32,7 +35,7 @@ function json(data, status = 200) {
   return HttpResponse.json(data, { status });
 }
 
-function registerSupabaseMocks({ admin = true } = {}) {
+function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const accessToken1 = jwt(Date.now() + 30_000);
   const accessToken2 = jwt(Date.now() + 60 * 60 * 1000);
   let refreshCount = 0;
@@ -42,6 +45,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   const receiptRequests = [];
   const reconciliationRequests = [];
   const reconciliationWriteRequests = [];
+  const bankStatementRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -101,6 +105,14 @@ function registerSupabaseMocks({ admin = true } = {}) {
         return json({ message: "Invalid access token." }, 401);
       }
       return json(admin);
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/is_swayphics_owner", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      return json(owner);
     }),
 
     http.post(SUPABASE_URL + "/functions/v1/admin-manual-payment", async ({ request }) => {
@@ -359,6 +371,112 @@ function registerSupabaseMocks({ admin = true } = {}) {
       });
     }),
 
+    http.get(SUPABASE_URL + "/rest/v1/bank_statement_imports", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      return json([{
+        id: BANK_STATEMENT_IMPORT_ID,
+        account_label: "Business Cheque",
+        source_file_name: "statement-nov-2026.csv",
+        period_start: "2026-11-01",
+        period_end: "2026-11-30",
+        row_count: 2,
+        status: "imported",
+        imported_at: "2026-12-18T08:00:00Z"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/bank_statement_lines", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      const url = new URL(request.url);
+      if (url.searchParams.get("match_status") === "eq.matched") {
+        return json([{
+          matched_source_type: "payment",
+          matched_source_id: BANK_STATEMENT_SOURCE_ID
+        }]);
+      }
+      return json([{
+        id: BANK_STATEMENT_LINE_ID,
+        row_number: 2,
+        transaction_date: "2026-11-03",
+        description: "Supplier settlement",
+        bank_reference: "BANK-2026-0003",
+        amount: -125.5,
+        match_status: "unmatched",
+        matched_source_type: null,
+        matched_source_id: null,
+        ignore_reason: null
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/payments", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      return json([{
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        amount: 125.5,
+        paid_at: "2026-11-03T10:00:00Z",
+        reference: "PAY-REF-003",
+        method: "EFT",
+        invoice: { invoice_number: "SWY-2026-0033" }
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/budget_entries", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      return json([{
+        id: BANK_STATEMENT_SOURCE_ID,
+        amount: 125.5,
+        transaction_date: "2026-11-03",
+        entry_type: "expense",
+        category: "Supplier",
+        description: "Supplier payment",
+        counterparty: "Example Supplier",
+        reference: "BUD-REF-003",
+        payment_method: "EFT"
+      }]);
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/import_bank_statement", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      const body = await request.json();
+      bankStatementRequests.push({ route: "import", token, body });
+      return json({
+        ok: true,
+        import_id: BANK_STATEMENT_IMPORT_ID,
+        row_count: Array.isArray(body.p_rows) ? body.p_rows.length : 0
+      });
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/review_bank_statement_line", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      const body = await request.json();
+      bankStatementRequests.push({ route: "review", token, body });
+      return json({
+        ok: true,
+        line_id: body.p_line_id,
+        decision: body.p_decision,
+        source_type: body.p_source_type ?? null,
+        source_id: body.p_source_id ?? null
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -371,7 +489,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     bankTransferRequests,
     receiptRequests,
     reconciliationRequests,
-    reconciliationWriteRequests
+    reconciliationWriteRequests,
+    bankStatementRequests
   };
 }
 
@@ -774,6 +893,123 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     expect(supabase.reconciliationWriteRequests.every((entry) =>
       [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
     )).toBe(true);
+  });
+
+  it("routes owner-only bank statement imports and line reviews through fixed RPCs with the larger import-only cap", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const rows = Array.from({ length: 100 }, (_, index) => ({
+      row_number: index + 2,
+      transaction_date: "2026-11-03",
+      description: "Supplier settlement ".padEnd(500, "X"),
+      bank_reference: "BANK-" + String(index).padStart(8, "0"),
+      amount: "-125.50",
+      line_fingerprint: "a".repeat(64)
+    }));
+    const payload = {
+      account_label: "Business Cheque",
+      source_file_name: "statement-nov-2026.csv",
+      source_file_sha256: "b".repeat(64),
+      period_start: "2026-11-01",
+      period_end: "2026-11-30",
+      rows
+    };
+    expect(new TextEncoder().encode(JSON.stringify(payload)).byteLength).toBeGreaterThan(16 * 1024);
+
+    const imported = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/imports", {
+        method: "POST",
+        cookie,
+        body: payload
+      })
+    );
+    expect(imported.status).toBe(201);
+    expect(await imported.json()).toEqual({
+      ok: true,
+      import_id: BANK_STATEMENT_IMPORT_ID,
+      row_count: 100
+    });
+
+    const list = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/imports", { cookie })
+    );
+    expect(list.status).toBe(200);
+    expect((await list.json()).imports[0].id).toBe(BANK_STATEMENT_IMPORT_ID);
+
+    const detail = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/imports/" + BANK_STATEMENT_IMPORT_ID + "?offset=100", { cookie })
+    );
+    expect(detail.status).toBe(200);
+    expect((await detail.json()).offset).toBe(100);
+
+    const reviewPool = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/imports/" + BANK_STATEMENT_IMPORT_ID + "/review-pool", { cookie })
+    );
+    expect(reviewPool.status).toBe(200);
+    expect((await reviewPool.json()).payments[0].invoice.invoice_number).toBe("SWY-2026-0033");
+
+    const lineId = BANK_STATEMENT_LINE_ID;
+    const reviewed = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/lines/" + lineId + "/review", {
+        method: "POST",
+        cookie,
+        body: {
+          decision: "matched",
+          source_type: "budget_entry",
+          source_id: BANK_STATEMENT_SOURCE_ID,
+          ignore_reason: null
+        }
+      })
+    );
+    expect(reviewed.status).toBe(200);
+    expect((await reviewed.json()).line_id).toBe(lineId);
+
+    expect(supabase.bankStatementRequests.map(item => ({
+      route: item.route,
+      body: item.body
+    }))).toEqual([
+      {
+        route: "import",
+        body: {
+          p_account_label: "Business Cheque",
+          p_source_file_name: "statement-nov-2026.csv",
+          p_source_file_sha256: "b".repeat(64),
+          p_period_start: "2026-11-01",
+          p_period_end: "2026-11-30",
+          p_rows: rows
+        }
+      },
+      {
+        route: "review",
+        body: {
+          p_line_id: lineId,
+          p_decision: "matched",
+          p_source_type: "budget_entry",
+          p_source_id: BANK_STATEMENT_SOURCE_ID,
+          p_ignore_reason: null
+        }
+      }
+    ]);
+    expect(supabase.bankStatementRequests.every(item =>
+      [supabase.accessToken1, supabase.accessToken2].includes(item.token)
+    )).toBe(true);
+  });
+
+  it("denies bank statement operations for active admins who are not the Swayphics owner", async () => {
+    registerSupabaseMocks({ owner: false });
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const response = await workerExports.default.fetch(
+      request("/api/admin/bank-statements/imports", { cookie })
+    );
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toContain("active Swayphics owner");
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
