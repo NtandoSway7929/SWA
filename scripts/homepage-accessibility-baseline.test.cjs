@@ -62,7 +62,7 @@ test("Motion-pending content remains visible while its position transition runs"
   assert.doesNotMatch(pending[1], /blur\(/);
 });
 
-test("All published service pages expose the return link within a Home navigation landmark", () => {
+test("All published service pages expose the shared navigation and skip link", () => {
   const serviceDirectories = fs.readdirSync(serviceRoot, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name);
@@ -72,12 +72,15 @@ test("All published service pages expose the return link within a Home navigatio
     const htmlPath = path.join(serviceRoot, directory, "index.html");
     assert.ok(fs.existsSync(htmlPath), directory + " must have an index page");
     const html = fs.readFileSync(htmlPath, "utf8");
-    assert.match(
-      html,
-      /<nav class="sp-back-link-bar" aria-label="Home">[\s\S]*?<a class="sp-back-link" href="\.\.\/\.\.\/index\.html">Back to Swayphics<\/a>[\s\S]*?<\/nav>/,
-      directory + " must expose its return link in a Home navigation landmark"
-    );
-    assert.doesNotMatch(html, /<div class="sp-back-link-bar">/);
+
+    assert.match(html, /<a class="sp-skip-link" href="#main-content">Skip to main content<\/a>/);
+    assert.match(html, /<header class="sp-header">[\s\S]*?<nav class="sp-nav" aria-label="Main navigation">/);
+    assert.match(html, /<a href="\/index\.html">Home<\/a>/);
+    assert.match(html, /<a href="\/services\/" aria-current="location">Services<\/a>/);
+    assert.match(html, /<button class="sp-mobile-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="sp-mobile-navigation">/);
+    assert.match(html, /<nav class="sp-mobile-menu" id="sp-mobile-navigation" aria-label="Mobile navigation">/);
+    assert.match(html, /<main id="main-content">/);
+    assert.doesNotMatch(html, /sp-back-link-bar|sp-back-link/, directory + " must not retain the retired back-link-only bar");
   }
 });
 
