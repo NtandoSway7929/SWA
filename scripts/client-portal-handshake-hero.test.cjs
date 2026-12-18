@@ -15,7 +15,7 @@ const styles = portal.slice(0, styleEnd);
 
 test("welcome heading remains client-specific and HTML-escaped", () => {
   assert.ok(
-    portal.includes('Welcome, '+esc(c.contact_name||c.business_name||"Client")+'.</h1>'),
+    portal.includes("Welcome, '+esc(c.contact_name||c.business_name||\"Client\")+'.</h1>"),
     "Welcome heading must continue using the client's contact or business name."
   );
 });
