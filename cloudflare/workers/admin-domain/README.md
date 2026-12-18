@@ -47,13 +47,15 @@ The prototype uses the existing `public.is_swayphics_admin()` function. The curr
 - `POST /api/login`
 - `GET /api/session`
 - `POST /api/logout`
+- `GET /api/admin/manual-payments/queue`
+- `POST /api/admin/manual-payments`
 - `GET /api/bof/assessments`
 - `GET /api/bof/assessments/:uuid`
 - `POST /api/bof/convert`
 
 The Supabase access and refresh tokens are encrypted with AES-256-GCM before they are persisted in the per-session Durable Object. Version 2 envelopes include a key ID, a fresh 96-bit IV and key-ID-bound additional authenticated data. The `SESSION_ENCRYPTION_KEYRING` secret supports a current key plus retained previous keys; sessions are rewrapped under the current key the next time they are accessed. A removed or unknown key ID invalidates the session. The browser receives only a random 256-bit opaque cookie with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`; no cookie `Domain` attribute is set. A per-object request queue serializes the full session request lifecycle, including remote refresh, so requests for one browser session cannot race refresh-token rotation. Session lifetime is an absolute eight hours; the Durable Object alarm is scheduled for that expiry and deletes abandoned session storage if the browser never calls logout. Request bodies are capped at 16 KB while streaming into the session actor. The Worker also limits each Cloudflare-provided client IP to eight sign-in attempts per 15-minute window. The address is combined with the separate `LOGIN_RATE_LIMIT_HMAC_KEY` through HKDF/HMAC to derive the limiter object's identifier; routine session-encryption key rotation leaves this rate-limit namespace unchanged, and the raw address is not written to storage.
 
-The public BOF page and existing admin dashboard have **not** been migrated to these endpoints. Existing login and localStorage consumers remain unchanged. The additional manual-evidence and privacy-request workflows are not exposed through this prototype.
+The manual-payment routes are an isolated BFF vertical slice only: the Edge Function is called with the server-held administrator user token, validates the active-admin predicate again, and retains the service-role-only idempotent database transaction. The current manual-payment UI has **not** been migrated and still calls Supabase using the existing localStorage token model. The public BOF page and other dashboard consumers also remain on that prior model. Manual evidence and privacy-request workflows are not exposed through this prototype. The production permission review is recorded in [`docs/admin-bff-financial-permission-audit.md`](../../../docs/admin-bff-financial-permission-audit.md).
 
 ### Synthetic test commands
 
@@ -68,7 +70,7 @@ npm test
 
 The Workers runtime suite overrides the Wrangler production Supabase variables with a synthetic `bof-runtime-test.supabase.co` endpoint, a test-only publishable key and a fixed test-only keyring containing a synthetic 32-byte key. Supabase requests are intercepted by MSW. It checks the real local Workerd/Miniflare Durable Object binding, encrypted SQLite-backed storage, token refresh, active-admin denial, session alarm cleanup and per-IP throttling. The current PR code validation run [#50270899803](https://github.com/NtandoSway7929/SWA/actions/runs/50270899803) completed successfully: all 64 site-validation steps passed, including 30/30 mocked Node BFF tests and 3/3 local Workers runtime tests. The BFF test coverage includes encryption key rotation, recovery after a failed rewrap write and fail-closed behaviour when either secret is missing. It does not use a real Supabase project, Cloudflare account, production session, real business record or deployed Worker.
 
-The Node suite uses in-memory Durable Object storage. The separate Workers Vitest suite uses the real local Workerd/Miniflare runtime and SQLite-backed Durable Object binding, while intercepting Supabase HTTP calls. Neither suite signs in to production, accesses assessment records, creates Cloudflare resources or deploys a Worker.
+The Node suite uses in-memory Durable Object storage. It covers the manual-payment queue and record routes, their exact upstream actions, user-token forwarding, idempotency key preservation, field allowlisting and upstream conflict handling. The separate Workers Vitest suite uses the real local Workerd/Miniflare runtime and SQLite-backed Durable Object binding, while intercepting Supabase HTTP and Edge Function calls. Neither suite signs in to production, accesses assessment records, creates Cloudflare resources or deploys a Worker.
 
 ### Local runtime safety
 
