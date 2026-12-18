@@ -40,7 +40,7 @@
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     color: #18243B;
-    font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+    font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-notes-layer[hidden] {
@@ -191,7 +191,7 @@
     outline: 0;
     background: transparent;
     color: #24324B;
-    font: 500 0.7rem "Montserrat", sans-serif;
+    font: 500 0.7rem "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-notes-layer .sway-notes-search input::placeholder {
@@ -209,7 +209,7 @@
 #sway-admin-notes-layer button,
 #sway-admin-notes-layer input,
 #sway-admin-notes-layer textarea {
-    font-family: "Montserrat", "Plus Jakarta Sans", sans-serif;
+    font-family: "Plus Jakarta Sans", sans-serif;
 }
 
 #sway-admin-notes-layer button:focus-visible,
