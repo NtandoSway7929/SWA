@@ -150,10 +150,16 @@ test("checked-in CSP hash manifest matches the current production HTML source tr
       inlineEventHandlerCount: page.inlineEventHandlerAttributes.length
     }));
 
-  console.log(
-    "CSP_SCRIPT_STYLE_ATTRIBUTES=" +
-    JSON.stringify(materialPages.filter((page) => page.externalScriptStyleAttributeCount > 0))
-  );
+  const homepage = inventory.pages.find((page) => page.path === "index.html");
+  const adminDashboard = inventory.pages.find((page) => page.path === "admin-dashboard/index.html");
+  const bankReconciliation = inventory.pages.find((page) => page.path === "admin-dashboard/bank-reconciliation.html");
+
+  assert.equal(homepage.externalScriptStyleAttributeCount, 4);
+  assert.equal(adminDashboard.externalScriptStyleAttributeCount, 63);
+  assert.equal(bankReconciliation.externalScriptStyleAttributeCount, 1);
+  assert.equal(inventory.totalExternalScriptStyleAttributes, 68);
+  assert.equal(inventory.totalInlineStyleAttributes, 123);
+  assert.equal(inventory.pagesWithInlineStyleAttributes, 23);
 
   assert.equal(manifest.scope.repositoryHtmlFilesScanned, inventory.pageCount);
   assert.deepEqual(manifest.pages, materialPages);
