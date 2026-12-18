@@ -86,15 +86,29 @@ The five affected source files in that CI snapshot were:
 
 | Page | Attribute | Remediation status |
 |---|---|---|
-| `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 has been rebuilt on current `main`; fresh CI is running and the change remains unmerged |
-| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #503 has been rebuilt on current `main`; fresh CI is running and the change remains unmerged |
-| `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
-| `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
-| `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; validation is pending |
+| `client-portal/index.html` | `onclick` on the dynamically generated retry button | PR #501 has been rebuilt on current `main`; all five GitHub Actions workflows passed on its latest commit, but the change remains unmerged |
+| `insights/executive-toolkit/cash-flow-forecast-template/index.html` | `onclick="window.print()"` | PR #503 has been rebuilt on current `main`; both GitHub Actions workflows passed on its latest commit, but the change remains unmerged |
+| `insights/executive-toolkit/customer-enquiry-framework/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; latest CI passed, but the PR remains unmerged |
+| `insights/executive-toolkit/pricing-profitability-review/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; latest CI passed, but the PR remains unmerged |
+| `insights/executive-toolkit/website-launch-checklist/index.html` | `onclick="window.print()"` | PR #503 replaces it with an event listener; latest CI passed, but the PR remains unmerged |
 
 The two SRI findings are separate from the dynamically imported Sentry module described above. The `@2` URL is a floating major-version reference and must first be changed to a reviewed, exact version before an integrity digest can be treated as reproducible. The `2.50.0` URL is versioned but still needs its digest calculated from the exact bytes that the browser will receive, plus confirmation of the CDN's CORS response. Do not copy an integrity hash from a different version or build.
 
-These are source-scan findings from the tested commit, not a live browser request trace. The two CDN URLs listed above are historical pre-pin findings. PR #499 has since merged into `main`; both references are now version-pinned to `2.120.1` and carry the verified SHA-384 SRI digest described earlier. The current scanner output and its CI result should be used to confirm that no external script tags remain without SRI. PRs #501 and #503 have been rebuilt on current `main` to remove the five quoted inline event handlers; they remain unmerged while fresh CI runs. Re-run the inventory after both merge; the affected event-handler page count should then fall from five to zero if the remediations are present and no new handlers have been introduced.
+These are source-scan findings from the tested commit, not a live browser request trace. The two CDN URLs listed above are historical pre-pin findings. PR #499 has since merged into `main`; both references are now version-pinned to `2.120.1` and carry the verified SHA-384 SRI digest described earlier. The current scanner output and its CI result should be used to confirm that no external script tags remain without SRI. PRs #501 and #503 have been rebuilt on current `main` to remove the five quoted inline event handlers. Their latest GitHub Actions validations passed on 18 December 2026 (five workflows for #501 and two for #503), but both remain open and unmerged. The current CI scan still sees the five handlers because it runs against the `main` baseline, not the draft PR heads. Re-run the inventory after both merge; the affected page count should then fall from five to zero if no new handlers have been introduced.
+
+
+### Current post-#499 inventory (PR #500 CI, 18 December 2026)
+
+The latest site-validation run on PR #500 commit `fcd7c4a721d0103bd98f2fda5063712c9420712c` scanned the current `main`-based source tree and completed successfully. The five scanner regression tests passed. The current inventory is:
+
+- 52 production HTML pages scanned.
+- 24 pages contain inline scripts.
+- Total inline script content: 324,782 bytes.
+- Five pages contain quoted inline event-handler attributes.
+- External script host detected: `cdn.jsdelivr.net`.
+- External script tags missing SRI: **zero**.
+
+The five remaining event-handler locations are the client portal retry button and the four Executive Toolkit print buttons listed in the pre-merge table above. Their removal is implemented in PRs #501 and #503 respectively. The current inventory still reflects `main`, so it correctly continues to report those handlers until those PRs are merged. The zero-missing-SRI result confirms the six Supabase CDN script tags on `main` now satisfy the scanner's SRI check after PR #499.
 
 
 ## CSP reporting collector selection
