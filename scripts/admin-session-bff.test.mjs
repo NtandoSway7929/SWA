@@ -1138,6 +1138,7 @@ test("the HTTP BFF expires the browser cookie when active administrator access i
   }), env);
 
   assert.equal(revoked.status, 403);
+  assert.equal(revoked.headers.get("X-Admin-Session-Invalid"), "true");
   assert.match(revoked.headers.get("Set-Cookie"), /Max-Age=0/);
   assert.match(revoked.headers.get("Set-Cookie"), /HttpOnly/);
   assert.match(revoked.headers.get("Set-Cookie"), /Secure/);
@@ -2100,7 +2101,11 @@ test("bank-statement routes deny active non-owner administrators before table re
 
   assert.equal(response.status, 403);
   assert.match((await response.json()).error, /restricted to the active Swayphics owner/i);
+  assert.equal(response.headers.get("X-Admin-Session-Invalid"), null);
+  assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(mock.requests.filter(x => x.path === "/rest/v1/rpc/is_swayphics_owner").length, 1);
+  const session = await handleAdminBffRequest(routerRequest("/api/session", { cookie }), env);
+  assert.equal(session.status, 200);
   assert.equal(mock.requests.some(x => x.path.startsWith("/rest/v1/bank_statement_imports")), false);
 });
 
@@ -2690,9 +2695,13 @@ test("ordinary administrators are denied owner-only test payment candidates befo
   ), env);
   assert.equal(response.status, 403);
   assert.match((await response.json()).error, /active Swayphics owner/i);
+  assert.equal(response.headers.get("X-Admin-Session-Invalid"), null);
+  assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(mock.requests.some((entry) =>
     entry.path === "/rest/v1/rpc/admin_list_yoco_test_payment_cleanup_candidates"
   ), false);
+  const session = await handleAdminBffRequest(routerRequest("/api/session", { cookie }), env);
+  assert.equal(session.status, 200);
 });
 
 test("manual R700 EFT void status is bound to the exact reviewed payment, invoice, receipt and submission", async () => {
