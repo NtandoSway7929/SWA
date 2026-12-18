@@ -15,6 +15,7 @@ const INVOICE_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const PAYMENT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const BANK_TRANSFER_ID = "11111111-1111-4111-8111-111111111111";
 const CLIENT_ID = "22222222-2222-4222-8222-222222222222";
+const RECEIPT_PAYMENT_ID = "33333333-3333-4333-8333-333333333333";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -220,6 +221,70 @@ function createMockSupabase(options = {}) {
         }, duplicate ? 200 : 201);
       }
       return json({ ok: false, error: "Unsupported action." }, 400);
+    }
+
+    if (url.pathname === "/functions/v1/deliver-payment-receipt") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ ok: false, error: "Invalid administrator session." }, 401);
+      }
+      if (body?.action === "list") {
+        return json({
+          ok: true,
+          receipts: [{
+            id: ASSESSMENT_ID,
+            payment_id: RECEIPT_PAYMENT_ID,
+            receipt_number: "SW-RCPT-2026-000125",
+            issued_at: "2026-12-18T08:00:00Z",
+            voided_at: null,
+            voided_by: null,
+            void_reason: null,
+            payment_status: "paid",
+            amount: 150,
+            currency: "ZAR",
+            method: "EFT",
+            client: {
+              id: CLIENT_ID,
+              business_name: "Receipt Example Foods",
+              contact_name: "Receipt Contact",
+              email: "receipts@example.com"
+            },
+            delivery: {
+              status: "failed",
+              recipient_email: "receipts@example.com",
+              provider_message_id: null,
+              pdf_storage_path: "private/receipt.pdf",
+              attempt_count: 1,
+              last_attempt_at: "2026-12-18T08:10:00Z",
+              sent_at: null,
+              last_error: "Temporary provider failure.",
+              provider_delivery_status: "unknown",
+              provider_delivered_at: null
+            }
+          }]
+        });
+      }
+      if (body?.action === "send") {
+        if (options.receiptSendError) {
+          return json({
+            ok: false,
+            error: options.receiptSendError.message
+          }, options.receiptSendError.status);
+        }
+        if (options.receiptAlreadySent === true) {
+          return json({
+            ok: true,
+            already_sent: true,
+            receipt_number: "SW-RCPT-2026-000125"
+          });
+        }
+        return json({
+          ok: true,
+          receipt_number: "SW-RCPT-2026-000125",
+          recipient: "receipts@example.com",
+          provider_message_id: "resend-message-000125"
+        });
+      }
+      return json({ ok: false, error: "Unsupported receipt action." }, 400);
     }
 
     if (url.pathname === "/functions/v1/bank-transfer") {
@@ -1022,6 +1087,155 @@ test("bank-transfer private portal details and upload branches are not exposed b
 
   assert.equal(portal.status, 404);
   assert.equal(mock.requests.some((entry) => entry.path === "/functions/v1/bank-transfer"), false);
+});
+
+test("payment receipt queue calls the fixed list action and strips internal storage paths", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-receipts/queue",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.receipts.length, 1);
+  assert.equal(data.receipts[0].payment_id, RECEIPT_PAYMENT_ID);
+  assert.equal(data.receipts[0].client.email, "receipts@example.com");
+  assert.equal(data.receipts[0].delivery.status, "failed");
+  assert.equal(data.receipts[0].delivery.last_error, "Temporary provider failure.");
+  assert.equal("pdf_storage_path" in data.receipts[0].delivery, false);
+  assert.equal("provider_message_id" in data.receipts[0].delivery, false);
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/deliver-payment-receipt"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, { action: "list" });
+  assert.ok([mock.access2].includes(upstream.accessToken));
+});
+
+test("payment receipt send uses the payment ID in the route and a fixed send action", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-receipts/" + RECEIPT_PAYMENT_ID + "/send",
+    { method: "POST", cookie, body: {} }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.receipt_number, "SW-RCPT-2026-000125");
+  assert.equal(data.recipient, "receipts@example.com");
+  assert.equal(data.provider_message_id, "resend-message-000125");
+  assert.equal(data.already_sent, false);
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/deliver-payment-receipt"
+  );
+  assert.ok(upstream);
+  assert.deepEqual(upstream.body, {
+    action: "send",
+    payment_id: RECEIPT_PAYMENT_ID
+  });
+  assert.equal(upstream.accessToken, mock.access2);
+});
+
+test("payment receipt send preserves the already-sent idempotent result", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({ receiptAlreadySent: true });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-receipts/" + RECEIPT_PAYMENT_ID + "/send",
+    { method: "POST", cookie, body: {} }
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    already_sent: true,
+    receipt_number: "SW-RCPT-2026-000125",
+    recipient: null,
+    provider_message_id: null
+  });
+});
+
+test("payment receipt send preserves voided/processing conflicts and rejects injected body fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    receiptSendError: {
+      status: 409,
+      message: "This receipt is already being processed. Try again shortly."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const route = "/api/admin/payment-receipts/" + RECEIPT_PAYMENT_ID + "/send";
+
+  const injected = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: { payment_id: ASSESSMENT_ID, action: "test" }
+  }), env);
+  assert.equal(injected.status, 400);
+
+  const conflict = await handleAdminBffRequest(routerRequest(route, {
+    method: "POST",
+    cookie,
+    body: {}
+  }), env);
+  assert.equal(conflict.status, 409);
+  assert.equal((await conflict.json()).error, "This receipt is already being processed. Try again shortly.");
+});
+
+test("payment receipt test-email action is not exposed until the Edge Function supports it", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/payment-receipts/test",
+    { method: "POST", cookie, body: {} }
+  ), env);
+
+  assert.equal(response.status, 404);
+  assert.equal(mock.requests.some((entry) =>
+    entry.path === "/functions/v1/deliver-payment-receipt"
+  ), false);
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
