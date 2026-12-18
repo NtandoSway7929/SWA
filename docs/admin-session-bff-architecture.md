@@ -196,9 +196,46 @@ Manual evidence, evidence withdrawal, retention management and privacy-request e
 - The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is used only as HMAC input under a purpose-specific HKDF-derived key; the raw IP is not persisted. Local Node and Workerd tests cover the rate limit with synthetic headers. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
 - A security review found that the HTTP size limiter read a cloned request stream. Because cloning tees the stream, the unread original branch could continue buffering while the clone was checked. The router now consumes the original request body directly and cancels it as soon as the 16 KB cap is exceeded. The regression test asserts that the original stream's `cancel()` handler runs; it passed in the current CI run.
 - When the active-admin predicate is revoked, the session actor deletes the encrypted record and returns `403`; the HTTP router now also expires the `__Host-sway_admin_session` cookie on that response. The new HTTP-level regression test verifies the `Max-Age=0`, `HttpOnly` and `Secure` cookie attributes.
-- Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
+- The prototype now uses a versioned AES-GCM envelope and a multi-key `SESSION_ENCRYPTION_KEYRING` with key-ID-bound additional authenticated data. Previous-key decryption, lazy rewrapping and early-retirement invalidation are covered by Node tests. No real keyring has been generated, provisioned or deployed; custody, backup/restore drills and production deletion procedures remain open.
 - The prototype's current session expiry is absolute and fixed at eight hours.
 - Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
 - The BFF now has a local Workerd/Miniflare runtime suite in CI, but has not been exercised on a hosted Cloudflare Preview or deployed Worker.
 - The static admin login and all token-consuming modules have not been migrated. No release claim should imply the localStorage exposure has been remediated.
 - No Cloudflare resources, routes, secrets or Worker versions have been deployed or created.
+
+## Session encryption key lifecycle (prototype)
+
+The single-key prototype setting has been replaced by one versioned secret binding named `SESSION_ENCRYPTION_KEYRING`. Its value is a JSON object with an active key identifier and a map of key identifiers to Base64-encoded keys:
+
+```json
+{
+  "activeKeyId": "key-2026-12-a",
+  "keys": {
+    "key-2026-12-a": "<base64-encoded 32-byte random key>",
+    "key-2026-11-b": "<previous base64-encoded 32-byte key>"
+  }
+}
+```
+
+This is a schema example only. It contains no real key material. The parser rejects a missing or malformed ring, a missing active key, invalid key identifiers, non-canonical Base64, any key that is not exactly 32 bytes, or more than eight retained keys. The keyring must be provisioned as a Cloudflare Worker **Secret**, not as a plaintext `[vars]` entry in `wrangler.toml`, a repository file, or a CI log. The repository contains no production keyring.
+
+Each stored session envelope is version 2 and contains `keyId`, a fresh 96-bit random AES-GCM IV, and ciphertext. The key ID and envelope version are bound into AES-GCM additional authenticated data (`swayphics-admin-session:v2:<keyId>`), so changing the key ID cannot redirect decryption to another retained key. The old prototype envelope format (version 1) is not migrated. Since the BFF has never been deployed, no live production sessions should exist in that format; any local prototype records using it must be invalidated and users must sign in again.
+
+### Planned rotation procedure
+
+1. Generate a new independent 256-bit key using a cryptographically secure random-number generator and assign it a new non-secret key ID. Never derive an encryption key from a password, publishable key, IP address or another application secret.
+2. Prepare a new `SESSION_ENCRYPTION_KEYRING` value containing the new active key and every still-retained previous key. Apply the entire keyring as one secret value so the active identifier and corresponding key are not maintained as separate secret settings.
+3. On the Worker version using that ring, new and re-saved sessions are encrypted with the active key. When a request encounters a session encrypted under a retained previous key, the session actor decrypts it and re-encrypts it under the active key before continuing.
+4. Retain each previous key for at least 24 hours after rotation. The BFF session lifetime is an absolute eight hours; the additional retention window provides time for active sessions to be rewrapped and for Durable Object expiry alarms to clear abandoned records. Do not remove an old key early merely because recently active sessions have migrated.
+5. After the retention window, remove the retired key from the keyring. Sessions still encrypted under a removed key fail closed, their server-side record is deleted on access, and the HTTP layer expires the browser cookie. The alarm remains responsible for clearing abandoned records after their absolute expiry.
+6. Record the rotation date, key ID, approver and retirement date in a non-secret change record. Never record key bytes or secret values there.
+
+For an emergency compromise, remove the compromised key from the active keyring immediately and make a new key active. This intentionally invalidates sessions encrypted under that key. Rotate affected Supabase sessions separately through the approved Supabase incident procedure if token exfiltration is suspected; the current per-session Durable Object layout does not provide a global enumeration mechanism for revoking every provider session automatically.
+
+### Recovery and deletion
+
+Maintain a sealed recovery copy of the currently approved keyring in an owner-controlled encrypted secret vault, separate from GitHub and the Cloudflare Worker deployment configuration. Restrict access, record access, and test restoration in an isolated environment before the first production deployment and after any change to the backup procedure. A restored keyring must never be copied into chat, source control, ordinary documents, screenshots or build logs.
+
+If the current keyring is lost and cannot be recovered, generate a new keyring and require all administrators to authenticate again. Do not attempt to reconstruct a key from ciphertext, reuse an unrelated secret, or weaken encryption to recover a session. If key material is retired or compromised, remove it from the Worker secret and all approved backups according to the incident/retention decision; deleting the key from the active ring does not itself prove that old encrypted records have been physically erased.
+
+The current tests verify keyring parsing, previous-key decryption, automatic rewrapping, the effect of retiring a key too early, authenticated key IDs and the Workerd AES-GCM envelope shape. They do not prove production key custody, backup recovery, secret-access controls, Worker deployment behaviour or physical storage erasure. Those remain mandatory release gates. No production key has been created or provisioned in this step.
