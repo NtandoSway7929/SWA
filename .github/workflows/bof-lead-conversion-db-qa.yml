@@ -39,6 +39,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The branch-scoped push trigger keeps synthetic Phase 3 replay QA runnable while this recovery PR remains draft.
   conversion:
     name: Disposable PostgreSQL lead-conversion integration tests
     runs-on: ubuntu-latest
