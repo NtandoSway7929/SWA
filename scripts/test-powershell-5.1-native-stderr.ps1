@@ -1,5 +1,10 @@
 [CmdletBinding()]
-param([string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot))
+param([string]$ProjectRoot)
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    # Resolve this after the param block: Windows PowerShell 5.1 may not
+    # populate $PSScriptRoot while evaluating parameter default expressions.
+    $ProjectRoot = Split-Path -Parent $PSScriptRoot
+}
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
