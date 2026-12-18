@@ -1275,7 +1275,9 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         voided_at: typeof row.voided_at === "string" ? row.voided_at : null,
         void_reason: typeof row.void_reason === "string" ? row.void_reason.slice(0, 500) : null,
         payment_status: typeof row.payment_status === "string" ? row.payment_status : null,
-        amount: row.amount === null || row.amount === undefined ? null : Number(row.amount),
+        amount: row.amount === null || row.amount === undefined || !Number.isFinite(Number(row.amount))
+          ? null
+          : Number(row.amount),
         currency: typeof row.currency === "string" ? row.currency : "ZAR",
         method: typeof row.method === "string" ? row.method : null,
         client: {
