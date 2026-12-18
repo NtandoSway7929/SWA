@@ -11,7 +11,7 @@ const ALLOWED_ORIGINS = new Set([
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers":
-    "authorization, apikey, x-client-info, content-type",
+    "authorization, apikey, x-client-info, content-type, x-client-portal-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
@@ -597,6 +597,26 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
       const contentType = String(req.headers.get("content-type") || "")
         .toLowerCase();
       if (contentType.startsWith("multipart/form-data")) {
+        const token = String(req.headers.get("x-client-portal-token") || "")
+          .trim();
+        if (!token) {
+          return json(
+            { ok: false, error: "Private portal token required." },
+            400,
+          );
+        }
+
+        // Validate the private portal token before buffering or parsing the
+        // multipart proof body.
+        const admin = deps.createAdmin();
+        const portal = await deps.resolvePortal(admin, token);
+        if (!portal) {
+          return json({
+            ok: false,
+            error: "This portal link is invalid or has expired.",
+          }, 403);
+        }
+
         const multipart = await readLimitedMultipart(req);
         if (!multipart.ok) {
           return json({
@@ -606,24 +626,9 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
               : "A valid multipart upload is required.",
           }, multipart.reason === "too_large" ? 413 : 400);
         }
-        const form = multipart.form;
-        const token = String(form.get("token") || "").trim();
-        if (!token) {
-          return json(
-            { ok: false, error: "Private portal token required." },
-            400,
-          );
-        }
-        const admin = deps.createAdmin();
-        const portal = await deps.resolvePortal(admin, token);
-        if (!portal) {
-          return json({
-            ok: false,
-            error: "This portal link is invalid or has expired.",
-          }, 403);
-        }
+
         return await submitProof(
-          form,
+          multipart.form,
           admin,
           String(portal.client_id),
           deps.now(),
