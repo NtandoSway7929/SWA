@@ -55,6 +55,10 @@
   }
 
   async function readJsonResponse(response) {
+    if (response.status === 204) {
+      return null;
+    }
+
     let payload;
     try {
       payload = await response.json();
