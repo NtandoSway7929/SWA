@@ -6,6 +6,18 @@ const contracts = readFileSync(
   new URL("../docs/admin-session-bff-route-contracts.md", import.meta.url),
   "utf8"
 );
+const financialAudit = readFileSync(
+  new URL("../docs/admin-bff-financial-permission-audit.md", import.meta.url),
+  "utf8"
+);
+const bffCore = readFileSync(
+  new URL("../cloudflare/workers/admin-domain/admin-session-core.mjs", import.meta.url),
+  "utf8"
+);
+const bffRouter = readFileSync(
+  new URL("../cloudflare/workers/admin-domain/admin-session-router.mjs", import.meta.url),
+  "utf8"
+);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
@@ -74,4 +86,25 @@ test("unapproved BOF evidence and privacy workflows remain withheld", () => {
   assert.match(contracts, /manual evidence create\/update\/withdrawal/);
   assert.match(contracts, /privacy request intake\/identity verification\/status changes/);
   assert.match(contracts, /not deployed in the verified production schema/i);
+});
+
+test("the manual-payment BFF slice uses only fixed Edge Function actions and the session user token", () => {
+  assert.match(bffRouter, /\/api\/admin\/manual-payments\/queue/);
+  assert.match(bffRouter, /\/api\/admin\/manual-payments/);
+  assert.match(bffCore, /\/functions\/v1\/admin-manual-payment/);
+  assert.match(bffCore, /accessToken: currentSession\.accessToken/);
+  assert.match(bffCore, /body: \{ action: "list" \}/);
+  assert.match(bffCore, /action: "record"/);
+  assert.match(bffCore, /"idempotency_key"/);
+  assert.match(bffCore, /Object\.keys\(body\)\.some\(\(key\) => !allowedKeys\.has\(key\)\)/);
+  assert.doesNotMatch(bffCore, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("the finance permission audit preserves service-role-only, RLS and owner-only boundaries", () => {
+  assert.match(financialAudit, /service_role and postgres, not authenticated/i);
+  assert.match(financialAudit, /RLS is enabled/i);
+  assert.match(financialAudit, /must not attempt to read them directly/i);
+  assert.match(financialAudit, /is_swayphics_owner\(\)/);
+  assert.match(contracts, /\| R4 \| Owner-only destructive test-payment operations/);
+  assert.match(financialAudit, /manual test-EFT void is fixed to one reviewed R700 test transaction/i);
 });
