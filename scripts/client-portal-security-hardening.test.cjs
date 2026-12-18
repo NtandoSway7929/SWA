@@ -86,3 +86,11 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   assert.match(upload, /Access-Control-Allow-Headers/);
   assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
 });
+
+
+test("client portal boot retry uses an event listener instead of an inline handler", () => {
+  assert.match(portal, /id="portal-boot-retry"/);
+  assert.match(portal, /retryButton\.addEventListener\("click"/);
+  assert.match(portal, /window\.location\.reload\(\)/);
+  assert.doesNotMatch(portal, /\sonclick\s*=/i);
+});
