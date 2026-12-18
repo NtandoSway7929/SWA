@@ -247,7 +247,7 @@ function createMockSupabase(options = {}) {
       }
       return json([{
         id: COMMERCIAL_PROJECT_ID,
-        client_id: CLIENT_ID,
+        client_id: options.salesProjectClientMismatch ? LEAD_ID : CLIENT_ID,
         name: "Website build",
         status: "planning",
         due_date: "2027-01-31",
@@ -3645,6 +3645,19 @@ test("sales handoff rejects query injection and quote/agreement relationship mis
     { cookie: cookie2 }
   ), env);
   assert.equal(mismatch.status, 502);
+
+  const projectMismatchMock = createMockSupabase({ salesProjectClientMismatch: true });
+  env.ADMIN_SESSIONS = makeNamespace(env, projectMismatchMock.fetchMock);
+  const login3 = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie3 = login3.headers.get("Set-Cookie").split(";")[0];
+  const projectMismatch = await handleAdminBffRequest(routerRequest(
+    "/api/admin/sales-handoff",
+    { cookie: cookie3 }
+  ), env);
+  assert.equal(projectMismatch.status, 502);
 });
 
 test("quote item route scopes the fixed projection to the path quote and strips unselected pricing fields", async () => {
