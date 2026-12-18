@@ -1,0 +1,714 @@
+const SESSION_KEY = "admin_session_v1";
+const MAX_BODY_BYTES = 16 * 1024;
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const REFRESH_SKEW_MS = 2 * 60 * 1000;
+
+const ASSESSMENT_SELECT = [
+  "id",
+  "assessment_version",
+  "status",
+  "business_name",
+  "industry",
+  "business_profile",
+  "responses",
+  "findings",
+  "report",
+  "contact_requested",
+  "contact_requested_at",
+  "contact_notice_version",
+  "lead_id",
+  "submitted_at",
+  "created_at",
+  "updated_at"
+].join(",");
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_ASSESSMENT_STATUSES = new Set([
+  "completed",
+  "contact_requested",
+  "converted",
+  "archived"
+]);
+
+function jsonResponse(value, status = 200, extraHeaders = {}) {
+  return new Response(value === null ? null : JSON.stringify(value), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, private",
+      "Pragma": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      ...extraHeaders
+    }
+  });
+}
+
+function errorResponse(message, status) {
+  return jsonResponse({ error: message }, status);
+}
+
+function encodeBase64(bytes) {
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 1) {
+    binary += String.fromCharCode(bytes[index]);
+  }
+  return btoa(binary);
+}
+
+function decodeBase64(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function base64UrlEncode(bytes) {
+  return encodeBase64(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value) {
+  const normalised = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalised + "=".repeat((4 - normalised.length % 4) % 4);
+  return decodeBase64(padded);
+}
+
+function getSupabaseConfig(env) {
+  const baseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
+  let parsed;
+
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    return null;
+  }
+
+  if (
+    parsed.protocol !== "https:" ||
+    !/^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname) ||
+    parsed.username ||
+    parsed.password ||
+    parsed.port ||
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash ||
+    !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)
+  ) {
+    return null;
+  }
+
+  return { baseUrl: parsed.origin, publishableKey };
+}
+
+async function importEncryptionKey(env) {
+  const encoded = String(env.SESSION_ENCRYPTION_KEY || "");
+  let raw;
+
+  try {
+    raw = decodeBase64(encoded);
+  } catch {
+    throw new Error("Session encryption is not configured.");
+  }
+
+  if (raw.byteLength !== 32) {
+    throw new Error("Session encryption is not configured.");
+  }
+
+  return crypto.subtle.importKey(
+    "raw",
+    raw,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptSession(session, env) {
+  const key = await importEncryptionKey(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cleartext = new TextEncoder().encode(JSON.stringify(session));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    cleartext
+  );
+
+  return {
+    version: 1,
+    iv: encodeBase64(iv),
+    ciphertext: encodeBase64(new Uint8Array(ciphertext))
+  };
+}
+
+async function decryptSession(envelope, env) {
+  if (
+    !envelope ||
+    envelope.version !== 1 ||
+    typeof envelope.iv !== "string" ||
+    typeof envelope.ciphertext !== "string"
+  ) {
+    throw new Error("Session record is invalid.");
+  }
+
+  const key = await importEncryptionKey(env);
+  const cleartext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: decodeBase64(envelope.iv) },
+    key,
+    decodeBase64(envelope.ciphertext)
+  );
+
+  return JSON.parse(new TextDecoder().decode(cleartext));
+}
+
+function jwtExpiryMs(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 3) return 0;
+    const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+    return Number.isFinite(Number(claims.exp)) ? Number(claims.exp) * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function readJsonBody(request) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, value: null };
+  }
+
+  let raw;
+  try {
+    raw = await request.text();
+  } catch {
+    return { ok: false, status: 400, value: null };
+  }
+
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, value: null };
+  }
+
+  try {
+    const value = raw ? JSON.parse(raw) : {};
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return { ok: false, status: 400, value: null };
+    }
+    return { ok: true, status: 200, value };
+  } catch {
+    return { ok: false, status: 400, value: null };
+  }
+}
+
+function isValidEmail(value) {
+  return typeof value === "string" &&
+    value.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function isValidSupabaseUser(user) {
+  return Boolean(
+    user &&
+    typeof user.id === "string" &&
+    UUID_PATTERN.test(user.id)
+  );
+}
+
+function isTransientStatus(status) {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = () => Date.now()) {
+  const config = getSupabaseConfig(env);
+  let serial = Promise.resolve();
+
+  async function upstream(path, options = {}) {
+    if (!config) {
+      return { ok: false, status: 503, data: null };
+    }
+
+    const headers = {
+      "apikey": config.publishableKey,
+      "Content-Type": "application/json",
+      ...(options.accessToken
+        ? { "Authorization": "Bearer " + options.accessToken }
+        : {})
+    };
+
+    let response;
+    try {
+      response = await fetchImpl(config.baseUrl + path, {
+        method: options.method || "GET",
+        headers,
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        redirect: "manual"
+      });
+    } catch {
+      return { ok: false, status: 503, data: null };
+    }
+
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+
+    return {
+      ok: response.ok,
+      status: response.status,
+      data
+    };
+  }
+
+  async function saveSession(session) {
+    const encrypted = await encryptSession(session, env);
+    await storage.put(SESSION_KEY, encrypted);
+  }
+
+  async function loadSession() {
+    const encrypted = await storage.get(SESSION_KEY);
+    if (!encrypted) return null;
+    try {
+      return await decryptSession(encrypted, env);
+    } catch {
+      await storage.delete(SESSION_KEY);
+      return null;
+    }
+  }
+
+  async function clearSession() {
+    await storage.delete(SESSION_KEY);
+  }
+
+  async function refreshSession(session) {
+    if (!session.refreshToken) {
+      return { ok: false, revoked: true };
+    }
+
+    const result = await upstream("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: {
+        grant_type: "refresh_token",
+        refresh_token: session.refreshToken
+      }
+    });
+
+    if (!result.ok) {
+      return {
+        ok: false,
+        revoked: !isTransientStatus(result.status) &&
+          (result.status === 400 || result.status === 401 || result.status === 403),
+        transient: isTransientStatus(result.status)
+      };
+    }
+
+    const payload = result.data;
+    if (
+      !payload ||
+      typeof payload.access_token !== "string" ||
+      typeof payload.refresh_token !== "string"
+    ) {
+      return { ok: false, revoked: true };
+    }
+
+    session.accessToken = payload.access_token;
+    session.refreshToken = payload.refresh_token;
+    return { ok: true, revoked: false };
+  }
+
+  async function verifyUser(session) {
+    const result = await upstream("/auth/v1/user", {
+      accessToken: session.accessToken
+    });
+
+    if (!result.ok) return result;
+    if (!isValidSupabaseUser(result.data) || result.data.id !== session.user.id) {
+      return { ok: false, status: 401, data: null };
+    }
+
+    return result;
+  }
+
+  async function verifyAdmin(session) {
+    const result = await upstream("/rest/v1/rpc/is_swayphics_admin", {
+      method: "POST",
+      accessToken: session.accessToken,
+      body: {}
+    });
+
+    if (!result.ok) return result;
+    return {
+      ok: result.data === true,
+      status: result.data === true ? 200 : 403,
+      data: result.data
+    };
+  }
+
+  async function establishSession(body) {
+    if (!config) return errorResponse("Administrator sign-in is temporarily unavailable.", 503);
+    if (!isValidEmail(body.email) || typeof body.password !== "string" ||
+        body.password.length < 1 || body.password.length > 1024) {
+      return errorResponse("Enter a valid email address and password.", 400);
+    }
+
+    const result = await upstream("/auth/v1/token?grant_type=password", {
+      method: "POST",
+      body: {
+        email: body.email.trim(),
+        password: body.password
+      }
+    });
+
+    if (!result.ok || !result.data ||
+        typeof result.data.access_token !== "string" ||
+        typeof result.data.refresh_token !== "string" ||
+        !isValidSupabaseUser(result.data.user)) {
+      return errorResponse(
+        isTransientStatus(result.status)
+          ? "Sign-in is temporarily unavailable. Please try again."
+          : "The sign-in details could not be verified.",
+        isTransientStatus(result.status) ? 503 : 401
+      );
+    }
+
+    const session = {
+      accessToken: result.data.access_token,
+      refreshToken: result.data.refresh_token,
+      user: {
+        id: result.data.user.id,
+        email: typeof result.data.user.email === "string"
+          ? result.data.user.email
+          : ""
+      },
+      createdAt: now(),
+      expiresAt: now() + SESSION_TTL_MS
+    };
+
+    const userCheck = await verifyUser(session);
+    if (!userCheck.ok) {
+      return errorResponse(
+        isTransientStatus(userCheck.status)
+          ? "Administrator sign-in is temporarily unavailable."
+          : "The sign-in session could not be verified.",
+        isTransientStatus(userCheck.status) ? 503 : 401
+      );
+    }
+
+    const adminCheck = await verifyAdmin(session);
+    if (!adminCheck.ok) {
+      return errorResponse(
+        isTransientStatus(adminCheck.status)
+          ? "Administrator access could not be verified. Please try again."
+          : "This account does not have active Swayphics administrator access.",
+        isTransientStatus(adminCheck.status) ? 503 : 403
+      );
+    }
+
+    try {
+      await saveSession(session);
+    } catch {
+      return errorResponse("A secure administrator session could not be created.", 503);
+    }
+
+    return jsonResponse({
+      authenticated: true,
+      user: session.user,
+      expiresAt: session.expiresAt
+    });
+  }
+
+  async function requireAdminSession() {
+    const session = await loadSession();
+    if (!session) {
+      return { ok: false, response: errorResponse("Sign in to continue.", 401) };
+    }
+
+    if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now()) {
+      await clearSession();
+      return { ok: false, response: errorResponse("Your administrator session has expired.", 401) };
+    }
+
+    const expiry = jwtExpiryMs(session.accessToken);
+    if (!expiry || expiry <= now() + REFRESH_SKEW_MS) {
+      const refreshed = await refreshSession(session);
+      if (!refreshed.ok) {
+        if (refreshed.transient) {
+          return { ok: false, response: errorResponse("Session verification is temporarily unavailable.", 503) };
+        }
+        await clearSession();
+        return { ok: false, response: errorResponse("Your administrator session has expired.", 401) };
+      }
+      await saveSession(session);
+    }
+
+    let userCheck = await verifyUser(session);
+    if (!userCheck.ok && userCheck.status === 401) {
+      const refreshed = await refreshSession(session);
+      if (!refreshed.ok) {
+        if (refreshed.transient) {
+          return { ok: false, response: errorResponse("Session verification is temporarily unavailable.", 503) };
+        }
+        await clearSession();
+        return { ok: false, response: errorResponse("Your administrator session is no longer valid.", 401) };
+      }
+      await saveSession(session);
+      userCheck = await verifyUser(session);
+    }
+
+    if (!userCheck.ok) {
+      if (isTransientStatus(userCheck.status)) {
+        return { ok: false, response: errorResponse("Session verification is temporarily unavailable.", 503) };
+      }
+      await clearSession();
+      return { ok: false, response: errorResponse("Your administrator session is no longer valid.", 401) };
+    }
+
+    const adminCheck = await verifyAdmin(session);
+    if (!adminCheck.ok) {
+      if (isTransientStatus(adminCheck.status)) {
+        return { ok: false, response: errorResponse("Administrator access verification is temporarily unavailable.", 503) };
+      }
+      await clearSession();
+      return { ok: false, response: errorResponse("Active Swayphics administrator access is required.", 403) };
+    }
+
+    session.user = {
+      id: userCheck.data.id,
+      email: typeof userCheck.data.email === "string" ? userCheck.data.email : ""
+    };
+    await saveSession(session);
+
+    return { ok: true, session };
+  }
+
+  async function listAssessments(url) {
+    const params = new URLSearchParams();
+    params.set("select", ASSESSMENT_SELECT);
+    params.set("order", "submitted_at.desc");
+    const requestedLimit = Number(url.searchParams.get("limit") || 100);
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(200, Math.max(1, requestedLimit))
+      : 100;
+    params.set("limit", String(limit));
+
+    const status = url.searchParams.get("status");
+    if (status && status !== "all") {
+      if (!ALLOWED_ASSESSMENT_STATUSES.has(status)) {
+        return errorResponse("The requested assessment filter is invalid.", 400);
+      }
+      params.set("status", "eq." + status);
+    }
+
+    const contactRequested = url.searchParams.get("contact_requested");
+    if (contactRequested === "true" || contactRequested === "false") {
+      params.set("contact_requested", "eq." + contactRequested);
+    }
+
+    const result = await upstream("/rest/v1/business_assessments?" + params.toString(), {
+      accessToken: currentSession.accessToken
+    });
+
+    if (!result.ok) {
+      return errorResponse(
+        isTransientStatus(result.status)
+          ? "Assessment records are temporarily unavailable."
+          : "Assessment records could not be loaded.",
+        isTransientStatus(result.status) ? 503 : 502
+      );
+    }
+
+    return jsonResponse(Array.isArray(result.data) ? result.data : []);
+  }
+
+  async function getAssessment(url, pathname) {
+    const rawId = pathname.slice("/api/bof/assessments/".length);
+    let assessmentId;
+    try {
+      assessmentId = decodeURIComponent(rawId);
+    } catch {
+      return errorResponse("The assessment reference is invalid.", 400);
+    }
+
+    if (!UUID_PATTERN.test(assessmentId)) {
+      return errorResponse("The assessment reference is invalid.", 400);
+    }
+
+    const params = new URLSearchParams({
+      select: ASSESSMENT_SELECT,
+      id: "eq." + assessmentId,
+      limit: "1"
+    });
+    const result = await upstream("/rest/v1/business_assessments?" + params.toString(), {
+      accessToken: currentSession.accessToken
+    });
+
+    if (!result.ok) {
+      return errorResponse(
+        isTransientStatus(result.status)
+          ? "The assessment is temporarily unavailable."
+          : "The assessment could not be loaded.",
+        isTransientStatus(result.status) ? 503 : 502
+      );
+    }
+
+    const row = Array.isArray(result.data) ? result.data[0] : null;
+    return row
+      ? jsonResponse(row)
+      : errorResponse("The assessment could not be found.", 404);
+  }
+
+  async function convertAssessment(request) {
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const assessmentId = body.p_assessment_id;
+    const action = body.p_action;
+
+    if (!UUID_PATTERN.test(String(assessmentId || "")) ||
+        !["preview", "link_existing", "create_new"].includes(action)) {
+      return errorResponse("The assessment conversion request is invalid.", 400);
+    }
+
+    if (body.p_existing_lead_id != null &&
+        !UUID_PATTERN.test(String(body.p_existing_lead_id))) {
+      return errorResponse("The selected lead reference is invalid.", 400);
+    }
+
+    if (body.p_business_name_override != null &&
+        (typeof body.p_business_name_override !== "string" ||
+          body.p_business_name_override.length > 150)) {
+      return errorResponse("The business name is invalid.", 400);
+    }
+
+    if (body.p_confirm_create_new != null &&
+        typeof body.p_confirm_create_new !== "boolean") {
+      return errorResponse("The conversion confirmation is invalid.", 400);
+    }
+
+    const payload = {
+      p_assessment_id: assessmentId,
+      p_action: action,
+      p_existing_lead_id: body.p_existing_lead_id || null,
+      p_business_name_override: body.p_business_name_override || null,
+      p_confirm_create_new: body.p_confirm_create_new === true
+    };
+
+    const result = await upstream("/rest/v1/rpc/convert_business_assessment_to_lead", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: payload
+    });
+
+    if (!result.ok) {
+      return errorResponse(
+        isTransientStatus(result.status)
+          ? "Lead conversion is temporarily unavailable."
+          : "The assessment could not be converted.",
+        isTransientStatus(result.status) ? 503 : 502
+      );
+    }
+
+    return jsonResponse(result.data);
+  }
+
+  async function revokeAndClear() {
+    const session = await loadSession();
+    if (session && session.accessToken && config) {
+      // Local invalidation is authoritative for this BFF session even if Supabase
+      // logout is temporarily unavailable. No token is returned to the browser.
+      await upstream("/auth/v1/logout", {
+        method: "POST",
+        accessToken: session.accessToken
+      });
+    }
+    await clearSession();
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Cache-Control": "no-store, private",
+        "Pragma": "no-cache",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  }
+
+  async function handle(request) {
+    const url = new URL(request.url);
+    const method = request.method.toUpperCase();
+
+    if (!config) {
+      return errorResponse("Administrator services are not configured.", 503);
+    }
+
+    if (url.pathname === "/login") {
+      if (method !== "POST") {
+        return errorResponse("Method not allowed.", 405);
+      }
+      const parsed = await readJsonBody(request);
+      if (!parsed.ok) {
+        return errorResponse(
+          parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+          parsed.status
+        );
+      }
+      return establishSession(parsed.value);
+    }
+
+    if (url.pathname === "/api/logout") {
+      return method === "POST"
+        ? revokeAndClear()
+        : errorResponse("Method not allowed.", 405);
+    }
+
+    if (method !== "GET" && method !== "POST") {
+      return errorResponse("Method not allowed.", 405);
+    }
+
+    const authorised = await requireAdminSession();
+    if (!authorised.ok) return authorised.response;
+    currentSession = authorised.session;
+
+    if (url.pathname === "/api/session" && method === "GET") {
+      return jsonResponse({
+        authenticated: true,
+        user: currentSession.user,
+        expiresAt: currentSession.expiresAt
+      });
+    }
+
+    if (url.pathname === "/api/bof/assessments" && method === "GET") {
+      return listAssessments(url);
+    }
+
+    if (url.pathname.startsWith("/api/bof/assessments/") && method === "GET") {
+      return getAssessment(url, url.pathname);
+    }
+
+    if (url.pathname === "/api/bof/convert" && method === "POST") {
+      return convertAssessment(request);
+    }
+
+    return errorResponse("Not found.", 404);
+  }
+
+  // A single Durable Object represents one browser session. Serialising the
+  // complete request lifecycle prevents concurrent requests from racing a
+  // one-time Supabase refresh-token rotation for that session.
+  return function fetchSerialised(request) {
+    const next = serial.then(() => handle(request));
+    serial = next.then(() => undefined, () => undefined);
+    return next;
+  };
+}
