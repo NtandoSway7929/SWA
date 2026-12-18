@@ -185,6 +185,9 @@ jobs:
       - name: Test PAIA third-party provider disclosures
         run: node --test scripts/paia-provider-disclosure.test.cjs
 
+      - name: Test homepage accessibility baseline
+        run: node --test scripts/homepage-accessibility-baseline.test.cjs
+
       - name: Audit public routes with axe-core and pa11y
         shell: bash
         run: |
