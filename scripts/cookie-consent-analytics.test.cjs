@@ -385,10 +385,15 @@ for (const [label, source] of [
     label + " must read the shared consent cookie");
   assert.match(source, /function writeSharedConsentCookie\(/,
     label + " must write the shared consent cookie");
-  assert.match(source, /Domain=swayphics\\.co\\.za|Domain=swayphics\.co\.za/,
+  assert.match(source, /Domain=swayphics\.co\.za/,
     label + " must scope consent to the parent domain");
   assert.match(source, /Max-Age=\"?\s*\+?\s*CONSENT_COOKIE_MAX_AGE/,
     label + " must apply the disclosed consent-cookie lifetime");
+  const policyVersion = label === "Insights"
+    ? 'var POLICY_VERSION = "2026-12-18";'
+    : 'const POLICY_VERSION = "2026-12-18";';
+  assert.ok(source.includes(policyVersion),
+    label + " must use the current Cookie Policy version");
 }
 assert.ok(insightsAnalyticsScript.includes('var POLICY_VERSION = "2026-12-18";'),
   "Insights consent events must use the current Cookie Policy version");
