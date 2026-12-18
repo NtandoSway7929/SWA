@@ -18,7 +18,7 @@
 | Inline style hash entries / unique hashes | 72 / 68 |
 | Style attributes found in referenced same-origin JavaScript assets | 68 across 3 pages |
 | Pages with `style=` attributes in HTML or referenced JavaScript | 23 |
-| Inline style attributes, including referenced-script markup | 123 |
+| Inline style attributes, including referenced-script markup | 119 |
 | Pages with quoted inline event handlers | 0 |
 | External script tags missing SRI | 0 |
 
