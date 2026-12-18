@@ -69,7 +69,8 @@ function createBrowser(options) {
   const fetchCalls = [];
   const replacements = [];
   const warnings = [];
-  let cookieString = "_ga=GA1.2.123.456; _gid=GA1.2.987.654; session=abc";
+  let cookieString = ["_ga=GA1.2.123.456", "_gid=GA1.2.987.654", "session=abc", settings.cookie || ""].filter(Boolean).join("; ")
+;
 
   const document = {
     getElementById(id) {
@@ -102,6 +103,7 @@ function createBrowser(options) {
     location: {
       hostname: settings.hostname || "swayphics.co.za",
       pathname: settings.pathname || "/services/web-design/",
+      protocol: "https:",
       search: settings.search || "",
       hash: settings.hash || ""
     },
@@ -196,9 +198,44 @@ function assertConsentEvent(browser, index, expected) {
     assert.equal(payload[key], value, "unexpected consent event field: " + key);
   }
   assert.equal(payload.session_id, "11111111-1111-4111-8111-111111111111");
-  assert.equal(payload.policy_version, "2026-11-09");
+  assert.equal(payload.policy_version, "2026-12-18");
   assert.equal(payload.page_path, "/services/web-design/");
   return payload;
+}
+
+// A consent decision is written to the parent domain and is recognised on Insights.
+{
+  const studio = createBrowser({ hostname: "swayphics.co.za" });
+  studio.clickAccept();
+
+  const sharedCookieWrite = studio.cookieWrites.find(value =>
+    /^swayphics_cookie_consent=accepted;/.test(value)
+  );
+  assert.ok(sharedCookieWrite, "acceptance must be persisted as the shared consent cookie");
+  assert.match(sharedCookieWrite, /; Domain=swayphics\.co\.za/i);
+  assert.match(sharedCookieWrite, /; Path=\//i);
+  assert.match(sharedCookieWrite, /; Max-Age=31536000/i);
+  assert.match(sharedCookieWrite, /; SameSite=Lax/i);
+  assert.match(sharedCookieWrite, /; Secure/i);
+
+  const insights = createBrowser({
+    hostname: "insights.swayphics.co.za",
+    cookie: sharedCookieWrite.split(";")[0]
+  });
+  assert.equal(insights.banner.hidden, true,
+    "Insights must recognise the consent cookie created by the main website");
+  assert.equal(insights.appendedScripts.length, 1,
+    "a shared accepted preference must enable Analytics on Insights");
+}
+
+// A previous same-origin localStorage choice migrates into the shared cookie.
+{
+  const legacy = createBrowser({ consent: "rejected" });
+  assert.equal(legacy.banner.hidden, true);
+  assert.ok(legacy.cookieWrites.some(value =>
+    /^swayphics_cookie_consent=rejected;/.test(value) &&
+    /; Domain=swayphics\.co\.za/i.test(value)
+  ), "legacy rejection must be migrated to the shared parent-domain cookie");
 }
 
 // A first-time visitor sees the banner, and acceptance enables Google Analytics.
@@ -334,5 +371,9 @@ assert.ok(cookiePolicy.includes("Cookies that are inaccessible to the page"),
   "the Cookie Policy must disclose the limits of JavaScript-accessible cookie removal");
 assert.ok(!cookiePolicy.includes("does not automatically delete Analytics cookies"),
   "the Cookie Policy must not retain the outdated claim that no cookie-removal attempt is made");
+assert.ok(cookiePolicy.includes("first-party consent cookie scoped to the <code>swayphics.co.za</code> domain"),
+  "the Cookie Policy must explain the shared parent-domain consent cookie");
+assert.ok(cookiePolicy.includes("expires after 12 months"),
+  "the Cookie Policy must disclose the shared consent cookie lifetime");
 
-console.log("Cookie consent analytics tests passed (7 scenarios plus policy-accuracy assertions).");
+console.log("Cookie consent analytics tests passed (9 scenarios plus policy-accuracy assertions).");
