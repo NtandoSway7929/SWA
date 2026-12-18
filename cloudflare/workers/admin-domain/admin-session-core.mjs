@@ -1213,6 +1213,167 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
   }
 
+  async function reconciliationFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function getReconciliationPayload(body, fallback) {
+    const result = await upstream("/functions/v1/reconcile-payment", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body
+    });
+
+    if (!result.ok) {
+      return { ok: false, response: await reconciliationFailure(result, fallback) };
+    }
+
+    const data = result.data;
+    if (
+      data?.ok !== true ||
+      data.mode !== "read_only_manual_reconciliation" ||
+      data.environment !== "test"
+    ) {
+      return {
+        ok: false,
+        response: errorResponse("The reconciliation service did not return the expected read-only test-environment response.", 502)
+      };
+    }
+
+    return { ok: true, data };
+  }
+
+  function readReconciliationOffset(url, key) {
+    const values = url.searchParams.getAll(key);
+    if (values.length === 0) return 0;
+    if (values.length !== 1 || !/^\d{1,6}$/.test(values[0])) return null;
+
+    const parsed = Number(values[0]);
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 100000
+      ? parsed
+      : null;
+  }
+
+  async function listPaymentReconciliation(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The reconciliation overview does not accept query parameters.", 400);
+    }
+
+    const result = await getReconciliationPayload(
+      { limit: 100 },
+      "Yoco test reconciliation data could not be loaded."
+    );
+    if (!result.ok) return result.response;
+
+    const requiredCollections = [
+      "attempts",
+      "open_cases",
+      "evidence",
+      "case_actions",
+      "refunds",
+      "attempts_needing_attention",
+      "webhook_events_needing_attention",
+      "operational_alerts"
+    ];
+    if (!requiredCollections.every((key) => Array.isArray(result.data[key]))) {
+      return errorResponse("Yoco test reconciliation data is incomplete.", 502);
+    }
+    if (!result.data.open_cases.every((row) =>
+      row && typeof row.id === "string" && UUID_PATTERN.test(row.id) &&
+      typeof row.status === "string"
+    )) {
+      return errorResponse("The reconciliation case list contains an invalid record.", 502);
+    }
+    if (
+      !result.data.operational_summary ||
+      typeof result.data.operational_summary !== "object" ||
+      Array.isArray(result.data.operational_summary) ||
+      !result.data.history_page ||
+      typeof result.data.history_page !== "object"
+    ) {
+      return errorResponse("Yoco test reconciliation metadata is incomplete.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      mode: "read_only_manual_reconciliation",
+      environment: "test",
+      generated_at: typeof result.data.generated_at === "string" ? result.data.generated_at : null,
+      monitoring_thresholds: result.data.monitoring_thresholds || {},
+      operational_summary: result.data.operational_summary,
+      operational_alerts: result.data.operational_alerts,
+      attempts: result.data.attempts,
+      open_cases: result.data.open_cases,
+      evidence: result.data.evidence,
+      case_actions: result.data.case_actions,
+      refunds: result.data.refunds,
+      attempts_needing_attention: result.data.attempts_needing_attention,
+      webhook_events_needing_attention: result.data.webhook_events_needing_attention,
+      history_page: result.data.history_page,
+      actions_taken: []
+    });
+  }
+
+  async function getPaymentReconciliationHistory(url, pathname) {
+    const match = pathname.match(
+      /^\/api\/admin\/payment-reconciliation\/cases\/([0-9a-f-]+)\/history$/i
+    );
+    const caseId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!caseId) {
+      return errorResponse("A valid reconciliation case is required.", 400);
+    }
+
+    const allowedQueryKeys = new Set(["evidence_offset", "action_offset"]);
+    for (const key of url.searchParams.keys()) {
+      if (!allowedQueryKeys.has(key) || url.searchParams.getAll(key).length !== 1) {
+        return errorResponse("The reconciliation history query is invalid.", 400);
+      }
+    }
+
+    const evidenceOffset = readReconciliationOffset(url, "evidence_offset");
+    const actionOffset = readReconciliationOffset(url, "action_offset");
+    if (evidenceOffset === null || actionOffset === null) {
+      return errorResponse("History offsets must be whole numbers between 0 and 100000.", 400);
+    }
+
+    const result = await getReconciliationPayload({
+      limit: 100,
+      history_case_id: caseId,
+      evidence_offset: evidenceOffset,
+      action_offset: actionOffset
+    }, "Yoco test reconciliation history could not be loaded.");
+    if (!result.ok) return result.response;
+
+    if (
+      !Array.isArray(result.data.evidence) ||
+      !Array.isArray(result.data.case_actions) ||
+      !result.data.history_page ||
+      result.data.history_page.case_id !== caseId
+    ) {
+      return errorResponse("The reconciliation history response could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      environment: "test",
+      evidence: result.data.evidence,
+      case_actions: result.data.case_actions,
+      history_page: result.data.history_page
+    });
+  }
+
   async function paymentReceiptFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
@@ -1458,6 +1619,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (url.pathname === "/api/admin/manual-payments" && method === "POST") {
       return recordManualPayment(request);
+    }
+
+    if (url.pathname === "/api/admin/payment-reconciliation/overview" && method === "GET") {
+      return listPaymentReconciliation(url);
+    }
+
+    if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/history$/i.test(url.pathname) && method === "GET") {
+      return getPaymentReconciliationHistory(url, url.pathname);
     }
 
     if (url.pathname === "/api/admin/payment-receipts/queue" && method === "GET") {
