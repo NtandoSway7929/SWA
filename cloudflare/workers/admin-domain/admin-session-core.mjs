@@ -1467,7 +1467,10 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
 
     if (!result.ok) {
-      return reconciliationWriteFailure(result, "Reconciliation evidence could not be recorded.");
+      return reconciliationWriteFailure(
+        result,
+        "The evidence result could not be confirmed. Refresh the case history before retrying."
+      );
     }
 
     const evidenceId = typeof result.data === "string" ? result.data : "";
@@ -1585,7 +1588,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       typeof outcomeData !== "object" ||
       outcomeData.reconciliation_id !== caseId ||
       outcomeData.status !== nextStatus ||
-      typeof outcomeData.previous_status !== "string" ||
+      outcomeData.previous_status !== (nextStatus === "investigating" ? "open" : "investigating") ||
       (outcomeData.outcome ?? null) !== outcome
     ) {
       return errorResponse("The case action response could not be verified.", 502);
