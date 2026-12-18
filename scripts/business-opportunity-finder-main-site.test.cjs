@@ -39,3 +39,11 @@ test("BOF uses the Swayphics typography system", () => {
     assert.match(styles, /--bof-font:\s*"Plus Jakarta Sans"/);
     assert.match(styles, /--bof-heading:\s*"Raleway"/);
 });
+
+test("BOF submits to the existing production Swayphics backend, not inactive staging", () => {
+    const script = read("business-opportunity-finder/business-opportunity-finder.js");
+    assert.match(script, /https:\\/\\/sqifhribgsqfaxgtobsa\\.supabase\\.co/);
+    assert.match(script, /sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB/);
+    assert.doesNotMatch(script, /rmulofpvoxsezydqvfoq/);
+    assert.match(script, /\\/functions\\/v1\\/submit-business-assessment/);
+});
