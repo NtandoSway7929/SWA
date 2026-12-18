@@ -124,6 +124,11 @@ test("the shared private bucket and onboarding upload endpoint reject active SVG
   assert.doesNotMatch(upload, /image\/svg\+xml/i);
 });
 
+test("EFT bank-transfer JSON actions enforce a 16 KB body limit", () => {
+  assert.match(bankTransfer, /readLimitedJsonBody\(req, 16 \* 1024\)/);
+  assert.doesNotMatch(bankTransfer, /await req\.json\(\)/);
+});
+
 test("EFT proof uploads authenticate and rate-limit before multipart parsing", () => {
   assert.match(bankTransfer, /x-client-portal-token/);
   assert.match(bankTransfer, /p_action: "bank-transfer-proof"/);
