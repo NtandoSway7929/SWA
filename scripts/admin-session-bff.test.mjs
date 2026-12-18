@@ -646,18 +646,21 @@ test("the key identifier is authenticated as AES-GCM additional data", async () 
   const storage = new MemoryStorage();
   const mock = createMockSupabase();
   const env = makeEnv();
-  const second = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  const originalRing = JSON.parse(env.SESSION_ENCRYPTION_KEYRING);
+  const originalKeyId = originalRing.activeKeyId;
+  const originalKey = originalRing.keys[originalKeyId];
   const secondKeyId = "test-key-2026-12-b";
-  const secondKey = second.keys["test-key-2026-12-a"];
   const actor = createAdminSessionActor(storage, env, mock.fetchMock, () => mock.now);
 
   assert.equal((await actor(loginRequest())).status, 200);
   const envelope = await storage.get("admin_session_v1");
+  // Use the same AES key for both IDs so this specifically tests authenticated
+  // additional data, rather than simply selecting a different encryption key.
   env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
-    activeKeyId: "test-key-2026-12-a",
+    activeKeyId: originalKeyId,
     keys: {
-      "test-key-2026-12-a": JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING).keys["test-key-2026-12-a"],
-      [secondKeyId]: secondKey
+      [originalKeyId]: originalKey,
+      [secondKeyId]: originalKey
     }
   });
   envelope.keyId = secondKeyId;
