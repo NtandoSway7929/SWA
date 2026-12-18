@@ -38,6 +38,7 @@ function registerSupabaseMocks({ admin = true } = {}) {
   let refreshCount = 0;
   let passwordAttempts = 0;
   const manualPaymentRequests = [];
+  const bankTransferRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -141,6 +142,79 @@ function registerSupabaseMocks({ admin = true } = {}) {
       return json({ ok: false, error: "Unsupported action." }, 400);
     }),
 
+    http.post(SUPABASE_URL + "/functions/v1/bank-transfer", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ ok: false, error: "Invalid session." }, 401);
+      }
+      const body = await request.json();
+      bankTransferRequests.push({ token, body });
+      if (body.action === "list") {
+        return json({
+          ok: true,
+          count: 1,
+          pending: [{
+            id: "11111111-1111-4111-8111-111111111111",
+            invoice_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            client_id: "22222222-2222-4222-8222-222222222222",
+            amount: 125.5,
+            bank_reference: "BANK-REF-RUNTIME",
+            proof_file_name: "runtime-proof.pdf",
+            proof_mime_type: "application/pdf",
+            proof_size_bytes: 8192,
+            proof_storage_path: "private/path/must-not-leak.pdf",
+            status: "pending_review",
+            submitted_at: "2026-12-18T08:00:00Z",
+            invoice: {
+              id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              invoice_number: "SWY-2026-0042",
+              status: "sent",
+              total: 2500,
+              amount_outstanding: 2000
+            },
+            client: {
+              id: "22222222-2222-4222-8222-222222222222",
+              business_name: "Runtime Example Foods",
+              contact_name: "Runtime Contact",
+              email: "private@example.com"
+            }
+          }]
+        });
+      }
+      if (body.action === "proof") {
+        return json({
+          ok: true,
+          signed_url: SUPABASE_URL + "/storage/v1/object/sign/swayphics-payment-proofs/runtime-proof.pdf?token=synthetic",
+          file_name: "runtime-proof.pdf",
+          expires_in: 300
+        });
+      }
+      if (body.action === "approve") {
+        return json({
+          ok: true,
+          result: {
+            ok: true,
+            duplicate: false,
+            submission_id: "11111111-1111-4111-8111-111111111111",
+            payment_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            receipt_number: "SW-RCPT-RUNTIME-0001",
+            amount: 125.5
+          }
+        });
+      }
+      if (body.action === "reject") {
+        return json({
+          ok: true,
+          result: {
+            ok: true,
+            submission_id: "11111111-1111-4111-8111-111111111111",
+            status: "rejected"
+          }
+        });
+      }
+      return json({ ok: false, error: "Unsupported action." }, 400);
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -149,7 +223,8 @@ function registerSupabaseMocks({ admin = true } = {}) {
     accessToken2,
     get refreshCount() { return refreshCount; },
     get passwordAttempts() { return passwordAttempts; },
-    manualPaymentRequests
+    manualPaymentRequests,
+    bankTransferRequests
   };
 }
 
@@ -318,6 +393,77 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       supabase.accessToken1,
       supabase.accessToken2
     ]).toContain(supabase.manualPaymentRequests[1].token);
+  });
+
+  it("routes bank-transfer queue, proof, approval and rejection through fixed admin-only BFF actions", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const submissionId = "11111111-1111-4111-8111-111111111111";
+
+    const queue = await workerExports.default.fetch(
+      request("/api/admin/bank-transfers/queue", { cookie })
+    );
+    expect(queue.status).toBe(200);
+    const queueData = await queue.json();
+    expect(queueData.pending).toHaveLength(1);
+    expect(queueData.pending[0].id).toBe(submissionId);
+    expect(queueData.pending[0].client.business_name).toBe("Runtime Example Foods");
+    expect(queueData.pending[0].client.email).toBeUndefined();
+    expect(queueData.pending[0].proof_storage_path).toBeUndefined();
+
+    const proof = await workerExports.default.fetch(
+      request("/api/admin/bank-transfers/" + submissionId + "/proof", { cookie })
+    );
+    expect(proof.status).toBe(200);
+    const proofData = await proof.json();
+    expect(proofData.signed_url).toContain("/storage/v1/object/sign/swayphics-payment-proofs/");
+    expect(proofData.expires_in).toBe(300);
+
+    const approved = await workerExports.default.fetch(
+      request("/api/admin/bank-transfers/" + submissionId + "/approve", {
+        method: "POST",
+        cookie,
+        body: {}
+      })
+    );
+    expect(approved.status).toBe(201);
+    const approvedData = await approved.json();
+    expect(approvedData.result.payment_id).toBe("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+
+    const rejected = await workerExports.default.fetch(
+      request("/api/admin/bank-transfers/" + submissionId + "/reject", {
+        method: "POST",
+        cookie,
+        body: { reason: "The proof does not match the bank statement." }
+      })
+    );
+    expect(rejected.status).toBe(200);
+    expect((await rejected.json()).result.status).toBe("rejected");
+
+    expect(supabase.bankTransferRequests.map((item) => item.body)).toEqual([
+      { action: "list" },
+      { action: "proof", submission_id: submissionId },
+      { action: "approve", submission_id: submissionId },
+      {
+        action: "reject",
+        submission_id: submissionId,
+        reason: "The proof does not match the bank statement."
+      }
+    ]);
+    expect(supabase.bankTransferRequests.every((item) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(item.token)
+    )).toBe(true);
+
+    const portalRoute = await workerExports.default.fetch(
+      request("/api/admin/bank-transfers/details", {
+        method: "POST",
+        cookie,
+        body: { action: "details", token: "portal-token" }
+      })
+    );
+    expect(portalRoute.status).toBe(404);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
