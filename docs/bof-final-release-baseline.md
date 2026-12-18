@@ -194,3 +194,16 @@ The BFF does not send permission-request or marketing email. The existing send-e
 The isolated BFF now includes GET /api/admin/tender-corporate-groups. The route fixes campaign_key to tender-corporate-groups-2026, performs three explicit user-JWT reads (campaign, prospects and linked tender evidence), validates campaign/evidence association and workflow enum/flag consistency, and caps the response at 250 prospects, 1,000 evidence rows and 2 MiB. The prospect projection excludes email-consent evidence and raw research_snapshot; the tender-evidence projection excludes source_snapshot. It returns HTTP 422 when the fixed limits are exceeded rather than silently truncating data.
 
 The existing Tender & Corporate Groups UI still uses localStorage tokens and has not been migrated. No campaign workflow, consent, DNC, permission-request email, marketing email or CRM-promotion write route is exposed. Production review found active-admin RLS but no campaign triggers/RPCs for one-way DNC or consent state transitions; the existing CRM promotion is a non-atomic search/insert/link sequence. See docs/admin-bff-tender-corporate-groups-permission-audit.md for the source and read-only production database findings.
+
+### Proposal review and accepted-sale read BFF prototype slice
+
+The isolated BFF now includes three read-only routes:
+- GET /api/admin/proposals/review-board
+- GET /api/admin/sales-handoff
+- GET /api/admin/quotes/:quote_id/items
+
+All three use the current administrator's server-held Supabase user JWT and fixed PostgREST projections. The proposal board returns quote status, the latest review response and the latest review-link state, but never selects or returns quote_review_links.token_hash. Sales handoff returns accepted agreement proposal/commercial snapshots and terms acknowledgement alongside quote/project linkage, validates those relationships, and normalizes the Terms URL to the canonical Swayphics page. Quote line items are scoped to the path quote UUID and return only the five fields needed by the current UI.
+
+The production audit confirms active-admin RLS on all six read tables: quotes, quote_review_responses, quote_review_links, quote_items, swayphics_project_agreements and client_projects. Authenticated direct writes to review responses/links/items/agreements are not granted. The current database row counts for these six tables were zero when audited on 18 December 2026. See docs/admin-bff-commercial-read-permission-audit.md for table grants, policies, constraints and the separate guarded commercial write RPCs.
+
+Proposal issuance/revocation, accepted-quote client conversion and project creation are intentionally not part of this read-only slice. Their existing SECURITY DEFINER RPCs enforce active-admin access, row locks, current proposal/terms acceptance and related-record preconditions; they need separate BFF routes and workflow tests. The existing proposal-delivery.js and proposal-sales-handoff.js modules have not been migrated and still use localStorage tokens. These prototype routes are not deployed.
