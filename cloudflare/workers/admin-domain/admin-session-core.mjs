@@ -270,6 +270,9 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function saveSession(session) {
     const encrypted = await encryptSession(session, env);
     await storage.put(SESSION_KEY, encrypted);
+    if (typeof storage.setAlarm === "function") {
+      await storage.setAlarm(session.expiresAt);
+    }
   }
 
   async function loadSession() {
@@ -285,6 +288,9 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
   async function clearSession() {
     await storage.delete(SESSION_KEY);
+    if (typeof storage.deleteAlarm === "function") {
+      await storage.deleteAlarm();
+    }
   }
 
   async function refreshSession(session) {
@@ -429,6 +435,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     try {
       await saveSession(session);
     } catch {
+      await clearSession();
       await revokeUnstoredSession(session.accessToken);
       return errorResponse("A secure administrator session could not be created.", 503);
     }
