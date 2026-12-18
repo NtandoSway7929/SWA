@@ -158,5 +158,12 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   assert.doesNotMatch(upload, /get_client_portal/,
     "upload authentication must not invoke the full client portal data RPC");
   assert.match(upload, /Access-Control-Allow-Headers/);
-  assert.doesNotMatch(portal, /formData\.append\("token",\s*token\)/);
+  const onboardingStart = portal.indexOf('const formData=new FormData();files.forEach(function(file){formData.append("files"');
+  const onboardingEnd = portal.indexOf('const result=await response.json()', onboardingStart);
+  assert.ok(onboardingStart >= 0 && onboardingEnd > onboardingStart);
+  const onboardingUpload = portal.slice(onboardingStart, onboardingEnd);
+  assert.doesNotMatch(onboardingUpload, /formData\\.append\\("token",\\s*token\\)/);
+  assert.match(onboardingUpload, /x-client-portal-token/);
+  assert.match(portal, /headers\\["x-client-portal-token"\\]=token/);
+  assert.doesNotMatch(portal, /formData\\.append\\("token",token\\)/);
 });
