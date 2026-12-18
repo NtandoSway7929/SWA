@@ -630,6 +630,7 @@ test("the HTTP BFF enforces its body limit while streaming an unknown-length req
     method: "POST",
     headers: {
       Origin: ADMIN_ORIGIN,
+      "CF-Connecting-IP": "203.0.113.77",
       "Content-Type": "application/json"
     },
     body,
