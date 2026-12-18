@@ -9,6 +9,7 @@ const portal = fs.readFileSync(path.join(root, "client-portal", "index.html"), "
 const styleEnd = portal.indexOf("</style>");
 assert.ok(styleEnd > 0, "Client portal stylesheet must exist.");
 const styles = portal.slice(0, styleEnd);
+const gradientStyles = fs.readFileSync(path.join(root, "client-portal", "portal-gradient.css"), "utf8");
 
 assert.ok(styles.includes("--charcoal:#343A40"), "The portal must define its charcoal brand-neutral colour.");
 assert.ok(styles.includes("--charcoal-deep:#252B31"), "The portal must define a deeper charcoal for headings and emphasis.");
@@ -21,6 +22,14 @@ assert.match(styles, /\.onboarding-number\{[\s\S]*?linear-gradient\(145deg,#414A
 assert.match(styles, /\.modal-card\{[\s\S]*?background:linear-gradient\(145deg,#FFFFFF,#F5F7F8\)/, "Project detail modals must use the same opaque premium surface.");
 assert.match(styles, /\.onboarding-form \.field input[\s\S]*?background:#fff/, "Form controls must remain clear and readable against the neutral surfaces.");
 assert.ok(styles.includes("color:var(--blue)") && styles.includes("linear-gradient(135deg,var(--deep),var(--blue))"), "Swayphics blue must remain the accent and primary action colour.");
+assert.ok(gradientStyles.includes("--portal-heading-gradient:linear-gradient(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%)"), "The portal must use the established Swayphics blue heading gradient.");
+assert.match(gradientStyles, /\.portal-section-head h2,\s*\.next-step-heading h2,\s*\.request-copy h3/);
+assert.match(gradientStyles, /-webkit-background-clip:text/);
+assert.match(gradientStyles, /-webkit-text-fill-color:transparent/);
+assert.ok(styles.includes(".portal-section-nav a.active{background:#343A40;color:#fff"), "The active portal navigation must retain its charcoal-grey treatment.");
+assert.ok(styles.includes("background:linear-gradient(125deg,#252B31 0%,#343A40 68%,#26394E 100%)"), "The financial overview must retain its charcoal-grey gradient.");
+assert.ok(styles.includes("background:linear-gradient(145deg,#414A53,#293139)"), "Onboarding step markers must retain their charcoal treatment.");
+assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-1"'), "The standalone gradient stylesheet must be loaded with a versioned cache key.");
 assert.ok(portal.includes("id=\"onboarding-form\""), "The existing onboarding form must remain present.");
 assert.ok(portal.includes("id=\"request-form\""), "The existing client request form must remain present.");
 
