@@ -4,12 +4,12 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "chore/bof-homepage-release-baseline",
-    "commit": "efb8cb93c2f7b373699fb0dff7bb350339035f5a"
+    "commit": "274bebd792a8b6e4113fbeb74d42a07b16fb8bde"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "efb8cb93c2f7b373699fb0dff7bb350339035f5a",
+    "sourceCommit": "274bebd792a8b6e4113fbeb74d42a07b16fb8bde",
     "note": "CSP source inventory retained from the latest main homepage-runtime extraction and checked against the merged main homepage plus the BOF link-only additions. The two BOF HTML pages added to this tree contain no inline scripts, inline style blocks or quoted style attributes, so CSP material pages, hashes and totals remain unchanged; CI verifies the complete 53-file HTML tree."
   },
   "scope": {
