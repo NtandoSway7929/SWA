@@ -145,7 +145,7 @@ The existing receipt UI also calls action test for its test-email button, but th
 
 The isolated BFF now includes GET /api/admin/payment-reconciliation/overview and GET /api/admin/payment-reconciliation/cases/:case_id/history. Both call the existing reconcile-payment Edge Function with the session-held user JWT. The overview uses a fixed limit of 100 and verifies the response declares environment=test and mode=read_only_manual_reconciliation. Case history binds the case UUID to the path and accepts only bounded evidence_offset/action_offset values. Unknown, repeated or oversized query parameters are rejected.
 
-This slice does not expose evidence recording or case-status mutations. Those remain separate permission-checked database RPC operations and must be implemented with their own audit, state-transition and optimistic-concurrency tests.
+Evidence recording and case-status mutations are implemented as separate named BFF routes below. They use permission-checked database RPCs with audit, state-transition and optimistic-concurrency controls.
 
 
 ### Yoco reconciliation write BFF prototype slice
@@ -180,3 +180,10 @@ The isolated prototype now includes:
 Every route checks the live is_swayphics_owner() predicate before accessing payment records. The manual EFT void is fixed to the single R700 test transaction and its exact invoice, receipt and approved bank-transfer submission; callers cannot supply a payment ID. The Yoco cleanup route binds the payment ID to its path, uses an exact payment-bound confirmation, and rechecks the owner-only candidate list before calling the audited cleanup RPC. The PostgreSQL functions independently enforce owner access, hard-coded test evidence, exclusion of financial/reconciliation evidence and immutable audit snapshots.
 
 The routes are not deployed, and the existing payment-receipts.js maintenance UI still uses the old localStorage token architecture.
+
+
+### Standard Lead consent BFF prototype slice
+
+The isolated BFF now includes GET /api/admin/leads/email-consent and POST /api/admin/leads/:lead_id/email-consent. The queue uses a fixed consent-required lead projection, ordering and 100-record limit; private evidence and responder details are not returned. The write route accepts only grant, decline or revoke plus responder/evidence fields, then calls the fixed record_swayphics_lead_email_consent RPC using the server-held user JWT. The database RPC independently requires an active admin, locks the lead, enforces the consent state machine and records the authenticated actor in lead_email_consent_events.
+
+The BFF does not send permission-request or marketing email. The existing send-email Edge Function retains those separate external side effects and server-side consent controls; no arbitrary send-email proxy or browser-supplied recipient/body is exposed. The current standard-lead-email-consent.js UI remains on localStorage tokens and is not yet migrated. See docs/admin-bff-crm-consent-permission-audit.md for the read-only production ACL/RLS and SQL findings.
