@@ -6,3 +6,16 @@ workers_dev = false
 [[routes]]
 pattern = "admin.swayphics.co.za/*"
 zone_name = "swayphics.co.za"
+
+[vars]
+ADMIN_ORIGIN = "https://admin.swayphics.co.za"
+SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB"
+
+[[durable_objects.bindings]]
+name = "ADMIN_SESSIONS"
+class_name = "AdminSessionDO"
+
+[[migrations]]
+tag = "v1-admin-session-sqlite"
+new_sqlite_classes = ["AdminSessionDO"]
