@@ -86,7 +86,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 
 | Surface | Finding | Recommended treatment |
 |---|---|---|
-| Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
+| Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes; 63 quoted style attributes in referenced JavaScript | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
 | Client portal `client-portal/index.html` | 3 scripts / 130,651 bytes; 2 style blocks / 56,981 bytes; 11 style attributes | Treat as its own profile. Externalise large code and CSS, inspect the 11 style attributes, and test onboarding, documents, milestones and authenticated flows before report-only inclusion. |
 | Homepage `index.html` | 3 scripts / 12,197 bytes; 16 style blocks / 54,667 bytes; 5 style attributes (4 emitted from referenced JS markup) | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
 
