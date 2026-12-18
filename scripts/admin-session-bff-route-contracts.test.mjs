@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const contracts = readFileSync(
+  new URL("../docs/admin-session-bff-route-contracts.md", import.meta.url),
+  "utf8"
+);
+
+const requiredConsumers = [
+  "innerme-workspace-health.js",
+  "admin-manual-payments.js",
+  "bank-transfer-review.js",
+  "yoco-invoice-settings.js",
+  "payment-receipts.js",
+  "yoco-reconciliation.js",
+  "bank-reconciliation-import.js",
+  "innerme-autonomy.js",
+  "innerme-provider-usage.js",
+  "proposal-delivery.js",
+  "innerme-incidents.js",
+  "proposal-sales-handoff.js",
+  "admin-onboarding-assets.js",
+  "admin-budget-receipts.js",
+  "tender-corporate-groups.js",
+  "innerme-trust-calibration.js",
+  "standard-lead-email-consent.js",
+  "innerme-predictive-intelligence.js",
+  "innerme-knowledge-intelligence.js",
+  "admin-settings-expanded.js"
+];
+
+test("every existing admin token consumer is mapped to a named BFF contract section", () => {
+  for (const consumer of requiredConsumers) {
+    assert.ok(contracts.includes("admin-dashboard/" + consumer), consumer + " is missing");
+  }
+});
+
+test("the route catalogue contains named routes and no generic upstream proxy route", () => {
+  const routes = contracts.split("\n").filter(line =>
+    /^\|\s+(GET|POST|PUT|PATCH|DELETE)\s+\/api\//.test(line)
+  );
+  assert.ok(routes.length >= 40, "Expected the module inventory to produce a substantive named route catalogue");
+
+  for (const row of routes) {
+    const match = row.match(/^\|\s+(?:GET|POST|PUT|PATCH|DELETE)\s+(\/api\/[^|]+)/);
+    assert.ok(match, "Route row must contain a path: " + row);
+    const path = match[1].trim();
+    assert.ok(!path.includes("*"), "Wildcard route is not allowed: " + path);
+    assert.ok(!/:[a-z_]*(?:table|rpc|function|path)/i.test(path), "Generic upstream selector is not allowed: " + path);
+  }
+
+  assert.match(contracts, /must never accept a client-supplied upstream path, table, RPC name, Edge Function name/i);
+  assert.match(contracts, /No service-role key/i);
+});
+
+test("protected routes preserve server-side admin verification, user JWT and RLS", () => {
+  assert.match(contracts, /public\.is_swayphics_admin\(\)/);
+  assert.match(contracts, /Supabase RLS remains an independent authorization boundary/);
+  assert.match(contracts, /only that session's Supabase user access token/i);
+  assert.match(contracts, /exact Origin and Fetch Metadata checks/i);
+  assert.match(contracts, /server-enforced operation-specific permission check/i);
+});
+
+test("sensitive email, financial and InnerMe actions have explicit safety gates", () => {
+  assert.match(contracts, /Do Not Contact state on the server/i);
+  assert.match(contracts, /idempotency or duplicate-send protection/i);
+  assert.match(contracts, /human approval and execution remain distinct actions/i);
+  assert.match(contracts, /current policy result of ready, recorded approval, explicit confirmation/i);
+});
+
+test("unapproved BOF evidence and privacy workflows remain withheld", () => {
+  assert.match(contracts, /No route is approved for:/);
+  assert.match(contracts, /manual evidence create\/update\/withdrawal/);
+  assert.match(contracts, /privacy request intake\/identity verification\/status changes/);
+  assert.match(contracts, /not deployed in the verified production schema/i);
+});
