@@ -87,7 +87,7 @@ The isolated BFF prototype now contains:
 
 Both use the server-held administrator user JWT. The read route projects only the fields needed by the UI and strips stored consent evidence/responder details. The write route calls only the fixed response-recording RPC and preserves business validation errors without expiring an otherwise valid session.
 
-The Node tests cover queue projection, grant/decline/revoke forwarding, actor derivation, invalid decisions/evidence, extra field rejection, preservation of database state errors and absence of send routes. The Workerd runtime suite exercises the queue and consent-record route with synthetic Supabase responses. The route-contract test asserts the fixed route/RPC mapping and source-level SQL controls.
+Validation evidence: GitHub Actions run #50302364703 passed all 70 site-validation workflow steps on code head 38a483d30b558c72f7ec6215cf5258fc8651693a, including 82/82 Node BFF tests, 17/17 route-contract tests and 14/14 Workerd runtime tests. The consent-specific tests cover queue projection, grant/decline/revoke forwarding, actor derivation, invalid decisions/evidence, extra field rejection, preservation of database state errors and absence of send routes. The Workerd runtime suite exercises the queue and consent-record route with synthetic Supabase responses. The route-contract test asserts the fixed route/RPC mapping and source-level SQL controls. Five mainline CI action-pin updates were subsequently merged into the release branch; a fresh post-sync validation is running separately.
 
 No production migration, UI migration, Edge Function change or email send was performed.
 
