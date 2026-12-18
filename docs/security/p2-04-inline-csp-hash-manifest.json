@@ -4,15 +4,14 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "main",
-    "commit": "dd3699868dac711d791c022a63057d641c37e6c3"
+    "commit": "f3517246f18987321d98a81a3264aea1e866fece"
   },
   "generator": {
-    "pullRequest": 527,
-    "runId": 50287467536,
-    "headCommit": "da8008b48c578258797a8ad84d402721f677bf7d",
+    "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "result": "success",
-    "tool": "scripts/csp-source-inventory.cjs"
+    "updatedInPullRequest": 531,
+    "sourceCommit": "f3517246f18987321d98a81a3264aea1e866fece",
+    "note": "Manifest reconciled against the exact homepage source inventory after externalising the service-enquiry prefill script; CI manifest-consistency test verifies the full page-level inventory."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -21,10 +20,10 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 36,
-    "inlineScriptBytes": 323794,
-    "inlineScriptHashEntries": 36,
-    "uniqueInlineScriptHashes": 26,
+    "inlineScriptElements": 35,
+    "inlineScriptBytes": 322951,
+    "inlineScriptHashEntries": 35,
+    "uniqueInlineScriptHashes": 25,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
     "inlineStyleBytes": 715534,
@@ -226,16 +225,15 @@
     },
     {
       "path": "index.html",
-      "inlineScriptCount": 7,
-      "inlineScriptBytes": 62568,
+      "inlineScriptCount": 6,
+      "inlineScriptBytes": 61725,
       "inlineScriptHashes": [
         "sha256-rO7z3ScwidrLOFZeeY5aUeujsZmayCjR8LkI6z/RXjE=",
         "sha256-NHmeiK9824Dn1g4mOsr8qiNHBJBcgT8we7kltR0pTMs=",
         "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=",
         "sha256-XGZ24sSp1EDZJigTTNWkz1l38p7/f5KEfewHDYlEqXA=",
         "sha256-4E5i8IRjg/0a34BslQCEJIj1k5Fm6yftd5K2k0FASSM=",
-        "sha256-d8+uOSl4BXMeaiOg8xuuDmoz1rce2079+UK8/2pnkTg=",
-        "sha256-49r3q8fs3n9CTQuDWuxv5J2aORH6tTY96m6upw42fd8="
+        "sha256-d8+uOSl4BXMeaiOg8xuuDmoz1rce2079+UK8/2pnkTg="
       ],
       "inlineStyleBlockCount": 16,
       "inlineStyleBytes": 54667,
