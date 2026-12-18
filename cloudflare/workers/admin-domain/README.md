@@ -25,3 +25,56 @@ Deploy with Wrangler from this directory:
 ```sh
 npx wrangler deploy
 ```
+
+## Admin session BFF prototype
+
+The release branch contains an **isolated prototype**, not an enabled production login flow.
+
+Source:
+- `admin-session-router.mjs` — same-origin API routing, Origin/Fetch-Metadata checks, and opaque `HttpOnly` cookie handling.
+- `admin-session-do.mjs` — one Durable Object instance per browser session.
+- `admin-session-core.mjs` — Supabase Auth, active-admin verification, encrypted session persistence, refresh serialization, BOF assessment read endpoints, CRM conversion and logout.
+- `scripts/admin-session-bff.test.mjs` — Node tests with mocked Supabase responses and mocked Durable Object storage.
+
+The prototype uses the existing `public.is_swayphics_admin()` function. The current production function returns true only when the authenticated user has an active row in `public.admin_users`. Every protected BFF request checks both the Supabase Auth user endpoint and that function; no client-supplied role is trusted.
+
+### What the prototype covers
+
+- `POST /api/login`
+- `GET /api/session`
+- `POST /api/logout`
+- `GET /api/bof/assessments`
+- `GET /api/bof/assessments/:uuid`
+- `POST /api/bof/convert`
+
+The Supabase access and refresh tokens are encrypted with AES-256-GCM before they are persisted in the per-session Durable Object. The browser receives only a random 256-bit opaque cookie with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`; no cookie `Domain` attribute is set. A per-object request queue serializes the full session request lifecycle, including remote refresh, so requests for one browser session cannot race refresh-token rotation. Session lifetime is an absolute eight hours; the Durable Object alarm is scheduled for that expiry and deletes abandoned session storage if the browser never calls logout. Request bodies are capped at 16 KB while streaming into the session actor. The Worker also limits each Cloudflare-provided client IP to eight sign-in attempts per 15-minute window. The address is combined with the session encryption secret to derive the limiter object's identifier; the raw address is not written to storage.
+
+The public BOF page and existing admin dashboard have **not** been migrated to these endpoints. Existing login and localStorage consumers remain unchanged. The additional manual-evidence and privacy-request workflows are not exposed through this prototype.
+
+### Synthetic test command
+
+From the repository root:
+
+```sh
+node --test scripts/admin-session-bff.test.mjs
+```
+
+The suite mocks Supabase Auth, the admin predicate, PostgREST and Durable Object storage. It does not sign in to production, access assessment records, create Cloudflare resources, or prove the Worker runtime's SQLite binding behavior.
+
+### Local runtime safety
+
+Do not run a local Wrangler instance against the production Supabase project. The BFF router deliberately rejects local-host requests when `BFF_ENVIRONMENT=test` is not set or when `SUPABASE_URL` points to the production project. A live local-runtime test requires an isolated, non-production Supabase project and a test-only encryption key. The existing Phase 4 staging project is inactive, so that live test is not currently available.
+
+The tracked Wrangler configuration declares the SQLite Durable Object binding and migration for the eventual Worker version. It does not create the namespace until a deployment/migration is performed. No Worker deployment, secret provisioning, route update or resource creation was performed as part of this prototype.
+
+### Remaining security and release blockers
+
+- Configure and test login rate limiting at the edge. Supabase Auth rate limits remain an upstream control but are not a substitute for a dedicated ingress policy.
+- Complete key custody, rotation, session recovery and deletion policy for `SESSION_ENCRYPTION_KEY`.
+- Exercise the actual Durable Object class and SQLite binding in Cloudflare's Workers Vitest integration or an isolated Worker Preview; Node unit tests do not replace this.
+- Migrate the login page and every dashboard token consumer to the BFF. Do not enable this partial prototype while the old browser token system remains active.
+- Add BFF endpoints for the existing manual-evidence and privacy-request workflows only after their backend and owner/privacy approvals exist.
+- Complete the dashboard regression suite, hosted admin/non-admin tests, and security review.
+- Obtain explicit owner approval before creating Cloudflare resources, provisioning production secrets or deploying a Worker version.
+
+**Do not run `wrangler deploy` for this branch.** The existing deployed Worker and route remain unchanged.

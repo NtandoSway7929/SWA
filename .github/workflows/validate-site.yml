@@ -37,6 +37,11 @@ jobs:
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
           node --check cloudflare/workers/admin-domain/worker.mjs
+          node --check business-opportunity-finder/business-opportunity-finder.js
+          node --check admin-dashboard/business-assessments.js
+          node --check cloudflare/workers/admin-domain/admin-session-core.mjs
+          node --check cloudflare/workers/admin-domain/admin-session-router.mjs
+          node --check cloudflare/workers/admin-domain/admin-session-do.mjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
@@ -52,6 +57,9 @@ jobs:
 
       - name: Test admin subdomain routing and origin isolation
         run: node --test scripts/admin-domain.test.cjs
+
+      - name: Test shared admin BFF authentication and session safeguards
+        run: node --test scripts/admin-session-bff.test.mjs
 
       - name: Test admin subdomain Supabase CORS allowlists
         run: node --test scripts/admin-subdomain-cors.test.cjs
@@ -169,6 +177,9 @@ jobs:
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
+
+      - name: Test Business Opportunity Finder main-site integration
+        run: node --test scripts/business-opportunity-finder-main-site.test.cjs
 
       - name: Test client portal link and access reliability
         run: node --test scripts/client-portal-access-reliability.test.cjs

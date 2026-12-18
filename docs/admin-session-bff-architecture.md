@@ -1,0 +1,196 @@
+# Swayphics Admin Session Architecture Decision
+
+**Status:** Proposed architecture for implementation and review. Not approved for deployment.
+**Date:** 18 December 2026
+**Scope:** Shared Swayphics admin authentication, including BOF assessment administration.
+
+## Decision
+
+Do not implement a separate BOF-only authentication system. The current admin login and multiple dashboard modules share the same Supabase access-token and refresh-token keys. A BOF-only cookie session would create two competing session lifecycles and would not remove the existing dashboard's browser-readable bearer tokens.
+
+The target is one same-origin backend-for-frontend (BFF) session boundary on `admin.swayphics.co.za`, implemented through the existing Cloudflare Worker route, subject to Cloudflare capability, cost and security verification.
+
+## Current state verified from repository source
+
+- `admin/index.html` sends credentials directly to Supabase Auth and writes access and refresh tokens to `localStorage`.
+- Dashboard modules read the same keys, and some modules implement their own refresh requests.
+- `admin-dashboard/business-assessments.js` currently implements its own refresh path and reads the same browser token keys.
+- `cloudflare/workers/admin-domain/worker.mjs` currently proxies allowlisted static GET/HEAD requests and the Sentry tunnel. It explicitly removes cookies and Authorization headers before proxying to GitHub Pages. It does not provide authentication or a server-side session store.
+- The admin subdomain is same-origin for the login and dashboard, but origin-scoped browser storage does not protect tokens from same-origin JavaScript.
+
+## Target request and session model
+
+1. Browser submits credentials over HTTPS to a same-origin Worker BFF login endpoint. The Worker exchanges them with Supabase Auth using the project's publishable key.
+2. The Worker verifies the authenticated identity and the Swayphics administrator authorization predicate against the authoritative server-side source. It must not rely on user-editable metadata or a browser-supplied role.
+3. The Worker creates a high-entropy opaque session identifier. Supabase access and refresh tokens are retained server-side in a protected session store; the browser receives only a cookie containing the opaque identifier.
+4. Cookie attributes: `HttpOnly`, `Secure`, `SameSite=Strict` where compatible with the verified login flow, narrow `Path`, no broad `Domain`, and bounded expiry. Cookie lifetime must not exceed the server-side session lifetime.
+5. Authenticated dashboard data requests go through same-origin BFF endpoints. The Worker resolves the opaque session, validates the session and admin authorization, and calls Supabase using the server-held user access token. The browser never receives Supabase access or refresh tokens.
+6. Refresh is serialized per session. The session store must use an atomic compare-and-swap or equivalent concurrency control so two concurrent requests cannot race a one-time refresh token rotation. On successful rotation, the new token pair is persisted before returning a response.
+7. Logout revokes the Supabase session where possible, invalidates the server-side session, and expires the cookie. Password changes, account disablement and authorization changes must have a defined revocation path.
+8. State-changing requests require strict Origin validation and CSRF protection (anti-CSRF token or equivalent double-submit strategy). CORS must not permit arbitrary origins. Responses containing session or private admin data must be `Cache-Control: no-store`.
+9. All server-side errors and logs must redact credentials, cookies, authorization headers, session identifiers and request bodies containing secrets.
+
+## Storage and platform constraints
+
+Do not assume a Worker isolate's memory is durable or shared between requests. Do not use eventually consistent storage as the sole coordination mechanism for rotating single-use refresh tokens.
+
+Before selecting D1, Durable Objects, KV or another store:
+- Verify current Cloudflare product availability and free-tier limits for this account.
+- Verify encryption-at-rest and application-level encryption/key-management requirements.
+- Verify transactional or per-session serialization semantics.
+- Confirm expiry, cleanup, backup, recovery and deletion behaviour.
+- Estimate request volume and costs. No paid plan, add-on, new resource or billing change without explicit approval.
+
+Do not store raw Supabase refresh tokens in plaintext in KV, logs, analytics or browser storage. If the chosen platform cannot provide a safe and affordable session store, stop and present the constraint rather than weakening the design.
+
+## Migration sequence
+
+### A. Inventory and compatibility
+- Enumerate every admin module that reads or writes the shared token keys or calls Supabase Auth refresh directly.
+- Classify each module by protected data/action and map it to a BFF endpoint.
+- Preserve existing dashboard functions, CRM workflows, payment controls, reconciliation and sign-out behaviour.
+- Identify modules that can use direct browser-to-Supabase calls only if they do not require privileged admin data; do not leave bearer tokens in the browser as a compatibility shortcut.
+
+### B. Build and verify the BFF in isolation
+- Implement login, session check, refresh, logout and narrowly scoped data endpoints.
+- Keep the existing static page proxy allowlist separate from BFF API routes.
+- Add strict method/path allowlists, Origin/CSRF checks, cookie flags, rate limits and safe error responses.
+- Verify admin authorization server-side on every protected operation; RLS remains an independent control.
+- Add tests for unauthenticated access, non-admin users, forged cookies, expired/revoked sessions, CSRF, cross-origin requests, concurrent refresh, replay, logout, account disablement and session-store failure.
+- Test with synthetic accounts and records only.
+
+### C. Migrate the shared login and dashboard
+- Replace direct browser credential exchange with BFF login.
+- Replace browser token reads and independent refresh implementations with same-origin BFF requests.
+- Remove browser token persistence and stale-token fallback paths only after every dependent module has migrated.
+- Ensure multiple tabs share the opaque cookie session without exposing tokens to JavaScript.
+- Verify logout invalidates all server-side session state and that all tabs return to sign-in.
+
+### D. BOF-specific verification
+- Verify BOF assessment listing, detail view and CRM conversion through BFF endpoints.
+- Verify no BOF browser bundle or network response exposes access/refresh tokens.
+- Verify admin/non-admin access, duplicate conversion protection and assessment-history integrity.
+- Keep manual evidence review and privacy-request workflows disabled until their backend, operating procedure and owner/privacy approvals are complete.
+
+### E. Rollout
+- Complete security review and signed owner approval.
+- Verify Cloudflare routing, secrets, session store, logging and rollback in an isolated staging environment.
+- Roll out only after hosted synthetic tests pass.
+- Do not merge or deploy this architecture as part of PR #505 until the release owner explicitly approves the implementation and any required platform resources.
+
+## Explicit non-goals
+
+- No BOF-only parallel login/session system.
+- No service-role key or Supabase secret key in browser code.
+- No trust in client-supplied admin role claims.
+- No direct database bypass of RLS.
+- No session tokens in URLs, browser storage, analytics or logs.
+- No assumption that HttpOnly cookies alone prevent CSRF or XSS-driven authenticated actions.
+- No Cloudflare deployment, DNS change, production Supabase change or paid resource creation in this decision.
+
+## Acceptance criteria
+
+- [ ] All admin modules and token consumers are inventoried.
+- [ ] One shared BFF session lifecycle replaces browser-readable Supabase tokens.
+- [ ] Session storage and refresh serialization are proven safe under concurrent requests.
+- [ ] Cookie, CSRF, Origin, authorization, RLS and cache controls pass automated tests.
+- [ ] Admin and non-admin hosted synthetic tests pass.
+- [ ] BOF data operations use the shared BFF and expose no Supabase bearer tokens.
+- [ ] Existing admin functionality is regression-tested.
+- [ ] Security review, owner approval, staging approval and rollback plan are recorded.
+
+## Initial token-consumer inventory
+
+A repository search on 18 December 2026 confirms these production admin source files consume the shared token keys or implement direct refresh logic. This is an initial inventory, not proof that every consumer has been found; repeat a repository-wide search before implementation and include dynamically loaded modules.
+
+- Login and dashboard shell:
+  - `admin/index.html`
+  - `admin-dashboard/index.html`
+  - `admin-dashboard/admin-settings-expanded.js`
+- BOF:
+  - `admin-dashboard/business-assessments.js`
+- Finance and reconciliation:
+  - `admin-dashboard/payment-receipts.js`
+  - `admin-dashboard/admin-manual-payments.js`
+  - `admin-dashboard/bank-transfer-review.js`
+  - `admin-dashboard/yoco-invoice-settings.js`
+  - `admin-dashboard/yoco-reconciliation.js`
+  - `admin-dashboard/bank-reconciliation-import.js`
+  - `admin-dashboard/admin-budget-receipts.js`
+- CRM, onboarding and proposals:
+  - `admin-dashboard/proposal-delivery.js`
+  - `admin-dashboard/proposal-sales-handoff.js`
+  - `admin-dashboard/admin-onboarding-assets.js`
+  - `admin-dashboard/standard-lead-email-consent.js`
+  - `admin-dashboard/tender-corporate-groups.js`
+- InnerMe/admin intelligence:
+  - `admin-dashboard/innerme-workspace-health.js`
+  - `admin-dashboard/innerme-autonomy.js`
+  - `admin-dashboard/innerme-provider-usage.js`
+  - `admin-dashboard/innerme-incidents.js`
+  - `admin-dashboard/innerme-trust-calibration.js`
+  - `admin-dashboard/innerme-predictive-intelligence.js`
+  - `admin-dashboard/innerme-knowledge-intelligence.js`
+
+The same search also surfaced browser smoke tests that intentionally seed synthetic token values. Those test fixtures must be migrated to a supported test-auth mechanism, but they are not production token consumers.
+
+## Cloudflare environment feasibility check (read-only, 18 December 2026)
+
+The authenticated Cloudflare account was inspected without changing resources.
+
+- The existing `swayphics-admin-domain` Worker is deployed on the `admin.swayphics.co.za/*` route.
+- Its deployed architecture currently has no D1 database binding and no Durable Object namespace binding.
+- The account-level D1 database list returned zero databases.
+- The account-level Durable Object namespace list returned zero namespaces.
+- The current Worker has logging and tracing disabled. Enablement and retention implications must be reviewed before any sensitive session data is handled.
+- No D1 database, Durable Object namespace, secret, binding, Worker version or route was created or changed.
+
+### Storage direction
+
+The first candidate to evaluate is a SQLite-backed Durable Object dedicated to the admin session boundary, because the session refresh lifecycle needs per-session coordination and strongly consistent state. Cloudflare documents SQLite-backed Durable Objects as available on Workers Free with plan limits; their storage and row usage must still be monitored, and operations beyond Free limits can fail. D1 is also available on Free and Paid plans, but the account currently has no D1 database. Neither product should be provisioned until the actual account plan, current limits, data-retention controls, backup/recovery, secret encryption and operational costs are verified and the owner approves resource creation.
+
+Do not use KV as the sole source of truth for refresh-token rotation because its eventual-consistency model is not an appropriate substitute for the required per-session coordination.
+
+Reference: Cloudflare Durable Objects pricing and limits:
+- https://developers.cloudflare.com/durable-objects/platform/pricing/
+- https://developers.cloudflare.com/durable-objects/platform/limits/
+- https://developers.cloudflare.com/workers/platform/storage-options/
+
+## Local BFF prototype implementation status (18 December 2026)
+
+A first non-production prototype has now been added on PR #505 under `cloudflare/workers/admin-domain/`:
+
+- `admin-session-router.mjs`: same-origin endpoint allowlist, exact Origin validation for mutations, Fetch Metadata check, bounded JSON bodies, opaque `__Host-` cookie and no-store responses.
+- `admin-session-do.mjs`: per-session Durable Object entry point.
+- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, assessment list/detail, linked enquiry and CRM conversion endpoints.
+- `worker.mjs`: routes only the explicitly allowed `/api/*` endpoints to the BFF and preserves the existing static-page/Sentry proxy behaviour.
+- `wrangler.toml`: declares a SQLite-backed Durable Object binding and class migration for a future deployment.
+- `scripts/admin-session-bff.test.mjs`: mocked Node test suite for auth, encryption-at-rest envelope, refresh rotation, concurrent requests, role revocation, invalid conversion, request origin/CSRF controls, cookie properties, assessment/contact-request retrieval, conversion and logout.
+
+The prototype still has **no deployed BFF**. The existing login page and every dashboard module still use the previous browser-localStorage token architecture. The prototype's API routes are therefore not enabled in the live dashboard.
+
+### Validation status
+
+The GitHub Actions validation run is queued for the latest PR head. Do not mark the Node tests or Worker syntax checks as passed until the workflow reports completion. Even after Node tests pass, a Cloudflare Workers runtime test is still required to validate the actual Durable Object class and SQLite binding. The current test suite uses an in-memory storage mock and mocked Supabase network responses.
+
+### Current endpoint coverage
+
+- `POST /api/login`
+- `GET /api/session`
+- `POST /api/logout`
+- `GET /api/bof/assessments`
+- `GET /api/bof/assessments/:uuid`
+- `GET /api/bof/assessments/:uuid/enquiry`
+- `POST /api/bof/convert`
+
+Manual evidence, evidence withdrawal, retention management and privacy-request endpoints are intentionally not included. They are not backed by the verified production schema and have separate owner/privacy approval requirements.
+
+### Known remaining controls
+
+- The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is combined with the session encryption secret to derive the limiter ID; the raw IP is not persisted. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
+- Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
+- The prototype's current session expiry is absolute and fixed at eight hours.
+- Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
+- The same-origin BFF has not been exercised on an isolated Cloudflare Preview or a real Worker runtime.
+- The static admin login and all token-consuming modules have not been migrated. No release claim should imply the localStorage exposure has been remediated.
+- No Cloudflare resources, routes, secrets or Worker versions have been deployed or created.
