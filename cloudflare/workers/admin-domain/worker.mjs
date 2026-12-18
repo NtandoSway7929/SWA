@@ -1,3 +1,6 @@
+import { handleAdminBffRequest } from "./admin-session-router.mjs";
+export { AdminSessionDO } from "./admin-session-do.mjs";
+
 const ADMIN_HOST = "admin.swayphics.co.za";
 const WEBSITE_ORIGIN = "https://swayphics.co.za";
 const SENTRY_TUNNEL_PATH = "/18gn2xp";
@@ -47,8 +50,8 @@ async function proxyRequest(request, upstreamUrl, { noStore = false } = {}) {
   const outgoing = new Request(upstreamUrl, request);
   const headers = new Headers(outgoing.headers);
 
-  // Admin sessions live in same-origin localStorage. Never forward cookies or
-  // browser Authorization headers to the public GitHub Pages origin.
+  // Static admin pages are served from the public site origin. Never forward
+  // session cookies or browser Authorization headers to that origin.
   headers.delete("host");
   headers.delete("cookie");
   headers.delete("authorization");
@@ -89,14 +92,20 @@ async function proxyRequest(request, upstreamUrl, { noStore = false } = {}) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const incomingUrl = new URL(request.url);
+    const localDevelopmentOrigin = env.ADMIN_ORIGIN && incomingUrl.origin === env.ADMIN_ORIGIN &&
+      (incomingUrl.hostname === "localhost" || incomingUrl.hostname === "127.0.0.1");
 
-    if (incomingUrl.hostname !== ADMIN_HOST) {
+    if (incomingUrl.hostname !== ADMIN_HOST && !localDevelopmentOrigin) {
       return notFound();
     }
 
     const pathname = incomingUrl.pathname;
+
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      return handleAdminBffRequest(request, env);
+    }
 
     if (pathname === "/") {
       return redirect("/admin/", incomingUrl.search);
