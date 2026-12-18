@@ -200,7 +200,10 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       expect(instance).toBeInstanceOf(AdminSessionDO);
 
       const encrypted = await state.storage.get("admin_session_v1");
-      expect(encrypted).toMatchObject({ version: 1 });
+      expect(encrypted).toMatchObject({
+        version: 2,
+        keyId: "runtime-test-v1"
+      });
       expect(typeof encrypted.iv).toBe("string");
       expect(typeof encrypted.ciphertext).toBe("string");
       expect(JSON.stringify(encrypted)).not.toContain(supabase.accessToken1);
