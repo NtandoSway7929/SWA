@@ -1000,7 +1000,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       new RegExp("^/api/admin/bank-transfers/([0-9a-f-]+)/" + action + "$", "i")
     );
     const id = match && match[1];
-    return id && UUID_PATTERN.test(id) ? id : "";
+    return id && UUID_PATTERN.test(id) ? id.toLowerCase() : "";
   }
 
   async function callBankTransfer(body, fallback) {
