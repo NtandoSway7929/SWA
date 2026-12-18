@@ -19,7 +19,7 @@ test("welcome heading remains client-specific and HTML-escaped", () => {
 });
 
 test("welcome banner matches the full-width service-page hero structure", () => {
-  assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-5"'));
+  assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-6"'));
   assert.ok(portal.includes("family=Raleway:wght@500;600;700;800"));
   const bannerStart = portal.indexOf('<section class="portal-hero" aria-label="Welcome to your Swayphics client portal">');
   const bannerEnd = portal.indexOf("</section>", bannerStart);
@@ -39,6 +39,10 @@ test("welcome banner matches the full-width service-page hero structure", () => 
   assert.match(heroStyles, /font-family:'Raleway',sans-serif/);
   assert.match(heroStyles, /background:linear-gradient\(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%\)/);
   assert.match(heroStyles, /-webkit-text-fill-color:transparent/);
+  assert.match(heroStyles, /#overview-section>\.portal-hero h1\{[\s\S]*?background-image:linear-gradient\(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%\)!important;[\s\S]*?-webkit-background-clip:text!important;[\s\S]*?background-clip:text!important;[\s\S]*?-webkit-text-fill-color:transparent!important;/);
+  const inlineStyles = portal.slice(0, portal.indexOf("</style>"));
+  assert.match(inlineStyles, /\.portal-hero h1,[\s\S]*?color:var\(--charcoal-deep\)/,
+    "The final external hero rule must explicitly protect the welcome gradient from the inline charcoal default.");
   assert.match(heroStyles, /font-size:clamp\(2\.35rem,5\.6vw,4\.7rem\)/);
   assert.match(heroStyles, /text-align:center/);
 });
