@@ -42,6 +42,8 @@ jobs:
           node --check cloudflare/workers/admin-domain/admin-session-core.mjs
           node --check cloudflare/workers/admin-domain/admin-session-router.mjs
           node --check cloudflare/workers/admin-domain/admin-session-do.mjs
+          node --check cloudflare/workers/admin-domain/vitest.config.mjs
+          node --check cloudflare/workers/admin-domain/test/admin-session-runtime.test.mjs
           node --check cloudflare/workers/admin-domain/test/admin-session-runtime.test.mjs
 
       - name: Test Swayphics booking notice and hero contracts
