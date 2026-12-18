@@ -77,15 +77,23 @@ test('integrity verifier checks SHA-256, archive entries and source ZIP', () => 
   assert.match(source, /FullName -eq 'config.toml'/);
 });
 
-test('restore test is isolated to a separate loopback-only PostgreSQL cluster', () => {
+test('restore test is isolated and records bounded, stage-aware recovery results', () => {
   const source = read('scripts/restore-test-swayphics-backup.ps1');
   assert.match(source, /initdb/);
   assert.match(source, /pg_ctl/);
   assert.match(source, /127\.0\.0\.1/);
   assert.match(source, /pg-control\.log/);
-  assert.match(source, /Invoke-LocalPg \$pgCtl[\s\S]*?stop/);
   assert.match(source, /--single-transaction/);
   assert.match(source, /restore-test-/);
+  assert.match(source, /function Save-RestoreResult/);
+  assert.match(source, /function Set-RestoreStage/);
+  assert.match(source, /restore-test-result\.json/);
+  assert.match(source, /WaitForExit\(1000\)/);
+  assert.match(source, /-TimeoutSeconds 1800/);
+  assert.match(source, /--verbose/);
+  assert.match(source, /cleanupError=\$null/);
+  assert.match(source, /Execution was interrupted before completion/);
+  assert.match(source, /Restore validation passed, but the isolated PostgreSQL server could not be stopped/);
   assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
 });
 
