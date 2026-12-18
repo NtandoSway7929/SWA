@@ -1374,6 +1374,232 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
   }
 
+  function reconciliationCaseIdFromPath(pathname, operation) {
+    const match = pathname.match(
+      new RegExp("^/api/admin/payment-reconciliation/cases/([0-9a-f-]+)/" + operation + "$", "i")
+    );
+    const caseId = match && match[1] ? match[1] : "";
+    return UUID_PATTERN.test(caseId) ? caseId.toLowerCase() : "";
+  }
+
+  async function reconciliationWriteFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+
+    const message = typeof result.data?.message === "string"
+      ? result.data.message.trim().slice(0, 300)
+      : typeof result.data?.error === "string"
+        ? result.data.error.trim().slice(0, 300)
+        : "";
+
+    if (result.status === 409 || result.data?.code === "40001") {
+      return errorResponse(message || "This reconciliation case changed. Refresh the case and review its latest history.", 409);
+    }
+
+    if (result.status === 400) {
+      return errorResponse(message || fallback, 400);
+    }
+
+    if (result.status === 404) {
+      return errorResponse(message || "The reconciliation case could not be found.", 404);
+    }
+
+    return errorResponse(fallback, 503);
+  }
+
+  async function addPaymentReconciliationEvidence(request, pathname) {
+    const caseId = reconciliationCaseIdFromPath(pathname, "evidence");
+    if (!caseId) {
+      return errorResponse("A valid reconciliation case is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set(["evidence_type", "note", "reference"]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The evidence request contains unsupported fields.", 400);
+    }
+
+    const evidenceType = typeof body.evidence_type === "string" ? body.evidence_type : "";
+    const note = typeof body.note === "string" ? body.note.trim() : "";
+    const reference = body.reference === null || body.reference === undefined
+      ? ""
+      : typeof body.reference === "string"
+        ? body.reference.trim()
+        : null;
+    const allowedEvidenceTypes = new Set([
+      "provider_dashboard",
+      "bank_statement",
+      "client_confirmation",
+      "provider_support",
+      "internal_review",
+      "other"
+    ]);
+
+    if (
+      !allowedEvidenceTypes.has(evidenceType) ||
+      !note ||
+      Array.from(note).length > 2000 ||
+      reference === null ||
+      (reference !== "" && Array.from(reference).length > 240)
+    ) {
+      return errorResponse("Check the evidence category, note and optional reference lengths.", 400);
+    }
+
+    const result = await upstream("/rest/v1/rpc/admin_add_payment_reconciliation_evidence", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_reconciliation_id: caseId,
+        p_evidence_type: evidenceType,
+        p_note: note,
+        p_reference: reference || null
+      }
+    });
+
+    if (!result.ok) {
+      return reconciliationWriteFailure(result, "Reconciliation evidence could not be recorded.");
+    }
+
+    const evidenceId = typeof result.data === "string" ? result.data : "";
+    if (!UUID_PATTERN.test(evidenceId)) {
+      return errorResponse("The evidence record response could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      reconciliation_id: caseId,
+      evidence_id: evidenceId
+    }, 201);
+  }
+
+  async function updatePaymentReconciliationStatus(request, pathname) {
+    const caseId = reconciliationCaseIdFromPath(pathname, "status");
+    if (!caseId) {
+      return errorResponse("A valid reconciliation case is required.", 400);
+    }
+
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return errorResponse(
+        parsed.status === 413 ? "The request is too large." : "The request body is invalid.",
+        parsed.status
+      );
+    }
+
+    const body = parsed.value;
+    const allowedKeys = new Set([
+      "status",
+      "reason",
+      "outcome",
+      "related_payment_id",
+      "related_refund_id",
+      "expected_updated_at"
+    ]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return errorResponse("The case action contains unsupported fields.", 400);
+    }
+
+    const nextStatus = typeof body.status === "string" ? body.status : "";
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    const outcome = body.outcome === null || body.outcome === undefined
+      ? null
+      : typeof body.outcome === "string"
+        ? body.outcome
+        : "";
+    const paymentId = body.related_payment_id === null || body.related_payment_id === undefined
+      ? null
+      : typeof body.related_payment_id === "string"
+        ? body.related_payment_id.toLowerCase()
+        : "";
+    const refundId = body.related_refund_id === null || body.related_refund_id === undefined
+      ? null
+      : typeof body.related_refund_id === "string"
+        ? body.related_refund_id.toLowerCase()
+        : "";
+    const expectedUpdatedAt = typeof body.expected_updated_at === "string"
+      ? body.expected_updated_at
+      : "";
+    const closing = nextStatus === "resolved" || nextStatus === "dismissed";
+    const allowedStatuses = new Set(["open", "investigating", "resolved", "dismissed"]);
+    const allowedOutcomes = new Set([
+      "provider_state_confirmed",
+      "duplicate_or_replay",
+      "financial_correction_recorded",
+      "no_financial_effect",
+      "false_positive"
+    ]);
+    const timestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+    const validTimestamp = timestampPattern.test(expectedUpdatedAt) &&
+      Number.isFinite(Date.parse(expectedUpdatedAt));
+    const validPaymentId = paymentId === null || UUID_PATTERN.test(paymentId);
+    const validRefundId = refundId === null || UUID_PATTERN.test(refundId);
+    const financialCorrection = outcome === "financial_correction_recorded";
+
+    if (
+      !allowedStatuses.has(nextStatus) ||
+      !reason ||
+      Array.from(reason).length > 2000 ||
+      (outcome !== null && !allowedOutcomes.has(outcome)) ||
+      !validPaymentId ||
+      !validRefundId ||
+      !validTimestamp ||
+      (closing && outcome === null) ||
+      (!closing && (outcome !== null || paymentId !== null || refundId !== null)) ||
+      (financialCorrection && paymentId === null && refundId === null) ||
+      (!financialCorrection && (paymentId !== null || refundId !== null))
+    ) {
+      return errorResponse("Check the requested status, reason, outcome, financial references and expected case version.", 400);
+    }
+
+    const result = await upstream("/rest/v1/rpc/admin_set_payment_reconciliation_status_v2", {
+      method: "POST",
+      accessToken: currentSession.accessToken,
+      body: {
+        p_reconciliation_id: caseId,
+        p_new_status: nextStatus,
+        p_reason: reason,
+        p_outcome: outcome,
+        p_related_payment_id: paymentId,
+        p_related_refund_id: refundId,
+        p_expected_updated_at: expectedUpdatedAt
+      }
+    });
+
+    if (!result.ok) {
+      return reconciliationWriteFailure(result, "The reconciliation case could not be updated.");
+    }
+
+    const outcomeData = result.data;
+    if (
+      !outcomeData ||
+      typeof outcomeData !== "object" ||
+      outcomeData.reconciliation_id !== caseId ||
+      outcomeData.status !== nextStatus ||
+      typeof outcomeData.previous_status !== "string" ||
+      (outcomeData.outcome ?? null) !== outcome
+    ) {
+      return errorResponse("The case action response could not be verified.", 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      reconciliation_id: caseId,
+      previous_status: outcomeData.previous_status,
+      status: nextStatus,
+      outcome
+    });
+  }
+
   async function paymentReceiptFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
@@ -1627,6 +1853,14 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/history$/i.test(url.pathname) && method === "GET") {
       return getPaymentReconciliationHistory(url, url.pathname);
+    }
+
+    if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/evidence$/i.test(url.pathname) && method === "POST") {
+      return addPaymentReconciliationEvidence(request, url.pathname);
+    }
+
+    if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/status$/i.test(url.pathname) && method === "POST") {
+      return updatePaymentReconciliationStatus(request, url.pathname);
     }
 
     if (url.pathname === "/api/admin/payment-receipts/queue" && method === "GET") {
