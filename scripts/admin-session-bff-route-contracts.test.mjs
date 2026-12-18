@@ -18,6 +18,10 @@ const bffRouter = readFileSync(
   new URL("../cloudflare/workers/admin-domain/admin-session-router.mjs", import.meta.url),
   "utf8"
 );
+const receiptEdge = readFileSync(
+  new URL("../supabase/functions/deliver-payment-receipt/index.ts", import.meta.url),
+  "utf8"
+);
 
 const requiredConsumers = [
   "innerme-workspace-health.js",
@@ -121,4 +125,19 @@ test("bank-transfer review exposes only named administrator actions and validate
   assert.match(bffCore, /storage\/v1\/object\/sign\/swayphics-payment-proofs\//);
   assert.match(bffCore, /parsed\.origin !== config\.baseUrl/);
   assert.doesNotMatch(bffCore, /body: \{ action: "details"/);
+});
+
+test("receipt BFF exposes only the verified list/send actions and preserves delivery claims", () => {
+  assert.match(bffRouter, /\/api\/admin\/payment-receipts\/queue/);
+  assert.ok(bffRouter.includes("/send$/i.test(pathname)"));
+  assert.match(bffCore, /\/functions\/v1\/deliver-payment-receipt/);
+  assert.match(bffCore, /body: \{ action: "list" \}/);
+  assert.match(bffCore, /action: "send"/);
+  assert.match(bffCore, /payment_id: paymentId/);
+  assert.match(receiptEdge, /if \(action === "list"\)/);
+  assert.match(receiptEdge, /if \(action !== "send"\)/);
+  assert.match(receiptEdge, /claim_payment_receipt_delivery/);
+  assert.match(receiptEdge, /Idempotency-Key/);
+  assert.doesNotMatch(bffRouter, /payment-receipts\\/test/);
+  assert.doesNotMatch(bffCore, /action: "test"/);
 });
