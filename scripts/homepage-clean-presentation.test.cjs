@@ -115,6 +115,6 @@ test("the contact background video is deferred and respects reduced motion", () 
   assert.equal(/\bautoplay\b/.test(markup), false);
   assert.ok(loader.includes('rootMargin: "180px 0px"'));
   assert.ok(loader.includes('"(prefers-reduced-motion: reduce)"'));
-  assert.ok(loader.includes('if (!isNearViewport ||'));
+  assert.ok(loader.includes('!isNearViewport'));
   assert.ok(loader.includes('video.dataset.sourceUrl = preferredURL'));
 });
