@@ -1,0 +1,28 @@
+/* Swayphics gradient accents — layered onto the portal's charcoal-grey foundation. */
+:root{
+  --portal-heading-gradient:linear-gradient(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%);
+}
+
+/* Use the service-page gradient for the main navigation-level content headings. */
+.portal-section-head h2,
+.next-step-heading h2,
+.request-copy h3{
+  color:#0031C5;
+  background:var(--portal-heading-gradient);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-wrap:balance;
+}
+
+/* Keep secondary labels, body copy, controls and financial detail in charcoal grey. */
+.portal-section-head p,
+.card-head h3,
+.card-head p,
+.next-step-content p,
+.request-copy p,
+.onboarding-section-head h4,
+.onboarding-section-head p,
+.portal-document-card h3{
+  -webkit-text-fill-color:initial;
+}
