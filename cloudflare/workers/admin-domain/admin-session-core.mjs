@@ -353,6 +353,11 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
   async function establishSession(body) {
     if (!config) return errorResponse("Administrator sign-in is temporarily unavailable.", 503);
+    try {
+      await importEncryptionKey(env);
+    } catch {
+      return errorResponse("Secure administrator sessions are not configured.", 503);
+    }
     if (!isValidEmail(body.email) || typeof body.password !== "string" ||
         body.password.length < 1 || body.password.length > 1024) {
       return errorResponse("Enter a valid email address and password.", 400);
@@ -708,7 +713,9 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   // complete request lifecycle prevents concurrent requests from racing a
   // one-time Supabase refresh-token rotation for that session.
   return function fetchSerialised(request) {
-    const next = serial.then(() => handle(request));
+    const next = serial
+      .then(() => handle(request))
+      .catch(() => errorResponse("Administrator services are temporarily unavailable.", 503));
     serial = next.then(() => undefined, () => undefined);
     return next;
   };
