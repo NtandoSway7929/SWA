@@ -8614,16 +8614,7 @@ nav.scrolled {
     pointer-events: none;
 }
 
-.testimonial-card::after {
-    content: "";
-    position: absolute;
-    left: 34px;
-    right: 34px;
-    top: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #0152F4, #0152F4, #0152F4);
-    opacity: 0.75;
-}
+/* Removed decorative top accent line from testimonial cards. */
 
 .testimonial-card:hover {
     transform: translateY(-8px);
@@ -8675,8 +8666,8 @@ nav.scrolled {
     align-items: center;
     gap: 13px;
     margin-top: 38px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(1, 82, 244,0.09);
+    padding-top: 0;
+    border-top: 0;
 }
 
 .testimonial-avatar,
@@ -16372,11 +16363,7 @@ section[id] {
     min-height: 0;
 }
 
-.testimonial-card::after {
-    left: 0;
-    right: 0;
-    height: 3px;
-}
+/* No testimonial card top accent line. */
 
 .testimonial-card::before {
     top: 38px;
@@ -20714,16 +20701,7 @@ if (formStatus) {
     font-size: 0.9rem;
     line-height: 1.8;
 }
-.testimonial-card blockquote::after {
-    content: "";
-    position: absolute;
-    left: 28px;
-    bottom: -16px;
-    width: 0;
-    height: 0;
-    border-top: 18px solid #F4F6F8;
-    border-right: 18px solid transparent;
-}
+/* Removed decorative speech-bubble edge. */
 .testimonial-author {
     display: flex;
     align-items: center;
