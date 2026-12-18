@@ -226,6 +226,7 @@ function isTransientStatus(status) {
 export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = () => Date.now()) {
   const config = getSupabaseConfig(env);
   let serial = Promise.resolve();
+  let currentSession = null;
 
   async function upstream(path, options = {}) {
     if (!config) {
