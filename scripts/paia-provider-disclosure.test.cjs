@@ -20,8 +20,12 @@ test("PAIA Manual provider inventory reflects the current website integrations",
   );
   assert.match(
     paia,
-    /If The Swayphics Edit newsletter subscription is enabled, Supabase will store the subscription and consent records and Resend will process subscriber email addresses/
+    /If The Swayphics Edit newsletter subscription is enabled, Supabase will store subscription and consent records and Resend will process email addresses/
   );
+  assert.match(paia, /A subscription remains pending until the recipient confirms by email/);
+  assert.match(paia, /confirmation links expire after 24 hours/);
+  assert.match(paia, /Confirmation and unsubscribe tokens are stored as cryptographic hashes/);
+  assert.match(paia, /HMAC-hashed email and network identifiers/);
 });
 
 test("Privacy Policy continues to explain the corresponding live integrations", () => {
