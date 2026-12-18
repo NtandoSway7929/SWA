@@ -191,6 +191,27 @@ jobs:
       - name: Test homepage accessibility baseline
         run: node --test scripts/homepage-accessibility-baseline.test.cjs
 
+      - name: Install matching Chrome and ChromeDriver for axe-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes browser-driver-manager@2.0.1 install chrome
+          driver_env="$HOME/.browser-driver-manager/.env"
+          if [ ! -s "$driver_env" ]; then
+            echo "browser-driver-manager did not create its browser/driver environment file." >&2
+            exit 1
+          fi
+          # The manager writes shell-compatible, quoted executable paths.
+          set -a
+          source "$driver_env"
+          set +a
+          test -x "${CHROME_TEST_PATH:?missing Chrome executable path}"
+          test -x "${CHROMEDRIVER_TEST_PATH:?missing ChromeDriver executable path}"
+          echo "CHROME_PATH=$CHROME_TEST_PATH" >> "$GITHUB_ENV"
+          echo "CHROMEDRIVER_PATH=$CHROMEDRIVER_TEST_PATH" >> "$GITHUB_ENV"
+          "$CHROME_TEST_PATH" --version
+          "$CHROMEDRIVER_TEST_PATH" --version
+
       - name: Audit public routes with axe-core and pa11y
         shell: bash
         run: |
