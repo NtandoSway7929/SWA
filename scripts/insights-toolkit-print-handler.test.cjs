@@ -25,13 +25,13 @@ const pages = [
 ];
 
 for (const page of pages) {
-  test(`${page.file} preserves the print action without an inline event handler`, () => {
+  test(\`\${page.file} preserves the print action without an inline event handler\`, () => {
     const source = fs.readFileSync(path.resolve(__dirname, "..", page.file), "utf8");
 
-    assert.doesNotMatch(source, /\\sonclick\\s*=/i);
-    assert.match(source, new RegExp(`<button\\\\b[^>]*\\\\bid="${page.buttonId}"[^>]*>Print or save as PDF</button>`, "i"));
-    assert.ok(source.includes(`document.getElementById("${page.buttonId}")`));
-    assert.match(source, /addEventListener\\([\"']click[\"']/);
-    assert.match(source, /window\\.print\\(\\)/);
+    assert.doesNotMatch(source, /\sonclick\s*=/i);
+    assert.match(source, new RegExp(\`<button\\b[^>]*\\bid="\${page.buttonId}"[^>]*>Print or save as PDF</button>\`, "i"));
+    assert.ok(source.includes(\`document.getElementById("\${page.buttonId}")\`));
+    assert.match(source, /addEventListener\(["']click["']/);
+    assert.match(source, /window\.print\(\)/);
   });
 }
