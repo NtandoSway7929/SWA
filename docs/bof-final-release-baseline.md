@@ -40,6 +40,7 @@ The clean release branch is PR #505: https://github.com/NtandoSway7929/SWA/pull/
 - The current production database contains only the base BOF assessment and rate-limit tables. Manual-evidence and privacy-request tables are not deployed. The production `inspect-business-assessment` function is not present.
 - The core admin assessment workspace and its dashboard entry link have been added to PR #505. The workspace is intentionally limited to assessment viewing and CRM conversion; privacy-request administration and manual evidence review are explicitly withheld until their database workflows and approvals exist.
 - The admin workspace still uses the existing browser-local Supabase token model. The security concern remains open and must be covered by the approved security plan; the BOF integration must not be treated as a security sign-off.
+- A shared BFF migration architecture and initial token-consumer inventory are documented in `docs/admin-session-bff-architecture.md`. This is a proposed design only; no Worker authentication routes, session store, cookie handling, Cloudflare resources or production settings have been changed.
 - The first CI run exposed a syntax error in the newly added test assertion. That assertion has been corrected and a new validation run is pending. Do not report the corrected run as passed until GitHub Actions completes.
 
 ## Classification of PR #447 content
