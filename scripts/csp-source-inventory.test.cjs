@@ -87,6 +87,32 @@ test("inline style attributes are counted separately from inline style blocks", 
   assert.equal(page.inlineStyleAttributeCount, 2);
 });
 
+test("quoted style attributes inside referenced same-origin JavaScript assets remain in the CSP inventory", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "swayphics-csp-script-style-"));
+
+  try {
+    fs.writeFileSync(
+      path.join(root, "index.html"),
+      '<div style="color: red"></div><script src="/runtime.js?v=1"></script>'
+    );
+    fs.writeFileSync(
+      path.join(root, "runtime.js"),
+      'const cardMarkup = \'<article style="grid-area: 1 / 1;"></article>\';'
+    );
+
+    const page = scanHtml(
+      "index.html",
+      fs.readFileSync(path.join(root, "index.html"), "utf8"),
+      root
+    );
+
+    assert.equal(page.inlineStyleAttributeCount, 2);
+    assert.equal(page.externalScriptStyleAttributeCount, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("production portal legacy inline handler inventory remains bounded during remediation", () => {
   const root = path.resolve(__dirname, "..");
   const source = fs.readFileSync(path.join(root, "client-portal/index.html"), "utf8");
@@ -120,8 +146,14 @@ test("checked-in CSP hash manifest matches the current production HTML source tr
       inlineStyleBytes: page.inlineStyleBytes,
       inlineStyleHashes: page.inlineStyleHashes,
       inlineStyleAttributeCount: page.inlineStyleAttributeCount,
+      externalScriptStyleAttributeCount: page.externalScriptStyleAttributeCount,
       inlineEventHandlerCount: page.inlineEventHandlerAttributes.length
     }));
+
+  console.log(
+    "CSP_SCRIPT_STYLE_ATTRIBUTES=" +
+    JSON.stringify(materialPages.filter((page) => page.externalScriptStyleAttributeCount > 0))
+  );
 
   assert.equal(manifest.scope.repositoryHtmlFilesScanned, inventory.pageCount);
   assert.deepEqual(manifest.pages, materialPages);
@@ -132,5 +164,6 @@ test("checked-in CSP hash manifest matches the current production HTML source tr
   assert.equal(manifest.totals.inlineStyleBlocks, materialPages.reduce((sum, page) => sum + page.inlineStyleBlockCount, 0));
   assert.equal(manifest.totals.inlineStyleBytes, inventory.totalInlineStyleBytes);
   assert.equal(manifest.totals.inlineStyleAttributes, inventory.totalInlineStyleAttributes);
+  assert.equal(manifest.totals.externalScriptStyleAttributes, inventory.totalExternalScriptStyleAttributes);
   assert.equal(manifest.totals.quotedInlineEventHandlers, inventory.pages.reduce((sum, page) => sum + page.inlineEventHandlerAttributes.length, 0));
 });
