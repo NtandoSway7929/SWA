@@ -166,12 +166,13 @@ A first non-production prototype has now been added on PR #505 under `cloudflare
 - `worker.mjs`: routes only the explicitly allowed `/api/*` endpoints to the BFF and preserves the existing static-page/Sentry proxy behaviour.
 - `wrangler.toml`: declares a SQLite-backed Durable Object binding and class migration for a future deployment.
 - `scripts/admin-session-bff.test.mjs`: mocked Node test suite for auth, encryption-at-rest envelope, refresh rotation, concurrent requests, role revocation, invalid conversion, request origin/CSRF controls, cookie properties, assessment/contact-request retrieval, conversion and logout.
+- `cloudflare/workers/admin-domain/test/admin-session-runtime.test.mjs`, `vitest.config.mjs` and the pinned test package: Cloudflare Workers Vitest integration suite exercising the actual local Workerd/Miniflare SQLite Durable Object binding with synthetic Supabase HTTP handlers.
 
 The prototype still has **no deployed BFF**. The existing login page and every dashboard module still use the previous browser-localStorage token architecture. The prototype's API routes are therefore not enabled in the live dashboard.
 
 ### Validation status
 
-The GitHub Actions validation run is queued for the latest PR head. Do not mark the Node tests or Worker syntax checks as passed until the workflow reports completion. Even after Node tests pass, a Cloudflare Workers runtime test is still required to validate the actual Durable Object class and SQLite binding. The current test suite uses an in-memory storage mock and mocked Supabase network responses.
+The GitHub Actions validation run for the latest PR head must complete before the Node and Workers runtime suites are marked passed. The Node suite uses an in-memory storage mock. A separate Cloudflare Workers Vitest suite has now been added to execute the actual Durable Object class and SQLite binding locally in Workerd/Miniflare, with a synthetic Supabase hostname and mocked Auth/PostgREST HTTP responses. Its CI result is still pending. A hosted Worker Preview remains necessary to validate the Cloudflare edge, real `CF-Connecting-IP` header provenance, and deployment-specific bindings.
 
 ### Current endpoint coverage
 
@@ -187,10 +188,10 @@ Manual evidence, evidence withdrawal, retention management and privacy-request e
 
 ### Known remaining controls
 
-- The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is combined with the session encryption secret to derive the limiter ID; the raw IP is not persisted. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
+- The prototype enforces eight sign-in attempts per 15-minute window per Cloudflare-provided client IP using a rate-limit record in the Durable Object namespace. The IP is used only as HMAC input under a purpose-specific HKDF-derived key; the raw IP is not persisted. Local Node and Workerd tests cover the rate limit with synthetic headers. Hosted verification must still confirm the real `CF-Connecting-IP` header behavior.
 - Encryption-key provisioning, storage lifecycle, key rotation, session recovery and operational deletion procedures are not implemented.
 - The prototype's current session expiry is absolute and fixed at eight hours.
 - Supabase refresh-token rotation has an unavoidable ambiguous-network-outcome case: if the provider rotates a token but the response is lost before the BFF persists the new pair, the user may need to sign in again. The implementation fails closed rather than returning a token to the browser.
-- The same-origin BFF has not been exercised on an isolated Cloudflare Preview or a real Worker runtime.
+- The BFF now has a local Workerd/Miniflare runtime suite in CI, but has not been exercised on a hosted Cloudflare Preview or deployed Worker.
 - The static admin login and all token-consuming modules have not been migrated. No release claim should imply the localStorage exposure has been remediated.
 - No Cloudflare resources, routes, secrets or Worker versions have been deployed or created.
