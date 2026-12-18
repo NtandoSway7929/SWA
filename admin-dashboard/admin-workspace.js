@@ -23450,11 +23450,11 @@ function simpleBars(items, color) {
         }
 
         const maxBytes =
-            20 * 1024 * 1024;
+            15 * 1024 * 1024;
 
         if (file.size > maxBytes) {
             throw new Error(
-                "Files must be 20 MB or smaller."
+                "Files must be 15 MB or smaller."
             );
         }
 
