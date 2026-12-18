@@ -824,6 +824,39 @@ test("the HTTP BFF limits failed sign-ins per client IP and returns Retry-After"
   assert.equal(otherIp.status, 401);
 });
 
+test("routine session encryption rotation does not reset per-IP login throttling", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const failed = await handleAdminBffRequest(routerRequest("/api/login", {
+      method: "POST",
+      body: { email: "admin@example.com", password: "incorrect-password" }
+    }), env);
+    assert.equal(failed.status, 401);
+  }
+
+  const previousRing = JSON.parse(env.SESSION_ENCRYPTION_KEYRING);
+  const nextRing = JSON.parse(makeEnv().SESSION_ENCRYPTION_KEYRING);
+  env.SESSION_ENCRYPTION_KEYRING = JSON.stringify({
+    activeKeyId: "test-key-2026-12-b",
+    keys: {
+      [previousRing.activeKeyId]: previousRing.keys[previousRing.activeKeyId],
+      "test-key-2026-12-b": nextRing.keys["test-key-2026-12-a"]
+    }
+  });
+
+  const requestsBeforeBlockedLogin = mock.requests.length;
+  const blocked = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(blocked.status, 429);
+  assert.equal(mock.requests.length, requestsBeforeBlockedLogin);
+});
+
 test("a successful sign-in resets the client IP failure window", async () => {
   const env = makeEnv({ ADMIN_ORIGIN });
   const mock = createMockSupabase();
