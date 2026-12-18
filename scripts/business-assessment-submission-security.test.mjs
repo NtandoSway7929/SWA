@@ -227,4 +227,31 @@ assert.ok(!helperSource.includes('headers.get("x-forwarded-for")') &&
     !helperSource.includes('headers.get("x-real-ip")'),
     "the IP helper must not read caller-controlled forwarding headers");
 
+const corsStart = endpoint.indexOf("function corsHeaders(");
+const corsEnd = endpoint.indexOf("\nfunction jsonResponse(", corsStart);
+const corsBlock = endpoint.slice(corsStart, corsEnd);
+assert.ok(corsBlock.includes('"Vary": "Origin"'),
+    "CORS responses must vary by request origin");
+assert.ok(corsBlock.includes('headers["Access-Control-Allow-Origin"] = origin'),
+    "CORS may echo only an origin that passed the explicit allowlist");
+assert.ok(!corsBlock.includes('"*"'),
+    "the public assessment endpoint must not use wildcard CORS");
+const optionsStart = endpoint.indexOf('if (request.method === "OPTIONS")');
+const optionsEnd = endpoint.indexOf('if (request.method !== "POST")', optionsStart);
+const optionsBlock = endpoint.slice(optionsStart, optionsEnd);
+assert.ok(optionsBlock.includes("status: 403") && optionsBlock.includes("status: 204"),
+    "preflight requests must reject unapproved origins and return 204 for approved origins");
+
+const completeRateLimitFailure = completeHandler.slice(completeLimit);
+assert.ok(completeRateLimitFailure.includes("Business assessment rate limiting failed."),
+    "assessment rate-limit infrastructure errors must be logged");
+assert.ok(completeRateLimitFailure.includes("}, 503, origin)"),
+    "assessment rate-limit infrastructure errors must fail closed with HTTP 503");
+const rateLimitResponse = endpoint.slice(
+    endpoint.indexOf("function rateLimitedResponse("),
+    endpoint.indexOf("\nasync function parseRequestBody(", endpoint.indexOf("function rateLimitedResponse("))
+);
+assert.ok(rateLimitResponse.includes("429") && rateLimitResponse.includes('"Retry-After"'),
+    "rate-limit denials must return HTTP 429 with a Retry-After header");
+
 console.log("Business assessment submission IP/rate-limit security tests passed.");
