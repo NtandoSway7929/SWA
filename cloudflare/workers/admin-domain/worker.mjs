@@ -92,7 +92,7 @@ async function proxyRequest(request, upstreamUrl, { noStore = false } = {}) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env = {}) {
     const incomingUrl = new URL(request.url);
     const localDevelopmentOrigin = env.ADMIN_ORIGIN && incomingUrl.origin === env.ADMIN_ORIGIN &&
       (incomingUrl.hostname === "localhost" || incomingUrl.hostname === "127.0.0.1");
