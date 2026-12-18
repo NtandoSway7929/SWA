@@ -98,9 +98,9 @@
 
     <link
     rel="preload"
-    as="video"
-    href="hero-video.mp4"
-    type="video/mp4"
+    as="image"
+    href="/hero-image.webp"
+    type="image/webp"
     fetchpriority="high"
 >
 
@@ -16322,12 +16322,12 @@ section[id] {
         playsinline
         webkit-playsinline
         loop
-        preload="auto"
+        preload="none"
         tabindex="-1"
         aria-hidden="true"
         poster="hero-image.webp"
     >
-        <source src="hero-video.mp4" type="video/mp4">
+        <source data-src="hero-video.mp4" type="video/mp4">
     </video>
 
 </div>
@@ -21569,5 +21569,42 @@ footer .footer-legal-links button:hover {
     background: none !important;
 }
 </style>
+
+<script>
+/* Defer the decorative hero video until after the initial page load. */
+(() => {
+    const heroVideo = document.querySelector(".hero-video");
+    const heroSource = heroVideo?.querySelector("source[data-src]");
+
+    if (!heroVideo || !heroSource) return;
+
+    const startHeroVideo = () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+
+        const loadVideo = () => {
+            if (!heroSource.dataset.src) return;
+
+            heroSource.src = heroSource.dataset.src;
+            heroSource.removeAttribute("data-src");
+            heroVideo.load();
+        };
+
+        if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(loadVideo, { timeout: 2000 });
+        } else {
+            window.setTimeout(loadVideo, 1200);
+        }
+    };
+
+    if (document.readyState === "complete") {
+        startHeroVideo();
+    } else {
+        window.addEventListener("load", startHeroVideo, { once: true });
+    }
+})();
+</script>
+
 </body>
 </html>
