@@ -155,6 +155,9 @@ jobs:
       - name: Test client portal premium styling
         run: node scripts/client-portal-premium-style.test.cjs
 
+      - name: Test client portal handshake hero
+        run: node --test scripts/client-portal-handshake-hero.test.cjs
+
       - name: Test client portal Phase 1 dashboard and navigation
         run: node scripts/client-portal-phase-1.test.cjs
 
