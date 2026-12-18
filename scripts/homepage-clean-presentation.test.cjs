@@ -147,9 +147,13 @@ test("small-screen homepage keeps the responsive still hero instead of loading d
   assert.ok(home.includes('data-src="hero-video.mp4"'));
 });
 
-test("Website Design hero background image is preloaded at high priority", () => {
+test("Website Design desktop and mobile hero background images are preloaded at high priority", () => {
   assert.ok(websiteDesign.includes(
-    '<link rel="preload" as="image" href="https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" fetchpriority="high">'
-  ));
+    '<link rel="preload" as="image" href="https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" fetchpriority="high" media="(min-width: 701px)">'
+  ), "desktop hero image should remain preloaded at high priority");
+  assert.ok(websiteDesign.includes(
+    '<link rel="preload" as="image" href="https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" fetchpriority="high" media="(max-width: 700px)">'
+  ), "mobile hero image should be preloaded at high priority");
   assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
+  assert.ok(websiteDesign.includes("--sp-service-hero-image-mobile: url("));
 });
