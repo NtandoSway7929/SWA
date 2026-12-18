@@ -227,6 +227,47 @@ document.addEventListener("DOMContentLoaded", function () {
         toggle.setAttribute("aria-label", "Open navigation");
     }
 
+    const deferredBackgrounds = Array.from(
+        document.querySelectorAll("[data-sp-next-image]")
+    );
+
+    function loadDeferredBackground(section) {
+        const source = section.getAttribute("data-sp-next-image");
+        if (!source) return;
+
+        let imageUrl;
+        try {
+            const parsed = new URL(source, window.location.href);
+            if (parsed.protocol !== "https:" || parsed.hostname !== "images.unsplash.com") {
+                return;
+            }
+            imageUrl = parsed.href;
+        } catch (error) {
+            return;
+        }
+
+        section.style.setProperty("--sp-next-image", 'url("' + imageUrl + '")');
+        section.removeAttribute("data-sp-next-image");
+    }
+
+    if (deferredBackgrounds.length) {
+        if ("IntersectionObserver" in window) {
+            const backgroundObserver = new IntersectionObserver(function (entries, observer) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    loadDeferredBackground(entry.target);
+                    observer.unobserve(entry.target);
+                });
+            }, { rootMargin: "600px 0px" });
+
+            deferredBackgrounds.forEach(function (section) {
+                backgroundObserver.observe(section);
+            });
+        } else {
+            deferredBackgrounds.forEach(loadDeferredBackground);
+        }
+    }
+
     if (nav) {
         window.addEventListener("scroll", updateNavigation, { passive: true });
         updateNavigation();
