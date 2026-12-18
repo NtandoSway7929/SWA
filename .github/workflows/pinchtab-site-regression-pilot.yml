@@ -239,6 +239,35 @@ jobs:
           paia-manual|https://swayphics.co.za/paia-manual/
           ROUTES
 
+      - name: Capture candidate homepage at the audit viewport
+        shell: bash
+        run: |
+          set -euo pipefail
+          out_dir="$GITHUB_WORKSPACE/artifacts/pinchtab/audit-preview-home"
+          mkdir -p "$out_dir"
+          pinchtab --server "$PINCHTAB_SERVER" audit "http://swayphics-preview:8765/" \
+            --concurrency 1 \
+            --format html \
+            --output-dir "$out_dir" \
+            > "$out_dir/cli.log" 2>&1
+          cat "$out_dir/cli.log"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          folder = Path("artifacts/pinchtab/audit-preview-home")
+          report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+          pages = report.get("pages") or []
+          if len(pages) != 1:
+              raise SystemExit(f"Expected one preview homepage report, got {len(pages)}")
+          screenshot = pages[0].get("browser", {}).get("screenshotPath")
+          if not screenshot:
+              raise SystemExit("Preview homepage report has no screenshotPath")
+          image = folder / screenshot
+          if not image.is_file() or image.stat().st_size == 0:
+              raise SystemExit(f"Preview homepage screenshot missing or empty: {image}")
+          print(f"Captured preview homepage screenshot: {image} ({image.stat().st_size} bytes)")
+          PY
+
       - name: Capture deterministic responsive screenshots
         shell: bash
         run: |
