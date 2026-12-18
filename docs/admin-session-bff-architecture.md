@@ -167,7 +167,7 @@ A first non-production prototype has now been added on PR #505 under `cloudflare
 
 - `admin-session-router.mjs`: same-origin endpoint allowlist, exact Origin validation for mutations, Fetch Metadata check, bounded JSON bodies, opaque `__Host-` cookie and no-store responses.
 - `admin-session-do.mjs`: per-session Durable Object entry point.
-- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, fixed manual-payment invoice queue/record routes via the existing JWT-verifying Edge Function, assessment list/detail, linked enquiry and CRM conversion endpoints.
+- `admin-session-core.mjs`: password sign-in, remote Supabase identity verification, `public.is_swayphics_admin()` check, encrypted AES-GCM session persistence, serialized refresh, logout, fixed manual-payment queue/record and bank-transfer queue/proof/approve/reject routes via their independently JWT/admin-verifying Edge Functions, assessment list/detail, linked enquiry and CRM conversion endpoints.
 - `worker.mjs`: routes only the explicitly allowed `/api/*` endpoints to the BFF and preserves the existing static-page/Sentry proxy behaviour.
 - `wrangler.toml`: declares a SQLite-backed Durable Object binding and class migration for a future deployment.
 - `scripts/admin-session-bff.test.mjs`: mocked Node test suite for auth, encryption-at-rest envelope, refresh rotation, concurrent requests, role revocation, invalid conversion, request origin/CSRF controls, cookie properties, assessment/contact-request retrieval, conversion and logout.
@@ -189,6 +189,10 @@ This is CI evidence only. Hosted Worker Preview verification has not been perfor
 - `POST /api/logout`
 - `GET /api/admin/manual-payments/queue`
 - `POST /api/admin/manual-payments`
+- `GET /api/admin/bank-transfers/queue`
+- `GET /api/admin/bank-transfers/:submission_id/proof`
+- `POST /api/admin/bank-transfers/:submission_id/approve`
+- `POST /api/admin/bank-transfers/:submission_id/reject`
 - `GET /api/bof/assessments`
 - `GET /api/bof/assessments/:uuid`
 - `GET /api/bof/assessments/:uuid/enquiry`

@@ -78,6 +78,17 @@ The approve/reject public RPC wrappers are service-role-only. Their private impl
 
 The proof action resolves proof_storage_path from the database row and returns a signed URL expiring after 300 seconds. The caller must never provide an arbitrary storage path or URL. These operations must remain behind the fixed Edge Function and its two-layer checks.
 
+### BFF prototype routes
+
+The isolated BFF prototype now exposes four named admin routes for the same actions:
+
+- GET /api/admin/bank-transfers/queue calls the fixed list action and removes client email and proof_storage_path from the response.
+- GET /api/admin/bank-transfers/:submission_id/proof calls the fixed proof action. The Edge Function resolves the private object path from the submission record and returns a 300-second signed URL; the BFF verifies HTTPS, the configured Supabase origin and the fixed swayphics-payment-proofs bucket path before returning it.
+- POST /api/admin/bank-transfers/:submission_id/approve calls the fixed approve action. The submission ID comes from the route. The Edge Function derives reviewerId from the verified user JWT and dispatches receipt delivery after the database transaction.
+- POST /api/admin/bank-transfers/:submission_id/reject accepts only a 1–1,000-character reason and calls the fixed reject action. The reviewer ID is never caller-supplied.
+
+The private portal details action and multipart proof-upload branch are not exposed through the admin BFF. These routes are covered by mocked Node and local Workerd tests but are not deployed; the existing bank-transfer dashboard module still uses localStorage tokens.
+ 
 ## 5. Receipt-delivery boundary
 
 Source: supabase/functions/deliver-payment-receipt/index.ts  

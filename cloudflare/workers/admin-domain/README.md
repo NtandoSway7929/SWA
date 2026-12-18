@@ -49,13 +49,17 @@ The prototype uses the existing `public.is_swayphics_admin()` function. The curr
 - `POST /api/logout`
 - `GET /api/admin/manual-payments/queue`
 - `POST /api/admin/manual-payments`
+- `GET /api/admin/bank-transfers/queue`
+- `GET /api/admin/bank-transfers/:submission_id/proof`
+- `POST /api/admin/bank-transfers/:submission_id/approve`
+- `POST /api/admin/bank-transfers/:submission_id/reject`
 - `GET /api/bof/assessments`
 - `GET /api/bof/assessments/:uuid`
 - `POST /api/bof/convert`
 
 The Supabase access and refresh tokens are encrypted with AES-256-GCM before they are persisted in the per-session Durable Object. Version 2 envelopes include a key ID, a fresh 96-bit IV and key-ID-bound additional authenticated data. The `SESSION_ENCRYPTION_KEYRING` secret supports a current key plus retained previous keys; sessions are rewrapped under the current key the next time they are accessed. A removed or unknown key ID invalidates the session. The browser receives only a random 256-bit opaque cookie with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`; no cookie `Domain` attribute is set. A per-object request queue serializes the full session request lifecycle, including remote refresh, so requests for one browser session cannot race refresh-token rotation. Session lifetime is an absolute eight hours; the Durable Object alarm is scheduled for that expiry and deletes abandoned session storage if the browser never calls logout. Request bodies are capped at 16 KB while streaming into the session actor. The Worker also limits each Cloudflare-provided client IP to eight sign-in attempts per 15-minute window. The address is combined with the separate `LOGIN_RATE_LIMIT_HMAC_KEY` through HKDF/HMAC to derive the limiter object's identifier; routine session-encryption key rotation leaves this rate-limit namespace unchanged, and the raw address is not written to storage.
 
-The manual-payment routes are an isolated BFF vertical slice only: the Edge Function is called with the server-held administrator user token, validates the active-admin predicate again, and retains the service-role-only idempotent database transaction. The current manual-payment UI has **not** been migrated and still calls Supabase using the existing localStorage token model. The public BOF page and other dashboard consumers also remain on that prior model. Manual evidence and privacy-request workflows are not exposed through this prototype. The production permission review is recorded in [`docs/admin-bff-financial-permission-audit.md`](../../../docs/admin-bff-financial-permission-audit.md).
+The manual-payment and bank-transfer routes are isolated BFF vertical slices only. They call their fixed Edge Functions with the server-held administrator user token; each Edge Function performs its own JWT and active-admin checks, and the service-role-only database operations remain inside those functions. Bank-transfer proof links are restricted to the fixed private bucket and 300-second lifetime, while approval/rejection use route-bound submission IDs. The existing manual-payment and bank-transfer UI modules have **not** been migrated and still call Supabase using the existing localStorage token model. The public BOF page and other dashboard consumers also remain on that prior model. Manual evidence and privacy-request workflows are not exposed through this prototype. The production permission review is recorded in [`docs/admin-bff-financial-permission-audit.md`](../../../docs/admin-bff-financial-permission-audit.md).
 
 ### Synthetic test commands
 
