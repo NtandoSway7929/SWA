@@ -343,15 +343,36 @@ jobs:
             externalScriptHosts: inventory.externalScriptHosts,
             externalScriptTagsMissingSri: inventory.externalScriptsMissingSri.length
           };
+          const fs = require("node:fs");
+          const manifest = JSON.parse(fs.readFileSync("docs/security/p2-04-inline-csp-hash-manifest.json", "utf8"));
+          const project = (page) => ({
+            path: page.path,
+            inlineScriptCount: page.inlineScriptCount,
+            inlineScriptBytes: page.inlineScriptBytes,
+            inlineScriptHashes: page.inlineScriptHashes,
+            inlineStyleBlockCount: page.inlineStyleBlockCount,
+            inlineStyleBytes: page.inlineStyleBytes,
+            inlineStyleHashes: page.inlineStyleHashes,
+            inlineStyleAttributeCount: page.inlineStyleAttributeCount,
+            inlineEventHandlerCount: page.inlineEventHandlerAttributes.length
+          });
+          const currentByPath = new Map(materialPages.map((page) => [page.path, project(page)]));
+          const expectedByPath = new Map(manifest.pages.map((page) => [page.path, page]));
+          const changedPages = materialPages
+            .map(project)
+            .filter((page) => JSON.stringify(page) !== JSON.stringify(expectedByPath.get(page.path)));
+          const missingPages = manifest.pages.filter((page) => !currentByPath.has(page.path)).map((page) => page.path);
           const paths = new Set([
             "business-opportunity-finder/index.html",
             "admin-dashboard/business-assessments.html"
           ]);
-          const pages = inventory.pages.filter((page) => paths.has(page.path));
+          const pages = inventory.pages.filter((page) => paths.has(page.path)).map(project);
           console.log("CSP_MANIFEST_PATCH=" + JSON.stringify({
             pageCount: inventory.pageCount,
             totals,
-            pages
+            pages,
+            changedPages,
+            missingPages
           }));
           if (pages.length !== 2) process.exitCode = 1;
           NODE
