@@ -265,7 +265,7 @@ export async function handleAdminBffRequest(request, env) {
     let limiterName;
     try {
       limiterName = await hmacHex(
-        String(env.SESSION_ENCRYPTION_KEY || ""),
+        String(env.LOGIN_RATE_LIMIT_HMAC_KEY || ""),
         "admin-login-rate:" + clientIp
       );
     } catch {
