@@ -59,6 +59,39 @@ function hostOf(value) {
   }
 }
 
+function countQuotedStyleAttributes(source) {
+  return [...source.matchAll(/\s+style\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
+}
+
+function resolveLocalScriptPath(relativePath, sourceUrl, root = ROOT) {
+  try {
+    const origin = "https://swayphics.co.za";
+    const pagePath = relativePath.replace(/\\/g, "/");
+    const pageUrl = new URL(pagePath, origin + "/");
+    const scriptUrl = new URL(sourceUrl, pageUrl);
+
+    if (
+      scriptUrl.protocol !== "https:" ||
+      (scriptUrl.origin !== origin && scriptUrl.origin !== "https://www.swayphics.co.za")
+    ) {
+      return null;
+    }
+
+    if (!/\.(?:m?js)$/i.test(scriptUrl.pathname)) return null;
+
+    const decodedPath = decodeURIComponent(scriptUrl.pathname);
+    const absolutePath = path.resolve(root, "." + decodedPath);
+    const relativeToRoot = path.relative(path.resolve(root), absolutePath);
+
+    if (relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot)) return null;
+    if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) return null;
+
+    return absolutePath;
+  } catch (_) {
+    return null;
+  }
+}
+
 function findQuotedEventAttributes(source) {
   const names = INLINE_EVENT_NAMES.join("|");
   const pattern = new RegExp(
@@ -71,11 +104,12 @@ function findQuotedEventAttributes(source) {
   }));
 }
 
-function scanHtml(relativePath, source) {
+function scanHtml(relativePath, source, root = ROOT) {
   const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   const scripts = [];
   const externalScriptUrls = [];
   const missingSri = [];
+  const localScriptPaths = new Set();
   let inlineScriptBytes = 0;
 
   for (const match of source.matchAll(scriptPattern)) {
@@ -84,6 +118,9 @@ function scanHtml(relativePath, source) {
     const src = attributes.get("src") || "";
     if (src) {
       scripts.push({ src, integrity: attributes.has("integrity") });
+      const localScriptPath = resolveLocalScriptPath(relativePath, src, root);
+      if (localScriptPath) localScriptPaths.add(localScriptPath);
+
       if (/^https?:\/\//i.test(src)) {
         externalScriptUrls.push(src);
         if (!attributes.has("integrity")) missingSri.push(src);
@@ -109,6 +146,12 @@ function scanHtml(relativePath, source) {
     inlineStyleBytes += bytes;
     inlineStyles.push({ bytes, sha256: "sha256-" + hash });
   }
+
+  const externalScriptStyleAttributeCount = [...localScriptPaths].reduce(
+    (total, scriptPath) =>
+      total + countQuotedStyleAttributes(fs.readFileSync(scriptPath, "utf8")),
+    0
+  );
 
   const resourceUrls = [];
   const resourceTagPattern = /<(?:script|link|img|iframe|source|video|audio)\b([^>]*)>/gi;
@@ -139,14 +182,15 @@ function scanHtml(relativePath, source) {
     inlineStyleBlockCount: inlineStyles.length,
     inlineStyleBytes,
     inlineStyleHashes: inlineStyles.map((item) => item.sha256),
-    inlineStyleAttributeCount: [...source.matchAll(/\s+style\s*=\s*(?:\"[^\"]*\"|'[^']*')/gi)].length
+    inlineStyleAttributeCount: countQuotedStyleAttributes(source) + externalScriptStyleAttributeCount,
+    externalScriptStyleAttributeCount
   };
 }
 
 function buildInventory(root = ROOT) {
   const files = walkHtmlFiles(root);
   const pages = files.map((relative) =>
-    scanHtml(relative, fs.readFileSync(path.join(root, relative), "utf8"))
+    scanHtml(relative, fs.readFileSync(path.join(root, relative), "utf8"), root)
   );
   return {
     generatedAt: new Date().toISOString(),
@@ -159,6 +203,7 @@ function buildInventory(root = ROOT) {
     pagesWithInlineStyleAttributes: pages.filter((page) => page.inlineStyleAttributeCount > 0).length,
     totalInlineStyleBytes: pages.reduce((sum, page) => sum + page.inlineStyleBytes, 0),
     totalInlineStyleAttributes: pages.reduce((sum, page) => sum + page.inlineStyleAttributeCount, 0),
+    totalExternalScriptStyleAttributes: pages.reduce((sum, page) => sum + page.externalScriptStyleAttributeCount, 0),
     inlineStyleHashes: [...new Set(pages.flatMap((page) => page.inlineStyleHashes))].sort(),
     externalScriptHosts: [...new Set(pages.flatMap((page) => page.externalScriptHosts))].sort(),
     externalScriptsMissingSri: [...new Set(pages.flatMap((page) => page.externalScriptsMissingSri))].sort(),
@@ -181,6 +226,7 @@ if (require.main === module) {
       "Total inline style bytes: " + inventory.totalInlineStyleBytes + "\n" +
       "Pages with inline style attributes: " + inventory.pagesWithInlineStyleAttributes + "\n" +
       "Total inline style attributes: " + inventory.totalInlineStyleAttributes + "\n" +
+      "External-script-generated style attributes: " + inventory.totalExternalScriptStyleAttributes + "\n" +
       "Unique inline style hashes: " + inventory.inlineStyleHashes.length + "\n" +
       "External script hosts: " + inventory.externalScriptHosts.join(", ") + "\n" +
       "External scripts missing SRI: " + inventory.externalScriptsMissingSri.length + "\n" +
