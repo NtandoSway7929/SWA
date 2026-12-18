@@ -1,5 +1,9 @@
-// Supabase-hosted Edge Functions receive the platform-controlled
-// cf-connecting-ip header. Do not trust caller-controlled forwarding headers.
+// This helper assumes hosted requests reach the function through Supabase's
+// managed Cloudflare ingress, which overwrites caller-supplied CF-Connecting-IP.
+// Cloudflare documents the header's edge-to-origin meaning, but Supabase does
+// not publish a formal Edge Function guarantee for this exact trust boundary.
+// Verify spoofed-header behaviour on an isolated project before production use.
+// Never fall back to caller-controlled x-real-ip or x-forwarded-for values.
 
 function isValidIpv4Address(value) {
     const octets = value.split(".");
