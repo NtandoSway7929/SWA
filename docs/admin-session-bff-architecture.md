@@ -98,3 +98,38 @@ Do not store raw Supabase refresh tokens in plaintext in KV, logs, analytics or 
 - [ ] BOF data operations use the shared BFF and expose no Supabase bearer tokens.
 - [ ] Existing admin functionality is regression-tested.
 - [ ] Security review, owner approval, staging approval and rollback plan are recorded.
+
+## Initial token-consumer inventory
+
+A repository search on 18 December 2026 confirms these production admin source files consume the shared token keys or implement direct refresh logic. This is an initial inventory, not proof that every consumer has been found; repeat a repository-wide search before implementation and include dynamically loaded modules.
+
+- Login and dashboard shell:
+  - `admin/index.html`
+  - `admin-dashboard/index.html`
+  - `admin-dashboard/admin-settings-expanded.js`
+- BOF:
+  - `admin-dashboard/business-assessments.js`
+- Finance and reconciliation:
+  - `admin-dashboard/payment-receipts.js`
+  - `admin-dashboard/admin-manual-payments.js`
+  - `admin-dashboard/bank-transfer-review.js`
+  - `admin-dashboard/yoco-invoice-settings.js`
+  - `admin-dashboard/yoco-reconciliation.js`
+  - `admin-dashboard/bank-reconciliation-import.js`
+  - `admin-dashboard/admin-budget-receipts.js`
+- CRM, onboarding and proposals:
+  - `admin-dashboard/proposal-delivery.js`
+  - `admin-dashboard/proposal-sales-handoff.js`
+  - `admin-dashboard/admin-onboarding-assets.js`
+  - `admin-dashboard/standard-lead-email-consent.js`
+  - `admin-dashboard/tender-corporate-groups.js`
+- InnerMe/admin intelligence:
+  - `admin-dashboard/innerme-workspace-health.js`
+  - `admin-dashboard/innerme-autonomy.js`
+  - `admin-dashboard/innerme-provider-usage.js`
+  - `admin-dashboard/innerme-incidents.js`
+  - `admin-dashboard/innerme-trust-calibration.js`
+  - `admin-dashboard/innerme-predictive-intelligence.js`
+  - `admin-dashboard/innerme-knowledge-intelligence.js`
+
+The same search also surfaced browser smoke tests that intentionally seed synthetic token values. Those test fixtures must be migrated to a supported test-auth mechanism, but they are not production token consumers.
