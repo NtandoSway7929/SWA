@@ -116,6 +116,12 @@ Gateway configuration: [functions.reconcile-payment] verify_jwt = false.
 
 The function performs its own Bearer-token Auth getUser check and is_swayphics_admin check before using the service-role client. Its current handler is read-only (mode read_only_manual_reconciliation) and returns the Yoco test environment, bounded payment-attempt/case/refund/webhook summaries and paginated case history. It does not execute a refund or financial correction.
 
+### BFF read-only reconciliation routes
+
+The isolated BFF now exposes GET /api/admin/payment-reconciliation/overview and GET /api/admin/payment-reconciliation/cases/:case_id/history. Both call the existing reconcile-payment Edge Function with the verified administrator's server-held user JWT. The overview is fixed at 100 rows; the BFF requires the response mode read_only_manual_reconciliation and environment test. History accepts only a route-bound case UUID and bounded, single-value evidence_offset/action_offset query parameters. The Edge Function itself confirms the case remains in the current Yoco test queue and returns paged evidence and action history.
+
+The BFF does not call a mutation RPC in this slice. Evidence creation and status transitions remain separate write operations with their own RLS/function permission, row-lock, audit and optimistic-concurrency controls. The read-only routes are prototype-only and the existing dashboard still uses browser-held tokens.
+
 The two inspected write RPCs have separate database-level authorization:
 
 - admin_add_payment_reconciliation_evidence requires auth.uid() and is_swayphics_admin(), accepts a fixed evidence-type enum, note length 1–2,000 and optional reference length 1–240, locks the case, restricts evidence to Yoco test cases that are not closed, updates the case version, appends the evidence row and adds an action-history row.
