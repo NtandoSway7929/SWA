@@ -342,7 +342,9 @@ export async function handleAdminBffRequest(request, env) {
     request
   );
 
-  if (pathname === "/api/logout" || response.status === 401) {
+  // The actor clears server-side state on both expiry and active-admin
+  // revocation. Expire the browser cookie in either case so it cannot linger.
+  if (pathname === "/api/logout" || response.status === 401 || response.status === 403) {
     return addSecurityHeaders(response, clearSessionCookie());
   }
   return addSecurityHeaders(response);

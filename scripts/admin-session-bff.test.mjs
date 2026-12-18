@@ -515,6 +515,29 @@ test("BFF logout revokes the upstream session, deletes encrypted state and expir
   assert.equal(followup.status, 401);
 });
 
+test("the HTTP BFF expires the browser cookie when active administrator access is revoked", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  mock.setAdmin(false);
+  const revoked = await handleAdminBffRequest(routerRequest("/api/session", {
+    cookie
+  }), env);
+
+  assert.equal(revoked.status, 403);
+  assert.match(revoked.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.match(revoked.headers.get("Set-Cookie"), /HttpOnly/);
+  assert.match(revoked.headers.get("Set-Cookie"), /Secure/);
+});
+
 test("the BFF returns 404 for unknown routes and does not expose a generic Supabase proxy", async () => {
   const env = makeEnv({ ADMIN_ORIGIN });
   const mock = createMockSupabase();
