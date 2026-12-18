@@ -1,15 +1,504 @@
-import {createClient} from "npm:@supabase/supabase-js@2.120.1";
-const U=Deno.env.get("SUPABASE_URL")||"",S=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",R=Deno.env.get("RESEND_API_KEY")||"",FROM=Deno.env.get("RESEND_FROM_EMAIL")||"Swayphics <info@swayphics.co.za>",REPLY="info@swayphics.co.za";
-const ORIGINS=new Set(["https://swayphics.co.za","https://www.swayphics.co.za","https://insights.swayphics.co.za"]),CONSENT="I agree to receive The Swayphics Edit by email. I understand that I can unsubscribe at any time.";
-const MAX_REQUEST_BYTES=8192,RATE_LIMIT_IP_MAX=5,RATE_LIMIT_IP_WINDOW=3600,RATE_LIMIT_EMAIL_MAX=3,RATE_LIMIT_EMAIL_WINDOW=86400;
-function cors(o:string){const h:Record<string,string>={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};if(ORIGINS.has(o))h["Access-Control-Allow-Origin"]=o;return h}
-function reply(body:unknown,status:number,o:string,extra:Record<string,string>={}){return Response.json(body,{status,headers:{...cors(o),...extra}})}
-function clean(v:unknown,n:number){return String(v??"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,n)}
-function valid(v:string){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)}
-function escape(v:string){return v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c))}
-async function hash(t:string){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function hmacIdentifier(value:string){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(S),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const signature=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value));return Array.from(new Uint8Array(signature)).map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function consumeRateLimit(db:any,scope:string,identifier:string,maxAttempts:number,windowSeconds:number){const identifierHash=await hmacIdentifier(scope+":"+identifier);const {data,error}=await db.rpc("take_business_assessment_rate_limit",{p_scope:scope,p_identifier_hash:identifierHash,p_max_attempts:maxAttempts,p_window_seconds:windowSeconds});if(error||!Array.isArray(data)||!data[0])throw new Error("Newsletter rate-limit check is unavailable.");return{allowed:data[0].allowed===true,retryAfterSeconds:Math.max(1,Number(data[0].retry_after_seconds||60))}}
-function token(){const b=crypto.getRandomValues(new Uint8Array(32));return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
-async function send(email:string,t:string){if(!R)throw Error("Newsletter email delivery is not configured. Add RESEND_API_KEY to Supabase Edge Function secrets.");const url="https://swayphics.co.za/insights/?newsletter_action=unsubscribe&token="+encodeURIComponent(t),one=U+"/functions/v1/swayphics-newsletter?action=unsubscribe&token="+encodeURIComponent(t);const html='<!doctype html><html lang="en"><body style="margin:0;padding:28px 14px;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#202936"><table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="620" style="width:100%;max-width:620px;background:#fff;border:1px solid #E1E7F0"><tr><td style="height:5px;background:#0152F4"></td></tr><tr><td style="padding:28px 30px 12px"><img src="https://swayphics.co.za/swayphics-logo-320.webp" width="132" alt="Swayphics"></td></tr><tr><td style="padding:18px 30px 30px"><p style="color:#0152F4;font-size:11px;font-weight:700;letter-spacing:2px">THE SWAYPHICS EDIT</p><h1 style="color:#07132D;font-size:28px">You’re on the list.</h1><p style="color:#4D5A70;font-size:15px;line-height:1.75">Thank you for subscribing. Each month, we’ll send a considered selection of ideas, insights and practical resources for building better businesses.</p><p style="color:#4D5A70;font-size:14px;line-height:1.7">Expect creative and design insights, guidance on digital presence and customer experience, useful technology developments and selected Swayphics updates.</p><p style="margin-top:24px;color:#64708A;font-size:12px">You can unsubscribe at any time using <a href="'+escape(url)+'" style="color:#0152F4">this link</a>.</p></td></tr><tr><td style="padding:18px 30px;background:#F7FAFF;border-top:1px solid #E7ECF4;color:#68758A;font-size:11px">SWAYPHICS · CREATIVE &amp; DESIGN LAB<br><a href="https://swayphics.co.za">swayphics.co.za</a> · <a href="mailto:info@swayphics.co.za">info@swayphics.co.za</a></td></tr></table></td></tr></table></body></html>';const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+R,"Content-Type":"application/json"},body:JSON.stringify({from:FROM,to:[email],reply_to:REPLY,subject:"Welcome to The Swayphics Edit",html,text:"Thank you for subscribing to The Swayphics Edit. Unsubscribe: "+url,headers:{"List-Unsubscribe":"<"+one+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data?.message||"The email provider could not deliver the subscription email.")}
-Deno.serve(async(req)=>{const o=req.headers.get("origin")||"";if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(o)});if(req.method!=="POST")return reply({error:"Method not allowed."},405,o);if(o&&!ORIGINS.has(o))return reply({error:"Request origin is not allowed."},403,o);if(!U||!S)return reply({error:"Newsletter service is temporarily unavailable."},503,o);try{const u=new URL(req.url);let b:Record<string,unknown>={};const contentLength=Number(req.headers.get("content-length")||"0");if(Number.isFinite(contentLength)&&contentLength>MAX_REQUEST_BYTES)return reply({error:"Request is too large."},413,o);const ct=req.headers.get("content-type")||"";if(ct.toLowerCase().includes("application/json")){const raw=await req.text();if(new TextEncoder().encode(raw).byteLength>MAX_REQUEST_BYTES)return reply({error:"Request is too large."},413,o);try{const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return reply({error:"A valid request is required."},400,o);b=parsed}catch{return reply({error:"A valid request is required."},400,o)}}else if(u.searchParams.get("action")!=="unsubscribe")return reply({error:"A valid request is required."},400,o);const action=clean(b.action||u.searchParams.get("action")||"subscribe",30),db=createClient(U,S,{auth:{autoRefreshToken:false,persistSession:false}});if(action==="unsubscribe"){const t=clean(b.token||u.searchParams.get("token"),160);if(!t)return reply({error:"The unsubscribe link is incomplete."},400,o);const h=await hash(t),r=await db.from("newsletter_subscribers").update({status:"unsubscribed",unsubscribe_token_hash:null,unsubscribed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("unsubscribe_token_hash",h).in("status",["active","pending"]).select("id").maybeSingle();if(r.error)throw r.error;return reply({success:true,message:"Your subscription has been cancelled. You will not receive further issues of The Swayphics Edit."},200,o)}if(action!=="subscribe")return reply({error:"Unsupported newsletter action."},400,o);if(clean(b.website,200))return reply({success:true,message:"Thank you. Your request has been received."},200,o);const email=clean(b.email,254).toLowerCase();if(!valid(email))return reply({error:"Please enter a valid email address."},400,o);if(b.consent!==true)return reply({error:"Please provide consent before subscribing."},400,o);const sr=clean(b.source,20),source=["homepage","insights","article"].includes(sr)?sr:"insights",sourcePath=clean(b.source_path,240)||null,now=new Date().toISOString();const old=await db.from("newsletter_subscribers").select("id,status").eq("email",email).maybeSingle();if(old.error)throw old.error;if(old.data?.status==="active")return reply({success:true,message:"This email address is already subscribed to The Swayphics Edit."},200,o);const networkIdentifier=clean(req.headers.get("cf-connecting-ip"),128);if(!networkIdentifier)return reply({error:"Newsletter service is temporarily unavailable."},503,o);let ipLimit,emailLimit;try{[ipLimit,emailLimit]=await Promise.all([consumeRateLimit(db,"newsletter_ip",networkIdentifier,RATE_LIMIT_IP_MAX,RATE_LIMIT_IP_WINDOW),consumeRateLimit(db,"newsletter_email",email,RATE_LIMIT_EMAIL_MAX,RATE_LIMIT_EMAIL_WINDOW)])}catch(rateError){console.error("Newsletter rate-limit check failed:",rateError);return reply({error:"Newsletter service is temporarily unavailable."},503,o)}if(!ipLimit.allowed||!emailLimit.allowed){const retryAfter=Math.max(!ipLimit.allowed?ipLimit.retryAfterSeconds:0,!emailLimit.allowed?emailLimit.retryAfterSeconds:0,1);return reply({error:"Too many subscription attempts. Please try again later."},429,o,{"Retry-After":String(retryAfter)})}const t=token(),h=await hash(t),saved=await db.from("newsletter_subscribers").upsert({email,status:"pending",source,source_path:sourcePath,consent_text:CONSENT,consent_at:now,unsubscribe_token_hash:h,unsubscribed_at:null,updated_at:now},{onConflict:"email"}).select("id").single();if(saved.error)throw saved.error;await send(email,t);const active=await db.from("newsletter_subscribers").update({status:"active",last_email_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",saved.data.id);if(active.error)console.error("Newsletter activation update failed after email delivery:",active.error.message);return reply({success:true,message:"You're subscribed. Look out for The Swayphics Edit in your inbox."},200,o)}catch(e){console.error("Newsletter request failed:",e);return reply({error:e instanceof Error?e.message:"We couldn't complete your newsletter request."},500,o)}});
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const RESEND_FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") ??
+  "Swayphics <info@swayphics.co.za>";
+const REPLY_TO = "info@swayphics.co.za";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://swayphics.co.za",
+  "https://www.swayphics.co.za",
+  "https://insights.swayphics.co.za",
+]);
+const CONSENT_TEXT =
+  "I agree to receive The Swayphics Edit by email. I understand that I can unsubscribe at any time.";
+const MAX_REQUEST_BYTES = 8 * 1024;
+const CONFIRMATION_WINDOW_SECONDS = 24 * 60 * 60;
+const RATE_LIMITS = {
+  newsletter_ip: { attempts: 5, windowSeconds: 60 * 60 },
+  newsletter_email: { attempts: 3, windowSeconds: 24 * 60 * 60 },
+} as const;
+
+function corsHeaders(origin: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  origin: string,
+  additionalHeaders: Record<string, string> = {},
+): Response {
+  return Response.json(body, {
+    status,
+    headers: { ...corsHeaders(origin), ...additionalHeaders },
+  });
+}
+
+function cleanText(value: unknown, maxLength: number): string {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) =>
+    ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[character] ?? character
+  );
+}
+
+function createToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hmacIdentifier(value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_ROLE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function consumeRateLimit(
+  db: ReturnType<typeof createClient>,
+  scope: keyof typeof RATE_LIMITS,
+  identifier: string,
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const identifierHash = await hmacIdentifier(scope + ":" + identifier);
+  const limits = RATE_LIMITS[scope];
+  const { data, error } = await db.rpc(
+    "take_business_assessment_rate_limit",
+    {
+      p_scope: scope,
+      p_identifier_hash: identifierHash,
+      p_max_attempts: limits.attempts,
+      p_window_seconds: limits.windowSeconds,
+    },
+  );
+
+  if (error || !Array.isArray(data) || !data[0]) {
+    throw new Error("Newsletter rate-limit check is unavailable.");
+  }
+
+  return {
+    allowed: data[0].allowed === true,
+    retryAfterSeconds: Math.max(
+      1,
+      Number(data[0].retry_after_seconds || 60),
+    ),
+  };
+}
+
+async function sendConfirmationEmail(
+  email: string,
+  rawToken: string,
+): Promise<void> {
+  if (!RESEND_API_KEY) {
+    throw new Error(
+      "Newsletter email delivery is not configured. Add RESEND_API_KEY to Supabase Edge Function secrets.",
+    );
+  }
+
+  const confirmationUrl =
+    "https://insights.swayphics.co.za/?newsletter_action=confirm&token=" +
+    encodeURIComponent(rawToken);
+  const unsubscribeUrl = SUPABASE_URL +
+    "/functions/v1/swayphics-newsletter?action=unsubscribe&token=" +
+    encodeURIComponent(rawToken);
+
+  const safeConfirmationUrl = escapeHtml(confirmationUrl);
+  const safeUnsubscribeUrl = escapeHtml(unsubscribeUrl);
+  const html = '<!doctype html><html lang="en">' +
+    '<body style="margin:0;padding:28px 14px;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#202936">' +
+    '<table role="presentation" width="100%"><tr><td align="center">' +
+    '<table role="presentation" width="620" style="width:100%;max-width:620px;background:#fff;border:1px solid #E1E7F0">' +
+    '<tr><td style="height:5px;background:#0152F4"></td></tr>' +
+    '<tr><td style="padding:28px 30px 12px"><img src="https://swayphics.co.za/swayphics-logo-320.webp" width="132" alt="Swayphics"></td></tr>' +
+    '<tr><td style="padding:18px 30px 30px">' +
+    '<p style="color:#0152F4;font-size:11px;font-weight:700;letter-spacing:2px">THE SWAYPHICS EDIT</p>' +
+    '<h1 style="color:#07132D;font-size:28px">Confirm your subscription.</h1>' +
+    '<p style="color:#4D5A70;font-size:15px;line-height:1.75">We received a request to subscribe this email address to The Swayphics Edit. The subscription will remain inactive until you confirm that request.</p>' +
+    '<p style="margin:26px 0"><a href="' + safeConfirmationUrl + '" style="display:inline-block;padding:14px 22px;background:#002096;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700">Confirm subscription</a></p>' +
+    '<p style="color:#4D5A70;font-size:13px;line-height:1.7">This confirmation link expires in 24 hours. If you did not request the newsletter, you can ignore this message or use the unsubscribe link below. No newsletter issues will be sent unless you confirm.</p>' +
+    '<p style="margin-top:24px;color:#64708A;font-size:12px">Unsubscribe: <a href="' + safeUnsubscribeUrl + '" style="color:#0152F4">cancel this request</a>.</p>' +
+    '</td></tr>' +
+    '<tr><td style="padding:18px 30px;background:#F7FAFF;border-top:1px solid #E7ECF4;color:#68758A;font-size:11px">SWAYPHICS · CREATIVE &amp; DESIGN LAB<br><a href="https://swayphics.co.za">swayphics.co.za</a> · <a href="mailto:info@swayphics.co.za">info@swayphics.co.za</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + RESEND_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: RESEND_FROM_EMAIL,
+      to: [email],
+      reply_to: REPLY_TO,
+      subject: "Confirm your subscription to The Swayphics Edit",
+      html,
+      text:
+        "We received a request to subscribe you to The Swayphics Edit. Confirm within 24 hours: " +
+        confirmationUrl +
+        "\n\nIf you did not request this, ignore the message or unsubscribe: " +
+        unsubscribeUrl,
+      headers: {
+        "List-Unsubscribe": "<" + unsubscribeUrl + ">",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+        "The email provider could not deliver the confirmation email.",
+    );
+  }
+}
+
+Deno.serve(async (request) => {
+  const origin = request.headers.get("origin") || "";
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders(origin),
+    });
+  }
+
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed." }, 405, origin);
+  }
+
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    return jsonResponse(
+      { error: "Newsletter service is temporarily unavailable." },
+      503,
+      origin,
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+    return jsonResponse({ error: "Request is too large." }, 413, origin);
+  }
+
+  const url = new URL(request.url);
+  const contentType = request.headers.get("content-type") || "";
+  let body: Record<string, unknown> = {};
+
+  if (contentType.toLowerCase().includes("application/json")) {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
+      return jsonResponse({ error: "Request is too large." }, 413, origin);
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return jsonResponse({ error: "A valid request is required." }, 400, origin);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: "A valid request is required." }, 400, origin);
+    }
+  } else if (url.searchParams.get("action") !== "unsubscribe") {
+    return jsonResponse({ error: "A valid request is required." }, 400, origin);
+  }
+
+  const action = cleanText(
+    body.action || url.searchParams.get("action") || "subscribe",
+    30,
+  );
+
+  // Browser-originated actions must come from an approved Swayphics host.
+  // Email-provider one-click unsubscribe requests are token-authenticated and
+  // may not carry a browser Origin header.
+  if (action !== "unsubscribe" && !ALLOWED_ORIGINS.has(origin)) {
+    return jsonResponse({ error: "Request origin is not allowed." }, 403, origin);
+  }
+
+  const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+
+  try {
+    if (action === "unsubscribe") {
+      const rawToken = cleanText(
+        body.token || url.searchParams.get("token"),
+        160,
+      );
+      if (!rawToken) {
+        return jsonResponse(
+          { error: "The unsubscribe link is incomplete." },
+          400,
+          origin,
+        );
+      }
+
+      const tokenHash = await sha256(rawToken);
+      const now = new Date().toISOString();
+      const { error } = await db
+        .from("newsletter_subscribers")
+        .update({
+          status: "unsubscribed",
+          confirmation_token_hash: null,
+          confirmation_expires_at: null,
+          unsubscribe_token_hash: null,
+          unsubscribed_at: now,
+          updated_at: now,
+        })
+        .eq("unsubscribe_token_hash", tokenHash)
+        .in("status", ["pending", "active"]);
+
+      if (error) throw error;
+
+      return jsonResponse({
+        success: true,
+        message:
+          "Your request has been cancelled. You will not receive The Swayphics Edit.",
+      }, 200, origin);
+    }
+
+    if (action === "confirm") {
+      const rawToken = cleanText(body.token, 160);
+      if (!rawToken) {
+        return jsonResponse(
+          { error: "The confirmation link is incomplete." },
+          400,
+          origin,
+        );
+      }
+
+      const tokenHash = await sha256(rawToken);
+      const now = new Date().toISOString();
+      const { data: pending, error: lookupError } = await db
+        .from("newsletter_subscribers")
+        .select("id")
+        .eq("confirmation_token_hash", tokenHash)
+        .eq("status", "pending")
+        .gt("confirmation_expires_at", now)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+      if (!pending) {
+        return jsonResponse({
+          error:
+            "This confirmation link is invalid, expired or already used. Return to Swayphics Insights to request a new confirmation.",
+        }, 400, origin);
+      }
+
+      const { data: activated, error: activationError } = await db
+        .from("newsletter_subscribers")
+        .update({
+          status: "active",
+          confirmation_token_hash: null,
+          confirmation_expires_at: null,
+          confirmed_at: now,
+          updated_at: now,
+        })
+        .eq("id", pending.id)
+        .eq("status", "pending")
+        .eq("confirmation_token_hash", tokenHash)
+        .gt("confirmation_expires_at", now)
+        .select("id")
+        .maybeSingle();
+
+      if (activationError) throw activationError;
+      if (!activated) {
+        return jsonResponse({
+          error: "This confirmation link has expired or has already been used.",
+        }, 409, origin);
+      }
+
+      return jsonResponse({
+        success: true,
+        message:
+          "Your subscription is confirmed. Thank you for joining The Swayphics Edit.",
+      }, 200, origin);
+    }
+
+    if (action !== "subscribe") {
+      return jsonResponse({ error: "Unsupported newsletter action." }, 400, origin);
+    }
+
+    // A filled honeypot is acknowledged without creating or changing a record.
+    if (cleanText(body.website, 200)) {
+      return jsonResponse({
+        success: true,
+        message:
+          "If this address can be subscribed, check your inbox for the next step.",
+      }, 200, origin);
+    }
+
+    const email = cleanText(body.email, 254).toLowerCase();
+    if (!isValidEmail(email)) {
+      return jsonResponse({ error: "Please enter a valid email address." }, 400, origin);
+    }
+    if (body.consent !== true) {
+      return jsonResponse({ error: "Please provide consent before subscribing." }, 400, origin);
+    }
+
+    const networkIdentifier = cleanText(
+      request.headers.get("cf-connecting-ip"),
+      128,
+    );
+    if (!networkIdentifier) {
+      return jsonResponse(
+        { error: "Newsletter service is temporarily unavailable." },
+        503,
+        origin,
+      );
+    }
+
+    const sourceValue = cleanText(body.source, 20);
+    const source = ["homepage", "insights", "article"].includes(sourceValue)
+      ? sourceValue
+      : "insights";
+    const sourcePath = cleanText(body.source_path, 240) || null;
+    const now = new Date();
+    const createdAt = now.toISOString();
+    const expiresAt = new Date(
+      now.getTime() + CONFIRMATION_WINDOW_SECONDS * 1000,
+    ).toISOString();
+
+    const { data: existing, error: lookupError } = await db
+      .from("newsletter_subscribers")
+      .select("id,status")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+
+    // Keep the response the same for active addresses to avoid exposing
+    // whether a particular email address is already on the list.
+    if (existing?.status === "active") {
+      return jsonResponse({
+        success: true,
+        message:
+          "If this address can be subscribed, check your inbox for the next step.",
+      }, 200, origin);
+    }
+
+    const rateLimits = await Promise.all([
+      consumeRateLimit(db, "newsletter_ip", networkIdentifier),
+      consumeRateLimit(db, "newsletter_email", email),
+    ]);
+
+    if (rateLimits.some((limit) => !limit.allowed)) {
+      const retryAfter = Math.max(
+        ...rateLimits.filter((limit) => !limit.allowed).map((limit) =>
+          limit.retryAfterSeconds
+        ),
+      );
+      return jsonResponse({
+        error: "Too many subscription attempts. Please try again later.",
+      }, 429, origin, { "Retry-After": String(retryAfter) });
+    }
+
+    const rawToken = createToken();
+    const tokenHash = await sha256(rawToken);
+    const { data: saved, error: saveError } = await db
+      .from("newsletter_subscribers")
+      .upsert({
+        email,
+        status: "pending",
+        source,
+        source_path: sourcePath,
+        consent_text: CONSENT_TEXT,
+        consent_at: createdAt,
+        confirmation_token_hash: tokenHash,
+        confirmation_expires_at: expiresAt,
+        unsubscribe_token_hash: tokenHash,
+        confirmed_at: null,
+        unsubscribed_at: null,
+        updated_at: createdAt,
+      }, { onConflict: "email" })
+      .select("id")
+      .single();
+
+    if (saveError) throw saveError;
+
+    await sendConfirmationEmail(email, rawToken);
+
+    const { error: sentUpdateError } = await db
+      .from("newsletter_subscribers")
+      .update({
+        last_email_sent_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", saved.id)
+      .eq("status", "pending");
+
+    if (sentUpdateError) {
+      console.error(
+        "Newsletter confirmation timestamp update failed:",
+        sentUpdateError.message,
+      );
+    }
+
+    return jsonResponse({
+      success: true,
+      message:
+        "Please check your inbox and confirm your subscription. The link expires in 24 hours.",
+    }, 200, origin);
+  } catch (error) {
+    console.error("Newsletter request failed:", error);
+    return jsonResponse({
+      error: error instanceof Error
+        ? error.message
+        : "We couldn't complete your request.",
+    }, 500, origin);
+  }
+});
