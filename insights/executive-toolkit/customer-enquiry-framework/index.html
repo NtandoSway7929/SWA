@@ -37,7 +37,7 @@
       <h1>Customer Enquiry Management Framework</h1>
       <p class="enquiry-framework-deck">A practical system for handling potential customers consistently, from the first message to a clear next step — without letting promising enquiries disappear in an inbox.</p>
       <div class="enquiry-resource-meta"><span>For small-business owners and customer-facing teams</span><span>Version 1.0</span><span>Updated 11 December 2026</span></div>
-      <div class="enquiry-framework-actions"><button type="button" onclick="window.print()">Print or save as PDF</button><span>Use the framework as a working procedure and adapt the response standards to your capacity.</span></div>
+      <div class="enquiry-framework-actions"><button type="button" id="enquiry-print-button">Print or save as PDF</button><span>Use the framework as a working procedure and adapt the response standards to your capacity.</span></div>
     </header>
 
     <section class="enquiry-intro" aria-labelledby="why-process">
@@ -211,6 +211,8 @@
   </footer>
   <script>
     (function () {
+      const printButton=document.getElementById("enquiry-print-button");
+      if(printButton)printButton.addEventListener("click",function(){window.print();});
       const header=document.querySelector(".insights-header"),toggle=document.querySelector(".menu-toggle"),nav=document.querySelector(".primary-navigation");
       if(!header||!toggle||!nav)return;
       function closeMenu(){header.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}
