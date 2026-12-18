@@ -102,7 +102,7 @@ test("the confirmation email has a deliberate confirmation link and expiry notic
 
 test("one-click unsubscribe remains available for pending and active requests", () => {
   const unsubscribe = handler.indexOf('if (action === "unsubscribe")');
-  const rateLimit = handler.indexOf('consumeRateLimit(\n  db,\n  "newsletter_ip"');
+  const rateLimit = handler.indexOf('consumeRateLimit(db, "newsletter_ip"');
   assert.ok(unsubscribe >= 0 && rateLimit > unsubscribe);
   assert.match(handler, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/);
   assert.match(handler, /"List-Unsubscribe":/);
