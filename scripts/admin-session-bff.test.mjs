@@ -11,6 +11,8 @@ import { AdminSessionDO } from "../cloudflare/workers/admin-domain/admin-session
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ASSESSMENT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const LEAD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const INVOICE_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const PAYMENT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const ADMIN_ORIGIN = "https://admin.swayphics.co.za";
 
 function jwtWithExpiry(expiryMs) {
@@ -170,6 +172,52 @@ function createMockSupabase(options = {}) {
         assessment_id: ASSESSMENT_ID,
         lead_id: LEAD_ID
       });
+    }
+
+    if (url.pathname === "/functions/v1/admin-manual-payment") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ error: "Invalid session." }, 401);
+      }
+      if (body?.action === "list") {
+        return json({
+          ok: true,
+          invoices: [{
+            id: INVOICE_ID,
+            invoice_number: "SWY-2026-0042",
+            status: "partially paid",
+            currency: "ZAR",
+            total: 2500,
+            amount_paid: 500,
+            amount_outstanding: 2000,
+            due_date: "2026-12-31",
+            partial_payment_enabled: true,
+            client: {
+              business_name: "Example Foods",
+              contact_name: "Alex Example",
+              email: "alex@example.com"
+            }
+          }]
+        });
+      }
+      if (body?.action === "record") {
+        if (options.manualPaymentError) {
+          return json({
+            ok: false,
+            error: options.manualPaymentError.message
+          }, options.manualPaymentError.status);
+        }
+        const duplicate = options.manualPaymentDuplicate === true;
+        return json({
+          ok: true,
+          duplicate,
+          payment_id: PAYMENT_ID,
+          receipt_number: "SW-RCPT-2026-000123",
+          amount: 125,
+          currency: "ZAR",
+          email_status: "pending"
+        }, duplicate ? 200 : 201);
+      }
+      return json({ ok: false, error: "Unsupported action." }, 400);
     }
 
     if (url.pathname === "/auth/v1/logout") {
@@ -560,6 +608,160 @@ test("the BFF returns 404 for unknown routes and does not expose a generic Supab
   const response = await handleAdminBffRequest(routerRequest("/api/rest/v1/admin_users"), env);
   assert.equal(response.status, 404);
   assert.equal(mock.requests.length, 0);
+});
+
+test("manual payment queue uses a fixed Edge Function action and returns only required invoice fields", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/admin/manual-payments/queue",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.invoices.length, 1);
+  assert.equal(data.invoices[0].id, INVOICE_ID);
+  assert.equal(data.invoices[0].client.business_name, "Example Foods");
+  assert.equal("email" in data.invoices[0].client, false);
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/admin-manual-payment"
+  );
+  assert.ok(upstream);
+  assert.equal(upstream.method, "POST");
+  assert.deepEqual(upstream.body, { action: "list" });
+  assert.ok([mock.access2].includes(upstream.accessToken));
+});
+
+test("manual payment record forwards only validated fields and preserves the idempotency key", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const payload = {
+    invoice_id: INVOICE_ID,
+    amount: "125.50",
+    method: "EFT",
+    reference: "BANK-REF-2042",
+    notes: "Verified in bank statement.",
+    payment_date: "2026-12-18",
+    idempotency_key: "ffffffff-ffff-4fff-8fff-ffffffffffff"
+  };
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/manual-payments", {
+    method: "POST",
+    cookie,
+    body: payload
+  }), env);
+
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.duplicate, false);
+  assert.equal(data.payment_id, PAYMENT_ID);
+  assert.equal(data.receipt_number, "SW-RCPT-2026-000123");
+  assert.equal(data.email_status, "pending");
+
+  const upstream = mock.requests.find((entry) =>
+    entry.path === "/functions/v1/admin-manual-payment" &&
+    entry.body?.action === "record"
+  );
+  assert.ok(upstream);
+  assert.equal(upstream.method, "POST");
+  assert.equal(upstream.accessToken, mock.access2);
+  assert.deepEqual(upstream.body, {
+    action: "record",
+    ...payload
+  });
+});
+
+test("manual payment BFF rejects extra fields and invalid calendar dates before calling Supabase", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+  const validPayload = {
+    invoice_id: INVOICE_ID,
+    amount: "125.50",
+    method: "EFT",
+    reference: "BANK-REF-2042",
+    notes: "",
+    payment_date: "2026-02-30",
+    idempotency_key: "ffffffff-ffff-4fff-8fff-ffffffffffff"
+  };
+
+  const invalidDate = await handleAdminBffRequest(routerRequest("/api/admin/manual-payments", {
+    method: "POST",
+    cookie,
+    body: validPayload
+  }), env);
+  assert.equal(invalidDate.status, 400);
+
+  const unexpectedField = await handleAdminBffRequest(routerRequest("/api/admin/manual-payments", {
+    method: "POST",
+    cookie,
+    body: { ...validPayload, payment_rpc: "admin_record_manual_payment" }
+  }), env);
+  assert.equal(unexpectedField.status, 400);
+  assert.equal(
+    mock.requests.some((entry) => entry.path === "/functions/v1/admin-manual-payment"),
+    false
+  );
+});
+
+test("manual payment BFF preserves a safe upstream conflict response", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase({
+    manualPaymentError: {
+      status: 409,
+      message: "The submitted amount exceeds the invoice balance currently outstanding."
+    }
+  });
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest("/api/admin/manual-payments", {
+    method: "POST",
+    cookie,
+    body: {
+      invoice_id: INVOICE_ID,
+      amount: "2500.00",
+      method: "EFT",
+      reference: "BANK-REF-2043",
+      notes: "",
+      payment_date: "2026-12-18",
+      idempotency_key: "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    }
+  }), env);
+
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "The submitted amount exceeds the invoice balance currently outstanding.");
 });
 
 test("configuration fails closed without the session encryption keyring", async () => {
