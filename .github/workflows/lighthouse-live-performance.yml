@@ -158,7 +158,7 @@ jobs:
           done <<'ROUTES'
           home|https://swayphics.co.za/
           website-design|https://swayphics.co.za/services/website-design/
-          booking|https://swayphics.co.za/book/
+          booking|https://booking.swayphics.co.za/
           insights|https://swayphics.co.za/insights/
           ROUTES
 
