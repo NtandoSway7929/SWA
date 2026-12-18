@@ -1,7 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(64);
+select extensions.plan(68);
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal2')::text, true);
 
 insert into public.leads (id, business_name, contact_name, email, phone, source, status, notes)
 values
@@ -180,11 +181,18 @@ select extensions.ok(
 select extensions.ok(public.is_swayphics_admin(), 'active owner is recognized as an administrator');
 select extensions.ok(public.is_swayphics_owner(), 'active owner is recognized as the owner');
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', 'aal', 'aal2')::text, true);
 select extensions.ok(public.is_swayphics_admin(), 'active team member is recognized as an administrator');
 select extensions.ok(not public.is_swayphics_owner(), 'active team member is not recognized as the owner');
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac', 'aal', 'aal2')::text, true);
 select extensions.ok(not public.is_swayphics_admin(), 'inactive owner is denied administrator status');
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal1')::text, true);
+select extensions.ok(not public.is_swayphics_admin(), 'an AAL1 owner session is not an administrator');
+select extensions.ok(not public.is_swayphics_owner(), 'an AAL1 owner session is not an owner');
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal2')::text, true);
 
 select extensions.ok(
  (select p.prosecdef
@@ -239,12 +247,14 @@ select extensions.ok(
 -- Exercise the admin_users RLS boundary as real authenticated sessions.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal2')::text, true);
 select extensions.lives_ok(
  $bof$ insert into public.admin_users (user_id, full_name, role, active)
     values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad', 'Owner-created QA Admin', 'team_member', true) $bof$,
  'an active owner can create an administrator allowlist row'
 );
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', 'aal', 'aal2')::text, true);
 select extensions.is(
  (select count(*)::integer from public.admin_users),
  4,
@@ -256,6 +266,20 @@ select extensions.throws_ok(
  '42501',
  'new row violates row-level security policy for table "admin_users"',
  'an active team administrator cannot create or promote administrator accounts'
+);
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claims', jsonb_build_object('sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'aal', 'aal1')::text, true);
+select extensions.is(
+ (select count(*)::integer from public.admin_users),
+ 0,
+ 'an AAL1 owner session cannot read the administrator allowlist'
+);
+select extensions.throws_ok(
+ $bof$ insert into public.admin_users (user_id, full_name, role, active)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaf', 'AAL1 QA Admin', 'team_member', true) $bof$,
+ '42501',
+ 'new row violates row-level security policy for table "admin_users"',
+ 'an AAL1 owner session cannot create administrator accounts'
 );
 reset role;
 
