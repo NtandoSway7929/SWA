@@ -134,3 +134,13 @@
     width:100%;
   }
 }
+
+
+/* Keep the personalised welcome heading gradient above the portal's charcoal heading defaults. */
+#overview-section>.portal-hero h1{
+  color:#0152F4!important;
+  background-image:linear-gradient(100deg,#002096 0%,#0031C5 48%,#2C91FC 100%)!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+}
