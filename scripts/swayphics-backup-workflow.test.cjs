@@ -93,7 +93,7 @@ test('restore test is isolated and records bounded, stage-aware recovery results
   assert.match(source, /--verbose/);
   assert.match(source, /cleanupError=\$null/);
   assert.match(source, /Execution was interrupted before completion/);
-  assert.match(source, /Restore validation passed, but the isolated PostgreSQL server could not be stopped/);
+  assert.match(source, /Restore validation checks passed, but the isolated PostgreSQL server could not be stopped/);
   assert.doesNotMatch(source, /SWAYPHICS_DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|supabase\.co/i);
 });
 
