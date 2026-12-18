@@ -49,6 +49,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const invoiceSettingsRequests = [];
   const ownerPaymentRequests = [];
   const leadConsentRequests = [];
+  const tenderCampaignRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -682,6 +683,115 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       });
     }),
 
+    http.get(SUPABASE_URL + "/rest/v1/lead_campaigns", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const url = new URL(request.url);
+      tenderCampaignRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "a1111111-a111-4111-8111-111111111111",
+        campaign_key: "tender-corporate-groups-2026",
+        name: "Tender & Corporate Groups",
+        description: "Synthetic runtime campaign.",
+        status: "active",
+        updated_at: "2026-12-18T12:00:00Z"
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/lead_campaign_prospects", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const url = new URL(request.url);
+      tenderCampaignRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "b2222222-b222-4222-8222-222222222222",
+        campaign_id: "a1111111-a111-4111-8111-111111111111",
+        lead_id: null,
+        source_prospect_id: "TENDER-RUNTIME-001",
+        business_name: "Runtime Example Group",
+        registered_company_name: "Runtime Example Group (Pty) Ltd",
+        business_category: "Holding company",
+        industry: "Corporate services",
+        province: "Gauteng",
+        city: "Pretoria",
+        website_url: "https://runtime-example.test",
+        website_status: "Potential issues",
+        website_issues: "Runtime synthetic finding.",
+        affected_urls: "/contact",
+        email: "runtime@example.test",
+        additional_email: null,
+        phone: "+27111111111",
+        whatsapp: null,
+        physical_address: "Pretoria, Gauteng",
+        tender_participation_evidence: "Synthetic participation.",
+        tender_award_history: "No verified award.",
+        tender_reference: "TND-RUNTIME-001",
+        procuring_entity: "Runtime Municipality",
+        tender_award_value: "Not disclosed",
+        verified_award_count: 0,
+        tender_dependence_evidence: "Unknown.",
+        digital_opportunity: "Review digital presence.",
+        recommended_services: "Website design",
+        original_priority: "Medium",
+        original_score: 64,
+        outreach_angle: "Research first.",
+        source_urls: "https://runtime-source.test/prospect",
+        contact_verification_status: "Unverified",
+        audit_status: "Not reviewed",
+        audit_notes: "Synthetic note.",
+        audit_evidence_urls: "https://runtime-source.test/audit",
+        audit_outreach_disposition: "Hold",
+        qualification_status: "research_required",
+        stage: "research_required",
+        email_consent_status: "not_requested",
+        do_not_contact: false,
+        contact_person: "Runtime Contact",
+        contact_source: "Company website",
+        website_audit_problem: "Outdated details.",
+        website_audit_evidence: "Synthetic evidence.",
+        website_recommended_improvement: "Update details.",
+        website_commercial_opportunity: "Potential opportunity.",
+        website_audit_priority: "Medium",
+        website_audit_score: 62,
+        commercial_intelligence_assessment: "More research required.",
+        score_breakdown: "Historical score.",
+        recommended_outreach_approach: "Research first.",
+        updated_at: "2026-12-18T12:00:00Z",
+        email_consent_evidence: "must not be returned",
+        research_snapshot: { internal: "must not be returned" }
+      }]);
+    }),
+
+    http.get(SUPABASE_URL + "/rest/v1/lead_campaign_tender_evidence", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const url = new URL(request.url);
+      tenderCampaignRequests.push({ path: url.pathname + url.search, token });
+      return json([{
+        id: "c3333333-cccc-4ccc-8ccc-cccccccccccc",
+        campaign_id: "a1111111-a111-4111-8111-111111111111",
+        prospect_id: "b2222222-b222-4222-8222-222222222222",
+        source_prospect_id: "TENDER-RUNTIME-001",
+        tender_record_id: "AWARD-RUNTIME-001",
+        company_name: "Runtime Example Group",
+        tender_reference: "TND-RUNTIME-001",
+        procuring_institution: "Runtime Municipality",
+        tender_description: "Supply of office equipment.",
+        award_value: "R120,000",
+        award_date: "2026-08-14",
+        procurement_role: "Awardee",
+        company_award_count: 1,
+        evidence_url: "https://runtime-source.test/award",
+        source_snapshot: { internal: "must not be returned" }
+      }]);
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -698,7 +808,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     bankStatementRequests,
     invoiceSettingsRequests,
     ownerPaymentRequests,
-    leadConsentRequests
+    leadConsentRequests,
+    tenderCampaignRequests
   };
 }
 
@@ -1445,6 +1556,45 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       })
     );
     expect(send.status).toBe(404);
+  });
+
+  it("routes the Tender & Corporate Groups workspace through fixed campaign/prospect/evidence reads", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+
+    const response = await workerExports.default.fetch(
+      request("/api/admin/tender-corporate-groups", { cookie })
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.campaign.campaign_key).toBe("tender-corporate-groups-2026");
+    expect(data.prospects).toHaveLength(1);
+    expect(data.prospects[0].business_name).toBe("Runtime Example Group");
+    expect(data.prospects[0].qualification_status).toBe("research_required");
+    expect(data.prospects[0].email_consent_evidence).toBeUndefined();
+    expect(data.prospects[0].research_snapshot).toBeUndefined();
+    expect(data.tender_evidence).toHaveLength(1);
+    expect(data.tender_evidence[0].prospect_id).toBe(data.prospects[0].id);
+    expect(data.tender_evidence[0].source_snapshot).toBeUndefined();
+
+    expect(supabase.tenderCampaignRequests).toHaveLength(3);
+    expect(supabase.tenderCampaignRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+    expect(supabase.tenderCampaignRequests[0].path).toContain("campaign_key=eq.tender-corporate-groups-2026");
+    expect(supabase.tenderCampaignRequests[1].path).toContain("limit=251");
+    expect(supabase.tenderCampaignRequests[1].path).not.toContain("select=*");
+    expect(supabase.tenderCampaignRequests[2].path).toContain("limit=1001");
+    expect(supabase.tenderCampaignRequests[2].path).not.toContain("source_snapshot");
+
+    const queryAttempt = await workerExports.default.fetch(
+      request("/api/admin/tender-corporate-groups?campaign_key=other", { cookie })
+    );
+    expect(queryAttempt.status).toBe(400);
+    expect(supabase.tenderCampaignRequests).toHaveLength(3);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
