@@ -83,7 +83,7 @@ The candidate helper-hardening migration `20261213140000_harden_swayphics_admin_
 
 The helper function definitions are now semantically aligned with PR #496's AAL2 migration, so applying the earlier search-path hardening migration after the AAL2 migration will not remove the second-factor gate. PR #496's separate `generate_admin_due_notifications()` wrapper and five InnerMe RLS policy changes remain separate and still require full review.
 
-The conversion database regression suite now sets synthetic AAL2 claims for privileged fixtures and checks that AAL1 owner sessions are denied both helper authorization and `admin_users` RLS access. This is candidate-only work; production AAL2 enforcement remains blocked until TOTP enrollment and the release/security gates are complete.
+The conversion database regression suite now sets synthetic AAL2 claims for privileged fixtures and checks that AAL1 owner sessions are denied both helper authorization and `admin_users` RLS access. Disposable database QA run **50369988405** passed the 68 conversion/AAL2 assertions, 13 contact-replay assertions, two-session lead-conversion concurrency test and rate-limit bucket concurrency test. This is candidate-only work; production AAL2 enforcement remains blocked until TOTP enrollment and the release/security gates are complete.
 
 ## Database controls
 
