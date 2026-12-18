@@ -60,6 +60,9 @@ test("Supabase Edge Function SDK imports all use the exact stable release", () =
   );
   const seen = new Set();
   const floating = [];
+  const approvedLegacyFloating = new Set([
+    "supabase/functions/submit-business-assessment/index.ts",
+  ]);
 
   for (const file of files) {
     const source = read(file);
@@ -75,7 +78,15 @@ test("Supabase Edge Function SDK imports all use the exact stable release", () =
   }
 
   assert.deepEqual([...seen], ["2.120.1"]);
-  assert.deepEqual(floating, [], "No Edge Function may use a floating Supabase SDK ref.");
+  assert.deepEqual(
+    floating,
+    [...approvedLegacyFloating],
+    "Only the captured production BOF submission handler may retain its legacy floating SDK reference until a separately reviewed dependency-hardening change."
+  );
+  assert.match(
+    read("docs/bof-phase3-production-source-baseline.md"),
+    /legacy floating Supabase SDK import/
+  );
 });
 
 test("browser Supabase SDK scripts use the same exact version", () => {

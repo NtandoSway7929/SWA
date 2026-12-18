@@ -72,6 +72,12 @@ The #447 rules.mjs also adds public-presence URL normalisation and inspection-co
 
 These are candidate improvements to review and test separately. The restored production snapshot is not a security endorsement and must not be redeployed without a fresh review. In particular, the #447 URL normalisation alone is not sufficient SSRF protection for any future crawler.
 
+## Known dependency exception
+
+The captured production handler imports npm:@supabase/supabase-js@2, a legacy floating Supabase SDK import. The repository's supply-chain policy requires exact SDK versions. Replacing the import during source recovery would make this snapshot differ from the deployed production source, so the policy test now permits this one exact path and continues to reject every other floating Edge Function SDK reference.
+
+This is a documented, temporary exception, not a recommendation or deployment approval. Before any future function deployment, review SDK compatibility, pin an exact stable version, run the submission/contact/idempotency/security regression suites and update the source baseline deliberately.
+
 ## Explicit safety boundary
 
 - No production database schema, migration history, Edge Function, secret, setting or deployment was changed during this recovery.
