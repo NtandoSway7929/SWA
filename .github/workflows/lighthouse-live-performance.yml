@@ -1,13 +1,8 @@
 name: Live Lighthouse Performance Baseline
 
 on:
-  workflow_run:
-    workflows:
-      - "pages build and deployment"
-    types:
-      - completed
-    branches:
-      - main
+  # Branch-based GitHub Pages builds emit page_build when the build attempt finishes.
+  page_build:
   workflow_dispatch:
   schedule:
     - cron: "23 5 * * 1"
@@ -21,7 +16,7 @@ concurrency:
 
 jobs:
   audit:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    if: ${{ github.event_name != 'page_build' || (github.ref == 'refs/heads/main' && github.event.build.status == 'built' && github.event.build.commit != '') }}
     name: Measure live public pages
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -30,7 +25,7 @@ jobs:
       - name: Check out deployed commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event.build.commit || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
