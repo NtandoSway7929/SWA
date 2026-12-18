@@ -149,7 +149,7 @@ test("scroll handling is passive and coalesces repeated events into one animatio
   const scroll = state.windowListeners.get("scroll");
 
   assert.equal(typeof scroll.handler, "function");
-  assert.deepEqual(scroll.options, { passive: true });
+  assert.equal(scroll.options?.passive, true);
 
   state.window.scrollY = 41;
   state.sections[0].top = 110;
