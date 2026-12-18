@@ -48,6 +48,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const bankStatementRequests = [];
   const invoiceSettingsRequests = [];
   const ownerPaymentRequests = [];
+  const leadConsentRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -627,6 +628,60 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
       });
     }),
 
+    http.get(SUPABASE_URL + "/rest/v1/leads", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      return json([
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          business_name: "Runtime Example Foods",
+          contact_name: "Runtime Contact",
+          email: "runtime@example.com",
+          phone: "+27111111111",
+          email_consent_required: true,
+          email_consent_status: "not_requested",
+          email_consent_requested_at: null,
+          email_consent_granted_at: null,
+          email_consent_channel: null,
+          email_consent_evidence: "private evidence must not be returned"
+        },
+        {
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          business_name: "Runtime Second Foods",
+          contact_name: null,
+          email: "second-runtime@example.com",
+          phone: null,
+          email_consent_required: true,
+          email_consent_status: "requested",
+          email_consent_requested_at: "2026-12-18T12:00:00Z",
+          email_consent_granted_at: null,
+          email_consent_channel: "Email"
+        }
+      ]);
+    }),
+
+    http.post(SUPABASE_URL + "/rest/v1/rpc/record_swayphics_lead_email_consent", async ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid token." }, 401);
+      }
+      const body = await request.json();
+      leadConsentRequests.push({ token, body });
+      const status = body.p_decision === "grant"
+        ? "granted"
+        : body.p_decision === "decline"
+          ? "declined"
+          : "revoked";
+      return json({
+        success: true,
+        lead_id: body.p_lead_id,
+        email_consent_status: status,
+        recorded_at: "2026-12-18T13:00:00.000Z"
+      });
+    }),
+
     http.post(SUPABASE_URL + "/auth/v1/logout", () => new HttpResponse(null, { status: 204 }))
   );
 
@@ -642,7 +697,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     reconciliationWriteRequests,
     bankStatementRequests,
     invoiceSettingsRequests,
-    ownerPaymentRequests
+    ownerPaymentRequests,
+    leadConsentRequests
   };
 }
 
@@ -1328,6 +1384,67 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     );
     expect(sessionAfterOwnerDenial.status).toBe(200);
     expect(supabase.ownerPaymentRequests).toHaveLength(0);
+  });
+
+  it("routes standard lead consent queue and response recording through fixed BFF operations", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const leadId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+    const queue = await workerExports.default.fetch(
+      request("/api/admin/leads/email-consent", { cookie })
+    );
+    expect(queue.status).toBe(200);
+    const queueData = await queue.json();
+    expect(queueData.count).toBe(2);
+    expect(queueData.leads[0].id).toBe(leadId);
+    expect(queueData.leads[0].email_consent_status).toBe("not_requested");
+    expect(queueData.leads[1].email_consent_status).toBe("requested");
+    expect(queueData.leads[0].email_consent_evidence).toBeUndefined();
+
+    const payload = {
+      decision: "grant",
+      response_name: "Runtime Contact",
+      response_role: "Managing Director",
+      evidence: "Yes, I consent to receive email marketing from Swayphics."
+    };
+    const record = await workerExports.default.fetch(
+      request("/api/admin/leads/" + leadId + "/email-consent", {
+        method: "POST",
+        cookie,
+        body: payload
+      })
+    );
+    expect(record.status).toBe(200);
+    expect(await record.json()).toMatchObject({
+      ok: true,
+      lead_id: leadId,
+      email_consent_status: "granted"
+    });
+
+    expect(supabase.leadConsentRequests).toHaveLength(1);
+    expect(supabase.leadConsentRequests[0].body).toEqual({
+      p_lead_id: leadId,
+      p_decision: "grant",
+      p_response_name: "Runtime Contact",
+      p_response_role: "Managing Director",
+      p_evidence: payload.evidence
+    });
+    expect([
+      supabase.accessToken1,
+      supabase.accessToken2
+    ]).toContain(supabase.leadConsentRequests[0].token);
+
+    const send = await workerExports.default.fetch(
+      request("/api/admin/leads/" + leadId + "/send-permission-request", {
+        method: "POST",
+        cookie,
+        body: {}
+      })
+    );
+    expect(send.status).toBe(404);
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
