@@ -1,7 +1,7 @@
 # P2-04 CSP remediation matrix
 
-**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `8c3d1d7e42a2c34b4400b23e2ca3b2d2a4a5a7e4` (based on `main` at `1a91adbf48f6295dfc829dc452ea6a5e4411a1e8`).  
-**Inventory validation:** the manifest is reconciled to the 45,066-byte homepage public-experience extraction and is checked against the full production HTML inventory by CI.
+**Source snapshot:** branch `security/p2-04-homepage-anchor-navigation-js-20261218` at `a1b8af6eeb6df5c03d3673e5a1f9561a4e180dd9` (based on `main` at `1a91adbf48f6295dfc829dc452ea6a5e4411a1e8`).  
+**Inventory validation:** the manifest includes literal quoted style attributes found in the HTML source and referenced same-origin JavaScript assets. The full page-level inventory is checked by CI.
 **Purpose:** Source-level remediation planning for the deployed `Content-Security-Policy-Report-Only` rules. This document does not change production policy or authorise a host by itself.
 
 ## Verified source inventory
@@ -16,8 +16,9 @@
 | Pages with inline `<style>` blocks | 20 |
 | Inline style blocks / bytes | 72 / 715,534 |
 | Inline style hash entries / unique hashes | 72 / 68 |
-| Pages with `style=` attributes | 22 |
-| Inline style attributes | 55 |
+| Style attributes found in referenced same-origin JavaScript assets | 68 across 3 pages |
+| Pages with `style=` attributes in HTML or referenced JavaScript | 23 |
+| Inline style attributes, including referenced-script markup | 123 |
 | Pages with quoted inline event handlers | 0 |
 | External script tags missing SRI | 0 |
 
@@ -32,8 +33,8 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 | Page | Current route scope | Inline scripts / bytes | Inline style blocks / bytes | Style attributes | Script hashes / style hashes |
 |---|---|---:|---:|---:|---:|
 | `404.html` | Public apex — report-only active | 0 / 0 | 1 / 9,633 | 0 | 0 / 1 |
-| `admin-dashboard/bank-reconciliation.html` | Excluded — admin dashboard | 2 / 8,822 | 1 / 6,159 | 1 | 2 / 1 |
-| `admin-dashboard/index.html` | Excluded — admin dashboard | 4 / 72,390 | 37 / 446,622 | 0 | 4 / 37 |
+| `admin-dashboard/bank-reconciliation.html` | Excluded — admin dashboard | 2 / 8,822 | 1 / 6,159 | 2 (1 in JS) | 2 / 1 |
+| `admin-dashboard/index.html` | Excluded — admin dashboard | 4 / 72,390 | 37 / 446,622 | 63 (all in JS) | 4 / 37 |
 | `admin/index.html` | Excluded — admin path | 2 / 7,041 | 1 / 4,894 | 0 | 2 / 1 |
 | `book/index.html` | Excluded — booking path | 0 / 0 | 1 / 22,017 | 0 | 0 / 1 |
 | `book/manage/index.html` | Excluded — booking path | 0 / 0 | 1 / 12,759 | 0 | 0 / 1 |
@@ -87,7 +88,7 @@ Columns show inline script count/bytes, inline style block count/bytes, inline s
 |---|---|---|
 | Admin dashboard `admin-dashboard/index.html` | 4 scripts / 72,390 bytes; 37 style blocks / 446,622 bytes | First externalisation candidate for admin-specific work. Preserve style order, split CSS into version-controlled same-origin assets, and externalise large scripts. Do not add a blanket unsafe directive. |
 | Client portal `client-portal/index.html` | 3 scripts / 130,651 bytes; 2 style blocks / 56,981 bytes; 11 style attributes | Treat as its own profile. Externalise large code and CSS, inspect the 11 style attributes, and test onboarding, documents, milestones and authenticated flows before report-only inclusion. |
-| Homepage `index.html` | 3 scripts / 12,197 bytes; 16 style blocks / 54,667 bytes; 5 style attributes | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
+| Homepage `index.html` | 3 scripts / 12,197 bytes; 16 style blocks / 54,667 bytes; 5 style attributes (4 emitted from referenced JS markup) | Highest priority within the currently monitored public group. Consolidate inline CSS into same-origin stylesheets while preserving document order and cascade. Externalise the largest inline scripts; retain hashes only for small, stable bootstrap blocks where justified. |
 
 These three files contain 78.0% of all inventoried inline CSS bytes. The large dashboard and client-portal surfaces remain outside the two current public report-only rules and require separate route/Worker review.
 
