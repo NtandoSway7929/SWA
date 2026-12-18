@@ -52,8 +52,14 @@ function jsonResponse(value, status = 200, extraHeaders = {}) {
   });
 }
 
-function errorResponse(message, status) {
-  return jsonResponse({ error: message }, status);
+function errorResponse(message, status, extraHeaders = {}) {
+  return jsonResponse({ error: message }, status, extraHeaders);
+}
+
+function invalidAdminSessionResponse(message, status = 401) {
+  return errorResponse(message, status, {
+    "X-Admin-Session-Invalid": "true"
+  });
 }
 
 function encodeBase64(bytes) {
@@ -648,7 +654,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
         return { ok: false, response: errorResponse("Administrator access verification is temporarily unavailable.", 503) };
       }
       await clearSession();
-      return { ok: false, response: errorResponse("Active Swayphics administrator access is required.", 403) };
+      return { ok: false, response: invalidAdminSessionResponse("Active Swayphics administrator access is required.", 403) };
     }
 
     session.user = {
@@ -829,7 +835,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function invoiceSettingsFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
     if (result.status === 400 || result.status === 409) {
       const message = typeof result.data?.message === "string"
@@ -1017,7 +1023,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function manualPaymentFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
 
     if (result.status === 400 || result.status === 409) {
@@ -1174,7 +1180,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function bankTransferFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
     if (result.status === 400 || result.status === 409) {
       const message = typeof result.data?.error === "string"
@@ -1409,7 +1415,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function reconciliationFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
     if (result.status === 400 || result.status === 409) {
       const message = typeof result.data?.error === "string"
@@ -1578,7 +1584,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function reconciliationWriteFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
 
     const message = typeof result.data?.message === "string"
@@ -2624,7 +2630,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   async function paymentReceiptFailure(result, fallback) {
     if (result.status === 401 || result.status === 403) {
       await clearSession();
-      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+      return invalidAdminSessionResponse("Administrator access is no longer valid. Sign in again.", result.status);
     }
     if (result.status === 400 || result.status === 409) {
       const message = typeof result.data?.error === "string"
