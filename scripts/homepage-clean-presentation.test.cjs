@@ -150,10 +150,10 @@ test("homepage foundation CSS is externalised at its original cascade position",
   assert.ok(fontsStylesheet >= 0, "Google Fonts stylesheet must remain");
   assert.ok(foundationStylesheet > fontsStylesheet, "foundation stylesheet must follow Google Fonts");
   assert.ok(laterHomepageOverrides > foundationStylesheet, "later homepage overrides must retain their original order");
-  assert.equal([...home.matchAll(/<style\\b[^>]*>/gi)].length, 16, "only the two largest foundation blocks should be externalised");
+  assert.equal([...home.matchAll(/<style\b[^>]*>/gi)].length, 16, "only the two largest foundation blocks should be externalised");
 
   const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
   assert.ok(foundationCss.includes(".nav-links a.active"), "foundation navigation styles must be retained");
   assert.ok(foundationCss.includes(".hero {"), "foundation hero styles must be retained");
-  assert.equal(/<\\/?style\\b/i.test(foundationCss), false, "the external file must contain CSS only");
+  assert.equal(/<\/?style\b/i.test(foundationCss), false, "the external file must contain CSS only");
 });
