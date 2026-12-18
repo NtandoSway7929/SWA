@@ -47,3 +47,45 @@ test("Selected Work hint is not faded below WCAG AA contrast", () => {
   const ratio = contrastRatio(muted, soft);
   assert.ok(ratio >= 4.5, `Selected Work hint contrast ${ratio.toFixed(2)}:1 must meet WCAG AA 4.5:1`);
 });
+
+
+const motionStyles = fs.readFileSync(path.join(root, "swayphics-motion.css"), "utf8");
+const testimonial = fs.readFileSync(path.join(root, "testimonial/index.html"), "utf8");
+const serviceRoot = path.join(root, "services");
+
+test("Motion-pending content remains visible while its position transition runs", () => {
+  const pending = motionStyles.match(/\.sway-motion-item\.sway-motion-pending\s*\{([^}]+)\}/);
+  assert.ok(pending, "motion-pending rule must exist");
+  assert.match(pending[1], /opacity:\s*1\s*;/);
+  assert.match(pending[1], /filter:\s*none\s*;/);
+  assert.doesNotMatch(pending[1], /opacity:\s*0\s*;/);
+  assert.doesNotMatch(pending[1], /blur\(/);
+});
+
+test("All published service pages expose the return link within a Home navigation landmark", () => {
+  const serviceDirectories = fs.readdirSync(serviceRoot, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name);
+  assert.equal(serviceDirectories.length, 16, "the current published service directory inventory must be reviewed when it changes");
+
+  for (const directory of serviceDirectories) {
+    const htmlPath = path.join(serviceRoot, directory, "index.html");
+    assert.ok(fs.existsSync(htmlPath), directory + " must have an index page");
+    const html = fs.readFileSync(htmlPath, "utf8");
+    assert.match(
+      html,
+      /<nav class="sp-back-link-bar" aria-label="Home">[\s\S]*?<a class="sp-back-link" href="\.\.\/\.\.\/index\.html">Back to Swayphics<\/a>[\s\S]*?<\/nav>/,
+      directory + " must expose its return link in a Home navigation landmark"
+    );
+    assert.doesNotMatch(html, /<div class="sp-back-link-bar">/);
+  }
+});
+
+test("Testimonial star rating labels meet WCAG AA normal-text contrast", () => {
+  const rule = testimonial.match(/\.rating-options label\s*\{([^}]+)\}/);
+  assert.ok(rule, "testimonial star label rule must exist");
+  const colour = rule[1].match(/color:\s*(#[0-9a-f]{6})/i)?.[1];
+  assert.ok(colour, "testimonial star labels must use an explicit text colour");
+  const ratio = contrastRatio(colour, "#ffffff");
+  assert.ok(ratio >= 4.5, `Testimonial rating contrast ${ratio.toFixed(2)}:1 must meet WCAG AA 4.5:1`);
+});
