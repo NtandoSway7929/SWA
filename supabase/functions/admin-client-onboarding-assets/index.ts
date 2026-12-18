@@ -1,5 +1,6 @@
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
 
+const ALLOWED_ORIGINS = new Set(["https://swayphics.co.za", "https://admin.swayphics.co.za"]);
 const cors = {
   "Access-Control-Allow-Origin": "https://swayphics.co.za",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -17,9 +18,10 @@ function json(body: unknown, status = 200) {
   });
 }
 
-Deno.serve(async (req) => {
+const handleRequest = async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.headers.get("origin") && req.headers.get("origin") !== "https://swayphics.co.za") return json({ ok: false, error: "Origin not allowed." }, 403);
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
 
   try {
@@ -76,4 +78,26 @@ Deno.serve(async (req) => {
     console.error("Admin onboarding asset retrieval failed.", error);
     return json({ ok: false, error: error instanceof Error ? error.message : "Unable to load client assets." }, 500);
   }
+};
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response("Origin not allowed.", { status: 403 });
+  }
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });

@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const ORIGIN = "https://swayphics.co.za";
 const ALLOWED_ORIGINS = new Set([ORIGIN, "https://admin.swayphics.co.za"]);
