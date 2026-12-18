@@ -147,12 +147,14 @@ The first production backend permission audit is recorded in [docs/admin-bff-fin
 
 ### 4.5 Budget receipts and private storage
 
+The budget-receipt owner boundary and Storage integrity findings are recorded in [docs/admin-bff-budget-receipts-permission-audit.md](admin-bff-budget-receipts-permission-audit.md). Upload and delete remain unimplemented until the binary transport and partial-failure semantics have their own tests.
+
 | Proposed route | Fixed upstream mapping | Tier and contract |
 |---|---|---|
-| GET /api/admin/budget/expenses-and-receipts | Read budget_entries and budget_entry_receipts using fixed columns and limits. | R0. |
-| POST /api/admin/budget/receipts/upload | Upload to the fixed receipt bucket and create budget_entry_receipts metadata. | R2. BFF must choose the object path, bind it to a valid budget_entry_id, enforce an approved streaming byte/content-type limit, and avoid orphaned object/metadata state. A compensating cleanup or transactional backend operation is required. |
-| GET /api/admin/budget/receipts/:receipt_id/download | Resolve storage_path from the server-owned metadata row, then issue a short-lived signed URL. Existing UI requests a 120-second expiry. | R2 disclosure. Do not accept a storage path or URL from the browser. |
-| DELETE /api/admin/budget/receipts/:receipt_id | Resolve the path from budget_entry_receipts, delete only that fixed-bucket object, then remove metadata with verified ordering/compensation. | R2 destructive. Preserve an audit trail and handle partial failure safely. |
+| GET /api/admin/budget/expenses-and-receipts | Read budget_entries and budget_entry_receipts using fixed columns and bounded 201/1001 sentinel queries. | Implemented/tested in the isolated prototype. Requires both the server-side is_swayphics_owner() check and user-JWT RLS; returns only the latest 200 expenses and linked receipt metadata, with no storage_path field. |
+| GET /api/admin/budget/receipts/:receipt_id/download | Resolve the object path from the fixed receipt metadata row and linked expense, verify the expense-folder prefix, then sign only in the fixed private bucket for 120 seconds. | Implemented/tested in the isolated prototype. Owner-only. The route accepts only the receipt UUID; no browser path or URL is accepted, and the returned URL is checked against the configured Supabase origin/bucket. |
+| POST /api/admin/budget/receipts/upload | Upload to the fixed receipt bucket and create budget_entry_receipts metadata. | Proposed only. R4 owner-only. BFF must generate the object path, bind it to a posted expense, enforce a 10 MiB streaming/MIME cap and implement durable/idempotent cleanup for the object-plus-metadata two-step write. |
+| DELETE /api/admin/budget/receipts/:receipt_id | Resolve the path from budget_entry_receipts, delete only that fixed-bucket object, then remove metadata with verified ordering/compensation. | Proposed only. R4 owner-only destructive operation. Treat object-missing as an idempotent retry case, retain a recoverable metadata state on partial failure, and preserve audit evidence. |
 
 ## 5. Proposals, commercial handoff and onboarding assets
 
