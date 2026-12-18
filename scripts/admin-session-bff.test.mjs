@@ -601,10 +601,16 @@ test("the Durable Object alarm removes an abandoned session record after expiry"
   assert.ok(await storage.get("admin_session_v1"));
   assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
 
+  await storage.put("admin_login_rate_limit_v1", {
+    attempts: 4,
+    windowStartedAt: mock.now
+  });
+
   const durableObject = new AdminSessionDO({ storage }, env);
   await durableObject.alarm();
 
   assert.equal(await storage.get("admin_session_v1"), null);
+  assert.equal(await storage.get("admin_login_rate_limit_v1"), null);
   assert.equal(storage.alarmAt, null);
 });
 
@@ -692,4 +698,19 @@ test("a successful sign-in resets the client IP failure window", async () => {
     }), env);
     assert.equal(failed.status, 401);
   }
+});
+
+test("the HTTP BFF fails closed when Cloudflare does not provide a client IP", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const response = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    clientIp: null,
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+
+  assert.equal(response.status, 503);
+  assert.equal(mock.requests.length, 0);
 });
