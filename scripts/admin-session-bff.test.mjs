@@ -602,7 +602,7 @@ test("the Durable Object alarm removes an abandoned session record after expiry"
   await durableObject.alarm();
 
   assert.equal(await storage.get("admin_session_v1"), null);
-  assert.equal(storage.alarmAt, mock.now + 8 * 60 * 60 * 1000);
+  assert.equal(storage.alarmAt, null);
 });
 
 test("the HTTP BFF enforces its body limit while streaming an unknown-length request", async () => {
