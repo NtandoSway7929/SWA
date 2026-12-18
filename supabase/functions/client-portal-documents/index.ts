@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { PDFDocument, PDFImage, PDFPage, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const ALLOWED_ORIGIN = "https://swayphics.co.za";

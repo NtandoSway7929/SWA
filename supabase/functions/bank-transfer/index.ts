@@ -1,10 +1,13 @@
 // Manual bank transfer submission and review endpoint.
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const BUCKET = "swayphics-payment-proofs";
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ORIGIN = "https://swayphics.co.za";
-const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, "https://admin.swayphics.co.za"]);
+const ALLOWED_ORIGINS = new Set([
+  ALLOWED_ORIGIN,
+  "https://admin.swayphics.co.za",
+]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers":

@@ -1,4 +1,4 @@
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
 
 const ALLOWED_ORIGINS = new Set(["https://swayphics.co.za", "https://admin.swayphics.co.za"]);
 const cors = {

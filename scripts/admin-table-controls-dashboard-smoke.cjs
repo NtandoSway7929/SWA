@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { serveAdminDomainRequest } = require("./admin-domain-local-route.cjs");
 
 const BASE_URL = "http://127.0.0.1:4173/admin-dashboard/index.html";
 const SUPABASE_ORIGIN = "https://sqifhribgsqfaxgtobsa.supabase.co";
@@ -309,6 +310,7 @@ const metrics = {
   mockedStartupCalls: [],
   mockedReadOnlyFunctionCalls: [],
   mockedTableActionWrites: [],
+  localAdminHostRequests: [],
   unexpectedExternalRequests: [],
   pageErrors: [],
   consoleErrors: []
@@ -450,6 +452,16 @@ async function main() {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method().toUpperCase();
+
+    // The production login page redirects to the admin subdomain. Emulate
+    // that Worker locally; never send this synthetic session to Cloudflare.
+    if (url.hostname === "admin.swayphics.co.za") {
+      return serveAdminDomainRequest(
+        route,
+        path.resolve(__dirname, ".."),
+        requestInfo => metrics.localAdminHostRequests.push(requestInfo)
+      );
+    }
 
     if (url.origin === "http://127.0.0.1:4173") {
       return route.continue();
@@ -1470,7 +1482,11 @@ async function main() {
     assert.equal(await readToggle.innerText(), "Mark read",
       "an unread conversation should offer a Mark read action");
     await readToggle.focus();
-    await readToggle.press("Enter");
+    await page.waitForFunction(() => {
+      const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+      return button && !button.disabled && document.activeElement === button;
+    }, null, { timeout: 5000 });
+    await page.keyboard.press("Enter");
     try {
       await page.waitForFunction(() =>
         document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]')?.textContent.trim() === "Mark unread"
@@ -1740,6 +1756,7 @@ async function main() {
       inMemoryActionWritesIntercepted: metrics.mockedTableActionWrites,
       startupCallsInterceptedBeforeNetwork: metrics.mockedStartupCalls,
       readOnlyFunctionCallsInterceptedBeforeNetwork: metrics.mockedReadOnlyFunctionCalls,
+      localAdminHostRequestsRouted: metrics.localAdminHostRequests,
       externalRequestsBlocked: metrics.unexpectedExternalRequests.length,
       pageErrors: metrics.pageErrors.length,
       checks: [

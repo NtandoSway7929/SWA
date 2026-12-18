@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import {
   getAdminClient,
   json,
@@ -67,7 +67,10 @@ export function createReconciliationHandler(dependencies: {
       return json({ ok: false, error: "Method not allowed." }, 405);
     }
     const origin = req.headers.get("origin");
-    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
+    if (
+      origin && origin !== "https://swayphics.co.za" &&
+      origin !== "https://admin.swayphics.co.za"
+    ) {
       return json({ ok: false, error: "Origin not allowed." }, 403);
     }
 
@@ -286,7 +289,10 @@ export function createReconciliationHandler(dependencies: {
 
 function withAdminSubdomainCors(response: Response, origin: string) {
   const headers = new Headers(response.headers);
-  if (origin === "https://swayphics.co.za" || origin === "https://admin.swayphics.co.za") {
+  if (
+    origin === "https://swayphics.co.za" ||
+    origin === "https://admin.swayphics.co.za"
+  ) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
@@ -301,7 +307,10 @@ if (import.meta.main) {
   const handler = createReconciliationHandler();
   Deno.serve(async (req) => {
     const origin = req.headers.get("origin") || "";
-    if (origin && origin !== "https://swayphics.co.za" && origin !== "https://admin.swayphics.co.za") {
+    if (
+      origin && origin !== "https://swayphics.co.za" &&
+      origin !== "https://admin.swayphics.co.za"
+    ) {
       return new Response("Origin not allowed.", { status: 403 });
     }
     const response = await handler(req);

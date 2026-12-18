@@ -17,6 +17,8 @@ on:
       - "admin-dashboard/admin-welcome.css"
       - "admin-dashboard/admin-welcome.js"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
@@ -32,6 +34,8 @@ on:
       - "scripts/innerme-intelligent-ui.test.mjs"
       - "scripts/innerme-structured-answer-evaluation.mjs"
       - "scripts/innerme-chat-browser-smoke.cjs"
+      - "scripts/admin-domain-local-route.cjs"
+      - "scripts/admin-domain-local-route.test.cjs"
       - "scripts/innerme-chat-cancellation.test.cjs"
       - "scripts/admin-welcome-auth.test.cjs"
       - ".github/workflows/innerme-chat-browser-smoke.yml"
@@ -53,10 +57,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out isolated UI branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 
@@ -75,6 +79,9 @@ jobs:
           node --check admin-dashboard/innerme-intelligent-ui.js
           node scripts/innerme-intelligent-ui.test.mjs
           node scripts/innerme-structured-answer-evaluation.mjs
+
+      - name: Test local admin Worker route mapping
+        run: node --test scripts/admin-domain-local-route.test.cjs
 
       - name: Install pinned Playwright
         run: npm install --prefix /tmp/innerme-playwright playwright@1.55.0 --no-audit --no-fund
@@ -111,7 +118,7 @@ jobs:
 
       - name: Upload browser screenshots and results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: innerme-chat-browser-smoke
           path: artifacts/innerme-chat-browser-smoke/
