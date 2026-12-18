@@ -129,6 +129,25 @@ function createMockSupabase(options = {}) {
       }]);
     }
 
+    if (url.pathname === "/rest/v1/website_enquiries") {
+      if (accessToken !== access1 && accessToken !== access2) {
+        return json({ message: "Invalid token" }, 401);
+      }
+      return json([{
+        id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        name: "Alex Example",
+        business_name: "Example Foods",
+        email: "alex@example.com",
+        phone: "+27123456789",
+        service: "Business Opportunity Finder",
+        message: "Please contact me.",
+        status: "new",
+        created_at: "2026-12-18T08:00:00Z",
+        source: "Business Opportunity Finder",
+        assessment_id: ASSESSMENT_ID
+      }]);
+    }
+
     if (url.pathname === "/rest/v1/rpc/convert_business_assessment_to_lead") {
       if (accessToken !== access1 && accessToken !== access2) {
         return json({ message: "Invalid token" }, 401);
@@ -531,4 +550,31 @@ test("local BFF requests fail closed when configured for the production Supabase
 
   assert.equal(response.status, 503);
   assert.equal(mock.requests.length, 0);
+});
+
+test("BFF returns only the linked enquiry for the requested assessment", async () => {
+  const env = makeEnv({ ADMIN_ORIGIN });
+  const mock = createMockSupabase();
+  env.ADMIN_SESSIONS = makeNamespace(env, mock.fetchMock);
+
+  const login = await handleAdminBffRequest(routerRequest("/api/login", {
+    method: "POST",
+    body: { email: "admin@example.com", password: "correct-password" }
+  }), env);
+  const cookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  const response = await handleAdminBffRequest(routerRequest(
+    "/api/bof/assessments/" + ASSESSMENT_ID + "/enquiry",
+    { cookie }
+  ), env);
+
+  assert.equal(response.status, 200);
+  const enquiry = await response.json();
+  assert.equal(enquiry.assessment_id, ASSESSMENT_ID);
+  assert.equal(enquiry.email, "alex@example.com");
+
+  const upstream = mock.requests.find((entry) => entry.path.startsWith("/rest/v1/website_enquiries?"));
+  assert.ok(upstream);
+  assert.match(upstream.path, /assessment_id=eq\./);
+  assert.match(upstream.path, /limit=1/);
 });
