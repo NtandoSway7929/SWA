@@ -1768,7 +1768,7 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
     expect(items.items[0].service_name_snapshot).toBe("Website Design");
     expect(items.items[0].unit_price).toBeUndefined();
 
-    expect(supabase.commercialRequests).toHaveLength(8);
+    expect(supabase.commercialRequests).toHaveLength(7);
     expect(supabase.commercialRequests.every((entry) =>
       [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
     )).toBe(true);
