@@ -4034,3 +4034,12 @@ body.sp-page .sp-back-link:focus-visible {
     outline-offset: 4px;
     border-radius: 2px;
 }
+
+
+/* 2026-12-18: serve an appropriately sized Website Design hero image on mobile.
+   The HTML preloads the matching viewport-specific resource; desktop remains unchanged. */
+@media (max-width: 700px) {
+    body.sp-website-page .sp-service-image-hero::before {
+        background-image: var(--sp-service-hero-image-mobile, var(--sp-service-hero-image)) !important;
+    }
+}
