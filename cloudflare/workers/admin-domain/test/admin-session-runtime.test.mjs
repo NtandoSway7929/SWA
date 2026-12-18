@@ -51,6 +51,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
   const leadConsentRequests = [];
   const tenderCampaignRequests = [];
   const commercialRequests = [];
+  const budgetReceiptRequests = [];
 
   network.use(
     http.post(SUPABASE_URL + "/auth/v1/token", async ({ request }) => {
@@ -444,6 +445,7 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
         amount: 125.5,
         transaction_date: "2026-11-03",
         entry_type: "expense",
+        status: "posted",
         category: "Supplier",
         description: "Supplier payment",
         counterparty: "Example Supplier",
@@ -451,6 +453,41 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
         payment_method: "EFT"
       }]);
     }),
+
+    http.get(SUPABASE_URL + "/rest/v1/budget_entry_receipts", ({ request }) => {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (token !== accessToken1 && token !== accessToken2) {
+        return json({ message: "Invalid access token." }, 401);
+      }
+      const receipts = [{
+        id: "bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc",
+        budget_entry_id: BANK_STATEMENT_SOURCE_ID,
+        original_filename: "runtime-invoice.pdf",
+        mime_type: "application/pdf",
+        size_bytes: 2048,
+        uploaded_at: "2026-11-04T10:00:00Z"
+      }];
+      budgetReceiptRequests.push({ route: "list", token });
+      return json(receipts);
+    }),
+
+    http.post(
+      SUPABASE_URL + "/storage/v1/object/sign/swayphics-budget-receipts/" +
+        BANK_STATEMENT_SOURCE_ID + "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-runtime-invoice.pdf",
+      async ({ request }) => {
+        const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+        if (token !== accessToken1 && token !== accessToken2) {
+          return json({ message: "Invalid access token." }, 401);
+        }
+        const body = await request.json();
+        budgetReceiptRequests.push({ route: "sign", token, body });
+        return json({
+          signedURL: "/object/sign/swayphics-budget-receipts/" +
+            BANK_STATEMENT_SOURCE_ID +
+            "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-runtime-invoice.pdf?token=synthetic"
+        });
+      }
+    ),
 
     http.post(SUPABASE_URL + "/rest/v1/rpc/import_bank_statement", async ({ request }) => {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -946,7 +983,8 @@ function registerSupabaseMocks({ admin = true, owner = true } = {}) {
     ownerPaymentRequests,
     leadConsentRequests,
     tenderCampaignRequests,
-    commercialRequests
+    commercialRequests,
+    budgetReceiptRequests
   };
 }
 
@@ -1778,6 +1816,43 @@ describe("Swayphics admin session BFF in the Cloudflare Workers runtime", () => 
       entry.path.includes("quote_id=eq." + quoteId)
     )).toBe(true);
     expect(supabase.commercialRequests.every((entry) => !entry.path.includes("token_hash"))).toBe(true);
+  });
+
+  it("routes budget receipt listing and preview through owner-only fixed reads and the private bucket", async () => {
+    const supabase = registerSupabaseMocks();
+    const loginResponse = await login();
+    expect(loginResponse.status).toBe(200);
+    const cookie = loginResponse.headers.get("Set-Cookie").split(";")[0];
+    const expenseId = BANK_STATEMENT_SOURCE_ID;
+    const receiptId = "bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc";
+
+    const list = await workerExports.default.fetch(
+      request("/api/admin/budget/expenses-and-receipts", { cookie })
+    );
+    expect(list.status).toBe(200);
+    const listData = await list.json();
+    expect(listData.entries).toHaveLength(1);
+    expect(listData.entries[0].id).toBe(expenseId);
+    expect(listData.receipts).toHaveLength(1);
+    expect(listData.receipts[0].id).toBe(receiptId);
+    expect(listData.receipts[0].storage_path).toBeUndefined();
+
+    const preview = await workerExports.default.fetch(
+      request("/api/admin/budget/receipts/" + receiptId + "/download", { cookie })
+    );
+    expect(preview.status).toBe(200);
+    const previewData = await preview.json();
+    expect(previewData.original_filename).toBe("runtime-invoice.pdf");
+    expect(previewData.mime_type).toBe("application/pdf");
+    expect(previewData.expires_in).toBe(120);
+    expect(previewData.signed_url).toContain("/storage/v1/object/sign/swayphics-budget-receipts/");
+    expect(previewData.storage_path).toBeUndefined();
+
+    expect(supabase.budgetReceiptRequests.map((entry) => entry.route)).toEqual(["list", "sign"]);
+    expect(supabase.budgetReceiptRequests.every((entry) =>
+      [supabase.accessToken1, supabase.accessToken2].includes(entry.token)
+    )).toBe(true);
+    expect(supabase.budgetReceiptRequests[1].body).toEqual({ expiresIn: 120 });
   });
 
   it("denies an authenticated Supabase user who is not an active Swayphics administrator", async () => {
