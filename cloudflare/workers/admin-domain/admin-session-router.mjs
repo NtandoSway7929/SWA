@@ -1,5 +1,6 @@
 const SESSION_COOKIE = "__Host-sway_admin_session";
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BANK_STATEMENT_IMPORT_BODY_BYTES = 12 * 1024 * 1024;
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 const ADMIN_HOST = "admin.swayphics.co.za";
 
@@ -152,6 +153,10 @@ function isKnownRoute(pathname, method) {
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/history$/i.test(pathname)) return method === "GET";
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/evidence$/i.test(pathname)) return method === "POST";
   if (/^\/api\/admin\/payment-reconciliation\/cases\/[0-9a-f-]+\/status$/i.test(pathname)) return method === "POST";
+  if (pathname === "/api/admin/bank-statements/imports") return method === "GET" || method === "POST";
+  if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+$/i.test(pathname)) return method === "GET";
+  if (/^\/api\/admin\/bank-statements\/imports\/[0-9a-f-]+\/review-pool$/i.test(pathname)) return method === "GET";
+  if (/^\/api\/admin\/bank-statements\/lines\/[0-9a-f-]+\/review$/i.test(pathname)) return method === "POST";
   if (pathname === "/api/admin/payment-receipts/queue") return method === "GET";
   if (/^\/api\/admin\/payment-receipts\/[0-9a-f-]+\/send$/i.test(pathname)) return method === "POST";
   if (pathname === "/api/bof/assessments") return method === "GET";
@@ -161,9 +166,9 @@ function isKnownRoute(pathname, method) {
   return false;
 }
 
-async function readBoundedBody(request) {
+async function readBoundedBody(request, maxBytes = MAX_BODY_BYTES) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
+  if (declaredLength > maxBytes) {
     return { ok: false, tooLarge: true };
   }
   if (!request.body) return { ok: true, bytes: new Uint8Array() };
@@ -178,7 +183,7 @@ async function readBoundedBody(request) {
       const part = await reader.read();
       if (part.done) break;
       total += part.value.byteLength;
-      if (total > MAX_BODY_BYTES) {
+      if (total > maxBytes) {
         await reader.cancel();
         return { ok: false, tooLarge: true };
       }
@@ -205,7 +210,10 @@ async function internalRequest(stub, pathname, search, request) {
 
   let body;
   if (method !== "GET" && method !== "HEAD") {
-    const bounded = await readBoundedBody(request);
+    const maxBytes = pathname === "/api/admin/bank-statements/imports" && method === "POST"
+      ? MAX_BANK_STATEMENT_IMPORT_BODY_BYTES
+      : MAX_BODY_BYTES;
+    const bounded = await readBoundedBody(request, maxBytes);
     if (!bounded.ok) {
       return jsonError(
         bounded.tooLarge ? "The request is too large." : "The request body could not be read.",
