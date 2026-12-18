@@ -1719,6 +1719,461 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return jsonResponse(responseData);
   }
 
+  async function commercialReadFailure(result, fallback) {
+    if (result.status === 401 || result.status === 403) {
+      await clearSession();
+      return errorResponse("Administrator access is no longer valid. Sign in again.", result.status);
+    }
+    if (result.status === 404) {
+      return errorResponse("The requested commercial record could not be found.", 404);
+    }
+    if (result.status === 400 || result.status === 409) {
+      const message = typeof result.data?.message === "string"
+        ? result.data.message.trim().slice(0, 300)
+        : typeof result.data?.error === "string"
+          ? result.data.error.trim().slice(0, 300)
+          : "";
+      return errorResponse(message || fallback, result.status);
+    }
+    return errorResponse(fallback, 503);
+  }
+
+  async function fixedCommercialRows(path, fallback) {
+    const result = await upstream(path, {
+      method: "GET",
+      accessToken: currentSession.accessToken
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        response: await commercialReadFailure(result, fallback)
+      };
+    }
+    if (!Array.isArray(result.data)) {
+      return {
+        ok: false,
+        response: errorResponse("The commercial workspace returned an invalid response.", 502)
+      };
+    }
+    return { ok: true, rows: result.data };
+  }
+
+  function commercialDate(value, maxLength = 80) {
+    return typeof value === "string" && value.length <= maxLength ? value : null;
+  }
+
+  function commercialAmount(value) {
+    if (value === null || value === undefined) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+
+  function commercialJsonSnapshot(value) {
+    if (!value || typeof value !== "object") return {};
+    if (Array.isArray(value)) return value.slice(0, 500);
+    return value;
+  }
+
+  function commercialTermsUrl(value) {
+    if (typeof value !== "string" || value.length > 2048) {
+      return "https://swayphics.co.za/terms-and-conditions/";
+    }
+    try {
+      const parsed = new URL(value);
+      if (
+        parsed.protocol === "https:" &&
+        parsed.origin === "https://swayphics.co.za" &&
+        parsed.pathname === "/terms-and-conditions/" &&
+        !parsed.username &&
+        !parsed.password
+      ) {
+        return parsed.toString();
+      }
+    } catch {
+      // Use the canonical terms page below.
+    }
+    return "https://swayphics.co.za/terms-and-conditions/";
+  }
+
+  async function listProposalReviewBoard(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The proposal review-board route does not accept query parameters.", 400);
+    }
+
+    const [quoteResult, responseResult, linkResult] = await Promise.all([
+      fixedCommercialRows(
+        "/rest/v1/quotes?select=id,status,quote_number,proposal_id,proposal_version_id,valid_until&order=created_at.desc&limit=101",
+        "Proposal quotations could not be loaded."
+      ),
+      fixedCommercialRows(
+        "/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc&limit=201",
+        "Proposal review responses could not be loaded."
+      ),
+      fixedCommercialRows(
+        "/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc&limit=201",
+        "Proposal review-link state could not be loaded."
+      )
+    ]);
+
+    for (const result of [quoteResult, responseResult, linkResult]) {
+      if (!result.ok) return result.response;
+    }
+    if (
+      quoteResult.rows.length > 100 ||
+      responseResult.rows.length > 200 ||
+      linkResult.rows.length > 200
+    ) {
+      return errorResponse("The proposal review board exceeds its fixed read limits and requires paginated retrieval.", 422);
+    }
+
+    const quotes = [];
+    const quoteIds = new Set();
+    for (const row of quoteResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !["draft", "sent", "accepted", "declined", "expired", "cancelled"].includes(row.status)
+      ) {
+        return errorResponse("The proposal quotation response contains an invalid record.", 502);
+      }
+      const id = String(row.id).toLowerCase();
+      if (quoteIds.has(id)) {
+        return errorResponse("The proposal quotation response contains duplicate records.", 502);
+      }
+      if (
+        (row.proposal_id !== null && row.proposal_id !== undefined && !UUID_PATTERN.test(String(row.proposal_id))) ||
+        (row.proposal_version_id !== null && row.proposal_version_id !== undefined && !UUID_PATTERN.test(String(row.proposal_version_id)))
+      ) {
+        return errorResponse("A proposal quotation has an invalid proposal reference.", 502);
+      }
+      quoteIds.add(id);
+      quotes.push({
+        id,
+        status: row.status,
+        quote_number: tenderText(row.quote_number, 80),
+        proposal_id: row.proposal_id ? String(row.proposal_id).toLowerCase() : null,
+        proposal_version_id: row.proposal_version_id ? String(row.proposal_version_id).toLowerCase() : null,
+        valid_until: commercialDate(row.valid_until, 20)
+      });
+    }
+
+    const responses = [];
+    const responseIds = new Set();
+    for (const row of responseResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.quote_id || "")) ||
+        !quoteIds.has(String(row.quote_id).toLowerCase()) ||
+        !["accepted", "declined", "changes_requested"].includes(row.decision) ||
+        typeof row.respondent_name !== "string" ||
+        typeof row.respondent_email !== "string"
+      ) {
+        return errorResponse("A proposal review response is invalid or not linked to a returned quotation.", 502);
+      }
+      const key = String(row.quote_id).toLowerCase();
+      if (responseIds.has(key)) continue;
+      responseIds.add(key);
+      responses.push({
+        quote_id: key,
+        decision: row.decision,
+        respondent_name: tenderText(row.respondent_name, 160),
+        respondent_email: tenderText(row.respondent_email, 254),
+        message: tenderText(row.message, 4000),
+        submitted_at: commercialDate(row.submitted_at)
+      });
+    }
+
+    const reviewLinks = [];
+    const linkedQuoteIds = new Set();
+    const linkIds = new Set();
+    for (const row of linkResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !UUID_PATTERN.test(String(row.quote_id || "")) ||
+        !quoteIds.has(String(row.quote_id).toLowerCase())
+      ) {
+        return errorResponse("A proposal review link is invalid or not linked to a returned quotation.", 502);
+      }
+      const id = String(row.id).toLowerCase();
+      const quoteId = String(row.quote_id).toLowerCase();
+      if (linkIds.has(id)) {
+        return errorResponse("The proposal review-link response contains duplicate records.", 502);
+      }
+      linkIds.add(id);
+      if (linkedQuoteIds.has(quoteId)) continue;
+      linkedQuoteIds.add(quoteId);
+      reviewLinks.push({
+        id,
+        quote_id: quoteId,
+        expires_at: commercialDate(row.expires_at),
+        revoked_at: commercialDate(row.revoked_at),
+        responded_at: commercialDate(row.responded_at)
+      });
+    }
+
+    const responseData = {
+      ok: true,
+      quotes,
+      responses,
+      review_links: reviewLinks,
+      counts: {
+        quotes: quotes.length,
+        responses: responses.length,
+        review_links: reviewLinks.length
+      }
+    };
+    if (new TextEncoder().encode(JSON.stringify(responseData)).byteLength > 1024 * 1024) {
+      return errorResponse("The proposal review board exceeds the safe response size and requires paginated retrieval.", 422);
+    }
+    return jsonResponse(responseData);
+  }
+
+  async function listSalesHandoff(url) {
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The sales-handoff route does not accept query parameters.", 400);
+    }
+
+    const [quoteResult, agreementResult, projectResult] = await Promise.all([
+      fixedCommercialRows(
+        "/rest/v1/quotes?select=id,title,amount,status,quote_number,lead_id,client_id,invoice_id,proposal_id&order=created_at.desc&limit=101",
+        "Accepted quotations could not be loaded."
+      ),
+      fixedCommercialRows(
+        "/rest/v1/swayphics_project_agreements?select=id,agreement_number,quote_id,proposal_id,proposal_version_id,lead_id,client_id,agreement_title,proposal_snapshot,commercial_snapshot,terms_url,terms_document_sha,terms_acceptance_statement,accepted_by_name,accepted_by_email,accepted_at&order=accepted_at.desc&limit=101",
+        "Accepted project agreements could not be loaded."
+      ),
+      fixedCommercialRows(
+        "/rest/v1/client_projects?select=id,client_id,name,status,due_date,value,payment_status,source_quote_id,source_agreement_id&source_quote_id=not.is.null&order=created_at.desc&limit=101",
+        "Projects linked to accepted quotations could not be loaded."
+      )
+    ]);
+
+    for (const result of [quoteResult, agreementResult, projectResult]) {
+      if (!result.ok) return result.response;
+    }
+    if (
+      quoteResult.rows.length > 100 ||
+      agreementResult.rows.length > 100 ||
+      projectResult.rows.length > 100
+    ) {
+      return errorResponse("The accepted-sale workspace exceeds its fixed read limits and requires paginated retrieval.", 422);
+    }
+
+    const quotes = [];
+    const quoteById = new Map();
+    for (const row of quoteResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !["draft", "sent", "accepted", "declined", "expired", "cancelled"].includes(row.status) ||
+        typeof row.title !== "string" ||
+        !row.title.trim() ||
+        row.title.length > 240 ||
+        !UUID_PATTERN.test(String(row.lead_id || "")) &&
+          row.lead_id !== null && row.lead_id !== undefined ||
+        !UUID_PATTERN.test(String(row.client_id || "")) &&
+          row.client_id !== null && row.client_id !== undefined ||
+        !UUID_PATTERN.test(String(row.invoice_id || "")) &&
+          row.invoice_id !== null && row.invoice_id !== undefined ||
+        !UUID_PATTERN.test(String(row.proposal_id || "")) &&
+          row.proposal_id !== null && row.proposal_id !== undefined
+      ) {
+        return errorResponse("The sales-handoff quotation response contains an invalid record.", 502);
+      }
+      const id = String(row.id).toLowerCase();
+      if (quoteById.has(id)) {
+        return errorResponse("The sales-handoff quotation response contains duplicate records.", 502);
+      }
+      const quote = {
+        id,
+        title: row.title.slice(0, 240),
+        amount: commercialAmount(row.amount),
+        status: row.status,
+        quote_number: tenderText(row.quote_number, 80),
+        lead_id: row.lead_id ? String(row.lead_id).toLowerCase() : null,
+        client_id: row.client_id ? String(row.client_id).toLowerCase() : null,
+        invoice_id: row.invoice_id ? String(row.invoice_id).toLowerCase() : null,
+        proposal_id: row.proposal_id ? String(row.proposal_id).toLowerCase() : null
+      };
+      quotes.push(quote);
+      quoteById.set(id, quote);
+    }
+
+    const agreements = [];
+    const agreementById = new Map();
+    for (const row of agreementResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !UUID_PATTERN.test(String(row.quote_id || "")) ||
+        !quoteById.has(String(row.quote_id).toLowerCase()) ||
+        !UUID_PATTERN.test(String(row.proposal_id || "")) ||
+        !UUID_PATTERN.test(String(row.proposal_version_id || "")) ||
+        typeof row.agreement_number !== "string" ||
+        typeof row.agreement_title !== "string"
+      ) {
+        return errorResponse("The accepted-agreement response is invalid or not linked to a returned quote.", 502);
+      }
+      const id = String(row.id).toLowerCase();
+      if (agreementById.has(id)) {
+        return errorResponse("The accepted-agreement response contains duplicate records.", 502);
+      }
+      const quoteId = String(row.quote_id).toLowerCase();
+      const quote = quoteById.get(quoteId);
+      const clientId = row.client_id ? String(row.client_id).toLowerCase() : null;
+      if (
+        (row.client_id !== null && row.client_id !== undefined && !UUID_PATTERN.test(String(row.client_id))) ||
+        (row.lead_id !== null && row.lead_id !== undefined && !UUID_PATTERN.test(String(row.lead_id))) ||
+        (quote.client_id && clientId && quote.client_id !== clientId)
+      ) {
+        return errorResponse("The accepted-agreement client association is inconsistent.", 502);
+      }
+      const agreement = {
+        id,
+        agreement_number: row.agreement_number.slice(0, 80),
+        quote_id: quoteId,
+        proposal_id: String(row.proposal_id).toLowerCase(),
+        proposal_version_id: String(row.proposal_version_id).toLowerCase(),
+        lead_id: row.lead_id ? String(row.lead_id).toLowerCase() : null,
+        client_id: clientId,
+        agreement_title: row.agreement_title.slice(0, 240),
+        proposal_snapshot: commercialJsonSnapshot(row.proposal_snapshot),
+        commercial_snapshot: commercialJsonSnapshot(row.commercial_snapshot),
+        terms_url: commercialTermsUrl(row.terms_url),
+        terms_document_sha: tenderText(row.terms_document_sha, 128),
+        terms_acceptance_statement: tenderText(row.terms_acceptance_statement, 2000),
+        accepted_by_name: tenderText(row.accepted_by_name, 160),
+        accepted_by_email: tenderText(row.accepted_by_email, 254),
+        accepted_at: commercialDate(row.accepted_at)
+      };
+      agreements.push(agreement);
+      agreementById.set(id, agreement);
+    }
+
+    const projects = [];
+    const projectIds = new Set();
+    for (const row of projectResult.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !UUID_PATTERN.test(String(row.id || "")) ||
+        !UUID_PATTERN.test(String(row.client_id || "")) ||
+        !UUID_PATTERN.test(String(row.source_quote_id || "")) ||
+        !quoteById.has(String(row.source_quote_id).toLowerCase()) ||
+        (row.source_agreement_id !== null && row.source_agreement_id !== undefined &&
+          !UUID_PATTERN.test(String(row.source_agreement_id)))
+      ) {
+        return errorResponse("A project record is invalid or not linked to a returned quotation.", 502);
+      }
+      const id = String(row.id).toLowerCase();
+      if (projectIds.has(id)) {
+        return errorResponse("The sales-handoff project response contains duplicate records.", 502);
+      }
+      projectIds.add(id);
+      const agreementId = row.source_agreement_id ? String(row.source_agreement_id).toLowerCase() : null;
+      if (agreementId && !agreementById.has(agreementId)) {
+        return errorResponse("A project references an agreement that was not returned by the sales-handoff read.", 502);
+      }
+      projects.push({
+        id,
+        client_id: String(row.client_id).toLowerCase(),
+        name: tenderText(row.name, 240),
+        status: tenderText(row.status, 80),
+        due_date: commercialDate(row.due_date, 20),
+        value: commercialAmount(row.value),
+        payment_status: tenderText(row.payment_status, 80),
+        source_quote_id: String(row.source_quote_id).toLowerCase(),
+        source_agreement_id: agreementId
+      });
+    }
+
+    const responseData = {
+      ok: true,
+      quotes,
+      agreements,
+      projects,
+      counts: {
+        quotes: quotes.length,
+        agreements: agreements.length,
+        projects: projects.length
+      }
+    };
+    if (new TextEncoder().encode(JSON.stringify(responseData)).byteLength > 2 * 1024 * 1024) {
+      return errorResponse("The sales-handoff workspace exceeds the safe response size and requires paginated retrieval.", 422);
+    }
+    return jsonResponse(responseData);
+  }
+
+  async function listQuoteItems(url, pathname) {
+    const match = pathname.match(/^\/api\/admin\/quotes\/([0-9a-f-]+)\/items$/i);
+    const quoteId = match && match[1] && UUID_PATTERN.test(match[1])
+      ? match[1].toLowerCase()
+      : "";
+    if (!quoteId) {
+      return errorResponse("A valid quotation is required.", 400);
+    }
+    if ([...url.searchParams.keys()].length > 0) {
+      return errorResponse("The quote-items route does not accept query parameters.", 400);
+    }
+
+    const result = await fixedCommercialRows(
+      "/rest/v1/quote_items?select=service_name_snapshot,description,quantity,billing_interval,position&quote_id=eq." +
+        quoteId + "&order=position.asc&limit=101",
+      "The quotation's saved service line items could not be loaded."
+    );
+    if (!result.ok) return result.response;
+    if (result.rows.length > 100) {
+      return errorResponse("This quotation has too many service line items for the fixed read limit.", 422);
+    }
+
+    const items = [];
+    const positions = new Set();
+    for (const row of result.rows) {
+      if (
+        !row ||
+        typeof row !== "object" ||
+        typeof row.service_name_snapshot !== "string" ||
+        !row.service_name_snapshot.trim() ||
+        row.service_name_snapshot.length > 240 ||
+        typeof row.description !== "string" ||
+        row.description.length > 12000 ||
+        !Number.isFinite(Number(row.quantity)) ||
+        Number(row.quantity) <= 0 ||
+        typeof row.billing_interval !== "string" ||
+        row.billing_interval.length > 80 ||
+        !Number.isInteger(Number(row.position)) ||
+        Number(row.position) < 0 ||
+        Number(row.position) > 10000
+      ) {
+        return errorResponse("A quotation line-item record is invalid.", 502);
+      }
+      const position = Number(row.position);
+      if (positions.has(position)) {
+        return errorResponse("The quotation line-item response contains duplicate positions.", 502);
+      }
+      positions.add(position);
+      items.push({
+        service_name_snapshot: row.service_name_snapshot,
+        description: row.description,
+        quantity: Number(row.quantity),
+        billing_interval: row.billing_interval,
+        position
+      });
+    }
+
+    const responseData = { ok: true, quote_id: quoteId, items };
+    if (new TextEncoder().encode(JSON.stringify(responseData)).byteLength > 512 * 1024) {
+      return errorResponse("The quotation line-item response exceeds the safe read size.", 422);
+    }
+    return jsonResponse(responseData);
+  }
+
   async function leadConsentFailure(result, fallback) {
     if (result.status === 401) {
       await clearSession();
@@ -3384,6 +3839,18 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     if (/^\/api\/admin\/yoco-test-payments\/[0-9a-f-]+\/cleanup$/i.test(url.pathname) && method === "POST") {
       return cleanupYocoTestPayment(request, url.pathname);
+    }
+
+    if (url.pathname === "/api/admin/proposals/review-board" && method === "GET") {
+      return listProposalReviewBoard(url);
+    }
+
+    if (url.pathname === "/api/admin/sales-handoff" && method === "GET") {
+      return listSalesHandoff(url);
+    }
+
+    if (/^\/api\/admin\/quotes\/[0-9a-f-]+\/items$/i.test(url.pathname) && method === "GET") {
+      return listQuoteItems(url, url.pathname);
     }
 
     if (url.pathname === "/api/admin/tender-corporate-groups" && method === "GET") {
