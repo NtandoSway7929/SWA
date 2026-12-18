@@ -295,6 +295,12 @@ document.addEventListener("DOMContentLoaded", function () {
             if (event.target.closest("a")) closeMobileMenu();
         });
 
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape" || !menu.classList.contains("is-open")) return;
+            closeMobileMenu();
+            toggle.focus();
+        });
+
         document.addEventListener("click", function (event) {
             if (!menu.classList.contains("is-open")) return;
             if (!menu.contains(event.target) && !toggle.contains(event.target)) {
