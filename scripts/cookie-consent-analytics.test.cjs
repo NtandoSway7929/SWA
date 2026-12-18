@@ -69,8 +69,7 @@ function createBrowser(options) {
   const fetchCalls = [];
   const replacements = [];
   const warnings = [];
-  let cookieString = ["_ga=GA1.2.123.456", "_gid=GA1.2.987.654", "session=abc", settings.cookie || ""].filter(Boolean).join("; ")
-;
+  let cookieString = ["_ga=GA1.2.123.456", "_gid=GA1.2.987.654", "session=abc", settings.cookie || ""].filter(Boolean).join("; ");
 
   const document = {
     getElementById(id) {
@@ -373,7 +372,25 @@ assert.ok(!cookiePolicy.includes("does not automatically delete Analytics cookie
   "the Cookie Policy must not retain the outdated claim that no cookie-removal attempt is made");
 assert.ok(cookiePolicy.includes("first-party consent cookie scoped to the <code>swayphics.co.za</code> domain"),
   "the Cookie Policy must explain the shared parent-domain consent cookie");
-assert.ok(cookiePolicy.includes("expires after 12 months"),
+assert.ok(cookiePolicy.includes("expires after 365 days"),
   "the Cookie Policy must disclose the shared consent cookie lifetime");
 
-console.log("Cookie consent analytics tests passed (9 scenarios plus policy-accuracy assertions).");
+const servicePageScript = fs.readFileSync(path.join(__dirname, "..", "service-pages.js"), "utf8");
+const insightsAnalyticsScript = fs.readFileSync(path.join(__dirname, "..", "insights", "analytics.js"), "utf8");
+for (const [label, source] of [
+  ["service pages", servicePageScript],
+  ["Insights", insightsAnalyticsScript]
+]) {
+  assert.match(source, /function readSharedConsentCookie\(/,
+    label + " must read the shared consent cookie");
+  assert.match(source, /function writeSharedConsentCookie\(/,
+    label + " must write the shared consent cookie");
+  assert.match(source, /Domain=swayphics\\.co\\.za|Domain=swayphics\.co\.za/,
+    label + " must scope consent to the parent domain");
+  assert.match(source, /Max-Age=\"?\s*\+?\s*CONSENT_COOKIE_MAX_AGE/,
+    label + " must apply the disclosed consent-cookie lifetime");
+}
+assert.ok(insightsAnalyticsScript.includes('var POLICY_VERSION = "2026-12-18";'),
+  "Insights consent events must use the current Cookie Policy version");
+
+console.log("Cookie consent analytics tests passed (9 scenarios, cross-script checks and policy-accuracy assertions).");
