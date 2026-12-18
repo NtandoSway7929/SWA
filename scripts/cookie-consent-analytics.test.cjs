@@ -227,10 +227,10 @@ function assertConsentEvent(browser, index, expected) {
   assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
   assert.ok(browser.cookieWrites.some(value =>
     /^swayphics_cookie_consent=accepted/.test(value) &&
-    /Domain=swayphics\\.co\\.za/i.test(value) &&
+    /Domain=swayphics\.co\.za/i.test(value) &&
     /; Secure/i.test(value) &&
     /SameSite=Lax/i.test(value) &&
-    /Path=\\//i.test(value) &&
+    /Path=\//i.test(value) &&
     /Max-Age=31536000/i.test(value)
   ), "Consent must be stored in a secure parent-domain cookie shared with Insights.");
   assertConsentEvent(browser, 0, {
