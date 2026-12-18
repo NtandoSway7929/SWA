@@ -3,15 +3,14 @@
   "generatedAt": "2026-12-18",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "security/p2-04-homepage-service-prefill-js-20261218",
-    "commit": "f3517246f18987321d98a81a3264aea1e866fece"
+    "branch": "security/p2-04-homepage-anchor-navigation-js-20261218",
+    "commit": "8c3d1d7e42a2c34b4400b23e2ca3b2d2a4a5a7e4"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "updatedInPullRequest": 531,
-    "sourceCommit": "f3517246f18987321d98a81a3264aea1e866fece",
-    "note": "Manifest reconciled against the exact homepage source inventory after externalising the service-enquiry prefill script; CI manifest-consistency test verifies the full page-level inventory."
+    "sourceCommit": "8c3d1d7e42a2c34b4400b23e2ca3b2d2a4a5a7e4",
+    "note": "Manifest reconciled against the full production HTML inventory after externalising the 45,066-byte homepage public-experience script; CI verifies exact page-level counts and hashes."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -20,10 +19,10 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 35,
-    "inlineScriptBytes": 322951,
-    "inlineScriptHashEntries": 35,
-    "uniqueInlineScriptHashes": 25,
+    "inlineScriptElements": 32,
+    "inlineScriptBytes": 273423,
+    "inlineScriptHashEntries": 32,
+    "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
     "inlineStyleBytes": 715534,
@@ -225,12 +224,9 @@
     },
     {
       "path": "index.html",
-      "inlineScriptCount": 6,
-      "inlineScriptBytes": 61725,
+      "inlineScriptCount": 3,
+      "inlineScriptBytes": 12197,
       "inlineScriptHashes": [
-        "sha256-rO7z3ScwidrLOFZeeY5aUeujsZmayCjR8LkI6z/RXjE=",
-        "sha256-NHmeiK9824Dn1g4mOsr8qiNHBJBcgT8we7kltR0pTMs=",
-        "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=",
         "sha256-XGZ24sSp1EDZJigTTNWkz1l38p7/f5KEfewHDYlEqXA=",
         "sha256-4E5i8IRjg/0a34BslQCEJIj1k5Fm6yftd5K2k0FASSM=",
         "sha256-d8+uOSl4BXMeaiOg8xuuDmoz1rce2079+UK8/2pnkTg="
