@@ -37,7 +37,7 @@ case "$MODE" in
     fi
 
     echo "Running pa11y audit on $TARGET..." >&2
-    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json 2>/dev/null > "$TEMP_DIR/pa11y-report.json"; then
+    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json 2>"$TEMP_DIR/pa11y-stderr.log" > "$TEMP_DIR/pa11y-report.json"; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
@@ -102,6 +102,10 @@ PA11Y_STATUS=$(report_status pa11y "$TEMP_DIR/pa11y-report.json" "$PA11Y_EXIT")
 if [ "$PA11Y_STATUS" != "completed" ] || { [ "$MODE" = "url" ] && [ "$AXE_STATUS" != "completed" ]; }; then
   echo "$SCRIPT_NAME: incomplete audit; refusing to report a violation total" >&2
   echo "$SCRIPT_NAME: tool status: @axe-core/cli@$AXE_VERSION=$AXE_STATUS (exit $AXE_EXIT), pa11y@$PA11Y_VERSION=$PA11Y_STATUS (exit $PA11Y_EXIT)" >&2
+  if [ -s "$TEMP_DIR/pa11y-stderr.log" ]; then
+    echo "$SCRIPT_NAME: Pa11y diagnostic output follows:" >&2
+    cat "$TEMP_DIR/pa11y-stderr.log" >&2
+  fi
   exit 1
 fi
 
