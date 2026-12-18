@@ -143,6 +143,8 @@ function isKnownRoute(pathname, method) {
   if (pathname === "/api/login") return method === "POST";
   if (pathname === "/api/session") return method === "GET";
   if (pathname === "/api/logout") return method === "POST";
+  if (pathname === "/api/admin/invoices/partial-payment") return method === "GET";
+  if (/^\/api\/admin\/invoices\/[0-9a-f-]+\/partial-payment$/i.test(pathname)) return method === "PUT";
   if (pathname === "/api/admin/manual-payments/queue") return method === "GET";
   if (pathname === "/api/admin/manual-payments") return method === "POST";
   if (pathname === "/api/admin/bank-transfers/queue") return method === "GET";
@@ -253,7 +255,7 @@ export async function handleAdminBffRequest(request, env) {
 
   if (!pathname.startsWith("/api/") && pathname !== "/api") return null;
   if (!isKnownRoute(pathname, method)) {
-    if (method !== "GET" && method !== "POST") {
+    if (method !== "GET" && method !== "POST" && method !== "PUT") {
       return jsonError("Method not allowed.", 405);
     }
     return jsonError("Not found.", 404);
