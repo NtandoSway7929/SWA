@@ -38,7 +38,7 @@ test("homepage public-experience asset remains a classic parser-blocking script 
   const position = homepage.indexOf(tag);
   const anchorPosition = homepage.indexOf(anchorTag);
   const mobilePosition = homepage.indexOf(mobileTag);
-  const navigationHelper = homepage.indexOf("(function () {\n\n    const navigation =", position);
+  const navigationHelper = homepage.indexOf('<script id="sway-homepage-navigation-helper" src="/homepage-navigation-helper.js?v=20261218-csp-navigation-helper-1"></script>', position);
   const cookieConsent = homepage.indexOf('const CONSENT_KEY = "swayphics_cookie_consent";', position);
   const analyticsTracker = homepage.indexOf("window.swayphicsTrack = track;", position);
 
