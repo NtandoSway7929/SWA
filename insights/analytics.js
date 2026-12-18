@@ -2,8 +2,9 @@
   "use strict";
 
   var CONSENT_KEY = "swayphics_cookie_consent";
+  var CONSENT_COOKIE_MAX_AGE = 31536000;
   var SESSION_KEY = "swayphics_cookie_analytics_session";
-  var POLICY_VERSION = "2026-12-10";
+  var POLICY_VERSION = "2026-12-18";
   var GA_MEASUREMENT_ID = "G-YNVEVHGFTZ";
   var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
   var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
@@ -17,12 +18,54 @@
   var selectionSource = "banner";
   var analyticsAllowed = false;
 
-  function getConsent() {
+  function readSharedConsentCookie() {
     try {
-      return window.localStorage.getItem(CONSENT_KEY);
+      var prefix = CONSENT_KEY + "=";
+      var entry = String(document.cookie || "").split(";").map(function (item) {
+        return item.trim();
+      }).find(function (item) {
+        return item.indexOf(prefix) === 0;
+      });
+      if (!entry) return null;
+      var value = decodeURIComponent(entry.slice(prefix.length));
+      return value === "accepted" || value === "rejected" ? value : null;
     } catch (error) {
       return null;
     }
+  }
+
+  function writeSharedConsentCookie(value) {
+    if (value !== "accepted" && value !== "rejected") return;
+
+    var hostname = String(window.location && window.location.hostname || "").toLowerCase();
+    var isSwayphicsDomain = hostname === "swayphics.co.za" || hostname.endsWith(".swayphics.co.za");
+    var domainAttribute = isSwayphicsDomain ? "; Domain=swayphics.co.za" : "";
+    var secureAttribute = window.location && window.location.protocol === "https:" ? "; Secure" : "";
+
+    try {
+      document.cookie = CONSENT_KEY + "=" + encodeURIComponent(value) +
+        "; Path=/; Max-Age=" + CONSENT_COOKIE_MAX_AGE +
+        "; SameSite=Lax" + domainAttribute + secureAttribute;
+    } catch (error) {
+      console.warn("The shared Insights cookie preference could not be saved.", error);
+    }
+  }
+
+  function getConsent() {
+    var sharedValue = readSharedConsentCookie();
+    if (sharedValue) return sharedValue;
+
+    try {
+      var legacyValue = window.localStorage.getItem(CONSENT_KEY);
+      if (legacyValue === "accepted" || legacyValue === "rejected") {
+        writeSharedConsentCookie(legacyValue);
+        return legacyValue;
+      }
+    } catch (error) {
+      return null;
+    }
+
+    return null;
   }
 
   function getSessionId() {
@@ -144,10 +187,11 @@
 
   function setConsent(value, source) {
     var previousValue = getConsent();
+    writeSharedConsentCookie(value);
     try {
       window.localStorage.setItem(CONSENT_KEY, value);
     } catch (error) {
-      console.warn("Insights cookie preference could not be saved.", error);
+      console.warn("The same-origin Insights consent copy could not be stored.", error);
     }
     recordConsent(value, previousValue, source || selectionSource);
     if (value === "accepted") loadAnalytics();
