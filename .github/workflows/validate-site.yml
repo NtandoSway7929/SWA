@@ -314,6 +314,48 @@ jobs:
           print("Inline JavaScript validation passed.")
           PY
 
+      - name: Diagnose CSP manifest after BOF page integration
+        run: |
+          node <<'NODE'
+          const { buildInventory } = require("./scripts/csp-source-inventory.cjs");
+          const inventory = buildInventory();
+          const materialPages = inventory.pages.filter((page) =>
+            page.inlineScriptCount > 0 ||
+            page.inlineStyleBlockCount > 0 ||
+            page.inlineStyleAttributeCount > 0
+          );
+          const totals = {
+            pagesWithInlineMaterial: materialPages.length,
+            pagesWithInlineScripts: inventory.pages.filter((page) => page.inlineScriptCount > 0).length,
+            inlineScriptElements: materialPages.reduce((sum, page) => sum + page.inlineScriptCount, 0),
+            inlineScriptBytes: inventory.totalInlineScriptBytes,
+            inlineScriptHashEntries: materialPages.reduce((sum, page) => sum + page.inlineScriptHashes.length, 0),
+            uniqueInlineScriptHashes: new Set(inventory.pages.flatMap((page) => page.inlineScriptHashes)).size,
+            pagesWithInlineStyleBlocks: inventory.pages.filter((page) => page.inlineStyleBlockCount > 0).length,
+            inlineStyleBlocks: materialPages.reduce((sum, page) => sum + page.inlineStyleBlockCount, 0),
+            inlineStyleBytes: inventory.totalInlineStyleBytes,
+            inlineStyleHashEntries: materialPages.reduce((sum, page) => sum + page.inlineStyleHashes.length, 0),
+            uniqueInlineStyleHashes: inventory.inlineStyleHashes.length,
+            pagesWithInlineStyleAttributes: inventory.pages.filter((page) => page.inlineStyleAttributeCount > 0).length,
+            inlineStyleAttributes: inventory.totalInlineStyleAttributes,
+            pagesWithQuotedInlineEventHandlers: inventory.pages.filter((page) => page.inlineEventHandlerAttributes.length > 0).length,
+            quotedInlineEventHandlers: inventory.pages.reduce((sum, page) => sum + page.inlineEventHandlerAttributes.length, 0),
+            externalScriptHosts: inventory.externalScriptHosts,
+            externalScriptTagsMissingSri: inventory.externalScriptsMissingSri.length
+          };
+          const paths = new Set([
+            "business-opportunity-finder/index.html",
+            "admin-dashboard/business-assessments.html"
+          ]);
+          const pages = inventory.pages.filter((page) => paths.has(page.path));
+          console.log("CSP_MANIFEST_PATCH=" + JSON.stringify({
+            pageCount: inventory.pageCount,
+            totals,
+            pages
+          }));
+          if (pages.length !== 2) process.exitCode = 1;
+          NODE
+
       - name: Test and report CSP source inventory
         run: |
           node --test scripts/csp-source-inventory.test.cjs
