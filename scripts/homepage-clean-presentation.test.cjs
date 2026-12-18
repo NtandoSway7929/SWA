@@ -73,7 +73,9 @@ test("text feedback and accessible ratings remain after icon removal", () => {
   assert.ok(home.includes("Your enquiry has been received"));
   const accessibleRating = "aria-label=" + '"' + "$" + "{rating} out of 5 rating" + '"' ;
   assert.ok(home.includes(accessibleRating));
-  assert.ok(home.includes(".form-status.success") || fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8").includes(".form-status.success"));
+  const foundationCss = fs.readFileSync(path.join(root, "homepage-foundation.css"), "utf8");
+  const sectionsCss = fs.readFileSync(path.join(root, "homepage-sections.css"), "utf8");
+  assert.ok(home.includes(".form-status.success") || foundationCss.includes(".form-status.success") || sectionsCss.includes(".form-status.success"));
 });
 
 
