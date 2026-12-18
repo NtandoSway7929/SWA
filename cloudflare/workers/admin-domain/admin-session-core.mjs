@@ -3521,11 +3521,16 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return jsonResponse({ ok: true, entries, receipts });
   }
 
-  async function getBudgetReceiptDownloadUrl(pathname) {
-    const receiptId = routeUuid(
-      pathname,
+  function budgetReceiptIdFromPath(pathname) {
+    const match = pathname.match(
       /^\/api\/admin\/budget\/receipts\/([0-9a-f-]+)\/download$/i
     );
+    const receiptId = match && match[1] ? match[1] : "";
+    return UUID_PATTERN.test(receiptId) ? receiptId.toLowerCase() : "";
+  }
+
+  async function getBudgetReceiptDownloadUrl(pathname) {
+    const receiptId = budgetReceiptIdFromPath(pathname);
     if (!receiptId) {
       return errorResponse("A valid budget receipt is required.", 400);
     }
