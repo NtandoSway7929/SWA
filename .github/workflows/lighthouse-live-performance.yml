@@ -159,7 +159,7 @@ jobs:
           home|https://swayphics.co.za/
           website-design|https://swayphics.co.za/services/website-design/
           booking|https://booking.swayphics.co.za/
-          insights|https://swayphics.co.za/insights/
+          insights|https://insights.swayphics.co.za/
           ROUTES
 
           echo "LIGHTHOUSE_AUDIT_FAILED=$failed" >> "$GITHUB_ENV"

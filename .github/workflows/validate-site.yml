@@ -302,6 +302,9 @@ jobs:
           print("Inline JavaScript validation passed.")
           PY
 
+      - name: Test homepage service labels and Lighthouse route targets
+        run: node --test scripts/homepage-service-link-text.test.cjs scripts/lighthouse-route-targets.test.cjs
+
       - name: Test and report CSP source inventory
         run: |
           node --test scripts/csp-source-inventory.test.cjs
