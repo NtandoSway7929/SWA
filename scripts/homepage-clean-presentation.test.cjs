@@ -6,6 +6,7 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const motionCss = fs.readFileSync(path.join(root, "swayphics-motion.css"), "utf8");
+const websiteDesign = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
 
 test("the homepage has no first-load splash or animated loading-logo overlay", () => {
   for (const removed of [
@@ -117,4 +118,26 @@ test("the contact background video is deferred and respects reduced motion", () 
   assert.ok(loader.includes('"(prefers-reduced-motion: reduce)"'));
   assert.ok(loader.includes('!isNearViewport'));
   assert.ok(loader.includes('video.dataset.sourceUrl = preferredURL'));
+});
+
+
+test("small-screen homepage keeps the responsive still hero instead of loading decorative video", () => {
+  const loaderStart = home.indexOf("const startHeroVideo = () => {");
+  const loaderEnd = home.indexOf("const loadVideo = () => {", loaderStart);
+  assert.ok(loaderStart >= 0 && loaderEnd > loaderStart);
+
+  const loaderGuard = home.slice(loaderStart, loaderEnd);
+  assert.ok(loaderGuard.includes('window.matchMedia("(prefers-reduced-motion: reduce)").matches'));
+  assert.ok(loaderGuard.includes('window.matchMedia("(max-width: 700px)").matches'));
+  assert.ok(loaderGuard.includes("if (prefersReducedMotion || isSmallScreen)"));
+  assert.ok(home.includes('class="hero-image-final"'));
+  assert.ok(home.includes('fetchpriority="high"'));
+  assert.ok(home.includes('data-src="hero-video.mp4"'));
+});
+
+test("Website Design hero background image is preloaded at high priority", () => {
+  assert.ok(websiteDesign.includes(
+    '<link rel="preload" as="image" href="https://images.unsplash.com/photo-1782898669123-34d615cdc94b?auto=format&amp;fit=crop&amp;w=2200&amp;q=85" fetchpriority="high">'
+  ));
+  assert.ok(websiteDesign.includes("--sp-service-hero-image: url("));
 });
