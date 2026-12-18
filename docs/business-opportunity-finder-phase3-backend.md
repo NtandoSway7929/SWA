@@ -74,6 +74,17 @@ Therefore:
 
 No production probe, deployment or real respondent request has been performed as part of this source review.
 
+## Admin authorization helper compatibility
+
+The candidate helper-hardening migration `20261213140000_harden_swayphics_admin_helper_search_path.sql` now preserves both controls required by the later admin MFA work:
+
+- `SECURITY DEFINER` functions use an empty `search_path` and schema-qualified table references.
+- `is_swayphics_admin()` and `is_swayphics_owner()` require a JWT with `aal = aal2`, as well as an active allowlist record (and owner role for the owner predicate).
+
+The helper function definitions are now semantically aligned with PR #496's AAL2 migration, so applying the earlier search-path hardening migration after the AAL2 migration will not remove the second-factor gate. PR #496's separate `generate_admin_due_notifications()` wrapper and five InnerMe RLS policy changes remain separate and still require full review.
+
+The conversion database regression suite now sets synthetic AAL2 claims for privileged fixtures and checks that AAL1 owner sessions are denied both helper authorization and `admin_users` RLS access. This is candidate-only work; production AAL2 enforcement remains blocked until TOTP enrollment and the release/security gates are complete.
+
 ## Database controls
 
 - `business_assessments` stores versioned answers, server-generated findings and the report snapshot.
