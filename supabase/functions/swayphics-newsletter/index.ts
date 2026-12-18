@@ -148,12 +148,15 @@ async function sendConfirmationEmail(
   const confirmationUrl =
     "https://insights.swayphics.co.za/?newsletter_action=confirm&token=" +
     encodeURIComponent(rawToken);
-  const unsubscribeUrl = SUPABASE_URL +
+  const oneClickUnsubscribeUrl = SUPABASE_URL +
     "/functions/v1/swayphics-newsletter?action=unsubscribe&token=" +
+    encodeURIComponent(rawToken);
+  const unsubscribePageUrl =
+    "https://insights.swayphics.co.za/?newsletter_action=unsubscribe&token=" +
     encodeURIComponent(rawToken);
 
   const safeConfirmationUrl = escapeHtml(confirmationUrl);
-  const safeUnsubscribeUrl = escapeHtml(unsubscribeUrl);
+  const safeUnsubscribeUrl = escapeHtml(unsubscribePageUrl);
   const html = '<!doctype html><html lang="en">' +
     '<body style="margin:0;padding:28px 14px;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#202936">' +
     '<table role="presentation" width="100%"><tr><td align="center">' +
@@ -187,9 +190,9 @@ async function sendConfirmationEmail(
         "We received a request to subscribe you to The Swayphics Edit. Confirm within 24 hours: " +
         confirmationUrl +
         "\n\nIf you did not request this, ignore the message or unsubscribe: " +
-        unsubscribeUrl,
+        unsubscribePageUrl,
       headers: {
-        "List-Unsubscribe": "<" + unsubscribeUrl + ">",
+        "List-Unsubscribe": "<" + oneClickUnsubscribeUrl + ">",
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
     }),
