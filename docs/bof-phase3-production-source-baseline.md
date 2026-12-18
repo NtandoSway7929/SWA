@@ -72,9 +72,18 @@ The #447 rules.mjs also adds public-presence URL normalisation and inspection-co
 
 These are candidate improvements to review and test separately. The restored production snapshot is not a security endorsement and must not be redeployed without a fresh review. In particular, the #447 URL normalisation alone is not sufficient SSRF protection for any future crawler.
 
-## Deployment configuration recovery hold
+## Deployment configuration reconciliation
 
-The live function metadata reports verify_jwt=false. The current main branch has a shared supabase/config.toml, but it does not yet contain a submit-business-assessment function stanza. PR #447 has a candidate config file with that stanza, alongside other function settings; it was not copied from the stale branch because doing so could overwrite newer mainline configuration. Before any future deployment, reconcile a narrowly scoped [functions.submit-business-assessment] verify_jwt = false entry into the current main config, review the complete config diff and verify the deployed gateway setting. This recovery does not alter deployment configuration.
+The current mainline supabase/config.toml has been preserved and now contains one narrowly scoped entry:
+
+```toml
+[functions.submit-business-assessment]
+verify_jwt = false
+```
+
+This matches the live function metadata captured during the read-only audit. It is a repository configuration baseline only: no Supabase config was pushed, no function was redeployed and no production gateway setting was changed. The source regression test asserts that this section exists exactly once and remains `verify_jwt = false`.
+
+Before any future deployment, review the complete config diff and verify the deployed gateway setting after deployment. The function remains a public endpoint whose origin, payload, rate-limit and idempotency controls must be enforced in its handler; `verify_jwt = false` is not an authentication control.
 
 ## Known dependency exception
 
