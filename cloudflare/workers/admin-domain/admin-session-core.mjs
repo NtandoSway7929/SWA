@@ -1638,8 +1638,9 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     return date.toISOString().slice(0, 10);
   }
 
-  function bankStatementFailure(result, fallback) {
+  async function bankStatementFailure(result, fallback) {
     if (result.status === 401) {
+      await clearSession();
       return errorResponse("Administrator access is no longer valid. Sign in again.", 401);
     }
     if (result.status === 403) {
@@ -1686,7 +1687,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     );
 
     if (!result.ok) {
-      return bankStatementFailure(result, "Saved bank statements could not be loaded.");
+      return await bankStatementFailure(result, "Saved bank statements could not be loaded.");
     }
     if (!Array.isArray(result.data)) {
       return errorResponse("The saved bank-statement list response was invalid.", 502);
@@ -1762,10 +1763,10 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     ]);
 
     if (!importResult.ok) {
-      return bankStatementFailure(importResult, "The saved bank statement could not be loaded.");
+      return await bankStatementFailure(importResult, "The saved bank statement could not be loaded.");
     }
     if (!lineResult.ok) {
-      return bankStatementFailure(lineResult, "Statement transaction rows could not be loaded.");
+      return await bankStatementFailure(lineResult, "Statement transaction rows could not be loaded.");
     }
 
     const record = Array.isArray(importResult.data) ? importResult.data[0] : null;
@@ -1834,7 +1835,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
       { method: "GET", accessToken: currentSession.accessToken }
     );
     if (!recordResult.ok) {
-      return bankStatementFailure(recordResult, "The selected bank statement could not be loaded.");
+      return await bankStatementFailure(recordResult, "The selected bank statement could not be loaded.");
     }
     const record = Array.isArray(recordResult.data) ? recordResult.data[0] : null;
     if (!record || record.id !== importId ||
@@ -1864,7 +1865,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
 
     for (const result of [paymentsResult, entriesResult, usedResult]) {
       if (!result.ok) {
-        return bankStatementFailure(result, "Eligible bank-matching records could not be loaded.");
+        return await bankStatementFailure(result, "Eligible bank-matching records could not be loaded.");
       }
       if (!Array.isArray(result.data)) {
         return errorResponse("The bank-matching candidate response was invalid.", 502);
@@ -2065,10 +2066,12 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
   }
 
   async function reviewBankStatementLine(request, pathname) {
-    const lineId = bankStatementImportId(
-      pathname.replace("/api/admin/bank-statements/lines/", "/api/admin/bank-statements/imports/"),
-      ""
+    const lineMatch = pathname.match(
+      /^\/api\/admin\/bank-statements\/lines\/([0-9a-f-]+)\/review$/i
     );
+    const lineId = lineMatch && UUID_PATTERN.test(lineMatch[1])
+      ? lineMatch[1].toLowerCase()
+      : "";
     if (!lineId) {
       return errorResponse("A valid bank-statement line is required.", 400);
     }
@@ -2134,7 +2137,7 @@ export function createAdminSessionActor(storage, env, fetchImpl = fetch, now = (
     });
 
     if (!result.ok) {
-      return bankStatementFailure(
+      return await bankStatementFailure(
         result,
         "The bank-statement review decision could not be recorded. Refresh this line before retrying."
       );
