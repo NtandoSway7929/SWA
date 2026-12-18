@@ -207,3 +207,16 @@ All three use the current administrator's server-held Supabase user JWT and fixe
 The production audit confirms active-admin RLS on all six read tables: quotes, quote_review_responses, quote_review_links, quote_items, swayphics_project_agreements and client_projects. Authenticated direct writes to review responses/links/items/agreements are not granted. The current database row counts for these six tables were zero when audited on 18 December 2026. See docs/admin-bff-commercial-read-permission-audit.md for table grants, policies, constraints and the separate guarded commercial write RPCs.
 
 Proposal issuance/revocation, accepted-quote client conversion and project creation are intentionally not part of this read-only slice. Their existing SECURITY DEFINER RPCs enforce active-admin access, row locks, current proposal/terms acceptance and related-record preconditions; they need separate BFF routes and workflow tests. The existing proposal-delivery.js and proposal-sales-handoff.js modules have not been migrated and still use localStorage tokens. These prototype routes are not deployed.
+
+
+## Shared admin BFF browser client adapter
+
+Added `admin-dashboard/admin-session-client.js` as a dormant same-origin client wrapper for the BFF:
+- `signIn(email, password)` → `POST /api/login`
+- `getSession()` → `GET /api/session`
+- `signOut()` → `POST /api/logout` (handles the BFF's 204 No Content response)
+- `request(path, options)` for named same-origin `/api/admin/*` routes
+
+The wrapper uses the HttpOnly session cookie through `credentials: "same-origin"`, no-store JSON requests, and does not expose an Authorization header, Supabase token access, localStorage or an arbitrary external URL. It restricts methods to GET/POST/PUT and validates request-body shape before fetching. Added 13 Node tests in `scripts/admin-session-client.test.cjs` and wired them into `validate-site.yml`.
+
+**The adapter is not loaded by `admin/index.html` or `admin-dashboard/index.html`.** The current login and dashboard remain unchanged on the browser-token architecture. This is a migration building block only; it does not enable mixed BFF/localStorage authentication. The shared-shell migration must still move the login, bootstrap, logout and all 20 token consumers together.
