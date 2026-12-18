@@ -37,6 +37,10 @@ test('native PostgreSQL stderr is handled across backup, verification and restor
 test('Windows PowerShell 5.1 native stderr regression test is wired into CI', () => {
   const workflow = read('.github/workflows/backup-recovery-validation.yml');
   const probe = read('scripts/test-powershell-5.1-native-stderr.ps1');
+  assert.match(probe, /param\(\[string\]\$ProjectRoot\)/);
+  assert.match(probe, /if \(\[string\]::IsNullOrWhiteSpace\(\$ProjectRoot\)\)/);
+  assert.match(probe, /\$ProjectRoot = Split-Path -Parent \$PSScriptRoot/);
+  assert.doesNotMatch(probe, /param\(\[string\]\$ProjectRoot\s*=/);
   assert.ok(workflow.includes('shell: powershell'));
   assert.ok(workflow.includes('test-powershell-5.1-native-stderr.ps1'));
   assert.ok(probe.includes('[System.Management.Automation.Language.Parser]::ParseFile'));
