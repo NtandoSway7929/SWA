@@ -11,6 +11,7 @@ on:
       - "supabase/migrations/20261213180000_harden_business_assessment_rate_limit_arguments.sql"
       - "supabase/tests/business-assessment-conversion-baseline.sql"
       - "supabase/tests/business-assessment-conversion.test.sql"
+      - "supabase/tests/business-assessment-contact-idempotency.test.sql"
       - "scripts/bof-lead-conversion-concurrency.test.sh"
       - "scripts/bof-assessment-rate-limit-concurrency.test.sh"
       - ".github/workflows/bof-lead-conversion-db-qa.yml"
@@ -46,6 +47,7 @@ jobs:
           supabase init --workdir "$SUPABASE_WORKDIR"
           mkdir -p "$SUPABASE_WORKDIR/supabase/tests"
           cp "$GITHUB_WORKSPACE/supabase/tests/business-assessment-conversion.test.sql" "$SUPABASE_WORKDIR/supabase/tests/"
+          cp "$GITHUB_WORKSPACE/supabase/tests/business-assessment-contact-idempotency.test.sql" "$SUPABASE_WORKDIR/supabase/tests/"
       - name: Start disposable Supabase
         working-directory: /tmp/bof-lead-conversion-supabase
         run: supabase start
@@ -65,7 +67,9 @@ jobs:
             -f "$GITHUB_WORKSPACE/supabase/migrations/20261213180000_harden_business_assessment_rate_limit_arguments.sql"
       - name: Execute database integration assertions
         working-directory: /tmp/bof-lead-conversion-supabase
-        run: supabase test db supabase/tests/business-assessment-conversion.test.sql
+        run: |
+          supabase test db supabase/tests/business-assessment-conversion.test.sql
+          supabase test db supabase/tests/business-assessment-contact-idempotency.test.sql
       - name: Run two-session conversion concurrency test
         working-directory: /tmp/bof-lead-conversion-supabase
         shell: bash
