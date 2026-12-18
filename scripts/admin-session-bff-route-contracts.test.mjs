@@ -26,6 +26,10 @@ const reconciliationEdge = readFileSync(
   new URL("../supabase/functions/reconcile-payment/index.ts", import.meta.url),
   "utf8"
 );
+const commercialReadAudit = readFileSync(
+  new URL("../docs/admin-bff-commercial-read-permission-audit.md", import.meta.url),
+  "utf8"
+);
 const leadConsentMigration = readFileSync(
   new URL("../supabase/migrations/20261127140000_standard_lead_email_consent.sql", import.meta.url),
   "utf8"
@@ -377,4 +381,23 @@ test("Tender & Corporate Groups route catalogue distinguishes the read-only slic
   assert.match(contracts, /promote-to-crm[^\n]*Proposed only, not exposed/i);
   assert.match(contracts, /send-permission-request[^\n]*Not implemented/i);
   assert.match(contracts, /docs\/admin-bff-tender-corporate-groups-permission-audit\.md/);
+});
+
+test("proposal and sales handoff BFF reads use explicit active-admin RLS projections and safe relationship bounds", () => {
+  assert.ok(bffRouter.includes("/api/admin/proposals/review-board"));
+  assert.ok(bffRouter.includes("/api/admin/sales-handoff"));
+  assert.ok(bffRouter.includes("/api/admin/quotes"));
+  assert.match(bffCore, /\/rest\/v1\/quotes\?select=id,status,quote_number,proposal_id,proposal_version_id,valid_until/);
+  assert.match(bffCore, /\/rest\/v1\/quote_review_responses\?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at/);
+  assert.match(bffCore, /\/rest\/v1\/quote_review_links\?select=id,quote_id,expires_at,revoked_at,responded_at/);
+  assert.doesNotMatch(bffCore, /quote_review_links\?select=[^\n"]*token_hash/i);
+  assert.match(bffCore, /\/rest\/v1\/swayphics_project_agreements\?select=/);
+  assert.match(bffCore, /\/rest\/v1\/client_projects\?select=/);
+  assert.match(bffCore, /\/rest\/v1\/quote_items\?select=service_name_snapshot,description,quantity,billing_interval,position/);
+  assert.match(bffCore, /limit=101/);
+  assert.match(bffCore, /byteLength > 2 \* 1024 \* 1024/);
+  assert.match(commercialReadAudit, /Each table's inspected authenticated policy uses/);
+  assert.match(commercialReadAudit, /quote_review_links\.token_hash/);
+  assert.match(commercialReadAudit, /does not call any commercial write RPC/);
+  assert.match(commercialReadAudit, /zero rows in these six tables at audit time/);
 });
