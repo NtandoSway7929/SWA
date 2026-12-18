@@ -21,6 +21,17 @@ MODE="${1:-}"
 TARGET="${2:-}"
 FORMAT="${3:-text}"
 
+AXE_BROWSER_ARGS=()
+if [ -n "${CHROMEDRIVER_PATH:-}" ]; then
+  AXE_BROWSER_ARGS+=(--chromedriver-path "$CHROMEDRIVER_PATH")
+fi
+if [ -n "${CHROME_PATH:-}" ]; then
+  AXE_BROWSER_ARGS+=(--chrome-path "$CHROME_PATH")
+fi
+if [ "${CI:-}" = "true" ]; then
+  AXE_BROWSER_ARGS+=(--chrome-options=no-sandbox,disable-setuid-sandbox,disable-dev-shm-usage)
+fi
+
 if [ -z "$MODE" ] || [ -z "$TARGET" ]; then
   echo "Usage: bash audit-a11y.sh url <url> [--json]" >&2
   echo "       bash audit-a11y.sh file <path> [--json]" >&2
@@ -30,14 +41,24 @@ fi
 case "$MODE" in
   url)
     echo "Running axe-core audit on $TARGET..." >&2
-    if npx --yes "@axe-core/cli@$AXE_VERSION" "$TARGET" --dir "$TEMP_DIR" --save axe-report.json >&2; then
+    if npx --yes "@axe-core/cli@$AXE_VERSION" "$TARGET" "${AXE_BROWSER_ARGS[@]}" --dir "$TEMP_DIR" --save axe-report.json >&2; then
       AXE_EXIT=0
     else
       AXE_EXIT=$?
     fi
 
     echo "Running pa11y audit on $TARGET..." >&2
-    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json 2>/dev/null > "$TEMP_DIR/pa11y-report.json"; then
+    PA11Y_CONFIG_ARGS=()
+    if [ "${CI:-}" = "true" ]; then
+      # GitHub-hosted Ubuntu runners may disable unprivileged user namespaces.
+      # Keep the sandbox relaxation limited to this isolated CI browser process.
+      cat > "$TEMP_DIR/pa11y-config.json" <<'JSON'
+{"chromeLaunchConfig":{"args":["--no-sandbox","--disable-setuid-sandbox"]}}
+JSON
+      PA11Y_CONFIG_ARGS=(--config "$TEMP_DIR/pa11y-config.json")
+    fi
+
+    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" "${PA11Y_CONFIG_ARGS[@]}" --reporter json 2>"$TEMP_DIR/pa11y-stderr.log" > "$TEMP_DIR/pa11y-report.json"; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
@@ -102,6 +123,10 @@ PA11Y_STATUS=$(report_status pa11y "$TEMP_DIR/pa11y-report.json" "$PA11Y_EXIT")
 if [ "$PA11Y_STATUS" != "completed" ] || { [ "$MODE" = "url" ] && [ "$AXE_STATUS" != "completed" ]; }; then
   echo "$SCRIPT_NAME: incomplete audit; refusing to report a violation total" >&2
   echo "$SCRIPT_NAME: tool status: @axe-core/cli@$AXE_VERSION=$AXE_STATUS (exit $AXE_EXIT), pa11y@$PA11Y_VERSION=$PA11Y_STATUS (exit $PA11Y_EXIT)" >&2
+  if [ -s "$TEMP_DIR/pa11y-stderr.log" ]; then
+    echo "$SCRIPT_NAME: Pa11y diagnostic output follows:" >&2
+    cat "$TEMP_DIR/pa11y-stderr.log" >&2
+  fi
   exit 1
 fi
 

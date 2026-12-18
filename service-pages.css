@@ -4034,3 +4034,71 @@ body.sp-page .sp-back-link:focus-visible {
     outline-offset: 4px;
     border-radius: 2px;
 }
+
+
+/* 2026-12-18: consistent, opaque service-page navigation and accessible entry. */
+body.sp-page .sp-header,
+body.sp-page .sp-header.is-scrolled {
+    background: #FFFFFF !important;
+    border: 1px solid #DCE4EE !important;
+    box-shadow: 0 8px 24px rgba(0,32,150,.075) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.sp-page .sp-nav-links a[aria-current] {
+    color: #002096 !important;
+    font-weight: 800 !important;
+    text-decoration: underline;
+    text-decoration-color: #0152F4;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    background: transparent !important;
+}
+body.sp-page .sp-mobile-menu {
+    background: #FFFFFF !important;
+    border: 1px solid #DCE4EE !important;
+    box-shadow: 0 12px 30px rgba(0,32,150,.10) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.sp-page .sp-mobile-menu a {
+    color: #002096 !important;
+}
+body.sp-page .sp-mobile-menu a:hover {
+    color: #0031C5 !important;
+    background: #F4F6F8 !important;
+}
+body.sp-page .sp-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 14px;
+    z-index: 10002;
+    padding: 11px 15px;
+    border: 1px solid #0031C5;
+    border-radius: 4px;
+    background: #FFFFFF;
+    color: #002096 !important;
+    font-size: .86rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+body.sp-page .sp-skip-link:focus {
+    top: 14px;
+    outline: 3px solid #0152F4;
+    outline-offset: 3px;
+}
+body.sp-page .sp-mobile-toggle:focus-visible,
+body.sp-page .sp-nav-links a:focus-visible,
+body.sp-page .sp-mobile-menu a:focus-visible {
+    outline: 3px solid #0152F4 !important;
+    outline-offset: 3px !important;
+}
+body.sp-page .sp-service-image-hero {
+    padding-top: 108px !important;
+}
+@media (max-width: 700px) {
+    body.sp-page .sp-service-image-hero {
+        min-height: 250px !important;
+        padding: 96px 22px 50px !important;
+    }
+}

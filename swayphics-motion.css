@@ -5,18 +5,16 @@
 }
 
 .sway-motion-item {
-  transition:
-    opacity var(--sway-motion-duration) var(--sway-motion-ease),
-    transform var(--sway-motion-duration) var(--sway-motion-ease),
-    filter var(--sway-motion-duration) var(--sway-motion-ease);
+  transition: transform var(--sway-motion-duration) var(--sway-motion-ease);
   transition-delay: var(--sway-motion-delay, 0ms);
 }
 
 .sway-motion-item.sway-motion-pending {
-  opacity: 0;
+  /* Content stays fully readable while its subtle position transition waits. */
+  opacity: 1;
   transform: translate3d(0, 22px, 0) scale(.99);
-  filter: blur(3px);
-  will-change: opacity, transform;
+  filter: none;
+  will-change: transform;
 }
 
 .sway-motion-item.sway-motion-visible {

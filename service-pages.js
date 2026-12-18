@@ -7,8 +7,9 @@
     "use strict";
 
     const CONSENT_KEY = "swayphics_cookie_consent";
+    const CONSENT_COOKIE_MAX_AGE = 31536000;
     const SESSION_KEY = "swayphics_cookie_analytics_session";
-    const POLICY_VERSION = "2026-11-09";
+    const POLICY_VERSION = "2026-12-18";
     const GA_MEASUREMENT_ID = "G-YNVEVHGFTZ";
     const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
@@ -21,12 +22,57 @@
 
     let selectionSource = "banner";
 
-    function getConsent() {
+    function readSharedConsentCookie() {
         try {
-            return localStorage.getItem(CONSENT_KEY);
+            const prefix = CONSENT_KEY + "=";
+            const entry = String(document.cookie || "")
+                .split(";")
+                .map(function (item) { return item.trim(); })
+                .find(function (item) { return item.indexOf(prefix) === 0; });
+            if (!entry) return null;
+
+            const value = decodeURIComponent(entry.slice(prefix.length));
+            return value === "accepted" || value === "rejected" ? value : null;
         } catch (error) {
             return null;
         }
+    }
+
+    function writeSharedConsentCookie(value) {
+        if (value !== "accepted" && value !== "rejected") return false;
+
+        const hostname = String(window.location && window.location.hostname || "").toLowerCase();
+        const isSwayphicsDomain = hostname === "swayphics.co.za" || hostname.endsWith(".swayphics.co.za");
+        const domainAttribute = isSwayphicsDomain ? "; Domain=swayphics.co.za" : "";
+        const secureAttribute = window.location && window.location.protocol === "https:" ? "; Secure" : "";
+
+        try {
+            document.cookie = CONSENT_KEY + "=" + encodeURIComponent(value) +
+                "; Path=/; Max-Age=" + CONSENT_COOKIE_MAX_AGE +
+                "; SameSite=Lax" + domainAttribute + secureAttribute;
+            return readSharedConsentCookie() === value;
+        } catch (error) {
+            console.warn("The shared consent preference could not be saved.", error);
+            return false;
+        }
+    }
+
+    function getConsent() {
+        const sharedValue = readSharedConsentCookie();
+        if (sharedValue) return sharedValue;
+
+        try {
+            const legacyValue = localStorage.getItem(CONSENT_KEY);
+            if (legacyValue === "accepted" || legacyValue === "rejected") {
+                const migrated = writeSharedConsentCookie(legacyValue);
+                if (migrated) localStorage.removeItem(CONSENT_KEY);
+                return legacyValue;
+            }
+        } catch (error) {
+            return null;
+        }
+
+        return null;
     }
 
     function getConsentSessionId() {
@@ -160,10 +206,15 @@
     function setConsent(value, source) {
         const previousValue = getConsent();
 
+        const sharedPreferenceStored = writeSharedConsentCookie(value);
         try {
-            localStorage.setItem(CONSENT_KEY, value);
+            if (sharedPreferenceStored) {
+                localStorage.removeItem(CONSENT_KEY);
+            } else {
+                localStorage.setItem(CONSENT_KEY, value);
+            }
         } catch (error) {
-            console.warn("Cookie consent could not be stored.", error);
+            console.warn("The consent preference could not be stored locally.", error);
         }
 
         recordConsentEvent(value, previousValue, source || selectionSource);
@@ -242,6 +293,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         menu.addEventListener("click", function (event) {
             if (event.target.closest("a")) closeMobileMenu();
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape" || !menu.classList.contains("is-open")) return;
+            closeMobileMenu();
+            toggle.focus();
         });
 
         document.addEventListener("click", function (event) {

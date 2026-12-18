@@ -182,6 +182,153 @@ jobs:
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
 
+      - name: Test PAIA third-party provider disclosures
+        run: node --test scripts/paia-provider-disclosure.test.cjs
+
+      - name: Test Services overview and homepage catalogue
+        run: node --test scripts/services-overview.test.cjs
+
+      - name: Test homepage accessibility baseline
+        run: node --test scripts/homepage-accessibility-baseline.test.cjs
+
+      - name: Install matching Chrome and ChromeDriver for axe-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes browser-driver-manager@2.0.1 install chrome
+          driver_env="$HOME/.browser-driver-manager/.env"
+          if [ ! -s "$driver_env" ]; then
+            echo "browser-driver-manager did not create its browser/driver environment file." >&2
+            exit 1
+          fi
+          # The manager writes shell-compatible, quoted executable paths.
+          set -a
+          source "$driver_env"
+          set +a
+          test -x "${CHROME_TEST_PATH:?missing Chrome executable path}"
+          test -x "${CHROMEDRIVER_TEST_PATH:?missing ChromeDriver executable path}"
+          echo "CHROME_PATH=$CHROME_TEST_PATH" >> "$GITHUB_ENV"
+          echo "CHROMEDRIVER_PATH=$CHROMEDRIVER_TEST_PATH" >> "$GITHUB_ENV"
+          "$CHROME_TEST_PATH" --version
+          "$CHROMEDRIVER_TEST_PATH" --version
+
+      - name: Audit public routes with axe-core and pa11y
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/accessibility
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/swayphics-a11y-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/index.html >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/swayphics-a11y-http.log
+            echo "The local Swayphics preview server did not become ready." >&2
+            exit 1
+          fi
+
+          routes=(
+            "/"
+            "/services/ai-customer-replies/"
+            "/services/apparel-design/"
+            "/services/booking-systems/"
+            "/services/brand-identity/"
+            "/services/business-card-design/"
+            "/services/company-registration/"
+            "/services/digital-business-card/"
+            "/services/flyer-design/"
+            "/services/google-business-profile/"
+            "/services/letterhead-design/"
+            "/services/packaging-design/"
+            "/services/poster-design/"
+            "/services/professional-email-setup/"
+            "/services/review-collection/"
+            "/services/"
+            "/services/website-design/"
+            "/services/website-maintenance/"
+            "/privacy-policy/"
+            "/cookie-policy/"
+            "/terms-and-conditions/"
+            "/paia-manual/"
+            "/testimonial/"
+          )
+
+          for route in "${routes[@]}"; do
+            slug="${route#/}"
+            slug="${slug%/}"
+            slug="${slug//\//-}"
+            if [ -z "$slug" ]; then slug="homepage"; fi
+            echo "Auditing $route"
+            bash .agents/skills/accessibility-engineering/scripts/audit-a11y.sh \
+              url "http://127.0.0.1:8765${route}" --json \
+              > "artifacts/accessibility/${slug}.json"
+          done
+
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const dir = "artifacts/accessibility";
+          const files = fs.readdirSync(dir).filter(name => name.endsWith(".json")).sort();
+          if (!files.length) throw new Error("No accessibility reports were produced.");
+
+          const rows = [];
+          let highSeverity = 0;
+          for (const file of files) {
+            const report = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+            if (!Array.isArray(report.tools) || !Array.isArray(report.violations) || !report.summary) {
+              throw new Error("Invalid accessibility report: " + file);
+            }
+            if (report.tools.some(tool => tool.status !== "completed")) {
+              throw new Error("An accessibility engine did not complete for " + file);
+            }
+            const s = report.summary;
+            highSeverity += (s.critical || 0) + (s.serious || 0);
+            rows.push({
+              page: file.replace(/\.json$/, ""),
+              total: s.violations || 0,
+              critical: s.critical || 0,
+              serious: s.serious || 0,
+              moderate: s.moderate || 0,
+              minor: s.minor || 0
+            });
+          }
+
+          console.log("Accessibility baseline (axe-core + pa11y):");
+          console.table(rows);
+          const markdown = [
+            "## Public-page accessibility baseline",
+            "",
+            "| Page | Total | Critical | Serious | Moderate | Minor |",
+            "|---|---:|---:|---:|---:|---:|",
+            ...rows.map(r => `| ${r.page} | ${r.total} | ${r.critical} | ${r.serious} | ${r.moderate} | ${r.minor} |`),
+            "",
+            "Automated baseline only. Manual keyboard, screen-reader, zoom and forced-colours checks remain separate release gates."
+          ].join("\n");
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+          }
+          if (highSeverity > 0) {
+            console.error(`Found ${highSeverity} critical/serious automated findings; review the uploaded reports before merge.`);
+            process.exit(1);
+          }
+          NODE
+
+      - name: Upload public-page accessibility reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: swayphics-public-accessibility
+          path: artifacts/accessibility/
+          if-no-files-found: warn
+
       - name: Test client portal link and access reliability
         run: node --test scripts/client-portal-access-reliability.test.cjs
 
