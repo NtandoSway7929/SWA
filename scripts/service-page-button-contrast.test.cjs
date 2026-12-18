@@ -346,7 +346,8 @@ test("all 16 service pages use distinct full-section next-step backgrounds witho
     const start = html.indexOf('<section class="sp-bottom-cta sp-bottom-cta--image"');
     const end = html.indexOf("</section>", start) + "</section>".length;
     const cta = html.slice(start, end);
-    const nextStep = extractCssUrl(cta, "--sp-next-image:");
+    const deferredNextStep = cta.match(/data-sp-next-image="([^"]+)"/i);
+    const nextStep = extractCssUrl(cta, "--sp-next-image:") || (deferredNextStep ? deferredNextStep[1] : null);
     assert.ok(hero, relativePath + " must declare its hero photograph");
     assert.ok(nextStep, relativePath + " must declare a full-section CTA background photograph");
     assert.notEqual(nextStep, hero, relativePath + " must use a different photograph in the next-step section");
