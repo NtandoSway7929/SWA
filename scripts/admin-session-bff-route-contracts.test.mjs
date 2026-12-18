@@ -150,7 +150,7 @@ test("Yoco reconciliation BFF exposes only bounded read-only test-environment ro
   assert.ok(bffRouter.includes("/api/admin/payment-reconciliation/overview"));
   assert.ok(bffRouter.includes("/history$/i.test(pathname)"));
   assert.match(bffCore, /\/functions\/v1\/reconcile-payment/);
-  assert.match(bffCore, /body: \{ limit: 100 \}/);
+  assert.match(bffCore, /getReconciliationPayload\\(\\s*\\{\\s*limit:\\s*100\\s*\\}/);
   assert.match(bffCore, /history_case_id: caseId/);
   assert.match(bffCore, /evidence_offset: evidenceOffset/);
   assert.match(bffCore, /action_offset: actionOffset/);
