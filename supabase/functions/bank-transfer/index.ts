@@ -43,7 +43,9 @@ function json(
 async function readLimitedJsonBody(
   req: Request,
   maxBytes: number,
-): Promise<{ ok: true; value: any } | { ok: false; reason: "too_large" | "invalid" }> {
+): Promise<
+  { ok: true; value: any } | { ok: false; reason: "too_large" | "invalid" }
+> {
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     return { ok: false, reason: "too_large" };
@@ -186,7 +188,10 @@ async function markPortalTokenUsed(admin: any, portal: any) {
   }).eq("id", portal.id);
 }
 
-async function consumeBankTransferProofRateLimit(admin: any, tokenHash: string) {
+async function consumeBankTransferProofRateLimit(
+  admin: any,
+  tokenHash: string,
+) {
   const { data, error } = await admin.rpc(
     "consume_client_portal_action_rate_limit",
     {
@@ -198,7 +203,9 @@ async function consumeBankTransferProofRateLimit(admin: any, tokenHash: string) 
   );
   const rate = Array.isArray(data) ? data[0] : null;
   if (error || !rate || typeof rate.allowed !== "boolean") {
-    throw new Error("The bank transfer upload security limit could not be checked.");
+    throw new Error(
+      "The bank transfer upload security limit could not be checked.",
+    );
   }
   return {
     allowed: rate.allowed,
