@@ -2,7 +2,7 @@ name: Validate Swayphics site
 
 on:
   push:
-    branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts"]
+    branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts", "chore/bof-homepage-release-baseline"]
   pull_request:
     branches: ["main"]
 
@@ -43,6 +43,26 @@ jobs:
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
           node --check cloudflare/workers/admin-domain/worker.mjs
+          node --check business-opportunity-finder/business-opportunity-finder.js
+          node --check supabase/functions/submit-business-assessment/rules.mjs
+          cp supabase/functions/submit-business-assessment/candidate-v13/index.ts /tmp/bof-submit-candidate-v13.mjs
+          node --check /tmp/bof-submit-candidate-v13.mjs
+          node --check supabase/functions/submit-business-assessment/candidate-v13/request-security.mjs
+          node --check admin-dashboard/business-assessments.js
+          node --check cloudflare/workers/admin-domain/admin-session-core.mjs
+          node --check cloudflare/workers/admin-domain/admin-session-router.mjs
+          node --check cloudflare/workers/admin-domain/admin-session-do.mjs
+          node --check cloudflare/workers/admin-domain/vitest.config.mjs
+          node --check cloudflare/workers/admin-domain/test/admin-session-runtime.test.mjs
+
+      - name: Test BOF Phase 3 production source baseline
+        run: node --test scripts/bof-phase3-source-baseline.test.cjs
+
+      - name: Test BOF Phase 3 hardening contracts
+        run: |
+          node scripts/business-assessment-conversion.test.cjs
+          node --test scripts/business-assessment-rate-limit-hardening.test.cjs
+          node scripts/business-assessment-submission-security.test.mjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
@@ -67,6 +87,23 @@ jobs:
 
       - name: Test admin subdomain routing and origin isolation
         run: node --test scripts/admin-domain.test.cjs
+
+      - name: Test shared admin BFF authentication and session safeguards
+        run: node --test scripts/admin-session-bff.test.mjs
+
+      - name: Test the shared admin BFF browser client
+        run: node --test scripts/admin-session-client.test.cjs
+
+      - name: Test shared admin BFF route contract coverage
+        run: node --test scripts/admin-session-bff-route-contracts.test.mjs
+
+      - name: Test admin BFF in an isolated Cloudflare Workers runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd cloudflare/workers/admin-domain
+          npm install --no-package-lock --no-audit --no-fund
+          npm test
 
       - name: Test admin subdomain Supabase CORS allowlists
         run: node --test scripts/admin-subdomain-cors.test.cjs
@@ -211,6 +248,9 @@ jobs:
 
       - name: Test homepage public-experience extraction
         run: node --test scripts/homepage-public-experience.test.cjs
+
+      - name: Test Business Opportunity Finder main-site integration
+        run: node --test scripts/business-opportunity-finder-main-site.test.cjs
 
       - name: Validate homepage selected-work contrast
         run: node --test scripts/homepage-selected-work-contrast.test.cjs

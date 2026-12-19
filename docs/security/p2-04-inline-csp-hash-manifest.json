@@ -3,18 +3,18 @@
   "generatedAt": "2026-12-18",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "fix/admin-header-theme-toggle-hit-target",
-    "commit": "343ee9d6229fa1f649065943fb5a0cc66203924f"
+    "branch": "chore/bof-homepage-release-baseline",
+    "commit": "76a6e2e34700fa7d5ad9e46ac518dc07169a0e81"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "343ee9d6229fa1f649065943fb5a0cc66203924f",
-    "note": "Manifest reconciled against the current source inventory after the admin header pointer-layer change; the admin dashboard inline style block now uses the CI-observed 446920-byte content and updated SHA-256."
+    "sourceCommit": "76a6e2e34700fa7d5ad9e46ac518dc07169a0e81",
+    "note": "CSP inventory reconciled with the BOF homepage release branch after merging the shared admin-header pointer-layer correction. The admin dashboard inline style hash and byte totals include the theme-control stacking rule; CI validates the complete source inventory."
   },
   "scope": {
-    "repositoryHtmlFilesScanned": 51,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Four scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
+    "repositoryHtmlFilesScanned": 53,
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Six scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: admin-dashboard/business-assessments.html, business-opportunity-finder/index.html, cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,
