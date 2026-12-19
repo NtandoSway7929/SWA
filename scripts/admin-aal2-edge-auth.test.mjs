@@ -82,7 +82,7 @@ test("human administrator Edge Function paths enforce verified AAL2", () => {
     ["supabase/functions/deliver-payment-receipt/index.ts", "requireAal2Session(admin, token, userId)"],
     ["supabase/functions/swayphics-bookings/index.ts", "requireAal2Session(service, token, userData.user.id)"],
     ["supabase/functions/innerme-retrieval-smoke-test/index.ts", "requireAal2Session(adminDb, accessToken, user.id)"],
-    ["supabase/functions/innerme-knowledge-embed/index.ts", "requireAal2Session(authClient, token, String(user.id || \"\") )"],
+    ["supabase/functions/innerme-knowledge-embed/index.ts", "requireAal2Session(authClient, token, String(user.id || \"\")"],
     ["supabase/functions/sync-email-inbox/inbox-auth.mjs", "requireAal2Session(authClient, accessToken, user.id)"],
   ];
 
