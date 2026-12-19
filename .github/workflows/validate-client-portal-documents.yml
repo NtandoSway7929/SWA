@@ -10,6 +10,7 @@ on:
       - "supabase/functions/tests/bank-transfer.test.ts"
       - "scripts/bank-transfer-review.test.cjs"
       - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
+      - "scripts/client-portal-rate-limit-migration.integration.sql"
       - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-security-hardening.test.cjs"
       - "supabase/config.toml"
@@ -26,6 +27,7 @@ on:
       - "supabase/functions/tests/bank-transfer.test.ts"
       - "scripts/bank-transfer-review.test.cjs"
       - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
+      - "scripts/client-portal-rate-limit-migration.integration.sql"
       - "admin-dashboard/admin-workspace.js"
       - "scripts/client-portal-security-hardening.test.cjs"
       - "supabase/config.toml"
@@ -41,7 +43,22 @@ jobs:
   validate:
     name: Type-check and test private client document access
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +67,46 @@ jobs:
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
           deno-version: v2.9.9
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Prepare isolated PostgreSQL schema for migration verification
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $roles$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+              CREATE ROLE anon NOLOGIN;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+              CREATE ROLE authenticated NOLOGIN;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+              CREATE ROLE service_role NOLOGIN BYPASSRLS;
+            END IF;
+          END
+          $roles$;
+
+          CREATE SCHEMA storage;
+          CREATE TABLE storage.buckets (
+            id text PRIMARY KEY,
+            public boolean NOT NULL DEFAULT false,
+            file_size_limit bigint,
+            allowed_mime_types text[]
+          );
+          INSERT INTO storage.buckets (id, public)
+          VALUES ('swayphics-client-files', false);
+          SQL
+
+      - name: Apply and verify portal rate-limit migration on disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261219090000_client_portal_action_rate_limits.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f scripts/client-portal-rate-limit-migration.integration.sql
 
       - name: Type-check client portal document and upload Edge Functions
         run: |
