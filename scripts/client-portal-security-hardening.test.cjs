@@ -201,3 +201,51 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   assert.match(portal, /headers\["x-client-portal-token"\]=token/);
   assert.doesNotMatch(portal, /formData\.append\("token",token\)/);
 });
+
+test("authenticated portal navigation provides an explicit sign-out control", () => {
+  assert.match(portal, /class="portal-signout" data-portal-sign-out/);
+  assert.match(portal, /aria-label="Sign out of your Swayphics client portal"/);
+  assert.match(portal, /document\.addEventListener\("click"/);
+  assert.match(portal, /target\.closest\("\[data-portal-sign-out\]"/);
+  assert.match(portal, /portal-signout:focus-visible/);
+  assert.ok(portal.includes("@media(max-width:430px){.portal-nav{gap:8px}.portal-logo{width:100px}.portal-nav-right{gap:5px}"), "narrow-screen navigation spacing must keep sign-out visible");
+  assert.match(portal, /let portalSessionGeneration=0;/);
+  assert.match(portal, /const sessionGeneration=portalSessionGeneration,requestToken=token/);
+  assert.match(portal, /sessionGeneration!==portalSessionGeneration\|\|requestToken!==token/);
+});
+
+test("signing out clears the tab token, cached documents and URL token", () => {
+  const start = portal.indexOf("function renderPortalSignedOut(){");
+  const end = portal.indexOf('document.addEventListener("click"', start);
+  assert.ok(start >= 0 && end > start, "portal sign-out helpers must exist");
+  const source = portal.slice(start, end);
+  const context = {
+    app: { className: "", innerHTML: "" },
+    token: "synthetic-portal-token",
+    portalDocuments: [{ id: "synthetic-document" }],
+    portalSessionGeneration: 0,
+    sessionStorage: {
+      removed: null,
+      removeItem(key) { this.removed = key; }
+    },
+    window: {
+      location: { href: "https://swayphics.co.za/client-portal/?token=synthetic-portal-token" },
+      history: {
+        state: null,
+        replaceState(_state, _title, url) { context.window.location.href = String(url); }
+      }
+    },
+    URL
+  };
+  vm.runInNewContext(source + "\nthis.runSignOut=signOutPortal;", context);
+  context.runSignOut();
+  assert.equal(context.token, "");
+  assert.equal(context.portalSessionGeneration, 1);
+  assert.deepEqual(Array.from(context.portalDocuments), []);
+  assert.equal(context.sessionStorage.removed, "swayphics_portal_token");
+  assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/");
+  assert.match(context.app.innerHTML, /You have signed out/);
+  assert.match(context.app.innerHTML, /does not revoke your private portal link/);
+  assert.equal(context.app.innerHTML.includes("style="), false, "signed-out content must not add inline styles to the CSP inventory");
+});
+

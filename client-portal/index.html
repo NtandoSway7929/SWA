@@ -22,6 +22,7 @@ button,input,textarea{font:inherit}button{border:0}
 .portal-badge,.portal-secure{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border-radius:999px;font-size:.55rem;font-weight:800;white-space:nowrap}
 .portal-badge{background:rgba(1,82,244,.065);color:var(--blue)}
 .portal-secure{border:1px solid rgba(1,82,244,.08);background:rgba(255,255,255,.64);color:#56627A}
+.portal-signout{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 11px;border:1px solid rgba(0,32,150,.13);border-radius:999px;background:rgba(255,255,255,.78);color:var(--deep);font-size:.55rem;font-weight:800;white-space:nowrap;cursor:pointer}.portal-signout:hover{background:#fff;border-color:rgba(1,82,244,.3)}.portal-signout:focus-visible{outline:3px solid rgba(1,82,244,.28);outline-offset:3px}
 
 .portal-hero{padding:72px 2px 30px}.portal-kicker{display:inline-block;color:var(--blue);font-size:.57rem;font-weight:900;letter-spacing:.18em}
 .portal-hero h1{max-width:900px;margin-top:12px;font-size:clamp(2.5rem,6vw,5.6rem);line-height:.95;letter-spacing:-.065em;font-weight:800}
@@ -130,7 +131,7 @@ button,input,textarea{font:inherit}button{border:0}
 .onboarding-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:14px}.onboarding-guide{padding:16px;border:1px solid rgba(1,82,244,.08);border-radius:16px;background:linear-gradient(135deg,rgba(1,82,244,.045),rgba(255,255,255,.72))}.onboarding-guide strong{display:block;font-size:.68rem}.onboarding-guide p{margin-top:5px;color:var(--muted);font-size:.55rem;line-height:1.6}.onboarding-tip{padding:16px;border:1px dashed rgba(1,82,244,.16);border-radius:16px;background:rgba(255,255,255,.58)}.onboarding-tip span{display:block;color:var(--blue);font-size:.48rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.onboarding-tip p{margin-top:5px;color:var(--muted);font-size:.53rem;line-height:1.6}.onboarding-form{display:grid;gap:16px}.onboarding-section{padding:17px;border:1px solid rgba(0,32,150,.065);border-radius:18px;background:rgba(255,255,255,.58)}.onboarding-section-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:13px}.onboarding-number{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:9px;background:rgba(1,82,244,.08);color:var(--blue);font-size:.55rem;font-weight:900}.onboarding-section-head h4{font-size:.72rem}.onboarding-section-head p{margin-top:3px;color:var(--muted);font-size:.53rem;line-height:1.5}.onboarding-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.onboarding-fields .full{grid-column:1/-1}.field-help{display:block;color:var(--soft);font-size:.48rem;line-height:1.45;font-weight:600}.field-help em{color:var(--blue);font-style:normal}.onboarding-form .field input,.onboarding-form .field textarea,.onboarding-form .field select{width:100%;border:1px solid rgba(0,32,150,.11);border-radius:12px;padding:11px 12px;color:var(--dark);background:rgba(255,255,255,.86);outline:none;font-size:.62rem}.onboarding-form .field textarea{min-height:92px;resize:vertical;line-height:1.55}.onboarding-form .field select{appearance:auto}.onboarding-form .field input:focus,.onboarding-form .field textarea:focus,.onboarding-form .field select:focus{border-color:rgba(1,82,244,.34);box-shadow:0 0 0 4px rgba(1,82,244,.06);background:#fff}.asset-upload{display:grid;gap:9px;padding:13px;border:1px dashed rgba(1,82,244,.18);border-radius:14px;background:rgba(1,82,244,.025)}.asset-upload input[type=file]{padding:9px;background:rgba(255,255,255,.75);cursor:pointer}.asset-upload-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.asset-upload-status{color:var(--muted);font-size:.51rem;line-height:1.45}.asset-list{display:grid;gap:6px;margin-top:8px}.asset-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(0,32,150,.06);border-radius:10px;background:rgba(255,255,255,.64)}.asset-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dark);font-size:.54rem;font-weight:750}.asset-item-meta{flex:0 0 auto;color:var(--soft);font-size:.47rem}.service-list{display:grid;gap:9px}.service-row{display:grid;grid-template-columns:1.1fr .55fr 1.25fr auto;gap:8px;align-items:end}.service-row .field{min-width:0}.remove-service{height:38px;padding:0 10px;border-radius:10px;background:rgba(190,44,44,.06);color:#9A2525;font-size:.5rem;font-weight:850;cursor:pointer}.add-service{margin-top:9px;background:rgba(1,82,244,.055);color:var(--blue);border:1px dashed rgba(1,82,244,.18);box-shadow:none}.onboarding-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}.onboarding-actions-right{display:flex;gap:8px}.save-status{color:var(--muted);font-size:.52rem;line-height:1.45}.required-note{color:var(--soft);font-size:.49rem}.onboarding-submitted{padding:15px;border-radius:14px;background:rgba(34,160,107,.065);color:#18784F;font-size:.55rem;line-height:1.55}.onboarding-submitted strong{display:block;margin-bottom:3px}.onboarding-locked{opacity:.72}.onboarding-locked input,.onboarding-locked textarea,.onboarding-locked select{background:rgba(247,250,255,.8)}
 @media(max-width:920px){.portal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-grid{grid-template-columns:1fr}.request-card{grid-template-columns:1fr}}
 @media(max-width:680px){.portal-shell{width:min(100% - 24px,1160px);padding-top:12px}.portal-nav{top:8px;padding:9px 10px 9px 12px}.portal-logo{width:108px}.portal-secure{display:none}.portal-hero{padding:48px 2px 24px}.portal-hero h1{font-size:clamp(2.45rem,14vw,4rem)}.portal-hero-actions{flex-direction:column}.portal-hero-actions .portal-button{width:100%}.portal-card{padding:16px;border-radius:19px}.portal-section{margin-top:22px}.portal-stats{grid-template-columns:1fr 1fr;gap:8px}.stat-card{padding:14px}.stat-card strong{font-size:1.05rem}.portal-footer{align-items:flex-start;flex-direction:column}.detail-grid{grid-template-columns:1fr 1fr}.modal-card{padding:17px;border-radius:20px}}
-@media(max-width:680px){.onboarding-intro{grid-template-columns:1fr}.onboarding-fields{grid-template-columns:1fr}.onboarding-fields .full{grid-column:auto}.service-row{grid-template-columns:1fr 1fr}.service-row .field:nth-child(3){grid-column:1/-1}.remove-service{width:100%}.onboarding-actions{align-items:stretch;flex-direction:column}.onboarding-actions-right{display:grid;grid-template-columns:1fr 1fr}.onboarding-actions-right .portal-button{width:100%;padding-left:10px;padding-right:10px}}@media(max-width:430px){.portal-badge{font-size:.49rem;padding:0 8px}.portal-stats{grid-template-columns:1fr}.project-top,.financial-top{flex-direction:column;gap:7px}}
+@media(max-width:680px){.onboarding-intro{grid-template-columns:1fr}.onboarding-fields{grid-template-columns:1fr}.onboarding-fields .full{grid-column:auto}.service-row{grid-template-columns:1fr 1fr}.service-row .field:nth-child(3){grid-column:1/-1}.remove-service{width:100%}.onboarding-actions{align-items:stretch;flex-direction:column}.onboarding-actions-right{display:grid;grid-template-columns:1fr 1fr}.onboarding-actions-right .portal-button{width:100%;padding-left:10px;padding-right:10px}}@media(max-width:430px){.portal-nav{gap:8px}.portal-logo{width:100px}.portal-nav-right{gap:5px}.portal-badge{font-size:.45rem;padding:0 7px}.portal-signout{padding:0 8px;font-size:.52rem}.portal-stats{grid-template-columns:1fr}.project-top,.financial-top{flex-direction:column;gap:7px}}
 @media(prefers-reduced-motion:reduce){.sway-favicon-loader::before,.sway-favicon-loader-mark,.sway-favicon-loader-dot{animation:none}.portal-button{transition:none}}
 
 /* Premium client-portal visual system: opaque surfaces, graphite neutrals and restrained Swayphics blue. */
@@ -724,6 +725,7 @@ window.history.replaceState(window.history.state,"",cleanUrl.toString());
 }
 let portalDocuments=[];
 let portalDocumentFilter="all";
+let portalSessionGeneration=0;
 function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
 function money(value){return new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(Number(value||0))}
 function date(value){if(!value)return "—";const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return d.toLocaleDateString("en-ZA",{day:"2-digit",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"})}
@@ -914,16 +916,20 @@ function renderPortalDocumentsSection(){
 return '<section class="portal-section" id="documents-section"><div class="portal-section-head"><div><h2>Documents & deliverables</h2><p>Files Swayphics has shared for your projects and business.</p></div><span class="card-count" id="portal-documents-count">Loading files...</span></div><section class="portal-card portal-documents-panel"><div class="card-head"><div><h3>Shared with you</h3><p>Private project files, approved designs and other deliverables.</p></div><span class="chip success">Private access</span></div><div id="portal-documents-content" aria-live="polite"><div class="empty">Loading your shared documents...</div></div></section></section>';
 }
 async function loadPortalDocuments(){
+const sessionGeneration=portalSessionGeneration,requestToken=token;
 const content=document.getElementById("portal-documents-content"),count=document.getElementById("portal-documents-count");
 if(!content)return;
 content.innerHTML='<div class="empty">Loading your shared documents...</div>';
 if(count)count.textContent="Loading files...";
 try{
-const result=await portalDocumentApi({action:"list"}),documents=Array.isArray(result.documents)?result.documents:[];
+const result=await portalDocumentApi({action:"list"});
+if(sessionGeneration!==portalSessionGeneration||requestToken!==token)return;
+const documents=Array.isArray(result.documents)?result.documents:[];
 portalDocuments=documents;portalDocumentFilter="all";
 if(count)count.textContent=documents.length+" shared file"+(documents.length===1?"":"s");
 content.innerHTML='<div class="finance-filter-group portal-document-filters" role="group" aria-label="Filter shared documents"><button type="button" class="active" data-document-filter="all" aria-pressed="true">All <span>'+documents.length+'</span></button><button type="button" data-document-filter="project" aria-pressed="false">Project files <span>'+documents.filter(function(item){return item.project_name&&item.project_name!=="General files"}).length+'</span></button><button type="button" data-document-filter="pdf" aria-pressed="false">PDFs <span>'+documents.filter(function(item){return portalDocumentCategory(item.mime_type,item.file_name)==="pdf"}).length+'</span></button><button type="button" data-document-filter="images" aria-pressed="false">Images <span>'+documents.filter(function(item){return portalDocumentCategory(item.mime_type,item.file_name)==="image"}).length+'</span></button></div><div id="portal-document-results">'+renderPortalDocumentList(documents,"all")+'</div>';
 }catch(error){
+if(sessionGeneration!==portalSessionGeneration||requestToken!==token)return;
 content.innerHTML='<div class="empty portal-documents-error"><strong>Documents could not be loaded.</strong><p>'+esc(error&&error.message||"The secure document service is unavailable.")+'</p><button type="button" class="portal-button secondary" id="portal-documents-retry">Try again</button></div>';
 if(count)count.textContent="Unavailable";
 }
@@ -1486,7 +1492,7 @@ const financeSummary=buildFinancialSummary(invoices,payments),outstanding=financ
 let invoiceFilter="all";
 app.className="portal-shell portal-animate-in";
 app.innerHTML=
-'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Private client portal</span></div></nav>'+
+'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Private client portal</span><button type="button" class="portal-signout" data-portal-sign-out aria-label="Sign out of your Swayphics client portal">Sign out</button></div></nav>'+
 '<nav class="portal-section-nav" aria-label="Your workspace">'+
 '<div class="portal-section-links">'+
 '<a href="#overview-section" data-portal-nav-link class="active" aria-current="location">Overview</a>'+
@@ -1884,6 +1890,25 @@ try{
     renderPortalError("Unable to open portal",error&&error.message||"This portal link is invalid or has expired.");
 }
 }
+function renderPortalSignedOut(){
+    app.className="error portal-shell";
+    app.innerHTML='<div class="portal-card" role="status"><strong>You have signed out</strong><p>Your portal session has been cleared from this browser tab. This does not revoke your private portal link; it remains active until it expires or Swayphics revokes it. Use your original private link to sign in again.</p><a class="portal-button" href="https://swayphics.co.za/">Return to Swayphics</a></div>';
+}
+function signOutPortal(){
+    portalSessionGeneration++;
+    token="";
+    portalDocuments=[];
+    try{sessionStorage.removeItem("swayphics_portal_token")}catch(_){}
+    const cleanUrl=new URL(window.location.href);
+    cleanUrl.searchParams.delete("token");
+    window.history.replaceState(window.history.state,"",cleanUrl.toString());
+    renderPortalSignedOut();
+}
+document.addEventListener("click",function(event){
+    const target=event.target;
+    const signOutButton=target instanceof Element?target.closest("[data-portal-sign-out]"):null;
+    if(signOutButton)signOutPortal();
+});
 function renderPortalError(title,message){
     app.className="error portal-shell";
     app.innerHTML='<div><strong>'+esc(title)+'</strong><p style="max-width:520px;color:var(--muted);font-size:.62rem;line-height:1.65;">'+esc(message)+'</p><button type="button" class="portal-button" id="portal-retry" style="margin-top:14px;">Try again</button><div style="margin-top:9px;color:var(--soft);font-size:.50rem;">Portal access is protected by a private token.</div></div>';
