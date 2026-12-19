@@ -141,6 +141,8 @@ Deno.test("checkout HTTP handler creates a hosted test checkout and attaches it 
   const providerBody = harness.providerBody!;
   const successUrl = new URL(String(providerBody.successUrl));
   if (
+    successUrl.hostname !== "clients.swayphics.co.za" ||
+    successUrl.pathname !== "/" ||
     successUrl.searchParams.get("payment_attempt") !== attemptId ||
     successUrl.searchParams.has("token") ||
     JSON.stringify(providerBody).includes(portalToken)
