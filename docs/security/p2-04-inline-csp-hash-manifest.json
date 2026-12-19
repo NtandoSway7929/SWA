@@ -4,12 +4,12 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "fix/client-portal-explicit-sign-out",
-    "commit": "cce04d73d7a25bed7d860299f2befc1c54bf58f2"
+    "commit": "f89aaa923d3695c18ebc833c5b7d078760436910"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "cce04d73d7a25bed7d860299f2befc1c54bf58f2",
+    "sourceCommit": "f89aaa923d3695c18ebc833c5b7d078760436910",
     "note": "Manifest reconciled against the current source inventory after the admin header pointer-layer change; the admin dashboard inline style block now uses the CI-observed 446920-byte content and updated SHA-256."
   },
   "scope": {
@@ -25,7 +25,7 @@
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
-    "inlineStyleBytes": 716271,
+    "inlineStyleBytes": 716389,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
     "pagesWithInlineStyleAttributes": 23,
@@ -196,9 +196,9 @@
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
-      "inlineStyleBytes": 57420,
+      "inlineStyleBytes": 57538,
       "inlineStyleHashes": [
-        "sha256-ZPduWOp4/FeD1pENeQ54Xi42N8k/axBIY5OlaaWHppo=",
+        "sha256-8c8wVfAJP9mFHYYHw1y2i4058/t8bP3xJIHCdLHjdkE=",
         "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,
@@ -759,6 +759,7 @@
     "sha256-3zQSvjwZo+6DYLzBC+gxKM7KBJI948aQ0ediju66IhQ=",
     "sha256-4qo71ew2g5Bo2fOK+ut9FLLuNeEI8shTfEflEKlOF8o=",
     "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U=",
+    "sha256-8c8wVfAJP9mFHYYHw1y2i4058/t8bP3xJIHCdLHjdkE=",
     "sha256-9B/DtHm+9MjhRql41OTItgTi2XsJI3yslAqBPwbtBs0=",
     "sha256-9Fw577ySapo2reG6ysom8a3MQ4U1PumsStDFCuhtFBc=",
     "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc=",
@@ -787,7 +788,6 @@
     "sha256-XJvn7A/1pkOMaSmTQHBsnqx6RBAGDKrbVx0ZMYax2BY=",
     "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
     "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
-    "sha256-ZPduWOp4/FeD1pENeQ54Xi42N8k/axBIY5OlaaWHppo=",
     "sha256-ZfN2QQnWUBDAov/P1euf/apBCYE7jd/npJ1oBwgzwQc=",
     "sha256-bou3TlW/JImZtHKJis4JuYkoT5YE/qYCiS7C96h0Pjc=",
     "sha256-e6kkoT2GZn7hSVnaGPIFtnRLdgBIFfSwE/DCAY7M7ug=",
