@@ -1,8 +1,18 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.1/cors";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+class AdminAuthError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "AdminAuthError";
+    this.status = status;
+  }
+}
 
 function corsHeaders(origin = "") {
   return {
@@ -98,14 +108,17 @@ async function authenticate(
   const authorization = req.headers.get("authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "").trim();
 
-  if (!token) throw new Error("Authentication required.");
+  if (!token) throw new AdminAuthError("Authentication required.", 401);
 
   const { data: userData, error: userError } =
     await admin.auth.getUser(token);
 
   if (userError || !userData?.user) {
-    throw new Error("Authenticated admin session required.");
+    throw new AdminAuthError("Authenticated admin session required.", 401);
   }
+
+  const aal2 = await requireAal2Session(admin, token, userData.user.id);
+  if (!aal2.ok) throw new AdminAuthError(aal2.error, aal2.status);
 
   const { data: adminRow, error: adminError } = await admin
     .from("admin_users")
@@ -115,7 +128,7 @@ async function authenticate(
     .maybeSingle();
 
   if (adminError || !adminRow) {
-    throw new Error("Swayphics admin access required.");
+    throw new AdminAuthError("Swayphics admin access required.", 403);
   }
 
   return userData.user;
@@ -467,7 +480,7 @@ Deno.serve(async (req) => {
           800,
         ),
       },
-      500,
+      error instanceof AdminAuthError ? error.status : 500,
       origin,
     );
   }
