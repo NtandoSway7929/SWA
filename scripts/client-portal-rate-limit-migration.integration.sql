@@ -3,10 +3,6 @@
 DO $test$
 declare
   v_function_oid oid;
-  v_allowed boolean;
-  v_retry_after integer;
-  v_hash text := repeat('a', 64);
-  v_action text := 'integration-test';
 begin
   if not exists (
     select 1 from pg_class c
@@ -87,7 +83,19 @@ begin
      ) then
     raise exception 'Private bucket restrictions are incorrect.';
   end if;
+end;
+$test$;
 
+SET ROLE service_role;
+
+DO $rate_test$
+declare
+  v_allowed boolean;
+  v_retry_after integer;
+  v_hash text := repeat('a', 64);
+  v_action text := 'integration-test';
+  i integer;
+begin
   for i in 1..3 loop
     select allowed, retry_after_seconds
     into v_allowed, v_retry_after
@@ -105,6 +113,8 @@ begin
     raise exception 'Fourth rate-limit call should be rejected with Retry-After.';
   end if;
 end;
-$test$;
+$rate_test$;
+
+RESET ROLE;
 
 select 'client portal rate-limit migration integration checks passed' as result;
