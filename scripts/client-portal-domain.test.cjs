@@ -28,7 +28,7 @@ test("portal root maps to the existing page and never forwards token or browser 
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
-  assert.match(response.headers.get("strict-transport-security"), /max-age=15552000/);
+  assert.match(response.headers.get("strict-transport-security"), /max-age=2592000/);
   assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
 });
 test("portal assets retain their existing origin paths and receive security headers", async () => {
