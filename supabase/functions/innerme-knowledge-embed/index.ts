@@ -1,4 +1,4 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
