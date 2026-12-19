@@ -23450,11 +23450,36 @@ function simpleBars(items, color) {
         }
 
         const maxBytes =
-            20 * 1024 * 1024;
+            15 * 1024 * 1024;
+
+        const allowedTypes = new Set([
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif",
+            "application/pdf",
+            "application/zip",
+            "application/x-zip-compressed",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/msword",
+            "text/plain",
+            "text/csv",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-powerpoint",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        ]);
+
+        const mimeType = String(file.type || "").trim().toLowerCase();
+        if (!allowedTypes.has(mimeType)) {
+            throw new Error(
+                "This file type is not supported. Use an image, PDF, ZIP, Word, text, CSV, Excel or PowerPoint file."
+            );
+        }
 
         if (file.size > maxBytes) {
             throw new Error(
-                "Files must be 20 MB or smaller."
+                "Files must be 15 MB or smaller."
             );
         }
 

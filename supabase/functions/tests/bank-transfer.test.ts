@@ -92,6 +92,33 @@ Deno.test("bank transfer handler rejects methods and cross-origin requests befor
   }
 });
 
+Deno.test("bank transfer JSON requests are bounded before database access", async () => {
+  let databaseInitializations = 0;
+  const handler = createBankTransferHandler({
+    createAdmin: () => {
+      databaseInitializations++;
+      throw new Error("Oversized JSON must be rejected before database access");
+    },
+  });
+  const oversized = JSON.stringify({
+    action: "details",
+    token: "x".repeat(17 * 1024),
+    invoice_id: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  const response = await handler(
+    new Request("https://functions.test/bank-transfer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: oversized,
+    }),
+  );
+  if (response.status !== 413 || databaseInitializations !== 0) {
+    throw new Error(
+      "Oversized bank-transfer JSON was parsed or reached database access.",
+    );
+  }
+});
+
 Deno.test("bank transfer detail and upload actions reject invalid private portal tokens", async () => {
   let reads = 0;
   const handler = createBankTransferHandler({
@@ -119,7 +146,6 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   }
 
   const form = new FormData();
-  form.append("token", "x".repeat(40));
   form.append("invoice_id", "123e4567-e89b-42d3-a456-426614174000");
   form.append("amount", "100.00");
   form.append("bank_reference", "TEST-REF");
@@ -130,12 +156,84 @@ Deno.test("bank transfer detail and upload actions reject invalid private portal
   const upload = await handler(
     new Request("https://functions.test/bank-transfer", {
       method: "POST",
+      headers: { "x-client-portal-token": "x".repeat(40) },
       body: form,
     }),
   );
   if (upload.status !== 403 || reads !== 0) {
     throw new Error(
       "Invalid portal token reached bank-transfer proof storage or data reads.",
+    );
+  }
+});
+
+Deno.test("bank transfer rejects missing portal tokens before parsing multipart proof bodies", async () => {
+  let databaseInitializations = 0;
+  const handler = createBankTransferHandler({
+    createAdmin: () => {
+      databaseInitializations++;
+      throw new Error(
+        "Missing portal token must be rejected before database access",
+      );
+    },
+  });
+  const response = await handler(
+    new Request("https://functions.test/bank-transfer", {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=invalid" },
+      body: "this is not valid multipart data",
+    }),
+  );
+  const payload = await response.json();
+  if (
+    response.status !== 400 ||
+    payload.error !== "Private portal token required." ||
+    databaseInitializations !== 0
+  ) {
+    throw new Error(
+      "Missing portal token was not rejected before multipart parsing.",
+    );
+  }
+});
+
+Deno.test("bank transfer applies its portal proof limit before reading multipart bytes", async () => {
+  let rateCalls = 0;
+  const handler = createBankTransferHandler({
+    createAdmin: () => ({
+      rpc: async (name: string) => {
+        rateCalls++;
+        if (name !== "consume_client_portal_action_rate_limit") {
+          throw new Error("Unexpected RPC: " + name);
+        }
+        return {
+          data: [{ allowed: false, retry_after_seconds: 37 }],
+          error: null,
+        };
+      },
+    }),
+    resolvePortal: async () => ({
+      id: "123e4567-e89b-42d3-a456-426614174000",
+      client_id: "123e4567-e89b-42d3-a456-426614174000",
+      token_hash: "a".repeat(64),
+    }),
+  });
+  const response = await handler(
+    new Request("https://functions.test/bank-transfer", {
+      method: "POST",
+      headers: {
+        "content-type": "multipart/form-data; boundary=invalid",
+        "x-client-portal-token": "x".repeat(40),
+      },
+      body: "not valid multipart data",
+    }),
+  );
+  if (
+    response.status !== 429 ||
+    response.headers.get("Retry-After") !== "37" ||
+    rateCalls !== 1
+  ) {
+    throw new Error(
+      "EFT proof limit was not enforced before multipart body parsing.",
     );
   }
 });

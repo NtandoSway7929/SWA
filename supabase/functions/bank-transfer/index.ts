@@ -11,7 +11,7 @@ const ALLOWED_ORIGINS = new Set([
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers":
-    "authorization, apikey, x-client-info, content-type",
+    "authorization, apikey, x-client-info, content-type, x-client-portal-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
@@ -24,15 +24,70 @@ type Deps = {
   logError: (...values: unknown[]) => void;
 };
 
-function json(body: unknown, status = 200) {
+function json(
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {},
+) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       ...corsHeaders,
+      ...extraHeaders,
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
     },
   });
+}
+
+async function readLimitedJsonBody(
+  req: Request,
+  maxBytes: number,
+): Promise<
+  { ok: true; value: any } | { ok: false; reason: "too_large" | "invalid" }
+> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, reason: "too_large" };
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return { ok: true, value: null };
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return { ok: false, reason: "too_large" };
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return { ok: false, reason: "invalid" };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return {
+      ok: true,
+      value: JSON.parse(new TextDecoder().decode(bytes)),
+    };
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
 }
 
 function safeFileName(value: unknown) {
@@ -108,7 +163,7 @@ async function resolvePortalToken(admin: any, rawToken: string) {
   if (rawToken.length < 32 || rawToken.length > 512) return null;
   const tokenHash = await sha256Hex(rawToken);
   const { data, error } = await admin.from("client_portal_tokens")
-    .select("id,client_id,active,expires_at")
+    .select("id,client_id,active,expires_at,token_hash")
     .eq("token_hash", tokenHash).eq("active", true).maybeSingle();
   if (error) {
     console.error("bank-transfer portal token lookup failed", {
@@ -124,10 +179,38 @@ async function resolvePortalToken(admin: any, rawToken: string) {
     console.warn("bank-transfer portal token was expired");
     return null;
   }
+  return data;
+}
+
+async function markPortalTokenUsed(admin: any, portal: any) {
   await admin.from("client_portal_tokens").update({
     last_used_at: new Date().toISOString(),
-  }).eq("id", data.id);
-  return data;
+  }).eq("id", portal.id);
+}
+
+async function consumeBankTransferProofRateLimit(
+  admin: any,
+  tokenHash: string,
+) {
+  const { data, error } = await admin.rpc(
+    "consume_client_portal_action_rate_limit",
+    {
+      p_token_hash: tokenHash,
+      p_action: "bank-transfer-proof",
+      p_limit: 3,
+      p_window_seconds: 60,
+    },
+  );
+  const rate = Array.isArray(data) ? data[0] : null;
+  if (error || !rate || typeof rate.allowed !== "boolean") {
+    throw new Error(
+      "The bank transfer upload security limit could not be checked.",
+    );
+  }
+  return {
+    allowed: rate.allowed,
+    retryAfterSeconds: Math.max(1, Number(rate.retry_after_seconds || 1)),
+  };
 }
 
 function createServiceClient() {
@@ -597,6 +680,41 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
       const contentType = String(req.headers.get("content-type") || "")
         .toLowerCase();
       if (contentType.startsWith("multipart/form-data")) {
+        const token = String(req.headers.get("x-client-portal-token") || "")
+          .trim();
+        if (!token) {
+          return json(
+            { ok: false, error: "Private portal token required." },
+            400,
+          );
+        }
+
+        // Validate the private portal token before buffering or parsing the
+        // multipart proof body.
+        const admin = deps.createAdmin();
+        const portal = await deps.resolvePortal(admin, token);
+        if (!portal) {
+          return json({
+            ok: false,
+            error: "This portal link is invalid or has expired.",
+          }, 403);
+        }
+
+        const rate = await consumeBankTransferProofRateLimit(
+          admin,
+          String(portal.token_hash || ""),
+        );
+        if (!rate.allowed) {
+          return json(
+            { ok: false, error: "Too many proof uploads. Try again shortly." },
+            429,
+            { "Retry-After": String(rate.retryAfterSeconds) },
+          );
+        }
+
+        // Record token activity only after the proof upload passes its limit.
+        await markPortalTokenUsed(admin, portal);
+
         const multipart = await readLimitedMultipart(req);
         if (!multipart.ok) {
           return json({
@@ -606,31 +724,28 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
               : "A valid multipart upload is required.",
           }, multipart.reason === "too_large" ? 413 : 400);
         }
-        const form = multipart.form;
-        const token = String(form.get("token") || "").trim();
-        if (!token) {
-          return json(
-            { ok: false, error: "Private portal token required." },
-            400,
-          );
-        }
-        const admin = deps.createAdmin();
-        const portal = await deps.resolvePortal(admin, token);
-        if (!portal) {
-          return json({
-            ok: false,
-            error: "This portal link is invalid or has expired.",
-          }, 403);
-        }
+
         return await submitProof(
-          form,
+          multipart.form,
           admin,
           String(portal.client_id),
           deps.now(),
         );
       }
 
-      const body = await req.json().catch(() => null);
+      const parsedBody = await readLimitedJsonBody(req, 16 * 1024);
+      if (!parsedBody.ok) {
+        return json(
+          {
+            ok: false,
+            error: parsedBody.reason === "too_large"
+              ? "The request body is too large."
+              : "A valid JSON request is required.",
+          },
+          parsedBody.reason === "too_large" ? 413 : 400,
+        );
+      }
+      const body = parsedBody.value;
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return json({ ok: false, error: "A JSON object is required." }, 400);
       }
@@ -652,6 +767,7 @@ export function createBankTransferHandler(overrides: Partial<Deps> = {}) {
             error: "This portal link is invalid or has expired.",
           }, 403);
         }
+        await markPortalTokenUsed(admin, portal);
         return await clientDetails(
           admin,
           String(portal.client_id),

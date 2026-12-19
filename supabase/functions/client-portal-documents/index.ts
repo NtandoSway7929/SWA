@@ -927,11 +927,92 @@ async function buildPdf(
 
 
 
-function json(body: unknown, status = 200) {
+class RequestBodyTooLargeError extends Error {
+  constructor() {
+    super("The request body is too large.");
+    this.name = "RequestBodyTooLargeError";
+  }
+}
+
+async function readLimitedJsonBody(req: Request, maxBytes: number): Promise<any> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new RequestBodyTooLargeError();
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return null;
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new RequestBodyTooLargeError();
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+function json(
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {}
+) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
+    headers: {
+      ...corsHeaders,
+      ...extraHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    }
   });
+}
+
+async function consumePortalActionRateLimit(
+  admin: any,
+  tokenHash: string,
+  action: string,
+  limit: number
+) {
+  const { data, error } = await admin.rpc("consume_client_portal_action_rate_limit", {
+    p_token_hash: tokenHash,
+    p_action: action,
+    p_limit: limit,
+    p_window_seconds: 60
+  });
+
+  if (error || !Array.isArray(data) || !data[0] ||
+      typeof data[0].allowed !== "boolean") {
+    throw new Error("The portal security limit could not be checked.");
+  }
+
+  return {
+    allowed: data[0].allowed,
+    retryAfterSeconds: Math.max(1, Number(data[0].retry_after_seconds || 1))
+  };
 }
 
 async function sha256Hex(value: string) {
@@ -988,16 +1069,19 @@ async function resolvePortalToken(admin: any, rawToken: string) {
   const tokenHash = await sha256Hex(rawToken);
   const { data, error } = await admin
     .from("client_portal_tokens")
-    .select("id,client_id,active,expires_at")
+    .select("id,client_id,active,expires_at,token_hash")
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
   if (error || !data || data.active !== true) return null;
   if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) return null;
+  return data;
+}
+
+async function markPortalTokenUsed(admin: any, portalToken: any) {
   await admin.from("client_portal_tokens")
     .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
-  return data;
+    .eq("id", portalToken.id);
 }
 
 async function listClientDocuments(admin: any, clientId: string) {
@@ -1130,7 +1214,7 @@ Deno.serve(async (req: Request) => {
     const origin = req.headers.get("origin");
     if (origin && origin !== ALLOWED_ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
 
-    const body = await req.json().catch(() => null);
+    const body = await readLimitedJsonBody(req, 16 * 1024);
     const action = String(body?.action || "list");
     const token = String(body?.token || "").trim();
     if (!token) return json({ ok: false, error: "Private portal token required." }, 400);
@@ -1138,6 +1222,34 @@ Deno.serve(async (req: Request) => {
     const admin = await createAdminClient();
     const portalToken = await resolvePortalToken(admin, token);
     if (!portalToken) return json({ ok: false, error: "This portal link is invalid or has expired." }, 403);
+
+    const ratePolicy = action === "list"
+      ? { action: "documents-list", limit: 30 }
+      : (action === "preview" || action === "download")
+        ? { action: "document-url", limit: 20 }
+        : action === "invoice-pdf"
+          ? { action: "invoice-pdf", limit: 5 }
+          : null;
+
+    if (!ratePolicy) return json({ ok: false, error: "Unsupported document action." }, 400);
+
+    const rate = await consumePortalActionRateLimit(
+      admin,
+      String(portalToken.token_hash),
+      ratePolicy.action,
+      ratePolicy.limit
+    );
+
+    if (!rate.allowed) {
+      return json(
+        { ok: false, error: "Too many document requests. Try again shortly." },
+        429,
+        { "Retry-After": String(rate.retryAfterSeconds) }
+      );
+    }
+
+    // Only update token activity after the request passes its action limit.
+    await markPortalTokenUsed(admin, portalToken);
 
     if (action === "list") {
       const documents = await listClientDocuments(admin, String(portalToken.client_id));
@@ -1160,6 +1272,9 @@ Deno.serve(async (req: Request) => {
 
     return json({ ok: false, error: "Unsupported document action." }, 400);
   } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return json({ ok: false, error: "The request body is too large." }, 413);
+    }
     console.error("Client portal document request failed:", error instanceof Error ? error.message : "Unknown error.");
     return json({ ok: false, error: "The document service is temporarily unavailable." }, 500);
   }

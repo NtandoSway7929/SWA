@@ -5,6 +5,14 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/client-portal-documents/**"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "scripts/bank-transfer-review.test.cjs"
+      - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
+      - "scripts/client-portal-rate-limit-migration.integration.sql"
+      - "admin-dashboard/admin-workspace.js"
+      - "scripts/client-portal-security-hardening.test.cjs"
       - "supabase/config.toml"
       - "scripts/client-portal-phase-5.test.cjs"
       - "client-portal/index.html"
@@ -14,6 +22,14 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/client-portal-documents/**"
+      - "supabase/functions/upload-client-onboarding-assets/**"
+      - "supabase/functions/bank-transfer/**"
+      - "supabase/functions/tests/bank-transfer.test.ts"
+      - "scripts/bank-transfer-review.test.cjs"
+      - "supabase/migrations/20261219090000_client_portal_action_rate_limits.sql"
+      - "scripts/client-portal-rate-limit-migration.integration.sql"
+      - "admin-dashboard/admin-workspace.js"
+      - "scripts/client-portal-security-hardening.test.cjs"
       - "supabase/config.toml"
       - "scripts/client-portal-phase-5.test.cjs"
       - "client-portal/index.html"
@@ -27,7 +43,22 @@ jobs:
   validate:
     name: Type-check and test private client document access
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,12 +68,45 @@ jobs:
         with:
           deno-version: v2.9.9
 
-      - name: Type-check client portal document Edge Function
-        run: deno check --no-lock supabase/functions/client-portal-documents/index.ts
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
 
-      - name: Test client document and invoice security contracts
+      - name: Prepare isolated PostgreSQL schema for migration verification
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE SCHEMA storage;
+          CREATE TABLE storage.buckets (
+            id text PRIMARY KEY,
+            public boolean NOT NULL DEFAULT false,
+            file_size_limit bigint,
+            allowed_mime_types text[]
+          );
+          INSERT INTO storage.buckets (id, public)
+          VALUES ('swayphics-client-files', false);
+          SQL
+
+      - name: Apply and verify portal rate-limit migration on disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261219090000_client_portal_action_rate_limits.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f scripts/client-portal-rate-limit-migration.integration.sql
+
+      - name: Type-check client portal document and upload Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/client-portal-documents/index.ts
+          deno check --no-lock supabase/functions/upload-client-onboarding-assets/index.ts
+          deno check --no-lock supabase/functions/bank-transfer/index.ts
+
+      - name: Test client portal document, upload and token security contracts
         run: |
           node --check scripts/client-portal-phase-5.test.cjs
-          node --test scripts/client-portal-phase-5.test.cjs
           node --check scripts/client-portal-inline-handler.test.cjs
-          node --test scripts/client-portal-inline-handler.test.cjs
+          node --check scripts/client-portal-security-hardening.test.cjs
+          node --test scripts/client-portal-phase-5.test.cjs scripts/client-portal-inline-handler.test.cjs scripts/client-portal-security-hardening.test.cjs scripts/bank-transfer-review.test.cjs
+          deno test --allow-env --allow-net supabase/functions/tests/bank-transfer.test.ts

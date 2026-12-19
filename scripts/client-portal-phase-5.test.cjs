@@ -160,12 +160,23 @@ test("the Edge Function is configured for application-level portal-token authent
 });
 
 
-test("business asset uploads use the same database-side portal token validation as portal access", () => {
-  assert.match(uploadEdge, /portalClient\.rpc\("get_client_portal",\s*\{\s*p_token:\s*token\s*\}\)/);
-  assert.match(uploadEdge, /SUPABASE_ANON_KEY.*SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(uploadEdge, /data\?\.ok === true \? data\.client\?\.id : null/);
-  assert.match(uploadEdge, /if \(error \|\| !clientId\) return null/);
-  assert.match(uploadEdge, /auth\.clientId/);
-  assert.doesNotMatch(uploadEdge, /crypto\.subtle\.digest/);
-  assert.doesNotMatch(uploadEdge, /auth\.token\.client_id/);
+test("business asset uploads validate only the supplied portal token before rate limiting", () => {
+  assert.match(uploadEdge, /async function tokenClient\(token: string\)/);
+  assert.match(uploadEdge, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(uploadEdge, /from\("client_portal_tokens"\)/);
+  assert.match(uploadEdge, /\.eq\("token_hash", tokenHash\)/);
+  assert.match(uploadEdge, /\.eq\("active", true\)/);
+  assert.match(uploadEdge, /data\.expires_at/);
+  assert.match(uploadEdge, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(uploadEdge, /clientId: String\(data\.client_id\)/);
+  assert.doesNotMatch(uploadEdge, /get_client_portal/);
+  assert.doesNotMatch(uploadEdge, /form\.get\("token"\)/);
+
+  const handler = uploadEdge.slice(uploadEdge.indexOf("Deno.serve(async (req)"));
+  const tokenIndex = handler.indexOf('req.headers.get("x-client-portal-token")');
+  const authIndex = handler.indexOf("await tokenClient(token)");
+  const rateIndex = handler.indexOf("consume_client_portal_action_rate_limit");
+  const bodyIndex = handler.indexOf("readBoundedRequestBody(req, MAX_REQUEST_BODY_BYTES)");
+  assert.ok(tokenIndex >= 0 && authIndex > tokenIndex);
+  assert.ok(rateIndex > authIndex && bodyIndex > rateIndex);
 });
