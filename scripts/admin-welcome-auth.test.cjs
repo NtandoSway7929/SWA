@@ -151,6 +151,7 @@ test("welcome marker is issued only after the MFA controller verifies an AAL2 se
   const loginControllerAt = mfaScript.indexOf("async function handleLogin(event)");
   const clearAt = mfaScript.indexOf("clearWelcomeMarkers();", loginControllerAt);
   const authRequestAt = mfaScript.indexOf('/auth/v1/token?grant_type=password', loginControllerAt);
+  const prepareMfaAt = mfaScript.indexOf("await prepareMfa(session);", loginControllerAt);
   const persistStart = mfaScript.indexOf("async function persistVerifiedSession(session)");
   const aal2CheckAt = mfaScript.indexOf('getAuthenticatorAssuranceLevel(session.access_token)', persistStart);
   const localStorageWriteAt = mfaScript.indexOf("browserWindow.localStorage.setItem", persistStart);
@@ -160,7 +161,8 @@ test("welcome marker is issued only after the MFA controller verifies an AAL2 se
   assert.ok(loginControllerAt >= 0, "the MFA controller owns password sign-in");
   assert.ok(clearAt > loginControllerAt, "new login attempts clear stale welcome markers");
   assert.ok(authRequestAt > clearAt, "stale marker clears before the first-factor request");
-  assert.ok(persistStart > authRequestAt, "verified-session persistence is a separate step");
+  assert.ok(prepareMfaAt > authRequestAt, "password sign-in proceeds into MFA preparation");
+  assert.ok(persistStart >= 0, "verified-session persistence is a separate step");
   assert.ok(aal2CheckAt > persistStart, "AAL2 is checked before session persistence");
   assert.ok(localStorageWriteAt > aal2CheckAt, "tokens are persisted only after AAL2");
   assert.ok(markerWriteAt > localStorageWriteAt, "the welcome marker is written after verified token storage");
