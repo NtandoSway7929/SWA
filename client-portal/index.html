@@ -708,7 +708,8 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
     }
 }
 const params=new URLSearchParams(window.location.search);
-const urlToken=params.get("token")||"";
+const hashParams=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+const urlToken=params.get("token")||hashParams.get("token")||"";
 let token=urlToken;
 try{
 if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
@@ -722,6 +723,7 @@ if(urlToken){
 params.delete("token");
 const cleanUrl=new URL(window.location.href);
 cleanUrl.searchParams.delete("token");
+if(hashParams.has("token"))cleanUrl.hash="";
 window.history.replaceState(window.history.state,"",cleanUrl.toString());
 }
 let portalDocuments=[];
