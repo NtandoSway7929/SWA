@@ -155,8 +155,10 @@ export function createPaystackCheckoutHandler(
       const reference = "SWP-" + String(attempt.attempt_id);
       const callback = new URL(callbackBase);
       callback.hostname = "clients.swayphics.co.za";
+      callback.port = "";
       callback.pathname = "/";
       callback.hash = "";
+      callback.searchParams.delete("token");
       callback.searchParams.set("payment_attempt", String(attempt.attempt_id));
       callback.searchParams.set("payment_provider", "paystack");
 
