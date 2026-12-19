@@ -25,7 +25,7 @@
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
-    "inlineStyleBytes": 715832,
+    "inlineStyleBytes": 716271,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
     "pagesWithInlineStyleAttributes": 23,
@@ -196,9 +196,9 @@
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
-      "inlineStyleBytes": 56981,
+      "inlineStyleBytes": 57420,
       "inlineStyleHashes": [
-        "sha256-fc8dA4csodZjAUjDcDiz020u2e9oxMEMRt7Qp/K/0e4=",
+        "sha256-ZPduWOp4/FeD1pENeQ54Xi42N8k/axBIY5OlaaWHppo=",
         "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,
@@ -787,10 +787,10 @@
     "sha256-XJvn7A/1pkOMaSmTQHBsnqx6RBAGDKrbVx0ZMYax2BY=",
     "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
     "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
+    "sha256-ZPduWOp4/FeD1pENeQ54Xi42N8k/axBIY5OlaaWHppo=",
     "sha256-ZfN2QQnWUBDAov/P1euf/apBCYE7jd/npJ1oBwgzwQc=",
     "sha256-bou3TlW/JImZtHKJis4JuYkoT5YE/qYCiS7C96h0Pjc=",
     "sha256-e6kkoT2GZn7hSVnaGPIFtnRLdgBIFfSwE/DCAY7M7ug=",
-    "sha256-fc8dA4csodZjAUjDcDiz020u2e9oxMEMRt7Qp/K/0e4=",
     "sha256-fxP+exLko/lToAJ7ZHcWzvDCFC4XPkTaiXaOUQDJci0=",
     "sha256-iDt1g1YO9h8au2isBGJS9nlAlPuauED0jwuiq0yvnSU=",
     "sha256-iiHb7s54QXpvxvxoCY7QerbEx+0BdhKefsvxUYkMegk=",
