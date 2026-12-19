@@ -725,6 +725,7 @@ window.history.replaceState(window.history.state,"",cleanUrl.toString());
 }
 let portalDocuments=[];
 let portalDocumentFilter="all";
+let portalSessionGeneration=0;
 function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
 function money(value){return new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(Number(value||0))}
 function date(value){if(!value)return "—";const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return d.toLocaleDateString("en-ZA",{day:"2-digit",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"})}
@@ -915,16 +916,20 @@ function renderPortalDocumentsSection(){
 return '<section class="portal-section" id="documents-section"><div class="portal-section-head"><div><h2>Documents & deliverables</h2><p>Files Swayphics has shared for your projects and business.</p></div><span class="card-count" id="portal-documents-count">Loading files...</span></div><section class="portal-card portal-documents-panel"><div class="card-head"><div><h3>Shared with you</h3><p>Private project files, approved designs and other deliverables.</p></div><span class="chip success">Private access</span></div><div id="portal-documents-content" aria-live="polite"><div class="empty">Loading your shared documents...</div></div></section></section>';
 }
 async function loadPortalDocuments(){
+const sessionGeneration=portalSessionGeneration,requestToken=token;
 const content=document.getElementById("portal-documents-content"),count=document.getElementById("portal-documents-count");
 if(!content)return;
 content.innerHTML='<div class="empty">Loading your shared documents...</div>';
 if(count)count.textContent="Loading files...";
 try{
-const result=await portalDocumentApi({action:"list"}),documents=Array.isArray(result.documents)?result.documents:[];
+const result=await portalDocumentApi({action:"list"});
+if(sessionGeneration!==portalSessionGeneration||requestToken!==token)return;
+const documents=Array.isArray(result.documents)?result.documents:[];
 portalDocuments=documents;portalDocumentFilter="all";
 if(count)count.textContent=documents.length+" shared file"+(documents.length===1?"":"s");
 content.innerHTML='<div class="finance-filter-group portal-document-filters" role="group" aria-label="Filter shared documents"><button type="button" class="active" data-document-filter="all" aria-pressed="true">All <span>'+documents.length+'</span></button><button type="button" data-document-filter="project" aria-pressed="false">Project files <span>'+documents.filter(function(item){return item.project_name&&item.project_name!=="General files"}).length+'</span></button><button type="button" data-document-filter="pdf" aria-pressed="false">PDFs <span>'+documents.filter(function(item){return portalDocumentCategory(item.mime_type,item.file_name)==="pdf"}).length+'</span></button><button type="button" data-document-filter="images" aria-pressed="false">Images <span>'+documents.filter(function(item){return portalDocumentCategory(item.mime_type,item.file_name)==="image"}).length+'</span></button></div><div id="portal-document-results">'+renderPortalDocumentList(documents,"all")+'</div>';
 }catch(error){
+if(sessionGeneration!==portalSessionGeneration||requestToken!==token)return;
 content.innerHTML='<div class="empty portal-documents-error"><strong>Documents could not be loaded.</strong><p>'+esc(error&&error.message||"The secure document service is unavailable.")+'</p><button type="button" class="portal-button secondary" id="portal-documents-retry">Try again</button></div>';
 if(count)count.textContent="Unavailable";
 }
@@ -1890,6 +1895,7 @@ function renderPortalSignedOut(){
     app.innerHTML='<div class="portal-card" role="status"><strong>You have signed out</strong><p>Your portal session has been cleared from this browser tab. This does not revoke your private portal link; it remains active until it expires or Swayphics revokes it. Use your original private link to sign in again.</p><a class="portal-button" href="https://swayphics.co.za/">Return to Swayphics</a></div>';
 }
 function signOutPortal(){
+    portalSessionGeneration++;
     token="";
     portalDocuments=[];
     try{sessionStorage.removeItem("swayphics_portal_token")}catch(_){}
