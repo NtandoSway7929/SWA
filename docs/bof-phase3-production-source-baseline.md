@@ -93,7 +93,7 @@ This is a documented, temporary exception, not a recommendation or deployment ap
 
 ## Phase 3 hardening test coverage and remaining trust boundary
 
-The #447 candidate branch now includes additional synthetic regression coverage:
+The candidate-v13 source now includes additional synthetic regression coverage:
 
 - `scripts/business-assessment-submission-security.test.mjs` checks trusted-header selection, IP syntax, streamed body-byte limits and cancellation, exact JSON content type, CORS allowlisting, rate-limit failure handling, 429/Retry-After behaviour, and that valid assessment attempts are rate-limited before idempotency replay lookup.
 - `supabase/tests/business-assessment-contact-idempotency.test.sql` verifies first submission, identical replay, one-enquiry uniqueness, and changed-payload replay. The current RPC is first-write-wins: a later request with different contact details returns the existing enquiry ID and leaves the original contact row unchanged.
@@ -118,7 +118,7 @@ This confirms the two restored files are the current deployed version-12 source,
 
 ### Candidate hardening branch boundary
 
-The focused request-security candidate currently exists on the old PR #447 head, branch `poc/bof-phase4-mainline-reconciliation` (head `b01761a77929a5b7a197c24e5d7554e9aca192e7`). On 18 December 2026, GitHub reported that branch as 222 commits ahead and 738 behind `main`, with the PR not mergeable. Its `request-security.mjs` helper and submission-security test are therefore reference material only; do not merge or transplant the branch wholesale. PR #505 deliberately retains the byte-exact deployed handler and does not yet include those candidate files.
+The selected request-security candidate was ported into PR #505 under `supabase/functions/submit-business-assessment/candidate-v13/`. The old PR #447 was closed as superseded and its branch retained for reference; do not merge or transplant it wholesale. PR #505 deliberately retains the byte-exact deployed handler at the function root and keeps candidate v13 isolated in its nested directory.
 
 The candidate helper removes fallback to caller-controlled `x-real-ip` and `x-forwarded-for`, validates `cf-connecting-ip`, fails closed when it is absent, reads request bodies with a streaming byte limit, and requires the exact JSON media type. Its unit tests establish helper behaviour for synthetic Request objects, not the provenance of that header on hosted Supabase Edge Function ingress. That trust boundary remains an explicit release blocker and requires a synthetic probe against an isolated Supabase project before the candidate handler can be considered deployable.
 
@@ -136,7 +136,7 @@ On code-validation head `366304eacfd5ab063490bc96d4935f0afc833169`, Validate Swa
 
 ## Next reconciliation work
 
-1. Verify the `cf-connecting-ip` provenance and spoofed-header behaviour through an isolated synthetic Supabase ingress probe. This is a release blocker for the candidate IP rate limiter.
+1. Obtain an isolated no-op Supabase ingress probe target and run the synthetic spoof test. The current Phase 4 Staging project is active, but its deployed `submit-business-assessment` function is version 5 and uses the legacy `cf-connecting-ip` / `x-real-ip` / `x-forwarded-for` fallback. It has no dedicated header-observation probe, so it cannot safely establish candidate-v13 header provenance as-is. No new function was deployed and no live request was sent during this audit. This remains a release blocker.
 2. Finish reviewing the latest evidence/database QA runs after the trust-boundary documentation update.
 3. Reconcile the newsletter migration-ledger filename/version mismatch without changing the already-applied production migration.
 4. The candidate helper definitions now preserve both the pinned search_path and AAL2 predicate from PR #496; complete the updated concurrency QA and review PR #496's separate wrapper/RLS changes after its branch is synchronized.
@@ -168,3 +168,25 @@ The current production `is_swayphics_admin()` helper has an empty search path an
 ### Synthetic verification
 
 The branch adds disposable Supabase QA for conversion integrity, contact idempotency, six-scope rate-limit validation, bucket retention and two-session concurrency. The synthetic test fixture models the stricter AAL2 helper contract; it is not evidence that production MFA is enabled. No production migrations, Edge Functions, secrets, settings or respondent records were changed.
+
+
+## Hosted ingress source audit (19 December 2026)
+
+A read-only Supabase project/function inventory confirmed:
+
+| Project | Function version | Gateway JWT verification | Relevance |
+|---|---:|---|---|
+| Swayphics Web (`sqifhribgsqfaxgtobsa`) | 12 | false | Production baseline; unchanged. Its captured handler reads `cf-connecting-ip`, then falls back to `x-real-ip` and `x-forwarded-for`; IP rate limiting is conditional on a value being present. |
+| Swayphics Phase 4 Staging (`rmulofpvoxsezydqvfoq`) | 5 | false | Active staging project, but its deployed handler also uses the legacy caller-header fallback. It is not a dedicated no-op ingress probe. |
+
+The Phase 4 Staging handler contains a synthetic honeypot branch that returns before database-client creation when a non-empty `website` field is submitted. That branch is not a header-observation endpoint: it cannot tell whether the gateway overwrote, stripped or forwarded a forged `cf-connecting-ip` value. No probe request was sent.
+
+### Documentation evidence and limits
+
+- Supabase's current Query Logs documentation says API Gateway logs run through Cloudflare and lists `cf-connecting-ip` among gateway headers. Supabase's Query Plans guide says the platform sets the header on every request. These statements establish intended platform behaviour, not an explicit security guarantee against spoofing or alternate ingress.
+- Cloudflare's current HTTP-header documentation says `CF-Connecting-IP` represents the client IP reaching Cloudflare at the origin, and warns that visitor-IP headers must not be used for access restrictions/rate limiting unless the Cloudflare-to-origin connection is authenticated.
+- A recent Supabase community discussion (#54958, unanswered) describes a reported spoof test returning Cloudflare Error 1000, but this is community evidence, not a Supabase guarantee.
+
+A safe conclusive runtime test needs a temporary, no-op diagnostic function on an explicitly authorised isolated project. It should return only booleans (for example, whether the handler observed the reserved spoof value), never the actual client IP, and must not access the database, secrets, respondent data or external providers. Test both a baseline request and a forged-header request, capture status/headers/request IDs, then remove the diagnostic function after evidence capture. Even a passing probe establishes observed behaviour only; obtain written Supabase confirmation before treating this as a durable platform contract.
+
+No production or staging function, database, secret, setting, deployment or respondent record was changed or accessed for this audit.
