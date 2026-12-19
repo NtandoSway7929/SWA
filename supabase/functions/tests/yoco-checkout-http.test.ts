@@ -10,7 +10,7 @@ function makeRequest(body: unknown = {
   invoice_id: invoiceId,
   amount_cents: 2_500,
   idempotency_key: "http-test-key-0001",
-}, origin = "https://swayphics.co.za") {
+}, origin = "https://clients.swayphics.co.za") {
   return new Request("https://functions.example.test/create-payment-checkout", {
     method: "POST",
     headers: { "content-type": "application/json", origin },
@@ -23,9 +23,9 @@ function makeHarness(options: Record<string, unknown> = {}) {
   const config: Record<string, string> = {
     YOCO_SECRET_KEY: "sk_test_http_harness",
     YOCO_ENVIRONMENT: "test",
-    YOCO_SUCCESS_URL: "https://swayphics.co.za/client-portal/?payment=success",
-    YOCO_CANCEL_URL: "https://swayphics.co.za/client-portal/?payment=cancel",
-    YOCO_FAILURE_URL: "https://swayphics.co.za/client-portal/?payment=failure",
+    YOCO_SUCCESS_URL: "https://clients.swayphics.co.za/?payment=success",
+    YOCO_CANCEL_URL: "https://clients.swayphics.co.za/?payment=cancel",
+    YOCO_FAILURE_URL: "https://clients.swayphics.co.za/?payment=failure",
   };
   let providerCalls = 0;
   let capturedProviderBody: Record<string, unknown> | null = null;
@@ -94,7 +94,7 @@ function makeHarness(options: Record<string, unknown> = {}) {
       });
     },
     originAllowed: (req: Request) =>
-      req.headers.get("origin") === "https://swayphics.co.za",
+      ["https://swayphics.co.za", "https://clients.swayphics.co.za"].includes(req.headers.get("origin") || ""),
     logError: () => {},
   } as any);
 
