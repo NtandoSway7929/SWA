@@ -205,8 +205,8 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
 test("authenticated portal navigation provides an explicit sign-out control", () => {
   assert.match(portal, /class="portal-signout" data-portal-sign-out/);
   assert.match(portal, /aria-label="Sign out of your Swayphics client portal"/);
-  assert.match(portal, /document\\.addEventListener\\("click"/);
-  assert.match(portal, /target\\.closest\\("\\[data-portal-sign-out\\]"/);
+  assert.match(portal, /document\.addEventListener\("click"/);
+  assert.match(portal, /target\.closest\("\[data-portal-sign-out\]"/);
   assert.match(portal, /portal-signout:focus-visible/);
 });
 
@@ -232,7 +232,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
     },
     URL
   };
-  vm.runInNewContext(source + "\\nthis.runSignOut=signOutPortal;", context);
+  vm.runInNewContext(source + "\nthis.runSignOut=signOutPortal;", context);
   context.runSignOut();
   assert.equal(context.token, "");
   assert.deepEqual(Array.from(context.portalDocuments), []);
