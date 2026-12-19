@@ -66,13 +66,20 @@ export function checkOrigin(req: Request) {
   return !origin || ALLOWED_ORIGINS.has(origin);
 }
 
-export function withAllowedOriginCors(response: Response, origin: string | null) {
+export function withAllowedOriginCors(
+  response: Response,
+  origin: string | null,
+) {
   const headers = new Headers(response.headers);
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
   }
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 export function getAdminClient() {
