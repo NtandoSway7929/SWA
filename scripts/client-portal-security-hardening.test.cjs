@@ -83,7 +83,7 @@ test("portal capability tokens can be bootstrapped from fragments without sendin
     URLSearchParams,
     sessionStorage: { setItem() { throw new Error("Storage is unavailable."); }, getItem() { return null; } }
   };
-  vm.runInNewContext(bootstrap + "\\nthis.capturedPortalToken = token;", context);
+  vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
   assert.equal(context.capturedPortalToken, "private-fragment-token");
   assert.equal(windowRef.location.href, "https://clients.swayphics.co.za/");
 });
