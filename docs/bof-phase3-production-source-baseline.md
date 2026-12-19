@@ -61,7 +61,7 @@ There is, however, a migration-ledger version mismatch: production records 20261
 
 The deployed source snapshot is intentionally preserved as the production baseline; it is not silently replaced with the candidate implementation.
 
-The #447 candidate adds a separate request-security.mjs module and changes request handling:
+Candidate v13 under PR #505 adds a separate request-security.mjs module and changes request handling:
 
 - Uses the platform-controlled cf-connecting-ip value rather than falling back to caller-controlled x-real-ip or x-forwarded-for.
 - Fails closed when a trusted client IP is unavailable, rather than skipping IP rate limiting.
@@ -103,7 +103,7 @@ The disposable PostgreSQL conversion QA run **50366902657** passed all 13 contac
 
 The admin-helper migration conflict has also been reconciled at source level: the #447 search_path-hardening migration now retains the same AAL2 predicates as PR #496 for both `is_swayphics_admin()` and `is_swayphics_owner()`. The conversion DB test now includes 68 assertions for AAL1 denial, AAL2 allowlist access and RLS. On run **50369069053**, the 68 conversion assertions and 13 contact-replay assertions passed, but the two-session concurrency script failed because its synthetic sessions did not present AAL2 claims to the RPC. Run **50369495834** still failed with the same authorization error despite session-level claim settings. The script now sets both JWT subject and AAL2 claims transaction-locally inside explicit transactions for both preview and concurrent sessions. Fresh disposable database QA run **50369988405** completed successfully: migrations applied, all 68 conversion/AAL2 assertions and 13 contact-replay assertions passed, both concurrency suites passed, and local Supabase cleanup completed. No production function or migration was changed.
 
-**Important unresolved ingress trust boundary:** the candidate reads only `cf-connecting-ip` and fails closed if it is missing or malformed, but the function cannot prove that the header came from Supabase's managed ingress. Cloudflare documents the header for Cloudflare edge-to-origin traffic; Supabase has not published a formal hosted Edge Function guarantee that caller-supplied values are always overwritten or that no alternate ingress exists. The candidate helper comment and Phase 3 backend documentation now state this explicitly. Before production use, verify spoofed-header behaviour with a synthetic probe in an isolated Supabase project. The parser unit tests do not establish that trust boundary.
+**Important unresolved ingress trust boundary:** candidate v13 reads only `cf-connecting-ip` and fails closed if it is missing or malformed, but the function cannot prove that the header came from Supabase's managed ingress. Supabase's current documentation says the platform sets this header on requests, while Cloudflare's documentation explains its edge-to-origin meaning and warns that visitor-IP headers must not be trusted unless the origin connection is authenticated. Neither source gives BOF a formal guarantee covering caller-supplied header overwrite and the absence of alternate public ingress. A runtime probe can establish observed behaviour for the tested route and date, but cannot replace a platform guarantee. Parser unit tests do not establish header provenance.
 
 ## Additional read-only source reconciliation (18 December 2026)
 
