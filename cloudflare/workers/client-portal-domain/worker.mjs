@@ -3,7 +3,7 @@ const WEBSITE_ORIGIN = "https://swayphics.co.za";
 const PORTAL_ASSETS = new Set(["/client-portal/handshake-hero.css", "/client-portal/handshake-hero.webp", "/client-portal/portal-gradient.css", "/client-portal/request-section-layout.css"]);
 const SHARED_ASSETS = new Set(["/FIST.webp", "/swayphics-logo.png", "/background%20branded%20wallpaper.webp", "/swayphics-motion.css", "/swayphics-motion.js"]);
 function securityHeaders(headers, html = false) {
-  headers.set("Strict-Transport-Security", "max-age=15552000");
+  headers.set("Strict-Transport-Security", "max-age=2592000");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "no-referrer");
