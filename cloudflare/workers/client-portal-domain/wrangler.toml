@@ -1,0 +1,21 @@
+name = "swayphics-client-portal-domain"
+main = "worker.mjs"
+compatibility_date = "2026-12-20"
+workers_dev = false
+
+[[routes]]
+pattern = "clients.swayphics.co.za/*"
+zone_name = "swayphics.co.za"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
