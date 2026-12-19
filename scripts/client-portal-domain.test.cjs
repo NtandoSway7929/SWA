@@ -62,5 +62,5 @@ test("unrecognised paths, methods and hostnames are rejected without origin acce
 });
 test("portal HTML declares the base path required by the existing relative asset references", () => {
   const portal = fs.readFileSync(path.join(root, "client-portal/index.html"), "utf8");
-  assert.match(portal, /<base href="\/client-portal\/">/);
+  assert.match(portal, /<base href="\/">/);
 });
