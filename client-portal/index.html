@@ -22,6 +22,7 @@ button,input,textarea{font:inherit}button{border:0}
 .portal-badge,.portal-secure{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border-radius:999px;font-size:.55rem;font-weight:800;white-space:nowrap}
 .portal-badge{background:rgba(1,82,244,.065);color:var(--blue)}
 .portal-secure{border:1px solid rgba(1,82,244,.08);background:rgba(255,255,255,.64);color:#56627A}
+.portal-signout{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 11px;border:1px solid rgba(0,32,150,.13);border-radius:999px;background:rgba(255,255,255,.78);color:var(--deep);font-size:.55rem;font-weight:800;white-space:nowrap;cursor:pointer}.portal-signout:hover{background:#fff;border-color:rgba(1,82,244,.3)}.portal-signout:focus-visible{outline:3px solid rgba(1,82,244,.28);outline-offset:3px}
 
 .portal-hero{padding:72px 2px 30px}.portal-kicker{display:inline-block;color:var(--blue);font-size:.57rem;font-weight:900;letter-spacing:.18em}
 .portal-hero h1{max-width:900px;margin-top:12px;font-size:clamp(2.5rem,6vw,5.6rem);line-height:.95;letter-spacing:-.065em;font-weight:800}
@@ -1486,7 +1487,7 @@ const financeSummary=buildFinancialSummary(invoices,payments),outstanding=financ
 let invoiceFilter="all";
 app.className="portal-shell portal-animate-in";
 app.innerHTML=
-'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Private client portal</span></div></nav>'+
+'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Private client portal</span><button type="button" class="portal-signout" data-portal-sign-out aria-label="Sign out of your Swayphics client portal">Sign out</button></div></nav>'+
 '<nav class="portal-section-nav" aria-label="Your workspace">'+
 '<div class="portal-section-links">'+
 '<a href="#overview-section" data-portal-nav-link class="active" aria-current="location">Overview</a>'+
@@ -1884,6 +1885,24 @@ try{
     renderPortalError("Unable to open portal",error&&error.message||"This portal link is invalid or has expired.");
 }
 }
+function renderPortalSignedOut(){
+    app.className="error portal-shell";
+    app.innerHTML='<div><strong>You have signed out</strong><p style="max-width:520px;color:var(--muted);font-size:.62rem;line-height:1.65;">Your portal session has been cleared from this browser tab. This does not revoke your private portal link; it remains active until it expires or Swayphics revokes it. Use your original private link to sign in again.</p><a class="portal-button" href="https://swayphics.co.za/" style="margin-top:14px;">Return to Swayphics</a></div>';
+}
+function signOutPortal(){
+    token="";
+    portalDocuments=[];
+    try{sessionStorage.removeItem("swayphics_portal_token")}catch(_){}
+    const cleanUrl=new URL(window.location.href);
+    cleanUrl.searchParams.delete("token");
+    window.history.replaceState(window.history.state,"",cleanUrl.toString());
+    renderPortalSignedOut();
+}
+document.addEventListener("click",function(event){
+    const target=event.target;
+    const signOutButton=target instanceof Element?target.closest("[data-portal-sign-out]"):null;
+    if(signOutButton)signOutPortal();
+});
 function renderPortalError(title,message){
     app.className="error portal-shell";
     app.innerHTML='<div><strong>'+esc(title)+'</strong><p style="max-width:520px;color:var(--muted);font-size:.62rem;line-height:1.65;">'+esc(message)+'</p><button type="button" class="portal-button" id="portal-retry" style="margin-top:14px;">Try again</button><div style="margin-top:9px;color:var(--soft);font-size:.50rem;">Portal access is protected by a private token.</div></div>';
