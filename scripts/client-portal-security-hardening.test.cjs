@@ -208,6 +208,9 @@ test("authenticated portal navigation provides an explicit sign-out control", ()
   assert.match(portal, /document\.addEventListener\("click"/);
   assert.match(portal, /target\.closest\("\[data-portal-sign-out\]"/);
   assert.match(portal, /portal-signout:focus-visible/);
+  assert.match(portal, /let portalSessionGeneration=0;/);
+  assert.match(portal, /const sessionGeneration=portalSessionGeneration,requestToken=token/);
+  assert.match(portal, /sessionGeneration!==portalSessionGeneration\|\|requestToken!==token/);
 });
 
 test("signing out clears the tab token, cached documents and URL token", () => {
@@ -219,6 +222,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
     app: { className: "", innerHTML: "" },
     token: "synthetic-portal-token",
     portalDocuments: [{ id: "synthetic-document" }],
+    portalSessionGeneration: 0,
     sessionStorage: {
       removed: null,
       removeItem(key) { this.removed = key; }
@@ -235,6 +239,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
   vm.runInNewContext(source + "\nthis.runSignOut=signOutPortal;", context);
   context.runSignOut();
   assert.equal(context.token, "");
+  assert.equal(context.portalSessionGeneration, 1);
   assert.deepEqual(Array.from(context.portalDocuments), []);
   assert.equal(context.sessionStorage.removed, "swayphics_portal_token");
   assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/");
