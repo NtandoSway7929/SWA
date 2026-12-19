@@ -1,3 +1,4 @@
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 import {
   createClient,
   type SupabaseClient,
@@ -1053,6 +1054,11 @@ async function checkCalendarConnection(
     );
   }
 
+  const aal2 = await requireAal2Session(service, token, userData.user.id);
+  if (!aal2.ok) {
+    return jsonResponse({ ok: false, error: aal2.error }, aal2.status, origin);
+  }
+
   const { data: adminUser, error: adminError } = await service
     .from("admin_users")
     .select("user_id,role")
@@ -1176,6 +1182,11 @@ async function retryCalendarSync(
       401,
       origin,
     );
+  }
+
+  const aal2 = await requireAal2Session(service, token, userData.user.id);
+  if (!aal2.ok) {
+    return jsonResponse({ ok: false, error: aal2.error }, aal2.status, origin);
   }
 
   const { data: adminUser, error: adminError } = await service
