@@ -172,7 +172,7 @@ test("business asset uploads validate only the supplied portal token before rate
   assert.doesNotMatch(uploadEdge, /get_client_portal/);
   assert.doesNotMatch(uploadEdge, /form\.get\("token"\)/);
 
-  const handler = uploadEdge.slice(uploadEdge.indexOf("Deno.serve(async (req)"));
+  const handler = uploadEdge.slice(uploadEdge.indexOf("async function handleRequest(req: Request)"));
   const tokenIndex = handler.indexOf('req.headers.get("x-client-portal-token")');
   const authIndex = handler.indexOf("await tokenClient(token)");
   const rateIndex = handler.indexOf("consume_client_portal_action_rate_limit");
