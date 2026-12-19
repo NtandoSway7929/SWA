@@ -94,7 +94,9 @@ function makeHarness(options: Record<string, unknown> = {}) {
       });
     },
     originAllowed: (req: Request) =>
-      ["https://swayphics.co.za", "https://clients.swayphics.co.za"].includes(req.headers.get("origin") || ""),
+      ["https://swayphics.co.za", "https://clients.swayphics.co.za"].includes(
+        req.headers.get("origin") || "",
+      ),
     logError: () => {},
   } as any);
 
