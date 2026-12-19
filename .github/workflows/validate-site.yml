@@ -18,6 +18,8 @@ jobs:
         run: |
           set -e
           node --check admin-dashboard/admin-workspace.js
+          node --check admin/admin-mfa-login.js
+          node --check admin-dashboard/admin-session-guard.js
           node --check homepage-hero-video.js
           node --check homepage-service-enquiry-prefill.js
           node --check homepage-anchor-navigation.js
@@ -76,6 +78,18 @@ jobs:
 
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
+
+      - name: Test admin cross-tab session invalidation
+        run: node --test scripts/admin-session-guard.test.cjs
+
+      - name: Test administrator TOTP MFA enrollment and sign-in
+        run: node --test scripts/admin-mfa-login.test.cjs
+
+      - name: Test administrator dashboard AAL2 gate
+        run: node --test scripts/admin-mfa-session.test.cjs
+
+      - name: Test administrator database AAL2 authorization
+        run: node --test scripts/admin-mfa-db-enforcement.test.cjs
 
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
