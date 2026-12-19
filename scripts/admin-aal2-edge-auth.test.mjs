@@ -97,6 +97,24 @@ test("human administrator Edge Function paths enforce verified AAL2", () => {
   }
 });
 
+test("other privileged admin Edge Functions delegate authorization to the AAL2-gated database helper", () => {
+  const delegated = [
+    "supabase/functions/send-email/index.ts",
+    "supabase/functions/request-client-review/index.ts",
+    "supabase/functions/generate-invoice/index.ts",
+    "supabase/functions/admin-manual-payment/index.ts",
+    "supabase/functions/reconcile-payment/index.ts",
+    "supabase/functions/bank-transfer/index.ts",
+    "supabase/functions/create-paystack-refund/index.ts",
+    "supabase/functions/swayphics-ai/index.ts",
+  ];
+
+  for (const file of delegated) {
+    const code = source(file);
+    assert.ok(code.includes("is_swayphics_admin"), file + " must delegate privileged authorization to the shared database helper");
+  }
+});
+
 test("service-secret and client-portal bearer-token paths remain separate", () => {
   const receipt = source("supabase/functions/deliver-payment-receipt/index.ts");
   assert.ok(receipt.includes("if (serviceKey && apiKey === serviceKey)"));
