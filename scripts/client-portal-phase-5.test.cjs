@@ -156,7 +156,7 @@ test("the client portal exposes a Documents section and the admin workspace reta
 
 test("the Edge Function is configured for application-level portal-token authentication", () => {
   assert.match(config, /\[functions\.client-portal-documents\]\s*verify_jwt = false/);
-  assert.match(edge, /ALLOWED_ORIGIN = "https:\/\/swayphics\.co\.za"/);
+  assert.match(edge, /ALLOWED_ORIGIN = "https:\/\/clients\.swayphics\.co\.za"/);
 });
 
 
