@@ -5,12 +5,12 @@ import {
 } from "../_shared/yoco-validation.ts";
 import {
   checkOrigin,
-  withAllowedOriginCors,
   getAdminClient,
   json,
   optionsResponse,
   readLimitedTextBody,
   resolvePortalToken,
+  withAllowedOriginCors,
 } from "../_shared/yoco.ts";
 
 const MAX_BODY_BYTES = 16_384;
