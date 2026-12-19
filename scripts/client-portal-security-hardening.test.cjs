@@ -208,7 +208,7 @@ test("authenticated portal navigation provides an explicit sign-out control", ()
   assert.match(portal, /document\.addEventListener\("click"/);
   assert.match(portal, /target\.closest\("\[data-portal-sign-out\]"/);
   assert.match(portal, /portal-signout:focus-visible/);
-  assert.match(portal, /@media\\(max-width:430px\\)\\{\\.portal-nav\\{gap:8px\\}\\.portal-logo\\{width:100px\\}\\.portal-nav-right\\{gap:5px\\}/);
+  assert.ok(portal.includes("@media(max-width:430px){.portal-nav{gap:8px}.portal-logo{width:100px}.portal-nav-right{gap:5px}"), "narrow-screen navigation spacing must keep sign-out visible");
   assert.match(portal, /let portalSessionGeneration=0;/);
   assert.match(portal, /const sessionGeneration=portalSessionGeneration,requestToken=token/);
   assert.match(portal, /sessionGeneration!==portalSessionGeneration\|\|requestToken!==token/);
