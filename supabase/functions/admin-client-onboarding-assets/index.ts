@@ -1,4 +1,5 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://swayphics.co.za", "https://admin.swayphics.co.za"]);
 const cors = {
