@@ -1,5 +1,6 @@
 import {
   checkOrigin,
+  withAllowedOriginCors,
   getAdminClient,
   json,
   optionsResponse,
@@ -86,7 +87,7 @@ export function createPaystackCheckoutHandler(
       const secretKey = deps.env("PAYSTACK_SECRET_KEY");
       const mode = deps.env("PAYSTACK_ENVIRONMENT");
       const callbackBase = deps.env("PAYSTACK_CALLBACK_URL") ||
-        "https://swayphics.co.za/client-portal/";
+        "https://clients.swayphics.co.za/";
       if (
         !secretKey || !secretKey.startsWith("sk_live_") ||
         mode !== "live" || !isSwayphicsCallbackUrl(callbackBase)
@@ -153,6 +154,9 @@ export function createPaystackCheckoutHandler(
 
       const reference = "SWP-" + String(attempt.attempt_id);
       const callback = new URL(callbackBase);
+      callback.hostname = "clients.swayphics.co.za";
+      callback.pathname = "/";
+      callback.hash = "";
       callback.searchParams.set("payment_attempt", String(attempt.attempt_id));
       callback.searchParams.set("payment_provider", "paystack");
 
@@ -244,4 +248,9 @@ export function createPaystackCheckoutHandler(
   };
 }
 
-if (import.meta.main) Deno.serve(createPaystackCheckoutHandler());
+if (import.meta.main) {
+  const handler = createPaystackCheckoutHandler();
+  Deno.serve(async (req) =>
+    withAllowedOriginCors(await handler(req), req.headers.get("origin"))
+  );
+}
