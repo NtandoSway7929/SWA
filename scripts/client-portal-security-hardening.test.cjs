@@ -19,9 +19,9 @@ const migrationIntegration = read("scripts/client-portal-rate-limit-migration.in
 
 test("portal token is removed from the address bar after same-tab session storage", () => {
   assert.match(portal, /<meta name="referrer" content="no-referrer">/);
-  assert.match(portal, /sessionStorage\\.setItem\\("swayphics_portal_token",urlToken\\)/);
-  assert.match(portal, /params\\.delete\\("token"\\)/);
-  assert.match(portal, /window\\.history\\.replaceState\\(window\\.history\\.state,"",cleanUrl(?:\\.toString\\(\\))?\\)/);
+  assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
+  assert.match(portal, /params\.delete\("token"\)/);
+  assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl(?:\.toString\(\))?\)/);
 });
 
 test("portal token is scrubbed from the URL even when sessionStorage is unavailable", () => {
@@ -57,16 +57,16 @@ test("portal token is scrubbed from the URL even when sessionStorage is unavaila
     }
   };
 
-  vm.runInNewContext(bootstrap + "\\nthis.capturedPortalToken = token;", context);
+  vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
   assert.equal(context.capturedPortalToken, "private-portal-token");
   assert.equal(windowRef.location.href, "https://swayphics.co.za/client-portal/");
 });
 
 test("document endpoint bounds JSON request size before parsing", () => {
   assert.match(documents, /class RequestBodyTooLargeError/);
-  assert.match(documents, /readLimitedJsonBody\\(req, 16 \\* 1024\\)/);
-  assert.match(documents, /json\\(\\{ ok: false, error: "The request body is too large\\." \\}, 413\\)/);
-  assert.doesNotMatch(documents, /await req\\.json\\(\\)/);
+  assert.match(documents, /readLimitedJsonBody\(req, 16 \* 1024\)/);
+  assert.match(documents, /json\(\{ ok: false, error: "The request body is too large\." \}, 413\)/);
+  assert.doesNotMatch(documents, /await req\.json\(\)/);
 });
 
 test("document list, signed URL and invoice PDF actions use atomic token-scoped rate limits", () => {
@@ -74,7 +74,7 @@ test("document list, signed URL and invoice PDF actions use atomic token-scoped 
   assert.match(documents, /documents-list/);
   assert.match(documents, /document-url/);
   assert.match(documents, /invoice-pdf/);
-  assert.match(documents, /},\\s*429,\\s*\\{\\s*"Retry-After"/);
+  assert.match(documents, /},\s*429,\s*\{\s*"Retry-After"/);
   assert.match(documents, /Retry-After/);
 });
 
@@ -93,13 +93,13 @@ test("document endpoint applies action limits before writing token activity", ()
 
 test("multipart upload body is bounded before formData parsing", () => {
   assert.match(portal, /Maximum 15 MB per file and 32 MB per upload batch/);
-  assert.match(upload, /MAX_BATCH_BYTES = 32 \\* 1024 \\* 1024/);
-  assert.match(upload, /MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES \\+ 256 \\* 1024/);
-  assert.match(upload, /readBoundedRequestBody\\(req, MAX_REQUEST_BODY_BYTES\\)/);
-  assert.match(upload, /new Uint8Array\\(formBody\\)\\.set\\(requestBody\\)/);
-  assert.match(upload, /formHeaders\\.delete\\("content-length"\\)/);
-  assert.match(upload, /new Request\\(req\\.url, \\{[\\s\\S]*?headers: formHeaders,[\\s\\S]*?body: formBody/);
-  assert.match(upload, /json\\(\\{ ok: false, error: "The upload request exceeds the 32 MB batch limit\\." \\}, 413\\)/);
+  assert.match(upload, /MAX_BATCH_BYTES = 32 \* 1024 \* 1024/);
+  assert.match(upload, /MAX_REQUEST_BODY_BYTES = MAX_BATCH_BYTES \+ 256 \* 1024/);
+  assert.match(upload, /readBoundedRequestBody\(req, MAX_REQUEST_BODY_BYTES\)/);
+  assert.match(upload, /new Uint8Array\(formBody\)\.set\(requestBody\)/);
+  assert.match(upload, /formHeaders\.delete\("content-length"\)/);
+  assert.match(upload, /new Request\(req\.url, \{[\s\S]*?headers: formHeaders,[\s\S]*?body: formBody/);
+  assert.match(upload, /json\(\{ ok: false, error: "The upload request exceeds the 32 MB batch limit\." \}, 413\)/);
 });
 
 test("upload endpoint rate-limits each valid portal token and verifies file signatures", () => {
@@ -107,34 +107,34 @@ test("upload endpoint rate-limits each valid portal token and verifies file sign
   assert.match(upload, /p_action: "upload-assets"/);
   assert.match(upload, /p_limit: 3/);
   assert.match(upload, /hasAllowedFileSignature/);
-  assert.doesNotMatch(portal, /image\\/svg\\+xml/);
-  assert.match(upload, /image\\/jpeg/);
-  assert.match(upload, /application\\/pdf/);
-  assert.doesNotMatch(upload, /image\\/svg\\+xml/);
+  assert.doesNotMatch(portal, /image\/svg\+xml/);
+  assert.match(upload, /image\/jpeg/);
+  assert.match(upload, /application\/pdf/);
+  assert.doesNotMatch(upload, /image\/svg\+xml/);
 });
 
 test("admin document uploads match the private bucket size and MIME allowlist", () => {
-  assert.match(workspace, /15 \\* 1024 \\* 1024/);
+  assert.match(workspace, /15 \* 1024 \* 1024/);
   assert.match(workspace, /Files must be 15 MB or smaller/);
   assert.match(workspace, /const allowedTypes = new Set/);
-  assert.doesNotMatch(workspace, /image\\/svg\\+xml/);
+  assert.doesNotMatch(workspace, /image\/svg\+xml/);
 });
 
 test("the shared private bucket and onboarding upload endpoint reject active SVG files", () => {
-  assert.doesNotMatch(migration, /image\\/svg\\+xml/i);
-  assert.doesNotMatch(upload, /image\\/svg\\+xml/i);
+  assert.doesNotMatch(migration, /image\/svg\+xml/i);
+  assert.doesNotMatch(upload, /image\/svg\+xml/i);
 });
 
 test("EFT bank-transfer JSON actions enforce a 16 KB body limit", () => {
-  assert.match(bankTransfer, /readLimitedJsonBody\\(req, 16 \\* 1024\\)/);
-  assert.doesNotMatch(bankTransfer, /await req\\.json\\(\\)/);
+  assert.match(bankTransfer, /readLimitedJsonBody\(req, 16 \* 1024\)/);
+  assert.doesNotMatch(bankTransfer, /await req\.json\(\)/);
 });
 
 test("EFT proof uploads authenticate and rate-limit before multipart parsing", () => {
   assert.match(bankTransfer, /x-client-portal-token/);
   assert.match(bankTransfer, /p_action: "bank-transfer-proof"/);
   assert.match(bankTransfer, /p_limit: 3/);
-  assert.doesNotMatch(bankTransfer, /form\\.get\\("token"\\)/);
+  assert.doesNotMatch(bankTransfer, /form\.get\("token"\)/);
 
   const handler = bankTransfer.slice(bankTransfer.indexOf("export function createBankTransferHandler"));
   const tokenIndex = handler.indexOf('req.headers.get("x-client-portal-token")');
@@ -149,33 +149,33 @@ test("EFT proof uploads authenticate and rate-limit before multipart parsing", (
 });
 
 test("migration grants the atomic limiter only the required service_role privileges", () => {
-  assert.match(migration, /create table if not exists public\\.client_portal_action_rate_limits/i);
+  assert.match(migration, /create table if not exists public\.client_portal_action_rate_limits/i);
   assert.match(migration, /enable row level security/i);
-  assert.match(migration, /revoke all on table public\\.client_portal_action_rate_limits\\s+from public, anon, authenticated/i);
-  assert.match(migration, /grant select, insert, update, delete\\s+on table public\\.client_portal_action_rate_limits\\s+to service_role/i);
-  assert.match(migration, /on conflict \\(token_hash, action, window_started_at\\)/i);
+  assert.match(migration, /revoke all on table public\.client_portal_action_rate_limits\s+from public, anon, authenticated/i);
+  assert.match(migration, /grant select, insert, update, delete\s+on table public\.client_portal_action_rate_limits\s+to service_role/i);
+  assert.match(migration, /on conflict \(token_hash, action, window_started_at\)/i);
   assert.match(migration, /security invoker/i);
   assert.match(migration, /set search_path = ''/i);
   assert.doesNotMatch(migration, /security definer/i);
-  assert.match(migration, /grant execute on function public\\.consume_client_portal_action_rate_limit[\\s\\S]*to service_role/i);
+  assert.match(migration, /grant execute on function public\.consume_client_portal_action_rate_limit[\s\S]*to service_role/i);
   assert.match(migration, /file_size_limit = 15728640/i);
   assert.match(migration, /allowed_mime_types = array/i);
-  assert.doesNotMatch(migration, /grant execute on function public\\.consume_client_portal_action_rate_limit[\\s\\S]*to anon/i);
+  assert.doesNotMatch(migration, /grant execute on function public\.consume_client_portal_action_rate_limit[\s\S]*to anon/i);
 });
 
 test("portal migration is exercised against disposable PostgreSQL in CI", () => {
   assert.match(workflow, /image: postgres:17/);
-  assert.match(workflow, /psql "\\$DATABASE_URL"[\\s\\S]*-f supabase\\/migrations\\/20261219090000_client_portal_action_rate_limits\\.sql/);
-  assert.match(workflow, /client-portal-rate-limit-migration\\.integration\\.sql/);
+  assert.match(workflow, /psql "\$DATABASE_URL"[\s\S]*-f supabase\/migrations\/20261219090000_client_portal_action_rate_limits\.sql/);
+  assert.match(workflow, /client-portal-rate-limit-migration\.integration\.sql/);
   assert.match(migrationIntegration, /has_table_privilege/);
   assert.match(migrationIntegration, /has_function_privilege/);
   assert.match(migrationIntegration, /Fourth rate-limit call should be rejected/);
 });
 
 test("portal security checks are executed in CI", () => {
-  assert.match(workflow, /client-portal-security-hardening\\.test\\.cjs/);
-  assert.match(workflow, /deno check --no-lock supabase\\/functions\\/upload-client-onboarding-assets\\/index\\.ts/);
-  assert.match(workflow, /20261219090000_client_portal_action_rate_limits\\.sql/);
+  assert.match(workflow, /client-portal-security-hardening\.test\.cjs/);
+  assert.match(workflow, /deno check --no-lock supabase\/functions\/upload-client-onboarding-assets\/index\.ts/);
+  assert.match(workflow, /20261219090000_client_portal_action_rate_limits\.sql/);
 });
 
 test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
@@ -196,8 +196,8 @@ test("onboarding uploads authenticate and rate-limit before buffering multipart 
   const onboardingEnd = portal.indexOf('const result=await response.json()', onboardingStart);
   assert.ok(onboardingStart >= 0 && onboardingEnd > onboardingStart);
   const onboardingUpload = portal.slice(onboardingStart, onboardingEnd);
-  assert.doesNotMatch(onboardingUpload, /formData\\.append\\("token",\\s*token\\)/);
+  assert.doesNotMatch(onboardingUpload, /formData\.append\("token",\s*token\)/);
   assert.match(onboardingUpload, /x-client-portal-token/);
-  assert.match(portal, /headers\\["x-client-portal-token"\\]=token/);
-  assert.doesNotMatch(portal, /formData\\.append\\("token",token\\)/);
+  assert.match(portal, /headers\["x-client-portal-token"\]=token/);
+  assert.doesNotMatch(portal, /formData\.append\("token",token\)/);
 });
