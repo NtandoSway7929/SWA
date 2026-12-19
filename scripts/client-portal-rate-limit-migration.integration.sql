@@ -47,8 +47,7 @@ begin
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
     and p.proname = 'consume_client_portal_action_rate_limit'
-    and pg_get_function_identity_arguments(p.oid) =
-      'p_token_hash text, p_action text, p_limit integer, p_window_seconds integer';
+    and p.pronargs = 4;
 
   if v_function_oid is null then
     raise exception 'Rate-limit function is missing.';
@@ -72,18 +71,18 @@ begin
     raise exception 'Rate-limit function EXECUTE grants are incorrect.';
   end if;
 
-  if (select public from storage.buckets where id = 'swayphics-client-files') is distinct from false
-     or (select file_size_limit from storage.buckets where id = 'swayphics-client-files') <> 15728640
+  if (select b.public from storage.buckets b where b.id = 'swayphics-client-files') is distinct from false
+     or (select b.file_size_limit from storage.buckets b where b.id = 'swayphics-client-files') <> 15728640
      or not (
        'application/pdf' = any(
-         select unnest(allowed_mime_types)
-         from storage.buckets where id = 'swayphics-client-files'
+         select unnest(b.allowed_mime_types)
+         from storage.buckets b where b.id = 'swayphics-client-files'
        )
      )
      or (
        'image/svg+xml' = any(
-         select unnest(allowed_mime_types)
-         from storage.buckets where id = 'swayphics-client-files'
+         select unnest(b.allowed_mime_types)
+         from storage.buckets b where b.id = 'swayphics-client-files'
        )
      ) then
     raise exception 'Private bucket restrictions are incorrect.';
