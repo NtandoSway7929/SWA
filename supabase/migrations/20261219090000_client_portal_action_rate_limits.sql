@@ -21,7 +21,8 @@ alter table public.client_portal_action_rate_limits enable row level security;
 
 revoke all on table public.client_portal_action_rate_limits
   from public, anon, authenticated;
-grant all on table public.client_portal_action_rate_limits
+grant select, insert, update, delete
+  on table public.client_portal_action_rate_limits
   to service_role;
 
 create or replace function public.consume_client_portal_action_rate_limit(
