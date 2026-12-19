@@ -1,7 +1,13 @@
 import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
 
+const ALLOWED_ORIGINS = new Set(["https://clients.swayphics.co.za", "https://swayphics.co.za"]);
+function withPortalCors(response: Response, origin: string | null) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) { headers.set("Access-Control-Allow-Origin", origin); headers.set("Vary", "Origin"); }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 const cors = {
-  "Access-Control-Allow-Origin": "https://swayphics.co.za",
+  "Access-Control-Allow-Origin": "https://clients.swayphics.co.za",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-client-portal-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin"
@@ -145,9 +151,9 @@ async function tokenClient(token: string) {
   };
 }
 
-Deno.serve(async (req) => {
+async function handleRequest(req: Request) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.headers.get("origin") && req.headers.get("origin") !== "https://swayphics.co.za") return json({ ok: false, error: "Origin not allowed." }, 403);
+  if (req.headers.get("origin") && !ALLOWED_ORIGINS.has(req.headers.get("origin")!)) return json({ ok: false, error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
 
   const uploadedPaths: string[] = [];
@@ -281,4 +287,8 @@ Deno.serve(async (req) => {
     console.error("Client onboarding asset upload failed.", error);
     return json({ ok: false, error: error instanceof Error ? error.message : "Upload failed. Please try again." }, 500);
   }
-});
+}
+
+Deno.serve(async (req: Request) =>
+  withPortalCors(await handleRequest(req), req.headers.get("origin"))
+);
