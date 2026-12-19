@@ -240,5 +240,6 @@ test("signing out clears the tab token, cached documents and URL token", () => {
   assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/");
   assert.match(context.app.innerHTML, /You have signed out/);
   assert.match(context.app.innerHTML, /does not revoke your private portal link/);
+  assert.doesNotMatch(context.app.innerHTML, /\\sstyle=/, "signed-out content must not add inline styles to the CSP inventory");
 });
 
