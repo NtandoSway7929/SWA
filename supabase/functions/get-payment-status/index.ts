@@ -1,5 +1,6 @@
 import {
   checkOrigin,
+  withAllowedOriginCors,
   getAdminClient,
   isUuid,
   json,
@@ -152,4 +153,9 @@ export function createPaymentStatusHandler(
   };
 }
 
-if (import.meta.main) Deno.serve(createPaymentStatusHandler());
+if (import.meta.main) {
+  const handler = createPaymentStatusHandler();
+  Deno.serve(async (req) =>
+    withAllowedOriginCors(await handler(req), req.headers.get("origin"))
+  );
+}
