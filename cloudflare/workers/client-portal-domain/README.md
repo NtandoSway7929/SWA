@@ -18,8 +18,9 @@ cache lifetime. Responses include HSTS, nosniff, frame denial, no-referrer,
 noindex and restrictive permissions headers. Workers Logs and traces are
 enabled, with query-string redaction enabled.
 
-The portal's `<base href="/client-portal/">` preserves its existing relative
-asset paths while the visible URL remains at the new hostname root.
+The portal uses a root base URL so in-page fragment navigation stays on the
+canonical root. Its CSS assets are explicitly rooted under `/client-portal/`,
+while existing `../` image references continue to resolve to the website root.
 
 Deploy only after the application PR is merged and DNS is prepared:
 `npx wrangler deploy --config cloudflare/workers/client-portal-domain/wrangler.toml`.
