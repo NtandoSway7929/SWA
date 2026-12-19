@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 export const ALLOWED_ORIGIN = "https://swayphics.co.za";
+export const CLIENT_PORTAL_ORIGIN = "https://clients.swayphics.co.za";
+export const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, CLIENT_PORTAL_ORIGIN]);
 export const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers":
@@ -61,7 +63,16 @@ export function optionsResponse() {
 
 export function checkOrigin(req: Request) {
   const origin = req.headers.get("origin");
-  return !origin || origin === ALLOWED_ORIGIN;
+  return !origin || ALLOWED_ORIGINS.has(origin);
+}
+
+export function withAllowedOriginCors(response: Response, origin: string | null) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 export function getAdminClient() {
