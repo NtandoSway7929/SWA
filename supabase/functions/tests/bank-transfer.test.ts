@@ -113,7 +113,9 @@ Deno.test("bank transfer JSON requests are bounded before database access", asyn
     }),
   );
   if (response.status !== 413 || databaseInitializations !== 0) {
-    throw new Error("Oversized bank-transfer JSON was parsed or reached database access.");
+    throw new Error(
+      "Oversized bank-transfer JSON was parsed or reached database access.",
+    );
   }
 });
 
@@ -170,7 +172,9 @@ Deno.test("bank transfer rejects missing portal tokens before parsing multipart 
   const handler = createBankTransferHandler({
     createAdmin: () => {
       databaseInitializations++;
-      throw new Error("Missing portal token must be rejected before database access");
+      throw new Error(
+        "Missing portal token must be rejected before database access",
+      );
     },
   });
   const response = await handler(
@@ -186,7 +190,9 @@ Deno.test("bank transfer rejects missing portal tokens before parsing multipart 
     payload.error !== "Private portal token required." ||
     databaseInitializations !== 0
   ) {
-    throw new Error("Missing portal token was not rejected before multipart parsing.");
+    throw new Error(
+      "Missing portal token was not rejected before multipart parsing.",
+    );
   }
 });
 
@@ -226,7 +232,9 @@ Deno.test("bank transfer applies its portal proof limit before reading multipart
     response.headers.get("Retry-After") !== "37" ||
     rateCalls !== 1
   ) {
-    throw new Error("EFT proof limit was not enforced before multipart body parsing.");
+    throw new Error(
+      "EFT proof limit was not enforced before multipart body parsing.",
+    );
   }
 });
 
