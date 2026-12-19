@@ -24,14 +24,14 @@ function authClientFor(claims, error = null) {
 
 test("verified AAL2 JWT is accepted only for the expected user", async () => {
   const client = authClientFor({ sub: "admin-123", aal: "aal2" });
-  const result = await requireAal2Session(client, "signed.jwt.token", "admin-123");
+  const result = await requireAal2Session(client, "signed.jwt.token.fixture-over-32-characters-long", "admin-123");
   assert.deepEqual(result, { ok: true, userId: "admin-123", aal: "aal2" });
-  assert.deepEqual(client.calls, ["signed.jwt.token"]);
+  assert.deepEqual(client.calls, ["signed.jwt.token.fixture-over-32-characters-long"]);
 });
 
 test("AAL1 JWT is rejected with an MFA-required response", async () => {
   const client = authClientFor({ sub: "admin-123", aal: "aal1" });
-  const result = await requireAal2Session(client, "signed.jwt.token", "admin-123");
+  const result = await requireAal2Session(client, "signed.jwt.token.fixture-over-32-characters-long", "admin-123");
   assert.equal(result.ok, false);
   assert.equal(result.status, 403);
   assert.match(result.error, /Multi-factor verification is required/);
@@ -39,7 +39,7 @@ test("AAL1 JWT is rejected with an MFA-required response", async () => {
 
 test("a JWT for a different user is rejected", async () => {
   const client = authClientFor({ sub: "other-user", aal: "aal2" });
-  const result = await requireAal2Session(client, "signed.jwt.token", "admin-123");
+  const result = await requireAal2Session(client, "signed.jwt.token.fixture-over-32-characters-long", "admin-123");
   assert.equal(result.ok, false);
   assert.equal(result.status, 401);
 });
