@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 import { ImapFlow } from "npm:imapflow@2.0.5";
 import {
   resolveEmailAttachmentStoragePaths,
@@ -60,6 +61,9 @@ Deno.serve(async (req) => {
     if (userResult.error || !user?.id) {
       return jsonResponse({ error: "Your admin session is invalid or expired." }, 401);
     }
+
+    const aal2 = await requireAal2Session(authClient, accessToken, user.id);
+    if (!aal2.ok) return jsonResponse({ error: aal2.error }, aal2.status);
 
     // Verify active workspace membership before using the server-side service role.
     const serviceClient = createClient(supabaseUrl, serviceRoleKey);
