@@ -33,6 +33,9 @@ const handleRequest = async (req: Request) => {
     const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
     if (authError || !authData.user) return json({ ok: false, error: "Your admin session has expired. Please sign in again." }, 401);
 
+    const aal2 = await requireAal2Session(authClient, jwt, authData.user.id);
+    if (!aal2.ok) return json({ ok: false, error: aal2.error }, aal2.status);
+
     const admin = createClient(URL, SERVICE_KEY);
     const { data: adminRecord, error: adminError } = await admin.from("admin_users")
       .select("user_id,active,role").eq("user_id", authData.user.id).eq("active", true).maybeSingle();
