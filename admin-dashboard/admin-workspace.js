@@ -21964,7 +21964,7 @@ function simpleBars(items, color) {
             const portalUrl =
                 new URL("/", CLIENT_PORTAL_ORIGIN);
 
-            portalUrl.searchParams.set("token", rawToken);
+            portalUrl.hash = new URLSearchParams({ token: rawToken }).toString();
 
             const link = portalUrl.toString();
 
