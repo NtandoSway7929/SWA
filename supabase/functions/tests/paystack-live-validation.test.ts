@@ -116,7 +116,7 @@ Deno.test("Paystack live transaction observation checks domain, amount, currency
 });
 
 Deno.test("Paystack callback URL allow-list rejects external and insecure URLs", () => {
-  assert(isSwayphicsCallbackUrl("https://clients.swayphics.co.za/"), "Swayphics callback URL was rejected.");
+  assert(isSwayphicsCallbackUrl("https://swayphics.co.za/client-portal/"), "Swayphics callback URL was rejected.");
   assert(isSwayphicsCallbackUrl("https://clients.swayphics.co.za/"), "Client portal callback URL was rejected.");
   assert(isSwayphicsCallbackUrl("https://portal.swayphics.co.za/return"), "Swayphics subdomain callback URL was rejected.");
   for (const url of [
