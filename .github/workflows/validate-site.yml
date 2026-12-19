@@ -20,6 +20,7 @@ jobs:
           node --check admin-dashboard/admin-workspace.js
           node --check admin/admin-mfa-login.js
           node --check admin-dashboard/admin-session-guard.js
+          node --check supabase/functions/_shared/admin-aal2.mjs
           node --check homepage-hero-video.js
           node --check homepage-service-enquiry-prefill.js
           node --check homepage-anchor-navigation.js
@@ -90,6 +91,9 @@ jobs:
 
       - name: Test administrator database AAL2 authorization
         run: node --test scripts/admin-mfa-db-enforcement.test.cjs
+
+      - name: Test AAL2 enforcement in privileged Edge Functions
+        run: node --test scripts/admin-aal2-edge-auth.test.mjs
 
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
