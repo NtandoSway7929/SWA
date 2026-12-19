@@ -1887,7 +1887,7 @@ try{
 }
 function renderPortalSignedOut(){
     app.className="error portal-shell";
-    app.innerHTML='<div><strong>You have signed out</strong><p style="max-width:520px;color:var(--muted);font-size:.62rem;line-height:1.65;">Your portal session has been cleared from this browser tab. This does not revoke your private portal link; it remains active until it expires or Swayphics revokes it. Use your original private link to sign in again.</p><a class="portal-button" href="https://swayphics.co.za/" style="margin-top:14px;">Return to Swayphics</a></div>';
+    app.innerHTML='<div class="portal-card" role="status"><strong>You have signed out</strong><p>Your portal session has been cleared from this browser tab. This does not revoke your private portal link; it remains active until it expires or Swayphics revokes it. Use your original private link to sign in again.</p><a class="portal-button" href="https://swayphics.co.za/">Return to Swayphics</a></div>';
 }
 function signOutPortal(){
     token="";
