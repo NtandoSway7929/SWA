@@ -62,6 +62,32 @@ test("portal token is scrubbed from the URL even when sessionStorage is unavaila
   assert.equal(windowRef.location.href, "https://clients.swayphics.co.za/");
 });
 
+test("portal capability tokens can be bootstrapped from fragments without sending them in HTTP URLs", () => {
+  const start = portal.indexOf('const params=new URLSearchParams(window.location.search);');
+  const end = portal.indexOf('let portalDocuments=[];', start);
+  const bootstrap = portal.slice(start, end);
+  const windowRef = {
+    location: {
+      search: "",
+      hash: "#token=private-fragment-token",
+      href: "https://clients.swayphics.co.za/#token=private-fragment-token"
+    },
+    history: {
+      state: null,
+      replaceState(_state, _title, url) { windowRef.location.href = String(url); }
+    }
+  };
+  const context = {
+    window: windowRef,
+    URL,
+    URLSearchParams,
+    sessionStorage: { setItem() { throw new Error("Storage is unavailable."); }, getItem() { return null; } }
+  };
+  vm.runInNewContext(bootstrap + "\\nthis.capturedPortalToken = token;", context);
+  assert.equal(context.capturedPortalToken, "private-fragment-token");
+  assert.equal(windowRef.location.href, "https://clients.swayphics.co.za/");
+});
+
 test("document endpoint bounds JSON request size before parsing", () => {
   assert.match(documents, /class RequestBodyTooLargeError/);
   assert.match(documents, /readLimitedJsonBody\(req, 16 \* 1024\)/);
