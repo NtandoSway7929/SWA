@@ -5,6 +5,7 @@ import {
 } from "../_shared/yoco-validation.ts";
 import {
   checkOrigin,
+  withAllowedOriginCors,
   getAdminClient,
   json,
   optionsResponse,
@@ -148,6 +149,9 @@ export function createCheckoutHandler(
 
       const portalReturnUrl = (value: string) => {
         const url = new URL(value);
+        url.hostname = "clients.swayphics.co.za";
+        url.pathname = "/";
+        url.hash = "";
         // Never disclose the private portal token to Yoco or place it in a
         // third-party redirect URL. The browser retains it in session storage.
         url.searchParams.set("payment_attempt", attempt.attempt_id);
@@ -239,4 +243,9 @@ export function createCheckoutHandler(
   };
 }
 
-if (import.meta.main) Deno.serve(createCheckoutHandler());
+if (import.meta.main) {
+  const handler = createCheckoutHandler();
+  Deno.serve(async (req) =>
+    withAllowedOriginCors(await handler(req), req.headers.get("origin"))
+  );
+}
