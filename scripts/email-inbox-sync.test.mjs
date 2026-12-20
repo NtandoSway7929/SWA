@@ -210,6 +210,13 @@ function mockInboxAuthClients({ userResult, adminResult, cronResult }) {
         calls.push(["getUser", token]);
         return userResult;
       },
+      async getClaims(token) {
+        calls.push(["getClaims", token]);
+        const userId = userResult?.data?.user?.id;
+        return userId
+          ? { data: { claims: { sub: userId, aal: "aal2" } }, error: null }
+          : { data: null, error: new Error("No user session") };
+      },
     },
   };
   const serviceClient = {
@@ -251,7 +258,7 @@ test("inbox sync accepts only active owner and team_member accounts for dashboar
     });
 
     const result = await authorizeInboxSync({
-      accessToken: "header.payload.signature",
+      accessToken: "header.payload.signature-long-token-value",
       ...clients,
     });
 
@@ -278,7 +285,7 @@ test("inbox sync denies a valid non-admin user before trying the cron credential
   });
 
   const result = await authorizeInboxSync({
-    accessToken: "header.payload.signature",
+    accessToken: "header.payload.signature-long-token-value",
     ...clients,
   });
 
@@ -301,7 +308,7 @@ test("inbox sync rejects inactive or unsupported admin roles", async () => {
     });
 
     const result = await authorizeInboxSync({
-      accessToken: "header.payload.signature",
+      accessToken: "header.payload.signature-long-token-value",
       ...clients,
     });
     assert.equal(result.authorized, false);
@@ -360,7 +367,7 @@ test("inbox sync propagates admin lookup failures rather than treating them as a
 
   await assert.rejects(
     authorizeInboxSync({
-      accessToken: "header.payload.signature",
+      accessToken: "header.payload.signature-long-token-value",
       ...clients,
     }),
     /admin lookup unavailable/,

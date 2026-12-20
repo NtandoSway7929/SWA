@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { extractBearerToken } from "./auth-header.mjs";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 
 // TEST-ONLY: this endpoint must never be deployed to production.
 // It hard-refuses every Supabase project except the isolated project below.
@@ -275,6 +276,9 @@ Deno.serve(async (req: Request) => {
   if (authError || !user) {
     return jsonResponse({ ok: false, error: "The isolated test-admin session is invalid." }, 401);
   }
+
+  const aal2 = await requireAal2Session(adminDb, accessToken, user.id);
+  if (!aal2.ok) return jsonResponse({ ok: false, error: aal2.error }, aal2.status);
 
   const { data: adminRow, error: adminError } = await adminDb
     .from("admin_users")

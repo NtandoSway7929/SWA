@@ -1,3 +1,4 @@
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 // Keep browser-admin authorization separate from the private scheduled-ingestion credential.
 const ADMIN_ROLES = new Set(["owner", "team_member"]);
 
@@ -15,6 +16,15 @@ export async function authorizeInboxSync({
     : null;
 
   if (user?.id) {
+    const aal2 = await requireAal2Session(authClient, accessToken, user.id);
+    if (!aal2.ok) {
+      return {
+        authorized: false,
+        status: aal2.status,
+        error: aal2.error,
+      };
+    }
+
     const adminResult = await serviceClient
       .from("admin_users")
       .select("user_id,role,active")

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 import { ImapFlow } from "npm:imapflow@2.0.5";
 import {
   resolveEmailAttachmentStoragePaths,
@@ -25,7 +26,7 @@ function describeError(error: unknown) {
   return message.length > 500 ? message.slice(0, 500) : message;
 }
 
-Deno.serve(async (req) => {
+async function handleRequest(req: Request) {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -60,6 +61,9 @@ Deno.serve(async (req) => {
     if (userResult.error || !user?.id) {
       return jsonResponse({ error: "Your admin session is invalid or expired." }, 401);
     }
+
+    const aal2 = await requireAal2Session(authClient, accessToken, user.id);
+    if (!aal2.ok) return jsonResponse({ error: aal2.error }, aal2.status);
 
     // Verify active workspace membership before using the server-side service role.
     const serviceClient = createClient(supabaseUrl, serviceRoleKey);
@@ -298,4 +302,48 @@ Deno.serve(async (req) => {
       // The mailbox connection may already be closed.
     }
   }
+}
+
+const ALLOWED_ORIGINS = new Set([
+  "https://swayphics.co.za",
+  "https://admin.swayphics.co.za",
+]);
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed." }), {
+      status: 403,
+      headers: {
+        "Content-Type": "application/json",
+        "Vary": "Origin",
+      },
+    });
+  }
+
+  const headers = new Headers(response.headers);
+  if (origin) headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Vary", "Origin");
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return withAdminSubdomainCors(
+      new Response(JSON.stringify({ error: "Origin not allowed." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", "Vary": "Origin" },
+      }),
+      "",
+    );
+  }
+
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });
+

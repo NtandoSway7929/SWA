@@ -365,7 +365,71 @@
 
         }
 
-    </style>
+    .mfa-setup-copy {
+            margin: 0 0 18px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            line-height: 1.65;
+        }
+
+        .mfa-qr-wrap {
+            display: flex;
+            justify-content: center;
+            margin: 18px 0;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #FFFFFF;
+        }
+
+        .mfa-qr-wrap img {
+            display: block;
+            width: 176px;
+            height: 176px;
+            object-fit: contain;
+        }
+
+        .mfa-secret-wrap {
+            display: grid;
+            gap: 8px;
+            margin: 0 0 18px;
+        }
+
+        .mfa-secret-wrap label {
+            color: var(--sway-dark);
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+
+        .mfa-secret {
+            display: block;
+            overflow-wrap: anywhere;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #F7F9FF;
+            color: var(--sway-deep);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.82rem;
+            letter-spacing: 0.06em;
+        }
+
+        .mfa-back-button {
+            width: 100%;
+            margin-top: 14px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #FFFFFF;
+            color: var(--sway-deep);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+
+</style>
 
 </head>
 
@@ -469,6 +533,58 @@
     </section>
 
 
+<section class="login-card" id="admin-mfa-panel" hidden aria-labelledby="mfa-heading">
+        <div class="login-heading">
+            <span>Administrator verification</span>
+            <h2 id="mfa-heading">Verify your sign-in</h2>
+        </div>
+
+        <p class="mfa-setup-copy" id="mfa-description">
+            Enter the six-digit code from your registered authenticator app.
+        </p>
+
+        <div class="mfa-qr-wrap" id="mfa-qr-wrap" hidden>
+            <img id="mfa-qr-code" alt="Swayphics administrator authenticator QR code">
+        </div>
+
+        <div class="mfa-secret-wrap" id="mfa-secret-wrap" hidden>
+            <label for="mfa-secret">Manual setup key</label>
+            <code class="mfa-secret" id="mfa-secret"></code>
+        </div>
+
+        <div class="field" id="mfa-factor-select-wrap" hidden>
+            <label for="mfa-factor-select">Authenticator device</label>
+            <select id="mfa-factor-select"></select>
+        </div>
+
+        <form class="form" id="mfa-verify-form">
+            <div class="field">
+                <label for="mfa-code">Authenticator code</label>
+                <input
+                    type="text"
+                    id="mfa-code"
+                    name="mfa-code"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    pattern="[0-9]{6,8}"
+                    maxlength="8"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="login-button" id="mfa-verify-button">
+                Verify code
+            </button>
+        </form>
+
+        <div class="status" id="mfa-status" hidden aria-live="polite"></div>
+
+        <button type="button" class="mfa-back-button" id="mfa-cancel-button">
+            Back to sign in
+        </button>
+    </section>
+
+
     <footer class="footer">
 
         Swayphics · Empowering through design.
@@ -479,240 +595,9 @@
 </main>
 
 
-<script>
 
-    /* =========================================================
-       SUPABASE AUTH
-       ========================================================= */
 
-    const SUPABASE_URL =
-        "https://sqifhribgsqfaxgtobsa.supabase.co";
-
-    const SUPABASE_PUBLISHABLE_KEY =
-        "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
-
-
-    /* =========================================================
-       ELEMENTS
-       ========================================================= */
-
-    const loginForm =
-        document.getElementById(
-            "admin-login-form"
-        );
-
-    const loginButton =
-        document.getElementById(
-            "login-button"
-        );
-
-    const loginStatus =
-        document.getElementById(
-            "login-status"
-        );
-
-
-    /* =========================================================
-       LOGIN
-       ========================================================= */
-
-    loginForm.addEventListener(
-        "submit",
-        async (event) => {
-
-            event.preventDefault();
-
-
-            const email =
-                document
-                    .getElementById(
-                        "admin-email"
-                    )
-                    .value
-                    .trim();
-
-
-            const password =
-                document
-                    .getElementById(
-                        "admin-password"
-                    )
-                    .value;
-
-
-            loginButton.disabled =
-                true;
-
-            loginButton.textContent =
-                "Signing in...";
-
-
-            loginStatus.hidden =
-                true;
-
-            // A new login attempt invalidates any unconsumed welcome marker.
-            try {
-                sessionStorage.removeItem("swayphics_admin_welcome_pending");
-                sessionStorage.removeItem("swayphics_admin_welcome_seen_user");
-            } catch (storageError) {
-                // Storage may be unavailable; login must still be allowed.
-            }
-
-            try {
-
-                const response =
-                    await fetch(
-                        `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
-                        {
-
-                            method:
-                                "POST",
-
-                            headers: {
-
-                                "apikey":
-                                    SUPABASE_PUBLISHABLE_KEY,
-
-                                "Content-Type":
-                                    "application/json"
-
-                            },
-
-                            body:
-                                JSON.stringify({
-                                    email,
-                                    password
-                                })
-
-                        }
-                    );
-
-
-                const data =
-                    await response.json();
-
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        data.message ||
-                        data.error_description ||
-                        "Invalid login details."
-                    );
-
-                }
-
-
-                /*
-                 * Store the authenticated session
-                 * locally so the next admin page
-                 * can use it.
-                 */
-
-                localStorage.setItem(
-                    "swayphics_admin_access_token",
-                    data.access_token
-                );
-
-                localStorage.setItem(
-                    "swayphics_admin_refresh_token",
-                    data.refresh_token
-                );
-
-                // This marker is a one-time UI signal, never an auth credential.
-                // The dashboard must validate the actual Supabase session and admin record.
-                try {
-                    const authenticatedUserId =
-                        data.user && data.user.id;
-
-                    if (
-                        typeof authenticatedUserId === "string" &&
-                        authenticatedUserId.trim()
-                    ) {
-                        sessionStorage.setItem(
-                            "swayphics_admin_welcome_pending",
-                            JSON.stringify({
-                                version: 1,
-                                userId: authenticatedUserId,
-                                issuedAt: Date.now()
-                            })
-                        );
-                    }
-                } catch (markerError) {
-                    console.warn(
-                        "Welcome marker unavailable; continuing login without the greeting.",
-                        markerError
-                    );
-                }
-
-                loginStatus.textContent =
-                    "Login successful. Opening the admin dashboard...";
-
-                loginStatus.className =
-                    "status success";
-
-                loginStatus.hidden =
-                    false;
-
-
-                /*
-                 * Dashboard will be created
-                 * in the next phase.
-                 */
-
-                setTimeout(
-                    () => {
-
-                       window.location.href =
-                          "https://admin.swayphics.co.za/admin-dashboard/";
-
-                    },
-                    700
-                );
-
-
-            } catch (error) {
-
-                console.error(
-                    "Admin login failed:",
-                    error
-                );
-
-
-                const networkFailure =
-                    error instanceof TypeError ||
-                    /failed to fetch|networkerror|load failed|connection/i.test(
-                        String(error && error.message || "")
-                    );
-
-                loginStatus.textContent = networkFailure
-                    ? "We couldn't reach the sign-in service. Check your internet connection and try again."
-                    : (
-                        error.message ||
-                        "Unable to sign in."
-                    );
-
-                loginStatus.className =
-                    "status error";
-
-                loginStatus.hidden =
-                    false;
-
-
-            } finally {
-
-                loginButton.disabled =
-                    false;
-
-                loginButton.textContent =
-                    "Sign in";
-
-            }
-
-        }
-    );
-
-</script>
+<script src="admin-mfa-login.js?v=20261217-totp-admin-mfa-1"></script>
 
 </body>
 

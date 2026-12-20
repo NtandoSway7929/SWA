@@ -355,7 +355,7 @@ function testToken() {
   return base64url({ alg: "HS256", typ: "JWT" }) + "." +
     base64url({
       sub: TEST_USER_ID, email: "admin-ui-test@example.invalid",
-      role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600
+      role: "authenticated", aal: "aal2", exp: Math.floor(Date.now() / 1000) + 3600
     }) + ".isolated-test-signature";
 }
 

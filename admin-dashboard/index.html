@@ -12217,6 +12217,7 @@ html.dark-mode .sway-ai-revenue-opportunity {
 </main>
 
 
+<script src="admin-session-guard.js?v=20261217-cross-tab-session-guard-1"></script>
 <script src="testimonial-renderer.js?v=20261217-stored-xss-1"></script>
 <script src="portfolio-image-optimizer.js?v=20261218-portfolio-webp-1"></script>
 
@@ -14433,6 +14434,32 @@ portfolioForm.addEventListener(
     }
 );
 
+    function getAdminSessionAssuranceLevel(token) {
+        if (typeof token !== "string") return "aal1";
+
+        const parts = token.split(".");
+        if (parts.length !== 3 || !parts[1]) return "aal1";
+
+        try {
+            const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+            const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+            const payload = JSON.parse(atob(padded));
+            return payload && payload.aal === "aal2" ? "aal2" : "aal1";
+        } catch (error) {
+            return "aal1";
+        }
+    }
+
+    function requireAdminMfaSession() {
+        if (getAdminSessionAssuranceLevel(accessToken) !== "aal2") {
+            const error = new Error(
+                "This administrator session has not completed multi-factor verification. Sign in again."
+            );
+            error.code = "SWAYPHICS_ADMIN_MFA_REQUIRED";
+            throw error;
+        }
+    }
+
     /* =========================================================
        AUTHENTICATION CHECK
        ========================================================= */
@@ -14450,6 +14477,7 @@ portfolioForm.addEventListener(
 
         try {
             await refreshAdminSession(false);
+            requireAdminMfaSession();
 
             let response =
                 await withAdminRequestTimeout(
@@ -14474,6 +14502,7 @@ portfolioForm.addEventListener(
                     await refreshAdminSession(true);
 
                 if (refreshed) {
+                    requireAdminMfaSession();
                     response =
                         await withAdminRequestTimeout(
                             "Supabase admin identity verification",

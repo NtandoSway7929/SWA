@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const ORIGIN = "https://swayphics.co.za";
@@ -68,6 +69,8 @@ async function authorize(req: Request, admin: any) {
   const { data, error } = await admin.auth.getUser(token);
   const userId = data?.user?.id;
   if (error || !userId) return { ok: false as const, status: 401, error: "Administrator session expired. Sign in again." };
+  const aal2 = await requireAal2Session(admin, token, userId);
+  if (!aal2.ok) return { ok: false as const, status: aal2.status, error: aal2.error };
   const { data: allowed, error: adminError } = await admin.from("admin_users")
     .select("user_id").eq("user_id", userId).eq("active", true).maybeSingle();
   if (adminError) return { ok: false as const, status: 503, error: "Administrator access could not be verified." };

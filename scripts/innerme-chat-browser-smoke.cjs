@@ -96,13 +96,14 @@ async function clickThemeToggle(page, context) {
   await toggle.click();
 }
 
-function makeTestAccessToken(userId, email) {
+function makeTestAccessToken(userId, email, aal = "aal2") {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
   const payload = encode({
     sub: userId,
     email: email || "welcome-test@example.invalid",
     role: "authenticated",
+    aal,
     exp: Math.floor(Date.now() / 1000) + 3600
   });
   return header + "." + payload + ".ui-smoke-signature";
@@ -166,6 +167,7 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       sub: testUserId,
       email: "innerme-ui-smoke@example.invalid",
       role: "authenticated",
+      aal: "aal2",
       exp: Math.floor(Date.now() / 1000) + 3600
     };
     const encoded = btoa(JSON.stringify(payload))
@@ -443,7 +445,7 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       }
 
       return route.fulfill(responseJson({
-        access_token: makeTestAccessToken(TEST_USER_ID, loginPayload.email),
+        access_token: makeTestAccessToken(TEST_USER_ID, loginPayload.email, "aal1"),
         refresh_token: "isolated-welcome-test-refresh-token",
         token_type: "bearer",
         expires_in: 3600,
@@ -468,8 +470,76 @@ async function configureIsolatedContext(context, initialView, theme, welcomeTest
       }
 
       return route.fulfill(responseJson({
-        access_token: makeTestAccessToken(TEST_USER_ID, "welcome-test@example.invalid"),
+        access_token: makeTestAccessToken(TEST_USER_ID, "welcome-test@example.invalid", "aal2"),
         refresh_token: "isolated-welcome-test-refresh-token-refreshed",
+        token_type: "bearer",
+        expires_in: 3600,
+        user: {
+          id: TEST_USER_ID,
+          email: "welcome-test@example.invalid",
+          role: "authenticated"
+        }
+      }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/rest/v1/auth/factors" &&
+      method === "GET"
+    ) {
+      // The isolated administrator has no registered factor, so the real
+      // sign-in UI must enrol a TOTP factor before it can persist a session.
+      return route.fulfill(responseJson([]));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors" &&
+      method === "POST"
+    ) {
+      return route.fulfill(responseJson({
+        id: "ui-smoke-totp-factor",
+        factor_type: "totp",
+        status: "unverified",
+        friendly_name: "Swayphics Admin Authenticator",
+        totp: {
+          qr_code: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E",
+          secret: "UI-SMOKE-TOTP-SECRET",
+          uri: "otpauth://totp/Swayphics:welcome-test?secret=UI-SMOKE-TOTP-SECRET"
+        }
+      }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors/ui-smoke-totp-factor/challenge" &&
+      method === "POST"
+    ) {
+      return route.fulfill(responseJson({ id: "ui-smoke-totp-challenge" }));
+    }
+
+    if (
+      welcomeTest &&
+      welcomeTest.simulateLogin === true &&
+      url.pathname === "/auth/v1/factors/ui-smoke-totp-factor/verify" &&
+      method === "POST"
+    ) {
+      const verifyPayload = request.postDataJSON() || {};
+      if (
+        verifyPayload.challenge_id !== "ui-smoke-totp-challenge" ||
+        verifyPayload.code !== "123456"
+      ) {
+        return route.fulfill(responseJson({
+          message: "Synthetic invalid TOTP verification for browser smoke test."
+        }, 422));
+      }
+
+      return route.fulfill(responseJson({
+        access_token: makeTestAccessToken(TEST_USER_ID, "welcome-test@example.invalid", "aal2"),
+        refresh_token: "isolated-welcome-test-refresh-token-verified",
         token_type: "bearer",
         expires_in: 3600,
         user: {
@@ -1054,9 +1124,17 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
 
+    await page.locator("#login-button").click();
+    await page.locator("#admin-mfa-panel").waitFor({ state: "visible", timeout: 5000 });
+    await page.locator("#mfa-secret").filter({ hasText: "UI-SMOKE-TOTP-SECRET" }).waitFor({
+      state: "visible",
+      timeout: 5000
+    });
+    await page.locator("#mfa-code").fill("123456");
+
     await Promise.all([
       page.waitForURL(url => url.pathname.startsWith("/admin-dashboard/"), { timeout: 15000 }),
-      page.locator("#login-button").click()
+      page.locator("#mfa-verify-button").click()
     ]);
 
     await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
@@ -1508,9 +1586,16 @@ if (!["127.0.0.1", "localhost", "sqifhribgsqfaxgtobsa.supabase.co", "cdn.jsdeliv
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator("#admin-email").fill("welcome-test@example.invalid");
     await page.locator("#admin-password").fill("mocked-password");
+    await page.locator("#login-button").click();
+    await page.locator("#admin-mfa-panel").waitFor({ state: "visible", timeout: 5000 });
+    await page.locator("#mfa-secret").filter({ hasText: "UI-SMOKE-TOTP-SECRET" }).waitFor({
+      state: "visible",
+      timeout: 5000
+    });
+    await page.locator("#mfa-code").fill("123456");
     await Promise.all([
       page.waitForURL(url => url.pathname.startsWith("/admin-dashboard/"), { timeout: 15000 }),
-      page.locator("#login-button").click()
+      page.locator("#mfa-verify-button").click()
     ]);
     await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
     const reducedMotionGreeting = page.locator("#swayphics-admin-welcome");

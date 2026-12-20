@@ -1,4 +1,5 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://swayphics.co.za", "https://admin.swayphics.co.za"]);
 const cors = {
@@ -32,6 +33,9 @@ const handleRequest = async (req: Request) => {
     const authClient = createClient(URL, PUBLIC_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: "Bearer " + jwt } } });
     const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
     if (authError || !authData.user) return json({ ok: false, error: "Your admin session has expired. Please sign in again." }, 401);
+
+    const aal2 = await requireAal2Session(authClient, jwt, authData.user.id);
+    if (!aal2.ok) return json({ ok: false, error: aal2.error }, aal2.status);
 
     const admin = createClient(URL, SERVICE_KEY);
     const { data: adminRecord, error: adminError } = await admin.from("admin_users")

@@ -53,6 +53,27 @@ type Scenario = {
   chatCaseId?: string;
 };
 
+function syntheticAal2Jwt(): string {
+  const encode = (value: unknown) =>
+    btoa(JSON.stringify(value))
+      .replace(/=/g, "")
+      .replaceAll("+", "-")
+      .replaceAll("/", "_");
+
+  const header = encode({ alg: "HS256", typ: "JWT" });
+  const payload = encode({
+    sub: "11111111-1111-4111-8111-111111111111",
+    aud: "authenticated",
+    role: "authenticated",
+    aal: "aal2",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  });
+
+  // HS256 intentionally makes getClaims() use its Auth getUser() verification
+  // fallback. The integration test mocks that endpoint and never contacts Auth.
+  return header + "." + payload + ".synthetic-test-signature";
+}
+
 async function invoke(scenario: Scenario) {
   const baselineText = await Deno.readTextFile(
     new URL("./regression-baseline.json", import.meta.url),
@@ -140,7 +161,7 @@ async function invoke(scenario: Scenario) {
       new Request("http://localhost/functions/v1/innerme-retrieval-smoke-test", {
         method: "POST",
         headers: {
-          "Authorization": "Bearer synthetic-test-admin-token",
+          "Authorization": "Bearer " + syntheticAal2Jwt(),
           "Content-Type": "application/json",
         },
         body: JSON.stringify(baseline),

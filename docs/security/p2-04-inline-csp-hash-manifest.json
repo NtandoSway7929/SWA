@@ -3,14 +3,14 @@
   "generatedAt": "2026-12-20",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "feat/client-portal-subdomain-security",
-    "commit": "d934bfc35e05e2e8386a25a4aae6f72e58cb8016"
+    "branch": "feat/admin-mfa-aal2-mainline-port-20261220",
+    "commit": "0582eae84664e83200510c0838e2b6f1be40db9e"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "d934bfc35e05e2e8386a25a4aae6f72e58cb8016",
-    "note": "Manifest refreshed against the current production HTML source tree after client portal capability-token fragment handling and URL cleanup."
+    "sourceCommit": "0582eae84664e83200510c0838e2b6f1be40db9e",
+    "note": "Combined the current mainline client-portal subdomain source inventory with the mainline administrator MFA/AAL2 source changes. Static source inventory only; not a runtime CSP report."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -19,13 +19,13 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 32,
-    "inlineScriptBytes": 275522,
-    "inlineScriptHashEntries": 32,
-    "uniqueInlineScriptHashes": 22,
+    "inlineScriptElements": 31,
+    "inlineScriptBytes": 270158,
+    "inlineScriptHashEntries": 31,
+    "uniqueInlineScriptHashes": 21,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
-    "inlineStyleBytes": 716389,
+    "inlineStyleBytes": 718060,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
     "pagesWithInlineStyleAttributes": 23,
@@ -73,10 +73,10 @@
     {
       "path": "admin-dashboard/index.html",
       "inlineScriptCount": 4,
-      "inlineScriptBytes": 72390,
+      "inlineScriptBytes": 73411,
       "inlineScriptHashes": [
         "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
-        "sha256-MKFow21WFt8QnZMhLgdmunNe2vQB55zQ/f/Ffq1NQjc=",
+        "sha256-4HeLRSW4ynX2SbdDiCRg5pLYQpz90i3YYjRna8gjj+o=",
         "sha256-12hVjxDZV/3GzkfMONIvYPexBiV8wvQ8/ax2oKU3N4M=",
         "sha256-h7Es6tBhupTROM3rEBMDxo51MilFnvkNOltjwuMHAfo="
       ],
@@ -127,16 +127,15 @@
     },
     {
       "path": "admin/index.html",
-      "inlineScriptCount": 2,
-      "inlineScriptBytes": 7041,
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 656,
       "inlineScriptHashes": [
-        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
-        "sha256-PgtB13fMRXGRwTb9uQDoJjlfGRVH8tfkXC0jedffxIg="
+        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c="
       ],
       "inlineStyleBlockCount": 1,
-      "inlineStyleBytes": 4894,
+      "inlineStyleBytes": 6565,
       "inlineStyleHashes": [
-        "sha256-fxP+exLko/lToAJ7ZHcWzvDCFC4XPkTaiXaOUQDJci0="
+        "sha256-3tsw8f5U9dR3ZPV0XSeL7Ih7Xy5rGdHQFdTa2NzcgAA="
       ],
       "inlineStyleAttributeCount": 0,
       "inlineEventHandlerCount": 0,

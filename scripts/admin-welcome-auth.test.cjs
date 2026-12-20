@@ -146,21 +146,29 @@ function makeMarker(userId, issuedAt) {
   return JSON.stringify({ version: 1, userId, issuedAt });
 }
 
-test("successful login creates a marker only after Supabase login succeeds", () => {
-  const clearAt = loginHtml.indexOf('sessionStorage.removeItem("' + MARKER_KEY + '")');
-  const authRequestAt = loginHtml.indexOf("/auth/v1/token?grant_type=password");
-  const responseGuardAt = loginHtml.indexOf("if (!response.ok)");
-  const markerWriteAt = loginHtml.indexOf("sessionStorage.setItem(");
+test("welcome marker is issued only after the MFA controller verifies an AAL2 session", () => {
+  const mfaScript = fs.readFileSync(path.join(root, "admin/admin-mfa-login.js"), "utf8");
+  const loginControllerAt = mfaScript.indexOf("async function handleLogin(event)");
+  const clearAt = mfaScript.indexOf("clearWelcomeMarkers();", loginControllerAt);
+  const authRequestAt = mfaScript.indexOf('/auth/v1/token?grant_type=password', loginControllerAt);
+  const prepareMfaAt = mfaScript.indexOf("await prepareMfa(session);", loginControllerAt);
+  const persistStart = mfaScript.indexOf("async function persistVerifiedSession(session)");
+  const aal2CheckAt = mfaScript.indexOf('getAuthenticatorAssuranceLevel(session.access_token)', persistStart);
+  const localStorageWriteAt = mfaScript.indexOf("browserWindow.localStorage.setItem", persistStart);
+  const markerWriteAt = mfaScript.indexOf("browserWindow.sessionStorage.setItem", persistStart);
 
-  assert.ok(clearAt >= 0, "new login attempts clear stale markers");
-  assert.ok(authRequestAt > clearAt, "stale marker clears before auth request");
-  assert.ok(responseGuardAt > authRequestAt, "login response is checked");
-  assert.ok(markerWriteAt > responseGuardAt, "marker is written after login succeeds");
-  assert.match(loginHtml, /data\.user\s*&&\s*data\.user\.id/);
-  assert.match(loginHtml, /version:\s*1/);
-  assert.match(loginHtml, /userId:\s*authenticatedUserId/);
-  assert.match(loginHtml, /issuedAt:\s*Date\.now\(\)/);
-  assert.match(loginHtml, /Welcome marker unavailable; continuing login without the greeting/);
+  assert.match(loginHtml, /admin-mfa-login\.js/);
+  assert.ok(loginControllerAt >= 0, "the MFA controller owns password sign-in");
+  assert.ok(clearAt > loginControllerAt, "new login attempts clear stale welcome markers");
+  assert.ok(authRequestAt > clearAt, "stale marker clears before the first-factor request");
+  assert.ok(prepareMfaAt > authRequestAt, "password sign-in proceeds into MFA preparation");
+  assert.ok(persistStart >= 0, "verified-session persistence is a separate step");
+  assert.ok(aal2CheckAt > persistStart, "AAL2 is checked before session persistence");
+  assert.ok(localStorageWriteAt > aal2CheckAt, "tokens are persisted only after AAL2");
+  assert.ok(markerWriteAt > localStorageWriteAt, "the welcome marker is written after verified token storage");
+  assert.doesNotMatch(loginHtml, /localStorage\.setItem\(\s*["']swayphics_admin_access_token/);
+  assert.match(mfaScript, /userId:\s*pendingUserId/);
+  assert.match(mfaScript, /issuedAt:\s*Date\.now\(\)/);
 });
 
 test("claim accepts a valid marker, consumes it immediately and prevents replay", () => {
@@ -413,6 +421,8 @@ test("session verification records the server-returned user ID", async () => {
     window,
     localStorage: { removeItem(key) { removed.push(key); } },
     refreshAdminSession: async () => true,
+    // This suite exercises the identity handshake after MFA; AAL2 is tested separately.
+    requireAdminMfaSession: () => true,
     fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "server-user-123" }) }),
     console: { error() {}, warn() {} }
   };
@@ -453,6 +463,8 @@ test("session verification retries after a 401 and records the refreshed identit
       if (force) sandbox.accessToken = "refreshed-access-token";
       return true;
     },
+    // This suite exercises the identity handshake after MFA; AAL2 is tested separately.
+    requireAdminMfaSession: () => true,
     fetch: async (url, init) => {
       requestCount += 1;
       requestHeaders.push(init.headers.Authorization);

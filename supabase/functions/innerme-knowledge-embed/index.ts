@@ -1,3 +1,6 @@
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { requireAal2Session } from "../_shared/admin-aal2.mjs";
+
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 declare const Supabase: {
@@ -64,6 +67,12 @@ Deno.serve(async (req: Request) => {
 
     if (!userResponse.ok) return response({ error: "Your session is no longer valid." }, 401);
     const user = await userResponse.json();
+
+    const authClient = createClient(supabaseUrl, publishableKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const aal2 = await requireAal2Session(authClient, token, String(user.id || ""));
+    if (!aal2.ok) return response({ error: aal2.error }, aal2.status);
 
     const adminResponse = await fetch(
       supabaseUrl +
