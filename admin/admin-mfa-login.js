@@ -543,7 +543,7 @@
             // never persisted in browser storage.
             if (session && session.access_token) {
                 try {
-                    await authRequest("/auth/v1/logout", {
+                    await authRequest("/auth/v1/logout?scope=local", {
                         method: "POST",
                         accessToken: session.access_token
                     });
