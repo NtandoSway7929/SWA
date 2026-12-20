@@ -43,6 +43,7 @@ jobs:
           node --check supabase/functions/_shared/google-calendar.mjs
           node --check cloudflare/workers/booking-domain/worker.mjs
           node --check cloudflare/workers/admin-domain/worker.mjs
+          node --check cloudflare/workers/client-portal-domain/worker.mjs
 
       - name: Test Swayphics booking notice and hero contracts
         run: node --test scripts/swayphics-booking-notice.test.cjs
@@ -64,6 +65,9 @@ jobs:
 
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
+
+      - name: Test client portal subdomain routing and security headers
+        run: node --test scripts/client-portal-domain.test.cjs
 
       - name: Test admin subdomain routing and origin isolation
         run: node --test scripts/admin-domain.test.cjs

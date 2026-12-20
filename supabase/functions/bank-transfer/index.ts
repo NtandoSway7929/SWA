@@ -7,6 +7,7 @@ const ALLOWED_ORIGIN = "https://swayphics.co.za";
 const ALLOWED_ORIGINS = new Set([
   ALLOWED_ORIGIN,
   "https://admin.swayphics.co.za",
+  "https://clients.swayphics.co.za",
 ]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,

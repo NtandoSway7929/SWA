@@ -19,7 +19,7 @@ test("welcome heading remains client-specific and HTML-escaped", () => {
 });
 
 test("welcome banner matches the full-width service-page hero structure", () => {
-  assert.ok(portal.includes('href="./handshake-hero.css?v=20261218-handshake-hero-6"'));
+  assert.ok(portal.includes('href="/client-portal/handshake-hero.css?v=20261218-handshake-hero-6"'));
   assert.ok(portal.includes("family=Raleway:wght@500;600;700;800"));
   const bannerStart = portal.indexOf('<section class="portal-hero" aria-label="Welcome to your Swayphics client portal">');
   const bannerEnd = portal.indexOf("</section>", bannerStart);

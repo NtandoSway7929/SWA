@@ -46,3 +46,13 @@ test("admin domain route and legacy path redirect checks remain enabled", () => 
   const workflow = read(".github/workflows/validate-site.yml");
   assert.match(workflow, /node --test scripts\/admin-domain\.test\.cjs/);
 });
+
+
+test("client portal subdomain is explicitly allowlisted for portal APIs", () => {
+  const portalOrigin = "https://clients.swayphics.co.za";
+  for (const file of ["supabase/functions/_shared/yoco.ts", "supabase/functions/client-portal-documents/index.ts", "supabase/functions/upload-client-onboarding-assets/index.ts", "supabase/functions/bank-transfer/index.ts"]) {
+    assert.ok(read(file).includes(portalOrigin), "client portal origin is missing from " + file);
+  }
+  assert.match(read("supabase/functions/_shared/yoco.ts"), /ALLOWED_ORIGINS\.has\(origin\)/);
+  assert.match(read("supabase/functions/_shared/yoco.ts"), /withAllowedOriginCors/);
+});

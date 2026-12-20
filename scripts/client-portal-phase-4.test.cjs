@@ -144,7 +144,7 @@ function loadPortalPaymentFunctions(options = {}) {
   const window = options.window || {
     crypto: { randomUUID: () => "portal-idempotency-key-0001" },
     location: {
-      href: "https://swayphics.co.za/client-portal/",
+      href: "https://clients.swayphics.co.za/",
       assign: value => { redirectedTo = value; },
       reload: () => { reloadCount += 1; }
     },
@@ -329,7 +329,7 @@ test("client portal verifies a Paystack return using the Paystack status functio
   const window = {
     crypto: { randomUUID: () => "unused" },
     location: {
-      href: "https://swayphics.co.za/client-portal/?payment_attempt=22222222-2222-4222-8222-222222222222&payment_provider=paystack",
+      href: "https://clients.swayphics.co.za/?payment_attempt=22222222-2222-4222-8222-222222222222&payment_provider=paystack",
       search: "?payment_attempt=22222222-2222-4222-8222-222222222222&payment_provider=paystack",
       assign() {},
       reload() { this.reloaded = true; }

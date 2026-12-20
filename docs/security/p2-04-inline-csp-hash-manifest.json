@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19",
+  "generatedAt": "2026-12-20",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "fix/client-portal-explicit-sign-out",
-    "commit": "f89aaa923d3695c18ebc833c5b7d078760436910"
+    "branch": "feat/client-portal-subdomain-security",
+    "commit": "d934bfc35e05e2e8386a25a4aae6f72e58cb8016"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "f89aaa923d3695c18ebc833c5b7d078760436910",
-    "note": "Manifest reconciled against the current source inventory after the admin header pointer-layer change; the admin dashboard inline style block now uses the CI-observed 446920-byte content and updated SHA-256."
+    "sourceCommit": "d934bfc35e05e2e8386a25a4aae6f72e58cb8016",
+    "note": "Manifest refreshed against the current production HTML source tree after client portal capability-token fragment handling and URL cleanup."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -20,7 +20,7 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 275369,
+    "inlineScriptBytes": 275522,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
@@ -189,10 +189,10 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 132597,
+      "inlineScriptBytes": 132750,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-9sbG++j/HrVv4WqywVN6c+k5R10rj4H2iK652vVKtCM=",
+        "sha256-eSvde/vEMyZGZbA1dhKD7anyEwBJRq4cUXONNm/GYRI=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
