@@ -4,13 +4,13 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feat/admin-mfa-aal2-mainline-port-20261220",
-    "commit": "2627970a1226a711f21fd0f411c8a43029f10851"
+    "commit": "9f11793d8cdd733dab39b9dd779c0ff203d0b500"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "2627970a1226a711f21fd0f411c8a43029f10851",
-    "note": "Reconciled the admin dashboard inline-script hashes and byte count after the mainline administrator MFA/AAL2 startup changes. This is a static source inventory, not a runtime CSP report."
+    "sourceCommit": "9f11793d8cdd733dab39b9dd779c0ff203d0b500",
+    "note": "Reconciled the admin login and dashboard inline-script/style hashes and byte counts after the mainline administrator MFA/AAL2 changes. This is a static source inventory, not a runtime CSP report."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -19,13 +19,13 @@
   "totals": {
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
-    "inlineScriptElements": 32,
-    "inlineScriptBytes": 276390,
-    "inlineScriptHashEntries": 32,
-    "uniqueInlineScriptHashes": 22,
+    "inlineScriptElements": 31,
+    "inlineScriptBytes": 270005,
+    "inlineScriptHashEntries": 31,
+    "uniqueInlineScriptHashes": 21,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 72,
-    "inlineStyleBytes": 716389,
+    "inlineStyleBytes": 718060,
     "inlineStyleHashEntries": 72,
     "uniqueInlineStyleHashes": 68,
     "pagesWithInlineStyleAttributes": 23,
@@ -127,16 +127,15 @@
     },
     {
       "path": "admin/index.html",
-      "inlineScriptCount": 2,
-      "inlineScriptBytes": 7041,
+      "inlineScriptCount": 1,
+      "inlineScriptBytes": 656,
       "inlineScriptHashes": [
-        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c=",
-        "sha256-PgtB13fMRXGRwTb9uQDoJjlfGRVH8tfkXC0jedffxIg="
+        "sha256-3g5u79bu3SnNeVxIyViZB359QnIBv/ClGXzaMWIFM1c="
       ],
       "inlineStyleBlockCount": 1,
-      "inlineStyleBytes": 4894,
+      "inlineStyleBytes": 6565,
       "inlineStyleHashes": [
-        "sha256-fxP+exLko/lToAJ7ZHcWzvDCFC4XPkTaiXaOUQDJci0="
+        "sha256-3tsw8f5U9dR3ZPV0XSeL7Ih7Xy5rGdHQFdTa2NzcgAA="
       ],
       "inlineStyleAttributeCount": 0,
       "inlineEventHandlerCount": 0,
