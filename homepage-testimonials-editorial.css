@@ -239,15 +239,19 @@
 #testimonials .testimonial-rating-stars {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    color: #002096;
-    font-size: 1.14rem;
-    line-height: 1;
-    letter-spacing: 0;
+    gap: 4px;
 }
 
-#testimonials .testimonial-rating-stars .is-empty {
-    color: #AEB9CA;
+#testimonials .testimonial-rating-star {
+    display: block;
+    width: 15px;
+    height: 15px;
+    background: #002096;
+    clip-path: polygon(50% 0%, 62% 35%, 100% 35%, 69% 57%, 80% 94%, 50% 72%, 20% 94%, 31% 57%, 0% 35%, 38% 35%);
+}
+
+#testimonials .testimonial-rating-star.is-empty {
+    background: #C4CFDD;
 }
 
 #testimonials .testimonial-rating-value {
