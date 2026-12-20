@@ -1,0 +1,355 @@
+/* =========================================================
+   SWAYPHICS HOMEPAGE — EDITORIAL ABOUT SECTION
+   Inspired by the supplied layout reference and adapted to
+   the Swayphics brand, content and responsive system.
+   ========================================================= */
+
+#about.about {
+    display: block !important;
+    width: 100%;
+    max-width: none !important;
+    box-sizing: border-box;
+    padding: clamp(82px, 9vw, 132px) clamp(22px, 7vw, 100px) clamp(72px, 8vw, 112px) !important;
+    background: #FFFFFF !important;
+    color: #202936 !important;
+}
+
+#about .about-editorial-wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+#about .about-editorial-header {
+    display: block;
+    max-width: 1020px;
+}
+
+#about .about-editorial-title {
+    max-width: 900px !important;
+    margin: 0 !important;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(3.1rem, 6.6vw, 6.1rem) !important;
+    font-weight: 700 !important;
+    line-height: 0.96 !important;
+    letter-spacing: -0.06em !important;
+}
+
+#about .about-editorial-title span {
+    color: #0152F4 !important;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+#about .about-editorial-intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 30px;
+    margin-top: clamp(22px, 3vw, 34px);
+}
+
+#about .about-editorial-lede {
+    max-width: 650px;
+    margin: 0 !important;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: clamp(0.9rem, 1.25vw, 1rem) !important;
+    font-weight: 400 !important;
+    line-height: 1.8 !important;
+}
+
+#about .about-scroll-link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 0 5px;
+    border-bottom: 1px solid rgba(32, 41, 54, 0.32);
+    color: #202936;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.4;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 180ms ease, border-color 180ms ease;
+}
+
+#about .about-scroll-link:hover,
+#about .about-scroll-link:focus-visible {
+    color: #0152F4;
+    border-color: #0152F4;
+}
+
+#about .about-scroll-link:focus-visible,
+#about .about-panel-cta:focus-visible {
+    outline: 2px solid #0152F4;
+    outline-offset: 4px;
+}
+
+#about .about-feature-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+    align-items: stretch;
+    gap: 14px;
+    margin-top: clamp(28px, 4vw, 46px);
+}
+
+#about .about-feature-image {
+    position: relative;
+    min-width: 0;
+    min-height: 430px;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #E7EBF1;
+}
+
+#about .about-feature-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 430px;
+    object-fit: cover;
+    object-position: center 42%;
+    filter: saturate(0.94) contrast(1.02);
+}
+
+#about .about-feature-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-width: 0;
+    padding: clamp(28px, 4vw, 54px);
+    background: #F4F6F8;
+    color: #202936;
+}
+
+#about .about-panel-kicker {
+    display: block;
+    margin: 0 0 clamp(24px, 3.4vw, 42px);
+    color: #0152F4;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+#about .about-panel-heading {
+    max-width: 470px;
+    margin: 0 0 17px !important;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(1.55rem, 2.5vw, 2.25rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.045em !important;
+}
+
+#about .about-panel-copy {
+    max-width: 520px;
+    margin: 0 !important;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.9rem !important;
+    font-weight: 400 !important;
+    line-height: 1.75 !important;
+}
+
+#about .about-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-top: auto;
+    padding-top: clamp(26px, 3vw, 38px);
+}
+
+#about .about-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 7px;
+    padding-right: 18px;
+}
+
+#about .about-stat + .about-stat {
+    padding-left: 22px;
+    border-left: 1px solid rgba(32, 41, 54, 0.14);
+}
+
+#about .about-stat strong {
+    color: #202936;
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(2rem, 3.3vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.055em;
+}
+
+#about .about-stat span {
+    color: #59636E;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+#about .about-panel-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 28px;
+    padding: 0 19px;
+    border: 1px solid #0152F4;
+    border-radius: 4px;
+    background: #0152F4;
+    color: #FFFFFF !important;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+#about .about-panel-cta:hover {
+    transform: translateY(-2px);
+    border-color: #002096;
+    background: #002096;
+    color: #FFFFFF !important;
+}
+
+#about .about-belief {
+    width: 100%;
+    max-width: 1280px;
+    margin: clamp(50px, 6.5vw, 82px) auto 0 !important;
+}
+
+/* Mid-sized screens retain the editorial split while reducing image height. */
+@media (max-width: 1000px) {
+    #about .about-feature-image,
+    #about .about-feature-image img {
+        min-height: 390px;
+    }
+
+    #about .about-feature-panel {
+        padding: 30px;
+    }
+}
+
+/* Stack the feature cleanly before the text panel becomes cramped. */
+@media (max-width: 800px) {
+    #about .about-feature-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #about .about-feature-image,
+    #about .about-feature-image img {
+        min-height: 0;
+        aspect-ratio: 1.42 / 1;
+    }
+
+    #about .about-feature-panel {
+        min-height: 390px;
+        padding: clamp(26px, 6vw, 42px);
+    }
+}
+
+@media (max-width: 700px) {
+    #about.about {
+        padding: 72px 6% 66px !important;
+    }
+
+    #about .about-editorial-title {
+        font-size: clamp(2.65rem, 11.5vw, 4.2rem) !important;
+        line-height: 1.0 !important;
+        letter-spacing: -0.05em !important;
+    }
+
+    #about .about-editorial-intro {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 17px;
+        margin-top: 22px;
+    }
+
+    #about .about-editorial-lede {
+        font-size: 0.92rem !important;
+        line-height: 1.75 !important;
+    }
+
+    #about .about-scroll-link {
+        font-size: 0.62rem;
+    }
+
+    #about .about-feature-grid {
+        gap: 10px;
+        margin-top: 28px;
+    }
+
+    #about .about-feature-image,
+    #about .about-feature-image img {
+        aspect-ratio: 1.16 / 1;
+    }
+
+    #about .about-feature-panel {
+        min-height: 0;
+        padding: 26px 22px;
+    }
+
+    #about .about-panel-kicker {
+        margin-bottom: 25px;
+    }
+
+    #about .about-panel-heading {
+        font-size: 1.7rem !important;
+    }
+
+    #about .about-panel-copy {
+        font-size: 0.88rem !important;
+    }
+
+    #about .about-stat-grid {
+        margin-top: 28px;
+        padding-top: 24px;
+    }
+
+    #about .about-stat + .about-stat {
+        padding-left: 15px;
+    }
+
+    #about .about-stat strong {
+        font-size: 2.15rem;
+    }
+
+    #about .about-stat span {
+        font-size: 0.66rem;
+    }
+
+    #about .about-panel-cta {
+        margin-top: 24px;
+    }
+
+    #about .about-belief {
+        margin-top: 42px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #about .about-scroll-link,
+    #about .about-panel-cta {
+        transition: none;
+    }
+
+    #about .about-panel-cta:hover {
+        transform: none;
+    }
+}
