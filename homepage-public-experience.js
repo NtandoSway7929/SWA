@@ -250,18 +250,20 @@ async function loadTestimonials() {
             const quote = escapeTestimonialsHTML(testimonial.quote || "");
             const imageURL = getSafeTestimonialImageURL(testimonial.image_url);
             const initials = getTestimonialInitials(name);
-            const rating = Number(testimonial.rating);
+            const rating = Number(testimonial.rating || 0);
+            const ratingText = rating + "/5";
             const ratingIsValid = Number.isInteger(rating) && rating >= 1 && rating <= 5;
+            const accessibleRating = `aria-label="${rating} out of 5 rating"`;
 
             const ratingMarkup = ratingIsValid
                 ? `
-                    <div class="testimonial-rating" role="img" aria-label="Rated ${rating} out of 5 stars">
+                    <div class="testimonial-rating" role="img" ${accessibleRating}>
                         <span class="testimonial-rating-stars" aria-hidden="true">
                             ${Array.from({ length: 5 }, (_, index) => (
-                                `<span class="${index < rating ? "is-filled" : "is-empty"}">${index < rating ? "★" : "☆"}</span>`
+                                `<span class="testimonial-rating-star ${index < rating ? "is-filled" : "is-empty"}"></span>`
                             )).join("")}
                         </span>
-                        <span class="testimonial-rating-value">${rating}/5</span>
+                        <span class="testimonial-rating-value">${ratingText}</span>
                     </div>
                 `
                 : "";
