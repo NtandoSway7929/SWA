@@ -15,6 +15,13 @@
     overflow: hidden;
 }
 
+#testimonials.testimonials::before,
+#testimonials.testimonials::after,
+#testimonials .section-edge-fade {
+    display: none !important;
+    content: none !important;
+}
+
 #testimonials .testimonials-editorial-wrap {
     width: 100%;
     max-width: 1280px;
