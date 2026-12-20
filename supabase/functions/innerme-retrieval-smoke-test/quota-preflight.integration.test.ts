@@ -57,8 +57,8 @@ function syntheticAal2Jwt(): string {
   const encode = (value: unknown) =>
     btoa(JSON.stringify(value))
       .replace(/=/g, "")
-      .replace(/\\+/g, "-")
-      .replace(/\\//g, "_");
+      .replaceAll("+", "-")
+      .replaceAll("/", "_");
 
   const header = encode({ alg: "HS256", typ: "JWT" });
   const payload = encode({
