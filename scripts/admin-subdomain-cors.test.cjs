@@ -16,6 +16,8 @@ const corsWrappedFunctions = [
   "supabase/functions/admin-manual-payment/index.ts",
   "supabase/functions/bank-transfer/index.ts",
   "supabase/functions/admin-client-onboarding-assets/index.ts",
+  "supabase/functions/delete-email-messages/index.ts",
+  "supabase/functions/sync-email-inbox/index.ts",
 ];
 
 for (const file of corsWrappedFunctions) {
