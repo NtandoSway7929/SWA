@@ -4,12 +4,12 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feat/admin-mfa-aal2-mainline-port-20261220",
-    "commit": "2d471c8ffb7002518cab87392dbce59493f5689a"
+    "commit": "0582eae84664e83200510c0838e2b6f1be40db9e"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "2d471c8ffb7002518cab87392dbce59493f5689a",
+    "sourceCommit": "0582eae84664e83200510c0838e2b6f1be40db9e",
     "note": "Combined the current mainline client-portal subdomain source inventory with the mainline administrator MFA/AAL2 source changes. Static source inventory only; not a runtime CSP report."
   },
   "scope": {
