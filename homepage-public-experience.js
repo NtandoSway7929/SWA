@@ -138,7 +138,6 @@ loadPublicAnnouncements();
    ========================================================= */
 
 function escapeTestimonialsHTML(value) {
-
     return String(value ?? "").replace(
         /[&<>"']/g,
         (character) => ({
@@ -151,110 +150,91 @@ function escapeTestimonialsHTML(value) {
     );
 }
 
+function getSafeTestimonialImageURL(value) {
+    if (typeof value !== "string" || !value.trim()) {
+        return "";
+    }
+
+    try {
+        const url = new URL(value.trim(), window.location.origin);
+
+        if (url.protocol !== "https:" && url.origin !== window.location.origin) {
+            return "";
+        }
+
+        return url.href;
+    } catch {
+        return "";
+    }
+}
+
+function getTestimonialInitials(name) {
+    const parts = String(name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    if (!parts.length) {
+        return "SC";
+    }
+
+    return parts
+        .slice(0, 2)
+        .map((part) => Array.from(part)[0] || "")
+        .join("")
+        .toUpperCase();
+}
+
 async function loadTestimonials() {
-
-    const testimonialSection =
-        document.querySelector("#testimonials");
-
-    const testimonialGrid =
-        document.querySelector(".testimonial-grid");
+    const testimonialSection = document.querySelector("#testimonials");
+    const testimonialGrid = document.querySelector(".testimonial-grid");
 
     if (!testimonialSection || !testimonialGrid) {
         return;
     }
 
     try {
-
-        const response =
-            await fetch(
-                `${SUPABASE_URL}/rest/v1/testimonials?select=id,name,business,role,quote&approved=eq.true&order=created_at.desc`,
-                {
-                    method: "GET",
-
-                    headers: {
-                        "apikey":
-                            SUPABASE_PUBLISHABLE_KEY,
-
-                        "Authorization":
-                            `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-                    }
+        const response = await fetch(
+            `${SUPABASE_URL}/rest/v1/testimonials?select=id,name,business,role,quote,rating,image_url&approved=eq.true&publication_consent=eq.true&order=created_at.desc`,
+            {
+                method: "GET",
+                headers: {
+                    "apikey": SUPABASE_PUBLISHABLE_KEY,
+                    "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
                 }
-            );
-
+            }
+        );
 
         if (!response.ok) {
-
-            const errorText =
-                await response.text();
-
-            console.error(
-                "Testimonials request failed:",
-                errorText
-            );
-
-            /*
-             * Keep the Testimonials section shell visible
-             * when the data request is unavailable.
-             */
-
+            const errorText = await response.text();
+            console.error("Testimonials request failed:", errorText);
             testimonialSection.hidden = false;
-
             return;
         }
 
+        const testimonials = await response.json();
 
-        const testimonials =
-            await response.json();
-
-
-        if (
-    !Array.isArray(testimonials) ||
-    testimonials.length === 0
-) {
-
-    testimonialSection.hidden = false;
-
-    testimonialGrid.innerHTML = `
-    <article class="testimonials-empty">
-
-        <div class="testimonials-empty-mark" aria-hidden="true">
-            “
-        </div>
-
-        <div class="testimonials-empty-content">
-
-            <span class="testimonials-empty-label">
-                THE WALL IS JUST GETTING STARTED
-            </span>
-
-            <h3>
-                The next story<br>
-                could be yours.
-            </h3>
-
-            <p>
-                We would rather show what working with Swayphics feels like
-                through real client experiences than fill this space with
-                generic praise. If we have worked together, tell us what
-                stood out.
-            </p>
-
-        </div>
-
-        <a class="testimonials-empty-action" href="testimonial/">
-            Share your experience
-        </a>
-
-    </article>
-`;
-
-    return;
-}
-
-        /*
-         * Approved testimonials exist.
-         * Show the section.
-         */
+        if (!Array.isArray(testimonials) || testimonials.length === 0) {
+            testimonialSection.hidden = false;
+            testimonialGrid.innerHTML = `
+                <article class="testimonials-empty">
+                    <div class="testimonials-empty-content">
+                        <span class="testimonials-empty-label">THE WALL IS JUST GETTING STARTED</span>
+                        <h3>The next story<br>could be yours.</h3>
+                        <p>
+                            We would rather show what working with Swayphics feels like
+                            through real client experiences than fill this space with
+                            generic praise. If we have worked together, tell us what
+                            stood out.
+                        </p>
+                    </div>
+                    <a class="testimonials-empty-action" href="testimonial/">
+                        Share your experience
+                    </a>
+                </article>
+            `;
+            return;
+        }
 
         testimonialSection.hidden = false;
         testimonialGrid.classList.toggle(
@@ -262,77 +242,78 @@ async function loadTestimonials() {
             testimonials.length === 1
         );
 
+        testimonialGrid.innerHTML = testimonials.map((testimonial) => {
+            const name = String(testimonial.name || "Client").trim();
+            const business = String(testimonial.business || "").trim();
+            const role = String(testimonial.role || "").trim();
+            const identity = [role, business].filter(Boolean).join(" · ") || "Swayphics client";
+            const quote = escapeTestimonialsHTML(testimonial.quote || "");
+            const imageURL = getSafeTestimonialImageURL(testimonial.image_url);
+            const initials = getTestimonialInitials(name);
+            const rating = Number(testimonial.rating);
+            const ratingIsValid = Number.isInteger(rating) && rating >= 1 && rating <= 5;
 
-        testimonialGrid.innerHTML =
-            testimonials.map(
-                (testimonial, index) => {
+            const ratingMarkup = ratingIsValid
+                ? `
+                    <div class="testimonial-rating" role="img" aria-label="Rated ${rating} out of 5 stars">
+                        <span class="testimonial-rating-stars" aria-hidden="true">
+                            ${Array.from({ length: 5 }, (_, index) => (
+                                `<span class="${index < rating ? "is-filled" : "is-empty"}">${index < rating ? "★" : "☆"}</span>`
+                            )).join("")}
+                        </span>
+                        <span class="testimonial-rating-value">${rating}/5</span>
+                    </div>
+                `
+                : "";
 
-                    const business =
-                        testimonial.business ||
-                        "";
+            const avatarMarkup = imageURL
+                ? `
+                    <img
+                        class="testimonial-avatar-image"
+                        data-testimonial-avatar
+                        src="${escapeTestimonialsHTML(imageURL)}"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="testimonial-avatar-fallback" hidden aria-hidden="true">${escapeTestimonialsHTML(initials)}</span>
+                `
+                : `
+                    <span class="testimonial-avatar-fallback" aria-hidden="true">${escapeTestimonialsHTML(initials)}</span>
+                `;
 
+            return `
+                <article class="testimonial-card">
+                    <div class="testimonial-profile">
+                        <div class="testimonial-avatar">
+                            ${avatarMarkup}
+                        </div>
+                        <div class="testimonial-author-details">
+                            <h3 class="testimonial-author-name">${escapeTestimonialsHTML(name)}</h3>
+                            <span class="testimonial-author-identity">${escapeTestimonialsHTML(identity)}</span>
+                        </div>
+                    </div>
 
-                    const role =
-                        testimonial.role ||
-                        "";
+                    <div class="testimonial-content">
+                        <span class="testimonial-content-kicker">CLIENT EXPERIENCE</span>
+                        ${ratingMarkup}
+                        <blockquote class="testimonial-quote">“${quote}”</blockquote>
+                    </div>
+                </article>
+            `;
+        }).join("");
 
-
-                    const name =
-                        String(
-                            testimonial.name ||
-                            "Client"
-                        ).trim();
-
-
-                    const imageURL =
-                        String(
-                            testimonial.image_url ||
-                            ""
-                        ).trim();
-
-                    const rating = Number(testimonial.rating || 0);
-                    const ratingText = rating + "/5";
-                    const ratingIsValid = Number.isFinite(rating) && rating >= 1 && rating <= 5;
-
-
-                    const identity =
-                        [role, business]
-                            .filter(Boolean)
-                            .join(" · ") ||
-                        "Swayphics client";
-
-
-                    return `
-                        <article class="testimonial-card">
-                            <blockquote>
-                                “${escapeTestimonialsHTML(testimonial.quote || "")}”
-                                ${ratingIsValid ? `<span class="testimonial-accessible-rating" aria-label="${rating} out of 5 rating">${ratingText}</span>` : ""}
-                            </blockquote>
-                            <div class="testimonial-author">
-                                ${imageURL ? `<img class="testimonial-avatar-image" src="${escapeTestimonialsHTML(imageURL)}" alt="" loading="lazy">` : ""}
-                                <div>
-                                    <strong>${escapeTestimonialsHTML(name)}</strong>
-                                    <span>${escapeTestimonialsHTML(identity)}</span>
-                                </div>
-                            </div>
-                        </article>
-                    `;
+        testimonialGrid.querySelectorAll("[data-testimonial-avatar]").forEach((image) => {
+            image.addEventListener("error", () => {
+                image.hidden = true;
+                const fallback = image.parentElement?.querySelector(".testimonial-avatar-fallback");
+                if (fallback) {
+                    fallback.hidden = false;
                 }
-            ).join("");
-
-
+            }, { once: true });
+        });
     } catch (error) {
-
-        console.error(
-            "Unable to load testimonials:",
-            error
-        );
-
-        /*
-         * Keep the Testimonials section shell visible
-         * if the request fails unexpectedly.
-         */
-
+        console.error("Unable to load testimonials:", error);
         testimonialSection.hidden = false;
     }
 }
