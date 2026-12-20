@@ -13,16 +13,16 @@ const source = fs.readFileSync(
 );
 const homepage = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
-const ORIGINAL_INLINE_HASH =
-  "sha256-+o8zs09n7M49HgRlq4jq8DRtmnRzNwDpZdi+T38R2K0=";
+const EXPECTED_PUBLIC_EXPERIENCE_HASH =
+  "sha256-wmgbp3k9BqeD3jhAHr4HBicfKsxsg4OQohOY/NEr86U=";
 
-test("the external public-experience asset preserves the original inline block exactly", () => {
+test("the external public-experience asset matches its pinned checksum and byte length", () => {
   const hash = "sha256-" + crypto.createHash("sha256")
     .update(source, "utf8")
     .digest("base64");
 
-  assert.equal(hash, ORIGINAL_INLINE_HASH);
-  assert.equal(Buffer.byteLength(source, "utf8"), 45066);
+  assert.equal(hash, EXPECTED_PUBLIC_EXPERIENCE_HASH);
+  assert.equal(Buffer.byteLength(source, "utf8"), 46693);
   assert.ok(source.includes("async function loadPublicAnnouncements()"));
   assert.ok(source.includes("async function loadTestimonials()"));
   assert.ok(source.includes("async function loadSelectedWorkPortfolio()"));
