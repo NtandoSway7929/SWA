@@ -46,6 +46,8 @@ insert into public.admin_users (user_id, active, role) values
   ('22222222-2222-4222-8222-222222222222', true, 'owner'),
   ('33333333-3333-4333-8333-333333333333', false, 'admin');
 
+grant select on public.admin_users to authenticated;
+
 create table public.innerme_agents (id integer primary key);
 create table public.innerme_decisions (id integer primary key);
 create table public.innerme_insights (id integer primary key);
