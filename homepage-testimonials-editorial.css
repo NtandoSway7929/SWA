@@ -1,0 +1,505 @@
+/* =========================================================
+   SWAYPHICS HOMEPAGE — EDITORIAL TESTIMONIALS
+   Match the About section's restrained split-panel treatment.
+   Real ratings and client images come from approved records.
+   ========================================================= */
+
+#testimonials.testimonials {
+    display: block !important;
+    width: 100%;
+    max-width: none !important;
+    box-sizing: border-box;
+    padding: clamp(82px, 9vw, 132px) clamp(22px, 7vw, 100px) clamp(72px, 8vw, 112px) !important;
+    background: #FFFFFF !important;
+    color: #202936 !important;
+    overflow: hidden;
+}
+
+#testimonials .testimonials-editorial-wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+#testimonials .testimonials-editorial-kicker {
+    display: block;
+    margin: 0 0 18px;
+    color: #0152F4;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+#testimonials .testimonials-editorial-title {
+    max-width: 900px !important;
+    margin: 0 !important;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(3.1rem, 6.6vw, 6.1rem) !important;
+    font-weight: 700 !important;
+    line-height: 0.96 !important;
+    letter-spacing: -0.06em !important;
+}
+
+#testimonials .testimonials-editorial-title span {
+    color: #0152F4 !important;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+#testimonials .testimonials-editorial-intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 30px;
+    margin-top: clamp(22px, 3vw, 34px);
+}
+
+#testimonials .testimonials-editorial-lede {
+    max-width: 650px;
+    margin: 0 !important;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: clamp(0.9rem, 1.25vw, 1rem) !important;
+    font-weight: 400 !important;
+    line-height: 1.8 !important;
+}
+
+#testimonials .testimonials-scroll-link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 0 5px;
+    border-bottom: 1px solid rgba(32, 41, 54, 0.32);
+    color: #202936;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.4;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 180ms ease, border-color 180ms ease;
+}
+
+#testimonials .testimonials-scroll-link:hover,
+#testimonials .testimonials-scroll-link:focus-visible {
+    color: #0152F4;
+    border-color: #0152F4;
+}
+
+#testimonials .testimonials-scroll-link:focus-visible,
+#testimonials .testimonials-cta-button:focus-visible {
+    outline: 2px solid #0152F4;
+    outline-offset: 4px;
+}
+
+#testimonials .testimonial-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px;
+    width: 100%;
+    max-width: 1280px;
+    margin: clamp(30px, 4vw, 46px) auto 0;
+    border: 0 !important;
+}
+
+#testimonials .testimonial-card {
+    display: grid !important;
+    grid-template-columns: minmax(220px, 0.62fr) minmax(0, 1.38fr) !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 320px !important;
+    padding: 0 !important;
+    border: 1px solid #E1E6EE !important;
+    border-radius: 4px !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    transform: none !important;
+    overflow: hidden;
+}
+
+#testimonials .testimonial-profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(26px, 4vw, 48px);
+    background: #F4F6F8;
+    text-align: center;
+}
+
+#testimonials .testimonial-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(92px, 11vw, 132px);
+    height: clamp(92px, 11vw, 132px);
+    margin: 0 0 20px;
+    border: 4px solid #FFFFFF;
+    border-radius: 50%;
+    background: #E7EBF1;
+    color: #002096;
+    overflow: hidden;
+}
+
+#testimonials .testimonial-avatar-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 50%;
+}
+
+#testimonials .testimonial-avatar-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #002096;
+    color: #FFFFFF;
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+}
+
+#testimonials .testimonial-avatar-fallback[hidden] {
+    display: none !important;
+}
+
+#testimonials .testimonial-author-name {
+    margin: 0;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+#testimonials .testimonial-author-identity {
+    display: block;
+    margin-top: 7px;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.76rem !important;
+    font-weight: 500 !important;
+    line-height: 1.55 !important;
+    overflow-wrap: anywhere;
+}
+
+#testimonials .testimonial-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(30px, 4.5vw, 58px);
+    background: #F4F6F8;
+}
+
+#testimonials .testimonial-content-kicker {
+    display: block;
+    margin: 0 0 20px;
+    color: #0152F4;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+#testimonials .testimonial-rating {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 22px;
+}
+
+#testimonials .testimonial-rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #002096;
+    font-size: 1.14rem;
+    line-height: 1;
+    letter-spacing: 0;
+}
+
+#testimonials .testimonial-rating-stars .is-empty {
+    color: #AEB9CA;
+}
+
+#testimonials .testimonial-rating-value {
+    color: #59636E;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+#testimonials .testimonial-quote {
+    max-width: 760px;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(1.45rem, 2.5vw, 2.25rem) !important;
+    font-weight: 600 !important;
+    line-height: 1.36 !important;
+    letter-spacing: -0.035em !important;
+}
+
+#testimonials .testimonial-quote::before,
+#testimonials .testimonial-quote::after {
+    content: none !important;
+}
+
+#testimonials .testimonials-cta {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    max-width: 1280px;
+    margin: clamp(48px, 6vw, 76px) auto 0;
+    padding-top: 30px;
+    border-top: 1px solid #E1E6EE !important;
+}
+
+#testimonials .testimonials-cta-label {
+    display: block;
+    color: #0152F4 !important;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+#testimonials .testimonials-cta h3 {
+    margin: 9px 0;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(1.45rem, 2.4vw, 2rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.035em !important;
+}
+
+#testimonials .testimonials-cta p {
+    max-width: 580px;
+    margin: 0;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.9rem !important;
+    line-height: 1.7 !important;
+}
+
+#testimonials .testimonials-cta-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 19px;
+    border: 1px solid #0152F4;
+    border-radius: 4px;
+    background: #0152F4 !important;
+    color: #FFFFFF !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+#testimonials .testimonials-cta-button:hover {
+    transform: translateY(-2px);
+    border-color: #002096;
+    background: #002096 !important;
+    color: #FFFFFF !important;
+}
+
+#testimonials .testimonials-empty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 28px;
+    margin: 0;
+    padding: clamp(28px, 4vw, 48px) !important;
+    border: 1px solid #E1E6EE !important;
+    border-radius: 4px !important;
+    background: #F4F6F8 !important;
+    text-align: left;
+}
+
+#testimonials .testimonials-empty-mark {
+    display: none !important;
+}
+
+#testimonials .testimonials-empty-label {
+    display: block;
+    margin: 0 0 14px;
+    color: #0152F4 !important;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+
+#testimonials .testimonials-empty h3 {
+    margin: 0 0 12px;
+    color: #202936 !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.08 !important;
+    letter-spacing: -0.045em;
+}
+
+#testimonials .testimonials-empty p {
+    max-width: 650px;
+    margin: 0;
+    color: #59636E !important;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.75;
+}
+
+#testimonials .testimonials-empty-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    color: #0152F4 !important;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+#testimonials .testimonials-empty-action:hover,
+#testimonials .testimonials-empty-action:focus-visible {
+    color: #002096 !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    #testimonials .testimonial-card {
+        grid-template-columns: minmax(180px, 0.58fr) minmax(0, 1.42fr) !important;
+    }
+
+    #testimonials .testimonial-content {
+        padding: 32px;
+    }
+}
+
+@media (max-width: 700px) {
+    #testimonials.testimonials {
+        padding: 72px 6% 66px !important;
+    }
+
+    #testimonials .testimonials-editorial-title {
+        font-size: clamp(2.65rem, 11.5vw, 4.2rem) !important;
+        line-height: 1 !important;
+        letter-spacing: -0.05em !important;
+    }
+
+    #testimonials .testimonials-editorial-intro {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 17px;
+        margin-top: 22px;
+    }
+
+    #testimonials .testimonials-editorial-lede {
+        font-size: 0.92rem !important;
+        line-height: 1.75 !important;
+    }
+
+    #testimonials .testimonial-card {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    #testimonials .testimonial-profile {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 16px;
+        padding: 22px;
+        text-align: left;
+    }
+
+    #testimonials .testimonial-avatar {
+        flex: 0 0 76px;
+        width: 76px;
+        height: 76px;
+        margin: 0;
+        border-width: 3px;
+    }
+
+    #testimonials .testimonial-content {
+        padding: 26px 22px 28px;
+    }
+
+    #testimonials .testimonial-content-kicker {
+        margin-bottom: 16px;
+    }
+
+    #testimonials .testimonial-rating {
+        margin-bottom: 18px;
+    }
+
+    #testimonials .testimonial-quote {
+        font-size: 1.45rem !important;
+    }
+
+    #testimonials .testimonials-cta {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 22px;
+        margin-top: 42px;
+        padding-top: 26px;
+    }
+
+    #testimonials .testimonials-cta-button {
+        width: 100%;
+        text-align: center;
+    }
+
+    #testimonials .testimonials-empty {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        padding: 26px 22px !important;
+    }
+
+    #testimonials .testimonials-empty-action {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #testimonials .testimonials-scroll-link,
+    #testimonials .testimonials-cta-button {
+        transition: none;
+    }
+
+    #testimonials .testimonials-cta-button:hover {
+        transform: none;
+    }
+}
