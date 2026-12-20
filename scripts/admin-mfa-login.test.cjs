@@ -140,7 +140,7 @@ function makeHarness({
     const method = init.method || "GET";
     const body = init.body ? JSON.parse(init.body) : null;
 
-    calls.push({ pathname, method, body, headers: init.headers });
+    calls.push({ pathname, search: parsed.search, method, body, headers: init.headers });
 
     // A first-factor session must never be written to persistent browser storage.
     if (/\/factors/.test(pathname) || /\/auth\/v1\/user$/.test(pathname)) {
@@ -341,7 +341,9 @@ test("cancel clears the in-memory MFA attempt and returns to the login form", as
   assert.equal(harness.document.getElementById("admin-mfa-panel").hidden, true);
   assert.equal(harness.document.getElementById("admin-login-form").hidden, false);
   assert.equal(harness.localStorage.getItem(ACCESS_KEY), null);
-  assert.ok(harness.calls.some(call => call.pathname.endsWith("/auth/v1/logout")));
+  assert.ok(harness.calls.some(call =>
+    call.pathname.endsWith("/auth/v1/logout") && call.search === "?scope=local"
+  ));
 });
 
 console.log("Admin MFA TOTP login regression tests passed.");
