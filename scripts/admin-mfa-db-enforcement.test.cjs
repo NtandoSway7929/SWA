@@ -7,7 +7,7 @@ const test = require("node:test");
 
 const root = path.resolve(__dirname, "..");
 const migration = fs.readFileSync(
-  path.join(root, "supabase/migrations/20261217182000_enforce_aal2_admin_authorization.sql"),
+  path.join(root, "supabase/migrations/20261220130000_enforce_aal2_admin_authorization.sql"),
   "utf8"
 );
 
