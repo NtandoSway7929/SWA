@@ -177,7 +177,7 @@ test("the external classic script preserves its original position before the pub
   const anchorTag = '<script id="sway-homepage-anchor-navigation" src="/homepage-anchor-navigation.js?v=20261218-csp-anchor-navigation-1"></script>';
   const position = homepage.indexOf(tag);
   const anchorPosition = homepage.indexOf(anchorTag);
-  const publicExperienceTag = '<script id="sway-homepage-public-experience" src="/homepage-public-experience.js?v=20261218-csp-public-experience-1"></script>';
+  const publicExperienceTag = '<script id="sway-homepage-public-experience" src="/homepage-public-experience.js?v=20261220-testimonials-editorial-2"></script>';
   const publicExperiencePosition = homepage.indexOf(publicExperienceTag);
 
   assert.ok(anchorPosition >= 0, "the anchor-navigation extraction should remain present");
