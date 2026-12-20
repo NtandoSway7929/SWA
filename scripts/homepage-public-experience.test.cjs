@@ -32,7 +32,7 @@ test("the external public-experience asset matches its pinned checksum and byte 
 });
 
 test("homepage public-experience asset remains a classic parser-blocking script in its original position", () => {
-  const tag = '<script id="sway-homepage-public-experience" src="/homepage-public-experience.js?v=20261218-csp-public-experience-1"></script>';
+  const tag = '<script id="sway-homepage-public-experience" src="/homepage-public-experience.js?v=20261220-testimonials-editorial-1"></script>';
   const anchorTag = '<script id="sway-homepage-anchor-navigation" src="/homepage-anchor-navigation.js?v=20261218-csp-anchor-navigation-1"></script>';
   const mobileTag = '<script id="sway-homepage-mobile-navigation" src="/homepage-mobile-navigation.js?v=20261218-csp-mobile-nav-1"></script>';
   const position = homepage.indexOf(tag);
