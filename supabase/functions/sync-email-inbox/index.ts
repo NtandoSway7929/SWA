@@ -404,7 +404,7 @@ async function findContact(
   };
 }
 
-Deno.serve(async (req) => {
+async function handleRequest(req: Request) {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders
@@ -1197,4 +1197,48 @@ Deno.serve(async (req) => {
       client?.close();
     } catch {}
   }
+}
+
+const ALLOWED_ORIGINS = new Set([
+  "https://swayphics.co.za",
+  "https://admin.swayphics.co.za",
+]);
+
+function withAdminSubdomainCors(response: Response, origin: string) {
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed." }), {
+      status: 403,
+      headers: {
+        "Content-Type": "application/json",
+        "Vary": "Origin",
+      },
+    });
+  }
+
+  const headers = new Headers(response.headers);
+  if (origin) headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Vary", "Origin");
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return withAdminSubdomainCors(
+      new Response(JSON.stringify({ error: "Origin not allowed." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", "Vary": "Origin" },
+      }),
+      "",
+    );
+  }
+
+  const response = await handleRequest(req);
+  return withAdminSubdomainCors(response, origin);
 });
+
