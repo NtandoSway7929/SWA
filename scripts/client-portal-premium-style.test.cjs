@@ -36,9 +36,9 @@ assert.ok(!gradientStyles.includes("background:var(--portal-heading-gradient)"),
 assert.ok(styles.includes(".portal-section-nav a.active{background:#343A40;color:#fff"), "The active portal navigation must retain its charcoal-grey treatment.");
 assert.ok(styles.includes("background:linear-gradient(125deg,#252B31 0%,#343A40 68%,#26394E 100%)"), "The financial overview must retain its charcoal-grey gradient.");
 assert.ok(styles.includes("background:linear-gradient(145deg,#414A53,#293139)"), "Onboarding step markers must retain their charcoal treatment.");
-assert.ok(portal.includes('href="./portal-gradient.css?v=20261218-portal-gradient-5"'), "The standalone gradient stylesheet must be loaded with a refreshed versioned cache key.");
+assert.ok(portal.includes('href="/client-portal/portal-gradient.css?v=20261218-portal-gradient-5"'), "The standalone gradient stylesheet must be loaded with a refreshed versioned cache key.");
 assert.ok(portal.includes("id=\"onboarding-form\""), "The existing onboarding form must remain present.");
-assert.ok(portal.includes('href="./request-section-layout.css?v=20261218-request-layout-3"'), "The request layout stylesheet must be versioned and loaded.");
+assert.ok(portal.includes('href="/client-portal/request-section-layout.css?v=20261218-request-layout-3"'), "The request layout stylesheet must be versioned and loaded.");
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head\{[\s\S]*?padding-inline:20px/);
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head>div\{[\s\S]*?display:grid[\s\S]*?gap:5px/);
 assert.match(requestLayoutStyles, /#request-section>\.portal-section-head h2\{[\s\S]*?margin:0[\s\S]*?line-height:1\.14/);

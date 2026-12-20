@@ -1,5 +1,6 @@
 import {
   checkOrigin,
+  withAllowedOriginCors,
   getAdminClient,
   isUuid,
   json,
@@ -236,4 +237,9 @@ export function createPaystackStatusHandler(overrides: Partial<Dependencies> = {
   };
 }
 
-if (import.meta.main) Deno.serve(createPaystackStatusHandler());
+if (import.meta.main) {
+  const handler = createPaystackStatusHandler();
+  Deno.serve(async (req) =>
+    withAllowedOriginCors(await handler(req), req.headers.get("origin"))
+  );
+}

@@ -53,7 +53,7 @@ Deno.test("checkout request validation rejects malformed, unsafe and out-of-rang
 
 Deno.test("return URL allow-list rejects lookalike hosts, credentials and non-HTTPS URLs", () => {
   const accepted = [
-    "https://swayphics.co.za/client-portal/",
+    "https://clients.swayphics.co.za/",
     "https://www.swayphics.co.za/client-portal/",
     "https://portal.swayphics.co.za/return",
   ];

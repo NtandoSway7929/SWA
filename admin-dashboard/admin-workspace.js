@@ -3,7 +3,7 @@
     "use strict";
 
     const SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
-    const CLIENT_PORTAL_ORIGIN = "https://swayphics.co.za";
+    const CLIENT_PORTAL_ORIGIN = "https://clients.swayphics.co.za";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
 
     const workspace = document.getElementById("sway-admin-workspace");
@@ -21962,9 +21962,9 @@ function simpleBars(items, color) {
             );
 
             const portalUrl =
-                new URL("/client-portal/", CLIENT_PORTAL_ORIGIN);
+                new URL("/", CLIENT_PORTAL_ORIGIN);
 
-            portalUrl.searchParams.set("token", rawToken);
+            portalUrl.hash = new URLSearchParams({ token: rawToken }).toString();
 
             const link = portalUrl.toString();
 

@@ -4,13 +4,13 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feat/admin-mfa-aal2-mainline-port-20261220",
-    "commit": "9f11793d8cdd733dab39b9dd779c0ff203d0b500"
+    "commit": "2d471c8ffb7002518cab87392dbce59493f5689a"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "9f11793d8cdd733dab39b9dd779c0ff203d0b500",
-    "note": "Reconciled the admin login and dashboard inline-script/style hashes and byte counts after the mainline administrator MFA/AAL2 changes. This is a static source inventory, not a runtime CSP report."
+    "sourceCommit": "2d471c8ffb7002518cab87392dbce59493f5689a",
+    "note": "Combined the current mainline client-portal subdomain source inventory with the mainline administrator MFA/AAL2 source changes. Static source inventory only; not a runtime CSP report."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 51,
@@ -20,7 +20,7 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 31,
-    "inlineScriptBytes": 270005,
+    "inlineScriptBytes": 270158,
     "inlineScriptHashEntries": 31,
     "uniqueInlineScriptHashes": 21,
     "pagesWithInlineStyleBlocks": 20,
@@ -188,10 +188,10 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 132597,
+      "inlineScriptBytes": 132750,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-9sbG++j/HrVv4WqywVN6c+k5R10rj4H2iK652vVKtCM=",
+        "sha256-eSvde/vEMyZGZbA1dhKD7anyEwBJRq4cUXONNm/GYRI=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,

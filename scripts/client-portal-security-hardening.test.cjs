@@ -34,7 +34,7 @@ test("portal token is scrubbed from the URL even when sessionStorage is unavaila
   const windowRef = {
     location: {
       search: "?token=private-portal-token",
-      href: "https://swayphics.co.za/client-portal/?token=private-portal-token"
+      href: "https://clients.swayphics.co.za/?token=private-portal-token"
     },
     history: {
       state: { existing: true },
@@ -59,7 +59,33 @@ test("portal token is scrubbed from the URL even when sessionStorage is unavaila
 
   vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
   assert.equal(context.capturedPortalToken, "private-portal-token");
-  assert.equal(windowRef.location.href, "https://swayphics.co.za/client-portal/");
+  assert.equal(windowRef.location.href, "https://clients.swayphics.co.za/");
+});
+
+test("portal capability tokens can be bootstrapped from fragments without sending them in HTTP URLs", () => {
+  const start = portal.indexOf('const params=new URLSearchParams(window.location.search);');
+  const end = portal.indexOf('let portalDocuments=[];', start);
+  const bootstrap = portal.slice(start, end);
+  const windowRef = {
+    location: {
+      search: "",
+      hash: "#token=private-fragment-token",
+      href: "https://clients.swayphics.co.za/#token=private-fragment-token"
+    },
+    history: {
+      state: null,
+      replaceState(_state, _title, url) { windowRef.location.href = String(url); }
+    }
+  };
+  const context = {
+    window: windowRef,
+    URL,
+    URLSearchParams,
+    sessionStorage: { setItem() { throw new Error("Storage is unavailable."); }, getItem() { return null; } }
+  };
+  vm.runInNewContext(bootstrap + "\nthis.capturedPortalToken = token;", context);
+  assert.equal(context.capturedPortalToken, "private-fragment-token");
+  assert.equal(windowRef.location.href, "https://clients.swayphics.co.za/");
 });
 
 test("document endpoint bounds JSON request size before parsing", () => {
@@ -84,7 +110,7 @@ test("document endpoint applies action limits before writing token activity", ()
   assert.ok(resolverStart >= 0 && resolverEnd > resolverStart, "portal token resolver must be present");
   assert.doesNotMatch(documents.slice(resolverStart, resolverEnd), /last_used_at/);
 
-  const handler = documents.slice(documents.indexOf("Deno.serve(async (req: Request)"));
+  const handler = documents.slice(documents.indexOf("async function handleRequest(req: Request)"));
   const limitIndex = handler.indexOf("consumePortalActionRateLimit(");
   const activityIndex = handler.indexOf("markPortalTokenUsed(admin, portalToken)");
   assert.ok(limitIndex >= 0 && activityIndex > limitIndex,
@@ -179,7 +205,7 @@ test("portal security checks are executed in CI", () => {
 });
 
 test("onboarding uploads authenticate and rate-limit before buffering multipart bodies", () => {
-  const handler = upload.slice(upload.indexOf("Deno.serve(async (req)"));
+  const handler = upload.slice(upload.indexOf("async function handleRequest(req: Request)"));
   assert.ok(handler.indexOf('req.headers.get("x-client-portal-token")') < handler.indexOf("await tokenClient(token)"));
   const limiterIndex = handler.indexOf("consume_client_portal_action_rate_limit");
   const activityIndex = handler.indexOf('update({ last_used_at: new Date().toISOString() })');
@@ -229,7 +255,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
       removeItem(key) { this.removed = key; }
     },
     window: {
-      location: { href: "https://swayphics.co.za/client-portal/?token=synthetic-portal-token" },
+      location: { href: "https://clients.swayphics.co.za/?token=synthetic-portal-token" },
       history: {
         state: null,
         replaceState(_state, _title, url) { context.window.location.href = String(url); }
@@ -243,7 +269,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
   assert.equal(context.portalSessionGeneration, 1);
   assert.deepEqual(Array.from(context.portalDocuments), []);
   assert.equal(context.sessionStorage.removed, "swayphics_portal_token");
-  assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/");
+  assert.equal(context.window.location.href, "https://clients.swayphics.co.za/");
   assert.match(context.app.innerHTML, /You have signed out/);
   assert.match(context.app.innerHTML, /does not revoke your private portal link/);
   assert.equal(context.app.innerHTML.includes("style="), false, "signed-out content must not add inline styles to the CSP inventory");

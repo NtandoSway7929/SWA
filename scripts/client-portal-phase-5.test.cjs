@@ -156,7 +156,7 @@ test("the client portal exposes a Documents section and the admin workspace reta
 
 test("the Edge Function is configured for application-level portal-token authentication", () => {
   assert.match(config, /\[functions\.client-portal-documents\]\s*verify_jwt = false/);
-  assert.match(edge, /ALLOWED_ORIGIN = "https:\/\/swayphics\.co\.za"/);
+  assert.match(edge, /ALLOWED_ORIGIN = "https:\/\/clients\.swayphics\.co\.za"/);
 });
 
 
@@ -172,7 +172,7 @@ test("business asset uploads validate only the supplied portal token before rate
   assert.doesNotMatch(uploadEdge, /get_client_portal/);
   assert.doesNotMatch(uploadEdge, /form\.get\("token"\)/);
 
-  const handler = uploadEdge.slice(uploadEdge.indexOf("Deno.serve(async (req)"));
+  const handler = uploadEdge.slice(uploadEdge.indexOf("async function handleRequest(req: Request)"));
   const tokenIndex = handler.indexOf('req.headers.get("x-client-portal-token")');
   const authIndex = handler.indexOf("await tokenClient(token)");
   const rateIndex = handler.indexOf("consume_client_portal_action_rate_limit");

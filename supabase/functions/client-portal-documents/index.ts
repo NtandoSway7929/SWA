@@ -1,7 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { PDFDocument, PDFImage, PDFPage, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
-const ALLOWED_ORIGIN = "https://swayphics.co.za";
+const ALLOWED_ORIGIN = "https://clients.swayphics.co.za";
+const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, "https://swayphics.co.za"]);
+function withPortalCors(response: Response, origin: string | null) {
+  const headers = new Headers(response.headers);
+  if (origin && ALLOWED_ORIGINS.has(origin)) { headers.set("Access-Control-Allow-Origin", origin); headers.set("Vary", "Origin"); }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 const BUCKET = "swayphics-client-files";
 const SIGNED_URL_TTL_SECONDS = 300;
 const corsHeaders = {
@@ -1206,13 +1212,13 @@ async function createClientInvoicePdf(admin: any, clientId: string, invoiceId: s
   });
 }
 
-Deno.serve(async (req: Request) => {
+async function handleRequest(req: Request) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405);
 
   try {
     const origin = req.headers.get("origin");
-    if (origin && origin !== ALLOWED_ORIGIN) return json({ ok: false, error: "Origin not allowed." }, 403);
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: "Origin not allowed." }, 403);
 
     const body = await readLimitedJsonBody(req, 16 * 1024);
     const action = String(body?.action || "list");
@@ -1278,4 +1284,8 @@ Deno.serve(async (req: Request) => {
     console.error("Client portal document request failed:", error instanceof Error ? error.message : "Unknown error.");
     return json({ ok: false, error: "The document service is temporarily unavailable." }, 500);
   }
-});
+}
+
+Deno.serve(async (req: Request) =>
+  withPortalCors(await handleRequest(req), req.headers.get("origin"))
+);
