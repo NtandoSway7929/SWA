@@ -153,13 +153,19 @@ test("subscriber records and rate-limit records remain private to the server rol
 });
 
 
-test("confirmation email has a deliberate preview, mobile-safe layout and accessible footer contrast", () => {
+test("confirmation email uses the Swayphics Insights logo and brand palette without the former blue top strip", () => {
   assert.match(handler, /Confirm your email to complete your subscription to The Swayphics Edit/);
   assert.match(handler, /cellpadding="0" cellspacing="0" border="0"/);
-  assert.match(handler, /@media screen and \(max-width: 600px\)/);
-  assert.match(handler, /One thoughtful email each month/);
-  assert.match(handler, /#46546A/);
+  assert.match(handler, /@media screen and \\(max-width: 600px\\)/);
+  assert.match(handler, /assets\\/swayphics-insights-logo\\.webp/);
+  assert.match(handler, /alt="Swayphics Insights"/);
+  assert.match(handler, /#8C52FF/);
+  assert.match(handler, /#5CE1E6/);
+  assert.match(handler, /#8550E8/);
+  assert.match(handler, /#646A75/);
   assert.match(handler, /subject: "Confirm your email for The Swayphics Edit"/);
+  assert.doesNotMatch(handler, /#0152F4|#002096|swayphics-logo-320\\.webp/);
+  assert.doesNotMatch(handler, /height="5" style="height:5px;background-color:#0152F4/);
   assert.ok(handler.includes('href="${safeConfirmationUrl}"'));
   assert.ok(handler.includes('href="${safeUnsubscribeUrl}"'));
 });
