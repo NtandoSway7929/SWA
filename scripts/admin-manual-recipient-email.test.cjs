@@ -40,9 +40,11 @@ test("the send endpoint accepts an address without requiring a saved lead or cli
 
 test("the backend requires a POPIA-basis acknowledgement for a new standalone recipient", () => {
   assert.match(sendEmail, /const hasVerifiedContactSelection =/);
-  assert.match(sendEmail, /const hasExistingThreadContext =/);
+  assert.match(sendEmail, /let hasExistingThreadContext = false/);
+  assert.match(sendEmail, /\.eq\("thread_id", requestedThreadId\)/);
+  assert.match(sendEmail, /\.eq\("message_id", requestedInReplyTo\)/);
   assert.match(sendEmail, /body\.popia_direct_marketing_acknowledged !== true/);
-  assert.match(sendEmail, /Confirm that this message is not unsolicited direct marketing/);
+  assert.match(sendEmail, /Confirm the POPIA basis for this one-off message/);
 });
 
 test("existing admin authentication and Standard Lead consent enforcement remain server-side", () => {
