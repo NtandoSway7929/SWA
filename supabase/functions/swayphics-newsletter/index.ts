@@ -210,13 +210,13 @@ async function sendConfirmationEmail(
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
                 <tr>
                   <td align="center" bgcolor="#002096" style="background-color:#002096;border-radius:4px;">
-                    <a href="\${safeConfirmationUrl}" style="display:inline-block;padding:15px 25px;border:1px solid #002096;border-radius:4px;background-color:#002096;color:#FFFFFF;font-size:14px;line-height:1.3;font-weight:700;text-align:center;">Confirm subscription</a>
+                    <a href="${safeConfirmationUrl}" style="display:inline-block;padding:15px 25px;border:1px solid #002096;border-radius:4px;background-color:#002096;color:#FFFFFF;font-size:14px;line-height:1.3;font-weight:700;text-align:center;">Confirm subscription</a>
                   </td>
                 </tr>
               </table>
 
               <p style="margin:0 0 20px;color:#4D5A70;font-size:13px;line-height:1.7;">This confirmation link expires in 24 hours. No newsletter issues will be sent unless you confirm.</p>
-              <p style="margin:0;color:#4D5A70;font-size:13px;line-height:1.7;">Didn't request this email? You can safely ignore it. Your address will not be subscribed. You can also <a href="\${safeUnsubscribeUrl}" style="color:#0031C5;text-decoration:underline;font-weight:700;">cancel this request</a>.</p>
+              <p style="margin:0;color:#4D5A70;font-size:13px;line-height:1.7;">Didn't request this email? You can safely ignore it. Your address will not be subscribed. You can also <a href="${safeUnsubscribeUrl}" style="color:#0031C5;text-decoration:underline;font-weight:700;">cancel this request</a>.</p>
             </td>
           </tr>
           <tr>
