@@ -6667,7 +6667,7 @@
     }
 
 
-    const MOBILE_SIDEBAR_BREAKPOINT = 980;
+    const MOBILE_SIDEBAR_BREAKPOINT = 1180;
 
     function setMobileSidebarOpen(open) {
         const isOpen = Boolean(open);
