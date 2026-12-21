@@ -1948,8 +1948,14 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         gap: 5px !important;
     }
 
-    .admin-theme-toggle {
-        display: none !important;
+    .admin-header .admin-theme-toggle {
+        display: inline-flex !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 !important;
+        font-size: 0 !important;
     }
 
     .logout-button {
