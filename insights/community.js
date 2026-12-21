@@ -573,4 +573,4 @@
 })();
 
 /* Load The Swayphics Edit signup on article pages. */
-(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="/insights/newsletter.css?v=20261218-1";document.head.appendChild(l);var s=document.createElement("script");s.src="/insights/newsletter.js?v=20261218-1";s.defer=true;document.body.appendChild(s)})();
+(function(){var l=document.createElement("link");l.rel="stylesheet";l.href="/insights/newsletter.css?v=20261221-prominent-feedback-1";document.head.appendChild(l);var s=document.createElement("script");s.src="/insights/newsletter.js?v=20261218-1";s.defer=true;document.body.appendChild(s)})();
