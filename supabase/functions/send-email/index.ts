@@ -837,7 +837,9 @@ const handleRequest = async (req: Request) => {
       hasExistingThreadContext = Boolean(existingReplyMessage.data);
     }
 
-    const isConsentWorkflow = Boolean(body.email_consent_action);
+    const isConsentWorkflow =
+      body.email_consent_action === "permission_request" ||
+      body.email_consent_action === "marketing";
 
     if (
       !hasVerifiedContactSelection &&
