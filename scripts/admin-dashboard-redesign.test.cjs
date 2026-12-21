@@ -198,7 +198,8 @@ assert.ok(
     "the Settings module's direct-navigation normalizer must remain available"
 );
 assert.ok(
-    renderShell.includes('data-nav-menu="settings"') &&
+    renderShell.includes('data-nav-menu="') &&
+    renderShell.includes('group.id === "settings"') &&
     renderShell.includes("sway-settings-nav-source"),
     "the Settings destination must remain discoverable by its existing normalizer"
 );
