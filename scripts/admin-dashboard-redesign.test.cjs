@@ -213,6 +213,12 @@ assert.ok(
     "the superseded top-navigation refinement sheet must not be loaded"
 );
 assert.ok(
+    !dashboardHtml.includes('id="sway-mobile-swipe-only-final"') &&
+    !dashboardHtml.includes('id="sway-mobile-drawer-final"') &&
+    !dashboardHtml.includes('id="admin-mobile-sidebar-toggle-style"'),
+    "retired swipe-only and mobile-header rules must not suppress the accessible drawer trigger"
+);
+assert.ok(
     dashboardHtml.indexOf("admin-dashboard-redesign.css") > dashboardHtml.indexOf("admin-quick-create-accessibility.css"),
     "the experience system must load after shared feature and interaction styles"
 );
