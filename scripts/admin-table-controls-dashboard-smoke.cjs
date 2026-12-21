@@ -1616,28 +1616,43 @@ async function main() {
     ), "Inbox deletion should call the dedicated server-side conversation deletion endpoint");
 
 
-    // Verify the redesigned top navigation at desktop, tablet and mobile
-    // widths. Menus sit outside the horizontal trigger scroller so they remain
-    // visible instead of being clipped by overflow.
+    // Verify the persistent desktop sidebar and the accessible off-canvas
+    // drawer at tablet/mobile widths. The sidebar scrolls vertically; it is no
+    // longer a horizontal top-navigation trigger row.
     for (const width of [1440, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
-      const topNav = page.locator("#sway-admin-workspace .sway-sidebar-nav");
-      const triggerRow = page.locator("#sway-admin-workspace .sway-workspace-nav-scroll");
-      await topNav.waitFor({ state: "visible" });
-      const navBounds = await topNav.boundingBox();
-      assert.ok(navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= width + 1,
-        "top navigation should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
+      const sidebar = page.locator("#sway-admin-workspace .sway-sidebar-nav");
+      const navScroll = page.locator("#sway-admin-workspace .sway-workspace-nav-scroll");
+      const mobileToggle = page.locator(".admin-mobile-sidebar-toggle");
+      await sidebar.waitFor({ state: "attached" });
 
       if (width <= 980) {
-        const triggerMetrics = await triggerRow.evaluate(el => ({
+        assert.equal(await mobileToggle.isVisible(), true,
+          "the sidebar drawer toggle should be visible at " + width + "px");
+        if (!(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+          await mobileToggle.click();
+        }
+        await page.waitForFunction(() =>
+          document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+        , null, { timeout: 5000 });
+        const scrollMetrics = await navScroll.evaluate(el => ({
           clientWidth: el.clientWidth,
-          scrollWidth: el.scrollWidth
+          scrollWidth: el.scrollWidth,
+          overflowX: getComputedStyle(el).overflowX,
+          overflowY: getComputedStyle(el).overflowY
         }));
-        assert.ok(triggerMetrics.scrollWidth > triggerMetrics.clientWidth,
-          "mobile/tablet group triggers should scroll horizontally at " + width + "px");
-        assert.equal(await page.locator(".admin-mobile-sidebar-toggle").isVisible(), false,
-          "the retired sidebar toggle should be hidden at " + width + "px");
+        assert.ok(scrollMetrics.scrollWidth <= scrollMetrics.clientWidth + 1 &&
+          ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
+          scrollMetrics.overflowX !== "auto",
+          "the mobile sidebar should use vertical scrolling without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
+      } else {
+        assert.equal(await mobileToggle.isVisible(), false,
+          "the mobile drawer toggle should be hidden at desktop width " + width + "px");
       }
+
+      const navBounds = await sidebar.boundingBox();
+      assert.ok(navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= width + 1,
+        "the sidebar should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
 
       const crmTrigger = page.locator('[data-nav-group-toggle="crm"]');
       if ((await crmTrigger.getAttribute("aria-expanded")) !== "true") {
