@@ -160,6 +160,6 @@ test("confirmation email has a deliberate preview, mobile-safe layout and access
   assert.match(handler, /One thoughtful email each month/);
   assert.match(handler, /#46546A/);
   assert.match(handler, /subject: "Confirm your email for The Swayphics Edit"/);
-  assert.match(handler, /href="\\$\\{safeConfirmationUrl\\}"/);
-  assert.match(handler, /href="\\$\\{safeUnsubscribeUrl\\}"/);
+  assert.ok(handler.includes('href="${safeConfirmationUrl}"'));
+  assert.ok(handler.includes('href="${safeUnsubscribeUrl}"'));
 });
