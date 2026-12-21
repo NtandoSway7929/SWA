@@ -273,6 +273,12 @@ assert.ok(
     "sidebar navigation items must be width-constrained to prevent horizontal overflow"
 );
 assert.ok(
+    redesignCss.includes(".sway-workspace-nav-button > span:not(.sway-workspace-count)") &&
+    redesignCss.includes("overflow-wrap: anywhere !important") &&
+    redesignCss.includes("white-space: normal !important"),
+    "navigation labels must shrink and wrap instead of forcing their intrinsic width"
+);
+assert.ok(
     redesignCss.includes(".admin-header .admin-header-inner.swayphics-has-welcome") &&
     redesignCss.includes('"welcome welcome welcome"') &&
     redesignCss.includes('"search search search"') &&
