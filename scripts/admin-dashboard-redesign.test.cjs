@@ -477,14 +477,13 @@ console.log(JSON.stringify({
     result: "PASS",
     checks: [
         "nine navigation groups and all 32 destination IDs preserved",
-        "semantic top navigation landmark and horizontal trigger row",
-        "dropdown panels separated from horizontal scrolling container",
+        "persistent grouped sidebar with active section expanded",
+        "nested accordion navigation with accessible expanded/controls state",
         "existing view identifiers, counters and selected-view persistence preserved",
-        "exclusive remembered dropdown state and Escape/outside-click dismissal",
+        "mobile drawer trigger, close control, touch gestures and Escape handling",
         "Settings direct-navigation compatibility preserved",
-        "isolated stylesheet loaded after existing component styles",
-        "Montserrat/Raleway font availability",
-        "responsive, narrow-mobile and dark-theme navigation rules",
-        "existing workspace destination button styles retained"
+        "single page-level heading and no duplicate welcome panel",
+        "consistent typography, contrast, focus visibility and responsive layout",
+        "dark-theme presentation and existing feature styles preserved"
     ]
 }, null, 2));
