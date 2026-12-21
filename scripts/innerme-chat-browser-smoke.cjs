@@ -540,6 +540,14 @@ async function openChat(page, initialView) {
     if ((await innerMeGroup.getAttribute("aria-expanded")) !== "true") {
       await innerMeGroup.click();
     }
+    await page.waitForFunction(() => {
+      const group = document.querySelector('[data-nav-group="innerme"]');
+      const toggle = group?.querySelector("[data-nav-group-toggle]");
+      const menu = group?.querySelector("[data-nav-menu]");
+      return group?.classList.contains("open") &&
+        toggle?.getAttribute("aria-expanded") === "true" &&
+        menu && !menu.hidden;
+    }, null, { timeout: 10000 });
     const chatNav = page.locator('[data-view="swayphics-ai"]').first();
     await chatNav.waitFor({ state: "visible", timeout: 15000 });
     await chatNav.click();
