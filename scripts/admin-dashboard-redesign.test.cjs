@@ -268,6 +268,11 @@ assert.ok(
     "the shell must adapt at tablet, mobile and narrow-mobile breakpoints"
 );
 assert.ok(
+    redesignCss.includes("max-width: 100% !important") &&
+    redesignCss.includes("box-sizing: border-box !important"),
+    "sidebar navigation items must be width-constrained to prevent horizontal overflow"
+);
+assert.ok(
     redesignCss.includes(".admin-header .admin-header-inner.swayphics-has-welcome") &&
     redesignCss.includes('"welcome welcome welcome"') &&
     redesignCss.includes('"search search search"') &&
