@@ -154,18 +154,20 @@ test("subscriber records and rate-limit records remain private to the server rol
 
 
 test("confirmation email uses the Swayphics Insights logo and brand palette without the former blue top strip", () => {
-  assert.match(handler, /Confirm your email to complete your subscription to The Swayphics Edit/);
-  assert.match(handler, /cellpadding="0" cellspacing="0" border="0"/);
-  assert.match(handler, /@media screen and \\(max-width: 600px\\)/);
-  assert.match(handler, /assets\\/swayphics-insights-logo\\.webp/);
-  assert.match(handler, /alt="Swayphics Insights"/);
-  assert.match(handler, /#8C52FF/);
-  assert.match(handler, /#5CE1E6/);
-  assert.match(handler, /#8550E8/);
-  assert.match(handler, /#646A75/);
-  assert.match(handler, /subject: "Confirm your email for The Swayphics Edit"/);
-  assert.doesNotMatch(handler, /#0152F4|#002096|swayphics-logo-320\\.webp/);
-  assert.doesNotMatch(handler, /height="5" style="height:5px;background-color:#0152F4/);
+  assert.ok(handler.includes("Confirm your email to complete your subscription to The Swayphics Edit"));
+  assert.ok(handler.includes('cellpadding="0" cellspacing="0" border="0"'));
+  assert.ok(handler.includes("@media screen and (max-width: 600px)"));
+  assert.ok(handler.includes("assets/swayphics-insights-logo.webp"));
+  assert.ok(handler.includes('alt="Swayphics Insights"'));
+  assert.ok(handler.includes("#8C52FF"));
+  assert.ok(handler.includes("rgba(92,225,230,.14)"));
+  assert.ok(handler.includes("#8550E8"));
+  assert.ok(handler.includes("#646A75"));
+  assert.ok(handler.includes('subject: "Confirm your email for The Swayphics Edit"'));
+  assert.ok(!handler.includes("#0152F4"));
+  assert.ok(!handler.includes("#002096"));
+  assert.ok(!handler.includes("swayphics-logo-320.webp"));
+  assert.ok(!handler.includes('height="5" style="height:5px;background-color:#0152F4'));
   assert.ok(handler.includes('href="${safeConfirmationUrl}"'));
   assert.ok(handler.includes('href="${safeUnsubscribeUrl}"'));
 });
