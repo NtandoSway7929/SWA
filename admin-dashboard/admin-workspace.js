@@ -6670,330 +6670,12 @@
         const isOpen = Boolean(open);
 
         const sidebar =
-            workspace.querySelector(
-                ".sway-workspace-sidebar"
-            );
-
-        const toggle =
-            document.querySelector(
-                ".admin-mobile-sidebar-toggle"
-            ) ||
-            workspace.querySelector(
-                ".sway-workspace-mobile-toggle"
-            );
-
-        if (!sidebar) {
-            document.body.classList.remove(
-                "sway-mobile-nav-open"
-            );
-            return;
-        }
-
-        if (window.innerWidth > MOBILE_SIDEBAR_BREAKPOINT) {
-            sidebar.classList.remove("mobile-open");
-            workspace.classList.remove("nav-open");
-            document.body.classList.remove("sway-mobile-nav-open");
-
-            if (toggle) {
-                toggle.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
-            }
-
-            return;
-        }
-
-        sidebar.classList.toggle(
-            "mobile-open",
-            isOpen
-        );
-
-        workspace.classList.toggle(
-            "nav-open",
-            isOpen
-        );
-
-        document.body.classList.toggle(
-            "sway-mobile-nav-open",
-            isOpen
-        );
-
-        if (toggle) {
-            toggle.setAttribute(
-                "aria-expanded",
-                String(isOpen)
-            );
-            toggle.setAttribute(
-                "aria-label",
-                isOpen ? "Close navigation" : "Open navigation"
-            );
-            toggle.setAttribute(
-                "title",
-                isOpen ? "Close navigation" : "Open navigation"
-            );
-        }
-    }
-
-    function setupMobileSidebarInteractions(
-        sidebarElement,
-        mobileToggle,
-        mobileClose
-    ) {
-        if (!sidebarElement) {
-            return;
-        }
-
-        if (mobileToggle) {
-            mobileToggle.setAttribute(
-                "aria-expanded",
-                String(
-                    sidebarElement.classList.contains(
-                        "mobile-open"
-                    )
-                )
-            );
-
-            mobileToggle.onclick = function (event) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                setMobileSidebarOpen(
-                    !sidebarElement.classList.contains(
-                        "mobile-open"
-                    )
-                );
-            };
-        }
-
-        if (mobileClose) {
-            mobileClose.onclick = function (event) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                setMobileSidebarOpen(false);
-            };
-        }
-
-        workspace.onclick = function (event) {
-            if (!workspace.classList.contains("nav-open")) {
-                return;
-            }
-
-            const target = event.target;
-
-            if (
-                sidebarElement.contains(target) ||
-                (mobileToggle &&
-                    mobileToggle.contains(target))
-            ) {
-                return;
-            }
-
-            setMobileSidebarOpen(false);
-        };
-
-        workspace.onkeydown = function (event) {
-            if (
-                event.key === "Escape" &&
-                workspace.classList.contains("nav-open")
-            ) {
-                event.preventDefault();
-                setMobileSidebarOpen(false);
-            }
-        };
-
-        if (!window.__swayphicsMobileSidebarResizeBound) {
-            window.__swayphicsMobileSidebarResizeBound = true;
-
-            window.addEventListener(
-                "resize",
-                function () {
-                    if (
-                        window.innerWidth >
-                        MOBILE_SIDEBAR_BREAKPOINT
-                    ) {
-                        setMobileSidebarOpen(false);
-                    }
-                },
-                {
-                    passive: true
-                }
-            );
-        }
-
-        let startX = 0;
-        let startY = 0;
-        let trackingSwipe = false;
-
-        sidebarElement.addEventListener(
-            "touchstart",
-            function (event) {
-                if (
-                    window.innerWidth >
-                        MOBILE_SIDEBAR_BREAKPOINT ||
-                    !event.touches ||
-                    event.touches.length !== 1
-                ) {
-                    trackingSwipe = false;
-                    return;
-                }
-
-                const touch =
-                    event.touches[0];
-
-                startX = touch.clientX;
-                startY = touch.clientY;
-                trackingSwipe = true;
-            },
-            {
-                passive: true
-            }
-        );
-
-        sidebarElement.addEventListener(
-            "touchend",
-            function (event) {
-                if (
-                    !trackingSwipe ||
-                    window.innerWidth >
-                        MOBILE_SIDEBAR_BREAKPOINT ||
-                    !event.changedTouches ||
-                    !event.changedTouches.length
-                ) {
-                    trackingSwipe = false;
-                    return;
-                }
-
-                const touch =
-                    event.changedTouches[0];
-
-                const deltaX =
-                    touch.clientX - startX;
-
-                const deltaY =
-                    touch.clientY - startY;
-
-                trackingSwipe = false;
-
-                if (
-                    Math.abs(deltaX) < 70 ||
-                    Math.abs(deltaX) <
-                        Math.abs(deltaY) * 1.35
-                ) {
-                    return;
-                }
-
-                if (deltaX < 0) {
-                    setMobileSidebarOpen(false);
-                }
-            },
-            {
-                passive: true
-            }
-        );
-
-        let edgeStartX = 0;
-        let edgeStartY = 0;
-        let trackingEdgeSwipe = false;
-
-        workspace.ontouchstart = function (event) {
-            if (
-                window.innerWidth >
-                    MOBILE_SIDEBAR_BREAKPOINT ||
-                workspace.classList.contains("nav-open") ||
-                !event.touches ||
-                event.touches.length !== 1
-            ) {
-                trackingEdgeSwipe = false;
-                return;
-            }
-
-            const touch =
-                event.touches[0];
-
-            if (touch.clientX > 26) {
-                trackingEdgeSwipe = false;
-                return;
-            }
-
-            edgeStartX = touch.clientX;
-            edgeStartY = touch.clientY;
-            trackingEdgeSwipe = true;
-        };
-
-        workspace.ontouchend = function (event) {
-            if (
-                !trackingEdgeSwipe ||
-                window.innerWidth >
-                    MOBILE_SIDEBAR_BREAKPOINT ||
-                !event.changedTouches ||
-                !event.changedTouches.length
-            ) {
-                trackingEdgeSwipe = false;
-                return;
-            }
-
-            const touch =
-                event.changedTouches[0];
-
-            const deltaX =
-                touch.clientX - edgeStartX;
-
-            const deltaY =
-                touch.clientY - edgeStartY;
-
-            trackingEdgeSwipe = false;
-
-            if (
-                deltaX < 70 ||
-                Math.abs(deltaX) <
-                    Math.abs(deltaY) * 1.35
-            ) {
-                return;
-            }
-
-            setMobileSidebarOpen(true);
-        };
-    }
-
-function renderShell() {
-        const existingNavScroll =
-            workspace.querySelector(
-                ".sway-workspace-nav-scroll"
-            );
-
-        const preserveNavScrollLeft =
-            existingNavScroll
-                ? existingNavScroll.scrollLeft
-                : 0;
-
-        let openGroups = {};
-
-        try {
-            openGroups =
-                JSON.parse(
-                    localStorage.getItem(
-                        "swayphics_admin_nav_groups"
-                    ) || "{}"
-                );
-        } catch (error) {
-            openGroups = {};
-        }
-
-        const rememberedOpenGroup =
-            Object.keys(openGroups).filter(function (groupId) {
-                return openGroups[groupId] === true;
-            }).pop();
-
-        openGroups = rememberedOpenGroup
-            ? { [rememberedOpenGroup]: true }
-            : {};
-
-        const sidebar =
-            '<div class="sway-top-nav-heading">' +
-                '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
-                '<strong>Workspace</strong>' +
+            '<div class="sway-workspace-sidebar-head">' +
+                '<div class="sway-workspace-sidebar-brand">' +
+                    '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
+                    '<strong>Workspace</strong>' +
+                '</div>' +
+                '<button type="button" class="sway-workspace-mobile-close" aria-label="Close navigation" title="Close navigation">×</button>' +
             '</div>' +
             '<div class="sway-workspace-nav-scroll" role="group" aria-label="Workspace sections">' +
                 navGroups.map(function (group) {
@@ -7009,12 +6691,10 @@ function renderShell() {
                     const isOpen =
                         openGroups[group.id] === true;
 
-                    const settingsMenu =
+                    const menuClass =
                         group.id === "settings"
-                            ? '<div class="sway-workspace-nav-items sway-settings-nav-source" data-nav-menu="settings" hidden>' +
-                                group.items.map(navButton).join("") +
-                              '</div>'
-                            : "";
+                            ? "sway-workspace-nav-items sway-settings-nav-source"
+                            : "sway-workspace-nav-items";
 
                     return (
                         '<section class="sway-workspace-nav-group ' +
@@ -7031,7 +6711,7 @@ function renderShell() {
                                 esc(group.id) +
                             '">' +
                                 '<span class="sway-workspace-nav-group-label">' +
-                                    '<span class="sway-workspace-nav-group-icon">' +
+                                    '<span class="sway-workspace-nav-group-icon" aria-hidden="true">' +
                                         navGroupIcon(group.icon) +
                                     '</span>' +
                                     '<span>' +
@@ -7040,37 +6720,27 @@ function renderShell() {
                                 '</span>' +
                                 '<i aria-hidden="true">⌄</i>' +
                             '</button>' +
-                            settingsMenu +
+                            '<div class="' +
+                                menuClass +
+                                '" id="sway-nav-menu-' +
+                                esc(group.id) +
+                                '" data-nav-menu="' +
+                                esc(group.id) +
+                                '" role="group" aria-label="' +
+                                esc(formatDisplayText(group.label)) +
+                                '"' +
+                                (isOpen ? "" : " hidden") +
+                            '>' +
+                                group.items.map(navButton).join("") +
+                            '</div>' +
                         '</section>'
-                    );
-                }).join("") +
-            '</div>' +
-            '<div class="sway-top-nav-menu-layer">' +
-                navGroups.filter(function (group) {
-                    return (
-                        group.id !== "settings" &&
-                        (group.id !== "finance" || isBudgetOwner())
-                    );
-                }).map(function (group) {
-                    return (
-                        '<div class="sway-workspace-nav-items" id="sway-nav-menu-' +
-                            esc(group.id) +
-                            '" data-nav-menu="' +
-                            esc(group.id) +
-                            '" role="group" aria-label="' +
-                            esc(formatDisplayText(group.label)) +
-                            '"' +
-                            (openGroups[group.id] === true ? "" : " hidden") +
-                        '>' +
-                            group.items.map(navButton).join("") +
-                        '</div>'
                     );
                 }).join("") +
             '</div>';
 
         workspace.innerHTML =
-            '<div class="sway-workspace-shell sway-top-nav-shell">' +
-                '<nav class="sway-workspace-sidebar sway-top-nav" id="sway-workspace-sidebar" aria-label="Admin workspace navigation">' +
+            '<div class="sway-workspace-shell sway-sidebar-shell">' +
+                '<nav class="sway-workspace-sidebar sway-sidebar-nav" id="sway-workspace-sidebar" aria-label="Admin workspace navigation">' +
                     sidebar +
                 "</nav>" +
                 '<div class="sway-workspace-main" id="sway-workspace-main"></div>' +
@@ -7105,14 +6775,28 @@ function renderShell() {
             );
 
         if (newNavScroll) {
-            newNavScroll.scrollLeft =
-                preserveNavScrollLeft;
+            newNavScroll.scrollTop =
+                preserveNavScrollTop;
         }
 
         const sidebarElement =
             workspace.querySelector(
                 ".sway-workspace-sidebar"
             );
+
+        const mobileToggle =
+            document.querySelector(".admin-mobile-sidebar-toggle");
+
+        const mobileClose =
+            sidebarElement
+                ? sidebarElement.querySelector(".sway-workspace-mobile-close")
+                : null;
+
+        setupMobileSidebarInteractions(
+            sidebarElement,
+            mobileToggle,
+            mobileClose
+        );
 
         const quickCreate =
             workspace.querySelector(
@@ -7330,7 +7014,7 @@ function renderShell() {
 
             document.addEventListener("pointerdown", function (event) {
                 const navigation =
-                    workspace.querySelector(".sway-top-nav");
+                    workspace.querySelector(".sway-sidebar-nav");
 
                 if (!navigation || navigation.contains(event.target)) {
                     return;
@@ -7484,9 +7168,9 @@ function renderShell() {
         return (
             '<div class="sway-workspace-heading">' +
                 '<div class="sway-workspace-heading-copy">' +
-                    "<h2>" +
+                    "<h1>" +
                         esc(meta[0]) +
-                    "</h2>" +
+                    "</h1>" +
                     "<p>" +
                         esc(meta[1]) +
                     "</p>" +
@@ -12525,7 +12209,7 @@ function simpleBars(items, color) {
                 '<div class="sway-overview-hero-main">' +
                     '<div class="sway-overview-hero-copy">' +
                         '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> SWAYPHICS WORKSPACE</span>' +
-                        '<h2 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h2>' +
+                        '<h1 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h1>' +
                         '<p>Your business, projects and next moves. All in one place.</p>' +
                     '</div>' +
                     '<div class="sway-overview-hero-actions">' +
