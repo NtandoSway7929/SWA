@@ -544,7 +544,8 @@
     .slot[aria-pressed="true"] { border-color:#0152F4; background:#0152F4; color:#FFFFFF; }
 </style>
 <style id="booking-management-feedback-visibility">
-#status:not(:empty) {
+#loading-status:not(:empty),
+#booking-status:not(:empty) {
     display: block;
     min-height: 0;
     margin: 0 0 18px;
@@ -558,21 +559,23 @@
     font-weight: 650;
     line-height: 1.65;
 }
-#status:empty { display: none; }
-#status[data-state="error"] {
+#loading-status:empty,
+#booking-status:empty { display: none; }
+#booking-status[data-state="error"] {
     border-color: #EBC7C7;
     border-left-color: #B42318;
     background: #FFF3F2;
     color: #8F2020;
 }
-#status[data-state="success"] {
+#booking-status[data-state="success"] {
     border-color: #B9DCC8;
     border-left-color: #19734A;
     background: #EFF8F2;
     color: #165C3B;
 }
 @media (max-width: 600px) {
-    #status:not(:empty) { padding: 13px 14px; font-size: 14px; }
+    #loading-status:not(:empty),
+    #booking-status:not(:empty) { padding: 13px 14px; font-size: 14px; }
 }
 </style>
 </head>
