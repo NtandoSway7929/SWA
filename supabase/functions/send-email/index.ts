@@ -72,26 +72,41 @@ function brandedEmailHtml(
   businessName: string,
   message: string,
   proposalType: "improv-website" | "no-website" | "not-website-related",
+  subject: string,
   messageHtml: string | null = null,
+  isReply = false,
 ) {
   const normalizedBusinessName = cleanRecipientName(businessName);
+  const normalizedRecipientName = cleanRecipientName(recipientName);
+  const isProposal = proposalType !== "not-website-related";
 
-  const isProposal =
-    proposalType !== "not-website-related";
-
-  const eyebrow =
-    proposalType === "improv-website"
+  const eyebrow = isReply
+    ? "EMAIL REPLY"
+    : proposalType === "improv-website"
       ? "WEBSITE IMPROVEMENT"
       : proposalType === "no-website"
         ? "WEBSITE PROPOSAL"
-        : "SWAYPHICS";
+        : "BUSINESS CORRESPONDENCE";
 
-  const title =
+  const proposalTitle =
     proposalType === "improv-website"
       ? "There may be more potential in your website."
       : proposalType === "no-website"
         ? "Your next customer should be able to find you online."
         : "Creative support for your business.";
+
+  const subjectHeading = cleanEmailHeader(subject, 150)
+    .replace(/^Swayphics\s*(?:\||:|-|—)\s*/i, "")
+    .trim();
+
+  const displayTitle = isReply
+    ? cleanEmailHeader(subject, 150) || "A reply from Swayphics"
+    : isProposal
+      ? proposalTitle
+      : subjectHeading ||
+        (normalizedBusinessName
+          ? "A note for " + normalizedBusinessName
+          : "A note from Swayphics");
 
   const proposalImage =
     proposalType === "improv-website"
@@ -119,16 +134,46 @@ function brandedEmailHtml(
       ? "https://wa.me/27692087424?text=Hi%20Swayphics%2C%20I%27d%20like%20to%20chat%20about%20the%20proposal."
       : "https://swayphics.co.za";
 
-  const ctaMarkup =
-    '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:2px 0 28px;"><tr><td bgcolor="#0152F4" style="border-radius:10px;">' +
+  const ctaMarkup = isProposal
+    ? '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:2px 0 28px;"><tr><td bgcolor="#0152F4" style="border-radius:10px;">' +
       '<a href="' +
         ctaUrl +
         '" style="display:inline-block;padding:13px 20px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1;font-weight:700;letter-spacing:0.06em;color:#FFFFFF;text-decoration:none;border-radius:10px;">' +
         ctaText +
-      "</a></td></tr></table>";
+      "</a></td></tr></table>"
+    : "";
+
+  const plainMessageForGreeting = messageHtml
+    ? richHtmlToPlainText(messageHtml)
+    : message;
+  const alreadyHasGreeting = /^(?:good\s+(?:morning|afternoon|evening|day)\b|dear\b|hello\b|hi\b)/i
+    .test(String(plainMessageForGreeting || "").trimStart());
+  const greetingRecipient = normalizedRecipientName ||
+    (normalizedBusinessName ? normalizedBusinessName + " team" : "");
+  const greetingMarkup = isReply || alreadyHasGreeting
+    ? ""
+    : '<p style="margin:0 0 18px;font-size:15px;line-height:1.8;color:#56627A;">Good day' +
+      (greetingRecipient ? " " + escapeHtml(greetingRecipient) : "") +
+      ",</p>";
+
+  const headingMarkup =
+    '<div style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;">' +
+      '<p style="margin:0 0 8px;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:0.14em;color:#0152F4;">' +
+        escapeHtml(eyebrow) +
+      "</p>" +
+      '<h1 class="sway-email-title" style="margin:0;color:#081533;font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-0.025em;">' +
+        escapeHtml(displayTitle) +
+      "</h1>" +
+      (normalizedBusinessName && !isReply
+        ? '<p style="margin:10px 0 0;color:#7A899D;font-size:11px;line-height:1.5;">Prepared for <strong style="color:#56627A;">' +
+            escapeHtml(normalizedBusinessName) +
+          "</strong></p>"
+        : "") +
+    "</div>";
 
   const messageMarkup =
     '<div style="font-family:Arial,Helvetica,sans-serif;">' +
+      greetingMarkup +
       emailParagraphs(message, messageHtml) +
     "</div>";
 
@@ -154,6 +199,8 @@ function brandedEmailHtml(
       .sway-email-content { padding: 28px 20px 24px !important; }
       .sway-email-footer { padding: 18px 20px !important; }
       .sway-email-title { font-size: 23px !important; }
+      .sway-email-logo { width: 190px !important; }
+      .sway-email-brand-descriptor { display: none !important; }
     }
     .sway-rich-checklist { list-style:none !important; padding-left:0 !important; }
     .sway-rich-checklist li { list-style:none !important; }
@@ -162,7 +209,7 @@ function brandedEmailHtml(
 </head>
 <body style="margin:0;padding:0;background:#F4F7FC;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    ${escapeHtml(title)}
+    ${escapeHtml(displayTitle)}
   </div>
 
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#F4F7FC">
@@ -176,9 +223,9 @@ function brandedEmailHtml(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <img src="https://swayphics.co.za/swayphics-logo.png" alt="Swayphics" width="132" style="display:block;width:132px;height:auto;border:0;">
+                    <img src="cid:swayphics-logo" alt="Swayphics | Empowering through design" width="220" class="sway-email-logo" style="display:block;width:220px;max-width:100%;height:auto;border:0;">
                   </td>
-                  <td align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:9px;line-height:1.4;font-weight:700;letter-spacing:0.13em;color:#7A899D;">
+                  <td class="sway-email-brand-descriptor" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:9px;line-height:1.4;font-weight:700;letter-spacing:0.13em;color:#7A899D;">
                     CREATIVE &amp; DESIGN LAB
                   </td>
                 </tr>
@@ -188,6 +235,7 @@ function brandedEmailHtml(
 
           <tr>
             <td class="sway-email-content" style="padding:34px 34px 28px;background:#FFFFFF;">
+              ${headingMarkup}
               ${messageMarkup}
               ${proposalVisualMarkup}
               ${ctaMarkup}
@@ -272,7 +320,7 @@ async function buildDashboardEmailPreview(
 ) {
   let previewHtml = html;
   const assets = [{
-    source: 'src="https://swayphics.co.za/swayphics-logo.png"',
+    source: 'src="cid:swayphics-logo"',
     url: "https://swayphics.co.za/swayphics-logo.png",
   }];
 
@@ -293,6 +341,8 @@ async function buildDashboardEmailPreview(
       const dataUri = await emailImageDataUri(asset.url);
       previewHtml = previewHtml.replaceAll(asset.source, 'src="' + dataUri + '"');
     } catch (error) {
+      // Keep the dashboard preview readable if the optional inline preview fetch fails.
+      previewHtml = previewHtml.replaceAll(asset.source, 'src="' + asset.url + '"');
       // Keep sending even if a preview-only image cannot be embedded.
       console.warn("Unable to embed a Swayphics email preview image:", error);
     }
@@ -848,7 +898,9 @@ const handleRequest = async (req: Request) => {
       recipientBusinessName,
       message,
       proposalType,
+      subject,
       messageHtml,
+      Boolean(inReplyTo || referencesHeader || threadId),
     );
     const dashboardPreviewHtml = await buildDashboardEmailPreview(
       htmlBody,
@@ -872,6 +924,14 @@ const handleRequest = async (req: Request) => {
               content_type: "image/webp",
             }]
           : [];
+
+    const logoAttachment = {
+      path: "https://swayphics.co.za/swayphics-logo.png",
+      filename: "swayphics-logo.png",
+      content_id: "swayphics-logo",
+      content_type: "image/png",
+    };
+    const emailAttachments = [logoAttachment, ...proposalAttachments];
 
     if (inReplyTo) {
       emailHeaders["In-Reply-To"] = inReplyTo;
@@ -901,8 +961,8 @@ const handleRequest = async (req: Request) => {
               ? { headers: emailHeaders }
               : {}),
             html: htmlBody,
-            ...(proposalAttachments.length
-              ? { attachments: proposalAttachments }
+            ...(emailAttachments.length
+              ? { attachments: emailAttachments }
               : {}),
           }),
         },
