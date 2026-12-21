@@ -12,6 +12,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+const INSIGHTS_LOGO_URL =
+  "https://insights.swayphics.co.za/assets/swayphics-insights-logo.webp";
+const INSIGHTS_LOGO_CID = "swayphics-insights-logo";
+
 interface EmailRequest {
   contact_type?: "client" | "lead";
   contact_id?: string;
@@ -199,8 +203,7 @@ function brandedEmailHtml(
       .sway-email-content { padding: 28px 20px 24px !important; }
       .sway-email-footer { padding: 18px 20px !important; }
       .sway-email-title { font-size: 23px !important; }
-      .sway-email-logo { width: 190px !important; }
-      .sway-email-brand-descriptor { display: none !important; }
+      .sway-email-logo { width: 230px !important; }
     }
     .sway-rich-checklist { list-style:none !important; padding-left:0 !important; }
     .sway-rich-checklist li { list-style:none !important; }
@@ -216,17 +219,12 @@ function brandedEmailHtml(
     <tr>
       <td class="sway-email-gutter" style="padding:30px 18px;">
         <table role="presentation" class="sway-email-shell" width="680" cellspacing="0" cellpadding="0" border="0" align="center" style="width:100%;max-width:680px;background:#FFFFFF;border:1px solid #E0E6F0;border-radius:20px;overflow:hidden;">
-          <tr><td style="height:5px;background:#0152F4;font-size:0;line-height:0;">&nbsp;</td></tr>
-
           <tr>
-            <td style="padding:22px 28px 19px;background:#FFFFFF;border-bottom:1px solid #E7ECF4;">
+            <td style="padding:24px 28px 22px;background:#FFFFFF;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <img src="cid:swayphics-logo" alt="Swayphics | Empowering through design" width="220" class="sway-email-logo" style="display:block;width:220px;max-width:100%;height:auto;border:0;">
-                  </td>
-                  <td class="sway-email-brand-descriptor" align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:9px;line-height:1.4;font-weight:700;letter-spacing:0.13em;color:#7A899D;">
-                    CREATIVE &amp; DESIGN LAB
+                    <img src="cid:${INSIGHTS_LOGO_CID}" alt="Swayphics Insights" width="280" class="sway-email-logo" style="display:block;width:280px;max-width:100%;height:auto;border:0;">
                   </td>
                 </tr>
               </table>
@@ -320,8 +318,8 @@ async function buildDashboardEmailPreview(
 ) {
   let previewHtml = html;
   const assets = [{
-    source: 'src="cid:swayphics-logo"',
-    url: "https://swayphics.co.za/swayphics-logo.png",
+    source: 'src="cid:' + INSIGHTS_LOGO_CID + '" ',
+    url: INSIGHTS_LOGO_URL,
   }];
 
   if (proposalType === "improv-website") {
@@ -926,10 +924,10 @@ const handleRequest = async (req: Request) => {
           : [];
 
     const logoAttachment = {
-      path: "https://swayphics.co.za/swayphics-logo.png",
-      filename: "swayphics-logo.png",
-      content_id: "swayphics-logo",
-      content_type: "image/png",
+      path: INSIGHTS_LOGO_URL,
+      filename: "swayphics-insights-logo.webp",
+      content_id: INSIGHTS_LOGO_CID,
+      content_type: "image/webp",
     };
     const emailAttachments = [logoAttachment, ...proposalAttachments];
 
