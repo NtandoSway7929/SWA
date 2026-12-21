@@ -846,7 +846,7 @@ const handleRequest = async (req: Request) => {
     ) {
       return Response.json(
         {
-          error: "Confirm that this message is not unsolicited direct marketing, or that the recipient has provided valid consent or qualifies for the existing-customer exception under POPIA."
+          error: "Confirm the POPIA basis for this one-off message before sending to a manual recipient."
         },
         { status: 400, headers: corsHeaders },
       );
