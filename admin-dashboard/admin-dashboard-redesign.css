@@ -1753,12 +1753,35 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         left: auto !important;
         right: auto !important;
         grid-area: search !important;
-        grid-column: auto !important;
-        grid-row: auto !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 3 !important;
+        align-self: start !important;
         width: 100% !important;
         min-width: 0 !important;
         max-width: none !important;
         margin: 0 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .swayphics-welcome-toast {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        position: relative !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-mobile-sidebar-toggle {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-brand {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-header-right {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
     }
 
     .admin-theme-toggle {
