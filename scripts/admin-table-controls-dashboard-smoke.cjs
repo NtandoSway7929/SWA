@@ -874,7 +874,7 @@ async function main() {
     // synthetic prospect records and the in-memory Supabase route.
     const campaignMountDiagnostics = await page.evaluate(() => {
       const root = document.querySelector("#sway-workspace-main");
-      const heading = root && root.querySelector(".sway-workspace-heading-copy h2");
+      const heading = root && root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
       const tabs = document.getElementById("sway-tender-campaign-tabs");
       return {
         moduleLoaded: !!window.swayphicsTenderCampaignLoaded,
@@ -900,7 +900,7 @@ async function main() {
       "the dedicated campaign tab should appear inside Leads");
     await tenderTab.click();
     assert.equal(
-      (await page.locator("#sway-workspace-main .sway-workspace-heading-copy h2").innerText()).trim(),
+      (await page.locator("#sway-workspace-main .sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2").innerText()).trim(),
       "Leads",
       "the existing Leads heading should remain visible when the campaign tab is active"
     );
@@ -1653,7 +1653,7 @@ async function main() {
 
       await page.locator('[data-view="leads"]').click();
       await page.waitForFunction(() =>
-        document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
+        document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
       );
       assert.ok(await page.locator('[data-view="leads"]').count() === 1,
         "the existing Leads destination should remain available after top-nav navigation");
