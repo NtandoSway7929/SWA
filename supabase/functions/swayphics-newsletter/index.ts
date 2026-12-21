@@ -204,7 +204,7 @@ async function sendConfirmationEmail(
                 <tr>
                   <td style="padding:17px 19px 18px;border-left:3px solid #8C52FF;">
                     <p style="margin:0 0 7px;color:#8550E8;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">What to expect</p>
-                    <p style="margin:0;color:#343944;font-size:13px;line-height:1.7;">One thoughtful email each month, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.</p>
+                    <p style="margin:0;color:#343944;font-size:13px;line-height:1.7;">One thoughtful email every Monday, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.</p>
                   </td>
                 </tr>
               </table>
@@ -255,7 +255,7 @@ async function sendConfirmationEmail(
         "We received a request to subscribe this email address to The Swayphics Edit.",
         "Confirm your subscription here: " + confirmationUrl,
         "",
-        "One thoughtful email each month, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.",
+        "One thoughtful email every Monday, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.",
         "",
         "This confirmation link expires in 24 hours. No newsletter issues will be sent unless you confirm.",
         "If you did not request this email, you can safely ignore it. Your address will not be subscribed.",

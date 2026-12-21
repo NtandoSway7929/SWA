@@ -171,3 +171,9 @@ test("confirmation email uses the Swayphics Insights logo and brand palette with
   assert.ok(handler.includes('href="${safeConfirmationUrl}"'));
   assert.ok(handler.includes('href="${safeUnsubscribeUrl}"'));
 });
+
+
+test("confirmation email communicates the weekly Monday newsletter cadence in HTML and plain text", () => {
+  assert.equal((handler.match(/One thoughtful email every Monday/g) || []).length, 2);
+  assert.doesNotMatch(handler, /One thoughtful email each month|Sent monthly/i);
+});
