@@ -18463,7 +18463,7 @@ function simpleBars(items, color) {
                                     "</div>" +
                                     '<label class="sway-email-manual-confirmation" id="sway-email-manual-confirmation" hidden>' +
                                         '<input type="checkbox" id="sway-email-manual-confirmation-checkbox">' +
-                                        "<span>I confirm this message is not unsolicited direct marketing, or the recipient has provided valid consent or qualifies for the existing-customer exception under POPIA.</span>" +
+                                        "<span>I confirm this one-off message is permitted under POPIA and is not prohibited unsolicited direct marketing.</span>" +
                                     "</label>"
                                 )
                     ) +
