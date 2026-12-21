@@ -258,6 +258,7 @@ assert.ok(
 );
 assert.ok(
     redesignCss.includes("@media (max-width: 980px)") &&
+    redesignCss.includes("grid-template-columns: 40px auto minmax(180px, 1fr) auto !important") &&
     redesignCss.includes("@media (max-width: 760px)") &&
     redesignCss.includes("@media (max-width: 520px)"),
     "the shell must adapt at tablet, mobile and narrow-mobile breakpoints"
