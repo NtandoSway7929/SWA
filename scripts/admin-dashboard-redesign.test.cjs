@@ -276,6 +276,11 @@ assert.ok(
     "the mobile welcome greeting and global search must retain separate dedicated rows"
 );
 assert.ok(
+    redesignCss.includes('"toggle brand search controls"') &&
+    redesignCss.includes('"welcome welcome welcome welcome"'),
+    "the tablet header must reserve explicit grid areas for the drawer toggle, brand, search, controls and welcome row"
+);
+assert.ok(
     redesignCss.includes(".admin-mobile-sidebar-toggle") &&
     redesignCss.includes("display: inline-flex !important") &&
     redesignCss.includes(".sway-workspace-sidebar.sway-sidebar-nav.mobile-open"),
