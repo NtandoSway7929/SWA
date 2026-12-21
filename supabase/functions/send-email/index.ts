@@ -415,6 +415,7 @@ const handleRequest = async (req: Request) => {
       rawRecipient.toLowerCase();
 
     const validRecipientEmail =
+      requestedRecipientEmail.length <= 254 &&
       /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(
         requestedRecipientEmail,
       );
