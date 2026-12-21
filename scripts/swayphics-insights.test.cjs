@@ -221,3 +221,26 @@ assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy mus
 assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
 assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
 assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");
+
+
+// Public readers must not need EXECUTE on the admin-check function.
+const communityPublicReadMigration = fs.readFileSync(
+  "supabase/migrations/20261221022243_insights_discussion_public_read_rls_fix.sql",
+  "utf8"
+);
+for (const table of ["insights_article_reviews", "insights_comments"]) {
+  const publicPolicy = communityPublicReadMigration.match(
+    new RegExp('create policy "[^"]+"\\s+on public\\.' + table + '[\\s\\S]*?for select\\s+to anon, authenticated\\s+using \\(status = \'published\'\\);', "i")
+  );
+  assert.ok(publicPolicy, table + " must expose published rows to public readers without an admin-function call.");
+
+  const adminPolicy = communityPublicReadMigration.match(
+    new RegExp('create policy "Admins can read all Insights [^"]+"\\s+on public\\.' + table + '[\\s\\S]*?for select\\s+to authenticated\\s+using \\(\\(select public\\.is_swayphics_admin\\(\\)\\)\\);', "i")
+  );
+  assert.ok(adminPolicy, table + " must retain a separate authenticated admin read policy.");
+}
+assert.doesNotMatch(
+  communityPublicReadMigration,
+  /grant\s+execute\s+on\s+function\s+public\.is_swayphics_admin\(\)\s+to\s+anon/i,
+  "The admin-check function must remain unavailable to anonymous callers."
+);
