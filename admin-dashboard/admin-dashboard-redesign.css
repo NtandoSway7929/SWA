@@ -370,8 +370,12 @@ body::before {
 
 .sway-workspace-nav-scroll {
     display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     min-height: 0 !important;
     height: auto !important;
+    box-sizing: border-box !important;
     padding: 12px 11px 16px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
@@ -391,7 +395,10 @@ body::before {
 
 .sway-workspace-nav-group {
     position: relative !important;
-    width: 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     margin: 0 0 5px !important;
     padding: 0 0 6px !important;
     overflow: visible !important;
@@ -409,7 +416,9 @@ body::before {
     justify-content: space-between;
     gap: 10px;
     width: 100% !important;
+    max-width: 100% !important;
     min-width: 0 !important;
+    box-sizing: border-box !important;
     min-height: 44px !important;
     padding: 6px 9px !important;
     border: 1px solid transparent !important;
@@ -498,6 +507,10 @@ body::before {
 
 .sway-workspace-nav-items {
     display: grid !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     gap: 3px !important;
     max-height: none !important;
     margin: 5px 0 2px !important;
@@ -512,6 +525,10 @@ body::before {
 .sway-workspace-nav-button {
     position: relative !important;
     display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
