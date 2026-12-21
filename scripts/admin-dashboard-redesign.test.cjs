@@ -268,6 +268,12 @@ assert.ok(
     "the shell must adapt at tablet, mobile and narrow-mobile breakpoints"
 );
 assert.ok(
+    redesignCss.includes(".admin-header .admin-header-inner.swayphics-has-welcome") &&
+    redesignCss.includes('"welcome welcome welcome"') &&
+    redesignCss.includes('"search search search"'),
+    "the mobile welcome greeting and global search must retain separate dedicated rows"
+);
+assert.ok(
     redesignCss.includes(".admin-mobile-sidebar-toggle") &&
     redesignCss.includes("display: inline-flex !important") &&
     redesignCss.includes(".sway-workspace-sidebar.sway-sidebar-nav.mobile-open"),
