@@ -156,7 +156,7 @@ test("subscriber records and rate-limit records remain private to the server rol
 test("confirmation email has a deliberate preview, mobile-safe layout and accessible footer contrast", () => {
   assert.match(handler, /Confirm your email to complete your subscription to The Swayphics Edit/);
   assert.match(handler, /cellpadding="0" cellspacing="0" border="0"/);
-  assert.match(handler, /@media screen and \\(max-width: 600px\\)/);
+  assert.match(handler, /@media screen and \(max-width: 600px\)/);
   assert.match(handler, /One thoughtful email each month/);
   assert.match(handler, /#46546A/);
   assert.match(handler, /subject: "Confirm your email for The Swayphics Edit"/);
