@@ -1552,7 +1552,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         gap: 0 !important;
     }
 
-    .sway-workspace-sidebar.sway-sidebar-nav {
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav {
         position: fixed !important;
         top: calc(var(--admin-header-height) + 12px) !important;
         left: max(12px, env(safe-area-inset-left)) !important;
@@ -1567,7 +1567,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         transition: transform 200ms ease !important;
     }
 
-    .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
         transform: translateX(0) !important;
     }
 
@@ -1586,13 +1586,14 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         cursor: pointer;
     }
 
-    .admin-header-inner {
+    .admin-header .admin-header-inner {
         grid-template-columns: auto minmax(0, 1fr) auto !important;
+        grid-template-areas: none !important;
         gap: 12px !important;
         padding-inline: 16px !important;
     }
 
-    .admin-mobile-sidebar-toggle {
+    .admin-header .admin-mobile-sidebar-toggle {
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
@@ -1608,7 +1609,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         cursor: pointer;
     }
 
-    .admin-mobile-sidebar-toggle span {
+    .admin-header .admin-mobile-sidebar-toggle span {
         display: block;
         width: 16px;
         height: 2px;
@@ -1616,9 +1617,21 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         background: currentColor;
     }
 
-    .admin-mobile-sidebar-toggle[aria-expanded="true"] {
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] {
         border-color: #BDCEE8 !important;
         background: #F2F6FC !important;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:first-child {
+        transform: translateY(6px) rotate(45deg);
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:nth-child(2) {
+        opacity: 0;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:last-child {
+        transform: translateY(-6px) rotate(-45deg);
     }
 
     .admin-main {
@@ -1650,14 +1663,16 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
 }
 
 @media (max-width: 760px) {
-    .admin-header-inner {
-        grid-template-columns: auto minmax(0, 1fr) auto !important;
+    .admin-header .admin-header-inner {
+        grid-template-columns: 40px minmax(0, 1fr) auto !important;
         grid-template-rows: auto auto;
+        grid-template-areas: none !important;
         gap: 9px 11px !important;
         padding-block: 10px !important;
     }
 
-    .admin-brand {
+    .admin-header .admin-brand {
+        grid-area: auto !important;
         grid-column: 2;
         grid-row: 1;
     }
@@ -1667,7 +1682,8 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         max-height: 36px;
     }
 
-    .admin-global-search {
+    .admin-header .admin-global-search {
+        grid-area: auto !important;
         grid-column: 1 / -1;
         grid-row: 2;
         max-width: none;
@@ -1681,7 +1697,8 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         display: none;
     }
 
-    .admin-header-right {
+    .admin-header .admin-header-right {
+        grid-area: auto !important;
         grid-column: 3;
         grid-row: 1;
         gap: 6px !important;
@@ -1707,7 +1724,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
         position: sticky !important;
     }
 
-    .sway-workspace-sidebar.sway-sidebar-nav {
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav {
         top: 112px !important;
         height: calc(100dvh - 124px) !important;
         max-height: calc(100dvh - 124px) !important;
@@ -1840,13 +1857,14 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
 }
 
 @media (max-width: 520px) {
-    .admin-header-inner {
+    .admin-header .admin-header-inner {
         grid-template-columns: 40px minmax(0, 1fr) auto !important;
+        grid-template-areas: none !important;
         gap: 8px !important;
         padding-inline: 12px !important;
     }
 
-    .admin-header-right {
+    .admin-header .admin-header-right {
         gap: 5px !important;
     }
 
