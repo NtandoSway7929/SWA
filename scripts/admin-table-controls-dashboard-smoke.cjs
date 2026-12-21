@@ -1486,7 +1486,7 @@ async function main() {
       const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
       return button && !button.disabled && document.activeElement === button;
     }, null, { timeout: 5000 });
-    await page.keyboard.press("Enter");
+    await readToggle.press("Enter");
     try {
       await page.waitForFunction(() =>
         document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]')?.textContent.trim() === "Mark unread"
