@@ -18,6 +18,7 @@ on:
       - "scripts/email-viewer-rendering.test.mjs"
       - "scripts/sent-email-recipient-preview.test.mjs"
       - "scripts/standard-lead-email-consent.test.cjs"
+      - "scripts/admin-manual-recipient-email.test.cjs"
       - "admin-dashboard/admin-workspace.js"
       - "admin-dashboard/standard-lead-email-consent.js"
       - "admin-dashboard/admin-workspace.css"
@@ -44,6 +45,7 @@ on:
       - "scripts/email-viewer-rendering.test.mjs"
       - "scripts/sent-email-recipient-preview.test.mjs"
       - "scripts/standard-lead-email-consent.test.cjs"
+      - "scripts/admin-manual-recipient-email.test.cjs"
       - "admin-dashboard/admin-workspace.js"
       - "admin-dashboard/standard-lead-email-consent.js"
       - "admin-dashboard/admin-workspace.css"
@@ -82,6 +84,7 @@ jobs:
           node --check admin-dashboard/admin-workspace.js
           node --check admin-dashboard/standard-lead-email-consent.js
           node --check scripts/standard-lead-email-consent.test.cjs
+          node --check scripts/admin-manual-recipient-email.test.cjs
           node --check admin-dashboard/admin-notes.js
           node --check admin-dashboard/admin-rich-text.js
           node --check supabase/functions/send-email/rich-text-helpers.mjs
@@ -97,6 +100,7 @@ jobs:
           node --test scripts/send-email-rich-text.test.mjs
           node --test scripts/sent-email-recipient-preview.test.mjs
           node --test scripts/standard-lead-email-consent.test.cjs
+          node --test scripts/admin-manual-recipient-email.test.cjs
           node --test scripts/email-viewer-rendering.test.mjs
           node --check scripts/email-inbox-sync.test.mjs
           node --test scripts/email-inbox-sync.test.mjs
