@@ -159,6 +159,8 @@ async function sendConfirmationEmail(
   const safeUnsubscribeUrl = escapeHtml(unsubscribePageUrl);
   // Email-safe, table-based markup keeps the confirmation readable in
   // Gmail, Outlook and mobile clients. The hidden preheader controls inbox preview text.
+  // Swayphics Insights branding: white canvas, editorial typography hierarchy,
+  // violet/cyan accents, and a solid accessible-violet primary action.
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -175,62 +177,62 @@ async function sendConfirmationEmail(
       .email-shell { width: 100% !important; }
       .email-pad { padding-left: 24px !important; padding-right: 24px !important; }
       .email-title { font-size: 26px !important; line-height: 1.2 !important; }
+      .insights-logo { width: 174px !important; }
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#202936;-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background-color:#F7F8FA;font-family:Arial,Helvetica,sans-serif;color:#242630;-webkit-text-size-adjust:100%;">
   <div style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">Confirm your email to complete your subscription to The Swayphics Edit.&#8203;&nbsp;&zwnj;&nbsp;&#8203;&nbsp;&zwnj;&nbsp;&#8203;&nbsp;&zwnj;&nbsp;</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#F4F7FC;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#F7F8FA;">
     <tr>
       <td align="center" style="padding:32px 14px;">
-        <table role="presentation" class="email-shell" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background-color:#FFFFFF;border:1px solid #E1E7F0;border-radius:10px;">
+        <table role="presentation" class="email-shell" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background-color:#FFFFFF;border:1px solid #E6E8ED;">
           <tr>
-            <td height="5" style="height:5px;background-color:#0152F4;font-size:0;line-height:5px;">&nbsp;</td>
-          </tr>
-          <tr>
-            <td class="email-pad" style="padding:34px 42px 18px;">
-              <img src="https://swayphics.co.za/swayphics-logo-320.webp" width="132" alt="Swayphics" style="display:block;width:132px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">
+            <td class="email-pad" style="padding:38px 42px 18px;">
+              <a href="https://insights.swayphics.co.za/" style="display:inline-block;text-decoration:none;">
+                <img class="insights-logo" src="https://insights.swayphics.co.za/assets/swayphics-insights-logo.webp" width="194" height="67" alt="Swayphics Insights" style="display:block;width:194px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">
+              </a>
             </td>
           </tr>
           <tr>
-            <td class="email-pad" style="padding:14px 42px 38px;">
-              <p style="margin:0 0 14px;color:#0152F4;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:2px;text-transform:uppercase;">The Swayphics Edit</p>
-              <h1 class="email-title" style="margin:0 0 18px;color:#07132D;font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-0.5px;">One last step, and you're in.</h1>
-              <p style="margin:0 0 22px;color:#4D5A70;font-size:15px;line-height:1.75;">We received a request to subscribe this email address to The Swayphics Edit. Confirm your email address below to complete your subscription.</p>
+            <td class="email-pad" style="padding:15px 42px 38px;">
+              <p style="margin:0 0 13px;color:#8550E8;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;">The Swayphics Edit</p>
+              <h1 class="email-title" style="margin:0 0 18px;color:#242630;font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-0.5px;">One last step, and you're in.</h1>
+              <p style="margin:0 0 22px;color:#646A75;font-size:15px;line-height:1.75;">We received a request to subscribe this email address to The Swayphics Edit. Confirm your email address below to complete your subscription.</p>
 
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 26px;background-color:#F4F8FF;border-left:3px solid #2C91FC;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 26px;background-color:#F7F8FA;background-image:linear-gradient(90deg, rgba(140,82,255,.09), rgba(92,225,230,.14));">
                 <tr>
-                  <td style="padding:17px 19px 18px;">
-                    <p style="margin:0 0 7px;color:#002096;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">What to expect</p>
-                    <p style="margin:0;color:#34445F;font-size:13px;line-height:1.7;">One thoughtful email each month, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.</p>
+                  <td style="padding:17px 19px 18px;border-left:3px solid #8C52FF;">
+                    <p style="margin:0 0 7px;color:#8550E8;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">What to expect</p>
+                    <p style="margin:0;color:#343944;font-size:13px;line-height:1.7;">One thoughtful email each month, bringing together practical business guidance, creative and design insights, digital perspectives and useful resources from Swayphics.</p>
                   </td>
                 </tr>
               </table>
 
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
                 <tr>
-                  <td align="center" bgcolor="#002096" style="background-color:#002096;border-radius:4px;">
-                    <a href="${safeConfirmationUrl}" style="display:inline-block;padding:15px 25px;border:1px solid #002096;border-radius:4px;background-color:#002096;color:#FFFFFF;font-size:14px;line-height:1.3;font-weight:700;text-align:center;">Confirm subscription</a>
+                  <td align="center" bgcolor="#8550E8" style="background-color:#8550E8;border-radius:5px;">
+                    <a href="${safeConfirmationUrl}" style="display:inline-block;padding:15px 25px;border:1px solid #8550E8;border-radius:5px;background-color:#8550E8;color:#FFFFFF;font-size:14px;line-height:1.3;font-weight:700;text-align:center;">Confirm subscription</a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0 0 20px;color:#4D5A70;font-size:13px;line-height:1.7;">This confirmation link expires in 24 hours. No newsletter issues will be sent unless you confirm.</p>
-              <p style="margin:0;color:#4D5A70;font-size:13px;line-height:1.7;">Didn't request this email? You can safely ignore it. Your address will not be subscribed. You can also <a href="${safeUnsubscribeUrl}" style="color:#0031C5;text-decoration:underline;font-weight:700;">cancel this request</a>.</p>
+              <p style="margin:0 0 20px;color:#646A75;font-size:13px;line-height:1.7;">This confirmation link expires in 24 hours. No newsletter issues will be sent unless you confirm.</p>
+              <p style="margin:0;color:#646A75;font-size:13px;line-height:1.7;">Didn't request this email? You can safely ignore it. Your address will not be subscribed. You can also <a href="${safeUnsubscribeUrl}" style="color:#8550E8;text-decoration:underline;font-weight:700;">cancel this request</a>.</p>
             </td>
           </tr>
           <tr>
-            <td class="email-pad" style="padding:20px 42px 22px;background-color:#F7FAFF;border-top:1px solid #E7ECF4;">
-              <p style="margin:0 0 8px;color:#46546A;font-size:11px;line-height:1.5;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;">Swayphics · Creative &amp; Design Lab</p>
-              <p style="margin:0;color:#46546A;font-size:12px;line-height:1.8;">
-                <a href="https://swayphics.co.za" style="color:#0031C5;text-decoration:underline;">swayphics.co.za</a>
-                <span style="color:#9AA6B8;">&nbsp;&nbsp;·&nbsp;&nbsp;</span>
-                <a href="mailto:info@swayphics.co.za" style="color:#0031C5;text-decoration:underline;">info@swayphics.co.za</a>
+            <td class="email-pad" style="padding:20px 42px 22px;background-color:#F7F8FA;border-top:1px solid #E6E8ED;">
+              <p style="margin:0 0 8px;color:#343944;font-size:11px;line-height:1.5;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;">Swayphics Insights</p>
+              <p style="margin:0;color:#646A75;font-size:12px;line-height:1.8;">
+                <a href="https://insights.swayphics.co.za/" style="color:#8550E8;text-decoration:underline;">insights.swayphics.co.za</a>
+                <span style="color:#A3A8B2;">&nbsp;&nbsp;·&nbsp;&nbsp;</span>
+                <a href="mailto:info@swayphics.co.za" style="color:#8550E8;text-decoration:underline;">info@swayphics.co.za</a>
               </p>
             </td>
           </tr>
         </table>
-        <p style="margin:16px 0 0;color:#68758A;font-size:10px;line-height:1.6;text-align:center;">You are receiving this email because a subscription was requested using this address.</p>
+        <p style="margin:16px 0 0;color:#646A75;font-size:10px;line-height:1.6;text-align:center;">You are receiving this email because a subscription was requested using this address.</p>
       </td>
     </tr>
   </table>
@@ -259,7 +261,7 @@ async function sendConfirmationEmail(
         "If you did not request this email, you can safely ignore it. Your address will not be subscribed.",
         "To cancel this request: " + unsubscribePageUrl,
         "",
-        "Swayphics | Creative & Design Lab",
+        "Swayphics Insights | Practical business insight",
         "https://swayphics.co.za",
         "info@swayphics.co.za",
       ].join("\n"),
