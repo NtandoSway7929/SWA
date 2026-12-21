@@ -805,7 +805,7 @@ async function main() {
       await button.waitFor({ state: "visible", timeout: 15000 });
       await button.click();
       assert.equal(
-        await page.locator(".sway-top-nav-menu-layer [data-nav-menu]:visible").count(),
+        await page.locator(".sway-sidebar-nav-menu-layer [data-nav-menu]:visible").count(),
         0,
         "selecting a destination must close the top-navigation dropdown so it cannot cover page controls"
       );
@@ -1621,7 +1621,7 @@ async function main() {
     // visible instead of being clipped by overflow.
     for (const width of [1440, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
-      const topNav = page.locator("#sway-admin-workspace .sway-top-nav");
+      const topNav = page.locator("#sway-admin-workspace .sway-sidebar-nav");
       const triggerRow = page.locator("#sway-admin-workspace .sway-workspace-nav-scroll");
       await topNav.waitFor({ state: "visible" });
       const navBounds = await topNav.boundingBox();
@@ -1666,12 +1666,12 @@ async function main() {
         await overviewToggle.click();
       }
       const overviewDestination = page.locator(
-        '.sway-top-nav-menu-layer [data-nav-menu="overview"] [data-view="overview"]'
+        '.sway-sidebar-nav-menu-layer [data-nav-menu="overview"] [data-view="overview"]'
       );
       await overviewDestination.waitFor({ state: "visible" });
       await overviewDestination.click();
       assert.equal(
-        await page.locator(".sway-top-nav-menu-layer [data-nav-menu]:visible").count(),
+        await page.locator(".sway-sidebar-nav-menu-layer [data-nav-menu]:visible").count(),
         0,
         "selecting Overview must close its dropdown before checking the hero"
       );
