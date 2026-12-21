@@ -31,7 +31,9 @@ test("manually entered addresses require an explicit POPIA-basis acknowledgement
 
 test("the send endpoint accepts an address without requiring a saved lead or client", () => {
   assert.match(sendEmail, /popia_direct_marketing_acknowledged\?:\s*boolean/);
-  assert.match(sendEmail, /const validRecipientEmail\s*=\s*\/\^\[\^\\s@<>\]\+@/);
+  assert.match(sendEmail, /const validRecipientEmail\s*=/);
+  assert.match(sendEmail, /requestedRecipientEmail\.length <= 254/);
+  assert.match(sendEmail, /\^\[\^\\s@<>\]\+@/);
   assert.match(sendEmail, /if \(!contactId && !requestedRecipientEmail\)/);
   assert.doesNotMatch(sendEmail, /!contactType\s*\|\|/);
   assert.match(sendEmail, /if \(!contact && requestedRecipientEmail\)/);
