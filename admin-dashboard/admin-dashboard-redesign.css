@@ -551,6 +551,17 @@ body::before {
     transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
+.sway-workspace-nav-button > span:not(.sway-workspace-count):not(.sway-workspace-nav-group-icon) {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: ellipsis !important;
+    white-space: normal !important;
+}
+
 .sway-workspace-nav-button:hover {
     border-color: #E5ECF5 !important;
     background: #F7F9FC !important;
