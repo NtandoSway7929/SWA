@@ -17,7 +17,10 @@ test("sent email records retain the same branded HTML sent to Resend", () => {
 test("dashboard email previews embed the Swayphics logo and proposal media", () => {
   assert.ok(sendEmailSource.includes("async function emailImageDataUri(url: string)"));
   assert.ok(sendEmailSource.includes("async function buildDashboardEmailPreview("));
-  assert.match(sendEmailSource, /source:\s*'src="cid:swayphics-logo"'/);
+  assert.match(
+    sendEmailSource,
+    /source:\s*\'src="cid:\'\s*\+\s*INSIGHTS_LOGO_CID\s*\+\s*\'"\'/,
+  );
   assert.ok(sendEmailSource.includes('src="cid:swayphics-improvement-website"'));
   assert.ok(sendEmailSource.includes('src="cid:swayphics-no-website"'));
   assert.ok(sendEmailSource.includes('return "data:" + contentType + ";base64," + btoa(binary);'));
@@ -39,13 +42,15 @@ test("sent emails use a visible subject heading and an automatic personalised gr
   assert.ok(sendEmailSource.includes("Boolean(inReplyTo || referencesHeader || threadId)"));
 });
 
-test("logo is embedded inline at an email-safe size and remains available in the dashboard preview", () => {
-  assert.ok(sendEmailSource.includes('src="cid:swayphics-logo"'));
-  assert.ok(sendEmailSource.includes('width="220" class="sway-email-logo"'));
-  assert.ok(sendEmailSource.includes('content_id: "swayphics-logo"'));
-  assert.ok(sendEmailSource.includes('filename: "swayphics-logo.png"'));
+test("Swayphics Insights logo is embedded inline and remains available in the dashboard preview", () => {
+  assert.ok(sendEmailSource.includes('src="cid:${INSIGHTS_LOGO_CID}"'));
+  assert.ok(sendEmailSource.includes('width="280" class="sway-email-logo"'));
+  assert.ok(sendEmailSource.includes('const INSIGHTS_LOGO_CID = "swayphics-insights-logo"'));
+  assert.ok(sendEmailSource.includes('content_id: INSIGHTS_LOGO_CID'));
+  assert.ok(sendEmailSource.includes('filename: "swayphics-insights-logo.webp"'));
+  assert.ok(sendEmailSource.includes('content_type: "image/webp"'));
   assert.ok(sendEmailSource.includes("const emailAttachments = [logoAttachment, ...proposalAttachments]"));
-  assert.ok(sendEmailSource.includes('url: "https://swayphics.co.za/swayphics-logo.png"'));
+  assert.ok(sendEmailSource.includes("url: INSIGHTS_LOGO_URL"));
 });
 
 test("the homepage call-to-action is shown only for proposal emails", () => {
