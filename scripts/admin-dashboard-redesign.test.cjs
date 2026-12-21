@@ -19,6 +19,14 @@ const dashboardHtml = fs.readFileSync(dashboardHtmlPath, "utf8");
 const settings = fs.readFileSync(settingsPath, "utf8");
 const budgetMigration = fs.readFileSync(budgetMigrationPath, "utf8");
 
+function headingBlockIncludesPrimaryHeading(source) {
+    const headingStart = source.indexOf("function heading(extraActions) {");
+    const headingEnd = source.indexOf("function panel(", headingStart);
+    if (headingStart < 0 || headingEnd < 0) return false;
+    const block = source.slice(headingStart, headingEnd);
+    return block.includes("<h1>") && !block.includes("<h2>");
+}
+
 function extractConstant(source, startMarker, endMarker, label) {
     const start = source.indexOf(startMarker);
     assert.ok(start >= 0, label + " start marker must exist");
@@ -110,36 +118,46 @@ const renderShell = extractConstant(
 );
 
 assert.ok(
-    renderShell.includes('<nav class="sway-workspace-sidebar sway-top-nav"'),
-    "the workspace navigation must be rendered as a semantic top-level nav landmark"
+    renderShell.includes('<nav class="sway-workspace-sidebar sway-sidebar-nav"'),
+    "the workspace must use a semantic, persistent sidebar navigation"
 );
 assert.ok(
-    renderShell.includes('<div class="sway-workspace-nav-scroll" role="group"'),
-    "top-level group triggers must use the dedicated horizontal scrolling row"
+    renderShell.includes('class="sway-workspace-sidebar-head"') &&
+    renderShell.includes('class="sway-workspace-nav-scroll" role="group"'),
+    "the sidebar must have a distinct header and independently scrollable navigation"
 );
 assert.ok(
-    renderShell.includes('class="sway-top-nav-menu-layer"'),
-    "dropdown panels must be rendered outside the horizontal trigger scroller"
-);
-assert.ok(
-    renderShell.includes('data-nav-menu="'),
-    "each dropdown panel must retain its navigation group identifier"
-);
-assert.ok(
+    renderShell.includes('data-nav-menu="') &&
+    renderShell.includes('id="sway-nav-menu-') &&
     renderShell.includes('aria-controls="sway-nav-menu-'),
-    "each group trigger must reference its dropdown panel"
+    "each accordion group must be associated with its nested destination panel"
 );
 assert.ok(
-    renderShell.includes("openGroups[group.id] === true"),
-    "the last open navigation group preference must be restored"
+    renderShell.includes("sway-settings-nav-source") &&
+    renderShell.includes('group.id === "settings"'),
+    "the Settings destination must remain compatible with its direct-navigation normalizer"
 );
 assert.ok(
-    renderShell.includes("rememberedOpenGroup"),
-    "legacy multiple-open group preferences must be normalized to one dropdown"
+    renderShell.includes("activeGroup") &&
+    renderShell.includes("state.currentView"),
+    "the navigation group containing the active view must open automatically"
 );
 assert.ok(
-    !renderShell.includes("setupMobileSidebarInteractions("),
-    "the retired off-canvas drawer interaction must not be rebound"
+    renderShell.includes("setupMobileSidebarInteractions(") &&
+    renderShell.includes("admin-mobile-sidebar-toggle") &&
+    renderShell.includes("sway-workspace-mobile-close"),
+    "the existing mobile menu trigger, drawer close control and swipe/escape handlers must be wired"
+);
+assert.ok(
+    renderShell.includes("preserveNavScrollTop") &&
+    renderShell.includes("scrollTop"),
+    "vertical sidebar scroll position must be preserved when the active view rerenders"
+);
+assert.ok(
+    renderShell.includes("data-nav-group-toggle") &&
+    renderShell.includes("localStorage.setItem") &&
+    renderShell.includes("swayphics_admin_nav_groups"),
+    "accordion state must remain persisted without changing destination IDs"
 );
 assert.ok(
     workspace.includes('button.dataset.view') && workspace.includes("persistWorkspaceView("),
@@ -156,30 +174,14 @@ assert.ok(
     workspace.includes('document.addEventListener("pointerdown"') &&
     workspace.includes('document.addEventListener("keydown"') &&
     workspace.includes('event.key !== "Escape"'),
-    "top navigation must support outside-click dismissal and Escape"
+    "navigation must support outside-click dismissal and Escape"
 );
 
 const navClickHandler = extractConstant(
     workspace,
     '.querySelectorAll("[data-view]")',
-    "\n    function heading(",
+    "function heading(",
     "workspace navigation click handler"
-);
-assert.ok(
-    redesignCss.includes("flex-wrap: wrap !important;") &&
-    redesignCss.includes("column-gap: 8px !important;") &&
-    redesignCss.includes("overflow: visible !important;"),
-    "desktop top-level navigation groups must wrap cleanly with clear spacing instead of colliding in one strip"
-);
-assert.ok(
-    redesignCss.includes("border: 1px solid #E5EAF2 !important;") &&
-    redesignCss.includes("background: #F8FAFD !important;"),
-    "top-level navigation destinations must remain visually distinct as individual controls"
-);
-assert.ok(
-    redesignCss.includes("flex-wrap: nowrap !important;") &&
-    redesignCss.includes("overflow-x: auto !important;"),
-    "tablet and mobile navigation must preserve a single touch-scrollable row"
 );
 
 assert.ok(
@@ -202,38 +204,66 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261126-top-navigation-4"'),
-    "the isolated top-navigation stylesheet must be linked"
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261221-experience-system-1"'),
+    "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
-    dashboardHtml.indexOf("admin-welcome.css") < dashboardHtml.indexOf("admin-dashboard-redesign.css"),
-    "the new visual layer must load after existing dashboard component styles"
+    !dashboardHtml.includes("admin-top-navigation-refinement.css"),
+    "the superseded top-navigation refinement sheet must not be loaded"
 );
 assert.ok(
-    dashboardHtml.includes("family=Montserrat") &&
+    dashboardHtml.indexOf("admin-dashboard-redesign.css") > dashboardHtml.indexOf("admin-quick-create-accessibility.css"),
+    "the experience system must load after shared feature and interaction styles"
+);
+assert.ok(
+    dashboardHtml.includes("family=Plus+Jakarta+Sans") &&
     dashboardHtml.includes("family=Raleway"),
-    "the preferred interface and heading typefaces must be available"
+    "the interface and heading typefaces must be available"
+);
+assert.ok(
+    !dashboardHtml.includes('<section class="admin-intro">'),
+    "the retired static welcome panel must not duplicate the active page heading"
 );
 
 assert.ok(
-    redesignCss.includes(".sway-top-nav-menu-layer") &&
-    redesignCss.includes("overflow-x: auto") &&
-    redesignCss.includes("overflow-y: hidden"),
-    "horizontal trigger scrolling and separate dropdown layers must be styled"
+    redesignCss.includes(".sway-sidebar-shell") &&
+    redesignCss.includes("grid-template-columns: 256px minmax(0, 1fr)") &&
+    redesignCss.includes(".sway-workspace-nav-items[hidden]"),
+    "desktop navigation must use a measured sidebar with inline accordion destinations"
+);
+assert.ok(
+    redesignCss.includes("font-size: 13.5px") &&
+    redesignCss.includes("font-size: 12.5px") &&
+    redesignCss.includes("line-height: 1.6"),
+    "shared body, navigation and supporting copy must use readable typography"
+);
+assert.ok(
+    redesignCss.includes("--admin-text: #10203A") &&
+    redesignCss.includes("--admin-muted: #52627A") &&
+    redesignCss.includes("--admin-border: #E1E7F0"),
+    "the interface must use a consistent high-contrast neutral and brand palette"
+);
+assert.ok(
+    redesignCss.includes(":focus-visible") &&
+    redesignCss.includes("outline: 3px solid rgba(1, 82, 244, 0.45)"),
+    "keyboard focus must remain visibly identifiable"
 );
 assert.ok(
     redesignCss.includes("@media (max-width: 980px)") &&
+    redesignCss.includes("@media (max-width: 760px)") &&
     redesignCss.includes("@media (max-width: 520px)"),
-    "top navigation must have tablet and narrow-mobile layout rules"
+    "the shell must adapt at tablet, mobile and narrow-mobile breakpoints"
 );
 assert.ok(
     redesignCss.includes(".admin-mobile-sidebar-toggle") &&
-    redesignCss.includes("display: none !important"),
-    "the retired sidebar hamburger must not remain visible"
+    redesignCss.includes("display: inline-flex !important") &&
+    redesignCss.includes(".sway-workspace-sidebar.sway-sidebar-nav.mobile-open"),
+    "mobile navigation must expose a usable trigger and off-canvas drawer"
 );
 assert.ok(
-    redesignCss.includes("body.sway-dark-mode"),
-    "the navigation must retain a dark-theme presentation"
+    redesignCss.includes("body.sway-dark-mode") &&
+    redesignCss.includes("color-scheme: dark"),
+    "the redesigned workspace must retain a readable dark theme"
 );
 assert.ok(
     workspaceCss.includes(".sway-workspace-nav-button"),
@@ -249,8 +279,13 @@ const overviewSource = extractConstant(
 
 assert.ok(
     overviewSource.includes('class="sway-overview-hero"') &&
-    overviewSource.includes('aria-labelledby="sway-overview-hero-title"'),
-    "Overview must render an accessible hybrid hero"
+    overviewSource.includes('aria-labelledby="sway-overview-hero-title"') &&
+    overviewSource.includes('<h1 id="sway-overview-hero-title">'),
+    "Overview must render one accessible primary page heading"
+);
+assert.ok(
+    headingBlockIncludesPrimaryHeading(workspace),
+    "all managed views must use a consistent primary h1 heading"
 );
 assert.ok(
     overviewSource.includes("esc(currentUserName())"),
