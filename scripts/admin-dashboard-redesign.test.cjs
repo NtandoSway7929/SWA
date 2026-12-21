@@ -270,7 +270,9 @@ assert.ok(
 assert.ok(
     redesignCss.includes(".admin-header .admin-header-inner.swayphics-has-welcome") &&
     redesignCss.includes('"welcome welcome welcome"') &&
-    redesignCss.includes('"search search search"'),
+    redesignCss.includes('"search search search"') &&
+    redesignCss.includes('grid-row: 2 !important') &&
+    redesignCss.includes('grid-row: 3 !important'),
     "the mobile welcome greeting and global search must retain separate dedicated rows"
 );
 assert.ok(
