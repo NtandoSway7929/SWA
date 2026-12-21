@@ -1,71 +1,41 @@
-/* Public website form feedback: clear, readable and difficult to miss. */
+/* Public website feedback uses the Swayphics blue palette consistently. */
 .form-status {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
+    display: block;
     margin: 20px 0 0;
     padding: 17px 19px;
-    border: 1px solid #C6D8FA;
-    border-left: 5px solid #0152F4;
+    border: 1px solid #2C91FC;
     border-radius: 10px;
-    background: #F2F6FF;
+    background: #EEF5FF;
     color: #002096;
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.98rem;
     font-weight: 650;
     line-height: 1.65;
     text-align: left;
-    box-shadow: 0 8px 22px rgba(0, 32, 150, 0.08);
+    box-shadow: 0 8px 22px rgba(1, 82, 244, 0.08);
 }
-
-.form-status::before {
-    content: "";
-    display: block;
-    flex: 0 0 10px;
-    width: 10px;
-    height: 10px;
-    margin: 0.58em 2px 0 0;
-    border-radius: 50%;
-    background: #0152F4;
-}
-
-.form-status.success {
-    border-color: #B9DCC8;
-    border-left-color: #19734A;
-    background: #EFF8F2;
-    color: #165C3B;
-}
-
-.form-status.success::before {
-    background: #19734A;
-}
-
-.form-status.error {
-    border-color: #EBC7C7;
-    border-left-color: #B42318;
-    background: #FFF3F2;
-    color: #8F2020;
-}
-
-.form-status.error::before {
-    background: #B42318;
-}
-
-.form-status.warning {
-    border-color: #C6D8FA;
-    border-left-color: #0152F4;
-    background: #F2F6FF;
+.form-status.success,
+.form-status[data-state="success"] {
+    border-color: #2C91FC;
+    background: #EAF3FF;
     color: #002096;
 }
-
+.form-status.error {
+    border-color: #0031C5;
+    background: #E4EDFF;
+    color: #002096;
+}
+.form-status.warning {
+    border-color: #77C1FC;
+    background: #F2F7FF;
+    color: #002096;
+}
 .form-status[hidden],
 .form-status:empty {
     display: none !important;
 }
-
 @media (max-width: 700px) {
     .form-status {
-        gap: 9px;
         margin-top: 16px;
         padding: 14px 15px;
         border-radius: 9px;
@@ -74,23 +44,16 @@
     }
 }
 
-/* Booking and testimonial feedback states share the same prominent treatment. */
-.form-status[data-state="success"] {
-    border-color: #B9DCC8;
-    border-left-color: #19734A;
-    background: #EFF8F2;
-    color: #165C3B;
-}
+/* Booking progress and result messages use the same Swayphics treatment. */
 #loading-status:not(:empty),
 #booking-status:not(:empty) {
     display: block;
     min-height: 0;
     margin: 0 0 18px;
     padding: 15px 17px;
-    border: 1px solid #C6D8FA;
-    border-left: 5px solid #0152F4;
+    border: 1px solid #2C91FC;
     border-radius: 9px;
-    background: #F2F6FF;
+    background: #EEF5FF;
     color: #002096;
     font-size: 15px;
     font-weight: 650;
@@ -99,16 +62,14 @@
 #loading-status:empty,
 #booking-status:empty { display: none; }
 #booking-status[data-state="error"] {
-    border-color: #EBC7C7;
-    border-left-color: #B42318;
-    background: #FFF3F2;
-    color: #8F2020;
+    border-color: #0031C5;
+    background: #E4EDFF;
+    color: #002096;
 }
 #booking-status[data-state="success"] {
-    border-color: #B9DCC8;
-    border-left-color: #19734A;
-    background: #EFF8F2;
-    color: #165C3B;
+    border-color: #2C91FC;
+    background: #EAF3FF;
+    color: #002096;
 }
 @media (max-width: 600px) {
     #loading-status:not(:empty),
