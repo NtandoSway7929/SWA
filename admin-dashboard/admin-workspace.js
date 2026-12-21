@@ -16334,7 +16334,9 @@ function simpleBars(items, color) {
                 undefined,
             email_consent_action:
                 thread.email_consent_action ||
-                undefined
+                undefined,
+            popia_direct_marketing_acknowledged:
+                thread.popia_direct_marketing_acknowledged === true
         };
 
         async function sendRequest(body) {
@@ -18451,7 +18453,18 @@ function simpleBars(items, color) {
                                             "</select>" +
                                         "</div>" +
                                     "</div>" +
-                                    '<div class="sway-email-recipient-preview" id="sway-email-recipient-preview">Select a recipient to continue.</div>'
+                                    '<div class="sway-email-recipient-preview" id="sway-email-recipient-preview">Enter an email address, or choose a saved contact.</div>' +
+                                    '<div class="sway-email-field">' +
+                                        '<label for="sway-email-recipient-email">To</label>' +
+                                        '<input id="sway-email-recipient-email" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" value="' +
+                                            esc(recipientEmail) +
+                                        '">' +
+                                        '<span class="sway-email-recipient-help">Choose a saved contact above or enter any email address.</span>' +
+                                    "</div>" +
+                                    '<label class="sway-email-manual-confirmation" id="sway-email-manual-confirmation" hidden>' +
+                                        '<input type="checkbox" id="sway-email-manual-confirmation-checkbox">' +
+                                        "<span>I confirm this one-off message is permitted under POPIA and is not prohibited unsolicited direct marketing.</span>" +
+                                    "</label>"
                                 )
                     ) +
                     (
@@ -18552,6 +18565,21 @@ function simpleBars(items, color) {
                 "#sway-email-recipient-preview"
             );
 
+        const recipientEmailInput =
+            modal.querySelector(
+                "#sway-email-recipient-email"
+            );
+
+        const manualRecipientConfirmation =
+            modal.querySelector(
+                "#sway-email-manual-confirmation"
+            );
+
+        const manualRecipientConfirmationCheckbox =
+            modal.querySelector(
+                "#sway-email-manual-confirmation-checkbox"
+            );
+
         const subjectInput =
             modal.querySelector(
                 "#sway-email-subject"
@@ -18636,6 +18664,9 @@ function simpleBars(items, color) {
         let subjectWasEdited =
             false;
 
+        let recipientWasEdited =
+            false;
+
         function selectedContact() {
             if (isCampaignProspect) {
                 return campaignRecipient;
@@ -18645,6 +18676,59 @@ function simpleBars(items, color) {
                 selectedTypeState,
                 selectedIdState
             );
+        }
+
+        function isValidRecipientAddress(value) {
+            return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(
+                String(value || "").trim()
+            );
+        }
+
+        function syncRecipientState() {
+            if (isReply || isCampaignProspect || !recipientEmailInput) {
+                return;
+            }
+
+            const address = String(recipientEmailInput.value || "").trim();
+            const currentContact = selectedContact();
+            const matchesSavedContact = Boolean(
+                currentContact &&
+                currentContact.email &&
+                String(currentContact.email).trim().toLowerCase() === address.toLowerCase()
+            );
+            const requiresManualConfirmation = Boolean(
+                address && !matchesSavedContact
+            );
+
+            if (manualRecipientConfirmation) {
+                manualRecipientConfirmation.hidden = !requiresManualConfirmation;
+            }
+            if (!requiresManualConfirmation && manualRecipientConfirmationCheckbox) {
+                manualRecipientConfirmationCheckbox.checked = false;
+            }
+
+            if (!address) {
+                recipientPreview.textContent =
+                    "Enter an email address, or choose a saved contact.";
+            } else if (matchesSavedContact) {
+                recipientPreview.innerHTML =
+                    '<span>To</span><strong>' +
+                        esc(
+                            currentContact.contact_name ||
+                            currentContact.business_name ||
+                            "Recipient"
+                        ) +
+                    "</strong><b>" +
+                        esc(address) +
+                    "</b>";
+            } else {
+                recipientPreview.innerHTML =
+                    "<span>To</span><strong>Manual recipient</strong><b>" +
+                        esc(address) +
+                    "</b>";
+            }
+
+            sendButton.disabled = !isValidRecipientAddress(address);
         }
 
         function updateRecipient(loadAllRecipients) {
@@ -18704,33 +18788,19 @@ function simpleBars(items, color) {
                 selectedContact();
 
             if (!contact) {
-                recipientPreview.innerHTML =
-                    "No contact with an email address is available for this type.";
-
-                subjectInput.value =
-                    "";
-
-                lastAutoSubject =
-                    "";
-
-                sendButton.disabled =
-                    true;
-
+                if (!String(recipientEmailInput?.value || "").trim()) {
+                    subjectInput.value = "";
+                    lastAutoSubject = "";
+                }
+                syncRecipientState();
                 return;
             }
 
-            recipientPreview.innerHTML =
-                '<span>To</span><strong>' +
-                    esc(
-                        contact.contact_name ||
-                        contact.business_name ||
-                        "Recipient"
-                    ) +
-                "</strong><b>" +
-                    esc(
-                        contact.email
-                    ) +
-                "</b>";
+            if (recipientEmailInput && !recipientWasEdited) {
+                recipientEmailInput.value = String(contact.email || "");
+            }
+
+            syncRecipientState();
 
             const autoSubject =
                 generateEmailSubject(
@@ -18755,8 +18825,7 @@ function simpleBars(items, color) {
             lastAutoSubject =
                 autoSubject;
 
-            sendButton.disabled =
-                false;
+            syncRecipientState();
         }
 
         if (!isReply && !isCampaignProspect) {
@@ -18781,6 +18850,7 @@ function simpleBars(items, color) {
             contactInput.addEventListener(
                 "change",
                 function () {
+                    recipientWasEdited = false;
                     selectedIdState =
                         contactInput.value;
 
@@ -18793,6 +18863,34 @@ function simpleBars(items, color) {
                     }
 
                     updateRecipient();
+                }
+            );
+        }
+
+        if (recipientEmailInput) {
+            recipientEmailInput.addEventListener(
+                "input",
+                function () {
+                    recipientWasEdited = true;
+                    const currentContact = selectedContact();
+                    const address = String(recipientEmailInput.value || "").trim();
+                    const matchesSavedContact = Boolean(
+                        currentContact &&
+                        currentContact.email &&
+                        String(currentContact.email).trim().toLowerCase() === address.toLowerCase()
+                    );
+
+                    if (!subjectWasEdited) {
+                        const autoSubject = generateEmailSubject(
+                            selectedTypeState,
+                            matchesSavedContact ? currentContact : null,
+                            proposalTypeInput?.value || proposalTypeState
+                        );
+                        subjectInput.value = autoSubject;
+                        lastAutoSubject = autoSubject;
+                    }
+
+                    syncRecipientState();
                 }
             );
         }
@@ -18860,6 +18958,51 @@ function simpleBars(items, color) {
                 const message =
                     messageInput.value.trim();
 
+                const targetEmail =
+                    isReply
+                        ? recipientEmail
+                        : isCampaignProspect
+                            ? campaignRecipient.email
+                            : String(recipientEmailInput?.value || "").trim();
+
+                const targetEmailIsValid =
+                    isReply || isCampaignProspect
+                        ? /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(targetEmail || "").trim())
+                        : isValidRecipientAddress(targetEmail);
+
+                if (!targetEmail || !targetEmailIsValid) {
+                    swayAlert(
+                        isReply
+                            ? "The reply recipient could not be resolved."
+                            : "Enter one valid email address in the To field."
+                    );
+                    recipientEmailInput?.focus();
+                    return;
+                }
+
+                const contactMatchesTarget = Boolean(
+                    !isReply &&
+                    !isCampaignProspect &&
+                    contact &&
+                    contact.email &&
+                    String(contact.email).trim().toLowerCase() === targetEmail.toLowerCase()
+                );
+                const targetContact =
+                    contactMatchesTarget ? contact : null;
+                const isManualRecipient =
+                    !isReply && !isCampaignProspect && !targetContact;
+
+                if (
+                    isManualRecipient &&
+                    !manualRecipientConfirmationCheckbox?.checked
+                ) {
+                    swayAlert(
+                        "Confirm the POPIA direct-marketing basis for this manually entered recipient before sending."
+                    );
+                    manualRecipientConfirmationCheckbox?.focus();
+                    return;
+                }
+
                 const subject =
                     subjectInput.value.trim() ||
                     (
@@ -18867,25 +19010,10 @@ function simpleBars(items, color) {
                             ? replySubject
                             : generateEmailSubject(
                                 selectedTypeState,
-                                contact
+                                targetContact,
+                                proposalTypeState
                             )
                     );
-
-                const targetEmail =
-                    isReply
-                        ? recipientEmail
-                        : isCampaignProspect
-                            ? campaignRecipient.email
-                            : contact?.email;
-
-                if (!targetEmail) {
-                    swayAlert(
-                        isReply
-                            ? "The reply recipient could not be resolved."
-                            : "Select a lead or client with an email address."
-                    );
-                    return;
-                }
 
                 if (!message) {
                     swayAlert(
@@ -18904,6 +19032,13 @@ function simpleBars(items, color) {
                         : "Sending...";
 
                 try {
+                    const sendThreadOptions =
+                        isManualRecipient
+                            ? Object.assign({}, threadOptions, {
+                                popia_direct_marketing_acknowledged: true
+                            })
+                            : threadOptions;
+
                     const result =
                         await invokeEmailFunction(
                             isReply
@@ -18912,8 +19047,10 @@ function simpleBars(items, color) {
                                     ""
                                 )
                                 : isCampaignProspect
-                                ? "lead"
-                                : selectedTypeState,
+                                    ? "lead"
+                                    : targetContact
+                                        ? selectedTypeState
+                                        : "",
                             isReply
                                 ? (
                                     replyContact?.id ||
@@ -18921,11 +19058,11 @@ function simpleBars(items, color) {
                                 )
                                 : isCampaignProspect
                                     ? campaignRecipient.id
-                                    : (contact?.id || ""),
+                                    : (targetContact?.id || ""),
                             targetEmail,
                             subject,
                             message,
-                            threadOptions,
+                            sendThreadOptions,
                             isReply
                                 ? "not-website-related"
                                 : proposalTypeState

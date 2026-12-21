@@ -27,6 +27,7 @@ interface EmailRequest {
   in_reply_to?: string;
   references?: string;
   thread_id?: string;
+  popia_direct_marketing_acknowledged?: boolean;
 }
 
 function escapeHtml(value: unknown) {
@@ -410,17 +411,21 @@ const handleRequest = async (req: Request) => {
     const rawRecipient =
       String(body.recipient_email || "").trim();
 
-    const emailMatch =
-      rawRecipient.match(
-        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    const requestedRecipientEmail =
+      rawRecipient.toLowerCase();
+
+    const validRecipientEmail =
+      requestedRecipientEmail.length <= 254 &&
+      /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(
+        requestedRecipientEmail,
       );
 
-    const requestedRecipientEmail =
-      String(
-        emailMatch?.[0] || rawRecipient,
-      )
-        .trim()
-        .toLowerCase();
+    if (rawRecipient && !validRecipientEmail) {
+      return Response.json(
+        { error: "Enter one valid recipient email address." },
+        { status: 400, headers: corsHeaders },
+      );
+    }
 
     const rawMessage =
       String(body.message || "").trim();
@@ -449,12 +454,9 @@ const handleRequest = async (req: Request) => {
           ? "no-website"
           : "not-website-related";
 
-    if (
-      !contactType ||
-      (!contactId && !requestedRecipientEmail)
-    ) {
+    if (!contactId && !requestedRecipientEmail) {
       return Response.json(
-        { error: "A lead or client recipient is required." },
+        { error: "A valid recipient email address or saved contact is required." },
         {
           status: 400,
           headers: corsHeaders,
@@ -795,6 +797,61 @@ const handleRequest = async (req: Request) => {
     ) {
       throw new Error(
         "The selected recipient email does not match the saved contact. Refresh the dashboard and select the recipient again.",
+      );
+    }
+
+    const hasVerifiedContactSelection = Boolean(
+      contactId &&
+      (primaryLookup || secondaryLookup) &&
+      contact?.id === contactId
+    );
+    const requestedThreadId = cleanEmailHeader(body.thread_id, 500);
+    const requestedInReplyTo = cleanEmailHeader(body.in_reply_to, 998);
+    let hasExistingThreadContext = false;
+
+    if (requestedThreadId) {
+      const existingThread = await supabase
+        .from("email_messages")
+        .select("id")
+        .eq("thread_id", requestedThreadId)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingThread.error) {
+        throw new Error("The existing email conversation could not be verified.");
+      }
+      hasExistingThreadContext = Boolean(existingThread.data);
+    }
+
+    if (!hasExistingThreadContext && requestedInReplyTo) {
+      const existingReplyMessage = await supabase
+        .from("email_messages")
+        .select("id")
+        .eq("message_id", requestedInReplyTo)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingReplyMessage.error) {
+        throw new Error("The existing email conversation could not be verified.");
+      }
+      hasExistingThreadContext = Boolean(existingReplyMessage.data);
+    }
+
+    const isConsentWorkflow =
+      body.email_consent_action === "permission_request" ||
+      body.email_consent_action === "marketing";
+
+    if (
+      !hasVerifiedContactSelection &&
+      !hasExistingThreadContext &&
+      !isConsentWorkflow &&
+      body.popia_direct_marketing_acknowledged !== true
+    ) {
+      return Response.json(
+        {
+          error: "Confirm the POPIA basis for this one-off message before sending to a manual recipient."
+        },
+        { status: 400, headers: corsHeaders },
       );
     }
 
