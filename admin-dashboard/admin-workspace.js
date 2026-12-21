@@ -6670,6 +6670,337 @@
         const isOpen = Boolean(open);
 
         const sidebar =
+            workspace.querySelector(
+                ".sway-workspace-sidebar"
+            );
+
+        const toggle =
+            document.querySelector(
+                ".admin-mobile-sidebar-toggle"
+            ) ||
+            workspace.querySelector(
+                ".sway-workspace-mobile-toggle"
+            );
+
+        if (!sidebar) {
+            document.body.classList.remove(
+                "sway-mobile-nav-open"
+            );
+            return;
+        }
+
+        if (window.innerWidth > MOBILE_SIDEBAR_BREAKPOINT) {
+            sidebar.classList.remove("mobile-open");
+            workspace.classList.remove("nav-open");
+            document.body.classList.remove("sway-mobile-nav-open");
+
+            if (toggle) {
+                toggle.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+            }
+
+            return;
+        }
+
+        sidebar.classList.toggle(
+            "mobile-open",
+            isOpen
+        );
+
+        workspace.classList.toggle(
+            "nav-open",
+            isOpen
+        );
+
+        document.body.classList.toggle(
+            "sway-mobile-nav-open",
+            isOpen
+        );
+
+        if (toggle) {
+            toggle.setAttribute(
+                "aria-expanded",
+                String(isOpen)
+            );
+            toggle.setAttribute(
+                "aria-label",
+                isOpen ? "Close navigation" : "Open navigation"
+            );
+            toggle.setAttribute(
+                "title",
+                isOpen ? "Close navigation" : "Open navigation"
+            );
+        }
+    }
+
+    function setupMobileSidebarInteractions(
+        sidebarElement,
+        mobileToggle,
+        mobileClose
+    ) {
+        if (!sidebarElement) {
+            return;
+        }
+
+        if (mobileToggle) {
+            mobileToggle.setAttribute(
+                "aria-expanded",
+                String(
+                    sidebarElement.classList.contains(
+                        "mobile-open"
+                    )
+                )
+            );
+
+            mobileToggle.onclick = function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                setMobileSidebarOpen(
+                    !sidebarElement.classList.contains(
+                        "mobile-open"
+                    )
+                );
+            };
+        }
+
+        if (mobileClose) {
+            mobileClose.onclick = function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                setMobileSidebarOpen(false);
+            };
+        }
+
+        workspace.onclick = function (event) {
+            if (!workspace.classList.contains("nav-open")) {
+                return;
+            }
+
+            const target = event.target;
+
+            if (
+                sidebarElement.contains(target) ||
+                (mobileToggle &&
+                    mobileToggle.contains(target))
+            ) {
+                return;
+            }
+
+            setMobileSidebarOpen(false);
+        };
+
+        workspace.onkeydown = function (event) {
+            if (
+                event.key === "Escape" &&
+                workspace.classList.contains("nav-open")
+            ) {
+                event.preventDefault();
+                setMobileSidebarOpen(false);
+            }
+        };
+
+        if (!window.__swayphicsMobileSidebarResizeBound) {
+            window.__swayphicsMobileSidebarResizeBound = true;
+
+            window.addEventListener(
+                "resize",
+                function () {
+                    if (
+                        window.innerWidth >
+                        MOBILE_SIDEBAR_BREAKPOINT
+                    ) {
+                        setMobileSidebarOpen(false);
+                    }
+                },
+                {
+                    passive: true
+                }
+            );
+        }
+
+        let startX = 0;
+        let startY = 0;
+        let trackingSwipe = false;
+
+        sidebarElement.addEventListener(
+            "touchstart",
+            function (event) {
+                if (
+                    window.innerWidth >
+                        MOBILE_SIDEBAR_BREAKPOINT ||
+                    !event.touches ||
+                    event.touches.length !== 1
+                ) {
+                    trackingSwipe = false;
+                    return;
+                }
+
+                const touch =
+                    event.touches[0];
+
+                startX = touch.clientX;
+                startY = touch.clientY;
+                trackingSwipe = true;
+            },
+            {
+                passive: true
+            }
+        );
+
+        sidebarElement.addEventListener(
+            "touchend",
+            function (event) {
+                if (
+                    !trackingSwipe ||
+                    window.innerWidth >
+                        MOBILE_SIDEBAR_BREAKPOINT ||
+                    !event.changedTouches ||
+                    !event.changedTouches.length
+                ) {
+                    trackingSwipe = false;
+                    return;
+                }
+
+                const touch =
+                    event.changedTouches[0];
+
+                const deltaX =
+                    touch.clientX - startX;
+
+                const deltaY =
+                    touch.clientY - startY;
+
+                trackingSwipe = false;
+
+                if (
+                    Math.abs(deltaX) < 70 ||
+                    Math.abs(deltaX) <
+                        Math.abs(deltaY) * 1.35
+                ) {
+                    return;
+                }
+
+                if (deltaX < 0) {
+                    setMobileSidebarOpen(false);
+                }
+            },
+            {
+                passive: true
+            }
+        );
+
+        let edgeStartX = 0;
+        let edgeStartY = 0;
+        let trackingEdgeSwipe = false;
+
+        workspace.ontouchstart = function (event) {
+            if (
+                window.innerWidth >
+                    MOBILE_SIDEBAR_BREAKPOINT ||
+                workspace.classList.contains("nav-open") ||
+                !event.touches ||
+                event.touches.length !== 1
+            ) {
+                trackingEdgeSwipe = false;
+                return;
+            }
+
+            const touch =
+                event.touches[0];
+
+            if (touch.clientX > 26) {
+                trackingEdgeSwipe = false;
+                return;
+            }
+
+            edgeStartX = touch.clientX;
+            edgeStartY = touch.clientY;
+            trackingEdgeSwipe = true;
+        };
+
+        workspace.ontouchend = function (event) {
+            if (
+                !trackingEdgeSwipe ||
+                window.innerWidth >
+                    MOBILE_SIDEBAR_BREAKPOINT ||
+                !event.changedTouches ||
+                !event.changedTouches.length
+            ) {
+                trackingEdgeSwipe = false;
+                return;
+            }
+
+            const touch =
+                event.changedTouches[0];
+
+            const deltaX =
+                touch.clientX - edgeStartX;
+
+            const deltaY =
+                touch.clientY - edgeStartY;
+
+            trackingEdgeSwipe = false;
+
+            if (
+                deltaX < 70 ||
+                Math.abs(deltaX) <
+                    Math.abs(deltaY) * 1.35
+            ) {
+                return;
+            }
+
+            setMobileSidebarOpen(true);
+        };
+    }
+
+function renderShell() {
+        const existingNavScroll =
+            workspace.querySelector(
+                ".sway-workspace-nav-scroll"
+            );
+
+        const preserveNavScrollTop =
+            existingNavScroll
+                ? existingNavScroll.scrollTop
+                : 0;
+
+        let openGroups = {};
+
+        try {
+            openGroups =
+                JSON.parse(
+                    localStorage.getItem(
+                        "swayphics_admin_nav_groups"
+                    ) || "{}"
+                );
+        } catch (error) {
+            openGroups = {};
+        }
+
+        const rememberedOpenGroup =
+            Object.keys(openGroups).filter(function (groupId) {
+                return openGroups[groupId] === true;
+            }).pop();
+
+        openGroups = rememberedOpenGroup
+            ? { [rememberedOpenGroup]: true }
+            : {};
+
+        const activeGroup = navGroups.find(function (group) {
+            return group.items.some(function (item) {
+                return item[0] === state.currentView;
+            });
+        });
+
+        if (activeGroup) {
+            openGroups = { [activeGroup.id]: true };
+        }
+
+        const sidebar =
             '<div class="sway-workspace-sidebar-head">' +
                 '<div class="sway-workspace-sidebar-brand">' +
                     '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
