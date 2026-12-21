@@ -1588,9 +1588,41 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
 
     .admin-header .admin-header-inner {
         grid-template-columns: 40px auto minmax(180px, 1fr) auto !important;
-        grid-template-areas: none !important;
+        grid-template-rows: auto auto !important;
+        grid-template-areas:
+            "toggle brand search controls"
+            "welcome welcome welcome welcome" !important;
         gap: 12px !important;
         padding-inline: 16px !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-mobile-sidebar-toggle {
+        grid-area: toggle !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-brand {
+        grid-area: brand !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-global-search {
+        grid-area: search !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-header-right {
+        grid-area: controls !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .swayphics-welcome-toast {
+        grid-area: welcome !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
     }
 
     .admin-header .admin-mobile-sidebar-toggle {
