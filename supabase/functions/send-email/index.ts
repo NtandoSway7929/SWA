@@ -318,7 +318,7 @@ async function buildDashboardEmailPreview(
 ) {
   let previewHtml = html;
   const assets = [{
-    source: 'src="cid:' + INSIGHTS_LOGO_CID + '" ',
+    source: 'src="cid:' + INSIGHTS_LOGO_CID + '"',
     url: INSIGHTS_LOGO_URL,
   }];
 
