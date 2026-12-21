@@ -287,6 +287,11 @@ assert.ok(
     "the redesigned workspace must retain a readable dark theme"
 );
 assert.ok(
+    redesignCss.includes(".admin-header .admin-theme-toggle") &&
+    !redesignCss.includes(".admin-theme-toggle {\n        display: none !important;"),
+    "the dark-theme control must remain available on narrow mobile screens"
+);
+assert.ok(
     workspaceCss.includes(".sway-workspace-nav-button"),
     "the existing destination button component styles must remain in place"
 );
