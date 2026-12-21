@@ -241,6 +241,6 @@ for (const table of ["insights_article_reviews", "insights_comments"]) {
 }
 assert.doesNotMatch(
   communityPublicReadMigration,
-  /grant\\s+execute\\s+on\\s+function\\s+public\\.is_swayphics_admin\\(\\)\\s+to\\s+anon/i,
+  /grant\s+execute\s+on\s+function\s+public\.is_swayphics_admin\(\)\s+to\s+anon/i,
   "The admin-check function must remain unavailable to anonymous callers."
 );
