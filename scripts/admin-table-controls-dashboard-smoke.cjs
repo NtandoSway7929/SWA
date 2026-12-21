@@ -807,7 +807,7 @@ async function main() {
       assert.equal(
         await page.locator(".sway-sidebar-nav-menu-layer [data-nav-menu]:visible").count(),
         0,
-        "selecting a destination must close the top-navigation dropdown so it cannot cover page controls"
+        "selecting a destination must close the top-navigation expanded navigation group so it cannot cover page controls"
       );
       await page.locator('[data-admin-table-search-input="' + view + '"]').waitFor({
         state: "visible", timeout: 20000
@@ -1063,7 +1063,7 @@ async function main() {
     const contactToggle = page.locator('[data-toggle-lead-contacted="lead-contact-toggle"]');
     await contactToggle.waitFor({ state: "visible", timeout: 5000 });
     assert.equal((await contactToggle.textContent()).trim(), "Mark as contacted",
-      "the lead Actions dropdown should offer a manual contacted mark when no outbound log exists");
+      "the lead Actions expanded navigation group should offer a manual contacted mark when no outbound log exists");
     await contactToggle.click();
     await page.waitForFunction(() => {
       const button = document.querySelector('[data-toggle-lead-contacted="lead-contact-toggle"]');
@@ -1644,19 +1644,19 @@ async function main() {
         await crmTrigger.click();
       }
       assert.equal(await crmTrigger.getAttribute("aria-expanded"), "true",
-        "the CRM top-level menu should open at " + width + "px");
+        "the CRM sidebar section should open at " + width + "px");
       const crmMenu = page.locator('[data-nav-menu="crm"]');
       await crmMenu.waitFor({ state: "visible" });
       const menuBounds = await crmMenu.boundingBox();
       assert.ok(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width + 1,
-        "the CRM dropdown should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
+        "the CRM navigation group should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
 
       await page.locator('[data-view="leads"]').click();
       await page.waitForFunction(() =>
         document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
       );
       assert.ok(await page.locator('[data-view="leads"]').count() === 1,
-        "the existing Leads destination should remain available after top-nav navigation");
+        "the existing Leads destination should remain available after sidebar navigation");
 
       // Return to Overview at every target width and measure the actual hero,
       // metric grid and quick actions for clipping and horizontal overflow.
@@ -1666,14 +1666,19 @@ async function main() {
         await overviewToggle.click();
       }
       const overviewDestination = page.locator(
-        '.sway-sidebar-nav-menu-layer [data-nav-menu="overview"] [data-view="overview"]'
+        '.sway-sidebar-nav [data-nav-menu="overview"] [data-view="overview"]'
       );
       await overviewDestination.waitFor({ state: "visible" });
       await overviewDestination.click();
       assert.equal(
-        await page.locator(".sway-sidebar-nav-menu-layer [data-nav-menu]:visible").count(),
-        0,
-        "selecting Overview must close its dropdown before checking the hero"
+        await page.locator('.sway-sidebar-nav [data-nav-menu]:not([hidden])').count(),
+        1,
+        "the active Overview section should remain expanded inline in the sidebar"
+      );
+      assert.equal(
+        await overviewToggle.getAttribute("aria-expanded"),
+        "true",
+        "the active Overview navigation section should remain expanded"
       );
       const hero = page.locator("#sway-workspace-main .sway-overview-hero");
       await hero.waitFor({ state: "visible" });
