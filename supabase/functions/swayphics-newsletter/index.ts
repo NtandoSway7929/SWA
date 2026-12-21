@@ -159,7 +159,7 @@ async function sendConfirmationEmail(
   const safeUnsubscribeUrl = escapeHtml(unsubscribePageUrl);
   // Email-safe, table-based markup keeps the confirmation readable in
   // Gmail, Outlook and mobile clients. The hidden preheader controls inbox preview text.
-  const html = \`<!doctype html>
+  const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -235,7 +235,7 @@ async function sendConfirmationEmail(
     </tr>
   </table>
 </body>
-</html>\`;
+</html>`;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
