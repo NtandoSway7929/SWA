@@ -215,7 +215,8 @@ assert.ok(
 assert.ok(
     !dashboardHtml.includes('id="sway-mobile-swipe-only-final"') &&
     !dashboardHtml.includes('id="sway-mobile-drawer-final"') &&
-    !dashboardHtml.includes('id="admin-mobile-sidebar-toggle-style"'),
+    !dashboardHtml.includes('id="admin-mobile-sidebar-toggle-style"') &&
+    !dashboardHtml.includes('id="sway-mobile-swipe-only"'),
     "retired swipe-only and mobile-header rules must not suppress the accessible drawer trigger"
 );
 assert.ok(
