@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   looksLikeRichEmailHtml,
   richHtmlToPlainText,
   sanitizeEmailRichHtml,
 } from "../supabase/functions/send-email/rich-text-helpers.mjs";
+
+const sendEmailSource = await readFile(
+  new URL("../supabase/functions/send-email/index.ts", import.meta.url),
+  "utf8",
+);
 
 test("recognises formatted editor content while leaving ordinary text alone", () => {
   assert.equal(looksLikeRichEmailHtml("<p><strong>Hello</strong></p>"), true);
@@ -46,4 +52,26 @@ test("converts formatted email content into readable plain text for CRM history"
     richHtmlToPlainText("<p>First <strong>point</strong></p><ul><li>One</li><li>Two</li></ul>"),
     "First point\n• One\n• Two"
   );
+});
+
+test("uses the Swayphics Insights logo in sent emails and dashboard previews", () => {
+  assert.match(
+    sendEmailSource,
+    /const INSIGHTS_LOGO_URL =\s*"https:\/\/insights\.swayphics\.co\.za\/assets\/swayphics-insights-logo\.webp"/,
+  );
+  assert.match(sendEmailSource, /src="cid:\$\{INSIGHTS_LOGO_CID\}"/);
+  assert.match(sendEmailSource, /url: INSIGHTS_LOGO_URL/);
+  assert.match(sendEmailSource, /path: INSIGHTS_LOGO_URL/);
+  assert.match(sendEmailSource, /filename: "swayphics-insights-logo\.webp"/);
+  assert.match(sendEmailSource, /content_type: "image\/webp"/);
+  assert.doesNotMatch(
+    sendEmailSource,
+    /https:\/\/swayphics\.co\.za\/swayphics-logo\.png/,
+  );
+});
+
+test("removes the decorative blue line from the top of outgoing emails", () => {
+  assert.doesNotMatch(sendEmailSource, /height:5px;background:#0152F4/);
+  assert.doesNotMatch(sendEmailSource, /border-bottom:1px solid #E7ECF4/);
+  assert.match(sendEmailSource, /sway-email-content/);
 });
