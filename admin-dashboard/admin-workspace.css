@@ -11276,3 +11276,40 @@ body.sway-dark-mode .sway-proposal-linked-quote { border-color: #2A3A58; }
         gap: 4px;
     }
 }
+
+
+/* Editable recipient and one-off sending confirmation in Swayphics Mail. */
+.sway-email-recipient-help {
+    color: #68758A;
+    font-size: 0.58rem;
+    line-height: 1.55;
+    font-weight: 500;
+}
+
+.sway-email-manual-confirmation {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(0,32,150,0.10);
+    border-radius: 12px;
+    background: #F7FAFF;
+    color: #56627A;
+    font-size: 0.59rem;
+    line-height: 1.6;
+    font-weight: 600;
+}
+
+.sway-email-manual-confirmation[hidden] {
+    display: none !important;
+}
+
+.sway-email-manual-confirmation input[type="checkbox"] {
+    width: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 2px 0 0;
+    padding: 0;
+    flex: 0 0 auto;
+    accent-color: #0152F4;
+}
