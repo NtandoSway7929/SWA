@@ -804,10 +804,38 @@ const handleRequest = async (req: Request) => {
       (primaryLookup || secondaryLookup) &&
       contact?.id === contactId
     );
-    const hasExistingThreadContext = Boolean(
-      cleanEmailHeader(body.thread_id, 500) ||
-      cleanEmailHeader(body.in_reply_to, 998)
-    );
+    const requestedThreadId = cleanEmailHeader(body.thread_id, 500);
+    const requestedInReplyTo = cleanEmailHeader(body.in_reply_to, 998);
+    let hasExistingThreadContext = false;
+
+    if (requestedThreadId) {
+      const existingThread = await supabase
+        .from("email_messages")
+        .select("id")
+        .eq("thread_id", requestedThreadId)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingThread.error) {
+        throw new Error("The existing email conversation could not be verified.");
+      }
+      hasExistingThreadContext = Boolean(existingThread.data);
+    }
+
+    if (!hasExistingThreadContext && requestedInReplyTo) {
+      const existingReplyMessage = await supabase
+        .from("email_messages")
+        .select("id")
+        .eq("message_id", requestedInReplyTo)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingReplyMessage.error) {
+        throw new Error("The existing email conversation could not be verified.");
+      }
+      hasExistingThreadContext = Boolean(existingReplyMessage.data);
+    }
+
     const isConsentWorkflow = Boolean(body.email_consent_action);
 
     if (
