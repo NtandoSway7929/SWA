@@ -5200,6 +5200,9 @@
             group.classList.remove("collapsed");
             const toggle = group.querySelector("[data-nav-group-toggle]");
             if (toggle) toggle.setAttribute("aria-expanded", "true");
+
+            const menu = group.querySelector("[data-nav-menu]");
+            if (menu) menu.hidden = false;
         });
 
         try {
