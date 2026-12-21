@@ -224,6 +224,10 @@ assert.ok(
     "the experience system must load after shared feature and interaction styles"
 );
 assert.ok(
+    dashboardHtml.includes('tender-corporate-groups.js?v=20261221-heading-hierarchy-1'),
+    "the campaign module must refresh its cache after adopting the H1 page heading"
+);
+assert.ok(
     dashboardHtml.includes("family=Plus+Jakarta+Sans") &&
     dashboardHtml.includes("family=Raleway"),
     "the interface and heading typefaces must be available"
