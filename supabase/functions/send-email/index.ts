@@ -27,6 +27,7 @@ interface EmailRequest {
   in_reply_to?: string;
   references?: string;
   thread_id?: string;
+  popia_direct_marketing_acknowledged?: boolean;
 }
 
 function escapeHtml(value: unknown) {
@@ -410,17 +411,20 @@ const handleRequest = async (req: Request) => {
     const rawRecipient =
       String(body.recipient_email || "").trim();
 
-    const emailMatch =
-      rawRecipient.match(
-        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    const requestedRecipientEmail =
+      rawRecipient.toLowerCase();
+
+    const validRecipientEmail =
+      /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(
+        requestedRecipientEmail,
       );
 
-    const requestedRecipientEmail =
-      String(
-        emailMatch?.[0] || rawRecipient,
-      )
-        .trim()
-        .toLowerCase();
+    if (rawRecipient && !validRecipientEmail) {
+      return Response.json(
+        { error: "Enter one valid recipient email address." },
+        { status: 400, headers: corsHeaders },
+      );
+    }
 
     const rawMessage =
       String(body.message || "").trim();
@@ -449,12 +453,9 @@ const handleRequest = async (req: Request) => {
           ? "no-website"
           : "not-website-related";
 
-    if (
-      !contactType ||
-      (!contactId && !requestedRecipientEmail)
-    ) {
+    if (!contactId && !requestedRecipientEmail) {
       return Response.json(
-        { error: "A lead or client recipient is required." },
+        { error: "A valid recipient email address or saved contact is required." },
         {
           status: 400,
           headers: corsHeaders,
@@ -795,6 +796,31 @@ const handleRequest = async (req: Request) => {
     ) {
       throw new Error(
         "The selected recipient email does not match the saved contact. Refresh the dashboard and select the recipient again.",
+      );
+    }
+
+    const hasVerifiedContactSelection = Boolean(
+      contactId &&
+      (primaryLookup || secondaryLookup) &&
+      contact?.id === contactId
+    );
+    const hasExistingThreadContext = Boolean(
+      cleanEmailHeader(body.thread_id, 500) ||
+      cleanEmailHeader(body.in_reply_to, 998)
+    );
+    const isConsentWorkflow = Boolean(body.email_consent_action);
+
+    if (
+      !hasVerifiedContactSelection &&
+      !hasExistingThreadContext &&
+      !isConsentWorkflow &&
+      body.popia_direct_marketing_acknowledged !== true
+    ) {
+      return Response.json(
+        {
+          error: "Confirm that this message is not unsolicited direct marketing, or that the recipient has provided valid consent or qualifies for the existing-customer exception under POPIA."
+        },
+        { status: 400, headers: corsHeaders },
       );
     }
 
