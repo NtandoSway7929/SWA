@@ -1626,7 +1626,7 @@ async function main() {
       const mobileToggle = page.locator(".admin-mobile-sidebar-toggle");
       await sidebar.waitFor({ state: "attached" });
 
-      if (width <= 980) {
+      if (width <= 1180) {
         assert.equal(await mobileToggle.isVisible(), true,
           "the sidebar drawer toggle should be visible at " + width + "px");
         if (!(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
