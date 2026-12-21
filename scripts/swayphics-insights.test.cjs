@@ -225,7 +225,7 @@ assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("in
 
 // Public readers must not need EXECUTE on the admin-check function.
 const communityPublicReadMigration = fs.readFileSync(
-  "supabase/migrations/20261221020000_insights_discussion_public_read_rls_fix.sql",
+  "supabase/migrations/20261221022243_insights_discussion_public_read_rls_fix.sql",
   "utf8"
 );
 for (const table of ["insights_article_reviews", "insights_comments"]) {
