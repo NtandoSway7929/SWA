@@ -33,32 +33,25 @@
 }
 .newsletter-confirm-button:disabled{cursor:wait;opacity:.7}
 
-/* Make newsletter confirmations, errors and progress messages visible. */
+/* Newsletter feedback uses the Swayphics blue palette without accent stripes. */
 .newsletter-status {
     min-height: 0;
     margin: 14px 0 0;
     padding: 15px 17px;
-    border: 1px solid #C6D8FA;
-    border-left: 4px solid #0152F4;
+    border: 1px solid #2C91FC;
     border-radius: 8px;
-    background: #F2F6FF;
+    background: #EEF5FF;
     color: #002096;
     font-size: 0.96rem;
     font-weight: 650;
     line-height: 1.65;
 }
-
-.newsletter-status:empty {
-    display: none;
-}
-
+.newsletter-status:empty { display: none; }
 .newsletter-status.is-error {
-    border-color: #EBC7C7;
-    border-left-color: #B42318;
-    background: #FFF3F2;
-    color: #8F2020;
+    border-color: #0031C5;
+    background: #E4EDFF;
+    color: #002096;
 }
-
 @media (max-width: 700px) {
     .newsletter-status {
         margin-top: 12px;
