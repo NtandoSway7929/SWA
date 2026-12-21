@@ -543,41 +543,8 @@
     .slot:hover:not(:disabled) { border-color:#0152F4; background:#F4F7FF; color:#0152F4; }
     .slot[aria-pressed="true"] { border-color:#0152F4; background:#0152F4; color:#FFFFFF; }
 </style>
-<style id="booking-management-feedback-visibility">
-#loading-status:not(:empty),
-#booking-status:not(:empty) {
-    display: block;
-    min-height: 0;
-    margin: 0 0 18px;
-    padding: 15px 17px;
-    border: 1px solid #C6D8FA;
-    border-left: 5px solid #0152F4;
-    border-radius: 9px;
-    background: #F2F6FF;
-    color: #002096;
-    font-size: 15px;
-    font-weight: 650;
-    line-height: 1.65;
-}
-#loading-status:empty,
-#booking-status:empty { display: none; }
-#booking-status[data-state="error"] {
-    border-color: #EBC7C7;
-    border-left-color: #B42318;
-    background: #FFF3F2;
-    color: #8F2020;
-}
-#booking-status[data-state="success"] {
-    border-color: #B9DCC8;
-    border-left-color: #19734A;
-    background: #EFF8F2;
-    color: #165C3B;
-}
-@media (max-width: 600px) {
-    #loading-status:not(:empty),
-    #booking-status:not(:empty) { padding: 13px 14px; font-size: 14px; }
-}
-</style>
+
+  <link rel="stylesheet" href="/public-feedback.css?v=20261221-public-feedback-1">
 </head>
 <body>
   <svg class="booking-filter-definitions" aria-hidden="true" focusable="false">
