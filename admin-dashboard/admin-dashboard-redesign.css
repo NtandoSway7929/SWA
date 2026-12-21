@@ -1587,7 +1587,7 @@ body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
     }
 
     .admin-header .admin-header-inner {
-        grid-template-columns: auto minmax(0, 1fr) auto !important;
+        grid-template-columns: 40px auto minmax(180px, 1fr) auto !important;
         grid-template-areas: none !important;
         gap: 12px !important;
         padding-inline: 16px !important;
