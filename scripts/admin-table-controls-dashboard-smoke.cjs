@@ -1641,6 +1641,8 @@ async function main() {
             .map(node => {
               const rect = node.getBoundingClientRect();
               const style = getComputedStyle(node);
+              const before = getComputedStyle(node, "::before");
+              const after = getComputedStyle(node, "::after");
               return {
                 tag: node.tagName.toLowerCase(),
                 className: typeof node.className === "string" ? node.className : "",
@@ -1650,13 +1652,23 @@ async function main() {
                 left: Math.round(rect.left),
                 right: Math.round(rect.right),
                 width: Math.round(rect.width),
+                clientWidth: node.clientWidth,
+                scrollWidth: node.scrollWidth,
                 minWidth: style.minWidth,
-                boxSizing: style.boxSizing
+                boxSizing: style.boxSizing,
+                overflowX: style.overflowX,
+                before: before.content !== "none" ? { content: before.content, position: before.position, width: before.width, left: before.left, right: before.right } : null,
+                after: after.content !== "none" ? { content: after.content, position: after.position, width: after.width, left: after.left, right: after.right } : null
               };
             })
-            .filter(node => node.width > 0 && node.right > containerRect.right + 1)
-            .sort((a, b) => b.right - a.right)
-            .slice(0, 10);
+            .filter(node => node.width > 0 && (
+              node.right > containerRect.right + 1 ||
+              node.scrollWidth > node.clientWidth + 1 ||
+              node.before !== null ||
+              node.after !== null
+            ))
+            .sort((a, b) => (b.scrollWidth - b.clientWidth) - (a.scrollWidth - a.clientWidth))
+            .slice(0, 25);
           const style = getComputedStyle(el);
           return {
             clientWidth: el.clientWidth,
