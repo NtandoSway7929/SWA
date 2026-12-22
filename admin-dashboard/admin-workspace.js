@@ -5200,6 +5200,9 @@
             group.classList.remove("collapsed");
             const toggle = group.querySelector("[data-nav-group-toggle]");
             if (toggle) toggle.setAttribute("aria-expanded", "true");
+
+            const menu = group.querySelector("[data-nav-menu]");
+            if (menu) menu.hidden = false;
         });
 
         try {
@@ -6664,7 +6667,7 @@
     }
 
 
-    const MOBILE_SIDEBAR_BREAKPOINT = 980;
+    const MOBILE_SIDEBAR_BREAKPOINT = 1180;
 
     function setMobileSidebarOpen(open) {
         const isOpen = Boolean(open);
@@ -6963,9 +6966,9 @@ function renderShell() {
                 ".sway-workspace-nav-scroll"
             );
 
-        const preserveNavScrollLeft =
+        const preserveNavScrollTop =
             existingNavScroll
-                ? existingNavScroll.scrollLeft
+                ? existingNavScroll.scrollTop
                 : 0;
 
         let openGroups = {};
@@ -6990,10 +6993,23 @@ function renderShell() {
             ? { [rememberedOpenGroup]: true }
             : {};
 
+        const activeGroup = navGroups.find(function (group) {
+            return group.items.some(function (item) {
+                return item[0] === state.currentView;
+            });
+        });
+
+        if (activeGroup) {
+            openGroups = { [activeGroup.id]: true };
+        }
+
         const sidebar =
-            '<div class="sway-top-nav-heading">' +
-                '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
-                '<strong>Workspace</strong>' +
+            '<div class="sway-workspace-sidebar-head">' +
+                '<div class="sway-workspace-sidebar-brand">' +
+                    '<span class="sway-workspace-sidebar-kicker">SWAYPHICS</span>' +
+                    '<strong>Workspace</strong>' +
+                '</div>' +
+                '<button type="button" class="sway-workspace-mobile-close" aria-label="Close navigation" title="Close navigation">×</button>' +
             '</div>' +
             '<div class="sway-workspace-nav-scroll" role="group" aria-label="Workspace sections">' +
                 navGroups.map(function (group) {
@@ -7009,12 +7025,10 @@ function renderShell() {
                     const isOpen =
                         openGroups[group.id] === true;
 
-                    const settingsMenu =
+                    const menuClass =
                         group.id === "settings"
-                            ? '<div class="sway-workspace-nav-items sway-settings-nav-source" data-nav-menu="settings" hidden>' +
-                                group.items.map(navButton).join("") +
-                              '</div>'
-                            : "";
+                            ? "sway-workspace-nav-items sway-settings-nav-source"
+                            : "sway-workspace-nav-items";
 
                     return (
                         '<section class="sway-workspace-nav-group ' +
@@ -7031,7 +7045,7 @@ function renderShell() {
                                 esc(group.id) +
                             '">' +
                                 '<span class="sway-workspace-nav-group-label">' +
-                                    '<span class="sway-workspace-nav-group-icon">' +
+                                    '<span class="sway-workspace-nav-group-icon" aria-hidden="true">' +
                                         navGroupIcon(group.icon) +
                                     '</span>' +
                                     '<span>' +
@@ -7040,37 +7054,28 @@ function renderShell() {
                                 '</span>' +
                                 '<i aria-hidden="true">⌄</i>' +
                             '</button>' +
-                            settingsMenu +
+                            '<div class="' +
+                                menuClass +
+                                '" id="sway-nav-menu-' +
+                                esc(group.id) +
+                                '" data-nav-menu="' +
+                                esc(group.id) +
+                                '" role="group" aria-label="' +
+                                esc(formatDisplayText(group.label)) +
+                                '"' +
+                                (isOpen ? "" : " hidden") +
+                            '>' +
+                                group.items.map(navButton).join("") +
+                            '</div>' +
                         '</section>'
-                    );
-                }).join("") +
-            '</div>' +
-            '<div class="sway-top-nav-menu-layer">' +
-                navGroups.filter(function (group) {
-                    return (
-                        group.id !== "settings" &&
-                        (group.id !== "finance" || isBudgetOwner())
-                    );
-                }).map(function (group) {
-                    return (
-                        '<div class="sway-workspace-nav-items" id="sway-nav-menu-' +
-                            esc(group.id) +
-                            '" data-nav-menu="' +
-                            esc(group.id) +
-                            '" role="group" aria-label="' +
-                            esc(formatDisplayText(group.label)) +
-                            '"' +
-                            (openGroups[group.id] === true ? "" : " hidden") +
-                        '>' +
-                            group.items.map(navButton).join("") +
-                        '</div>'
                     );
                 }).join("") +
             '</div>';
 
         workspace.innerHTML =
-            '<div class="sway-workspace-shell sway-top-nav-shell">' +
-                '<nav class="sway-workspace-sidebar sway-top-nav" id="sway-workspace-sidebar" aria-label="Admin workspace navigation">' +
+            '<div class="sway-workspace-shell sway-sidebar-shell">' +
+                '<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>' +
+                '<nav class="sway-workspace-sidebar sway-sidebar-nav" id="sway-workspace-sidebar" aria-label="Admin workspace navigation">' +
                     sidebar +
                 "</nav>" +
                 '<div class="sway-workspace-main" id="sway-workspace-main"></div>' +
@@ -7105,14 +7110,28 @@ function renderShell() {
             );
 
         if (newNavScroll) {
-            newNavScroll.scrollLeft =
-                preserveNavScrollLeft;
+            newNavScroll.scrollTop =
+                preserveNavScrollTop;
         }
 
         const sidebarElement =
             workspace.querySelector(
                 ".sway-workspace-sidebar"
             );
+
+        const mobileToggle =
+            document.querySelector(".admin-mobile-sidebar-toggle");
+
+        const mobileClose =
+            sidebarElement
+                ? sidebarElement.querySelector(".sway-workspace-mobile-close")
+                : null;
+
+        setupMobileSidebarInteractions(
+            sidebarElement,
+            mobileToggle,
+            mobileClose
+        );
 
         const quickCreate =
             workspace.querySelector(
@@ -7330,7 +7349,7 @@ function renderShell() {
 
             document.addEventListener("pointerdown", function (event) {
                 const navigation =
-                    workspace.querySelector(".sway-top-nav");
+                    workspace.querySelector(".sway-sidebar-nav");
 
                 if (!navigation || navigation.contains(event.target)) {
                     return;
@@ -7484,9 +7503,9 @@ function renderShell() {
         return (
             '<div class="sway-workspace-heading">' +
                 '<div class="sway-workspace-heading-copy">' +
-                    "<h2>" +
+                    "<h1>" +
                         esc(meta[0]) +
-                    "</h2>" +
+                    "</h1>" +
                     "<p>" +
                         esc(meta[1]) +
                     "</p>" +
@@ -12525,7 +12544,7 @@ function simpleBars(items, color) {
                 '<div class="sway-overview-hero-main">' +
                     '<div class="sway-overview-hero-copy">' +
                         '<span class="sway-overview-eyebrow"><span class="sway-overview-accent-dot"></span> SWAYPHICS WORKSPACE</span>' +
-                        '<h2 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h2>' +
+                        '<h1 id="sway-overview-hero-title">Good day, ' + esc(currentUserName()) + '.</h1>' +
                         '<p>Your business, projects and next moves. All in one place.</p>' +
                     '</div>' +
                     '<div class="sway-overview-hero-actions">' +

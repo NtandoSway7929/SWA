@@ -805,9 +805,9 @@ async function main() {
       await button.waitFor({ state: "visible", timeout: 15000 });
       await button.click();
       assert.equal(
-        await page.locator(".sway-top-nav-menu-layer [data-nav-menu]:visible").count(),
+        await page.locator(".sway-sidebar-nav-menu-layer [data-nav-menu]:visible").count(),
         0,
-        "selecting a destination must close the top-navigation dropdown so it cannot cover page controls"
+        "selecting a destination must close the top-navigation expanded navigation group so it cannot cover page controls"
       );
       await page.locator('[data-admin-table-search-input="' + view + '"]').waitFor({
         state: "visible", timeout: 20000
@@ -874,7 +874,7 @@ async function main() {
     // synthetic prospect records and the in-memory Supabase route.
     const campaignMountDiagnostics = await page.evaluate(() => {
       const root = document.querySelector("#sway-workspace-main");
-      const heading = root && root.querySelector(".sway-workspace-heading-copy h2");
+      const heading = root && root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
       const tabs = document.getElementById("sway-tender-campaign-tabs");
       return {
         moduleLoaded: !!window.swayphicsTenderCampaignLoaded,
@@ -900,7 +900,7 @@ async function main() {
       "the dedicated campaign tab should appear inside Leads");
     await tenderTab.click();
     assert.equal(
-      (await page.locator("#sway-workspace-main .sway-workspace-heading-copy h2").innerText()).trim(),
+      (await page.locator("#sway-workspace-main .sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2").innerText()).trim(),
       "Leads",
       "the existing Leads heading should remain visible when the campaign tab is active"
     );
@@ -1063,7 +1063,7 @@ async function main() {
     const contactToggle = page.locator('[data-toggle-lead-contacted="lead-contact-toggle"]');
     await contactToggle.waitFor({ state: "visible", timeout: 5000 });
     assert.equal((await contactToggle.textContent()).trim(), "Mark as contacted",
-      "the lead Actions dropdown should offer a manual contacted mark when no outbound log exists");
+      "the lead Actions expanded navigation group should offer a manual contacted mark when no outbound log exists");
     await contactToggle.click();
     await page.waitForFunction(() => {
       const button = document.querySelector('[data-toggle-lead-contacted="lead-contact-toggle"]');
@@ -1482,11 +1482,37 @@ async function main() {
     assert.equal(await readToggle.innerText(), "Mark read",
       "an unread conversation should offer a Mark read action");
     await readToggle.focus();
-    await page.waitForFunction(() => {
-      const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
-      return button && !button.disabled && document.activeElement === button;
-    }, null, { timeout: 5000 });
-    await page.keyboard.press("Enter");
+    try {
+      await page.waitForFunction(() => {
+        const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+        return button && !button.disabled && document.activeElement === button;
+      }, null, { timeout: 5000 });
+    } catch (error) {
+      const focusDiagnostic = await page.evaluate(() => {
+        const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+        const active = document.activeElement;
+        const rect = button?.getBoundingClientRect();
+        return {
+          documentHasFocus: document.hasFocus(),
+          activeElement: active?.outerHTML || "",
+          target: button?.outerHTML || "",
+          targetConnected: Boolean(button?.isConnected),
+          targetDisabled: button?.disabled ?? null,
+          targetTabIndex: button?.tabIndex ?? null,
+          targetBounds: rect ? {
+            x: Math.round(rect.x), y: Math.round(rect.y),
+            width: Math.round(rect.width), height: Math.round(rect.height)
+          } : null,
+          targetDisplay: button ? getComputedStyle(button).display : null,
+          targetVisibility: button ? getComputedStyle(button).visibility : null,
+          focusWithinWorkspace: Boolean(active && document.querySelector("#sway-admin-workspace")?.contains(active)),
+          readyState: document.readyState
+        };
+      });
+      console.error("ADMIN_EMAIL_READ_FOCUS_DIAGNOSTIC=" + JSON.stringify(focusDiagnostic));
+      throw error;
+    }
+    await readToggle.press("Enter");
     try {
       await page.waitForFunction(() =>
         document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]')?.textContent.trim() === "Mark unread"
@@ -1616,47 +1642,207 @@ async function main() {
     ), "Inbox deletion should call the dedicated server-side conversation deletion endpoint");
 
 
-    // Verify the redesigned top navigation at desktop, tablet and mobile
-    // widths. Menus sit outside the horizontal trigger scroller so they remain
-    // visible instead of being clipped by overflow.
+    // Verify the persistent desktop sidebar and the accessible off-canvas
+    // drawer at tablet/mobile widths. The sidebar scrolls vertically; it is no
+    // longer a horizontal top-navigation trigger row.
     for (const width of [1440, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
-      const topNav = page.locator("#sway-admin-workspace .sway-top-nav");
-      const triggerRow = page.locator("#sway-admin-workspace .sway-workspace-nav-scroll");
-      await topNav.waitFor({ state: "visible" });
-      const navBounds = await topNav.boundingBox();
-      assert.ok(navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= width + 1,
-        "top navigation should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
+      const sidebar = page.locator("#sway-admin-workspace .sway-sidebar-nav");
+      const navScroll = page.locator("#sway-admin-workspace .sway-workspace-nav-scroll");
+      const mobileToggle = page.locator(".admin-mobile-sidebar-toggle");
+      await sidebar.waitFor({ state: "attached" });
 
-      if (width <= 980) {
-        const triggerMetrics = await triggerRow.evaluate(el => ({
-          clientWidth: el.clientWidth,
-          scrollWidth: el.scrollWidth
-        }));
-        assert.ok(triggerMetrics.scrollWidth > triggerMetrics.clientWidth,
-          "mobile/tablet group triggers should scroll horizontally at " + width + "px");
-        assert.equal(await page.locator(".admin-mobile-sidebar-toggle").isVisible(), false,
-          "the retired sidebar toggle should be hidden at " + width + "px");
+      if (width <= 1180) {
+        assert.equal(await mobileToggle.isVisible(), true,
+          "the sidebar drawer toggle should be visible at " + width + "px");
+        if (!(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+          await mobileToggle.click();
+        }
+        await page.waitForFunction(() =>
+          document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+        , null, { timeout: 5000 });
+        await page.waitForFunction(() => {
+          const sidebar = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          if (!sidebar) return false;
+          const transform = getComputedStyle(sidebar).transform;
+          return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+        }, null, { timeout: 5000 });
+        const scrollMetrics = await navScroll.evaluate(el => {
+          const bounds = el.getBoundingClientRect();
+          const descendants = Array.from(el.querySelectorAll("*"))
+            .filter(node => {
+              const rect = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return rect.width > 0 && rect.height > 0 &&
+                style.display !== "none" &&
+                style.visibility !== "hidden";
+            })
+            .map(node => {
+              const rect = node.getBoundingClientRect();
+              return {
+                right: rect.right,
+                left: rect.left,
+                label: (node.textContent || "").trim().slice(0, 40)
+              };
+            });
+          return {
+            clientWidth: el.clientWidth,
+            scrollWidth: el.scrollWidth,
+            overflowX: getComputedStyle(el).overflowX,
+            overflowY: getComputedStyle(el).overflowY,
+            left: Math.round(bounds.left),
+            right: Math.round(bounds.right),
+            maxChildRight: Math.round(Math.max(bounds.left, ...descendants.map(node => node.right))),
+            minChildLeft: Math.round(Math.min(bounds.right, ...descendants.map(node => node.left)))
+          };
+        });
+        assert.ok(
+          scrollMetrics.maxChildRight <= scrollMetrics.right + 1 &&
+          scrollMetrics.minChildLeft >= scrollMetrics.left - 1 &&
+          ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
+          !["auto", "scroll"].includes(scrollMetrics.overflowX),
+          "the mobile sidebar should keep its visible content within the drawer and scroll vertically at " + width + "px: " + JSON.stringify(scrollMetrics)
+        );
+      } else {
+        assert.equal(await mobileToggle.isVisible(), false,
+          "the mobile drawer toggle should be hidden at desktop width " + width + "px");
+      }
+
+      const navBounds = await sidebar.boundingBox();
+      if (!navBounds || navBounds.x < 0 || navBounds.x + navBounds.width > width + 1) {
+        const positioningDiagnostic = await page.evaluate(() => {
+          const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          const root = document.querySelector("#sway-admin-workspace");
+          const describe = (element) => {
+            if (!element) return null;
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            return {
+              tag: element.tagName,
+              id: element.id || null,
+              className: typeof element.className === "string" ? element.className : null,
+              rect: {
+                x: Math.round(rect.x), y: Math.round(rect.y),
+                width: Math.round(rect.width), height: Math.round(rect.height)
+              },
+              position: style.position, left: style.left, right: style.right,
+              width: style.width, transform: style.transform,
+              filter: style.filter, perspective: style.perspective,
+              contain: style.contain, willChange: style.willChange,
+              inlineStyle: element.getAttribute("style"),
+              offsetParent: element.offsetParent?.tagName + (element.offsetParent?.id ? "#" + element.offsetParent.id : "") || null
+            };
+          };
+          const ancestors = [];
+          let current = drawer;
+          while (current && ancestors.length < 12) {
+            ancestors.push(describe(current));
+            current = current.parentElement;
+          }
+          return {
+            viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth },
+            documentWidth: document.documentElement.scrollWidth,
+            mobileBreakpointMatches: window.matchMedia("(max-width: 1180px)").matches,
+            stylesheets: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean),
+            root: describe(root),
+            sidebar: describe(drawer),
+            ancestors
+          };
+        });
+        assert.fail("the sidebar should remain within the viewport at " + width + "px: " +
+          JSON.stringify({ navBounds, positioningDiagnostic }));
       }
 
       const crmTrigger = page.locator('[data-nav-group-toggle="crm"]');
       if ((await crmTrigger.getAttribute("aria-expanded")) !== "true") {
-        await crmTrigger.click();
+        try {
+          await crmTrigger.click();
+        } catch (error) {
+          const hitTest = await page.evaluate(() => {
+            const root = document.querySelector("#sway-admin-workspace");
+            const shell = root?.querySelector(".sway-workspace-shell");
+            const backdrop = root?.querySelector(".sway-workspace-mobile-backdrop");
+            const sidebar = root?.querySelector(".sway-workspace-sidebar");
+            const navScroll = root?.querySelector(".sway-workspace-nav-scroll");
+            const trigger = root?.querySelector('[data-nav-group-toggle="crm"]');
+            const rect = trigger?.getBoundingClientRect();
+            const x = rect ? rect.left + rect.width / 2 : 0;
+            const y = rect ? rect.top + rect.height / 2 : 0;
+            const describe = (element) => {
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              const bounds = element.getBoundingClientRect();
+              return {
+                tag: element.tagName,
+                id: element.id || null,
+                className: typeof element.className === "string" ? element.className : null,
+                bounds: {
+                  x: Math.round(bounds.x), y: Math.round(bounds.y),
+                  width: Math.round(bounds.width), height: Math.round(bounds.height)
+                },
+                display: style.display,
+                visibility: style.visibility,
+                opacity: style.opacity,
+                position: style.position,
+                zIndex: style.zIndex,
+                pointerEvents: style.pointerEvents,
+                transform: style.transform
+              };
+            };
+            const pseudo = (name) => {
+              if (!root) return null;
+              const style = getComputedStyle(root, name);
+              return {
+                content: style.content, display: style.display,
+                position: style.position, zIndex: style.zIndex,
+                pointerEvents: style.pointerEvents, inset: style.inset
+              };
+            };
+            return {
+              viewport: { width: innerWidth, height: innerHeight },
+              point: { x: Math.round(x), y: Math.round(y) },
+              hit: describe(document.elementFromPoint(x, y)),
+              stack: document.elementsFromPoint(x, y).slice(0, 8).map(describe),
+              root: describe(root), shell: describe(shell),
+              backdrop: describe(backdrop), sidebar: describe(sidebar),
+              navScroll: describe(navScroll), trigger: describe(trigger),
+              rootBefore: pseudo("::before"), rootAfter: pseudo("::after"),
+              stylesheet: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean)
+            };
+          });
+          console.error("ADMIN_DRAWER_HIT_TEST_DIAGNOSTIC=" + JSON.stringify(hitTest));
+          throw error;
+        }
       }
       assert.equal(await crmTrigger.getAttribute("aria-expanded"), "true",
-        "the CRM top-level menu should open at " + width + "px");
+        "the CRM sidebar section should open at " + width + "px");
       const crmMenu = page.locator('[data-nav-menu="crm"]');
       await crmMenu.waitFor({ state: "visible" });
       const menuBounds = await crmMenu.boundingBox();
       assert.ok(menuBounds && menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width + 1,
-        "the CRM dropdown should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
+        "the CRM navigation group should remain within the viewport at " + width + "px: " + JSON.stringify(menuBounds));
 
       await page.locator('[data-view="leads"]').click();
       await page.waitForFunction(() =>
-        document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
+        document.querySelector("#sway-workspace-main .sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2")?.textContent.trim() === "Leads"
       );
       assert.ok(await page.locator('[data-view="leads"]').count() === 1,
-        "the existing Leads destination should remain available after top-nav navigation");
+        "the existing Leads destination should remain available after sidebar navigation");
+
+      // Mobile navigation intentionally closes the drawer after a destination
+      // is selected. Reopen it before returning to Overview for the next checks.
+      if (width <= 1180 && !(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+        await mobileToggle.click();
+        await page.waitForFunction(() =>
+          document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+        , null, { timeout: 5000 });
+        await page.waitForFunction(() => {
+          const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          if (!drawer) return false;
+          const transform = getComputedStyle(drawer).transform;
+          return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+        }, null, { timeout: 5000 });
+      }
 
       // Return to Overview at every target width and measure the actual hero,
       // metric grid and quick actions for clipping and horizontal overflow.
@@ -1666,14 +1852,19 @@ async function main() {
         await overviewToggle.click();
       }
       const overviewDestination = page.locator(
-        '.sway-top-nav-menu-layer [data-nav-menu="overview"] [data-view="overview"]'
+        '.sway-sidebar-nav [data-nav-menu="overview"] [data-view="overview"]'
       );
       await overviewDestination.waitFor({ state: "visible" });
       await overviewDestination.click();
       assert.equal(
-        await page.locator(".sway-top-nav-menu-layer [data-nav-menu]:visible").count(),
-        0,
-        "selecting Overview must close its dropdown before checking the hero"
+        await page.locator('.sway-sidebar-nav [data-nav-menu]:not([hidden])').count(),
+        1,
+        "the active Overview section should remain expanded inline in the sidebar"
+      );
+      assert.equal(
+        await overviewToggle.getAttribute("aria-expanded"),
+        "true",
+        "the active Overview navigation section should remain expanded"
       );
       const hero = page.locator("#sway-workspace-main .sway-overview-hero");
       await hero.waitFor({ state: "visible" });
@@ -1707,8 +1898,25 @@ async function main() {
       }
     }
 
-    // Return to Tasks at the narrowest viewport, then verify that the existing
-    // table-control layout remains usable without the former drawer.
+    // The Overview selection closes the mobile drawer. Reopen it before
+    // navigating back to Tasks at the narrowest viewport.
+    const narrowViewport = await page.evaluate(() => window.innerWidth);
+    const narrowSidebar = page.locator("#sway-admin-workspace .sway-sidebar-nav");
+    const narrowMobileToggle = page.locator(".admin-mobile-sidebar-toggle");
+    if (narrowViewport <= 1180 && !(await narrowSidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+      await narrowMobileToggle.click();
+      await page.waitForFunction(() =>
+        document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+      , null, { timeout: 5000 });
+      await page.waitForFunction(() => {
+        const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+        if (!drawer) return false;
+        const transform = getComputedStyle(drawer).transform;
+        return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+      }, null, { timeout: 5000 });
+    }
+
+    // Verify that the existing table-control layout remains usable after navigation.
     await navigate("tasks", "delivery");
     const controls = page.locator('#sway-workspace-main .sway-admin-table-control-grid');
     await controls.waitFor({ state: "visible" });

@@ -132,7 +132,7 @@
         setMode(button.dataset.swayTenderMode);
       });
       const root = document.querySelector(ROOT_SELECTOR);
-      const heading = root && root.querySelector(".sway-workspace-heading-copy h2");
+      const heading = root && root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
       let headingContainer = heading;
       while (headingContainer && headingContainer.parentElement !== root) {
         headingContainer = headingContainer.parentElement;
@@ -173,7 +173,7 @@
     const panel = document.getElementById("sway-tender-campaign-panel");
     if (!root || !tabs || !panel) return;
 
-    const heading = root.querySelector(".sway-workspace-heading-copy h2");
+    const heading = root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
     let headingContainer = heading;
     while (headingContainer && headingContainer.parentElement !== root) headingContainer = headingContainer.parentElement;
     const keep = new Set([headingContainer, tabs, panel].filter(Boolean));
@@ -868,7 +868,7 @@
   function cleanupIfNotLeads() {
     const root = document.querySelector(ROOT_SELECTOR);
     if (!root) return;
-    const heading = root.querySelector(".sway-workspace-heading-copy h2");
+    const heading = root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
     if (!heading || heading.textContent.trim().toLowerCase() !== "leads") {
       const tabs = document.getElementById("sway-tender-campaign-tabs");
       const panel = document.getElementById("sway-tender-campaign-panel");
@@ -883,7 +883,7 @@
     scheduled = false;
     const root = document.querySelector(ROOT_SELECTOR);
     if (!root) return;
-    const heading = root.querySelector(".sway-workspace-heading-copy h2");
+    const heading = root.querySelector(".sway-workspace-heading-copy h1, .sway-workspace-heading-copy h2");
     if (!heading || heading.textContent.trim().toLowerCase() !== "leads") {
       cleanupIfNotLeads();
       return;

@@ -1,469 +1,749 @@
-/* =========================================================
-   SWAYPHICS ADMIN — TOP NAVIGATION
-   Isolated redesign layer. Existing workspace components remain
-   owned by admin-workspace.css and their feature stylesheets.
-   ========================================================= */
+/* ============================================================
+   SWAYPHICS ADMIN — EXPERIENCE SYSTEM
+   One layout model, one type scale, one spacing rhythm.
+   Desktop: persistent grouped sidebar.
+   Mobile: accessible off-canvas navigation drawer.
+   Existing feature modules and data workflows remain untouched.
+   ============================================================ */
 
-#sway-admin-workspace .sway-workspace-shell.sway-top-nav-shell {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    align-items: start !important;
-    gap: 22px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
+:root {
+    --admin-bg: #F5F7FB;
+    --admin-surface: #FFFFFF;
+    --admin-surface-soft: #F8FAFD;
+    --admin-surface-hover: #F0F5FF;
+    --admin-text: #10203A;
+    --admin-muted: #52627A;
+    --admin-subtle: #65748A;
+    --admin-border: #E1E7F0;
+    --admin-border-strong: #CDD7E5;
+    --admin-blue: #0152F4;
+    --admin-blue-deep: #0031C5;
+    --admin-blue-navy: #002096;
+    --admin-blue-soft: #EAF1FF;
+    --admin-success: #166534;
+    --admin-success-bg: #EAF7EE;
+    --admin-warning: #854D0E;
+    --admin-warning-bg: #FFF6DF;
+    --admin-danger: #991B1B;
+    --admin-danger-bg: #FDECEC;
+    --admin-radius-sm: 8px;
+    --admin-radius-md: 12px;
+    --admin-radius-lg: 16px;
+    --admin-shadow: 0 8px 24px rgba(16, 32, 58, 0.045);
+    --admin-header-height: 72px;
+    --admin-space-1: 4px;
+    --admin-space-2: 8px;
+    --admin-space-3: 12px;
+    --admin-space-4: 16px;
+    --admin-space-5: 20px;
+    --admin-space-6: 24px;
+    --admin-space-8: 32px;
+    color-scheme: light;
 }
 
-#sway-admin-workspace nav.sway-workspace-sidebar.sway-top-nav {
-    position: relative !important;
-    inset: auto !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 10px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 13px 14px 12px !important;
-    overflow: visible !important;
-    transform: none !important;
-    border: 1px solid rgba(0, 32, 150, 0.09) !important;
-    border-radius: 19px !important;
-    background: rgba(255, 255, 255, 0.91) !important;
-    box-shadow:
-        0 12px 34px rgba(8, 21, 51, 0.045),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-    backdrop-filter: blur(20px) saturate(135%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
-    z-index: 30 !important;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
+html {
+    scroll-padding-top: calc(var(--admin-header-height) + 24px);
 }
 
-#sway-admin-workspace .sway-top-nav-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 5px 3px;
+body {
+    background: var(--admin-bg) !important;
+    color: var(--admin-text) !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 14px;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
 }
 
-#sway-admin-workspace .sway-top-nav-heading .sway-workspace-sidebar-kicker {
-    color: var(--sway-blue, #0152F4);
-    font-size: 0.57rem;
-    font-weight: 800;
-    letter-spacing: 0.15em;
-}
-
-#sway-admin-workspace .sway-top-nav-heading strong {
-    color: var(--text-muted, #56627A);
-    font-size: 0.59rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-
-#sway-admin-workspace .sway-workspace-nav-scroll {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    column-gap: 8px !important;
-    row-gap: 8px !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 2px 1px 5px !important;
-    overflow: visible !important;
-    scrollbar-width: none;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group {
-    position: relative !important;
-    flex: 0 0 auto !important;
-    width: auto !important;
-    margin: 0 !important;
-    overflow: visible !important;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-toggle,
-#sway-admin-workspace .sway-settings-direct-nav {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    width: auto !important;
-    min-width: 0 !important;
-    min-height: 40px !important;
-    flex: 0 0 auto !important;
-    padding: 0 13px !important;
-    border: 1px solid #E5EAF2 !important;
-    border-radius: 11px !important;
-    background: #F8FAFD !important;
-    color: #536078 !important;
-    box-shadow: 0 1px 2px rgba(10, 30, 70, 0.025) !important;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 0.66rem !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.01em !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    cursor: pointer !important;
-    transition:
-        background 160ms ease,
-        color 160ms ease,
-        border-color 160ms ease,
-        box-shadow 160ms ease !important;
-    touch-action: manipulation;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-toggle:hover,
-#sway-admin-workspace .sway-settings-direct-nav:hover {
-    border-color: rgba(1, 82, 244, 0.10) !important;
-    background: rgba(1, 82, 244, 0.045) !important;
-    color: var(--sway-deep, #002096) !important;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle {
-    border-color: rgba(1, 82, 244, 0.10) !important;
-    background: rgba(1, 82, 244, 0.075) !important;
-    color: var(--sway-deep, #002096) !important;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle,
-#sway-admin-workspace .sway-workspace-nav-group-toggle[aria-expanded="true"] {
-    border-color: rgba(1, 82, 244, 0.13) !important;
-    background: rgba(1, 82, 244, 0.085) !important;
-    color: var(--sway-blue, #0152F4) !important;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-icon {
-    display: inline-grid;
-    width: 18px;
-    height: 18px;
-    place-items: center;
-    color: currentColor;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-icon svg {
-    width: 17px;
-    height: 17px;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-toggle i {
-    font-size: 0.72rem !important;
-    line-height: 1 !important;
-    transform: rotate(0deg);
-    transition: transform 160ms ease;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group.open .sway-workspace-nav-group-toggle i {
-    transform: rotate(180deg);
-}
-
-#sway-admin-workspace .sway-top-nav-menu-layer {
-    position: absolute;
-    top: calc(100% - 2px);
-    left: 0;
-    right: 0;
-    z-index: 40;
-    padding-top: 9px;
+body::before {
+    opacity: 0 !important;
     pointer-events: none;
 }
 
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-items {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
+/* ---------- Global header ---------- */
+
+.admin-header {
+    position: sticky !important;
+    top: 0;
+    z-index: 1500 !important;
     width: 100%;
-    max-height: min(380px, calc(100vh - 230px));
-    margin: 0;
-    padding: 13px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border: 1px solid rgba(0, 32, 150, 0.10);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.98);
-    box-shadow:
-        0 20px 55px rgba(8, 21, 51, 0.14),
-        0 3px 12px rgba(8, 21, 51, 0.045);
-    pointer-events: auto;
-    backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    border-bottom: 1px solid var(--admin-border) !important;
+    background: rgba(255, 255, 255, 0.97) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-items[hidden],
-#sway-admin-workspace .sway-settings-nav-source[hidden] {
-    display: none !important;
-}
-
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button {
-    display: flex !important;
+.admin-header-inner {
+    display: grid !important;
+    grid-template-columns: minmax(132px, 190px) minmax(240px, 1fr) auto !important;
     align-items: center;
-    justify-content: space-between;
+    gap: clamp(16px, 2.5vw, 36px) !important;
+    width: min(100%, 1760px);
+    min-height: var(--admin-header-height);
+    height: auto !important;
+    margin: 0 auto;
+    padding: 10px clamp(18px, 3vw, 44px) !important;
+}
+
+.admin-brand {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
     min-width: 0;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid rgba(0, 32, 150, 0.055);
-    border-radius: 10px;
-    background: #FFFFFF;
-    color: #27344D;
-    font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.64rem;
-    font-weight: 650;
-    text-align: left;
-    white-space: normal;
+    line-height: 0;
 }
 
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button:hover {
-    border-color: rgba(1, 82, 244, 0.16);
-    background: #F5F8FF;
-    color: var(--sway-deep, #002096);
+.admin-brand-logo {
+    display: block;
+    width: clamp(118px, 10vw, 154px) !important;
+    max-width: 100%;
+    max-height: 42px;
+    object-fit: contain;
+    object-position: left center;
 }
 
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button.active {
-    border-color: rgba(1, 82, 244, 0.15);
-    background: rgba(1, 82, 244, 0.085);
-    color: var(--sway-deep, #002096);
-    box-shadow: inset 3px 0 0 var(--sway-blue, #0152F4);
+.admin-global-search {
+    width: 100%;
+    max-width: 620px;
+    justify-self: center;
 }
 
-#sway-admin-workspace .sway-settings-direct-nav.active {
-    border-color: rgba(1, 82, 244, 0.13) !important;
-    background: rgba(1, 82, 244, 0.085) !important;
-    color: var(--sway-blue, #0152F4) !important;
-}
-
-#sway-admin-workspace .sway-workspace-nav-group-toggle:focus-visible,
-#sway-admin-workspace .sway-settings-direct-nav:focus-visible,
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button:focus-visible {
-    outline: 3px solid rgba(1, 82, 244, 0.28);
-    outline-offset: 2px;
-}
-
-body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav.active {
-    border-color: rgba(119, 193, 252, 0.16) !important;
-    background: rgba(1, 82, 244, 0.20) !important;
-    color: #A9CCFF !important;
-}
-
-#sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-count {
-    flex: 0 0 auto;
-    margin-left: 8px;
-}
-
-#sway-admin-workspace .sway-workspace-mobile-toggle,
-#sway-admin-workspace .sway-workspace-mobile-close,
-.admin-header .admin-mobile-sidebar-toggle {
-    display: none !important;
-}
-
-#sway-admin-workspace .sway-workspace-main {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-}
-
-#sway-admin-workspace .sway-workspace-heading {
-    padding-left: 0 !important;
-}
-
-body.sway-dark-mode #sway-admin-workspace nav.sway-workspace-sidebar.sway-top-nav {
-    border-color: rgba(119, 193, 252, 0.13) !important;
-    background: rgba(13, 23, 43, 0.94) !important;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18) !important;
-}
-
-body.sway-dark-mode #sway-admin-workspace .sway-top-nav-heading strong,
-body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-group-toggle,
-body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav {
-    color: #C2CDE0 !important;
-}
-
-body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-group-toggle,
-body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav {
-    border-color: rgba(151, 176, 214, 0.17) !important;
-    background: rgba(255, 255, 255, 0.035) !important;
+.admin-global-search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px !important;
+    padding: 0 12px;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 11px !important;
+    background: #F7F9FC !important;
     box-shadow: none !important;
 }
 
-body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle,
-body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle {
-    border-color: rgba(119, 193, 252, 0.16) !important;
-    background: rgba(1, 82, 244, 0.20) !important;
-    color: #A9CCFF !important;
+.admin-global-search-field:focus-within {
+    border-color: var(--admin-blue) !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 0 0 3px rgba(1, 82, 244, 0.13) !important;
 }
 
-body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-items {
-    border-color: rgba(119, 193, 252, 0.13);
-    background: rgba(13, 23, 43, 0.985);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+.admin-global-search-icon {
+    flex: 0 0 auto;
+    color: #52627A !important;
 }
 
-body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button {
-    border-color: rgba(119, 193, 252, 0.085);
-    background: rgba(255, 255, 255, 0.035);
-    color: #D9E2F1;
+.admin-global-search-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
 }
 
-body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button:hover,
-body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button.active {
-    border-color: rgba(119, 193, 252, 0.16);
-    background: rgba(1, 82, 244, 0.20);
-    color: #C0D9FF;
+.admin-global-search-field input {
+    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--admin-text) !important;
+    font: inherit !important;
+    font-size: 13.5px !important;
+    outline: 0 !important;
+    box-shadow: none !important;
 }
 
-@media (max-width: 980px) {
-    #sway-admin-workspace .sway-workspace-shell.sway-top-nav-shell {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) !important;
-        gap: 17px !important;
-    }
-
-    #sway-admin-workspace nav.sway-workspace-sidebar.sway-top-nav {
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        min-height: 0 !important;
-        height: auto !important;
-        max-height: none !important;
-        padding: 11px 11px 9px !important;
-        border-radius: 16px !important;
-        overflow: visible !important;
-        transform: none !important;
-    }
-
-    #sway-admin-workspace .sway-workspace-nav-scroll {
-        flex-wrap: nowrap !important;
-        column-gap: 6px !important;
-        row-gap: 0 !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        padding-bottom: 7px !important;
-        scrollbar-width: none;
-        overscroll-behavior-x: contain;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    #sway-admin-workspace .sway-workspace-nav-scroll::-webkit-scrollbar {
-        display: none;
-    }
-
-    #sway-admin-workspace .sway-workspace-nav-group-toggle,
-    #sway-admin-workspace .sway-settings-direct-nav {
-        min-height: 42px !important;
-        padding: 0 12px !important;
-        font-size: 0.64rem !important;
-    }
-
-    #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-items {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-height: min(420px, calc(100dvh - 180px));
-        padding: 10px;
-    }
-
-    #sway-admin-workspace .sway-workspace-heading {
-        padding-left: 0 !important;
-    }
-
-    #sway-admin-workspace .sway-workspace-heading-actions {
-        width: auto;
-    }
+.admin-global-search-field input::placeholder {
+    color: #65748A !important;
+    opacity: 1;
 }
 
-@media (max-width: 520px) {
-    #sway-admin-workspace .sway-top-nav-heading {
-        padding-inline: 3px;
-    }
-
-    #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-items {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
-    }
-
-    #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspace-nav-button {
-        min-height: 43px;
-    }
-
-    #sway-admin-workspace .sway-workspace-heading {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    #sway-admin-workspace .sway-workspace-heading-actions {
-        width: 100%;
-        justify-content: flex-start;
-    }
+.admin-global-search-field kbd {
+    flex: 0 0 auto;
+    padding: 3px 6px;
+    border: 1px solid #D7DFEA;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: #52627A;
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1.3;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    #sway-admin-workspace .sway-workspace-nav-group-toggle,
-    #sway-admin-workspace .sway-settings-direct-nav,
-    #sway-admin-workspace .sway-workspace-nav-group-toggle i {
-        transition: none !important;
-    }
+.admin-global-search-results {
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 18px 42px rgba(16, 32, 58, 0.13) !important;
 }
 
+.admin-header-right {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px !important;
+    min-width: 0;
+}
 
-/* =========================================================
-   STAGE 3 — HYBRID BUSINESS OVERVIEW HERO
-   Uses only authenticated workspace identity and live state.
-   ========================================================= */
+.admin-theme-toggle,
+.admin-notification-toggle,
+.logout-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 40px;
+    min-height: 40px !important;
+    padding: 0 11px !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    color: #31415B !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.admin-theme-toggle:hover,
+.admin-notification-toggle:hover,
+.logout-button:hover {
+    border-color: #BAC9DE !important;
+    background: #F7F9FC !important;
+    color: var(--admin-blue-deep) !important;
+    transform: none !important;
+}
+
+.admin-notification-toggle {
+    position: relative;
+    width: 40px;
+    padding: 0 !important;
+}
+
+.admin-notification-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+}
+
+.admin-notification-badge {
+    top: -4px !important;
+    right: -4px !important;
+    min-width: 17px !important;
+    height: 17px !important;
+    padding: 0 4px !important;
+    border: 2px solid #FFFFFF !important;
+    background: #B42318 !important;
+    color: #FFFFFF !important;
+    font-size: 10px !important;
+    line-height: 13px !important;
+}
+
+.admin-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 10px !important;
+    border: 1px solid #DCE9DF;
+    border-radius: 8px !important;
+    background: #F3FAF5 !important;
+    color: #245B35 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    white-space: nowrap;
+}
+
+.admin-status span {
+    color: inherit !important;
+}
+
+.admin-mobile-sidebar-toggle {
+    display: none !important;
+}
+
+/* ---------- Main canvas ---------- */
+
+.admin-main {
+    position: relative;
+    width: min(100%, 1760px);
+    margin: 0 auto !important;
+    padding: 30px clamp(18px, 3vw, 44px) 88px !important;
+    background: transparent !important;
+}
+
+.admin-main > .admin-intro,
+.admin-main > .security-notice {
+    display: none !important;
+}
+
+#sway-admin-workspace {
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+.sway-workspace-shell.sway-sidebar-shell {
+    display: grid !important;
+    grid-template-columns: 256px minmax(0, 1fr) !important;
+    align-items: start !important;
+    gap: clamp(20px, 2.4vw, 32px) !important;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible !important;
+}
+
+.sway-workspace-sidebar.sway-sidebar-nav {
+    position: sticky !important;
+    top: calc(var(--admin-header-height) + 18px) !important;
+    z-index: 20;
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    align-self: start;
+    width: 100%;
+    height: calc(100dvh - var(--admin-header-height) - 38px) !important;
+    max-height: calc(100dvh - var(--admin-header-height) - 38px) !important;
+    min-height: 480px;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: var(--admin-radius-lg) !important;
+    background: #FFFFFF !important;
+    box-shadow: var(--admin-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.sway-workspace-sidebar.sway-sidebar-nav::before,
+.sway-workspace-sidebar.sway-sidebar-nav::after {
+    display: none !important;
+    content: none !important;
+}
+
+.sway-workspace-sidebar-head {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 76px !important;
+    padding: 15px 17px !important;
+    border-bottom: 1px solid var(--admin-border) !important;
+    background: #FFFFFF !important;
+}
+
+.sway-workspace-sidebar-brand {
+    display: grid;
+    gap: 3px !important;
+    min-width: 0;
+}
+
+.sway-workspace-sidebar-kicker {
+    color: var(--admin-blue-deep) !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.13em !important;
+    line-height: 1.2;
+}
+
+.sway-workspace-sidebar-brand strong {
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.25 !important;
+}
+
+.sway-workspace-sidebar-brand strong::after {
+    display: none !important;
+    content: none !important;
+}
+
+.sway-workspace-mobile-close {
+    display: none !important;
+}
+
+.sway-workspace-nav-scroll {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    padding: 12px 11px 16px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #CFD8E5 transparent;
+}
+
+.sway-workspace-nav-scroll::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sway-workspace-nav-scroll::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    background: #CFD8E5;
+}
+
+.sway-workspace-nav-group {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    margin: 0 0 5px !important;
+    padding: 0 0 6px !important;
+    overflow: visible !important;
+}
+
+.sway-workspace-nav-group:not(:last-child)::after {
+    content: none !important;
+    display: none !important;
+}
+
+.sway-workspace-nav-group-toggle,
+.sway-settings-direct-nav {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    min-height: 44px !important;
+    padding: 6px 9px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #40516B !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.35 !important;
+    text-align: left;
+    white-space: normal !important;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sway-workspace-nav-group-toggle:hover,
+.sway-settings-direct-nav:hover {
+    border-color: #E4EBF4 !important;
+    background: #F7F9FC !important;
+    color: var(--admin-blue-deep) !important;
+}
+
+.sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle {
+    color: var(--admin-blue-deep) !important;
+    background: #F3F6FC !important;
+}
+
+.sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle {
+    border-color: #E1E9F6 !important;
+    background: #F4F7FC !important;
+    color: var(--admin-blue-deep) !important;
+}
+
+.sway-workspace-nav-group-label {
+    display: flex !important;
+    align-items: center;
+    gap: 10px !important;
+    min-width: 0;
+}
+
+.sway-workspace-nav-group-label > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sway-workspace-nav-group-icon {
+    display: grid !important;
+    flex: 0 0 30px !important;
+    place-items: center;
+    width: 30px !important;
+    height: 30px !important;
+    border: 1px solid #E7ECF3 !important;
+    border-radius: 8px !important;
+    background: #F7F9FC !important;
+    color: #53637A !important;
+    box-shadow: none !important;
+}
+
+.sway-workspace-nav-group-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.sway-workspace-nav-group.has-active .sway-workspace-nav-group-icon,
+.sway-workspace-nav-group.open .sway-workspace-nav-group-icon {
+    border-color: #D8E5FF !important;
+    background: #EAF1FF !important;
+    color: var(--admin-blue-deep) !important;
+}
+
+.sway-workspace-nav-group-toggle > i {
+    flex: 0 0 auto;
+    color: #6B7A90 !important;
+    font-size: 13px !important;
+    font-style: normal;
+    line-height: 1;
+    transition: transform 140ms ease;
+}
+
+.sway-workspace-nav-group.collapsed .sway-workspace-nav-group-toggle > i {
+    transform: rotate(-90deg);
+}
+
+.sway-workspace-nav-items {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    gap: 3px !important;
+    max-height: none !important;
+    margin: 5px 0 2px !important;
+    padding: 0 0 0 39px !important;
+    overflow: visible !important;
+}
+
+.sway-workspace-nav-items[hidden] {
+    display: none !important;
+}
+
+.sway-workspace-nav-button {
+    position: relative !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100% !important;
+    min-height: 39px !important;
+    padding: 8px 10px !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #45556D !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 550 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.35 !important;
+    text-align: left;
+    white-space: normal !important;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sway-workspace-nav-button > span:not(.sway-workspace-count):not(.sway-workspace-nav-group-icon) {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: ellipsis !important;
+    white-space: normal !important;
+}
+
+.sway-workspace-nav-button:hover {
+    border-color: #E5ECF5 !important;
+    background: #F7F9FC !important;
+    color: var(--admin-blue-deep) !important;
+    transform: none !important;
+}
+
+.sway-workspace-nav-button.active {
+    border-color: #D7E4FF !important;
+    background: var(--admin-blue-soft) !important;
+    color: #002B9B !important;
+    box-shadow: inset 3px 0 0 var(--admin-blue) !important;
+    font-weight: 750 !important;
+}
+
+.sway-workspace-nav-button.active::before {
+    display: none !important;
+    content: none !important;
+}
+
+.sway-workspace-count {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 21px !important;
+    min-height: 21px !important;
+    padding: 0 6px !important;
+    border: 1px solid #DFE6F0 !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    color: #40516B !important;
+    font-size: 10.5px !important;
+    font-weight: 750 !important;
+    line-height: 1;
+}
+
+.sway-workspace-nav-button.active .sway-workspace-count {
+    border-color: #C8DAFF !important;
+    background: #FFFFFF !important;
+    color: #002B9B !important;
+    box-shadow: none !important;
+}
+
+.sway-settings-direct-nav {
+    justify-content: flex-start !important;
+    margin: 2px 0 8px;
+    border-color: #E5ECF5 !important;
+    background: #FFFFFF !important;
+}
+
+.sway-settings-direct-nav .sway-workspace-nav-group-icon {
+    width: 25px !important;
+    height: 25px !important;
+    flex-basis: 25px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+}
+
+.sway-settings-direct-nav.active {
+    border-color: #D7E4FF !important;
+    background: var(--admin-blue-soft) !important;
+    color: #002B9B !important;
+}
+
+.sway-workspace-main {
+    min-width: 0 !important;
+    width: 100%;
+}
+
+.sway-workspace-view {
+    display: grid;
+    gap: 24px !important;
+    min-width: 0;
+}
+
+/* ---------- Page hierarchy ---------- */
+
+.sway-workspace-heading {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+    min-width: 0;
+    margin: 0 0 2px !important;
+    padding: 0 !important;
+}
+
+.sway-workspace-heading-copy {
+    min-width: 0;
+}
+
+.sway-workspace-heading .admin-label {
+    display: none !important;
+}
+
+#sway-admin-workspace .sway-workspace-heading h1,
+#sway-admin-workspace .sway-workspace-heading h2 {
+    margin: 0 !important;
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(25px, 2.2vw, 32px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.045em !important;
+    line-height: 1.16 !important;
+}
+
+.sway-workspace-heading p {
+    max-width: 760px;
+    margin: 7px 0 0 !important;
+    color: var(--admin-muted) !important;
+    font-size: 13.5px !important;
+    font-weight: 450 !important;
+    line-height: 1.6 !important;
+}
+
+.sway-workspace-heading-actions {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px !important;
+    flex-wrap: wrap;
+}
+
+.sway-workspace-button,
+.sway-row-action,
+.sway-quick-action {
+    min-height: 38px;
+    padding: 8px 12px !important;
+    border: 1px solid var(--admin-border-strong) !important;
+    border-radius: 8px !important;
+    background: #FFFFFF !important;
+    color: #243650 !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.35;
+    cursor: pointer;
+}
+
+.sway-workspace-button:hover,
+.sway-row-action:hover,
+.sway-quick-action:hover {
+    border-color: #AEBFD7 !important;
+    background: #F7F9FC !important;
+    color: var(--admin-blue-deep) !important;
+    transform: none !important;
+}
+
+.sway-workspace-button.primary {
+    border-color: var(--admin-blue) !important;
+    background: var(--admin-blue) !important;
+    color: #FFFFFF !important;
+}
+
+.sway-workspace-button.primary:hover {
+    border-color: var(--admin-blue-deep) !important;
+    background: var(--admin-blue-deep) !important;
+    color: #FFFFFF !important;
+}
+
+/* ---------- Overview ---------- */
 
 #sway-admin-workspace .sway-overview-hero {
-    position: relative;
-    isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
     gap: 25px;
-    width: 100%;
-    margin: 4px 0 22px;
-    padding: clamp(22px, 3vw, 34px);
-    overflow: hidden;
-    border: 1px solid rgba(0, 32, 150, 0.10);
-    border-radius: 23px;
-    background:
-        radial-gradient(ellipse at 92% 0%, rgba(44, 145, 252, 0.13), transparent 38%),
-        linear-gradient(118deg, #FFFFFF 0%, #F8FAFF 58%, #F1F6FF 100%);
-    box-shadow:
-        0 18px 48px rgba(13, 35, 78, 0.065),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-#sway-admin-workspace .sway-overview-hero::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -95px;
-    right: 0;
-    width: 280px;
-    height: 280px;
-    border: 1px solid rgba(1, 82, 244, 0.075);
-    border-radius: 50%;
-    box-shadow:
-        0 0 0 28px rgba(1, 82, 244, 0.018),
-        0 0 0 58px rgba(1, 82, 244, 0.014);
-    pointer-events: none;
+    margin: 0 !important;
+    padding: clamp(22px, 2.6vw, 32px) !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: var(--admin-radius-lg) !important;
+    background: #FFFFFF !important;
+    box-shadow: var(--admin-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 #sway-admin-workspace .sway-overview-hero-main {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 24px;
-    min-width: 0;
 }
 
 #sway-admin-workspace .sway-overview-hero-copy {
@@ -473,47 +753,42 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 #sway-admin-workspace .sway-overview-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 13px;
-    color: #31517F;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.58rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
+    gap: 7px;
+    margin-bottom: 9px;
+    color: var(--admin-blue-deep) !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.12em !important;
 }
 
 #sway-admin-workspace .sway-overview-accent-dot {
     width: 7px;
     height: 7px;
-    border-radius: 50%;
-    background: #0152F4;
-    box-shadow: 0 0 0 4px rgba(1, 82, 244, 0.10);
+    border-radius: 2px;
+    background: var(--admin-blue);
+    box-shadow: none !important;
 }
 
-#sway-admin-workspace .sway-overview-hero-copy h2 {
-    margin: 0;
-    color: #17243A;
-    font-family: 'Raleway', 'Montserrat', sans-serif;
-    font-size: clamp(1.65rem, 3.1vw, 2.45rem);
-    font-weight: 800;
-    letter-spacing: -0.055em;
-    line-height: 1.12;
+#sway-admin-workspace .sway-overview-hero-copy h1 {
+    margin: 0 !important;
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(27px, 2.6vw, 36px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.05em !important;
+    line-height: 1.12 !important;
 }
 
 #sway-admin-workspace .sway-overview-hero-copy p {
-    max-width: 560px;
-    margin: 11px 0 0;
-    color: #66738A;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 500;
-    line-height: 1.7;
+    margin: 9px 0 0 !important;
+    color: var(--admin-muted) !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
 }
 
 #sway-admin-workspace .sway-overview-hero-actions {
     display: flex;
     flex: 0 0 auto;
-    flex-wrap: wrap;
     align-items: center;
     gap: 9px;
 }
@@ -523,57 +798,53 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    min-height: 43px;
-    padding: 0 15px;
-    border: 1px solid transparent;
-    border-radius: 11px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.66rem;
-    font-weight: 750;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--admin-border-strong);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #283A55;
+    box-shadow: none;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
     cursor: pointer;
-    transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
-    touch-action: manipulation;
 }
 
 #sway-admin-workspace .sway-overview-primary-action {
-    border-color: #0031C5;
-    background: linear-gradient(135deg, #0031C5, #0152F4);
+    border-color: var(--admin-blue);
+    background: var(--admin-blue);
     color: #FFFFFF;
-    box-shadow: 0 7px 17px rgba(1, 82, 244, 0.19);
 }
 
-#sway-admin-workspace .sway-overview-secondary-action {
-    border-color: rgba(0, 32, 150, 0.12);
-    background: rgba(255, 255, 255, 0.78);
-    color: #243550;
+#sway-admin-workspace .sway-overview-primary-action:hover {
+    border-color: var(--admin-blue-deep);
+    background: var(--admin-blue-deep);
 }
 
-#sway-admin-workspace .sway-overview-primary-action:hover,
 #sway-admin-workspace .sway-overview-secondary-action:hover {
-    transform: translateY(-1px);
-}
-
-#sway-admin-workspace .sway-overview-primary-action:focus-visible,
-#sway-admin-workspace .sway-overview-secondary-action:focus-visible {
-    outline: 3px solid rgba(1, 82, 244, 0.28);
-    outline-offset: 3px;
+    border-color: #AFC0D8;
+    background: #F7F9FC;
 }
 
 #sway-admin-workspace .sway-overview-hero-metrics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid rgba(0, 32, 150, 0.09);
-    padding-top: 19px;
+    gap: 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--admin-border);
 }
 
 #sway-admin-workspace .sway-overview-hero-metric {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    display: grid;
+    align-content: start;
+    gap: 5px;
     min-width: 0;
     padding: 0 19px;
-    border-left: 1px solid rgba(0, 32, 150, 0.085);
+    border-left: 1px solid var(--admin-border);
 }
 
 #sway-admin-workspace .sway-overview-hero-metric:first-child {
@@ -586,94 +857,1073 @@ body.sway-dark-mode #sway-admin-workspace .sway-top-nav-menu-layer .sway-workspa
 }
 
 #sway-admin-workspace .sway-overview-hero-metric span {
-    color: #69768B;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.61rem;
-    font-weight: 650;
+    color: var(--admin-muted) !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1.4;
 }
 
 #sway-admin-workspace .sway-overview-hero-metric strong {
-    overflow-wrap: anywhere;
-    color: #1B2A43;
-    font-family: 'Raleway', 'Montserrat', sans-serif;
-    font-size: clamp(1.25rem, 2vw, 1.8rem);
-    font-weight: 800;
-    letter-spacing: -0.045em;
-    line-height: 1.2;
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(22px, 2vw, 29px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.04em !important;
+    line-height: 1.2 !important;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 #sway-admin-workspace .sway-overview-hero-metric small {
-    color: #8290A5;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.58rem;
-    font-weight: 500;
-    line-height: 1.5;
+    color: var(--admin-subtle) !important;
+    font-size: 11.5px !important;
+    line-height: 1.45;
 }
 
+/* ---------- Shared cards, tables and forms ---------- */
+
+#sway-admin-workspace .sway-panel,
+#sway-admin-workspace .sway-stat-card,
+#sway-admin-workspace .sway-attention-panel,
+#sway-admin-workspace .sway-followup-automation,
+#sway-admin-workspace .sway-revenue-pipeline,
+#sway-admin-workspace .sway-insight-panel,
+#sway-admin-workspace .sway-email-inbox-panel,
+#sway-admin-workspace .sway-email-summary,
+#sway-admin-workspace .sway-cash-flow-panel {
+    border: 1px solid var(--admin-border) !important;
+    border-radius: var(--admin-radius-lg) !important;
+    background: #FFFFFF !important;
+    box-shadow: var(--admin-shadow) !important;
+}
+
+#sway-admin-workspace .sway-panel {
+    padding: clamp(17px, 2vw, 24px) !important;
+}
+
+#sway-admin-workspace .sway-panel-title {
+    align-items: flex-start;
+    margin-bottom: 17px !important;
+    gap: 12px;
+}
+
+#sway-admin-workspace .sway-panel-title h3 {
+    margin: 0 !important;
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.3 !important;
+}
+
+#sway-admin-workspace .sway-panel-title p {
+    margin: 5px 0 0 !important;
+    color: var(--admin-muted) !important;
+    font-size: 12.5px !important;
+    line-height: 1.5 !important;
+}
+
+#sway-admin-workspace .sway-stat-card {
+    min-width: 0;
+    padding: 18px !important;
+}
+
+#sway-admin-workspace .sway-stat-card .label {
+    color: var(--admin-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.4 !important;
+}
+
+#sway-admin-workspace .sway-stat-card .value {
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: 25px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.035em !important;
+    line-height: 1.2 !important;
+}
+
+#sway-admin-workspace .sway-stat-card .hint {
+    color: var(--admin-muted) !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+}
+
+#sway-admin-workspace .sway-workspace-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+}
+
+#sway-admin-workspace .sway-table-wrap {
+    max-width: 100%;
+    overflow-x: auto !important;
+    border: 1px solid #E8EDF4;
+    border-radius: 10px;
+    background: #FFFFFF;
+    -webkit-overflow-scrolling: touch;
+}
+
+#sway-admin-workspace .sway-table {
+    min-width: 620px;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#sway-admin-workspace .sway-table th {
+    padding: 12px 13px !important;
+    border-bottom: 1px solid var(--admin-border) !important;
+    background: #F7F9FC !important;
+    color: #40516B !important;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.025em !important;
+    line-height: 1.35 !important;
+    white-space: nowrap;
+}
+
+#sway-admin-workspace .sway-table td {
+    padding: 13px !important;
+    border-bottom: 1px solid #E9EEF4 !important;
+    color: #243650 !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+    vertical-align: middle;
+}
+
+#sway-admin-workspace .sway-table tr:last-child td {
+    border-bottom: 0 !important;
+}
+
+#sway-admin-workspace .sway-table tbody tr:hover td {
+    background: #FAFBFD;
+}
+
+#sway-admin-workspace .sway-table-empty,
+#sway-admin-workspace .sway-loading,
+#sway-admin-workspace .sway-error {
+    padding: 28px 18px !important;
+    color: var(--admin-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+
+#sway-admin-workspace .sway-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 7px !important;
+    border: 1px solid #E0E6EF;
+    border-radius: 6px !important;
+    background: #F3F6FA !important;
+    color: #35465E !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+}
+
+#sway-admin-workspace .sway-chip.success {
+    border-color: #D1E9D8;
+    background: var(--admin-success-bg) !important;
+    color: var(--admin-success) !important;
+}
+
+#sway-admin-workspace .sway-chip.warning {
+    border-color: #F2E2B9;
+    background: var(--admin-warning-bg) !important;
+    color: var(--admin-warning) !important;
+}
+
+#sway-admin-workspace .sway-chip.danger {
+    border-color: #F4CCCC;
+    background: var(--admin-danger-bg) !important;
+    color: var(--admin-danger) !important;
+}
+
+#sway-admin-workspace .sway-chip.neutral {
+    border-color: #E0E6EF;
+    background: #F3F6FA !important;
+    color: #43536A !important;
+}
+
+#sway-admin-workspace .sway-row-actions {
+    gap: 6px !important;
+}
+
+#sway-admin-workspace .sway-row-action {
+    min-height: 32px !important;
+    padding: 6px 9px !important;
+    font-size: 11.5px !important;
+}
+
+#sway-admin-workspace .sway-form-field {
+    gap: 7px !important;
+}
+
+#sway-admin-workspace .sway-form-field label {
+    color: #243650 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+}
+
+#sway-admin-workspace .sway-form-field input,
+#sway-admin-workspace .sway-form-field select,
+#sway-admin-workspace .sway-form-field textarea,
+#sway-admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+#sway-admin-workspace select,
+#sway-admin-workspace textarea {
+    min-height: 43px;
+    padding: 10px 12px !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    background: #FFFFFF !important;
+    color: #14243E !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+}
+
+#sway-admin-workspace .sway-form-field textarea,
+#sway-admin-workspace textarea {
+    min-height: 108px;
+    resize: vertical;
+}
+
+#sway-admin-workspace .sway-form-field input:focus,
+#sway-admin-workspace .sway-form-field select:focus,
+#sway-admin-workspace .sway-form-field textarea:focus,
+#sway-admin-workspace input:focus,
+#sway-admin-workspace select:focus,
+#sway-admin-workspace textarea:focus {
+    border-color: var(--admin-blue) !important;
+    box-shadow: 0 0 0 3px rgba(1, 82, 244, 0.13) !important;
+    outline: 0 !important;
+}
+
+#sway-admin-workspace .sway-form-field small {
+    color: var(--admin-muted) !important;
+    font-size: 11.5px !important;
+    line-height: 1.5 !important;
+}
+
+/* Keep destructive, warning and success states text-led and unambiguous. */
+#sway-admin-workspace .sway-row-action.danger,
+#sway-admin-workspace .sway-workspace-button.danger {
+    color: var(--admin-danger) !important;
+}
+
+/* ---------- Dialogs and quick create ---------- */
+
+#sway-admin-workspace .sway-modal-card {
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 16px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 20px 60px rgba(16, 32, 58, 0.18) !important;
+}
+
+#sway-admin-workspace .sway-modal-header h3 {
+    color: var(--admin-text) !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: 21px !important;
+    line-height: 1.25 !important;
+}
+
+#sway-admin-workspace .sway-modal-close {
+    width: 38px !important;
+    height: 38px !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 8px !important;
+    background: #F7F9FC !important;
+    color: #34445D !important;
+}
+
+#sway-admin-workspace .sway-modal-actions {
+    gap: 9px !important;
+}
+
+#sway-admin-workspace .sway-quick-create {
+    right: clamp(18px, 2.5vw, 36px) !important;
+    bottom: 24px !important;
+    z-index: 1200 !important;
+}
+
+#sway-admin-workspace .sway-quick-create-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 104px !important;
+    min-height: 44px !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--admin-blue) !important;
+    border-radius: 10px !important;
+    background: var(--admin-blue) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 20px rgba(0, 32, 150, 0.16) !important;
+    font-size: 12.5px !important;
+    font-weight: 750 !important;
+}
+
+#sway-admin-workspace .sway-quick-create-toggle:hover {
+    border-color: var(--admin-blue-deep) !important;
+    background: var(--admin-blue-deep) !important;
+    transform: none !important;
+}
+
+#sway-admin-workspace .sway-quick-create-menu {
+    width: min(320px, calc(100vw - 32px)) !important;
+    padding: 12px !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 18px 44px rgba(16, 32, 58, 0.16) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+#sway-admin-workspace .sway-quick-create-menu[hidden] {
+    display: none !important;
+}
+
+#sway-admin-workspace .sway-quick-create-heading {
+    padding: 4px 5px 11px !important;
+}
+
+#sway-admin-workspace .sway-quick-create-heading span {
+    color: var(--admin-text) !important;
+    font-size: 13px !important;
+}
+
+#sway-admin-workspace .sway-quick-create-heading small {
+    color: var(--admin-muted) !important;
+    font-size: 11.5px !important;
+}
+
+#sway-admin-workspace .sway-quick-create-grid {
+    gap: 7px !important;
+}
+
+#sway-admin-workspace .sway-quick-create-item {
+    min-height: 42px !important;
+    padding: 9px 10px !important;
+    border: 1px solid #E5EAF1 !important;
+    border-radius: 8px !important;
+    background: #FFFFFF !important;
+    color: #2B3B54 !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+}
+
+#sway-admin-workspace .sway-quick-create-item:hover,
+#sway-admin-workspace .sway-quick-create-item:focus-visible {
+    border-color: #B7C9E7 !important;
+    background: #F5F8FD !important;
+    color: var(--admin-blue-deep) !important;
+    transform: none !important;
+}
+
+/* ---------- Attention panel ---------- */
+
+#sway-admin-workspace .sway-attention-panel {
+    margin: 0 !important;
+    padding: 20px !important;
+    background: #FFFFFF !important;
+}
+
+#sway-admin-workspace .sway-attention-panel::before {
+    display: none !important;
+}
+
+#sway-admin-workspace .sway-attention-header h3 {
+    color: var(--admin-text) !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+}
+
+#sway-admin-workspace .sway-attention-header p,
+#sway-admin-workspace .sway-attention-more {
+    color: var(--admin-muted) !important;
+    font-size: 12px !important;
+}
+
+#sway-admin-workspace .sway-attention-item {
+    border-color: #E6EBF2 !important;
+    border-radius: 9px !important;
+    background: #FFFFFF !important;
+    color: var(--admin-text) !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-attention-item:hover {
+    border-color: #C7D5E8 !important;
+    background: #F8FAFD !important;
+    transform: none !important;
+}
+
+#sway-admin-workspace .sway-attention-copy strong {
+    color: var(--admin-text) !important;
+    font-size: 12.5px !important;
+}
+
+#sway-admin-workspace .sway-attention-copy span {
+    color: var(--admin-muted) !important;
+    font-size: 11.5px !important;
+}
+
+/* ---------- Global focus and motion ---------- */
+
+:where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [tabindex]:not([tabindex="-1"])
+):focus-visible {
+    outline: 3px solid rgba(1, 82, 244, 0.45) !important;
+    outline-offset: 2px !important;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Dark theme ---------- */
+
+body.sway-dark-mode {
+    --admin-bg: #0D1524;
+    --admin-surface: #152136;
+    --admin-surface-soft: #1A2940;
+    --admin-surface-hover: #20324D;
+    --admin-text: #F0F4FA;
+    --admin-muted: #B3C0D2;
+    --admin-subtle: #9EADC2;
+    --admin-border: #2B3B53;
+    --admin-border-strong: #3B4D66;
+    --admin-blue-soft: #1A3158;
+    color-scheme: dark;
+    background: var(--admin-bg) !important;
+    color: var(--admin-text) !important;
+}
+
+body.sway-dark-mode .admin-header {
+    border-bottom-color: #2B3B53 !important;
+    background: rgba(15, 24, 40, 0.97) !important;
+}
+
+body.sway-dark-mode .admin-global-search-field,
+body.sway-dark-mode .admin-theme-toggle,
+body.sway-dark-mode .admin-notification-toggle,
+body.sway-dark-mode .logout-button {
+    border-color: #34465F !important;
+    background: #17263C !important;
+    color: #E5ECF6 !important;
+}
+
+body.sway-dark-mode .admin-global-search-field input {
+    color: #F0F4FA !important;
+}
+
+body.sway-dark-mode .admin-global-search-field input::placeholder,
+body.sway-dark-mode .admin-global-search-icon {
+    color: #B3C0D2 !important;
+}
+
+body.sway-dark-mode .admin-global-search-results,
+body.sway-dark-mode .admin-notification-panel {
+    border-color: #34465F !important;
+    background: #17263C !important;
+    color: #F0F4FA !important;
+}
+
+body.sway-dark-mode .admin-status {
+    border-color: #28523A !important;
+    background: #142D22 !important;
+    color: #B8E2C5 !important;
+}
+
+body.sway-dark-mode .admin-main {
+    background: transparent !important;
+}
+
+body.sway-dark-mode .sway-workspace-sidebar.sway-sidebar-nav,
+body.sway-dark-mode #sway-admin-workspace .sway-panel,
+body.sway-dark-mode #sway-admin-workspace .sway-stat-card,
+body.sway-dark-mode #sway-admin-workspace .sway-attention-panel,
+body.sway-dark-mode #sway-admin-workspace .sway-email-inbox-panel,
+body.sway-dark-mode #sway-admin-workspace .sway-email-summary,
+body.sway-dark-mode #sway-admin-workspace .sway-modal-card,
 body.sway-dark-mode #sway-admin-workspace .sway-overview-hero {
-    border-color: rgba(119, 193, 252, 0.13);
-    background:
-        radial-gradient(ellipse at 92% 0%, rgba(1, 82, 244, 0.22), transparent 38%),
-        linear-gradient(118deg, #101B30 0%, #14223B 100%);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.20);
+    border-color: #2B3B53 !important;
+    background: #152136 !important;
+    box-shadow: none !important;
 }
 
-body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-copy h2,
-body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric strong {
-    color: #F2F6FF;
+body.sway-dark-mode .sway-workspace-sidebar-head {
+    border-bottom-color: #2B3B53 !important;
+    background: #152136 !important;
+}
+
+body.sway-dark-mode .sway-workspace-sidebar-kicker,
+body.sway-dark-mode .sway-workspace-sidebar-brand strong,
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-heading h1,
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-heading h2,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-copy h1,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric strong,
+body.sway-dark-mode #sway-admin-workspace .sway-panel-title h3,
+body.sway-dark-mode #sway-admin-workspace .sway-stat-card .value {
+    color: #F0F4FA !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group-toggle,
+body.sway-dark-mode .sway-settings-direct-nav {
+    border-color: transparent !important;
+    background: transparent !important;
+    color: #CFD9E7 !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group-toggle:hover,
+body.sway-dark-mode .sway-settings-direct-nav:hover,
+body.sway-dark-mode .sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle,
+body.sway-dark-mode .sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle {
+    border-color: #34465F !important;
+    background: #1B2A41 !important;
+    color: #EAF1FF !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group-icon {
+    border-color: #34465F !important;
+    background: #1B2A41 !important;
+    color: #C4D0E1 !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group.has-active .sway-workspace-nav-group-icon,
+body.sway-dark-mode .sway-workspace-nav-group.open .sway-workspace-nav-group-icon {
+    border-color: #46628A !important;
+    background: #213C66 !important;
+    color: #D8E6FF !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-button {
+    color: #C4D0E1 !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-button:hover {
+    border-color: #34465F !important;
+    background: #1B2A41 !important;
+    color: #F1F5FB !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-button.active,
+body.sway-dark-mode .sway-settings-direct-nav.active {
+    border-color: #46628A !important;
+    background: #213C66 !important;
+    color: #F3F7FF !important;
+    box-shadow: inset 3px 0 0 #77C1FC !important;
+}
+
+body.sway-dark-mode .sway-workspace-count,
+body.sway-dark-mode .sway-workspace-nav-button.active .sway-workspace-count {
+    border-color: #415774 !important;
+    background: #1A2B43 !important;
+    color: #E2EAF5 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-heading p,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-copy p,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric span,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric small,
+body.sway-dark-mode #sway-admin-workspace .sway-panel-title p,
+body.sway-dark-mode #sway-admin-workspace .sway-stat-card .label,
+body.sway-dark-mode #sway-admin-workspace .sway-stat-card .hint {
+    color: #B3C0D2 !important;
 }
 
 body.sway-dark-mode #sway-admin-workspace .sway-overview-eyebrow {
-    color: #A9C9F8;
-}
-
-body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-copy p,
-body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric span,
-body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric small {
-    color: #A6B5CC;
+    color: #A9C9F8 !important;
 }
 
 body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metrics,
 body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-metric {
-    border-color: rgba(174, 202, 242, 0.13);
+    border-color: #34465F !important;
 }
 
+body.sway-dark-mode #sway-admin-workspace .sway-table-wrap {
+    border-color: #34465F;
+    background: #152136;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-table th {
+    border-bottom-color: #34465F !important;
+    background: #1A2940 !important;
+    color: #D4DEEB !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-table td {
+    border-bottom-color: #2B3B53 !important;
+    color: #E0E8F3 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-table tbody tr:hover td {
+    background: #1A2940;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-form-field label {
+    color: #E2EAF5 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-form-field input,
+body.sway-dark-mode #sway-admin-workspace .sway-form-field select,
+body.sway-dark-mode #sway-admin-workspace .sway-form-field textarea,
+body.sway-dark-mode #sway-admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+body.sway-dark-mode #sway-admin-workspace select,
+body.sway-dark-mode #sway-admin-workspace textarea {
+    border-color: #42536B !important;
+    background: #101C30 !important;
+    color: #F0F4FA !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-form-field small {
+    color: #B3C0D2 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-chip {
+    border-color: #3B4D66;
+    background: #1C2B42 !important;
+    color: #DCE5F1 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-chip.success {
+    border-color: #2C6542;
+    background: #173525 !important;
+    color: #B9E5C6 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-chip.warning {
+    border-color: #725823;
+    background: #3B2F16 !important;
+    color: #F5DDA5 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-chip.danger {
+    border-color: #793A3A;
+    background: #3B2024 !important;
+    color: #F5C2C2 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-quick-create-toggle,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-primary-action {
+    border-color: #3E7CF4 !important;
+    background: #1B56F6 !important;
+    color: #FFFFFF !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-quick-create-menu,
+body.sway-dark-mode #sway-admin-workspace .sway-quick-create-item,
 body.sway-dark-mode #sway-admin-workspace .sway-overview-secondary-action {
-    border-color: rgba(174, 202, 242, 0.17);
-    background: rgba(255, 255, 255, 0.055);
-    color: #E1EAF8;
+    border-color: #34465F !important;
+    background: #1A2940 !important;
+    color: #ECF2FA !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-quick-create-heading span,
+body.sway-dark-mode #sway-admin-workspace .sway-attention-copy strong {
+    color: #F0F4FA !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-quick-create-heading small,
+body.sway-dark-mode #sway-admin-workspace .sway-attention-copy span {
+    color: #B3C0D2 !important;
+}
+
+/* ---------- Tablet and mobile ---------- */
+
+@media (max-width: 1180px) {
+    .sway-workspace-shell.sway-sidebar-shell {
+        grid-template-columns: 232px minmax(0, 1fr) !important;
+        gap: 18px !important;
+    }
+
+    .admin-header-inner {
+        grid-template-columns: minmax(120px, 160px) minmax(200px, 1fr) auto !important;
+        gap: 16px !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 1180px) {
+    .sway-workspace-shell.sway-sidebar-shell {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0 !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav {
+        position: fixed !important;
+        top: calc(var(--admin-header-height) + 12px) !important;
+        left: max(12px, env(safe-area-inset-left)) !important;
+        right: auto !important;
+        z-index: 1800 !important;
+        width: min(326px, calc(100vw - 24px)) !important;
+        height: calc(100dvh - var(--admin-header-height) - 24px) !important;
+        max-height: calc(100dvh - var(--admin-header-height) - 24px) !important;
+        min-height: 0 !important;
+        border-radius: 14px !important;
+        transform: translateX(calc(-100% - 32px)) !important;
+        transition: transform 200ms ease !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+        transform: translateX(0) !important;
+    }
+
+    .sway-workspace-mobile-close {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 38px !important;
+        height: 38px !important;
+        border: 1px solid #DCE5F1 !important;
+        border-radius: 8px !important;
+        background: #F7F9FC !important;
+        color: #263750 !important;
+        font-size: 21px !important;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .admin-header .admin-header-inner {
+        grid-template-columns: 40px auto minmax(180px, 1fr) auto !important;
+        grid-template-rows: auto auto !important;
+        grid-template-areas:
+            "toggle brand search controls"
+            "welcome welcome welcome welcome" !important;
+        gap: 12px !important;
+        padding-inline: 16px !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-mobile-sidebar-toggle {
+        grid-area: toggle !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-brand {
+        grid-area: brand !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-global-search {
+        grid-area: search !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-header-right {
+        grid-area: controls !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .swayphics-welcome-toast {
+        grid-area: welcome !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--admin-border) !important;
+        border-radius: 9px !important;
+        background: #FFFFFF !important;
+        color: #263750 !important;
+        cursor: pointer;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle span {
+        display: block;
+        width: 16px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] {
+        border-color: #BDCEE8 !important;
+        background: #F2F6FC !important;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:first-child {
+        transform: translateY(6px) rotate(45deg);
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:nth-child(2) {
+        opacity: 0;
+    }
+
+    .admin-header .admin-mobile-sidebar-toggle[aria-expanded="true"] span:last-child {
+        transform: translateY(-6px) rotate(-45deg);
+    }
+
+    .admin-main {
+        padding-top: 24px !important;
+    }
+
+    #sway-admin-workspace.nav-open::before {
+        content: "";
+        position: fixed;
+        inset: var(--admin-header-height) 0 0;
+        z-index: 1700;
+        background: rgba(9, 19, 35, 0.42);
+        pointer-events: auto;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-main {
+        position: relative;
+        z-index: 1;
+    }
+
+    #sway-admin-workspace .sway-workspace-heading {
+        padding-left: 0 !important;
+    }
+
+    #sway-admin-workspace .sway-quick-create {
+        right: max(16px, env(safe-area-inset-right)) !important;
+        bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    }
 }
 
 @media (max-width: 760px) {
+    .admin-header .admin-header-inner {
+        grid-template-columns: 40px minmax(0, 1fr) auto !important;
+        grid-template-rows: auto auto;
+        grid-template-areas: none !important;
+        gap: 9px 11px !important;
+        padding-block: 10px !important;
+    }
+
+    .admin-header .admin-brand {
+        grid-area: auto !important;
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .admin-brand-logo {
+        width: 126px !important;
+        max-height: 36px;
+    }
+
+    .admin-header .admin-global-search {
+        grid-area: auto !important;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        max-width: none;
+    }
+
+    .admin-global-search-field {
+        min-height: 42px !important;
+    }
+
+    .admin-global-search-field kbd {
+        display: none;
+    }
+
+    .admin-header .admin-header-right {
+        grid-area: auto !important;
+        grid-column: 3;
+        grid-row: 1;
+        gap: 6px !important;
+    }
+
+    /* Preserve the authorised greeting-aware three-row header layout. */
+    .admin-header.swayphics-has-welcome {
+        padding-bottom: 12px !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome {
+        grid-template-columns: 38px auto minmax(0, 1fr) !important;
+        grid-template-rows: auto auto auto !important;
+        grid-template-areas:
+            "toggle brand controls"
+            "welcome welcome welcome"
+            "search search search" !important;
+        gap: 8px 10px !important;
+        min-height: 0 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-mobile-sidebar-toggle {
+        grid-area: toggle !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-brand {
+        grid-area: brand !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-header-right {
+        grid-area: controls !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .swayphics-welcome-toast {
+        grid-area: welcome !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        min-height: 38px !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-global-search {
+        display: block !important;
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        grid-area: search !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 3 !important;
+        align-self: start !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .swayphics-welcome-toast {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        position: relative !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-mobile-sidebar-toggle {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-brand {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+    }
+
+    .admin-header .admin-header-inner.swayphics-has-welcome > .admin-header-right {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+    }
+
+    .admin-theme-toggle {
+        width: 38px;
+        min-width: 38px;
+        padding: 0 !important;
+        font-size: 0 !important;
+    }
+
+    .admin-theme-toggle-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .admin-status {
+        display: none !important;
+    }
+
+    .admin-header {
+        position: sticky !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-sidebar.sway-sidebar-nav {
+        top: 112px !important;
+        height: calc(100dvh - 124px) !important;
+        max-height: calc(100dvh - 124px) !important;
+    }
+
+    #sway-admin-workspace.nav-open::before {
+        inset: 112px 0 0;
+    }
+
+    .admin-main {
+        padding: 22px 16px 88px !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-view {
+        gap: 19px !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-heading {
+        align-items: flex-start !important;
+        flex-direction: column;
+        gap: 12px !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-heading-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
     #sway-admin-workspace .sway-overview-hero {
         gap: 20px;
-        padding: 22px 19px;
-        border-radius: 19px;
+        padding: 21px 18px !important;
     }
 
     #sway-admin-workspace .sway-overview-hero-main {
         align-items: flex-start;
         flex-direction: column;
-        gap: 19px;
+        gap: 18px;
     }
 
     #sway-admin-workspace .sway-overview-hero-actions {
         width: 100%;
+        flex-wrap: wrap;
     }
 
     #sway-admin-workspace .sway-overview-primary-action,
     #sway-admin-workspace .sway-overview-secondary-action {
-        flex: 1 1 auto;
+        min-height: 42px;
+        flex: 1 1 150px;
     }
 
     #sway-admin-workspace .sway-overview-hero-metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 18px;
+        gap: 18px 0;
+        padding-top: 18px;
     }
 
     #sway-admin-workspace .sway-overview-hero-metric {
         padding: 0 12px;
+        border-left: 1px solid var(--admin-border);
     }
 
     #sway-admin-workspace .sway-overview-hero-metric:nth-child(odd) {
@@ -684,60 +1934,436 @@ body.sway-dark-mode #sway-admin-workspace .sway-overview-secondary-action {
     #sway-admin-workspace .sway-overview-hero-metric:nth-child(even) {
         padding-right: 0;
     }
-}
 
-@media (max-width: 380px) {
-    #sway-admin-workspace .sway-overview-hero-actions {
-        flex-direction: column;
-        align-items: stretch;
+    #sway-admin-workspace .sway-workspace-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
     }
 
-    #sway-admin-workspace .sway-overview-primary-action,
-    #sway-admin-workspace .sway-overview-secondary-action {
-        width: 100%;
-        flex: 1 1 auto;
+    #sway-admin-workspace .sway-stat-card {
+        padding: 14px !important;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    #sway-admin-workspace .sway-overview-primary-action,
-    #sway-admin-workspace .sway-overview-secondary-action {
-        transition: none !important;
+    #sway-admin-workspace .sway-stat-card .value {
+        font-size: 22px !important;
     }
-}
 
-/* =========================================================
-   STAGE 6 — NARROW MOBILE QUICK-CREATE
-   Keep the persistent create shortcut compact on small screens
-   while preserving its menu and existing action handlers.
-   ========================================================= */
-@media (max-width: 520px) {
+    #sway-admin-workspace .sway-panel {
+        padding: 16px !important;
+    }
+
+    #sway-admin-workspace .sway-modal {
+        align-items: flex-end !important;
+        padding: 10px !important;
+    }
+
+    #sway-admin-workspace .sway-modal-card {
+        width: 100% !important;
+        max-height: calc(100dvh - 20px) !important;
+        padding: 18px !important;
+        border-radius: 14px !important;
+    }
+
+    #sway-admin-workspace .sway-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 13px !important;
+    }
+
+    #sway-admin-workspace .sway-form-field.full {
+        grid-column: auto !important;
+    }
+
     #sway-admin-workspace .sway-quick-create {
-        right: max(12px, env(safe-area-inset-right)) !important;
-        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+        right: max(14px, env(safe-area-inset-right)) !important;
+        bottom: max(14px, env(safe-area-inset-bottom)) !important;
     }
 
     #sway-admin-workspace .sway-quick-create-toggle {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 48px !important;
         min-width: 48px !important;
+        width: 48px !important;
         height: 48px !important;
+        min-height: 48px !important;
+        border-radius: 12px !important;
         padding: 0 !important;
-        border-radius: 999px !important;
-        gap: 0 !important;
-        font-size: 0 !important;
+    }
+
+    #sway-admin-workspace .sway-quick-create-toggle > span:last-child {
+        display: none;
     }
 
     #sway-admin-workspace .sway-quick-create-plus {
-        display: inline-block !important;
-        font-size: 1.3rem !important;
-        line-height: 1 !important;
+        font-size: 23px !important;
+    }
+}
+
+@media (max-width: 520px) {
+    .admin-header .admin-header-inner {
+        grid-template-columns: 40px minmax(0, 1fr) auto !important;
+        grid-template-areas: none !important;
+        gap: 8px !important;
+        padding-inline: 12px !important;
+    }
+
+    .admin-header .admin-header-right {
+        gap: 5px !important;
+    }
+
+    .admin-header .admin-theme-toggle {
+        display: inline-flex !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 !important;
+        font-size: 0 !important;
+    }
+
+    .logout-button {
+        min-width: 40px;
+        min-height: 38px !important;
+        padding-inline: 9px !important;
+        font-size: 11px !important;
+    }
+
+    .admin-brand-logo {
+        width: 116px !important;
+        max-height: 33px;
+    }
+
+    .admin-global-search-field {
+        padding-inline: 10px;
+    }
+
+    .admin-main {
+        padding-inline: 12px !important;
+    }
+
+    #sway-admin-workspace .sway-overview-hero-copy h1 {
+        font-size: 27px !important;
+    }
+
+    #sway-admin-workspace .sway-overview-hero-metric strong {
+        font-size: 21px !important;
+    }
+
+    #sway-admin-workspace .sway-workspace-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 
     #sway-admin-workspace .sway-quick-create-menu {
         right: 0 !important;
-        width: min(290px, calc(100vw - 24px)) !important;
+        width: min(304px, calc(100vw - 24px)) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sway-workspace-sidebar.sway-sidebar-nav,
+    .sway-workspace-nav-group-toggle,
+    .sway-workspace-nav-button {
+        transition: none !important;
+    }
+}
+
+
+/* ---------- Swayphics signature gradient and minimal interface ---------- */
+:root {
+    --admin-signature-gradient: linear-gradient(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%);
+    --admin-action-gradient: linear-gradient(125deg, #002096 0%, #003FCB 52%, #0152F4 100%);
+    --admin-hero-gradient: linear-gradient(125deg, #F7F9FD 0%, #FFFFFF 54%, #EEF5FF 100%);
+}
+
+/* Page titles follow the public site's signature gradient treatment. */
+#sway-admin-workspace .sway-workspace-heading h1,
+#sway-admin-workspace .sway-workspace-heading h2,
+#sway-admin-workspace .sway-overview-hero-copy h1 {
+    width: fit-content;
+    max-width: 100%;
+    color: #002096 !important;
+    background-image: var(--admin-signature-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Keep the content hierarchy vertical: title, description, then actions. */
+#sway-admin-workspace .sway-workspace-heading {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start !important;
+    justify-content: start !important;
+    gap: 14px !important;
+}
+
+#sway-admin-workspace .sway-workspace-heading-copy {
+    width: 100%;
+    max-width: 820px;
+}
+
+#sway-admin-workspace .sway-workspace-heading p {
+    max-width: 70ch;
+    margin-top: 8px !important;
+}
+
+#sway-admin-workspace .sway-workspace-heading-actions {
+    width: 100%;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+}
+
+/* A quiet, pale gradient gives the overview a clear focal point without a
+   saturated blue panel or decorative glow. */
+#sway-admin-workspace .sway-overview-hero {
+    background: var(--admin-hero-gradient) !important;
+    border-color: rgba(1, 82, 244, 0.12) !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-overview-hero-copy h1 {
+    width: fit-content;
+    max-width: 100%;
+}
+
+#sway-admin-workspace .sway-overview-eyebrow {
+    color: #0031C5 !important;
+}
+
+#sway-admin-workspace .sway-overview-accent-dot {
+    display: none !important;
+}
+
+/* Primary actions use the same deep-blue signature gradient as service CTAs. */
+.sway-workspace-button.primary,
+#sway-admin-workspace .sway-overview-primary-action,
+#sway-admin-workspace .sway-quick-create-toggle {
+    border-color: transparent !important;
+    background: var(--admin-action-gradient) !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    box-shadow: 0 8px 20px rgba(0, 32, 150, 0.16) !important;
+}
+
+.sway-workspace-button.primary:hover,
+#sway-admin-workspace .sway-overview-primary-action:hover,
+#sway-admin-workspace .sway-quick-create-toggle:hover {
+    border-color: transparent !important;
+    background: var(--admin-action-gradient) !important;
+    filter: brightness(0.96);
+    box-shadow: 0 10px 24px rgba(0, 32, 150, 0.19) !important;
+    transform: none !important;
+}
+
+.sway-workspace-button.primary:focus-visible,
+#sway-admin-workspace .sway-overview-primary-action:focus-visible,
+#sway-admin-workspace .sway-quick-create-toggle:focus-visible {
+    outline: 3px solid rgba(1, 82, 244, 0.32) !important;
+    outline-offset: 3px !important;
+}
+
+/* Replace chevrons and decorative arrows with a restrained disclosure cue. */
+.sway-workspace-nav-group-toggle > i {
+    display: none !important;
+}
+
+.sway-workspace-nav-group-toggle::after {
+    content: "+";
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: #718096;
+    font-size: 17px;
+    font-weight: 450;
+    line-height: 1;
+}
+
+.sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle::after {
+    content: "−";
+    color: #0031C5;
+}
+
+.sway-ai-record-link-arrow,
+.sway-notification-arrow,
+.sway-ai-insight-arrow,
+.sway-ai-change-radar-arrow {
+    display: none !important;
+}
+
+.sway-actions-menu > summary > span[aria-hidden="true"] {
+    display: none !important;
+}
+
+.sway-actions-menu > summary::after {
+    content: "+";
+    margin-left: 8px;
+    color: #718096;
+    font-size: 16px;
+    font-weight: 450;
+}
+
+.sway-actions-menu[open] > summary::after {
+    content: "−";
+}
+
+/* Simplify navigation chrome while keeping selected and expanded states clear. */
+.sway-workspace-nav-group-icon {
+    width: 22px !important;
+    height: 22px !important;
+    flex-basis: 22px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle,
+.sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle,
+.sway-workspace-nav-button.active {
+    border-color: rgba(1, 82, 244, 0.10) !important;
+    background: linear-gradient(100deg, rgba(0, 32, 150, 0.075) 0%, rgba(44, 145, 252, 0.045) 100%) !important;
+    color: #002096 !important;
+    box-shadow: none !important;
+}
+
+/* Preserve contrast and the same visual hierarchy in the optional dark theme. */
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-heading h1,
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-heading h2,
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero-copy h1 {
+    color: #B8DCFF !important;
+    background-image: linear-gradient(100deg, #B8DCFF 0%, #77C1FC 48%, #2C91FC 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-overview-hero {
+    border-color: rgba(119, 193, 252, 0.16) !important;
+    background: linear-gradient(125deg, #15243B 0%, #14243B 54%, #172B46 100%) !important;
+    box-shadow: none !important;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group-toggle::after,
+body.sway-dark-mode .sway-actions-menu > summary::after {
+    color: #9CB2D0;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle::after {
+    color: #B8DCFF;
+}
+
+body.sway-dark-mode .sway-workspace-nav-group.has-active > .sway-workspace-nav-group-toggle,
+body.sway-dark-mode .sway-workspace-nav-group.open > .sway-workspace-nav-group-toggle,
+body.sway-dark-mode .sway-workspace-nav-button.active {
+    border-color: rgba(119, 193, 252, 0.15) !important;
+    background: linear-gradient(100deg, rgba(44, 145, 252, 0.16) 0%, rgba(0, 32, 150, 0.10) 100%) !important;
+    color: #B8DCFF !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sway-workspace-button.primary,
+    .sway-workspace-nav-group-toggle::after,
+    .sway-actions-menu > summary::after {
+        transition: none !important;
+    }
+}
+
+
+/* ---------- Stable, width-contained sidebar navigation ---------- */
+/* The sidebar is an accordion, not a dropdown. Hide collapsed groups with
+   the existing hidden attribute and avoid animating layout during selection. */
+.sway-workspace-nav-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-anchor: none !important;
+    padding-right: 11px !important;
+}
+
+.sway-workspace-nav-group,
+.sway-workspace-nav-group-toggle,
+.sway-workspace-nav-group-label,
+.sway-workspace-nav-items,
+.sway-workspace-nav-button {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.sway-workspace-nav-group-toggle,
+.sway-workspace-nav-button {
+    width: 100% !important;
+}
+
+.sway-workspace-nav-group-label {
+    flex: 1 1 0 !important;
+}
+
+.sway-workspace-nav-items {
+    transition: none !important;
+    opacity: 1 !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    scroll-margin-block: 8px;
+}
+
+.sway-workspace-nav-items[hidden] {
+    display: none !important;
+}
+
+.sway-workspace-nav-button {
+    scroll-margin-block: 8px;
+}
+
+
+/* Use a real sibling backdrop so its stacking order is deterministic.
+   Workspace clicks outside the drawer continue through the existing close handler. */
+.sway-workspace-mobile-backdrop {
+    display: none !important;
+}
+
+@media (max-width: 1180px) {
+    /* Older inline sidebar styles add a pointer-active ::after backdrop.
+       Both legacy pseudo layers are disabled; the sibling backdrop below is authoritative. */
+    #sway-admin-workspace.nav-open::before,
+    #sway-admin-workspace.nav-open::after {
+        content: none !important;
+        display: none !important;
+        pointer-events: none !important;
+    }
+
+    /* The workspace root participates in the global entrance-motion system.
+       Its transform creates a containing block for fixed descendants, shifting
+       the drawer by the padded workspace origin on narrow screens. */
+    #sway-admin-workspace.nav-open {
+        transform: none !important;
+        transition: none !important;
+        filter: none !important;
+        perspective: none !important;
+        will-change: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-shell {
+        position: relative !important;
+        z-index: 1701 !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: var(--admin-header-height) 0 0 !important;
+        z-index: 1 !important;
+        background: rgba(9, 19, 35, 0.42) !important;
+        pointer-events: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+        z-index: 2 !important;
+        pointer-events: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-main {
+        pointer-events: none !important;
+        filter: brightness(0.72);
+    }
+
+    #sway-admin-workspace.nav-open .sway-quick-create {
+        pointer-events: none !important;
     }
 }

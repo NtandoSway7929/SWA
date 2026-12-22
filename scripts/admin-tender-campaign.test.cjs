@@ -23,7 +23,7 @@ assert.doesNotThrow(() => new vm.Script(script), "campaign module must be valid 
 assert.doesNotThrow(() => new vm.Script(workspaceScript), "shared admin workspace must be valid JavaScript");
 
 assert.match(html, /tender-corporate-groups\.css\?v=20261126-email-action-1/);
-assert.match(html, /tender-corporate-groups\.js\?v=20261126-branded-composer-2/);
+assert.match(html, /tender-corporate-groups\.js\?v=20261221-heading-hierarchy-1/);
 assert.match(html, /tender-mail=20261126-branded-composer-1/);
 assert.ok(
   html.indexOf("free-homepage-preview-campaign.js") < html.indexOf("tender-corporate-groups.js"),

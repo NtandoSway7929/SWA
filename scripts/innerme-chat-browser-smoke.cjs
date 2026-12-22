@@ -535,12 +535,29 @@ async function assertNoHorizontalOverflow(page, scenario) {
 async function openChat(page, initialView) {
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
+  // The shell is inserted before startup data refresh completes. Wait for the
+  // final workspace render so navigation interactions are not overwritten by
+  // the second renderShell() call during boot.
+  await page.waitForFunction(() =>
+    window.swayphicsAdminStartupDiagnostics?.currentStage === "workspace-ready"
+  , null, { timeout: 30000 });
   if (initialView !== "swayphics-ai") {
-    const innerMeGroup = page.locator('[data-nav-group-toggle="innerme"]');
-    if ((await innerMeGroup.getAttribute("aria-expanded")) !== "true") {
-      await innerMeGroup.click();
+    const innerMeGroup = page.locator('[data-nav-group="innerme"]').first();
+    const innerMeToggle = innerMeGroup.locator('[data-nav-group-toggle="innerme"]');
+    if ((await innerMeToggle.getAttribute("aria-expanded")) !== "true") {
+      await innerMeToggle.click();
     }
-    const chatNav = page.locator('[data-view="swayphics-ai"]').first();
+    await page.waitForFunction(() => {
+      const group = document.querySelector('[data-nav-group="innerme"]');
+      const toggle = group?.querySelector("[data-nav-group-toggle]");
+      const menu = group?.querySelector("[data-nav-menu]");
+      const chatButton = menu?.querySelector('[data-view="swayphics-ai"]');
+      return group?.classList.contains("open") &&
+        toggle?.getAttribute("aria-expanded") === "true" &&
+        menu && !menu.hidden &&
+        chatButton && !chatButton.hidden;
+    }, null, { timeout: 10000 });
+    const chatNav = innerMeGroup.locator('[data-nav-menu] [data-view="swayphics-ai"]').first();
     await chatNav.waitFor({ state: "visible", timeout: 15000 });
     await chatNav.click();
   }
