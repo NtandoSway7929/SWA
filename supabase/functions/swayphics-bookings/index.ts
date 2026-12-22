@@ -153,6 +153,32 @@ function googleErrorCode(error: unknown, fallback: string) {
   return fallback;
 }
 
+function googleErrorDiagnostics(error: unknown, fallback: string) {
+  const diagnostics: Record<string, string | number> = {
+    code: googleErrorCode(error, fallback),
+  };
+  if (typeof error !== "object" || error === null) return diagnostics;
+
+  const value = error as Record<string, unknown>;
+  const providerErrorCode = value.providerErrorCode;
+  if (
+    typeof providerErrorCode === "string" &&
+    /^[a-z_]{1,48}$/.test(providerErrorCode)
+  ) {
+    diagnostics.providerErrorCode = providerErrorCode;
+  }
+  const status = value.status;
+  if (
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    status >= 400 &&
+    status <= 599
+  ) {
+    diagnostics.httpStatus = status;
+  }
+  return diagnostics;
+}
+
 async function updateCalendarSyncStatus(
   service: BookingServiceClient,
   bookingId: string,
@@ -1125,18 +1151,21 @@ async function checkCalendarConnection(
       origin,
     );
   } catch (error) {
-    const code = googleErrorCode(
+    const diagnostics = googleErrorDiagnostics(
       error,
       "GOOGLE_CALENDAR_CONNECTION_CHECK_FAILED",
     );
-    console.error("Swayphics Google Calendar connection check failed:", code);
+    console.error(
+      "Swayphics Google Calendar connection check failed:",
+      diagnostics,
+    );
     return jsonResponse(
       {
         ok: true,
         configured: true,
         connected: false,
         status: "error",
-        code,
+        ...diagnostics,
         calendar: "Swayphics | Client Appointments",
         timeZone: TIME_ZONE,
         checkedAt: new Date().toISOString(),

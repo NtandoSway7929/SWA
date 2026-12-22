@@ -4,12 +4,27 @@ export const DEFAULT_GOOGLE_CALENDAR_ID =
   "fc435112a186c8fdeb781aef7cda6b493c961a8b10b753ee9758653f3cebca63@group.calendar.google.com";
 export const SWAYPHICS_TIME_ZONE = "Africa/Johannesburg";
 
+const SAFE_GOOGLE_OAUTH_ERRORS = new Set([
+  "invalid_grant",
+  "invalid_client",
+  "deleted_client",
+  "unauthorized_client",
+  "unsupported_grant_type",
+  "invalid_scope",
+  "invalid_request",
+  "admin_policy_enforced",
+  "org_internal",
+]);
+
 export class GoogleCalendarError extends Error {
-  constructor(code, status = 0) {
+  constructor(code, status = 0, providerErrorCode = "") {
     super(code);
     this.name = "GoogleCalendarError";
     this.code = code;
     this.status = status;
+    this.providerErrorCode = SAFE_GOOGLE_OAUTH_ERRORS.has(providerErrorCode)
+      ? providerErrorCode
+      : "";
   }
 }
 
@@ -34,7 +49,7 @@ export function getGoogleCalendarConfiguration(values = {}) {
   };
 }
 
-async function parseResponse(response, errorCode) {
+async function parseResponse(response, errorCode, options = {}) {
   let payload;
   try {
     payload = await response.json();
@@ -43,7 +58,15 @@ async function parseResponse(response, errorCode) {
   }
 
   if (!response.ok) {
-    throw new GoogleCalendarError(errorCode, response.status);
+    const providerErrorCode = options.includeProviderError &&
+        typeof payload?.error === "string"
+      ? payload.error
+      : "";
+    throw new GoogleCalendarError(
+      errorCode,
+      response.status,
+      providerErrorCode,
+    );
   }
   return payload;
 }
@@ -72,6 +95,7 @@ export async function getGoogleAccessToken({
   const payload = await parseResponse(
     response,
     "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED",
+    { includeProviderError: true },
   );
 
   if (typeof payload.access_token !== "string" || !payload.access_token) {
