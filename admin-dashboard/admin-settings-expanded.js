@@ -473,7 +473,8 @@
             '<p class="swe-status" data-calendar-reconciliation-history-status role="status" aria-live="polite"></p>' +
             '</div>' +
             '<div class="swe-notice"><strong>Credential boundary:</strong> add the OAuth client ID, client secret and offline refresh token only under Supabase Edge Function Secrets. Never paste these values into this dashboard, GitHub or chat.</div>' +
-            '<p class="swe-help"><a href="https://github.com/NtandoSway7929/SWA/blob/main/docs/booking-google-calendar-setup.md" target="_blank" rel="noopener noreferrer">Open the Google Calendar setup instructions</a></p>' +
+            '<div class="swe-notice"><strong>OAuth recovery:</strong> if the connection diagnostic reports <code>invalid_grant</code>, the Google Calendar owner must authorise the integration again with offline access. Replace the refresh-token value only in Supabase Edge Function Secrets, then use Check connection to verify recovery. This dashboard never accepts or stores OAuth credentials.</div>' +
+            '<p class="swe-help"><a href="https://github.com/NtandoSway7929/SWA/blob/main/docs/booking-google-calendar-setup.md" target="_blank" rel="noopener noreferrer">Open the Google Calendar setup and reconnection instructions</a></p>' +
             '</div></section>';
 
         var innermePanel =
