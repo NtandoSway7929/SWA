@@ -21,6 +21,10 @@ const migration = fs.readFileSync(
   path.join(__dirname, "../supabase/migrations/20261222203000_swayphics_calendar_reconciliation.sql"),
   "utf8",
 );
+const docs = fs.readFileSync(
+  path.join(__dirname, "../docs/swayphics-calendar-reconciliation.md"),
+  "utf8",
+);
 
 test("reconciliation requires an authenticated active administrator", () => {
   assert.match(source, /service\.auth\.getUser\(\s*token,\s*\)/);
@@ -101,6 +105,16 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   const failedSyncEnd = admin.indexOf("async function loadCalendarReconciliationHistory", failedSyncStart);
   const failedSyncUi = admin.slice(failedSyncStart, failedSyncEnd);
   assert.doesNotMatch(failedSyncUi, /swayphics-calendar-reconcile|scan-calendar-reconciliation/);
+});
+
+test("OAuth recovery is owner-guided and never collects credentials in Admin", () => {
+  assert.match(admin, /OAuth recovery/);
+  assert.match(admin, /invalid_grant/);
+  assert.match(admin, /Supabase Edge Function Secrets/);
+  assert.match(admin, /never accepts or stores OAuth credentials/);
+  assert.match(docs, /offline access/);
+  assert.match(docs, /GOOGLE_CALENDAR_REFRESH_TOKEN/);
+  assert.match(docs, /dashboard deliberately has no credential input/);
 });
 
 test("reconciliation audit tables are service-write/admin-read only under RLS", () => {
