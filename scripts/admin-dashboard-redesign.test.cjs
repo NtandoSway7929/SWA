@@ -531,7 +531,8 @@ assert.ok(
     "sidebar accordion must not animate layout or shift its scroll anchor"
 );
 assert.ok(
-    redesignCss.includes("padding-right: 19px !important;") &&
+    redesignCss.includes("padding-right: 11px !important;") &&
+    redesignCss.includes("box-sizing: border-box !important;") &&
     redesignCss.includes(".sway-workspace-nav-group-label {"),
     "sidebar contents must remain width-contained at drawer breakpoints"
 );
