@@ -226,20 +226,47 @@ test("calendar event retries recover an event already created before a previous 
   assert.equal(result.htmlLink, "https://calendar.google.com/calendar/event?eid=existing");
 });
 
-test("calendar errors do not disclose OAuth secrets in error messages", async () => {
+test("calendar token refresh exposes only the safe Google OAuth error code and HTTP status", async () => {
   const { GoogleCalendarError, getGoogleAccessToken } = await loadCalendar();
+  let capturedError;
   await assert.rejects(
     getGoogleAccessToken({
       config,
       fetcher: async () => new Response(JSON.stringify({
         error: "invalid_grant",
-        error_description: "refresh token is invalid",
+        error_description: "refresh token is invalid and must not be exposed",
       }), { status: 400 }),
     }),
-    (error) => error instanceof GoogleCalendarError &&
-      error.code === "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED" &&
-      !String(error.message).includes("refresh token"),
+    (error) => {
+      capturedError = error;
+      return error instanceof GoogleCalendarError &&
+        error.code === "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED" &&
+        !String(error.message).includes("refresh token");
+    },
   );
+  assert.equal(capturedError.providerErrorCode, "invalid_grant");
+  assert.equal(capturedError.status, 400);
+  assert.ok(!JSON.stringify(capturedError).includes("must not be exposed"));
+});
+
+test("calendar token refresh rejects unknown provider error text from diagnostics", async () => {
+  const { getGoogleAccessToken } = await loadCalendar();
+  let capturedError;
+  await assert.rejects(
+    getGoogleAccessToken({
+      config,
+      fetcher: async () => new Response(JSON.stringify({
+        error: "raw provider message with sensitive data",
+        error_description: "never expose this",
+      }), { status: 400 }),
+    }),
+    (error) => {
+      capturedError = error;
+      return error.code === "GOOGLE_CALENDAR_TOKEN_REFRESH_FAILED";
+    },
+  );
+  assert.equal(capturedError.providerErrorCode, "");
+  assert.equal(capturedError.status, 400);
 });
 
 
@@ -296,6 +323,8 @@ test("Google Calendar connection diagnostics are admin-only and read-only", () =
   assert.ok(handler.includes('"GOOGLE_CALENDAR_CLIENT_SECRET"'));
   assert.ok(handler.includes('"GOOGLE_CALENDAR_REFRESH_TOKEN"'));
   assert.ok(handler.includes("listGoogleCalendarBusyIntervals"));
+  assert.ok(handler.includes("googleErrorDiagnostics"));
+  assert.ok(handler.includes("...diagnostics"));
   assert.ok(handler.includes("readOnly: true"));
   assert.ok(!handler.includes("createOrGetGoogleCalendarEvent"));
   assert.ok(!handler.includes("updateGoogleCalendarEvent"));
