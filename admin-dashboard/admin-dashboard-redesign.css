@@ -2269,8 +2269,11 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
 /* The sidebar is an accordion, not a dropdown. Hide collapsed groups with
    the existing hidden attribute and avoid animating layout during selection. */
 .sway-workspace-nav-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     overflow-anchor: none !important;
-    padding-right: 19px !important;
+    padding-right: 11px !important;
 }
 
 .sway-workspace-nav-group,
