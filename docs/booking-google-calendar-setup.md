@@ -56,7 +56,7 @@ The worker refreshes Google OAuth and reads the next 24 hours of events without 
 
 The worker needs the existing `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, and `RESEND_API_KEY`. It first emails active owner addresses in `admin_users`; if none are recorded, it uses the optional `CALENDAR_HEALTH_ALERT_EMAIL` Edge Function secret, defaulting to the Google Calendar account `swayphics@gmail.com`. Set that optional secret to the preferred monitored inbox before production rollout if the alert destination should differ. The cron token is generated and stored by the migration in Vault; it is not manually copied or committed.
 
-The health history is visible to active Swayphics administrators under **Admin → Settings → Calendar integration**. A failed health check does not make the calendar appear empty; public availability continues to fail closed while Google cannot be verified.
+The health history is visible to active Swayphics administrators under **Admin → Settings → Calendar integration**. The same panel lists confirmed or cancelled bookings with failed Calendar synchronisation and provides an explicit, confirmation-gated retry action. Retrying reconciles the associated Google event against the saved booking state; it never changes the booking's confirmed/cancelled status. A failed health check does not make the calendar appear empty; public availability continues to fail closed while Google cannot be verified.
 
 ## Verification
 
