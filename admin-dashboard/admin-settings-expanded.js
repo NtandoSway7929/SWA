@@ -447,7 +447,7 @@
             '<p class="swe-status" data-calendar-connection-status role="status" aria-live="polite"></p>' +
             '<div class="swe-notice"><strong>Read-only check:</strong> it refreshes the Google OAuth token and reads the next 24 hours of calendar events. It does not create, change or delete events, send invitations, or modify bookings.</div>' +
             '<div class="swe-card"><h3>Automatic connection monitoring</h3>' +
-            '<p>A private scheduled check runs daily at 06:00 SAST. New outages and restorations are emailed to the active owner. Failed alert deliveries are retried by the next scheduled check.</p>' +
+            '<p>After the Calendar health migration is deployed, a private scheduled check runs daily at 06:00 SAST. New outages and restorations are emailed to the active owner. Failed alert deliveries are retried by the next scheduled check.</p>' +
             '<div class="swe-status-grid">' +
             '<div class="swe-stat"><span>Latest automatic result</span><strong data-calendar-auto-state>Not checked</strong></div>' +
             '<div class="swe-stat"><span>Last automatic check</span><strong data-calendar-auto-checked-at>Not checked</strong></div>' +
