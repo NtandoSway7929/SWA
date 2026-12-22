@@ -449,3 +449,79 @@ test("failed Meet generation is retried with a fresh conference request ID", asy
   assert.match(requests[3].url, /conferenceDataVersion=1/);
   assert.equal(result.meetUrl, "https://meet.google.com/xyz-abcd-efg");
 });
+
+
+test("calendar reconciliation classifies drift without making provider changes", async () => {
+  const { classifyGoogleCalendarBookingEvent } = await loadCalendar();
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000010",
+    booking_reference: "SW-12345678",
+    status: "confirmed",
+    starts_at: "2027-01-04T07:00:00.000Z",
+    ends_at: "2027-01-04T07:30:00.000Z",
+    calendar_event_id: null,
+    calendar_sync_status: "failed",
+  };
+  const expectedEventId = "sv" + "a".repeat(64);
+  const event = {
+    id: expectedEventId,
+    status: "confirmed",
+    start: { dateTime: booking.starts_at },
+    end: { dateTime: booking.ends_at },
+    extendedProperties: {
+      private: {
+        swayphicsBookingId: booking.id,
+        swayphicsBookingReference: booking.booking_reference,
+      },
+    },
+  };
+
+  assert.deepEqual(
+    classifyGoogleCalendarBookingEvent({ booking, event: null, expectedEventId }),
+    { kind: "missing_event", suggestedAction: "create_missing_confirmed_event" },
+  );
+
+  assert.deepEqual(
+    classifyGoogleCalendarBookingEvent({
+      booking: { ...booking, calendar_sync_status: "synced" },
+      event: { ...event, start: { dateTime: "2027-01-04T08:00:00.000Z" } },
+      expectedEventId,
+    }),
+    { kind: "event_out_of_sync", suggestedAction: "update_confirmed_calendar_event" },
+  );
+
+  assert.deepEqual(
+    classifyGoogleCalendarBookingEvent({
+      booking: { ...booking, status: "cancelled", calendar_event_id: expectedEventId },
+      event,
+      expectedEventId,
+    }),
+    { kind: "cancelled_booking_has_event", suggestedAction: "cancel_cancelled_booking_event" },
+  );
+
+  assert.deepEqual(
+    classifyGoogleCalendarBookingEvent({
+      booking: { ...booking, calendar_event_id: "sv" + "b".repeat(64) },
+      event,
+      expectedEventId,
+    }),
+    { kind: "event_id_conflict", suggestedAction: "manual_review" },
+  );
+
+  assert.deepEqual(
+    classifyGoogleCalendarBookingEvent({
+      booking,
+      event: {
+        ...event,
+        extendedProperties: {
+          private: {
+            swayphicsBookingId: booking.id,
+            swayphicsBookingReference: "SW-OTHER",
+          },
+        },
+      },
+      expectedEventId,
+    }),
+    { kind: "identity_conflict", suggestedAction: "manual_review" },
+  );
+});
