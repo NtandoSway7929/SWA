@@ -229,6 +229,88 @@ function eventMeetUrl(event: CalendarEvent | null) {
   return video?.uri || "";
 }
 
+function replaceEnquiryCalendarSection(
+  currentMessage: string,
+  lines: string[],
+) {
+  const headings = ["Google Calendar sync:", "Booking lifecycle:"];
+  const heading = "Google Calendar sync:";
+  const marker = "\\n\\n" + heading;
+  const start = currentMessage.indexOf(marker);
+  if (start < 0) {
+    return currentMessage.trimEnd() + "\\n\\n" + lines.join("\\n");
+  }
+
+  let end = currentMessage.length;
+  for (const candidate of headings) {
+    const next = currentMessage.indexOf(
+      "\\n\\n" + candidate,
+      start + marker.length,
+    );
+    if (next >= 0 && next < end) end = next;
+  }
+
+  const before = currentMessage.slice(0, start).trimEnd();
+  const after = currentMessage.slice(end).replace(/^\\n+/, "");
+  return [before, lines.join("\\n"), after].filter(Boolean).join("\\n\\n");
+}
+
+async function writeCalendarDetailsToEnquiry(
+  service: ServiceClient,
+  booking: { bookingReference: string; email: string },
+  state: "synced" | "failed",
+  eventUrl = "",
+  meetUrl = "",
+) {
+  try {
+    const { data: enquiry, error } = await service
+      .from("website_enquiries")
+      .select("source,email,message")
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .like("message", "%Reference: " + booking.bookingReference + "%")
+      .maybeSingle();
+
+    if (error || !enquiry) {
+      console.error(
+        "Swayphics reconciliation could not find the related admin enquiry.",
+      );
+      return;
+    }
+
+    const currentMessage = String(enquiry.message ?? "");
+    const lines = [
+      "Google Calendar sync: " +
+      (state === "synced"
+        ? "Synced"
+        : "Needs attention. An administrator can retry the sync."),
+    ];
+    if (eventUrl) lines.push("Calendar event: " + eventUrl);
+    if (meetUrl) lines.push("Google Meet: " + meetUrl);
+    const updatedMessage = replaceEnquiryCalendarSection(
+      currentMessage,
+      lines,
+    );
+
+    const { error: updateError } = await service
+      .from("website_enquiries")
+      .update({ message: updatedMessage })
+      .eq("source", "Website booking")
+      .eq("email", booking.email)
+      .eq("message", currentMessage);
+
+    if (updateError) {
+      console.error(
+        "Swayphics reconciliation enquiry mirror could not be updated.",
+      );
+    }
+  } catch {
+    console.error(
+      "Swayphics reconciliation enquiry mirror update could not be completed.",
+    );
+  }
+}
+
 function buildCalendarBooking(booking: BookingRow) {
   const titles: Record<string, string> = {
     "introductory-consultation": "Introductory Consultation",
@@ -842,6 +924,7 @@ async function approveAndApply(
         }
         calendarResult = {
           id: currentEvent.id,
+          htmlLink: currentEvent.htmlLink || "",
           meetUrl: eventMeetUrl(currentEvent),
         };
         break;
@@ -938,6 +1021,17 @@ async function approveAndApply(
         { code: "BOOKING_SYNC_METADATA_UPDATE_FAILED" },
       );
     }
+
+    await writeCalendarDetailsToEnquiry(
+      service,
+      {
+        bookingReference: booking.booking_reference,
+        email: booking.email,
+      },
+      "synced",
+      String(calendarResult.htmlLink || ""),
+      meetUrl,
+    );
 
     await service
       .from("swayphics_calendar_reconciliation_items")
