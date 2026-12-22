@@ -157,7 +157,7 @@ async function listManagedEvents(
     url.searchParams.set("timeMin", start);
     url.searchParams.set("timeMax", end);
     url.searchParams.set("singleEvents", "true");
-    url.searchParams.set("showDeleted", "false");
+    url.searchParams.set("showDeleted", "true");
     url.searchParams.set("orderBy", "startTime");
     url.searchParams.set("maxResults", "2500");
     url.searchParams.set(
@@ -418,6 +418,7 @@ async function previewReconciliation(
         status: candidates.length ? "review_required" : "no_drift",
         records_scanned: (bookings ?? []).length,
         findings_count: candidates.length,
+        completed_at: candidates.length ? null : new Date().toISOString(),
       })
       .select("id")
       .single();
@@ -680,7 +681,11 @@ async function approveAndApply(
       String(claimed.target_event_id),
     );
     const currentUpdatedAt = currentEvent?.updated ?? null;
-    if (currentUpdatedAt !== (claimed.expected_event_updated_at ?? null)) {
+    const previewUpdatedAt = claimed.expected_event_updated_at ?? null;
+    const timestampsMatch = currentUpdatedAt === null || previewUpdatedAt === null
+      ? currentUpdatedAt === previewUpdatedAt
+      : Date.parse(currentUpdatedAt) === Date.parse(previewUpdatedAt);
+    if (!timestampsMatch) {
       await markItem(
         service,
         itemId,
