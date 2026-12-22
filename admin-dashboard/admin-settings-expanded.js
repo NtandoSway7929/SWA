@@ -1108,14 +1108,14 @@
                 var busy = row.busy_interval_count !== null && row.busy_interval_count !== undefined && Number.isInteger(Number(row.busy_interval_count))
                     ? Number(row.busy_interval_count) + " busy interval(s)"
                     : "Busy intervals not checked";
-                return '<div class="swe-notice" style="margin-top:8px">' +
+                return '<div class="swe-notice">' +
                     '<div class="swe-status-grid">' +
                     '<div class="swe-stat"><span>Checked</span><strong>' + escapeHtml(dateLabel(row.checked_at)) + '</strong></div>' +
                     '<div class="swe-stat"><span>Result</span><strong>' + escapeHtml(statusLabel(row.status)) + '</strong></div>' +
                     '<div class="swe-stat"><span>Calendar</span><strong>' + escapeHtml(busy) + '</strong></div>' +
                     '<div class="swe-stat"><span>Alert</span><strong>' + escapeHtml(alertLabel(row)) + '</strong></div>' +
                     '</div>' +
-                    (diagnostic ? '<p class="swe-muted" style="margin:6px 0 0">' + escapeHtml(diagnostic) + '</p>' : '') +
+                    (diagnostic ? '<p class="swe-muted">' + escapeHtml(diagnostic) + '</p>' : '') +
                     '</div>';
             }).join("");
             setStatus(status, "Showing the latest " + rows.length + " automatic connection check(s).", "success");
@@ -1156,7 +1156,7 @@
                 var date = row.starts_at
                     ? new Date(row.starts_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }) + " SAST"
                     : "Appointment time unavailable";
-                return '<div class="swe-notice" style="margin-top:8px">' +
+                return '<div class="swe-notice">' +
                     '<div class="swe-status-grid">' +
                     '<div class="swe-stat"><span>Booking reference</span><strong>' + escapeHtml(reference) + '</strong></div>' +
                     '<div class="swe-stat"><span>Appointment</span><strong>' + escapeHtml(appointmentLabels[row.appointment_type] || "Consultation") + '</strong></div>' +
