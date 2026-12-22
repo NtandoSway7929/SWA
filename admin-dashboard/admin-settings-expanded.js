@@ -1100,7 +1100,7 @@
                     row.provider_error_code ? "Google: " + row.provider_error_code : "",
                     row.http_status ? "HTTP " + row.http_status : ""
                 ].filter(Boolean).join(" · ");
-                var busy = Number.isInteger(Number(row.busy_interval_count))
+                var busy = row.busy_interval_count !== null && row.busy_interval_count !== undefined && Number.isInteger(Number(row.busy_interval_count))
                     ? Number(row.busy_interval_count) + " busy interval(s)"
                     : "Busy intervals not checked";
                 return '<div class="swe-notice" style="margin-top:8px">' +
