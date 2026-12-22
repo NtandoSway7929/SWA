@@ -850,6 +850,58 @@ async function approveAndApply(
         });
     }
 
+    const verifiedEvent = await readManagedEvent(
+      accessToken,
+      String(claimed.target_event_id),
+    );
+    if (
+      claimed.suggested_action === "create_missing_confirmed_event" ||
+      claimed.suggested_action === "update_confirmed_calendar_event"
+    ) {
+      const verifiedFinding = classifyGoogleCalendarBookingEvent({
+        booking,
+        event: verifiedEvent,
+        expectedEventId: String(claimed.target_event_id),
+      });
+      if (
+        !verifiedEvent ||
+        (verifiedFinding && verifiedFinding.kind !== "sync_metadata_stale")
+      ) {
+        throw Object.assign(
+          new Error("CALENDAR_EVENT_POST_WRITE_VERIFICATION_FAILED"),
+          { code: "CALENDAR_EVENT_POST_WRITE_VERIFICATION_FAILED" },
+        );
+      }
+      calendarResult = {
+        ...calendarResult,
+        id: verifiedEvent.id,
+        meetUrl: eventMeetUrl(verifiedEvent) || calendarResult.meetUrl,
+      };
+    } else if (claimed.suggested_action === "cancel_cancelled_booking_event") {
+      if (verifiedEvent && verifiedEvent.status !== "cancelled") {
+        throw Object.assign(
+          new Error("CALENDAR_EVENT_CANCELLATION_VERIFICATION_FAILED"),
+          { code: "CALENDAR_EVENT_CANCELLATION_VERIFICATION_FAILED" },
+        );
+      }
+    } else if (claimed.suggested_action === "repair_booking_sync_metadata") {
+      const verifiedFinding = classifyGoogleCalendarBookingEvent({
+        booking,
+        event: verifiedEvent,
+        expectedEventId: String(claimed.target_event_id),
+      });
+      if (
+        !verifiedEvent ||
+        !verifiedFinding ||
+        verifiedFinding.kind !== "sync_metadata_stale"
+      ) {
+        throw Object.assign(
+          new Error("CALENDAR_EVENT_CHANGED_DURING_METADATA_REPAIR"),
+          { code: "CALENDAR_EVENT_CHANGED_DURING_METADATA_REPAIR" },
+        );
+      }
+    }
+
     const meetUrl = booking.status === "cancelled"
       ? ""
       : String(calendarResult.meetUrl || "");
