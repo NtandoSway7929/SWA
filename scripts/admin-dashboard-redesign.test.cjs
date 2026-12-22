@@ -538,11 +538,13 @@ assert.ok(
 );
 
 assert.ok(
-    redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-shell") &&
-    redesignCss.includes("z-index: 1701 !important") &&
+    redesignCss.includes("#sway-admin-workspace.nav-open::before") &&
+    redesignCss.includes("z-index: 0 !important") &&
     redesignCss.includes("pointer-events: none !important") &&
-    redesignCss.includes("z-index: 1801 !important"),
-    "the open mobile drawer must remain above the dimmed workspace backdrop and accept navigation clicks"
+    redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-shell") &&
+    redesignCss.includes("z-index: 1 !important") &&
+    redesignCss.includes("z-index: 2 !important"),
+    "the mobile backdrop must not intercept drawer clicks, and the drawer must stack above the non-interactive canvas"
 );
 
 console.log(JSON.stringify({
