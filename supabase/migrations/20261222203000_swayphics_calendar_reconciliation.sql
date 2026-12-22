@@ -63,6 +63,8 @@ create table if not exists public.swayphics_calendar_reconciliation_items (
     target_event_id text not null
         check (target_event_id ~ '^[a-v0-9]{66}$'),
     expected_event_updated_at timestamptz,
+    expected_event_etag text
+        check (expected_event_etag is null or length(expected_event_etag) <= 255),
     action_status text not null
         check (action_status in (
             'approval_required',
