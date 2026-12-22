@@ -2333,6 +2333,7 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
        the drawer by the padded workspace origin on narrow screens. */
     #sway-admin-workspace.nav-open {
         transform: none !important;
+        transition: none !important;
         filter: none !important;
         perspective: none !important;
         will-change: auto !important;
