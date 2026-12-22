@@ -47,9 +47,6 @@ on:
       - "book/index.html"
       - "cloudflare/workers/booking-domain/worker.mjs"
       - ".github/workflows/validate-booking-backend.yml"
-      - "supabase/functions/swayphics-calendar-reconcile/**"
-      - "supabase/migrations/*_swayphics_calendar_reconciliation.sql"
-      - "scripts/swayphics-calendar-reconcile.test.cjs"
 
 permissions:
   contents: write
