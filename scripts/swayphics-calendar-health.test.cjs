@@ -18,6 +18,7 @@ test("Calendar health migration schedules a private daily worker and protects it
   assert.match(migration, /cron\.schedule\s*\(/i);
   assert.match(migration, /'0 4 \* \* \*'/);
   assert.match(migration, /swayphics-calendar-health-check/);
+  assert.match(migration, /apikey.*sb_publishable_/);
   assert.doesNotMatch(migration, /GOOGLE_CALENDAR_REFRESH_TOKEN\s*['",:=]/);
 });
 
@@ -53,4 +54,8 @@ test("Admin Calendar settings expose automatic health status and safe history", 
   assert.match(settings, /data-action="refresh-calendar-health"/);
   assert.match(settings, /provider_error_code/);
   assert.match(settings, /alert_delivery_status/);
+  assert.match(settings, /data-calendar-sync-issues/);
+  assert.match(settings, /data-retry-calendar-booking/);
+  assert.match(settings, /retry-calendar-sync/);
+  assert.match(settings, /window\\.confirm/);
 });
