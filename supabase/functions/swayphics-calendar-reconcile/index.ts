@@ -162,7 +162,7 @@ async function listManagedEvents(
     url.searchParams.set("maxResults", "2500");
     url.searchParams.set(
       "fields",
-      "nextPageToken,items(id,status,start,end,updated,extendedProperties(private))",
+      "nextPageToken,items(id,status,start,end,updated,etag,extendedProperties(private))",
     );
     if (pageToken) url.searchParams.set("pageToken", pageToken);
 
@@ -406,6 +406,7 @@ async function previewReconciliation(
         booking,
         expectedEventId,
         eventUpdatedAt: event?.updated ?? null,
+        eventEtag: event?.etag ?? null,
         kind: classification.kind,
         suggestedAction: classification.suggestedAction,
       });
@@ -450,6 +451,7 @@ async function previewReconciliation(
           expected_stored_event_id: booking.calendar_event_id,
           target_event_id: candidate.expectedEventId,
           expected_event_updated_at: candidate.eventUpdatedAt,
+          expected_event_etag: candidate.eventEtag,
           action_status: manual ? "manual_review" : "approval_required",
         };
       });
@@ -604,6 +606,31 @@ async function approveAndApply(
     );
   }
 
+  const itemCreatedAt = Date.parse(String(item.created_at ?? ""));
+  if (
+    !Number.isFinite(itemCreatedAt) ||
+    Date.now() - itemCreatedAt > 24 * 60 * 60 * 1000
+  ) {
+    await service
+      .from("swayphics_calendar_reconciliation_items")
+      .update({
+        action_status: "stale",
+        result_code: "RECONCILIATION_APPROVAL_EXPIRED",
+        applied_at: new Date().toISOString(),
+      })
+      .eq("id", itemId)
+      .eq("action_status", "approval_required");
+    await updateRunStatus(service, runId);
+    return json(
+      {
+        ok: false,
+        error: "This approval has expired. Run a fresh reconciliation scan before approving a Calendar change.",
+      },
+      409,
+      origin,
+    );
+  }
+
   const requiredPhrase = "APPLY " + String(item.booking_reference);
   if (
     body.approved !== true ||
@@ -681,6 +708,25 @@ async function approveAndApply(
       String(claimed.target_event_id),
     );
     const currentUpdatedAt = currentEvent?.updated ?? null;
+    const currentEtag = currentEvent?.etag ?? null;
+    const previewEtag = claimed.expected_event_etag ?? null;
+    if (currentEtag !== previewEtag) {
+      await markItem(
+        service,
+        itemId,
+        "stale",
+        "CALENDAR_EVENT_ETAG_CHANGED_AFTER_PREVIEW",
+      );
+      await updateRunStatus(service, runId);
+      return json(
+        {
+          ok: false,
+          error: "The Calendar event changed after this preview. Run a new reconciliation scan before approving another action.",
+        },
+        409,
+        origin,
+      );
+    }
     const previewUpdatedAt = claimed.expected_event_updated_at ?? null;
     const timestampsMatch =
       currentUpdatedAt === null || previewUpdatedAt === null
@@ -762,6 +808,7 @@ async function approveAndApply(
           config: CALENDAR_CONFIG,
           booking: calendarBooking,
           eventId: String(claimed.target_event_id),
+          expectedEtag: String(currentEtag),
         });
         calendarMutationPerformed = true;
         break;
@@ -777,6 +824,7 @@ async function approveAndApply(
         calendarResult = await cancelGoogleCalendarEvent({
           config: CALENDAR_CONFIG,
           eventId: String(claimed.target_event_id),
+          expectedEtag: String(currentEtag),
         });
         calendarMutationPerformed = true;
         break;
@@ -866,6 +914,29 @@ async function approveAndApply(
     );
   } catch (error) {
     const code = safeErrorCode(error, "CALENDAR_RECONCILIATION_APPLY_FAILED");
+    const httpStatus = typeof error === "object" && error !== null &&
+        "status" in error
+      ? Number((error as Record<string, unknown>).status)
+      : 0;
+    if (httpStatus === 412) {
+      await markItem(
+        service,
+        itemId,
+        "stale",
+        "CALENDAR_EVENT_CHANGED_DURING_APPROVED_APPLY",
+      );
+      await updateRunStatus(service, runId);
+      return json(
+        {
+          ok: false,
+          error: "The Calendar event changed during the approved operation. Nothing was overwritten; run a fresh reconciliation scan.",
+          diagnosticCode: "CALENDAR_EVENT_CHANGED_DURING_APPROVED_APPLY",
+          bookingStatusChanged: false,
+        },
+        409,
+        origin,
+      );
+    }
     console.error("Swayphics approved Calendar reconciliation failed:", code);
     await markItem(service, itemId, "failed", code);
     await updateRunStatus(service, runId);
