@@ -1167,6 +1167,84 @@
                     '</div>';
             }).join("");
 
+            var scanButton = document.createElement("button");
+            scanButton.type = "button";
+            scanButton.className = "swe-button";
+            scanButton.textContent = "Run read-only Calendar reconciliation";
+            scanButton.addEventListener("click", async function () {
+                scanButton.disabled = true;
+                setStatus(status, "Comparing saved bookings with Google Calendar. No Calendar events will be changed by this scan.", "");
+                try {
+                    var scan = await request("/functions/v1/swayphics-calendar-reconcile", {
+                        method: "POST",
+                        body: {}
+                    });
+                    if (!scan || scan.ok !== true || scan.readOnly !== true || Number(scan.calendarMutationsPerformed) !== 0) {
+                        throw new Error(scan && scan.error ? scan.error : "Calendar reconciliation did not return a safe read-only result.");
+                    }
+                    var results = document.createElement("div");
+                    results.className = "swe-stack";
+                    var heading = document.createElement("p");
+                    heading.className = "swe-muted";
+                    heading.textContent = "Read-only scan: " + Number(scan.scannedBookingCount || 0) + " booking(s), " + Number(scan.scannedManagedEventCount || 0) + " managed event(s).";
+                    results.appendChild(heading);
+                    (Array.isArray(scan.findings) ? scan.findings : []).forEach(function (finding) {
+                        var card = document.createElement("div");
+                        card.className = "swe-notice";
+                        var detail = document.createElement("p");
+                        detail.textContent = String(finding.bookingReference || "Booking") + " · " + String(finding.kind || "discrepancy").replaceAll("_", " ") + " · booking " + String(finding.bookingStatus || "unknown");
+                        card.appendChild(detail);
+                        if (finding.suggestedAction === "retry_calendar_sync" && finding.approvalRequired === true && finding.bookingId) {
+                            var approve = document.createElement("button");
+                            approve.type = "button";
+                            approve.className = "swe-button";
+                            approve.textContent = "Review and approve sync";
+                            approve.addEventListener("click", async function () {
+                                if (!window.confirm("Approve Google Calendar recovery for " + String(finding.bookingReference || "this booking") + "? The existing saved booking status remains authoritative. This action may create, update or cancel its linked Calendar event.")) return;
+                                approve.disabled = true;
+                                try {
+                                    var recovered = await request("/functions/v1/swayphics-bookings", {
+                                        method: "POST",
+                                        body: { action: "retry-calendar-sync", bookingId: String(finding.bookingId) }
+                                    });
+                                    if (!recovered || recovered.calendarSyncStatus !== "synced") {
+                                        throw new Error(recovered && recovered.error ? recovered.error : "Calendar recovery needs further attention.");
+                                    }
+                                    setStatus(status, "Approved Calendar recovery completed for " + String(finding.bookingReference || "booking") + ".", "success");
+                                    await loadFailedCalendarSyncs(root);
+                                } catch (error) {
+                                    setStatus(status, error.message || "Calendar recovery failed.", "error");
+                                    approve.disabled = false;
+                                }
+                            });
+                            card.appendChild(approve);
+                        } else {
+                            var manual = document.createElement("p");
+                            manual.className = "swe-muted";
+                            manual.textContent = "Manual review required. No automatic event deletion or duplicate selection is available.";
+                            card.appendChild(manual);
+                        }
+                        results.appendChild(card);
+                    });
+                    if (!Array.isArray(scan.findings) || scan.findings.length === 0) {
+                        var clean = document.createElement("p");
+                        clean.className = "swe-muted";
+                        clean.textContent = "No discrepancies were detected in the scan window.";
+                        results.appendChild(clean);
+                    }
+                    var previous = container.querySelector("[data-calendar-reconciliation-results]");
+                    if (previous) previous.remove();
+                    results.setAttribute("data-calendar-reconciliation-results", "");
+                    container.prepend(results);
+                    setStatus(status, "Read-only reconciliation completed. Every proposed Calendar mutation still requires individual approval.", scan.findings && scan.findings.length ? "error" : "success");
+                } catch (error) {
+                    setStatus(status, error.message || "Calendar reconciliation could not be completed.", "error");
+                } finally {
+                    scanButton.disabled = false;
+                }
+            });
+            container.prepend(scanButton);
+
             container.querySelectorAll("[data-retry-calendar-booking]").forEach(function (button) {
                 button.addEventListener("click", async function () {
                     var reference = button.getAttribute("data-booking-reference") || "this booking";
