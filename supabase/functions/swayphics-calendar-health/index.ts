@@ -69,7 +69,7 @@ function htmlEscape(value: string) {
 }
 
 async function sendOwnerAlert(
-  service: ReturnType<typeof createClient>,
+  service: any,
   alert: {
     id: string;
     kind: AlertKind;
@@ -195,7 +195,7 @@ function chooseAlert(
 }
 
 async function runHealthCheck(
-  service: ReturnType<typeof createClient>,
+  service: any,
   now = new Date(),
 ) {
   const checkedAt = now.toISOString();
