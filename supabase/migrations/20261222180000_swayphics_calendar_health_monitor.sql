@@ -139,6 +139,7 @@ begin
                 url := 'https://sqifhribgsqfaxgtobsa.supabase.co/functions/v1/swayphics-calendar-health',
                 headers := jsonb_build_object(
                     'Content-Type', 'application/json',
+                    'apikey', 'sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB',
                     'Authorization',
                         'Bearer ' || (
                             select decrypted_secret
