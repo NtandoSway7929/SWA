@@ -351,7 +351,7 @@ test("Admin Settings exposes the read-only Calendar connection check without cre
     join(__dirname, "../admin-dashboard/index.html"),
     "utf8",
   );
-  assert.ok(dashboardHtml.includes("admin-settings-expanded.js?v=20261222-google-calendar-oauth-diagnostic-2"));
+  assert.ok(dashboardHtml.includes("admin-settings-expanded.js?v=20261222-calendar-health-monitor-p1-1"));
   assert.ok(settings.includes("result.providerErrorCode"));
   assert.ok(settings.includes("result.httpStatus"));
   assert.ok(settings.includes("Google OAuth error: "));
