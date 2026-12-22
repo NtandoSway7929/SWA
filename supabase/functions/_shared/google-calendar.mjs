@@ -520,6 +520,7 @@ export async function updateGoogleCalendarEvent({
   config,
   booking,
   eventId,
+  expectedEtag = "",
   fetcher = fetch,
   sleep = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -547,6 +548,7 @@ export async function updateGoogleCalendarEvent({
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
+      ...(expectedEtag ? { "If-Match": expectedEtag } : {}),
     },
     body: JSON.stringify(event),
     signal: AbortSignal.timeout(10_000),
@@ -588,6 +590,7 @@ export async function updateGoogleCalendarEvent({
 export async function cancelGoogleCalendarEvent({
   config,
   eventId,
+  expectedEtag = "",
   fetcher = fetch,
 }) {
   if (!config?.configured) {
@@ -601,7 +604,10 @@ export async function cancelGoogleCalendarEvent({
     encodeURIComponent(eventId);
   const response = await fetcher(url, {
     method: "DELETE",
-    headers: { Authorization: "Bearer " + accessToken },
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      ...(expectedEtag ? { "If-Match": expectedEtag } : {}),
+    },
     signal: AbortSignal.timeout(10_000),
   });
 
