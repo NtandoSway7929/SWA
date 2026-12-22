@@ -74,8 +74,11 @@ verify_jwt = false
 [functions.submit-testimonial]
 verify_jwt = false
 
-# Private scheduled worker validates a dedicated Vault-backed bearer token.
+# Private scheduled workers validate dedicated Vault-backed bearer tokens.
 [functions.swayphics-booking-notifications]
+verify_jwt = false
+
+[functions.swayphics-calendar-health]
 verify_jwt = false
 
 # Public newsletter subscription and token-based unsubscribe; origin and input are validated in the function.
