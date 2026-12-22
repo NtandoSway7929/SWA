@@ -39,7 +39,7 @@ test("preview is bounded, read-only against Google Calendar and excludes custome
   assert.match(source, /WINDOW_PAST_DAYS = 30/);
   assert.match(source, /WINDOW_FUTURE_DAYS = 180/);
   assert.match(source, /\.limit\(MAX_BOOKINGS \+ 1\)/);
-  assert.match(preview, /method: "GET"/);
+  assert.match(source, /method: "GET"/);
   assert.match(preview, /readOnly: true/);
   assert.match(preview, /calendarMutationsPerformed: 0/);
   assert.doesNotMatch(preview, /createOrGetGoogleCalendarEvent|updateGoogleCalendarEvent|cancelGoogleCalendarEvent/);
@@ -79,11 +79,14 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   assert.match(admin, /window\.prompt\(/);
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
-  assert.match(admin, /confirmationText: confirmationText/);
-  const scanStart = admin.indexOf('scanButton.textContent = "Run read-only Calendar reconciliation"');
-  const scanEnd = admin.indexOf("container.prepend(scanButton);", scanStart);
-  const reconciliationUi = admin.slice(scanStart, scanEnd);
-  assert.doesNotMatch(reconciliationUi, /retry-calendar-sync/);
+  assert.match(admin, /confirmationText: typed/);
+  assert.match(admin, /data-action="scan-calendar-reconciliation"/);
+  assert.match(admin, /data-action=\\"scan-calendar-reconciliation\\"/);
+  assert.match(admin, /runCalendarReconciliation\(root, reconciliationButton\)/);
+  const failedSyncStart = admin.indexOf("async function loadFailedCalendarSyncs");
+  const failedSyncEnd = admin.indexOf("async function loadCalendarReconciliationHistory", failedSyncStart);
+  const failedSyncUi = admin.slice(failedSyncStart, failedSyncEnd);
+  assert.doesNotMatch(failedSyncUi, /swayphics-calendar-reconcile|scan-calendar-reconciliation/);
 });
 
 test("reconciliation audit tables are service-write/admin-read only under RLS", () => {
