@@ -323,7 +323,6 @@ async function readCalendarEvent({
   return parseResponse(response, "GOOGLE_CALENDAR_EVENT_READ_FAILED");
 }
 
-
 export function classifyGoogleCalendarBookingEvent({
   booking,
   event,
@@ -362,12 +361,10 @@ export function classifyGoogleCalendarBookingEvent({
   }
 
   if (booking.status === "cancelled") {
-    return event.status === "cancelled"
-      ? null
-      : {
-        kind: "cancelled_booking_has_event",
-        suggestedAction: "cancel_cancelled_booking_event",
-      };
+    return event.status === "cancelled" ? null : {
+      kind: "cancelled_booking_has_event",
+      suggestedAction: "cancel_cancelled_booking_event",
+    };
   }
 
   if (booking.status !== "confirmed") return null;

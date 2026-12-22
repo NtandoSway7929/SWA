@@ -97,12 +97,22 @@ async function requireActiveAdmin(
     .replace(/^Bearer\s+/i, "")
     .trim();
   if (!token || token.length < 100) {
-    return { userId: "", status: 401, error: "Administrator authentication is required." };
+    return {
+      userId: "",
+      status: 401,
+      error: "Administrator authentication is required.",
+    };
   }
 
-  const { data: userData, error: userError } = await service.auth.getUser(token);
+  const { data: userData, error: userError } = await service.auth.getUser(
+    token,
+  );
   if (userError || !userData.user) {
-    return { userId: "", status: 401, error: "Administrator authentication is required." };
+    return {
+      userId: "",
+      status: 401,
+      error: "Administrator authentication is required.",
+    };
   }
 
   const { data: admin, error: adminError } = await service
@@ -293,12 +303,16 @@ async function previewReconciliation(
   origin: string,
 ) {
   if (!CALENDAR_CONFIG.configured) {
-    return json({
-      ok: false,
-      error: CALENDAR_CONFIG.incomplete
-        ? "Google Calendar credentials are incomplete."
-        : "Google Calendar is not configured.",
-    }, 409, origin);
+    return json(
+      {
+        ok: false,
+        error: CALENDAR_CONFIG.incomplete
+          ? "Google Calendar credentials are incomplete."
+          : "Google Calendar is not configured.",
+      },
+      409,
+      origin,
+    );
   }
 
   const now = new Date();
@@ -321,18 +335,27 @@ async function previewReconciliation(
     .limit(MAX_BOOKINGS + 1);
 
   if (bookingError) {
-    return json({
-      ok: false,
-      error: "Booking reconciliation inventory could not be loaded.",
-    }, 503, origin);
+    return json(
+      {
+        ok: false,
+        error: "Booking reconciliation inventory could not be loaded.",
+      },
+      503,
+      origin,
+    );
   }
 
   if ((bookings ?? []).length > MAX_BOOKINGS) {
-    return json({
-      ok: false,
-      error: "The reconciliation window exceeds the safe scan limit. No changes were made; narrow the scan window before retrying.",
-      scanLimit: MAX_BOOKINGS,
-    }, 413, origin);
+    return json(
+      {
+        ok: false,
+        error:
+          "The reconciliation window exceeds the safe scan limit. No changes were made; narrow the scan window before retrying.",
+        scanLimit: MAX_BOOKINGS,
+      },
+      413,
+      origin,
+    );
   }
 
   try {
@@ -400,10 +423,14 @@ async function previewReconciliation(
       .single();
 
     if (runError || !run) {
-      return json({
-        ok: false,
-        error: "The reconciliation preview could not be recorded.",
-      }, 503, origin);
+      return json(
+        {
+          ok: false,
+          error: "The reconciliation preview could not be recorded.",
+        },
+        503,
+        origin,
+      );
     }
 
     let savedItems: Record<string, any>[] = [];
@@ -438,10 +465,14 @@ async function previewReconciliation(
           .from("swayphics_calendar_reconciliation_runs")
           .update({ status: "failed", completed_at: new Date().toISOString() })
           .eq("id", run.id);
-        return json({
-          ok: false,
-          error: "The reconciliation findings could not be recorded.",
-        }, 503, origin);
+        return json(
+          {
+            ok: false,
+            error: "The reconciliation findings could not be recorded.",
+          },
+          503,
+          origin,
+        );
       }
       savedItems = data ?? [];
     }
@@ -465,29 +496,39 @@ async function previewReconciliation(
       eventUpdatedAt: item.expected_event_updated_at,
     }));
 
-    return json({
-      ok: true,
-      runId: run.id,
-      readOnly: true,
-      calendarMutationsPerformed: 0,
-      recordsScanned: (bookings ?? []).length,
-      managedEventsScanned: events.length,
-      findingsCount: findings.length,
-      findings,
-      window: { start, end, timeZone: "Africa/Johannesburg" },
-      note: "This is a preview only. No Calendar events or bookings were changed. Every proposed Calendar change requires a separate typed administrator approval.",
-    }, 200, origin);
+    return json(
+      {
+        ok: true,
+        runId: run.id,
+        readOnly: true,
+        calendarMutationsPerformed: 0,
+        recordsScanned: (bookings ?? []).length,
+        managedEventsScanned: events.length,
+        findingsCount: findings.length,
+        findings,
+        window: { start, end, timeZone: "Africa/Johannesburg" },
+        note:
+          "This is a preview only. No Calendar events or bookings were changed. Every proposed Calendar change requires a separate typed administrator approval.",
+      },
+      200,
+      origin,
+    );
   } catch (error) {
     const code = safeErrorCode(
       error,
       "GOOGLE_CALENDAR_RECONCILIATION_SCAN_FAILED",
     );
     console.error("Swayphics Calendar reconciliation preview failed:", code);
-    return json({
-      ok: false,
-      error: "Google Calendar reconciliation could not be completed. No Calendar events were changed.",
-      diagnosticCode: code,
-    }, 503, origin);
+    return json(
+      {
+        ok: false,
+        error:
+          "Google Calendar reconciliation could not be completed. No Calendar events were changed.",
+        diagnosticCode: code,
+      },
+      503,
+      origin,
+    );
   }
 }
 
@@ -516,7 +557,11 @@ async function approveAndApply(
   origin: string,
 ) {
   if (!CALENDAR_CONFIG.configured) {
-    return json({ ok: false, error: "Google Calendar is not configured." }, 409, origin);
+    return json(
+      { ok: false, error: "Google Calendar is not configured." },
+      409,
+      origin,
+    );
   }
 
   const runId = cleanText(body.runId, 64);
@@ -524,7 +569,11 @@ async function approveAndApply(
   const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuidPattern.test(runId) || !uuidPattern.test(itemId)) {
-    return json({ ok: false, error: "Choose a valid reconciliation finding." }, 400, origin);
+    return json(
+      { ok: false, error: "Choose a valid reconciliation finding." },
+      400,
+      origin,
+    );
   }
 
   const { data: item, error: itemError } = await service
@@ -535,15 +584,23 @@ async function approveAndApply(
     .maybeSingle();
 
   if (itemError || !item) {
-    return json({ ok: false, error: "The reconciliation finding could not be found." }, 404, origin);
+    return json(
+      { ok: false, error: "The reconciliation finding could not be found." },
+      404,
+      origin,
+    );
   }
   if (item.action_status !== "approval_required") {
-    return json({
-      ok: false,
-      error: item.action_status === "manual_review"
-        ? "This finding requires manual investigation and cannot be reconciled automatically."
-        : "This finding has already been actioned or is no longer awaiting approval.",
-    }, 409, origin);
+    return json(
+      {
+        ok: false,
+        error: item.action_status === "manual_review"
+          ? "This finding requires manual investigation and cannot be reconciled automatically."
+          : "This finding has already been actioned or is no longer awaiting approval.",
+      },
+      409,
+      origin,
+    );
   }
 
   const requiredPhrase = "APPLY " + String(item.booking_reference);
@@ -551,10 +608,15 @@ async function approveAndApply(
     body.approved !== true ||
     cleanText(body.confirmationText, 100) !== requiredPhrase
   ) {
-    return json({
-      ok: false,
-      error: "Explicit approval is required. Enter the exact approval phrase shown in the Admin dashboard.",
-    }, 400, origin);
+    return json(
+      {
+        ok: false,
+        error:
+          "Explicit approval is required. Enter the exact approval phrase shown in the Admin dashboard.",
+      },
+      400,
+      origin,
+    );
   }
 
   const { data: claimed, error: claimError } = await service
@@ -570,10 +632,14 @@ async function approveAndApply(
     .maybeSingle();
 
   if (claimError || !claimed) {
-    return json({
-      ok: false,
-      error: "This finding has already been approved or is being processed.",
-    }, 409, origin);
+    return json(
+      {
+        ok: false,
+        error: "This finding has already been approved or is being processed.",
+      },
+      409,
+      origin,
+    );
   }
 
   const { data: booking, error: bookingError } = await service
@@ -594,10 +660,15 @@ async function approveAndApply(
   ) {
     await markItem(service, itemId, "stale", "BOOKING_CHANGED_AFTER_PREVIEW");
     await updateRunStatus(service, runId);
-    return json({
-      ok: false,
-      error: "The booking changed after this preview. Run a new reconciliation scan before approving another action.",
-    }, 409, origin);
+    return json(
+      {
+        ok: false,
+        error:
+          "The booking changed after this preview. Run a new reconciliation scan before approving another action.",
+      },
+      409,
+      origin,
+    );
   }
 
   try {
@@ -610,12 +681,22 @@ async function approveAndApply(
     );
     const currentUpdatedAt = currentEvent?.updated ?? null;
     if (currentUpdatedAt !== (claimed.expected_event_updated_at ?? null)) {
-      await markItem(service, itemId, "stale", "CALENDAR_EVENT_CHANGED_AFTER_PREVIEW");
+      await markItem(
+        service,
+        itemId,
+        "stale",
+        "CALENDAR_EVENT_CHANGED_AFTER_PREVIEW",
+      );
       await updateRunStatus(service, runId);
-      return json({
-        ok: false,
-        error: "The Calendar event changed after this preview. Run a new reconciliation scan before approving another action.",
-      }, 409, origin);
+      return json(
+        {
+          ok: false,
+          error:
+            "The Calendar event changed after this preview. Run a new reconciliation scan before approving another action.",
+        },
+        409,
+        origin,
+      );
     }
 
     const currentFinding = classifyGoogleCalendarBookingEvent({
@@ -624,12 +705,22 @@ async function approveAndApply(
       expectedEventId: String(claimed.target_event_id),
     });
     if (!currentFinding || currentFinding.kind !== claimed.finding_kind) {
-      await markItem(service, itemId, "stale", "CALENDAR_DRIFT_NO_LONGER_MATCHES_PREVIEW");
+      await markItem(
+        service,
+        itemId,
+        "stale",
+        "CALENDAR_DRIFT_NO_LONGER_MATCHES_PREVIEW",
+      );
       await updateRunStatus(service, runId);
-      return json({
-        ok: false,
-        error: "The Calendar state no longer matches this finding. Run a new reconciliation scan.",
-      }, 409, origin);
+      return json(
+        {
+          ok: false,
+          error:
+            "The Calendar state no longer matches this finding. Run a new reconciliation scan.",
+        },
+        409,
+        origin,
+      );
     }
 
     const calendarBooking = buildCalendarBooking(booking);
@@ -639,9 +730,12 @@ async function approveAndApply(
     switch (claimed.suggested_action) {
       case "create_missing_confirmed_event":
         if (booking.status !== "confirmed" || currentEvent) {
-          throw Object.assign(new Error("RECONCILIATION_ACTION_STATE_INVALID"), {
-            code: "RECONCILIATION_ACTION_STATE_INVALID",
-          });
+          throw Object.assign(
+            new Error("RECONCILIATION_ACTION_STATE_INVALID"),
+            {
+              code: "RECONCILIATION_ACTION_STATE_INVALID",
+            },
+          );
         }
         calendarResult = await createOrGetGoogleCalendarEvent({
           config: CALENDAR_CONFIG,
@@ -651,9 +745,12 @@ async function approveAndApply(
         break;
       case "update_confirmed_calendar_event":
         if (booking.status !== "confirmed" || !currentEvent) {
-          throw Object.assign(new Error("RECONCILIATION_ACTION_STATE_INVALID"), {
-            code: "RECONCILIATION_ACTION_STATE_INVALID",
-          });
+          throw Object.assign(
+            new Error("RECONCILIATION_ACTION_STATE_INVALID"),
+            {
+              code: "RECONCILIATION_ACTION_STATE_INVALID",
+            },
+          );
         }
         calendarResult = await updateGoogleCalendarEvent({
           config: CALENDAR_CONFIG,
@@ -664,9 +761,12 @@ async function approveAndApply(
         break;
       case "cancel_cancelled_booking_event":
         if (booking.status !== "cancelled" || !currentEvent) {
-          throw Object.assign(new Error("RECONCILIATION_ACTION_STATE_INVALID"), {
-            code: "RECONCILIATION_ACTION_STATE_INVALID",
-          });
+          throw Object.assign(
+            new Error("RECONCILIATION_ACTION_STATE_INVALID"),
+            {
+              code: "RECONCILIATION_ACTION_STATE_INVALID",
+            },
+          );
         }
         calendarResult = await cancelGoogleCalendarEvent({
           config: CALENDAR_CONFIG,
@@ -676,9 +776,12 @@ async function approveAndApply(
         break;
       case "repair_booking_sync_metadata":
         if (!currentEvent || booking.status !== "confirmed") {
-          throw Object.assign(new Error("RECONCILIATION_ACTION_STATE_INVALID"), {
-            code: "RECONCILIATION_ACTION_STATE_INVALID",
-          });
+          throw Object.assign(
+            new Error("RECONCILIATION_ACTION_STATE_INVALID"),
+            {
+              code: "RECONCILIATION_ACTION_STATE_INVALID",
+            },
+          );
         }
         calendarResult = {
           id: currentEvent.id,
@@ -740,28 +843,37 @@ async function approveAndApply(
       .eq("action_status", "applying");
 
     await updateRunStatus(service, runId);
-    return json({
-      ok: true,
-      bookingReference: booking.booking_reference,
-      findingKind: claimed.finding_kind,
-      calendarMutationPerformed,
-      bookingStatusChanged: false,
-      calendarSyncStatus: "synced",
-      message: calendarMutationPerformed
-        ? "The approved Calendar change was applied. The booking status was not changed."
-        : "The booking's Calendar sync metadata was repaired. No Calendar event was changed.",
-    }, 200, origin);
+    return json(
+      {
+        ok: true,
+        bookingReference: booking.booking_reference,
+        findingKind: claimed.finding_kind,
+        calendarMutationPerformed,
+        bookingStatusChanged: false,
+        calendarSyncStatus: "synced",
+        message: calendarMutationPerformed
+          ? "The approved Calendar change was applied. The booking status was not changed."
+          : "The booking's Calendar sync metadata was repaired. No Calendar event was changed.",
+      },
+      200,
+      origin,
+    );
   } catch (error) {
     const code = safeErrorCode(error, "CALENDAR_RECONCILIATION_APPLY_FAILED");
     console.error("Swayphics approved Calendar reconciliation failed:", code);
     await markItem(service, itemId, "failed", code);
     await updateRunStatus(service, runId);
-    return json({
-      ok: false,
-      error: "The approved reconciliation could not be completed. Review the audit record and run a fresh scan before retrying.",
-      diagnosticCode: code,
-      bookingStatusChanged: false,
-    }, 503, origin);
+    return json(
+      {
+        ok: false,
+        error:
+          "The approved reconciliation could not be completed. Review the audit record and run a fresh scan before retrying.",
+        diagnosticCode: code,
+        bookingStatusChanged: false,
+      },
+      503,
+      origin,
+    );
   }
 }
 
@@ -771,7 +883,11 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
-    return json({ ok: false, error: "Request origin is not allowed." }, 403, origin);
+    return json(
+      { ok: false, error: "Request origin is not allowed." },
+      403,
+      origin,
+    );
   }
   if (request.method !== "POST") {
     return json({ ok: false, error: "POST is required." }, 405, origin);
@@ -781,17 +897,32 @@ Deno.serve(async (request: Request) => {
   try {
     service = createServiceClient();
   } catch {
-    return json({ ok: false, error: "Calendar reconciliation is temporarily unavailable." }, 503, origin);
+    return json(
+      {
+        ok: false,
+        error: "Calendar reconciliation is temporarily unavailable.",
+      },
+      503,
+      origin,
+    );
   }
 
   const authorization = await requireActiveAdmin(request, service);
   if (authorization.status !== 200) {
-    return json({ ok: false, error: authorization.error }, authorization.status, origin);
+    return json(
+      { ok: false, error: authorization.error },
+      authorization.status,
+      origin,
+    );
   }
 
   const rawBody = await request.text();
   if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return json({ ok: false, error: "The reconciliation request is too large." }, 413, origin);
+    return json(
+      { ok: false, error: "The reconciliation request is too large." },
+      413,
+      origin,
+    );
   }
 
   let body: Record<string, unknown>;
@@ -802,7 +933,11 @@ Deno.serve(async (request: Request) => {
     }
     body = parsed as Record<string, unknown>;
   } catch {
-    return json({ ok: false, error: "A valid JSON request is required." }, 400, origin);
+    return json(
+      { ok: false, error: "A valid JSON request is required." },
+      400,
+      origin,
+    );
   }
 
   const action = cleanText(body.action, 48);
@@ -819,5 +954,9 @@ Deno.serve(async (request: Request) => {
     );
   }
 
-  return json({ ok: false, error: "Choose a supported reconciliation action." }, 400, origin);
+  return json(
+    { ok: false, error: "Choose a supported reconciliation action." },
+    400,
+    origin,
+  );
 });
