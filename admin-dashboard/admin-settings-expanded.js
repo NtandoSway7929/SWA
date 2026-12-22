@@ -458,6 +458,11 @@
             '<div data-calendar-health-history><p class="swe-muted">Loading recent connection checks…</p></div>' +
             '<p class="swe-status" data-calendar-health-history-status role="status" aria-live="polite"></p>' +
             '</div>' +
+            '<div class="swe-card"><h3>Calendar events needing attention</h3>' +
+            '<p>These are confirmed or cancelled bookings whose Google Calendar synchronisation failed. Retrying reconciles the calendar event with the booking already saved in Swayphics; it does not change the booking status.</p>' +
+            '<div data-calendar-sync-issues><p class="swe-muted">Loading failed calendar synchronisations…</p></div>' +
+            '<p class="swe-status" data-calendar-sync-issues-status role="status" aria-live="polite"></p>' +
+            '</div>' +
             '<div class="swe-notice"><strong>Credential boundary:</strong> add the OAuth client ID, client secret and offline refresh token only under Supabase Edge Function Secrets. Never paste these values into this dashboard, GitHub or chat.</div>' +
             '<p class="swe-help"><a href="https://github.com/NtandoSway7929/SWA/blob/main/docs/booking-google-calendar-setup.md" target="_blank" rel="noopener noreferrer">Open the Google Calendar setup instructions</a></p>' +
             '</div></section>';
@@ -1120,6 +1125,81 @@
         }
     }
 
+    async function loadFailedCalendarSyncs(root) {
+        var container = root.querySelector("[data-calendar-sync-issues]");
+        var status = root.querySelector("[data-calendar-sync-issues-status]");
+        if (!container) return;
+
+        container.innerHTML = '<p class="swe-muted">Loading failed calendar synchronisations…</p>';
+        try {
+            var rows = await getRows("swayphics_bookings", {
+                select: "id,booking_reference,appointment_type,starts_at,status,calendar_sync_status",
+                calendar_sync_status: "eq.failed",
+                status: "in.(confirmed,cancelled)",
+                order: "starts_at.asc",
+                limit: "20"
+            });
+            if (!rows.length) {
+                container.innerHTML = '<p class="swe-muted">No failed calendar synchronisations need attention.</p>';
+                setStatus(status, "No eligible bookings are awaiting calendar recovery.", "success");
+                return;
+            }
+
+            var appointmentLabels = {
+                "introductory-consultation": "Introductory Consultation",
+                "brand-design-consultation": "Brand & Design Consultation",
+                "website-digital-consultation": "Website & Digital Consultation",
+                "general-project-consultation": "General Project Consultation"
+            };
+            container.innerHTML = rows.map(function (row) {
+                var reference = String(row.booking_reference || "Booking");
+                var date = row.starts_at
+                    ? new Date(row.starts_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }) + " SAST"
+                    : "Appointment time unavailable";
+                return '<div class="swe-notice" style="margin-top:8px">' +
+                    '<div class="swe-status-grid">' +
+                    '<div class="swe-stat"><span>Booking reference</span><strong>' + escapeHtml(reference) + '</strong></div>' +
+                    '<div class="swe-stat"><span>Appointment</span><strong>' + escapeHtml(appointmentLabels[row.appointment_type] || "Consultation") + '</strong></div>' +
+                    '<div class="swe-stat"><span>Scheduled</span><strong>' + escapeHtml(date) + '</strong></div>' +
+                    '<div class="swe-stat"><span>Booking status</span><strong>' + escapeHtml(row.status) + '</strong></div>' +
+                    '</div>' +
+                    '<div class="swe-actions"><button type="button" class="swe-button" data-retry-calendar-booking data-booking-id="' + escapeHtml(row.id) + '" data-booking-reference="' + escapeHtml(reference) + '">Retry calendar sync</button></div>' +
+                    '</div>';
+            }).join("");
+
+            container.querySelectorAll("[data-retry-calendar-booking]").forEach(function (button) {
+                button.addEventListener("click", async function () {
+                    var reference = button.getAttribute("data-booking-reference") || "this booking";
+                    if (!window.confirm("Retry Google Calendar synchronisation for " + reference + "? This will reconcile its linked calendar event with the existing booking status. It will not change the booking status.")) return;
+                    button.disabled = true;
+                    setStatus(status, "Retrying calendar synchronisation for " + reference + "…", "");
+                    try {
+                        var result = await request("/functions/v1/swayphics-bookings", {
+                            method: "POST",
+                            body: {
+                                action: "retry-calendar-sync",
+                                bookingId: button.getAttribute("data-booking-id")
+                            }
+                        });
+                        if (!result || result.ok !== true || result.calendarSyncStatus !== "synced") {
+                            throw new Error(result && result.error ? result.error : "Calendar synchronisation still needs attention.");
+                        }
+                        setStatus(status, "Calendar synchronisation restored for " + reference + ".", "success");
+                    } catch (error) {
+                        setStatus(status, error.message || "Calendar synchronisation could not be retried.", "error");
+                    } finally {
+                        await loadFailedCalendarSyncs(root);
+                        await loadCalendarHealthHistory(root);
+                    }
+                });
+            });
+            setStatus(status, "Showing " + rows.length + " failed calendar synchronisation(s).", "error");
+        } catch (error) {
+            container.innerHTML = '<p class="swe-muted">Failed calendar synchronisations are temporarily unavailable.</p>';
+            setStatus(status, error.message || "Calendar synchronisation queue could not be loaded.", "error");
+        }
+    }
+
     async function loadAll(root) {
         var globalStatus = root.querySelector("[data-settings-global-status]");
         try {
@@ -1135,7 +1215,8 @@
                 loadPreferences(root, identity.user.id),
                 loadTemplates(root),
                 loadGovernance(root),
-                loadCalendarHealthHistory(root)
+                loadCalendarHealthHistory(root),
+                loadFailedCalendarSyncs(root)
             ]);
             await loadPerformance(root);
             var errors = results.filter(function (result) { return result.status === "rejected"; });
@@ -1533,6 +1614,7 @@
                 setStatus(status, error.message || "The Google Calendar connection check failed.", "error");
             } finally {
                 await loadCalendarHealthHistory(root);
+                await loadFailedCalendarSyncs(root);
                 calendarButton.disabled = false;
             }
         });
@@ -1542,6 +1624,7 @@
             calendarHistoryButton.disabled = true;
             try {
                 await loadCalendarHealthHistory(root);
+                await loadFailedCalendarSyncs(root);
             } finally {
                 calendarHistoryButton.disabled = false;
             }
