@@ -205,7 +205,7 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-mobile-drawer-hit-test-3"'),
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-dedicated-mobile-backdrop-4"'),
     "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
@@ -521,7 +521,7 @@ assert.ok(
     "decorative arrows are removed without removing the navigation controls"
 );
 assert.ok(
-    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-hit-test-3"),
+    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-dedicated-mobile-backdrop-4"),
     "the browser must load the updated admin visual system"
 );
 
@@ -538,13 +538,19 @@ assert.ok(
 );
 
 assert.ok(
-    redesignCss.includes("#sway-admin-workspace.nav-open::before") &&
-    redesignCss.includes("z-index: 0 !important") &&
-    redesignCss.includes("pointer-events: none !important") &&
-    redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-shell") &&
+    workspace.includes('<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>') &&
+    workspace.includes('<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>' +
+        '\n                \'<nav class="sway-workspace-sidebar sway-sidebar-nav"'),
+    "the mobile backdrop must be a dedicated sibling immediately before the navigation drawer"
+);
+assert.ok(
+    redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop") &&
+    redesignCss.includes("content: none !important") &&
     redesignCss.includes("z-index: 1 !important") &&
-    redesignCss.includes("z-index: 2 !important"),
-    "the mobile backdrop must not intercept drawer clicks, and the drawer must stack above the non-interactive canvas"
+    redesignCss.includes("z-index: 2 !important") &&
+    redesignCss.includes("pointer-events: auto !important") &&
+    redesignCss.includes("pointer-events: none !important"),
+    "the dedicated backdrop must sit below the interactive drawer while the workspace canvas is disabled"
 );
 
 console.log(JSON.stringify({
