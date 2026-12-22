@@ -43,6 +43,13 @@ The server claims each approval with a conditional state transition, preventing 
 - Reconciliation tables have RLS enabled; authenticated access is read-only and restricted to active administrators. Writes are performed by the service role from the Edge Function.
 - The public booking flow and availability logic are not changed.
 
+
+## OAuth recovery
+
+If the connection diagnostics report Google's `invalid_grant` response, the refresh token can no longer be used. The owner of the dedicated Swayphics appointments calendar must repeat the Google OAuth authorisation using offline access and consent, then replace `GOOGLE_CALENDAR_REFRESH_TOKEN` in Supabase **Edge Function Secrets**. Re-run **Admin → Settings → Calendar connection → Check connection** to verify the new credential.
+
+The dashboard deliberately has no credential input. Do not paste the refresh token into Admin, browser storage, GitHub, logs or chat. The full one-time authorisation procedure in `docs/booking-google-calendar-setup.md` is the approved reconnection guide. No function silently rotates or requests a new refresh token.
+
 ## Invocation
 
 The Admin Settings interface sends `{ action: "preview" }` to `/functions/v1/swayphics-calendar-reconcile`. Approval sends `{ action: "approve-and-apply", runId, itemId, approved: true, confirmationText }` for one item only. Do not expose the function to public booking clients.
