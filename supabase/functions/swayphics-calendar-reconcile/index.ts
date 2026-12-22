@@ -86,8 +86,8 @@ Deno.serve(async (request) => {
     .select("id,booking_reference,appointment_type,starts_at,ends_at,status,calendar_sync_status,calendar_event_id")
     .in("status", ["confirmed", "cancelled"])
     .gte("starts_at", start).lte("starts_at", end)
-    .order("starts_at", { ascending: true }).limit(MAX_BOOKINGS);
-  if (bookingError) return json({ ok: false, error: "Booking reconciliation inventory could not be loaded." }, 503);
+    .order("starts_at", { ascending: true }).limit(MAX_BOOKINGS + 1);
+  if (bookingError) return json({ ok: false, error: "Booking reconciliation inventory could not be loaded." }, 503);\n  if ((bookings ?? []).length > MAX_BOOKINGS) {\n    return json({ ok: false, error: "The reconciliation window contains more bookings than the safe scan limit. Narrow the window before retrying." }, 413);\n  }
 
   try {
     const accessToken = await getGoogleAccessToken({ config: CALENDAR_CONFIG });
