@@ -9,6 +9,8 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const RESEND_FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") ??
   "Swayphics <info@swayphics.co.za>";
+const CALENDAR_HEALTH_ALERT_EMAIL = Deno.env.get("CALENDAR_HEALTH_ALERT_EMAIL") ??
+  "swayphics@gmail.com";
 const CALENDAR_CONFIG = getGoogleCalendarConfiguration({
   clientId: Deno.env.get("GOOGLE_CALENDAR_CLIENT_ID"),
   clientSecret: Deno.env.get("GOOGLE_CALENDAR_CLIENT_SECRET"),
@@ -95,6 +97,12 @@ async function sendOwnerAlert(
       .filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
   ));
 
+  if (
+    !recipients.length &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(CALENDAR_HEALTH_ALERT_EMAIL.trim())
+  ) {
+    recipients.push(CALENDAR_HEALTH_ALERT_EMAIL.trim());
+  }
   if (!recipients.length) throw new Error("OWNER_EMAIL_UNAVAILABLE");
 
   const failure = alert.kind === "failure";
