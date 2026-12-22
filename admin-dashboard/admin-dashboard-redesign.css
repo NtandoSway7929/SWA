@@ -2312,16 +2312,22 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
 }
 
 
-/* Keep the mobile drawer above its backdrop even while the workspace root
-   animates. The workspace behind the drawer is dimmed and non-interactive. */
+/* Keep the mobile backdrop visual-only and place the drawer shell above it.
+   The canvas is non-interactive while open; workspace clicks still reach the
+   existing outside-click handler and close the drawer. */
 @media (max-width: 1180px) {
+    #sway-admin-workspace.nav-open::before {
+        z-index: 0 !important;
+        pointer-events: none !important;
+    }
+
     #sway-admin-workspace.nav-open .sway-workspace-shell {
         position: relative !important;
-        z-index: 1701 !important;
+        z-index: 1 !important;
     }
 
     #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
-        z-index: 1801 !important;
+        z-index: 2 !important;
         pointer-events: auto !important;
     }
 
