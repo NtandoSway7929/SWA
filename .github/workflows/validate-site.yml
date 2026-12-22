@@ -84,6 +84,9 @@ jobs:
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
 
+      - name: Test Google Calendar health monitoring and recovery UI
+        run: node --test scripts/swayphics-calendar-health.test.cjs
+
       - name: Test Settings tab keyboard navigation
         run: node --test scripts/admin-settings-tab-keyboard.test.cjs
 
