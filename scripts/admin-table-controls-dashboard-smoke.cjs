@@ -1762,6 +1762,21 @@ async function main() {
       assert.ok(await page.locator('[data-view="leads"]').count() === 1,
         "the existing Leads destination should remain available after sidebar navigation");
 
+      // Mobile navigation intentionally closes the drawer after a destination
+      // is selected. Reopen it before returning to Overview for the next checks.
+      if (width <= 1180 && !(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+        await mobileToggle.click();
+        await page.waitForFunction(() =>
+          document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+        , null, { timeout: 5000 });
+        await page.waitForFunction(() => {
+          const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          if (!drawer) return false;
+          const transform = getComputedStyle(drawer).transform;
+          return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+        }, null, { timeout: 5000 });
+      }
+
       // Return to Overview at every target width and measure the actual hero,
       // metric grid and quick actions for clipping and horizontal overflow.
       const overviewToggle = page.locator('[data-nav-group-toggle="overview"]');
