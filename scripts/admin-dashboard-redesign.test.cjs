@@ -205,7 +205,7 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-gradient-minimal-1"'),
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-gradient-minimal-2"'),
     "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
@@ -523,6 +523,17 @@ assert.ok(
 assert.ok(
     dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-gradient-minimal-1"),
     "the browser must load the updated admin visual system"
+);
+
+assert.ok(
+    redesignCss.includes("transition: none !important;") &&
+    redesignCss.includes("overflow-anchor: none !important;"),
+    "sidebar accordion must not animate layout or shift its scroll anchor"
+);
+assert.ok(
+    redesignCss.includes("padding-right: 19px !important;") &&
+    redesignCss.includes(".sway-workspace-nav-group-label {"),
+    "sidebar contents must remain width-contained at drawer breakpoints"
 );
 
 console.log(JSON.stringify({
