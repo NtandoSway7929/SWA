@@ -347,6 +347,10 @@ test("Admin Settings exposes the read-only Calendar connection check without cre
   assert.ok(settings.includes('/functions/v1/swayphics-bookings'));
   assert.ok(settings.includes('action: "check-calendar-connection"'));
   assert.ok(settings.includes("booking-google-calendar-setup.md"));
+  assert.ok(settings.includes("result.providerErrorCode"));
+  assert.ok(settings.includes("result.httpStatus"));
+  assert.ok(settings.includes("Google OAuth error: "));
+  assert.ok(settings.includes("HTTP status: "));
   assert.ok(!settings.includes('name="GOOGLE_CALENDAR_CLIENT_SECRET"'));
   assert.ok(!settings.includes('name="GOOGLE_CALENDAR_REFRESH_TOKEN"'));
 });

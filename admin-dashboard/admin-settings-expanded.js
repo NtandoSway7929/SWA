@@ -1420,9 +1420,19 @@
                         "error");
                 } else {
                     if (state) state.textContent = "Connection failed";
+                    var diagnosticDetails = [];
+                    if (typeof result.providerErrorCode === "string" &&
+                        /^[a-z_]{1,48}$/.test(result.providerErrorCode)) {
+                        diagnosticDetails.push("Google OAuth error: " + result.providerErrorCode);
+                    }
+                    if (Number.isInteger(result.httpStatus) &&
+                        result.httpStatus >= 400 && result.httpStatus <= 599) {
+                        diagnosticDetails.push("HTTP status: " + result.httpStatus);
+                    }
                     setStatus(status,
                         (result.message || "Google Calendar could not be reached.") +
-                        (result.code ? " Diagnostic code: " + result.code + "." : ""),
+                        (result.code ? " Diagnostic code: " + result.code + "." : "") +
+                        (diagnosticDetails.length ? " " + diagnosticDetails.join(". ") + "." : ""),
                         "error");
                 }
             } catch (error) {
