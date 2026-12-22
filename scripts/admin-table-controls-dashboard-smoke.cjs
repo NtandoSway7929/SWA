@@ -1635,12 +1635,39 @@ async function main() {
         await page.waitForFunction(() =>
           document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
         , null, { timeout: 5000 });
-        const scrollMetrics = await navScroll.evaluate(el => ({
-          clientWidth: el.clientWidth,
-          scrollWidth: el.scrollWidth,
-          overflowX: getComputedStyle(el).overflowX,
-          overflowY: getComputedStyle(el).overflowY
-        }));
+        const scrollMetrics = await navScroll.evaluate(el => {
+          const containerRect = el.getBoundingClientRect();
+          const overflowingElements = Array.from(el.querySelectorAll("*"))
+            .map(node => {
+              const rect = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return {
+                tag: node.tagName.toLowerCase(),
+                className: typeof node.className === "string" ? node.className : "",
+                navGroup: node.closest("[data-nav-group]")?.getAttribute("data-nav-group") || "",
+                view: node.getAttribute("data-view") || "",
+                text: (node.textContent || "").trim().slice(0, 48),
+                left: Math.round(rect.left),
+                right: Math.round(rect.right),
+                width: Math.round(rect.width),
+                minWidth: style.minWidth,
+                boxSizing: style.boxSizing
+              };
+            })
+            .filter(node => node.width > 0 && node.right > containerRect.right + 1)
+            .sort((a, b) => b.right - a.right)
+            .slice(0, 10);
+          const style = getComputedStyle(el);
+          return {
+            clientWidth: el.clientWidth,
+            scrollWidth: el.scrollWidth,
+            overflowX: style.overflowX,
+            overflowY: style.overflowY,
+            paddingLeft: style.paddingLeft,
+            paddingRight: style.paddingRight,
+            overflowingElements
+          };
+        });
         assert.ok(scrollMetrics.scrollWidth <= scrollMetrics.clientWidth + 1 &&
           ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
           scrollMetrics.overflowX !== "auto",
