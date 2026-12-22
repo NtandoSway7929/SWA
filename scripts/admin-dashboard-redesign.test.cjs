@@ -545,13 +545,16 @@ assert.ok(
     "the mobile backdrop must be a dedicated sibling before the navigation drawer"
 );
 assert.ok(
+    redesignCss.includes("#sway-admin-workspace.nav-open::before") &&
+    redesignCss.includes("#sway-admin-workspace.nav-open::after") &&
     redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop") &&
     redesignCss.includes("content: none !important") &&
+    redesignCss.includes("display: none !important") &&
     redesignCss.includes("z-index: 1 !important") &&
     redesignCss.includes("z-index: 2 !important") &&
     redesignCss.includes("pointer-events: auto !important") &&
     redesignCss.includes("pointer-events: none !important"),
-    "the dedicated backdrop must sit below the interactive drawer while the workspace canvas is disabled"
+    "legacy workspace pseudo-backdrops must be disabled so only the sibling backdrop sits beneath the interactive drawer"
 );
 
 console.log(JSON.stringify({
