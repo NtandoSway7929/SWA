@@ -9,8 +9,9 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const RESEND_FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") ??
   "Swayphics <info@swayphics.co.za>";
-const CALENDAR_HEALTH_ALERT_EMAIL = Deno.env.get("CALENDAR_HEALTH_ALERT_EMAIL") ??
-  "swayphics@gmail.com";
+const CALENDAR_HEALTH_ALERT_EMAIL =
+  Deno.env.get("CALENDAR_HEALTH_ALERT_EMAIL") ??
+    "swayphics@gmail.com";
 const CALENDAR_CONFIG = getGoogleCalendarConfiguration({
   clientId: Deno.env.get("GOOGLE_CALENDAR_CLIENT_ID"),
   clientSecret: Deno.env.get("GOOGLE_CALENDAR_CLIENT_SECRET"),
@@ -91,11 +92,15 @@ async function sendOwnerAlert(
 
   if (ownersError) throw new Error("OWNER_EMAIL_LOOKUP_FAILED");
 
-  const recipients = Array.from(new Set(
-    (Array.isArray(owners) ? owners : [])
-      .map((owner: { email?: string | null }) => String(owner.email ?? "").trim())
-      .filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
-  ));
+  const recipients = Array.from(
+    new Set(
+      (Array.isArray(owners) ? owners : [])
+        .map((owner: { email?: string | null }) =>
+          String(owner.email ?? "").trim()
+        )
+        .filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
+    ),
+  );
 
   if (
     !recipients.length &&
@@ -116,7 +121,8 @@ async function sendOwnerAlert(
       "Status: " + alert.status,
       "Diagnostic: " + (alert.diagnosticCode ?? "Not available"),
       "Google error: " + (alert.providerErrorCode ?? "Not available"),
-      "HTTP status: " + (alert.httpStatus === null ? "Not available" : String(alert.httpStatus)),
+      "HTTP status: " +
+      (alert.httpStatus === null ? "Not available" : String(alert.httpStatus)),
       "Checked: " + formatTime(alert.checkedAt),
       "",
       "Customer availability checks must continue to fail safely until the connection is restored.",
@@ -132,8 +138,10 @@ async function sendOwnerAlert(
       "No calendar events or bookings were changed by this health check.",
     ];
   const textBody = lines.join("\n");
-  const htmlBody = "<div style=\"font-family:Arial,sans-serif;line-height:1.6;color:#172033\">" +
-    "<h2>" + htmlEscape(subject) + "</h2><pre style=\"white-space:pre-wrap;font:14px/1.6 Arial,sans-serif\">" +
+  const htmlBody =
+    '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">' +
+    "<h2>" + htmlEscape(subject) +
+    '</h2><pre style="white-space:pre-wrap;font:14px/1.6 Arial,sans-serif">' +
     htmlEscape(textBody) + "</pre></div>";
 
   const result = await fetch("https://api.resend.com/emails", {
@@ -175,7 +183,9 @@ function chooseAlert(
     if (continuingFailure) {
       return { kind: "failure", correlationId: previousCorrelation };
     }
-    if (!previous || previousStatus === "connected" || previousStatus !== status) {
+    if (
+      !previous || previousStatus === "connected" || previousStatus !== status
+    ) {
       return { kind: "failure", correlationId: crypto.randomUUID() };
     }
     return { kind: null, correlationId: null };
@@ -284,7 +294,10 @@ async function runHealthCheck(
       alertErrorCode = /^[A-Z0-9_]{1,80}$/.test(message)
         ? message
         : "CALENDAR_HEALTH_ALERT_DELIVERY_FAILED";
-      console.error("Swayphics Calendar health alert delivery failed:", alertErrorCode);
+      console.error(
+        "Swayphics Calendar health alert delivery failed:",
+        alertErrorCode,
+      );
     }
 
     const { error: updateError } = await service
@@ -297,7 +310,9 @@ async function runHealthCheck(
       .eq("id", check.id);
 
     if (updateError) {
-      console.error("Swayphics Calendar health alert state could not be updated.");
+      console.error(
+        "Swayphics Calendar health alert state could not be updated.",
+      );
     }
   }
 
@@ -316,7 +331,10 @@ Deno.serve(async (request: Request) => {
   }
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    return response({ ok: false, error: "Health monitor is not configured." }, 503);
+    return response(
+      { ok: false, error: "Health monitor is not configured." },
+      503,
+    );
   }
 
   const token = (request.headers.get("authorization") ?? "")
@@ -341,7 +359,9 @@ Deno.serve(async (request: Request) => {
   try {
     return response(await runHealthCheck(service));
   } catch {
-    console.error("Swayphics Calendar scheduled health check could not complete.");
+    console.error(
+      "Swayphics Calendar scheduled health check could not complete.",
+    );
     return response({
       ok: false,
       error: "Calendar health check could not be recorded.",
