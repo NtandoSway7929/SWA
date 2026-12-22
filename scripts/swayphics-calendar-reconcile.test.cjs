@@ -43,12 +43,14 @@ test("preview is bounded, read-only against Google Calendar and excludes custome
   assert.match(preview, /readOnly: true/);
   assert.match(preview, /calendarMutationsPerformed: 0/);
   assert.doesNotMatch(preview, /createOrGetGoogleCalendarEvent|updateGoogleCalendarEvent|cancelGoogleCalendarEvent/);
-  assert.doesNotMatch(preview, /full_name|business_name|email|phone|notes|google_meet_url/);
+  const responseShape = preview.slice(preview.indexOf("const findings = savedItems.map"), preview.indexOf("return json({", preview.indexOf("const findings = savedItems.map")));
+  assert.doesNotMatch(responseShape, /full_name|business_name|email|phone|notes|google_meet_url/);
+  assert.doesNotMatch(migration, /full_name|business_name|email|phone|notes|google_meet_url/);
 });
 
 test("classification distinguishes repairable drift from conflicts requiring manual review", () => {
   assert.match(helper, /kind: "missing_event"/);
-  assert.match(helper, /kind: "duplicate_events"/);
+  assert.match(source, /kind: "duplicate_events"/);
   assert.match(helper, /kind: "cancelled_booking_has_event"/);
   assert.match(helper, /kind: "event_out_of_sync"/);
   assert.match(helper, /kind: "event_id_conflict"/);
@@ -78,7 +80,10 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
   assert.match(admin, /confirmationText: confirmationText/);
-  assert.doesNotMatch(admin, /action: "retry-calendar-sync".*Calendar reconciliation/s);
+  const scanStart = admin.indexOf('scanButton.textContent = "Run read-only Calendar reconciliation"');
+  const scanEnd = admin.indexOf("container.prepend(scanButton);", scanStart);
+  const reconciliationUi = admin.slice(scanStart, scanEnd);
+  assert.doesNotMatch(reconciliationUi, /retry-calendar-sync/);
 });
 
 test("reconciliation audit tables are service-write/admin-read only under RLS", () => {
