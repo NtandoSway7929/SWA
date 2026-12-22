@@ -1173,47 +1173,61 @@
             scanButton.textContent = "Run read-only Calendar reconciliation";
             scanButton.addEventListener("click", async function () {
                 scanButton.disabled = true;
-                setStatus(status, "Comparing saved bookings with Google Calendar. No Calendar events will be changed by this scan.", "");
+                setStatus(status, "Comparing saved bookings with Google Calendar. This scan does not change Calendar events.", "");
                 try {
                     var scan = await request("/functions/v1/swayphics-calendar-reconcile", {
                         method: "POST",
-                        body: {}
+                        body: { action: "preview" }
                     });
-                    if (!scan || scan.ok !== true || scan.readOnly !== true || Number(scan.calendarMutationsPerformed) !== 0) {
-                        throw new Error(scan && scan.error ? scan.error : "Calendar reconciliation did not return a safe read-only result.");
+                    if (!scan || scan.ok !== true || scan.readOnly !== true || Number(scan.calendarMutationsPerformed) !== 0 || !scan.runId) {
+                        throw new Error(scan && scan.error ? scan.error : "Calendar reconciliation did not return a safe read-only preview.");
                     }
                     var results = document.createElement("div");
                     results.className = "swe-stack";
                     var heading = document.createElement("p");
                     heading.className = "swe-muted";
-                    heading.textContent = "Read-only scan: " + Number(scan.scannedBookingCount || 0) + " booking(s), " + Number(scan.scannedManagedEventCount || 0) + " managed event(s).";
+                    heading.textContent = "Read-only preview: " + Number(scan.recordsScanned || 0) + " booking(s), " + Number(scan.managedEventsScanned || 0) + " managed event(s).";
                     results.appendChild(heading);
                     (Array.isArray(scan.findings) ? scan.findings : []).forEach(function (finding) {
                         var card = document.createElement("div");
                         card.className = "swe-notice";
+                        var reference = String(finding.bookingReference || "Booking");
                         var detail = document.createElement("p");
-                        detail.textContent = String(finding.bookingReference || "Booking") + " · " + String(finding.kind || "discrepancy").replaceAll("_", " ") + " · booking " + String(finding.bookingStatus || "unknown");
+                        detail.textContent = reference + " · " + String(finding.kind || "discrepancy").replaceAll("_", " ") + " · booking " + String(finding.bookingStatus || "unknown");
                         card.appendChild(detail);
-                        if (finding.suggestedAction === "retry_calendar_sync" && finding.approvalRequired === true && finding.bookingId) {
+                        if (finding.approvalRequired === true && finding.itemId && finding.suggestedAction !== "manual_review") {
                             var approve = document.createElement("button");
                             approve.type = "button";
                             approve.className = "swe-button";
-                            approve.textContent = "Review and approve sync";
+                            approve.textContent = "Review and approve";
                             approve.addEventListener("click", async function () {
-                                if (!window.confirm("Approve Google Calendar recovery for " + String(finding.bookingReference || "this booking") + "? The existing saved booking status remains authoritative. This action may create, update or cancel its linked Calendar event.")) return;
+                                var requiredPhrase = "APPLY " + reference;
+                                var confirmationText = window.prompt("Review the proposed Calendar change. To approve this one finding, type exactly:\n\n" + requiredPhrase + "\n\nNo booking status will be changed.");
+                                if (confirmationText !== requiredPhrase) {
+                                    if (confirmationText !== null) setStatus(status, "Approval was not submitted. The exact confirmation phrase did not match.", "error");
+                                    return;
+                                }
                                 approve.disabled = true;
                                 try {
-                                    var recovered = await request("/functions/v1/swayphics-bookings", {
+                                    var applied = await request("/functions/v1/swayphics-calendar-reconcile", {
                                         method: "POST",
-                                        body: { action: "retry-calendar-sync", bookingId: String(finding.bookingId) }
+                                        body: {
+                                            action: "approve-and-apply",
+                                            runId: String(scan.runId),
+                                            itemId: String(finding.itemId),
+                                            approved: true,
+                                            confirmationText: confirmationText
+                                        }
                                     });
-                                    if (!recovered || recovered.calendarSyncStatus !== "synced") {
-                                        throw new Error(recovered && recovered.error ? recovered.error : "Calendar recovery needs further attention.");
+                                    if (!applied || applied.ok !== true || applied.bookingStatusChanged !== false) {
+                                        throw new Error(applied && applied.error ? applied.error : "The approved reconciliation needs further attention.");
                                     }
-                                    setStatus(status, "Approved Calendar recovery completed for " + String(finding.bookingReference || "booking") + ".", "success");
+                                    approve.textContent = "Approved and applied";
+                                    approve.disabled = true;
+                                    setStatus(status, String(applied.message || ("Approved reconciliation completed for " + reference + ".")), "success");
                                     await loadFailedCalendarSyncs(root);
                                 } catch (error) {
-                                    setStatus(status, error.message || "Calendar recovery failed.", "error");
+                                    setStatus(status, error.message || "Approved Calendar reconciliation failed.", "error");
                                     approve.disabled = false;
                                 }
                             });
@@ -1221,7 +1235,7 @@
                         } else {
                             var manual = document.createElement("p");
                             manual.className = "swe-muted";
-                            manual.textContent = "Manual review required. No automatic event deletion or duplicate selection is available.";
+                            manual.textContent = "Manual review required. No Calendar event will be selected or changed automatically.";
                             card.appendChild(manual);
                         }
                         results.appendChild(card);
@@ -1236,7 +1250,7 @@
                     if (previous) previous.remove();
                     results.setAttribute("data-calendar-reconciliation-results", "");
                     container.prepend(results);
-                    setStatus(status, "Read-only reconciliation completed. Every proposed Calendar mutation still requires individual approval.", scan.findings && scan.findings.length ? "error" : "success");
+                    setStatus(status, "Read-only reconciliation preview completed. Each proposed change requires a separate typed approval.", scan.findings && scan.findings.length ? "error" : "success");
                 } catch (error) {
                     setStatus(status, error.message || "Calendar reconciliation could not be completed.", "error");
                 } finally {
