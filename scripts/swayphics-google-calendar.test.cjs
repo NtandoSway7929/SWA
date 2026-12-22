@@ -347,6 +347,11 @@ test("Admin Settings exposes the read-only Calendar connection check without cre
   assert.ok(settings.includes('/functions/v1/swayphics-bookings'));
   assert.ok(settings.includes('action: "check-calendar-connection"'));
   assert.ok(settings.includes("booking-google-calendar-setup.md"));
+  const dashboardHtml = readFileSync(
+    join(__dirname, "../admin-dashboard/index.html"),
+    "utf8",
+  );
+  assert.ok(dashboardHtml.includes("admin-settings-expanded.js?v=20261222-google-calendar-oauth-diagnostic-2"));
   assert.ok(settings.includes("result.providerErrorCode"));
   assert.ok(settings.includes("result.httpStatus"));
   assert.ok(settings.includes("Google OAuth error: "));
