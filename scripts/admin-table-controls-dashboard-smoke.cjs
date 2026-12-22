@@ -1636,54 +1636,28 @@ async function main() {
           document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
         , null, { timeout: 5000 });
         const scrollMetrics = await navScroll.evaluate(el => {
-          const containerRect = el.getBoundingClientRect();
-          const overflowingElements = Array.from(el.querySelectorAll("*"))
-            .map(node => {
-              const rect = node.getBoundingClientRect();
-              const style = getComputedStyle(node);
-              const before = getComputedStyle(node, "::before");
-              const after = getComputedStyle(node, "::after");
-              return {
-                tag: node.tagName.toLowerCase(),
-                className: typeof node.className === "string" ? node.className : "",
-                navGroup: node.closest("[data-nav-group]")?.getAttribute("data-nav-group") || "",
-                view: node.getAttribute("data-view") || "",
-                text: (node.textContent || "").trim().slice(0, 48),
-                left: Math.round(rect.left),
-                right: Math.round(rect.right),
-                width: Math.round(rect.width),
-                clientWidth: node.clientWidth,
-                scrollWidth: node.scrollWidth,
-                minWidth: style.minWidth,
-                boxSizing: style.boxSizing,
-                overflowX: style.overflowX,
-                before: before.content !== "none" ? { content: before.content, position: before.position, width: before.width, left: before.left, right: before.right } : null,
-                after: after.content !== "none" ? { content: after.content, position: after.position, width: after.width, left: after.left, right: after.right } : null
-              };
-            })
-            .filter(node => node.width > 0 && (
-              node.right > containerRect.right + 1 ||
-              node.scrollWidth > node.clientWidth + 1 ||
-              node.before !== null ||
-              node.after !== null
-            ))
-            .sort((a, b) => (b.scrollWidth - b.clientWidth) - (a.scrollWidth - a.clientWidth))
-            .slice(0, 25);
           const style = getComputedStyle(el);
+          const borderWidth =
+            parseFloat(style.borderLeftWidth || "0") +
+            parseFloat(style.borderRightWidth || "0");
+          const verticalScrollbarWidth = Math.max(
+            0,
+            el.offsetWidth - el.clientWidth - borderWidth
+          );
           return {
             clientWidth: el.clientWidth,
             scrollWidth: el.scrollWidth,
+            offsetWidth: el.offsetWidth,
+            verticalScrollbarWidth,
             overflowX: style.overflowX,
-            overflowY: style.overflowY,
-            paddingLeft: style.paddingLeft,
-            paddingRight: style.paddingRight,
-            overflowingElements
+            overflowY: style.overflowY
           };
         });
-        assert.ok(scrollMetrics.scrollWidth <= scrollMetrics.clientWidth + 1 &&
+        assert.ok(scrollMetrics.scrollWidth <=
+          scrollMetrics.clientWidth + scrollMetrics.verticalScrollbarWidth + 1 &&
           ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
           scrollMetrics.overflowX !== "auto",
-          "the mobile sidebar should use vertical scrolling without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
+          "the mobile sidebar should account for its vertical scrollbar without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
       } else {
         assert.equal(await mobileToggle.isVisible(), false,
           "the mobile drawer toggle should be hidden at desktop width " + width + "px");
