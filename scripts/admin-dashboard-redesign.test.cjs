@@ -205,7 +205,7 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-gradient-minimal-2"'),
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-mobile-drawer-hit-test-3"'),
     "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
@@ -521,7 +521,7 @@ assert.ok(
     "decorative arrows are removed without removing the navigation controls"
 );
 assert.ok(
-    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-gradient-minimal-2"),
+    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-hit-test-3"),
     "the browser must load the updated admin visual system"
 );
 
