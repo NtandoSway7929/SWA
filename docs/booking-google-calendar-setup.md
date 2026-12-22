@@ -54,7 +54,7 @@ The production migration `20261222180000_swayphics_calendar_health_monitor.sql` 
 
 The worker refreshes Google OAuth and reads the next 24 hours of events without changing calendar data. It records only safe status and diagnostic fields. On a new outage it emails the active Swayphics owner using the existing Resend configuration; after recovery it sends a recovery notice. Failed alert deliveries are retried on the next scheduled run using the same incident idempotency key. OAuth secrets and the private cron token are never written to the health history.
 
-The worker needs the existing `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, `RESEND_API_KEY`, and an active owner email in `admin_users`. The cron token is generated and stored by the migration in Vault; it is not manually copied or committed.
+The worker needs the existing `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, and `RESEND_API_KEY`. It first emails active owner addresses in `admin_users`; if none are recorded, it uses the optional `CALENDAR_HEALTH_ALERT_EMAIL` Edge Function secret, defaulting to the Google Calendar account `swayphics@gmail.com`. Set that optional secret to the preferred monitored inbox before production rollout if the alert destination should differ. The cron token is generated and stored by the migration in Vault; it is not manually copied or committed.
 
 The health history is visible to active Swayphics administrators under **Admin → Settings → Calendar integration**. A failed health check does not make the calendar appear empty; public availability continues to fail closed while Google cannot be verified.
 
