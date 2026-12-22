@@ -48,6 +48,16 @@ The Google Calendar connection available inside ChatGPT is not a credential that
 
 Google documents that refresh tokens for an external OAuth app left in **Testing** expire after seven days when the app requests scopes such as Calendar access. Before relying on this integration for unattended production use, set the consent screen publishing status to **In production** and complete any verification Google requires for the requested scope. A Testing-mode token is suitable only for a short connection test.
 
+## Automated connection monitoring
+
+The production migration `20261222180000_swayphics_calendar_health_monitor.sql` creates a private Vault-backed cron token, an administrator-readable health history table, and the `swayphics-calendar-health` scheduled worker. The cron job runs daily at 06:00 South African time (04:00 UTC).
+
+The worker refreshes Google OAuth and reads the next 24 hours of events without changing calendar data. It records only safe status and diagnostic fields. On a new outage it emails the active Swayphics owner using the existing Resend configuration; after recovery it sends a recovery notice. Failed alert deliveries are retried on the next scheduled run using the same incident idempotency key. OAuth secrets and the private cron token are never written to the health history.
+
+The worker needs the existing `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, `RESEND_API_KEY`, and an active owner email in `admin_users`. The cron token is generated and stored by the migration in Vault; it is not manually copied or committed.
+
+The health history is visible to active Swayphics administrators under **Admin → Settings → Calendar integration**. A failed health check does not make the calendar appear empty; public availability continues to fail closed while Google cannot be verified.
+
 ## Verification
 
 After the secrets are saved, sign in to the Swayphics admin dashboard and open **Settings → Calendar integration**. Select **Check connection**.
