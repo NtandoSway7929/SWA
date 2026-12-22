@@ -29,6 +29,7 @@ test("scheduled worker authenticates with the Vault token hash before using serv
   assert.match(worker, /listGoogleCalendarBusyIntervals/);
   assert.match(worker, /RESEND_API_KEY/);
   assert.match(worker, /RESEND_FROM_EMAIL/);
+  assert.match(worker, /CALENDAR_HEALTH_ALERT_EMAIL/);
   assert.match(worker, /Idempotency-Key/);
   assert.match(worker, /alert_correlation_id/);
   assert.match(worker, /GOOGLE_CALENDAR/);
