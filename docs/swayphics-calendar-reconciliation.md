@@ -57,9 +57,10 @@ The Admin Settings interface sends `{ action: "preview" }` to `/functions/v1/swa
 ## Release gates
 
 1. Review the migration, Edge Function, shared Calendar classifier and Admin approval UX.
-2. Run the booking-backend CI workflow and inspect every required check.
-3. Apply migration `20261222203000_swayphics_calendar_reconciliation.sql` only after approval to release.
-4. Deploy `swayphics-calendar-reconcile` only after the migration and PR are approved.
-5. Verify a read-only preview and exercise each approval class in an isolated environment before production use.
+2. Run the booking-backend and site CI workflows and inspect every required check.
+3. After a separate release approval, apply migration `20261222203000_swayphics_calendar_reconciliation.sql` to the intended Supabase project.
+4. Deploy `swayphics-calendar-reconcile` and verify its authenticated read-only preview.
+5. Only then merge/deploy the Admin UI and documentation so the dashboard does not call an unavailable function or query missing tables.
+6. Exercise create/update/cancel approval cases in an isolated test calendar before considering production event changes. Production event mutations still require a separate typed approval for each finding.
 
 This PR is draft-only. No migration has been applied, no Edge Function deployed, and no production Calendar event changed as part of this implementation.
