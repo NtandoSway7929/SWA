@@ -1482,10 +1482,36 @@ async function main() {
     assert.equal(await readToggle.innerText(), "Mark read",
       "an unread conversation should offer a Mark read action");
     await readToggle.focus();
-    await page.waitForFunction(() => {
-      const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
-      return button && !button.disabled && document.activeElement === button;
-    }, null, { timeout: 5000 });
+    try {
+      await page.waitForFunction(() => {
+        const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+        return button && !button.disabled && document.activeElement === button;
+      }, null, { timeout: 5000 });
+    } catch (error) {
+      const focusDiagnostic = await page.evaluate(() => {
+        const button = document.querySelector('[data-email-thread-read-toggle="thread-ui-test"]');
+        const active = document.activeElement;
+        const rect = button?.getBoundingClientRect();
+        return {
+          documentHasFocus: document.hasFocus(),
+          activeElement: active?.outerHTML || "",
+          target: button?.outerHTML || "",
+          targetConnected: Boolean(button?.isConnected),
+          targetDisabled: button?.disabled ?? null,
+          targetTabIndex: button?.tabIndex ?? null,
+          targetBounds: rect ? {
+            x: Math.round(rect.x), y: Math.round(rect.y),
+            width: Math.round(rect.width), height: Math.round(rect.height)
+          } : null,
+          targetDisplay: button ? getComputedStyle(button).display : null,
+          targetVisibility: button ? getComputedStyle(button).visibility : null,
+          focusWithinWorkspace: Boolean(active && document.querySelector("#sway-admin-workspace")?.contains(active)),
+          readyState: document.readyState
+        };
+      });
+      console.error("ADMIN_EMAIL_READ_FOCUS_DIAGNOSTIC=" + JSON.stringify(focusDiagnostic));
+      throw error;
+    }
     await readToggle.press("Enter");
     try {
       await page.waitForFunction(() =>
