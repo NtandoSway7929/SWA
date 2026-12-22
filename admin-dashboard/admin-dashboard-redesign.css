@@ -2312,18 +2312,30 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
 }
 
 
-/* Keep the mobile backdrop visual-only and place the drawer shell above it.
-   The canvas is non-interactive while open; workspace clicks still reach the
-   existing outside-click handler and close the drawer. */
+/* Use a real sibling backdrop so its stacking order is deterministic.
+   Workspace clicks outside the drawer continue through the existing close handler. */
+.sway-workspace-mobile-backdrop {
+    display: none !important;
+}
+
 @media (max-width: 1180px) {
     #sway-admin-workspace.nav-open::before {
-        z-index: 0 !important;
-        pointer-events: none !important;
+        content: none !important;
+        display: none !important;
     }
 
     #sway-admin-workspace.nav-open .sway-workspace-shell {
         position: relative !important;
+        z-index: 1701 !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: var(--admin-header-height) 0 0 !important;
         z-index: 1 !important;
+        background: rgba(9, 19, 35, 0.42) !important;
+        pointer-events: auto !important;
     }
 
     #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
