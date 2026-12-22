@@ -508,6 +508,23 @@ assert.ok(
     "Budget cards and controls must retain dark-theme and mobile layouts"
 );
 
+assert.ok(
+    redesignCss.includes("--admin-signature-gradient: linear-gradient(100deg, #002096 0%, #0031C5 48%, #2C91FC 100%)") &&
+    redesignCss.includes("--admin-action-gradient: linear-gradient(125deg, #002096 0%, #003FCB 52%, #0152F4 100%)"),
+    "admin heading and primary actions use Swayphics gradients"
+);
+assert.ok(
+    redesignCss.includes(".sway-workspace-nav-group-toggle::after") &&
+    redesignCss.includes(".sway-ai-record-link-arrow") &&
+    redesignCss.includes(".sway-notification-arrow") &&
+    redesignCss.includes("display: none !important;"),
+    "decorative arrows are removed without removing the navigation controls"
+);
+assert.ok(
+    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-gradient-minimal-1"),
+    "the browser must load the updated admin visual system"
+);
+
 console.log(JSON.stringify({
     result: "PASS",
     checks: [
