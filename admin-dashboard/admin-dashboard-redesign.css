@@ -2310,3 +2310,27 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
 .sway-workspace-nav-button {
     scroll-margin-block: 8px;
 }
+
+
+/* Keep the mobile drawer above its backdrop even while the workspace root
+   animates. The workspace behind the drawer is dimmed and non-interactive. */
+@media (max-width: 1180px) {
+    #sway-admin-workspace.nav-open .sway-workspace-shell {
+        position: relative !important;
+        z-index: 1701 !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+        z-index: 1801 !important;
+        pointer-events: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-main {
+        pointer-events: none !important;
+        filter: brightness(0.72);
+    }
+
+    #sway-admin-workspace.nav-open .sway-quick-create {
+        pointer-events: none !important;
+    }
+}
