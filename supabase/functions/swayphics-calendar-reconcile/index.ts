@@ -312,7 +312,7 @@ async function previewReconciliation(
   const { data: bookings, error: bookingError } = await service
     .from("swayphics_bookings")
     .select(
-      "id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,discussion_channel,calendar_sync_status,calendar_event_id,google_meet_url,change_version",
+      "id,booking_reference,appointment_type,starts_at,ends_at,status,discussion_channel,calendar_sync_status,calendar_event_id,change_version",
     )
     .in("status", ["confirmed", "cancelled"])
     .gte("starts_at", start)
