@@ -7074,6 +7074,7 @@ function renderShell() {
 
         workspace.innerHTML =
             '<div class="sway-workspace-shell sway-sidebar-shell">' +
+                '<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>' +
                 '<nav class="sway-workspace-sidebar sway-sidebar-nav" id="sway-workspace-sidebar" aria-label="Admin workspace navigation">' +
                     sidebar +
                 "</nav>" +
