@@ -535,6 +535,12 @@ async function assertNoHorizontalOverflow(page, scenario) {
 async function openChat(page, initialView) {
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sway-admin-workspace .sway-workspace-shell", { timeout: 30000 });
+  // The shell is inserted before startup data refresh completes. Wait for the
+  // final workspace render so navigation interactions are not overwritten by
+  // the second renderShell() call during boot.
+  await page.waitForFunction(() =>
+    window.swayphicsAdminStartupDiagnostics?.currentStage === "workspace-ready"
+  , null, { timeout: 30000 });
   if (initialView !== "swayphics-ai") {
     const innerMeGroup = page.locator('[data-nav-group-toggle="innerme"]');
     if ((await innerMeGroup.getAttribute("aria-expanded")) !== "true") {
