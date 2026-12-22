@@ -600,3 +600,36 @@ test("Calendar update rejects an event changed after the approval read", async (
     (error) => error.status === 412,
   );
 });
+
+
+test("explicit reconciliation create rejects a concurrent normal booking retry", async () => {
+  const { createOrGetGoogleCalendarEvent } = await loadCalendar();
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000013",
+    bookingReference: "SW-22334455",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Calendar Test",
+    email: "calendar@example.invalid",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "phone-call",
+  };
+  const requests = [];
+  await assert.rejects(
+    createOrGetGoogleCalendarEvent({
+      config,
+      booking,
+      failIfExists: true,
+      fetcher: async (url, init) => {
+        if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+        requests.push({ url: String(url), method: init.method });
+        return new Response(JSON.stringify({
+          error: { message: "The event already exists" },
+        }), { status: 409, headers: { "Content-Type": "application/json" } });
+      },
+    }),
+    (error) => error.code === "GOOGLE_CALENDAR_EVENT_ALREADY_EXISTS" &&
+      error.status === 409,
+  );
+  assert.deepEqual(requests.map((request) => request.method), ["POST"]);
+});
