@@ -235,24 +235,24 @@ function replaceEnquiryCalendarSection(
 ) {
   const headings = ["Google Calendar sync:", "Booking lifecycle:"];
   const heading = "Google Calendar sync:";
-  const marker = "\\n\\n" + heading;
+  const marker = "\n\n" + heading;
   const start = currentMessage.indexOf(marker);
   if (start < 0) {
-    return currentMessage.trimEnd() + "\\n\\n" + lines.join("\\n");
+    return currentMessage.trimEnd() + "\n\n" + lines.join("\n");
   }
 
   let end = currentMessage.length;
   for (const candidate of headings) {
     const next = currentMessage.indexOf(
-      "\\n\\n" + candidate,
+      "\n\n" + candidate,
       start + marker.length,
     );
     if (next >= 0 && next < end) end = next;
   }
 
   const before = currentMessage.slice(0, start).trimEnd();
-  const after = currentMessage.slice(end).replace(/^\\n+/, "");
-  return [before, lines.join("\\n"), after].filter(Boolean).join("\\n\\n");
+  const after = currentMessage.slice(end).replace(/^\n+/, "");
+  return [before, lines.join("\n"), after].filter(Boolean).join("\n\n");
 }
 
 async function writeCalendarDetailsToEnquiry(
