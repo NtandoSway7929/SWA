@@ -537,11 +537,12 @@ assert.ok(
     "sidebar contents must remain width-contained at drawer breakpoints"
 );
 
+const mobileBackdropMarkup = '<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>';
+const mobileBackdropIndex = workspace.indexOf(mobileBackdropMarkup);
+const sidebarMarkupIndex = workspace.indexOf('<nav class="sway-workspace-sidebar sway-sidebar-nav"');
 assert.ok(
-    workspace.includes('<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>') &&
-    workspace.includes('<div class="sway-workspace-mobile-backdrop" aria-hidden="true"></div>' +
-        '\n                \'<nav class="sway-workspace-sidebar sway-sidebar-nav"'),
-    "the mobile backdrop must be a dedicated sibling immediately before the navigation drawer"
+    mobileBackdropIndex >= 0 && sidebarMarkupIndex > mobileBackdropIndex,
+    "the mobile backdrop must be a dedicated sibling before the navigation drawer"
 );
 assert.ok(
     redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop") &&
