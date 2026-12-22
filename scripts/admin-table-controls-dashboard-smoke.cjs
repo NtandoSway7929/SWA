@@ -1898,8 +1898,23 @@ async function main() {
       }
     }
 
-    // Return to Tasks at the narrowest viewport, then verify that the existing
-    // table-control layout remains usable without the former drawer.
+    // The Overview selection closes the mobile drawer. Reopen it before
+    // navigating back to Tasks at the narrowest viewport.
+    const narrowViewport = await page.evaluate(() => window.innerWidth);
+    if (narrowViewport <= 1180 && !(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+      await mobileToggle.click();
+      await page.waitForFunction(() =>
+        document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
+      , null, { timeout: 5000 });
+      await page.waitForFunction(() => {
+        const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+        if (!drawer) return false;
+        const transform = getComputedStyle(drawer).transform;
+        return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+      }, null, { timeout: 5000 });
+    }
+
+    // Verify that the existing table-control layout remains usable after navigation.
     await navigate("tasks", "delivery");
     const controls = page.locator('#sway-workspace-main .sway-admin-table-control-grid');
     await controls.waitFor({ state: "visible" });
