@@ -794,6 +794,7 @@ async function approveAndApply(
         calendarResult = await createOrGetGoogleCalendarEvent({
           config: CALENDAR_CONFIG,
           booking: calendarBooking,
+          failIfExists: true,
         });
         calendarMutationPerformed = true;
         break;
