@@ -414,6 +414,7 @@ export function classifyGoogleCalendarBookingEvent({
 export async function createOrGetGoogleCalendarEvent({
   config,
   booking,
+  failIfExists = false,
   fetcher = fetch,
   sleep = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -441,6 +442,13 @@ export async function createOrGetGoogleCalendarEvent({
   });
 
   let savedEvent;
+  if (response.status === 409 && failIfExists) {
+    throw new GoogleCalendarError(
+      "GOOGLE_CALENDAR_EVENT_ALREADY_EXISTS",
+      response.status,
+    );
+  }
+
   if (response.status === 409) {
     savedEvent = await readCalendarEvent({
       config,
