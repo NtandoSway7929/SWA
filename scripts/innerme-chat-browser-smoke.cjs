@@ -542,19 +542,22 @@ async function openChat(page, initialView) {
     window.swayphicsAdminStartupDiagnostics?.currentStage === "workspace-ready"
   , null, { timeout: 30000 });
   if (initialView !== "swayphics-ai") {
-    const innerMeGroup = page.locator('[data-nav-group-toggle="innerme"]');
-    if ((await innerMeGroup.getAttribute("aria-expanded")) !== "true") {
-      await innerMeGroup.click();
+    const innerMeGroup = page.locator('[data-nav-group="innerme"]').first();
+    const innerMeToggle = innerMeGroup.locator('[data-nav-group-toggle="innerme"]');
+    if ((await innerMeToggle.getAttribute("aria-expanded")) !== "true") {
+      await innerMeToggle.click();
     }
     await page.waitForFunction(() => {
       const group = document.querySelector('[data-nav-group="innerme"]');
       const toggle = group?.querySelector("[data-nav-group-toggle]");
       const menu = group?.querySelector("[data-nav-menu]");
+      const chatButton = menu?.querySelector('[data-view="swayphics-ai"]');
       return group?.classList.contains("open") &&
         toggle?.getAttribute("aria-expanded") === "true" &&
-        menu && !menu.hidden;
+        menu && !menu.hidden &&
+        chatButton && !chatButton.hidden;
     }, null, { timeout: 10000 });
-    const chatNav = page.locator('[data-view="swayphics-ai"]').first();
+    const chatNav = innerMeGroup.locator('[data-nav-menu] [data-view="swayphics-ai"]').first();
     await chatNav.waitFor({ state: "visible", timeout: 15000 });
     await chatNav.click();
   }
