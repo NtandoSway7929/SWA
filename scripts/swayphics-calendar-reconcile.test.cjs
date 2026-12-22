@@ -71,6 +71,11 @@ test("Calendar mutation requires item-specific typed approval and fresh-state ch
   assert.match(apply, /\.eq\("action_status", "approval_required"\)/);
   assert.match(apply, /BOOKING_CHANGED_AFTER_PREVIEW/);
   assert.match(apply, /CALENDAR_EVENT_CHANGED_AFTER_PREVIEW/);
+  assert.match(apply, /CALENDAR_EVENT_ETAG_CHANGED_AFTER_PREVIEW/);
+  assert.match(apply, /RECONCILIATION_APPROVAL_EXPIRED/);
+  assert.match(apply, /24 \* 60 \* 60 \* 1000/);
+  assert.match(apply, /expected_event_etag/);
+  assert.match(helper, /"If-Match": expectedEtag/);
   assert.match(apply, /expected_event_etag/);
   assert.match(apply, /expectedEtag: String\(currentEtag\)/);
   assert.match(apply, /RECONCILIATION_APPROVAL_EXPIRED/);
@@ -84,6 +89,7 @@ test("Calendar mutation requires item-specific typed approval and fresh-state ch
 test("Admin UI invokes preview and the typed per-finding approval endpoint", () => {
   assert.match(admin, /body: \{ action: "preview" \}/);
   assert.match(admin, /window\.prompt\(/);
+  assert.match(admin, /window\.confirm\("Final approval:/);
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
   assert.match(admin, /confirmationText: typed/);
