@@ -1,36 +1,56 @@
 # Swayphics Google Calendar reconciliation (P2)
 
-## Safety model
+## Scope
 
-P2 introduces a read-only reconciliation scan. It compares confirmed/cancelled Swayphics bookings with Google Calendar events carrying the private `swayphicsBookingId` extended property.
+P2 adds an administrator-triggered reconciliation preview and a separate, item-specific approval workflow. It compares confirmed/cancelled Swayphics bookings with managed Google Calendar events identified by the private `swayphicsBookingId` and `swayphicsBookingReference` extended properties.
 
-The scan is bounded to 250 bookings in a window from 30 days in the past through 180 days in the future. It reports missing events, duplicate managed events, active events associated with cancelled bookings, and event IDs/times that differ from the booking record.
+The scan is bounded to 250 bookings in a window from 30 days in the past through 180 days in the future. Calendar event pagination is also bounded; if the scan cannot cover the requested window within that bound, it fails closed rather than returning a partial inventory as complete.
 
-The scan:
-- Requires a valid Supabase user JWT and an active Swayphics owner/team-member administrator record.
-- Uses server-side Google OAuth credentials.
-- Returns only booking identifiers/references, booking status, discrepancy type and proposed action; it does not return customer contact details or event descriptions.
-- Does not create, update, patch or delete Google Calendar events.
-- Does not modify booking rows or booking status.
-- Returns proposals with `approvalRequired: true`.
+## Detection
 
-## Approval-gated recovery
+The preview can identify:
+- A confirmed booking with no managed Calendar event.
+- Duplicate managed events for one booking.
+- An active Calendar event associated with a cancelled booking.
+- A confirmed event whose time/status differs from the saved booking.
+- Event identity conflicts, legacy stored event-ID conflicts, and stale booking sync metadata.
 
-For a single missing or out-of-sync booking event, an administrator must review the finding and explicitly approve the existing `retry-calendar-sync` action. That existing action re-reads the saved booking state and reconciles the linked event to that state; it does not change the booking state.
+Duplicate and identity-conflict cases are manual-review-only. The preview does not choose an event to delete or overwrite.
 
-Duplicate events are classified as `manual_review`. P2 must not choose a duplicate to delete automatically. Any future duplicate-removal workflow must be a separate reviewed operation with a per-event confirmation.
+## Approval and application
+
+The preview uses Google Calendar read operations only. It records a reconciliation run and per-finding audit item in:
+- `swayphics_calendar_reconciliation_runs`
+- `swayphics_calendar_reconciliation_items`
+
+The Admin interface presents each finding separately. For an actionable finding, an administrator must enter the exact phrase `APPLY <booking-reference>`. The server verifies:
+1. The caller has a valid Supabase session and an active Swayphics owner/team-member administrator record.
+2. The finding belongs to the specified run and is still awaiting approval.
+3. The typed phrase exactly matches the booking reference.
+4. The booking status, change version and stored event ID have not changed since preview.
+5. The Calendar event's update timestamp and discrepancy classification still match the preview.
+6. The finding is in a supported action class.
+
+The server claims each approval with a conditional state transition, preventing two concurrent approvals of the same finding. Supported actions are limited to creating a missing confirmed event, updating a confirmed event, cancelling an event for a cancelled booking, and repairing booking Calendar-sync metadata. The booking lifecycle status is never changed by reconciliation. Every mutation is tied to a separately approved finding; there is no unattended or scheduled repair.
+
+## Data protection and access
+
+- The Edge Function requires an authenticated active administrator and validates allowed browser origins.
+- Google OAuth credentials remain server-side.
+- The preview response and audit tables do not persist customer contact details or event descriptions.
+- Reconciliation tables have RLS enabled; authenticated access is read-only and restricted to active administrators. Writes are performed by the service role from the Edge Function.
+- The public booking flow and availability logic are not changed.
 
 ## Invocation
 
-POST to `/functions/v1/swayphics-calendar-reconcile` with the administrator's Supabase access token and an empty JSON object. The function is intended for the authenticated Admin recovery interface; do not expose it to public booking clients.
-
-## Operational limitations
-
-This first P2 slice is a bounded scan, not a continuously running repair service. It does not schedule itself, persist reconciliation findings, or mutate Calendar events. A scan that exceeds the configured event pagination bound fails closed. Review findings before using the existing manual retry control.
+The Admin Settings interface sends `{ action: "preview" }` to `/functions/v1/swayphics-calendar-reconcile`. Approval sends `{ action: "approve-and-apply", runId, itemId, approved: true, confirmationText }` for one item only. Do not expose the function to public booking clients.
 
 ## Release gates
 
-- Review the function's authentication and bounded query.
-- Run the booking backend CI workflow and inspect all checks.
-- Deploy the function only after PR approval.
-- No automatic Calendar mutation is permitted by this P2 scope.
+1. Review the migration, Edge Function, shared Calendar classifier and Admin approval UX.
+2. Run the booking-backend CI workflow and inspect every required check.
+3. Apply migration `20261222203000_swayphics_calendar_reconciliation.sql` only after approval to release.
+4. Deploy `swayphics-calendar-reconcile` only after the migration and PR are approved.
+5. Verify a read-only preview and exercise each approval class in an isolated environment before production use.
+
+This PR is draft-only. No migration has been applied, no Edge Function deployed, and no production Calendar event changed as part of this implementation.
