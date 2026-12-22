@@ -2319,9 +2319,13 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
 }
 
 @media (max-width: 1180px) {
-    #sway-admin-workspace.nav-open::before {
+    /* Older inline sidebar styles add a pointer-active ::after backdrop.
+       Both legacy pseudo layers are disabled; the sibling backdrop below is authoritative. */
+    #sway-admin-workspace.nav-open::before,
+    #sway-admin-workspace.nav-open::after {
         content: none !important;
         display: none !important;
+        pointer-events: none !important;
     }
 
     #sway-admin-workspace.nav-open .sway-workspace-shell {
