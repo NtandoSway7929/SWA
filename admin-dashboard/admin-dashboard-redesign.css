@@ -2263,3 +2263,47 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
         transition: none !important;
     }
 }
+
+
+/* ---------- Stable, width-contained sidebar navigation ---------- */
+/* The sidebar is an accordion, not a dropdown. Hide collapsed groups with
+   the existing hidden attribute and avoid animating layout during selection. */
+.sway-workspace-nav-scroll {
+    overflow-anchor: none !important;
+    padding-right: 19px !important;
+}
+
+.sway-workspace-nav-group,
+.sway-workspace-nav-group-toggle,
+.sway-workspace-nav-group-label,
+.sway-workspace-nav-items,
+.sway-workspace-nav-button {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.sway-workspace-nav-group-toggle,
+.sway-workspace-nav-button {
+    width: 100% !important;
+}
+
+.sway-workspace-nav-group-label {
+    flex: 1 1 0 !important;
+}
+
+.sway-workspace-nav-items {
+    transition: none !important;
+    opacity: 1 !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    scroll-margin-block: 8px;
+}
+
+.sway-workspace-nav-items[hidden] {
+    display: none !important;
+}
+
+.sway-workspace-nav-button {
+    scroll-margin-block: 8px;
+}
