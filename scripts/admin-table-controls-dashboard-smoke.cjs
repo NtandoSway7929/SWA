@@ -1729,6 +1729,7 @@ async function main() {
               width: style.width, transform: style.transform,
               filter: style.filter, perspective: style.perspective,
               contain: style.contain, willChange: style.willChange,
+              inlineStyle: element.getAttribute("style"),
               offsetParent: element.offsetParent?.tagName + (element.offsetParent?.id ? "#" + element.offsetParent.id : "") || null
             };
           };
@@ -1741,6 +1742,8 @@ async function main() {
           return {
             viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth },
             documentWidth: document.documentElement.scrollWidth,
+            mobileBreakpointMatches: window.matchMedia("(max-width: 1180px)").matches,
+            stylesheets: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean),
             root: describe(root),
             sidebar: describe(drawer),
             ancestors
