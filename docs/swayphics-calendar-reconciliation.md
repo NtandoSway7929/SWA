@@ -4,7 +4,7 @@
 
 P2 adds an administrator-triggered reconciliation preview and a separate, item-specific approval workflow. It compares confirmed/cancelled Swayphics bookings with managed Google Calendar events identified by the private `swayphicsBookingId` and `swayphicsBookingReference` extended properties.
 
-The scan is bounded to 250 bookings in a window from 30 days in the past through 180 days in the future. Calendar event pagination is also bounded; if the scan cannot cover the requested window within that bound, it fails closed rather than returning a partial inventory as complete.
+The scan is bounded to 250 bookings in a window from 30 days in the past through 180 days in the future. Calendar event pagination is also bounded; if the scan cannot cover the requested window within that bound, it fails closed rather than returning a partial inventory as complete. Deleted/cancelled events are included in the read-only inventory so a cancelled event for a still-confirmed booking is not misclassified as simply missing.
 
 ## Detection
 
@@ -30,8 +30,10 @@ The Admin interface presents each finding separately. For an actionable finding,
 4. The booking status, change version and stored event ID have not changed since preview.
 5. The Calendar event's update timestamp and discrepancy classification still match the preview.
 6. The finding is in a supported action class.
+7. The preview is no more than 24 hours old.
+8. For updates/deletions, the event's ETag still matches the preview and Google accepts the same ETag through the HTTP `If-Match` precondition.
 
-The server claims each approval with a conditional state transition, preventing two concurrent approvals of the same finding. Supported actions are limited to creating a missing confirmed event, updating a confirmed event, cancelling an event for a cancelled booking, and repairing booking Calendar-sync metadata. The booking lifecycle status is never changed by reconciliation. Every mutation is tied to a separately approved finding; there is no unattended or scheduled repair.
+The server claims each approval with a conditional state transition, preventing two concurrent approvals of the same finding. Google Calendar update and delete requests carry the previewed ETag using `If-Match`; if another editor changes the event between the final read and write, Google rejects the operation with `412 Precondition Failed` and the finding is marked stale. Supported actions are limited to creating a missing confirmed event, updating a confirmed event, cancelling an event for a cancelled booking, and repairing booking Calendar-sync metadata. The booking lifecycle status is never changed by reconciliation. Every mutation is tied to a separately approved finding; there is no unattended or scheduled repair.
 
 ## Data protection and access
 
