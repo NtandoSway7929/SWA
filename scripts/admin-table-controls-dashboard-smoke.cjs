@@ -1688,7 +1688,64 @@ async function main() {
 
       const crmTrigger = page.locator('[data-nav-group-toggle="crm"]');
       if ((await crmTrigger.getAttribute("aria-expanded")) !== "true") {
-        await crmTrigger.click();
+        try {
+          await crmTrigger.click();
+        } catch (error) {
+          const hitTest = await page.evaluate(() => {
+            const root = document.querySelector("#sway-admin-workspace");
+            const shell = root?.querySelector(".sway-workspace-shell");
+            const backdrop = root?.querySelector(".sway-workspace-mobile-backdrop");
+            const sidebar = root?.querySelector(".sway-workspace-sidebar");
+            const navScroll = root?.querySelector(".sway-workspace-nav-scroll");
+            const trigger = root?.querySelector('[data-nav-group-toggle="crm"]');
+            const rect = trigger?.getBoundingClientRect();
+            const x = rect ? rect.left + rect.width / 2 : 0;
+            const y = rect ? rect.top + rect.height / 2 : 0;
+            const describe = (element) => {
+              if (!element) return null;
+              const style = getComputedStyle(element);
+              const bounds = element.getBoundingClientRect();
+              return {
+                tag: element.tagName,
+                id: element.id || null,
+                className: typeof element.className === "string" ? element.className : null,
+                bounds: {
+                  x: Math.round(bounds.x), y: Math.round(bounds.y),
+                  width: Math.round(bounds.width), height: Math.round(bounds.height)
+                },
+                display: style.display,
+                visibility: style.visibility,
+                opacity: style.opacity,
+                position: style.position,
+                zIndex: style.zIndex,
+                pointerEvents: style.pointerEvents,
+                transform: style.transform
+              };
+            };
+            const pseudo = (name) => {
+              if (!root) return null;
+              const style = getComputedStyle(root, name);
+              return {
+                content: style.content, display: style.display,
+                position: style.position, zIndex: style.zIndex,
+                pointerEvents: style.pointerEvents, inset: style.inset
+              };
+            };
+            return {
+              viewport: { width: innerWidth, height: innerHeight },
+              point: { x: Math.round(x), y: Math.round(y) },
+              hit: describe(document.elementFromPoint(x, y)),
+              stack: document.elementsFromPoint(x, y).slice(0, 8).map(describe),
+              root: describe(root), shell: describe(shell),
+              backdrop: describe(backdrop), sidebar: describe(sidebar),
+              navScroll: describe(navScroll), trigger: describe(trigger),
+              rootBefore: pseudo("::before"), rootAfter: pseudo("::after"),
+              stylesheet: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean)
+            };
+          });
+          console.error("ADMIN_DRAWER_HIT_TEST_DIAGNOSTIC=" + JSON.stringify(hitTest));
+          throw error;
+        }
       }
       assert.equal(await crmTrigger.getAttribute("aria-expanded"), "true",
         "the CRM sidebar section should open at " + width + "px");
