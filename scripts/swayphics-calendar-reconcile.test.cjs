@@ -93,7 +93,7 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
   assert.match(admin, /confirmationText: typed/);
-  assert.match(admin, /data-action=\\"scan-calendar-reconciliation\\"/);
+  assert.match(admin, /data-action="scan-calendar-reconciliation"/);
   assert.match(admin, /runCalendarReconciliation\(root, reconciliationButton\)/);
   const failedSyncStart = admin.indexOf("async function loadFailedCalendarSyncs");
   const failedSyncEnd = admin.indexOf("async function loadCalendarReconciliationHistory", failedSyncStart);
