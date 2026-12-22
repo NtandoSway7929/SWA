@@ -79,7 +79,7 @@ test("Governance renders recent run status, SAST start times, durations and safe
   assert.match(settings, /row\.result_summary/);
   assert.match(settings, /timeZone: "Africa\/Johannesburg"/);
   assert.match(settings, /Recent automation run history is unavailable/);
-  assert.match(html, /admin-settings-expanded\.js\?v=20261222-google-calendar-oauth-diagnostic-2/);
+  assert.match(html, /admin-settings-expanded\.js\?v=20261222-calendar-health-monitor-p1-1/);
   assert.doesNotMatch(html, /20261107-first-contact-automation-1/);
 });
 
