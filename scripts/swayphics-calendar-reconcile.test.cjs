@@ -23,7 +23,7 @@ const migration = fs.readFileSync(
 );
 
 test("reconciliation requires an authenticated active administrator", () => {
-  assert.match(source, /service\.auth\.getUser\(token\)/);
+  assert.match(source, /service\.auth\.getUser\(\s*token,\s*\)/);
   assert.match(source, /from\("admin_users"\)/);
   assert.match(source, /\.eq\("active", true\)/);
   assert.match(source, /\.in\("role", \["owner", "team_member"\]\)/);
@@ -39,7 +39,8 @@ test("preview is bounded, read-only against Google Calendar and excludes custome
   assert.match(source, /WINDOW_PAST_DAYS = 30/);
   assert.match(source, /WINDOW_FUTURE_DAYS = 180/);
   assert.match(source, /\.limit\(MAX_BOOKINGS \+ 1\)/);
-  assert.match(source, /method: "GET"/);
+  const eventList = source.slice(source.indexOf("async function listManagedEvents"), source.indexOf("async function readManagedEvent"));
+  assert.match(eventList, /method: "GET"/);
   assert.match(preview, /readOnly: true/);
   assert.match(preview, /calendarMutationsPerformed: 0/);
   assert.doesNotMatch(preview, /createOrGetGoogleCalendarEvent|updateGoogleCalendarEvent|cancelGoogleCalendarEvent/);
