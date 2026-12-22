@@ -624,7 +624,8 @@ async function approveAndApply(
     return json(
       {
         ok: false,
-        error: "This approval has expired. Run a fresh reconciliation scan before approving a Calendar change.",
+        error:
+          "This approval has expired. Run a fresh reconciliation scan before approving a Calendar change.",
       },
       409,
       origin,
@@ -721,7 +722,8 @@ async function approveAndApply(
       return json(
         {
           ok: false,
-          error: "The Calendar event changed after this preview. Run a new reconciliation scan before approving another action.",
+          error:
+            "The Calendar event changed after this preview. Run a new reconciliation scan before approving another action.",
         },
         409,
         origin,
@@ -929,7 +931,8 @@ async function approveAndApply(
       return json(
         {
           ok: false,
-          error: "The Calendar event changed during the approved operation. Nothing was overwritten; run a fresh reconciliation scan.",
+          error:
+            "The Calendar event changed during the approved operation. Nothing was overwritten; run a fresh reconciliation scan.",
           diagnosticCode: "CALENDAR_EVENT_CHANGED_DURING_APPROVED_APPLY",
           bookingStatusChanged: false,
         },
