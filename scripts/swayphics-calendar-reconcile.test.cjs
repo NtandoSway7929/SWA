@@ -46,7 +46,9 @@ test("preview is bounded, read-only against Google Calendar and excludes custome
   assert.match(preview, /readOnly: true/);
   assert.match(preview, /calendarMutationsPerformed: 0/);
   assert.doesNotMatch(preview, /createOrGetGoogleCalendarEvent|updateGoogleCalendarEvent|cancelGoogleCalendarEvent/);
-  const responseShape = preview.slice(preview.indexOf("const findings = savedItems.map"), preview.indexOf("return json({", preview.indexOf("const findings = savedItems.map")));
+  const findingsStart = preview.indexOf("const findings = savedItems.map");
+  const responseEnd = preview.indexOf("return json(", findingsStart);
+  const responseShape = preview.slice(findingsStart, responseEnd);
   assert.doesNotMatch(responseShape, /full_name|business_name|email|phone|notes|google_meet_url/);
   assert.doesNotMatch(migration, /full_name|business_name|email|phone|notes|google_meet_url/);
 });
@@ -93,7 +95,7 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
   assert.match(admin, /confirmationText: typed/);
-  assert.match(admin, /data-action="scan-calendar-reconciliation"/);
+  assert.match(admin, /data-action=\\\\"scan-calendar-reconciliation\\\\"/);
   assert.match(admin, /runCalendarReconciliation\(root, reconciliationButton\)/);
   const failedSyncStart = admin.indexOf("async function loadFailedCalendarSyncs");
   const failedSyncEnd = admin.indexOf("async function loadCalendarReconciliationHistory", failedSyncStart);
