@@ -57,5 +57,5 @@ test("Admin Calendar settings expose automatic health status and safe history", 
   assert.match(settings, /data-calendar-sync-issues/);
   assert.match(settings, /data-retry-calendar-booking/);
   assert.match(settings, /retry-calendar-sync/);
-  assert.match(settings, /window\\.confirm/);
+  assert.ok(settings.includes("window.confirm"));
 });
