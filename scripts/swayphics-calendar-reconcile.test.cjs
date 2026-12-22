@@ -39,3 +39,17 @@ test("reconciliation bounds the scan and never returns customer contact details"
   assert.match(source, /\.limit\(MAX_BOOKINGS\)/);
   assert.doesNotMatch(source, /full_name|email|phone|notes|google_meet_url/);
 });
+
+test("Admin reconciliation UI requires an explicit confirmation before existing sync recovery", () => {
+  const admin = fs.readFileSync(
+    path.join(__dirname, "../admin-dashboard/admin-settings-expanded.js"),
+    "utf8",
+  );
+  assert.match(admin, /swayphics-calendar-reconcile/);
+  assert.match(admin, /Run read-only Calendar reconciliation/);
+  assert.match(admin, /calendarMutationsPerformed/);
+  assert.match(admin, /approvalRequired === true/);
+  assert.match(admin, /window\.confirm\("Approve Google Calendar recovery/);
+  assert.match(admin, /action: "retry-calendar-sync"/);
+  assert.match(admin, /Manual review required/);
+});
