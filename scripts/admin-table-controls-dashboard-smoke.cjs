@@ -1635,29 +1635,25 @@ async function main() {
         await page.waitForFunction(() =>
           document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
         , null, { timeout: 5000 });
-        const scrollMetrics = await navScroll.evaluate(el => {
-          const style = getComputedStyle(el);
-          const borderWidth =
-            parseFloat(style.borderLeftWidth || "0") +
-            parseFloat(style.borderRightWidth || "0");
-          const verticalScrollbarWidth = Math.max(
-            0,
-            el.offsetWidth - el.clientWidth - borderWidth
-          );
-          return {
-            clientWidth: el.clientWidth,
-            scrollWidth: el.scrollWidth,
-            offsetWidth: el.offsetWidth,
-            verticalScrollbarWidth,
-            overflowX: style.overflowX,
-            overflowY: style.overflowY
-          };
-        });
-        assert.ok(scrollMetrics.scrollWidth <=
-          scrollMetrics.clientWidth + scrollMetrics.verticalScrollbarWidth + 1 &&
+        await page.waitForFunction(() => {
+          const sidebar = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          if (!sidebar) return false;
+          const transform = getComputedStyle(sidebar).transform;
+          return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
+        }, null, { timeout: 5000 });
+        const scrollMetrics = await navScroll.evaluate(el => ({
+          clientWidth: el.clientWidth,
+          scrollWidth: el.scrollWidth,
+          overflowX: getComputedStyle(el).overflowX,
+          overflowY: getComputedStyle(el).overflowY,
+          left: Math.round(el.getBoundingClientRect().left),
+          right: Math.round(el.getBoundingClientRect().right),
+          offsetWidth: el.offsetWidth
+        }));
+        assert.ok(scrollMetrics.scrollWidth <= scrollMetrics.clientWidth + 1 &&
           ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
           scrollMetrics.overflowX !== "auto",
-          "the mobile sidebar should account for its vertical scrollbar without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
+          "the mobile sidebar should use vertical scrolling without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
       } else {
         assert.equal(await mobileToggle.isVisible(), false,
           "the mobile drawer toggle should be hidden at desktop width " + width + "px");
