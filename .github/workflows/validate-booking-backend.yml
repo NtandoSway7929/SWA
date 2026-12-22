@@ -109,6 +109,7 @@ jobs:
       - name: Type-check Calendar reconciliation worker
         run: deno check --no-lock supabase/functions/swayphics-calendar-reconcile/index.ts
 
+      - name: Test approval-gated Calendar reconciliation
         run: node --test scripts/swayphics-calendar-reconcile.test.cjs
 
       - name: Validate Google Calendar helper syntax
@@ -120,6 +121,7 @@ jobs:
       - name: Test Google Calendar integration and booking safety contracts
         run: node --test scripts/swayphics-google-calendar.test.cjs
 
+      - name: Test scheduled Calendar health monitoring and Admin history
         run: node --test scripts/swayphics-calendar-health.test.cjs
 
       - name: Test booking notification delivery and scheduling
