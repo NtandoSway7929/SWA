@@ -550,6 +550,7 @@ assert.ok(
     redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop") &&
     redesignCss.includes("#sway-admin-workspace.nav-open {") &&
     redesignCss.includes("transform: none !important") &&
+    redesignCss.includes("transition: none !important") &&
     redesignCss.includes("will-change: auto !important") &&
     redesignCss.includes("content: none !important") &&
     redesignCss.includes("display: none !important") &&
