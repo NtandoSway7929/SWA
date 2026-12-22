@@ -1641,19 +1641,42 @@ async function main() {
           const transform = getComputedStyle(sidebar).transform;
           return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)";
         }, null, { timeout: 5000 });
-        const scrollMetrics = await navScroll.evaluate(el => ({
-          clientWidth: el.clientWidth,
-          scrollWidth: el.scrollWidth,
-          overflowX: getComputedStyle(el).overflowX,
-          overflowY: getComputedStyle(el).overflowY,
-          left: Math.round(el.getBoundingClientRect().left),
-          right: Math.round(el.getBoundingClientRect().right),
-          offsetWidth: el.offsetWidth
-        }));
-        assert.ok(scrollMetrics.scrollWidth <= scrollMetrics.clientWidth + 1 &&
+        const scrollMetrics = await navScroll.evaluate(el => {
+          const bounds = el.getBoundingClientRect();
+          const descendants = Array.from(el.querySelectorAll("*"))
+            .filter(node => {
+              const rect = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return rect.width > 0 && rect.height > 0 &&
+                style.display !== "none" &&
+                style.visibility !== "hidden";
+            })
+            .map(node => {
+              const rect = node.getBoundingClientRect();
+              return {
+                right: rect.right,
+                left: rect.left,
+                label: (node.textContent || "").trim().slice(0, 40)
+              };
+            });
+          return {
+            clientWidth: el.clientWidth,
+            scrollWidth: el.scrollWidth,
+            overflowX: getComputedStyle(el).overflowX,
+            overflowY: getComputedStyle(el).overflowY,
+            left: Math.round(bounds.left),
+            right: Math.round(bounds.right),
+            maxChildRight: Math.round(Math.max(bounds.left, ...descendants.map(node => node.right))),
+            minChildLeft: Math.round(Math.min(bounds.right, ...descendants.map(node => node.left)))
+          };
+        });
+        assert.ok(
+          scrollMetrics.maxChildRight <= scrollMetrics.right + 1 &&
+          scrollMetrics.minChildLeft >= scrollMetrics.left - 1 &&
           ["auto", "scroll"].includes(scrollMetrics.overflowY) &&
-          scrollMetrics.overflowX !== "auto",
-          "the mobile sidebar should use vertical scrolling without horizontal overflow at " + width + "px: " + JSON.stringify(scrollMetrics));
+          !["auto", "scroll"].includes(scrollMetrics.overflowX),
+          "the mobile sidebar should keep its visible content within the drawer and scroll vertically at " + width + "px: " + JSON.stringify(scrollMetrics)
+        );
       } else {
         assert.equal(await mobileToggle.isVisible(), false,
           "the mobile drawer toggle should be hidden at desktop width " + width + "px");
