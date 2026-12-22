@@ -205,7 +205,7 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261221-experience-system-1"'),
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-gradient-minimal-1"'),
     "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
