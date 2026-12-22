@@ -451,6 +451,14 @@ async function previewReconciliation(
       bookingId: item.booking_id,
       bookingReference: item.booking_reference,
       bookingStatus: item.expected_booking_status,
+      appointmentType: candidates.find((candidate) =>
+        (candidate.booking as BookingRow).id === item.booking_id
+      )?.booking && (candidates.find((candidate) =>
+        (candidate.booking as BookingRow).id === item.booking_id
+      )?.booking as BookingRow).appointment_type,
+      startsAt: (candidates.find((candidate) =>
+        (candidate.booking as BookingRow).id === item.booking_id
+      )?.booking as BookingRow | undefined)?.starts_at,
       kind: item.finding_kind,
       suggestedAction: item.suggested_action,
       approvalRequired: item.action_status === "approval_required",
