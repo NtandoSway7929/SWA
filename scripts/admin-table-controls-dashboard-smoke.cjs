@@ -1901,8 +1901,10 @@ async function main() {
     // The Overview selection closes the mobile drawer. Reopen it before
     // navigating back to Tasks at the narrowest viewport.
     const narrowViewport = await page.evaluate(() => window.innerWidth);
-    if (narrowViewport <= 1180 && !(await sidebar.evaluate(el => el.classList.contains("mobile-open")))) {
-      await mobileToggle.click();
+    const narrowSidebar = page.locator("#sway-admin-workspace .sway-sidebar-nav");
+    const narrowMobileToggle = page.locator(".admin-mobile-sidebar-toggle");
+    if (narrowViewport <= 1180 && !(await narrowSidebar.evaluate(el => el.classList.contains("mobile-open")))) {
+      await narrowMobileToggle.click();
       await page.waitForFunction(() =>
         document.querySelector("#sway-admin-workspace .sway-sidebar-nav")?.classList.contains("mobile-open")
       , null, { timeout: 5000 });
