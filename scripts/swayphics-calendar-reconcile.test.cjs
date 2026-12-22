@@ -41,6 +41,8 @@ test("preview is bounded, read-only against Google Calendar and excludes custome
   assert.match(source, /\.limit\(MAX_BOOKINGS \+ 1\)/);
   const eventList = source.slice(source.indexOf("async function listManagedEvents"), source.indexOf("async function readManagedEvent"));
   assert.match(eventList, /method: "GET"/);
+  assert.match(eventList, /showDeleted", "true"/);
+  assert.match(eventList, /items\(id,status,start,end,updated,etag,extendedProperties\(private\)\)/);
   assert.match(preview, /readOnly: true/);
   assert.match(preview, /calendarMutationsPerformed: 0/);
   assert.doesNotMatch(preview, /createOrGetGoogleCalendarEvent|updateGoogleCalendarEvent|cancelGoogleCalendarEvent/);
@@ -69,6 +71,10 @@ test("Calendar mutation requires item-specific typed approval and fresh-state ch
   assert.match(apply, /\.eq\("action_status", "approval_required"\)/);
   assert.match(apply, /BOOKING_CHANGED_AFTER_PREVIEW/);
   assert.match(apply, /CALENDAR_EVENT_CHANGED_AFTER_PREVIEW/);
+  assert.match(apply, /expected_event_etag/);
+  assert.match(apply, /expectedEtag: String\(currentEtag\)/);
+  assert.match(apply, /RECONCILIATION_APPROVAL_EXPIRED/);
+  assert.match(apply, /CALENDAR_EVENT_CHANGED_DURING_APPROVED_APPLY/);
   assert.match(apply, /createOrGetGoogleCalendarEvent/);
   assert.match(apply, /updateGoogleCalendarEvent/);
   assert.match(apply, /cancelGoogleCalendarEvent/);
@@ -81,7 +87,6 @@ test("Admin UI invokes preview and the typed per-finding approval endpoint", () 
   assert.match(admin, /"APPLY " \+ reference/);
   assert.match(admin, /action: "approve-and-apply"/);
   assert.match(admin, /confirmationText: typed/);
-  assert.match(admin, /data-action="scan-calendar-reconciliation"/);
   assert.match(admin, /data-action=\\"scan-calendar-reconciliation\\"/);
   assert.match(admin, /runCalendarReconciliation\(root, reconciliationButton\)/);
   const failedSyncStart = admin.indexOf("async function loadFailedCalendarSyncs");
@@ -98,4 +103,5 @@ test("reconciliation audit tables are service-write/admin-read only under RLS", 
   assert.match(migration, /grant all on table public\.swayphics_calendar_reconciliation_items\s+to service_role/i);
   assert.match(migration, /Active Swayphics admins can read Calendar reconciliation runs/);
   assert.match(migration, /Active Swayphics admins can read Calendar reconciliation items/);
+  assert.match(migration, /expected_event_etag text/);
 });
