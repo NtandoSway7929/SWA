@@ -1709,8 +1709,46 @@ async function main() {
       }
 
       const navBounds = await sidebar.boundingBox();
-      assert.ok(navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= width + 1,
-        "the sidebar should remain within the viewport at " + width + "px: " + JSON.stringify(navBounds));
+      if (!navBounds || navBounds.x < 0 || navBounds.x + navBounds.width > width + 1) {
+        const positioningDiagnostic = await page.evaluate(() => {
+          const drawer = document.querySelector("#sway-admin-workspace .sway-sidebar-nav");
+          const root = document.querySelector("#sway-admin-workspace");
+          const describe = (element) => {
+            if (!element) return null;
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            return {
+              tag: element.tagName,
+              id: element.id || null,
+              className: typeof element.className === "string" ? element.className : null,
+              rect: {
+                x: Math.round(rect.x), y: Math.round(rect.y),
+                width: Math.round(rect.width), height: Math.round(rect.height)
+              },
+              position: style.position, left: style.left, right: style.right,
+              width: style.width, transform: style.transform,
+              filter: style.filter, perspective: style.perspective,
+              contain: style.contain, willChange: style.willChange,
+              offsetParent: element.offsetParent?.tagName + (element.offsetParent?.id ? "#" + element.offsetParent.id : "") || null
+            };
+          };
+          const ancestors = [];
+          let current = drawer;
+          while (current && ancestors.length < 12) {
+            ancestors.push(describe(current));
+            current = current.parentElement;
+          }
+          return {
+            viewport: { width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth },
+            documentWidth: document.documentElement.scrollWidth,
+            root: describe(root),
+            sidebar: describe(drawer),
+            ancestors
+          };
+        });
+        assert.fail("the sidebar should remain within the viewport at " + width + "px: " +
+          JSON.stringify({ navBounds, positioningDiagnostic }));
+      }
 
       const crmTrigger = page.locator('[data-nav-group-toggle="crm"]');
       if ((await crmTrigger.getAttribute("aria-expanded")) !== "true") {
