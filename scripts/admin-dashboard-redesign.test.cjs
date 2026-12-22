@@ -537,6 +537,14 @@ assert.ok(
     "sidebar contents must remain width-contained at drawer breakpoints"
 );
 
+assert.ok(
+    redesignCss.includes("#sway-admin-workspace.nav-open .sway-workspace-shell") &&
+    redesignCss.includes("z-index: 1701 !important") &&
+    redesignCss.includes("pointer-events: none !important") &&
+    redesignCss.includes("z-index: 1801 !important"),
+    "the open mobile drawer must remain above the dimmed workspace backdrop and accept navigation clicks"
+);
+
 console.log(JSON.stringify({
     result: "PASS",
     checks: [
