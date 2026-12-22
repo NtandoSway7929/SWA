@@ -463,6 +463,15 @@
             '<div data-calendar-sync-issues><p class="swe-muted">Loading failed calendar synchronisations…</p></div>' +
             '<p class="swe-status" data-calendar-sync-issues-status role="status" aria-live="polite"></p>' +
             '</div>' +
+            '<div class="swe-card"><h3>Booking and Calendar reconciliation</h3>' +
+            '<p>Scan confirmed and cancelled bookings against the dedicated Google Calendar. The scan is read-only. Any proposed event creation, update or deletion requires a separate administrator approval using the exact booking reference.</p>' +
+            '<div class="swe-actions"><button type="button" class="swe-button swe-button-primary" data-action="scan-calendar-reconciliation">Run read-only scan</button></div>' +
+            '<p class="swe-status" data-calendar-reconciliation-status role="status" aria-live="polite"></p>' +
+            '<div data-calendar-reconciliation><p class="swe-muted">No reconciliation scan has been run in this session.</p></div>' +
+            '<h3>Recent reconciliation audit</h3>' +
+            '<div data-calendar-reconciliation-history><p class="swe-muted">Loading recent reconciliation runs…</p></div>' +
+            '<p class="swe-status" data-calendar-reconciliation-history-status role="status" aria-live="polite"></p>' +
+            '</div>' +
             '<div class="swe-notice"><strong>Credential boundary:</strong> add the OAuth client ID, client secret and offline refresh token only under Supabase Edge Function Secrets. Never paste these values into this dashboard, GitHub or chat.</div>' +
             '<p class="swe-help"><a href="https://github.com/NtandoSway7929/SWA/blob/main/docs/booking-google-calendar-setup.md" target="_blank" rel="noopener noreferrer">Open the Google Calendar setup instructions</a></p>' +
             '</div></section>';
@@ -1292,6 +1301,162 @@
         }
     }
 
+    async function loadCalendarReconciliationHistory(root) {
+        var container = root.querySelector("[data-calendar-reconciliation-history]");
+        var status = root.querySelector("[data-calendar-reconciliation-history-status]");
+        if (!container) return;
+
+        try {
+            var rows = await getRows("swayphics_calendar_reconciliation_runs", {
+                select: "id,status,records_scanned,findings_count,created_at,completed_at",
+                order: "created_at.desc",
+                limit: "10"
+            });
+            if (!rows.length) {
+                container.innerHTML = '<p class="swe-muted">No reconciliation runs have been recorded.</p>';
+                return;
+            }
+            container.innerHTML = '<div class="swe-status-grid">' + rows.map(function (row) {
+                var date = row.created_at
+                    ? new Date(row.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }) + " SAST"
+                    : "Time unavailable";
+                return '<div class="swe-stat">' +
+                    '<span>' + escapeHtml(date) + '</span>' +
+                    '<strong>' + escapeHtml(row.status) + '</strong>' +
+                    '<small>' + escapeHtml(String(row.records_scanned || 0)) + ' bookings scanned · ' +
+                    escapeHtml(String(row.findings_count || 0)) + ' findings</small>' +
+                    '</div>';
+            }).join("") + '</div>';
+            setStatus(status, "Showing the 10 most recent reconciliation runs.", "success");
+        } catch (error) {
+            container.innerHTML = '<p class="swe-muted">Reconciliation audit history is temporarily unavailable.</p>';
+            setStatus(status, error.message || "Reconciliation history could not be loaded.", "error");
+        }
+    }
+
+    function renderCalendarReconciliation(root, result) {
+        var container = root.querySelector("[data-calendar-reconciliation]");
+        if (!container) return;
+        var findings = Array.isArray(result.findings) ? result.findings : [];
+        if (!findings.length) {
+            container.innerHTML = '<p class="swe-muted">No booking and Calendar differences were found in the scanned window.</p>';
+            return;
+        }
+
+        var labels = {
+            missing_event: "Confirmed booking has no matching Calendar event",
+            duplicate_events: "Multiple Calendar events refer to this booking",
+            cancelled_booking_has_event: "Cancelled booking still has an active Calendar event",
+            event_out_of_sync: "Calendar event time or status differs from the saved booking",
+            event_id_conflict: "Stored Calendar event ID conflicts with the expected booking event",
+            identity_conflict: "Calendar event identity does not match the booking",
+            confirmed_booking_event_cancelled: "Calendar event is cancelled while the booking remains confirmed",
+            sync_metadata_stale: "Calendar event is correct but the booking sync record is stale"
+        };
+        var appointmentLabels = {
+            "introductory-consultation": "Introductory Consultation",
+            "brand-design-consultation": "Brand & Design Consultation",
+            "website-digital-consultation": "Website & Digital Consultation",
+            "general-project-consultation": "General Project Consultation"
+        };
+
+        container.innerHTML = findings.map(function (finding) {
+            var reference = String(finding.bookingReference || "Booking");
+            var date = finding.startsAt
+                ? new Date(finding.startsAt).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }) + " SAST"
+                : "Appointment time unavailable";
+            var action = finding.approvalRequired
+                ? '<div class="swe-actions"><button type="button" class="swe-button" data-apply-calendar-reconciliation data-run-id="' +
+                    escapeHtml(result.runId) + '" data-item-id="' + escapeHtml(finding.itemId) +
+                    '" data-booking-reference="' + escapeHtml(reference) + '">Review and approve</button></div>'
+                : '<p class="swe-muted">Manual investigation required. No automatic action is available for this finding.</p>';
+            return '<div class="swe-notice">' +
+                '<div class="swe-status-grid">' +
+                '<div class="swe-stat"><span>Booking reference</span><strong>' + escapeHtml(reference) + '</strong></div>' +
+                '<div class="swe-stat"><span>Finding</span><strong>' + escapeHtml(labels[finding.kind] || finding.kind) + '</strong></div>' +
+                '<div class="swe-stat"><span>Booking status</span><strong>' + escapeHtml(finding.bookingStatus || "Unknown") + '</strong></div>' +
+                '<div class="swe-stat"><span>Appointment</span><strong>' + escapeHtml(appointmentLabels[finding.appointmentType] || "Consultation") + '</strong></div>' +
+                '<div class="swe-stat"><span>Scheduled</span><strong>' + escapeHtml(date) + '</strong></div>' +
+                '</div>' + action + '</div>';
+        }).join("");
+
+        container.querySelectorAll("[data-apply-calendar-reconciliation]").forEach(function (button) {
+            button.addEventListener("click", async function () {
+                var reference = button.getAttribute("data-booking-reference") || "this booking";
+                var phrase = "APPLY " + reference;
+                var typed = window.prompt(
+                    "This action may create, update or delete the linked Google Calendar event. The saved booking status and appointment time will not be changed. To approve, type exactly: " + phrase,
+                    ""
+                );
+                if (typed !== phrase) return;
+                if (!window.confirm("Final approval: apply the proposed Calendar reconciliation for " + reference + "?")) return;
+
+                button.disabled = true;
+                var status = root.querySelector("[data-calendar-reconciliation-status]");
+                setStatus(status, "Rechecking the booking and Calendar event before applying the approved change…", "");
+                try {
+                    var applied = await request("/functions/v1/swayphics-calendar-reconcile", {
+                        method: "POST",
+                        body: {
+                            action: "approve-and-apply",
+                            runId: button.getAttribute("data-run-id"),
+                            itemId: button.getAttribute("data-item-id"),
+                            approved: true,
+                            confirmationText: typed
+                        }
+                    });
+                    if (!applied || applied.ok !== true) {
+                        throw new Error(applied && applied.error
+                            ? applied.error
+                            : "The approved reconciliation could not be completed.");
+                    }
+                    setStatus(status, applied.message || "Approved reconciliation completed.", "success");
+                    await loadCalendarReconciliationHistory(root);
+                    await loadFailedCalendarSyncs(root);
+                    var scanButton = root.querySelector('[data-action="scan-calendar-reconciliation"]');
+                    await runCalendarReconciliation(root, scanButton);
+                } catch (error) {
+                    setStatus(status, error.message || "The approved reconciliation failed.", "error");
+                    await loadCalendarReconciliationHistory(root);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
+    }
+
+    async function runCalendarReconciliation(root, button) {
+        var status = root.querySelector("[data-calendar-reconciliation-status]");
+        if (button) button.disabled = true;
+        setStatus(status, "Scanning the approved booking window. This check does not change Calendar events or bookings…", "");
+        try {
+            var result = await request("/functions/v1/swayphics-calendar-reconcile", {
+                method: "POST",
+                body: { action: "preview" }
+            });
+            if (!result || result.ok !== true || result.readOnly !== true ||
+                result.calendarMutationsPerformed !== 0) {
+                throw new Error(result && result.error
+                    ? result.error
+                    : "The reconciliation preview could not be verified as read-only.");
+            }
+            renderCalendarReconciliation(root, result);
+            setStatus(
+                status,
+                "Scanned " + Number(result.recordsScanned || 0) +
+                    " bookings and " + Number(result.managedEventsScanned || 0) +
+                    " Calendar events. " + Number(result.findingsCount || 0) +
+                    " finding(s) recorded. No Calendar changes were made.",
+                result.findingsCount ? "error" : "success"
+            );
+            await loadCalendarReconciliationHistory(root);
+        } catch (error) {
+            setStatus(status, error.message || "Calendar reconciliation scan failed.", "error");
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
     async function loadAll(root) {
         var globalStatus = root.querySelector("[data-settings-global-status]");
         try {
@@ -1308,7 +1473,8 @@
                 loadTemplates(root),
                 loadGovernance(root),
                 loadCalendarHealthHistory(root),
-                loadFailedCalendarSyncs(root)
+                loadFailedCalendarSyncs(root),
+                loadCalendarReconciliationHistory(root)
             ]);
             await loadPerformance(root);
             var errors = results.filter(function (result) { return result.status === "rejected"; });
@@ -1720,6 +1886,11 @@
             } finally {
                 calendarHistoryButton.disabled = false;
             }
+        });
+
+        var reconciliationButton = root.querySelector('[data-action="scan-calendar-reconciliation"]');
+        if (reconciliationButton) reconciliationButton.addEventListener("click", function () {
+            runCalendarReconciliation(root, reconciliationButton);
         });
 
         var healthButton = root.querySelector('[data-action="run-innerme-health"]');
