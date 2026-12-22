@@ -22,8 +22,8 @@ const SETTINGS_TEST = fs.readFileSync(
   path.resolve("scripts/admin-settings-expanded.test.cjs"),
   "utf8"
 );
-assert.match(DASHBOARD_HTML, /admin-settings-expanded\.js\?v=20261217-google-calendar-health-1/);
-assert.ok(SETTINGS_TEST.includes(String.raw`admin-settings-expanded\.js\?v=20261217-google-calendar-health-1`));
+assert.match(DASHBOARD_HTML, /admin-settings-expanded\.js\?v=20261222-google-calendar-oauth-diagnostic-2/);
+assert.ok(SETTINGS_TEST.includes(String.raw`admin-settings-expanded\.js\?v=20261222-google-calendar-oauth-diagnostic-2`));
 assert.match(SETTINGS_SCRIPT, /var sessionReady = window\.swayphicsAdminSessionReady/);
 assert.match(SETTINGS_SCRIPT, /var sessionVerified = await sessionReady/);
 assert.match(SETTINGS_SCRIPT, /window\.swayphicsVerifiedAdminUserId/);
