@@ -205,7 +205,7 @@ assert.ok(
 );
 
 assert.ok(
-    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-mobile-drawer-viewport-anchor-6"'),
+    dashboardHtml.includes('href="admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7"'),
     "the consolidated responsive experience stylesheet must be linked"
 );
 assert.ok(
@@ -521,7 +521,7 @@ assert.ok(
     "decorative arrows are removed without removing the navigation controls"
 );
 assert.ok(
-    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-viewport-anchor-6"),
+    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7"),
     "the browser must load the updated admin visual system"
 );
 
