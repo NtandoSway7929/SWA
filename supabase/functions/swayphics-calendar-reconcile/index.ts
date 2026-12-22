@@ -682,9 +682,10 @@ async function approveAndApply(
     );
     const currentUpdatedAt = currentEvent?.updated ?? null;
     const previewUpdatedAt = claimed.expected_event_updated_at ?? null;
-    const timestampsMatch = currentUpdatedAt === null || previewUpdatedAt === null
-      ? currentUpdatedAt === previewUpdatedAt
-      : Date.parse(currentUpdatedAt) === Date.parse(previewUpdatedAt);
+    const timestampsMatch =
+      currentUpdatedAt === null || previewUpdatedAt === null
+        ? currentUpdatedAt === previewUpdatedAt
+        : Date.parse(currentUpdatedAt) === Date.parse(previewUpdatedAt);
     if (!timestampsMatch) {
       await markItem(
         service,
