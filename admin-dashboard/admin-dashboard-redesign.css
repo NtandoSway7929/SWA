@@ -2328,6 +2328,16 @@ body.sway-dark-mode .sway-workspace-nav-button.active {
         pointer-events: none !important;
     }
 
+    /* The workspace root participates in the global entrance-motion system.
+       Its transform creates a containing block for fixed descendants, shifting
+       the drawer by the padded workspace origin on narrow screens. */
+    #sway-admin-workspace.nav-open {
+        transform: none !important;
+        filter: none !important;
+        perspective: none !important;
+        will-change: auto !important;
+    }
+
     #sway-admin-workspace.nav-open .sway-workspace-shell {
         position: relative !important;
         z-index: 1701 !important;
