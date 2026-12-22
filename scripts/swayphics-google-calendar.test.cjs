@@ -525,3 +525,78 @@ test("calendar reconciliation classifies drift without making provider changes",
     { kind: "identity_conflict", suggestedAction: "manual_review" },
   );
 });
+
+
+test("approved Calendar update and deletion use the previewed ETag as an If-Match condition", async () => {
+  const { updateGoogleCalendarEvent, cancelGoogleCalendarEvent } = await loadCalendar();
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000011",
+    bookingReference: "SW-99887766",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Calendar Test",
+    email: "calendar@example.invalid",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "phone-call",
+  };
+  const requests = [];
+  const fetcher = async (url, init) => {
+    if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+    requests.push({ url: String(url), method: init.method, headers: init.headers });
+    if (init.method === "PATCH") {
+      return new Response(JSON.stringify({
+        id: "calendar-event-id",
+        htmlLink: "https://calendar.google.com/calendar/event?eid=etag-test",
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(null, { status: 204 });
+  };
+
+  await updateGoogleCalendarEvent({
+    config,
+    booking,
+    eventId: "calendar-event-id",
+    expectedEtag: '"preview-etag-1"',
+    fetcher,
+  });
+  await cancelGoogleCalendarEvent({
+    config,
+    eventId: "calendar-event-id",
+    expectedEtag: '"preview-etag-2"',
+    fetcher,
+  });
+
+  assert.deepEqual(requests.map((request) => request.method), ["PATCH", "DELETE"]);
+  assert.equal(requests[0].headers["If-Match"], '"preview-etag-1"');
+  assert.equal(requests[1].headers["If-Match"], '"preview-etag-2"');
+});
+
+test("Calendar update rejects an event changed after the approval read", async () => {
+  const { updateGoogleCalendarEvent } = await loadCalendar();
+  const booking = {
+    id: "00000000-0000-4000-8000-000000000012",
+    bookingReference: "SW-11223344",
+    appointmentTitle: "Introductory Consultation",
+    fullName: "Calendar Test",
+    email: "calendar@example.invalid",
+    startsAt: "2027-01-04T07:00:00.000Z",
+    endsAt: "2027-01-04T07:30:00.000Z",
+    discussionChannel: "phone-call",
+  };
+
+  await assert.rejects(
+    updateGoogleCalendarEvent({
+      config,
+      booking,
+      eventId: "calendar-event-id",
+      expectedEtag: '"stale-etag"',
+      fetcher: async (url) => {
+        if (String(url).includes("oauth2.googleapis.com")) return tokenResponse();
+        return new Response(JSON.stringify({
+          error: { message: "Precondition Failed" },
+        }), { status: 412, headers: { "Content-Type": "application/json" } });
+      },
+    }),
+    (error) => error.status === 412,
+  );
+});
