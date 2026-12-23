@@ -17,8 +17,13 @@ const admin = fs.readFileSync(
   path.join(__dirname, "../admin-dashboard/admin-settings-expanded.js"),
   "utf8",
 );
+const migrationDirectory = path.join(__dirname, "../supabase/migrations");
+const migrationFilename = fs.readdirSync(migrationDirectory).find((filename) =>
+  /^\d+_swayphics_calendar_reconciliation\.sql$/.test(filename)
+);
+assert.ok(migrationFilename, "Calendar reconciliation migration must exist");
 const migration = fs.readFileSync(
-  path.join(__dirname, "../supabase/migrations/20261222203000_swayphics_calendar_reconciliation.sql"),
+  path.join(migrationDirectory, migrationFilename),
   "utf8",
 );
 const docs = fs.readFileSync(
