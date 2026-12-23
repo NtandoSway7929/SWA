@@ -1,12 +1,12 @@
 # BOF local discovery core
 
-**Status:** Implemented as an isolated, local-only domain layer on the BOF feature branch. It is not connected to a discovery provider, public-page retriever, database, queue or report generator.
+**Status:** Implemented and connected to the isolated public intake preview for local-only validation. No discovery provider, public-page retriever, database, queue or report generator is connected.
 
 ## Scope
 
-The core provides bounded intake validation, candidate normalisation with explicit provenance, request-scoped candidate presentation and explicit confirm/reject decisions. Candidate retrieval remains `not_attempted`; this module does not search for or fetch any URL.
+The core provides bounded intake validation, candidate normalisation with explicit provenance, request-scoped candidate presentation and explicit confirm/reject decisions. The public intake controller now calls `validateIntake` before showing its preview. Candidate retrieval remains `not_attempted`; this module does not search for or fetch any URL.
 
-The module is usable from the browser and Node tests. It has no DOM, network, browser-storage or persistence side effects. It does not change the existing public preview page.
+The module is usable from the browser and Node tests. It has no DOM, network, browser-storage or persistence side effects. The page loads the core before the intake controller; if the core is unavailable, the preview action fails closed.
 
 ## Safety boundary
 
@@ -19,6 +19,6 @@ The module is usable from the browser and Node tests. It has no DOM, network, br
 
 ## Automated coverage
 
-The dedicated GitHub Actions workflow checks JavaScript syntax and tests intake bounds, URL scheme handling, provenance, candidate limits, request scoping, confirm/reject states and the absence of network/storage/DOM side effects.
+The dedicated GitHub Actions workflow checks JavaScript syntax and tests intake bounds, URL scheme handling, provenance, candidate limits, request scoping, confirm/reject states and the absence of network/storage/DOM side effects. The intake regression suite also verifies script load order and that the public preview uses local validation without making a request.
 
 These tests do not establish provider compliance, network-level SSRF protection, POPIA compliance or production readiness.
