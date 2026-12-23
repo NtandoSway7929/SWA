@@ -35,7 +35,7 @@ Deno.env.set("SUPABASE_ANON_KEY", "test-publishable-key");
 Deno.env.delete("GEMINI_API_KEY");
 
 type Scenario = "invalid-token" | "non-admin" | "admin-missing-proposal";
-type RecordedRequest = { path: string; method: string };
+type RecordedRequest = { path: string; method: string; host: string };
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -59,6 +59,7 @@ async function invoke(
   includeAuthorization = true,
   action = "execute_innerme_action",
   message = "Run the read-only workspace runtime check.",
+  serviceKeyOverride = "test-service-role-key",
 ): Promise<{
   status: number;
   body: Record<string, unknown>;
@@ -66,6 +67,10 @@ async function invoke(
 }> {
   const requests: RecordedRequest[] = [];
   const originalFetch = globalThis.fetch;
+  const originalServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (action.startsWith("innerme_memory_")) {
+    Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", serviceKeyOverride);
+  }
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const requestUrl = input instanceof Request
@@ -73,7 +78,7 @@ async function invoke(
       : new URL(String(input));
     const method = (init?.method ||
       (input instanceof Request ? input.method : "GET")).toUpperCase();
-    requests.push({ path: requestUrl.pathname, method });
+    requests.push({ path: requestUrl.pathname, method, host: requestUrl.host });
 
     if (requestUrl.pathname === "/auth/v1/user") {
       if (scenario === "invalid-token") {
@@ -93,6 +98,33 @@ async function invoke(
         identities: [],
         created_at: "2026-01-01T00:00:00.000Z",
         updated_at: "2026-01-01T00:00:00.000Z",
+      });
+    }
+
+    if (requestUrl.pathname === "/rest/v1/rpc/innerme_memory_get_state" && method === "POST") {
+      const rpcHeaders = new Headers(init?.headers);
+      assertEqual(rpcHeaders.get("apikey"), serviceKeyOverride, "Memory RPC service key is sent as apikey");
+      assertEqual(
+        rpcHeaders.get("Authorization"),
+        serviceKeyOverride.startsWith("sb_secret_") ? null : "Bearer " + serviceKeyOverride,
+        "Only legacy service-role JWTs use Bearer auth",
+      );
+      const rpcPayload = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+      assertEqual(
+        rpcPayload.p_user_id,
+        "11111111-1111-4111-8111-111111111111",
+        "Memory RPC owner must be the user returned by Supabase Auth, never the request body",
+      );
+      return jsonResponse(200, {
+        policy: {
+          policy_version: "2026-12-v1",
+          notice_version: null,
+          approved: false,
+          retention_days: null,
+          expiry_cleanup_scheduled: true,
+        },
+        consent: null,
+        active_entry_count: 0,
       });
     }
 
@@ -152,16 +184,34 @@ async function invoke(
   try {
     const headers = new Headers({ "Content-Type": "application/json" });
     if (includeAuthorization) headers.set("Authorization", "Bearer synthetic-test-token");
+    const requestBody: Record<string, unknown> = {
+      action,
+      message,
+      proposal_id: "00000000-0000-0000-0000-000000000000",
+      user_id: "22222222-2222-4222-8222-222222222222",
+      role: "admin",
+      permissions: ["*"],
+    };
+    if (action.startsWith("innerme_memory_")) {
+      headers.set("Origin", "https://swayphics.co.za");
+      requestBody.context = {
+        surface: "website",
+        task: "memory_management",
+        page: { type: "other", path: "/account/memory/" },
+      };
+      if (action === "innerme_memory_grant_consent" || action === "innerme_memory_save_entry") {
+        requestBody.explicit_user_confirmation = true;
+        requestBody.category = "response_preference";
+        requestBody.key = "communication_style";
+        requestBody.value = "concise";
+      }
+    }
 
     const response = await capturedHandler!(
       new Request("http://localhost/functions/v1/swayphics-ai", {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          action,
-          message,
-          proposal_id: "00000000-0000-0000-0000-000000000000",
-        }),
+        body: JSON.stringify(requestBody),
       }),
     );
 
@@ -169,6 +219,11 @@ async function invoke(
     return { status: response.status, body, requests };
   } finally {
     globalThis.fetch = originalFetch;
+    if (originalServiceKey === undefined) {
+      Deno.env.delete("SUPABASE_SERVICE_ROLE_KEY");
+    } else {
+      Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", originalServiceKey);
+    }
   }
 }
 
@@ -1013,5 +1068,62 @@ Deno.test("InnerMe proposal drafting does not record a guard-blocked request as 
     ).length,
     0,
     "A guard-blocked proposal must not be reported as a provider attempt",
+  );
+});
+
+
+Deno.test("InnerMe member memory state is authenticated but does not require admin access or a model key", async () => {
+  const result = await invoke(null, true, "innerme_memory_state");
+
+  assertEqual(result.status, 200, "Member memory state status");
+  const memoryState = result.body.persistent_memory as Record<string, unknown>;
+  assertEqual(memoryState.enabled, false, "Persistent memory release stays disabled");
+  assertEqual(memoryState.mode, "session_only", "Member memory remains session-only");
+  assert(
+    result.requests.some((request) =>
+      request.path === "/rest/v1/rpc/innerme_memory_get_state" &&
+      request.method === "POST"
+    ),
+    "Member memory state uses the service-role memory RPC.",
+  );
+  assert(
+    !result.requests.some((request) => request.path === "/rest/v1/rpc/is_swayphics_admin"),
+    "Member memory must not require administrator access.",
+  );
+  assert(
+    !result.requests.some((request) => request.host === "generativelanguage.googleapis.com"),
+    "Member memory management must not invoke a language model.",
+  );
+});
+
+Deno.test("InnerMe memory RPC does not send sb_secret_ API keys as Bearer tokens", async () => {
+  const secretKey = "sb_secret_mock-memory-key";
+  const result = await invoke(
+    null,
+    true,
+    "innerme_memory_state",
+    undefined,
+    secretKey,
+  );
+
+  assertEqual(result.status, 200, "Member memory state status with modern secret key");
+  assert(
+    result.requests.some((request) => request.path === "/rest/v1/rpc/innerme_memory_get_state"),
+    "Memory state is read using the server-only service key.",
+  );
+});
+
+Deno.test("InnerMe member memory actions still require a valid Supabase session", async () => {
+  const result = await invoke(null, false, "innerme_memory_state");
+
+  assertEqual(result.status, 401, "Unauthenticated memory status");
+  assertEqual(
+    result.body.error,
+    "Authentication is required.",
+    "Unauthenticated memory error",
+  );
+  assert(
+    !result.requests.some((request) => request.path === "/rest/v1/rpc/innerme_memory_get_state"),
+    "No memory RPC may run without a validated Supabase session.",
   );
 });

@@ -1,0 +1,77 @@
+name: InnerMe Memory Page Chromium Smoke
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "innerme/memory/**"
+      - "scripts/innerme-memory-settings.test.mjs"
+      - "scripts/innerme-memory-browser-smoke.cjs"
+      - ".github/workflows/innerme-memory-page-browser.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: innerme-memory-page-browser-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    name: Test member memory page with mocked Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock playwright@1.64.1 --no-audit --no-fund
+
+      - name: Install headless Chromium
+        timeout-minutes: 8
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Start local-only branch preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory . > /tmp/innerme-memory-preview.log 2>&1 &
+          echo $! > /tmp/innerme-memory-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/innerme/memory/ > /dev/null; then
+              echo "PASS: branch memory page is served locally."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/innerme-memory-preview.log
+          echo "::error::Local Memory & Privacy preview did not start."
+          exit 1
+
+      - name: Run locked, authenticated and deletion browser scenarios
+        run: |
+          mkdir -p artifacts/innerme-memory-browser
+          node scripts/innerme-memory-browser-smoke.cjs
+
+      - name: Upload screenshots and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: innerme-memory-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/innerme-memory-browser/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Stop local preview server
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f /tmp/innerme-memory-preview.pid ]]; then
+            kill "$(cat /tmp/innerme-memory-preview.pid)" || true
+          fi
