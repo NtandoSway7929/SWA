@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./business-opportunity-finder.css?v=20261224-local-candidate-review-1">
   <script src="./bof-discovery-core.js?v=20261224-local-candidate-review-1" defer></script>
   <script src="./business-opportunity-finder.js?v=20261224-local-candidate-review-1" defer></script>
+  <script src="./bof-manual-evidence.js?v=20261224-local-evidence-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -76,6 +77,24 @@
         </div>
         <div id="candidate-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
         <div id="candidate-list" class="candidate-list" aria-live="polite"></div>
+      </section>
+
+      <section id="manual-evidence-panel" class="manual-evidence-panel" aria-labelledby="manual-evidence-title" hidden>
+        <div class="candidate-panel-heading">
+          <p class="step-label">LOCAL EVIDENCE REVIEW</p>
+          <h3 id="manual-evidence-title">Record what you can verify</h3>
+          <p>Open the supplied page yourself, then record a specific observation and its source. BOF does not open, inspect, fetch or independently verify these sources.</p>
+        </div>
+        <div class="privacy-note evidence-warning"><strong>Manual notes only. Not an independently verified report.</strong><span>Entries remain in this browser page only and are cleared when you start a new review, select Clear or leave the page. Do not enter private, sensitive or confidential information.</span></div>
+        <form id="manual-evidence-form" class="manual-evidence-form">
+          <div class="field"><label for="evidence-claim">What did you observe?</label><input id="evidence-claim" name="claim" type="text" maxlength="240" required placeholder="A specific, factual observation"></div>
+          <div class="field"><label for="evidence-source">Public source URL</label><input id="evidence-source" name="source" type="url" maxlength="2048" required placeholder="https://example.com/page"></div>
+          <div class="field"><label for="evidence-type">How should this note be classified?</label><select id="evidence-type" name="type" required><option value="visitor_observed">I personally observed this on the page</option><option value="self_reported">The business or visitor stated this</option><option value="inferred">This is an inference, not a direct fact</option><option value="unverified">This still needs verification</option></select></div>
+          <div class="field"><label for="evidence-context">Context or limitation (optional)</label><textarea id="evidence-context" name="context" maxlength="800" rows="3" placeholder="What did you see, and what remains uncertain?"></textarea></div>
+          <div class="actions"><button class="primary-button" type="submit">Add evidence note</button><button id="clear-evidence" class="secondary-button" type="button">Clear notes</button></div>
+        </form>
+        <div id="evidence-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="evidence-list" class="evidence-list" aria-live="polite"><p class="candidate-empty">No evidence notes have been added.</p></div>
       </section>
     </section>
 
