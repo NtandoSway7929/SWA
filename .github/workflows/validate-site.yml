@@ -334,3 +334,8 @@ jobs:
 
       - name: Test BOF synthetic browser flow
         run: node --test scripts/bof-synthetic-browser-flow.test.cjs
+
+      - name: Test BOF provider approval remains disabled
+        run: |
+          node --check business-opportunity-finder/bof-provider-approval.js
+          node --test scripts/bof-provider-approval.test.cjs
