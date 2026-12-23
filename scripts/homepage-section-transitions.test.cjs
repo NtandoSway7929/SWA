@@ -29,11 +29,12 @@ test("each alternating public section has one accessible top-edge fade marker", 
     ];
 
     for (const marker of requiredMarkers) {
-        const matches = html.match(new RegExp(marker, "g")) || [];
-        assert.equal(matches.length, 1, `${marker} should appear exactly once`);
-        const markerIndex = html.indexOf(marker);
-        const markerMarkup = html.slice(Math.max(0, markerIndex - 80), markerIndex + marker.length + 80);
-        assert.match(markerMarkup, /aria-hidden="true"/, `${marker} must remain decorative to assistive technology`);
+        const markerElement = new RegExp(
+            `<div class="section-edge-fade[^"]*\\\\b${marker}\\\\b[^"]*" aria-hidden="true"></div>`,
+            "g"
+        );
+        const matches = html.match(markerElement) || [];
+        assert.equal(matches.length, 1, `${marker} should have exactly one accessible decorative element`);
     }
 });
 
