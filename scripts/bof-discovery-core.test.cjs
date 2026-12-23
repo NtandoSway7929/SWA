@@ -76,11 +76,19 @@ test("identity confirmation must reference a candidate in the same request", () 
   assert.equal(core.confirmIdentity(requestId, [{ ...candidate, candidate_state: "confirmed_by_user" }], "candidate-1", "confirm").ok, false);
   assert.equal(core.confirmIdentity(requestId, [candidate], "missing", "confirm").ok, false);
   assert.equal(core.confirmIdentity("", [candidate], "candidate-1", "confirm").ok, false);
+  const prior = [{ request_id: requestId, candidate_id: "candidate-1", decision: "confirm" }];
+  assert.equal(core.confirmIdentity(requestId, [candidate], "candidate-1", "reject", prior).state, "already_decided");
+  assert.equal(core.confirmIdentity(requestId, [candidate], "candidate-1", "reject", [
+    { request_id: "another-request", candidate_id: "candidate-1", decision: "confirm" }
+  ]).ok, true);
 });
 
 test("records rejection distinctly and refuses unavailable candidates", () => {
   const candidate = { ...rawCandidate, request_id: requestId, candidate_state: "awaiting_user_confirmation" };
   assert.equal(core.confirmIdentity(requestId, [candidate], "candidate-1", "reject").confirmation.candidate_state, "rejected_by_user");
+  assert.equal(core.confirmIdentity(requestId, [candidate], "candidate-1", "confirm", [
+    { request_id: requestId, candidate_id: "candidate-1", decision: "reject" }
+  ]).ok, false);
   assert.equal(core.confirmIdentity(requestId, [{ ...candidate, candidate_state: "unavailable" }], "candidate-1", "confirm").ok, false);
 });
 
