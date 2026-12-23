@@ -25,7 +25,7 @@ test("sent email records retain the exact HTML layout sent to Resend", () => {
 test("personal correspondence uses lightweight HTML, a plain-text alternative and no image attachments", () => {
   assert.ok(sendEmailSource.includes("function personalEmailHtml("));
   assert.ok(sendEmailSource.includes("function personalEmailText("));
-  assert.ok(sendEmailSource.includes("text: plainTextBody,"));
+  assert.ok(sendEmailSource.includes("text: plainTextBody }"));
   assert.ok(sendEmailSource.includes('const emailAttachments = emailMode === "personal"'));
   assert.ok(sendEmailSource.includes("Swayphics · EMPOWERING THROUGH DESIGN"));
   assert.ok(sendEmailSource.includes("Kind Regards,\\nLesego Gumede\\nSwayphics"));
