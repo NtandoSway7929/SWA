@@ -23,23 +23,45 @@
     status.hidden = false;
   }
 
-  previewButton.addEventListener("click", () => {
-    const business = identifier.value.trim();
-    const area = location.value.trim();
+  const discoveryCore = window.BOFDiscoveryCore;
+  if (!discoveryCore || typeof discoveryCore.validateIntake !== "function") {
+    previewButton.disabled = true;
+    renderMessage("Preview unavailable", [
+      "The local validation component could not be loaded. Refresh the page or try again later.",
+      "No search has been performed and no details have been sent."
+    ]);
+    return;
+  }
 
-    if (!business || !area) {
-      renderMessage("Two details are needed", [
-        "Enter a business name or public URL and its town, city or area.",
+  previewButton.addEventListener("click", () => {
+    const validation = discoveryCore.validateIntake({
+      identifier: identifier.value,
+      location: location.value
+    });
+
+    if (!validation.ok) {
+      renderMessage("Check the business details", [
+        ...validation.errors,
         "Nothing has been searched or sent."
       ]);
-      if (!business) identifier.focus();
-      else location.focus();
+      if (!identifier.value.trim() || identifier.value.trim().length > 500) {
+        identifier.focus();
+      } else {
+        location.focus();
+      }
       return;
     }
 
+    const business = validation.value.identifier;
+    const area = validation.value.location;
+    const identifierType = validation.value.identifier_type === "public_url"
+      ? "Public URL"
+      : "Business name";
+
     renderMessage("Discovery preview only", [
-      "Business identifier supplied: " + business,
+      identifierType + " supplied: " + business,
       "Location supplied: " + area,
+      "Your details passed local input validation.",
       "No candidate search or public-source inspection has taken place.",
       "The finished BOF will ask you to confirm the correct business before reporting findings. This preview does not transmit or retain these details."
     ]);
