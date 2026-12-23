@@ -43,9 +43,9 @@ test("the browser uses the shared core to validate a synthetic business name and
 });
 
 test("the prototype clearly discloses that discovery is not connected", () => {
-  assert.match(page, /Preview only\. No search is performed\./);
+  assert.match(page, /Local review only\\. No search is performed\\./);
   assert.match(page, /does not search, fetch, transmit or save/i);
-  assert.match(page, /provider and privacy review are not yet approved/i);
+  assert.match(page, /Automated discovery remains disabled pending provider and privacy approval/i);
   assert.match(script, /No search or public-source inspection has taken place/);
   assert.match(script, /passed local validation/);
 });
@@ -163,7 +163,7 @@ test("candidate review styling remains responsive and keeps visible keyboard foc
   assert.match(styles, /focus-visible/);
 });
 
-test("the shared core scopes candidate decisions and rejects repeat decisions", () => {
+test("the shared core scopes candidate decisions to the originating request", () => {
   const raw = {
     candidate_id: "candidate-a",
     display_name: "Example Studio",
