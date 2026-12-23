@@ -954,9 +954,19 @@ const handleRequest = async (req: Request) => {
       );
     }
     const emailMode = body.email_mode === "personal" ? "personal" : "branded";
-    if (emailMode === "personal" && (proposalType !== "not-website-related" || isConsentWorkflow)) {
+    if (
+      emailMode === "personal" &&
+      (
+        proposalType !== "not-website-related" ||
+        isConsentWorkflow ||
+        (
+          !hasExistingThreadContext &&
+          !(resolvedContactType === "client" && hasVerifiedContactSelection)
+        )
+      )
+    ) {
       return Response.json(
-        { error: "Personal correspondence layout is not available for proposals or consent-led campaign emails." },
+        { error: "Personal correspondence layout is limited to verified client messages and existing email replies." },
         { status: 400, headers: corsHeaders },
       );
     }
