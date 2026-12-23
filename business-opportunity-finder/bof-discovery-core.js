@@ -127,12 +127,18 @@
       }));
   }
 
-  function confirmIdentity(requestId, candidates, candidateId, decision) {
+  function confirmIdentity(requestId, candidates, candidateId, decision, priorDecisions = []) {
     const scope = text(requestId, 120);
-    if (!scope || !Array.isArray(candidates) || !text(candidateId, 100) ||
-        !DECISIONS.includes(decision)) {
+    if (!scope || !Array.isArray(candidates) || !Array.isArray(priorDecisions) ||
+        !text(candidateId, 100) || !DECISIONS.includes(decision)) {
       return { ok: false, state: "invalid_input" };
     }
+
+    const alreadyDecided = priorDecisions.some((item) =>
+      item && item.request_id === scope && item.candidate_id === candidateId &&
+      DECISIONS.includes(item.decision)
+    );
+    if (alreadyDecided) return { ok: false, state: "already_decided" };
 
     const candidate = candidates.find((item) =>
       item && item.request_id === scope && item.candidate_id === candidateId
