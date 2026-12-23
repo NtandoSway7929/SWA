@@ -323,9 +323,98 @@ async function readCalendarEvent({
   return parseResponse(response, "GOOGLE_CALENDAR_EVENT_READ_FAILED");
 }
 
+export function classifyGoogleCalendarBookingEvent({
+  booking,
+  event,
+  expectedEventId,
+}) {
+  if (
+    booking.calendar_event_id &&
+    booking.calendar_event_id !== expectedEventId
+  ) {
+    return {
+      kind: "event_id_conflict",
+      suggestedAction: "manual_review",
+    };
+  }
+
+  if (!event) {
+    return booking.status === "confirmed"
+      ? {
+        kind: "missing_event",
+        suggestedAction: "create_missing_confirmed_event",
+      }
+      : null;
+  }
+
+  const privateProperties = event?.extendedProperties?.private || {};
+  if (
+    event.id !== expectedEventId ||
+    privateProperties.swayphicsBookingId !== String(booking.id) ||
+    privateProperties.swayphicsBookingReference !==
+      String(booking.booking_reference)
+  ) {
+    return {
+      kind: "identity_conflict",
+      suggestedAction: "manual_review",
+    };
+  }
+
+  if (booking.status === "cancelled") {
+    return event.status === "cancelled" ? null : {
+      kind: "cancelled_booking_has_event",
+      suggestedAction: "cancel_cancelled_booking_event",
+    };
+  }
+
+  if (booking.status !== "confirmed") return null;
+
+  if (event.status === "cancelled") {
+    return {
+      kind: "confirmed_booking_event_cancelled",
+      suggestedAction: "manual_review",
+    };
+  }
+
+  const actualStart = parseCalendarDate(
+    event?.start?.dateTime || event?.start?.date,
+  );
+  const actualEnd = parseCalendarDate(
+    event?.end?.dateTime || event?.end?.date,
+  );
+  const expectedStart = Date.parse(booking.starts_at);
+  const expectedEnd = Date.parse(booking.ends_at);
+
+  if (
+    !Number.isFinite(expectedStart) ||
+    !Number.isFinite(expectedEnd) ||
+    actualStart !== expectedStart ||
+    actualEnd !== expectedEnd ||
+    event.status !== "confirmed"
+  ) {
+    return {
+      kind: "event_out_of_sync",
+      suggestedAction: "update_confirmed_calendar_event",
+    };
+  }
+
+  if (
+    booking.calendar_sync_status !== "synced" ||
+    booking.calendar_event_id !== expectedEventId
+  ) {
+    return {
+      kind: "sync_metadata_stale",
+      suggestedAction: "repair_booking_sync_metadata",
+    };
+  }
+
+  return null;
+}
+
 export async function createOrGetGoogleCalendarEvent({
   config,
   booking,
+  failIfExists = false,
   fetcher = fetch,
   sleep = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -353,6 +442,13 @@ export async function createOrGetGoogleCalendarEvent({
   });
 
   let savedEvent;
+  if (response.status === 409 && failIfExists) {
+    throw new GoogleCalendarError(
+      "GOOGLE_CALENDAR_EVENT_ALREADY_EXISTS",
+      response.status,
+    );
+  }
+
   if (response.status === 409) {
     savedEvent = await readCalendarEvent({
       config,
@@ -432,6 +528,7 @@ export async function updateGoogleCalendarEvent({
   config,
   booking,
   eventId,
+  expectedEtag = "",
   fetcher = fetch,
   sleep = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -459,6 +556,7 @@ export async function updateGoogleCalendarEvent({
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
+      ...(expectedEtag ? { "If-Match": expectedEtag } : {}),
     },
     body: JSON.stringify(event),
     signal: AbortSignal.timeout(10_000),
@@ -500,6 +598,7 @@ export async function updateGoogleCalendarEvent({
 export async function cancelGoogleCalendarEvent({
   config,
   eventId,
+  expectedEtag = "",
   fetcher = fetch,
 }) {
   if (!config?.configured) {
@@ -513,7 +612,10 @@ export async function cancelGoogleCalendarEvent({
     encodeURIComponent(eventId);
   const response = await fetcher(url, {
     method: "DELETE",
-    headers: { Authorization: "Bearer " + accessToken },
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      ...(expectedEtag ? { "If-Match": expectedEtag } : {}),
+    },
     signal: AbortSignal.timeout(10_000),
   });
 

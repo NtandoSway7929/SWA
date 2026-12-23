@@ -9,6 +9,9 @@ on:
       - "scripts/swayphics-google-calendar.test.cjs"
       - "supabase/functions/swayphics-booking-notifications/**"
       - "supabase/functions/swayphics-calendar-health/**"
+      - "supabase/functions/swayphics-calendar-reconcile/**"
+      - "supabase/migrations/*_swayphics_calendar_reconciliation.sql"
+      - "scripts/swayphics-calendar-reconcile.test.cjs"
       - "supabase/migrations/*_swayphics_calendar_health_monitor.sql"
       - "scripts/swayphics-calendar-health.test.cjs"
       - "supabase/config.toml"
@@ -24,6 +27,9 @@ on:
   pull_request:
     branches: ["main"]
     paths:
+      - "supabase/functions/swayphics-calendar-reconcile/**"
+      - "supabase/migrations/*_swayphics_calendar_reconciliation.sql"
+      - "scripts/swayphics-calendar-reconcile.test.cjs"
       - "supabase/functions/swayphics-bookings/**"
       - "supabase/functions/_shared/google-calendar.mjs"
       - "scripts/swayphics-google-calendar.test.cjs"
@@ -69,7 +75,7 @@ jobs:
           deno-version: v2.9.9
 
       - name: Format booking backend
-        run: deno fmt supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/_shared/booking-notification-core.mjs
+        run: deno fmt supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/swayphics-calendar-reconcile/index.ts supabase/functions/_shared/booking-notification-core.mjs
 
       - name: Commit formatter output to the pull request branch
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -78,18 +84,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/_shared/booking-notification-core.mjs; then
+          if git diff --quiet -- supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/swayphics-calendar-reconcile/index.ts supabase/functions/_shared/booking-notification-core.mjs; then
             echo "Booking backend is already formatted."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/_shared/booking-notification-core.mjs
+          git add supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/swayphics-calendar-reconcile/index.ts supabase/functions/_shared/booking-notification-core.mjs
           git commit -m "style(booking): apply Deno formatting"
           git push origin "HEAD:${GITHUB_HEAD_REF}"
 
       - name: Verify booking backend formatting
-        run: deno fmt --check supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/_shared/booking-notification-core.mjs
+        run: deno fmt --check supabase/functions/swayphics-bookings/index.ts supabase/functions/_shared/google-calendar.mjs supabase/functions/swayphics-booking-notifications/index.ts supabase/functions/swayphics-calendar-health/index.ts supabase/functions/swayphics-calendar-reconcile/index.ts supabase/functions/_shared/booking-notification-core.mjs
 
       - name: Type-check booking Edge Function
         run: deno check --no-lock supabase/functions/swayphics-bookings/index.ts
@@ -99,6 +105,12 @@ jobs:
 
       - name: Type-check Calendar health monitor
         run: deno check --no-lock supabase/functions/swayphics-calendar-health/index.ts
+
+      - name: Type-check Calendar reconciliation worker
+        run: deno check --no-lock supabase/functions/swayphics-calendar-reconcile/index.ts
+
+      - name: Test approval-gated Calendar reconciliation
+        run: node --test scripts/swayphics-calendar-reconcile.test.cjs
 
       - name: Validate Google Calendar helper syntax
         run: node --check supabase/functions/_shared/google-calendar.mjs

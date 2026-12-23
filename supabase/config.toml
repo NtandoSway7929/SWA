@@ -81,6 +81,11 @@ verify_jwt = false
 [functions.swayphics-calendar-health]
 verify_jwt = false
 
+
 # Public newsletter subscription and token-based unsubscribe; origin and input are validated in the function.
 [functions.swayphics-newsletter]
 verify_jwt = false
+
+# P2 reconciliation is admin-authenticated in the handler and read-only against Calendar.
+[functions.swayphics-calendar-reconcile]
+verify_jwt = true
