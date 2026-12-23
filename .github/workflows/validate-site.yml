@@ -23,6 +23,7 @@ jobs:
           node --check homepage-anchor-navigation.js
           node --check homepage-mobile-navigation.js
           node --check homepage-public-experience.js
+          node --check business-opportunity-finder/business-opportunity-finder.js
           node --check admin-dashboard/admin-budget-receipts.js
           node --check admin-dashboard/admin-settings-expanded.js
           node --check admin-dashboard/lead-whatsapp.js
@@ -203,6 +204,9 @@ jobs:
 
       - name: Test Website Design deferred CTA imagery
         run: node --test scripts/website-design-lazy-imagery.test.cjs
+
+      - name: Test BOF discovery intake prototype
+        run: node --test scripts/bof-discovery-intake.test.cjs
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs

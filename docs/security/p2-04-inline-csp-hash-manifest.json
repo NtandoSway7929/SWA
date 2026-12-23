@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T03:47:00Z",
+  "generatedAt": "2026-12-23T14:16:00Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "feat/admin-dashboard-experience-redesign-20261221",
-    "commit": "4e8805779ac354dc01cadd4d4200b1fb41fcdf67"
+    "branch": "feat/bof-discovery-intake-prototype",
+    "commit": "d974196bba663882ef804930c3d32e5445b73ede"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "4e8805779ac354dc01cadd4d4200b1fb41fcdf67",
-    "note": "Manifest refreshed for the unified Swayphics Admin experience redesign after removing obsolete mobile navigation overrides."
+    "sourceCommit": "d974196bba663882ef804930c3d32e5445b73ede",
+    "note": "Manifest scope refreshed for the isolated BOF discovery intake prototype. The added HTML page contains no inline scripts, inline style blocks, inline style attributes, or inline event handlers."
   },
   "scope": {
-    "repositoryHtmlFilesScanned": 51,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Four scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
+    "repositoryHtmlFilesScanned": 52,
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Five scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: business-opportunity-finder/index.html, cookie-policy/index.html, google7bf144dd91c745e0.html, privacy-policy/index.html and terms-and-conditions/index.html."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,

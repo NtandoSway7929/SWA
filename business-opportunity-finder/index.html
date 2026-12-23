@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#002096">
+  <meta name="description" content="Preview the Swayphics Business Opportunity Finder discovery journey.">
+  <title>Business Opportunity Finder | Swayphics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./business-opportunity-finder.css">
+  <script src="./business-opportunity-finder.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Swayphics home">
+      <img src="/swayphics-logo-320.webp" width="160" height="48" alt="Swayphics">
+    </a>
+    <a class="back-link" href="/">Back to Swayphics</a>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">SWAYPHICS BUSINESS OPPORTUNITY FINDER</p>
+      <h1 id="page-title">Let's find your business <span>online.</span></h1>
+      <p class="intro-copy">Start with a business name or a public link. BOF is being built to identify the right business before assessing its public digital presence.</p>
+    </section>
+
+    <section class="discovery-panel" aria-labelledby="discovery-title">
+      <div class="panel-heading">
+        <p class="step-label">BUSINESS DISCOVERY</p>
+        <h2 id="discovery-title">Which business should we look for?</h2>
+        <p>Enter a business name, website, Google Business Profile or public social profile. Add a location so similar businesses are not confused.</p>
+      </div>
+
+      <div class="field">
+        <label for="business-identifier">Business name or public URL</label>
+        <input id="business-identifier" name="business-identifier" type="text" maxlength="500" autocomplete="off" placeholder="e.g. The business name or https://example.com">
+      </div>
+
+      <div class="field">
+        <label for="business-location">Business location</label>
+        <input id="business-location" name="business-location" type="text" maxlength="160" autocomplete="off" placeholder="Town, city or area">
+      </div>
+
+      <div class="privacy-note">
+        <strong>Preview only. No search is performed.</strong>
+        <span>This prototype does not send, save or search the details you enter. The discovery provider and privacy review are not yet approved.</span>
+      </div>
+
+      <div class="actions">
+        <button id="preview-discovery" class="primary-button" type="button">Preview discovery steps</button>
+        <button id="clear-discovery" class="secondary-button" type="button">Clear</button>
+      </div>
+
+      <div id="discovery-status" class="status-panel" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    </section>
+
+    <section class="process" aria-labelledby="process-title">
+      <p class="eyebrow">HOW THE FINISHED EXPERIENCE WILL WORK</p>
+      <h2 id="process-title">A report built on verified evidence.</h2>
+      <ol>
+        <li><strong>Find candidates</strong><span>Identify potentially matching public business listings and profiles.</span></li>
+        <li><strong>Confirm the business</strong><span>You confirm the correct business before findings are attributed to it.</span></li>
+        <li><strong>Review public evidence</strong><span>Accessible sources are checked, with blocked or unavailable sources clearly disclosed.</span></li>
+        <li><strong>Understand the opportunities</strong><span>Receive practical next steps based on observed evidence, not assumptions.</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span>© Swayphics</span>
+    <span>EMPOWERING THROUGH DESIGN</span>
+  </footer>
+</body>
+</html>
