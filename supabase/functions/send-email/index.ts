@@ -12,9 +12,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const INSIGHTS_LOGO_URL =
-  "https://insights.swayphics.co.za/assets/swayphics-insights-logo.webp";
-const INSIGHTS_LOGO_CID = "swayphics-insights-logo";
+const SWAYPHICS_LOGO_URL =
+  "https://swayphics.co.za/swayphics-logo-320.webp";
+const SWAYPHICS_LOGO_CID = "swayphics-logo";
 
 interface EmailRequest {
   contact_type?: "client" | "lead";
@@ -225,7 +225,7 @@ function brandedEmailHtml(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <img src="cid:${INSIGHTS_LOGO_CID}" alt="Swayphics Insights" width="280" class="sway-email-logo" style="display:block;width:280px;max-width:100%;height:auto;border:0;">
+                    <img src="cid:${SWAYPHICS_LOGO_CID}" alt="Swayphics" width="280" class="sway-email-logo" style="display:block;width:280px;max-width:100%;height:auto;border:0;">
                   </td>
                 </tr>
               </table>
@@ -319,8 +319,8 @@ async function buildDashboardEmailPreview(
 ) {
   let previewHtml = html;
   const assets = [{
-    source: 'src="cid:' + INSIGHTS_LOGO_CID + '"',
-    url: INSIGHTS_LOGO_URL,
+    source: 'src="cid:' + SWAYPHICS_LOGO_CID + '"',
+    url: SWAYPHICS_LOGO_URL,
   }];
 
   if (proposalType === "improv-website") {
@@ -981,9 +981,9 @@ const handleRequest = async (req: Request) => {
           : [];
 
     const logoAttachment = {
-      path: INSIGHTS_LOGO_URL,
-      filename: "swayphics-insights-logo.webp",
-      content_id: INSIGHTS_LOGO_CID,
+      path: SWAYPHICS_LOGO_URL,
+      filename: "swayphics-logo-320.webp",
+      content_id: SWAYPHICS_LOGO_CID,
       content_type: "image/webp",
     };
     const emailAttachments = [logoAttachment, ...proposalAttachments];

@@ -54,20 +54,18 @@ test("converts formatted email content into readable plain text for CRM history"
   );
 });
 
-test("uses the Swayphics Insights logo in sent emails and dashboard previews", () => {
+test("uses the official Swayphics logo in sent emails and dashboard previews", () => {
   assert.match(
     sendEmailSource,
-    /const INSIGHTS_LOGO_URL =\s*"https:\/\/insights\.swayphics\.co\.za\/assets\/swayphics-insights-logo\.webp"/,
+    /const SWAYPHICS_LOGO_URL =\s*"https:\/\/swayphics\.co\.za\/swayphics-logo-320\.webp"/,
   );
-  assert.match(sendEmailSource, /src="cid:\$\{INSIGHTS_LOGO_CID\}"/);
-  assert.match(sendEmailSource, /url: INSIGHTS_LOGO_URL/);
-  assert.match(sendEmailSource, /path: INSIGHTS_LOGO_URL/);
-  assert.match(sendEmailSource, /filename: "swayphics-insights-logo\.webp"/);
+  assert.match(sendEmailSource, /src="cid:\$\{SWAYPHICS_LOGO_CID\}"/);
+  assert.match(sendEmailSource, /url: SWAYPHICS_LOGO_URL/);
+  assert.match(sendEmailSource, /path: SWAYPHICS_LOGO_URL/);
+  assert.match(sendEmailSource, /filename: "swayphics-logo-320\.webp"/);
+  assert.match(sendEmailSource, /content_id: SWAYPHICS_LOGO_CID/);
   assert.match(sendEmailSource, /content_type: "image\/webp"/);
-  assert.doesNotMatch(
-    sendEmailSource,
-    /https:\/\/swayphics\.co\.za\/swayphics-logo\.png/,
-  );
+  assert.doesNotMatch(sendEmailSource, /insights\.swayphics\.co\.za|swayphics-insights-logo/);
 });
 
 test("removes the decorative blue line from the top of outgoing emails", () => {
