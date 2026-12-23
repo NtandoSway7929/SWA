@@ -6,12 +6,36 @@ const sendEmailSource = readFileSync(
   new URL("../supabase/functions/send-email/index.ts", import.meta.url),
   "utf8",
 );
+const adminWorkspaceSource = readFileSync(
+  new URL("../admin-dashboard/admin-workspace.js", import.meta.url),
+  "utf8",
+);
+const proposalDeliverySource = readFileSync(
+  new URL("../admin-dashboard/proposal-delivery.js", import.meta.url),
+  "utf8",
+);
 
-test("sent email records retain the same branded HTML sent to Resend", () => {
-  assert.ok(sendEmailSource.includes("const htmlBody = brandedEmailHtml("));
+test("sent email records retain the exact HTML layout sent to Resend", () => {
+  assert.ok(sendEmailSource.includes('const htmlBody = emailMode === "personal"'));
   assert.ok(sendEmailSource.includes("html: htmlBody,"));
   assert.ok(sendEmailSource.includes("html_body:\n            dashboardPreviewHtml,"));
   assert.ok(!sendEmailSource.includes("html_body:\n            null,"));
+});
+
+test("personal correspondence uses lightweight HTML, a plain-text alternative and no image attachments", () => {
+  assert.ok(sendEmailSource.includes("function personalEmailHtml("));
+  assert.ok(sendEmailSource.includes("function personalEmailText("));
+  assert.ok(sendEmailSource.includes("text: plainTextBody,"));
+  assert.ok(sendEmailSource.includes('const emailAttachments = emailMode === "personal"'));
+  assert.ok(sendEmailSource.includes("Swayphics · EMPOWERING THROUGH DESIGN"));
+  assert.ok(sendEmailSource.includes("Kind Regards,\\nLesego Gumede\\nSwayphics"));
+});
+
+test("ordinary correspondence and replies use the personal layout while proposals and consent-led sends remain branded", () => {
+  assert.match(adminWorkspaceSource, /email_mode:\s*emailMode\s*\|\|\s*undefined/);
+  assert.match(adminWorkspaceSource, /const emailMode =\s*isReply\s*\|\|[\s\S]*?proposalTypeState === "not-website-related"[\s\S]*?\? "personal"\s*:\s*"branded"/);
+  assert.match(proposalDeliverySource, /email_mode:\s*"branded"/);
+  assert.match(sendEmailSource, /emailMode === "personal" && \(proposalType !== "not-website-related" \|\| isConsentWorkflow\)/);
 });
 
 test("dashboard email previews embed the Swayphics logo and proposal media", () => {
