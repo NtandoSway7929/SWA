@@ -110,6 +110,10 @@
     }
     decisions = decisions.filter((item) => item.candidate_id !== candidateId);
     decisions.push(result.confirmation);
+    window.dispatchEvent(new CustomEvent("bof:candidate-decision", { detail: {
+      requestId: currentRequestId, candidateId, decision,
+      candidate: candidates.find((item) => item.candidate_id === candidateId)
+    }}));
     renderCandidates();
     renderMessage(candidateStatus,
       decision === "confirm" ? "Business selected" : "Candidate rejected",
@@ -141,6 +145,7 @@
       return;
     }
 
+    window.dispatchEvent(new CustomEvent("bof:local-review-reset"));
     currentRequestId = "local-" + Date.now() + "-" + (++candidateSequence);
     candidates = [];
     decisions = [];
@@ -210,6 +215,7 @@
     }
 
     const priorDecisionCount = decisions.length;
+    window.dispatchEvent(new CustomEvent("bof:local-review-reset"));
     candidates.push(normalised.candidate);
     decisions = [];
     candidateName.value = "";
@@ -227,6 +233,7 @@
   });
 
   clearButton.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("bof:local-review-reset"));
     identifier.value = "";
     location.value = "";
     candidateName.value = "";
