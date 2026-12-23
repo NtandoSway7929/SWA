@@ -14,7 +14,7 @@
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
-    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Five scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: business-opportunity-finder/index.html, cookie-policy.html, google7bf144dd91c745e0.html, privacy-policy.html and terms-and-conditions.html."
+    "note": "The scanner excludes .github, .git, node_modules, .agents and tests. It inventories HTML inline material and quoted style attributes in referenced same-origin JavaScript assets. These are static source-level findings, not a runtime network trace. Five scanned HTML files have no inline CSP material and no referenced-script-generated style attributes: business-opportunity-finder/index.html, cookie-policy/index.html, google7bf144dd91c745e0.html, privacy-policy/index.html and terms-and-conditions/index.html."
   },
   "totals": {
     "pagesWithInlineMaterial": 47,
