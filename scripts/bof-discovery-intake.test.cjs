@@ -56,7 +56,13 @@ test("the proposed architecture records privacy, evidence and SSRF release gates
     "does not describe a BOF discovery/search provider",
     "rolling-release model", "AGPL-3.0", "upstream search engines",
     "v0.9.6", "Apache-2.0", "eleven coordinated-disclosure security fixes",
-    "Neither provider is approved or enabled"
+    "Neither provider is approved or enabled",
+    "Candidate source and evidence contracts",
+    "user_supplied", "search_index", "business_listing",
+    "official_website_candidate", "public_social_profile", "public_directory",
+    "confirmed_by_user", "identity_confirmation_id",
+    "An `OBSERVED` claim is valid only",
+    "Never convert a retrieval failure into a claim"
   ]) {
     assert.ok(architecture.includes(requirement), `Missing architecture requirement: ${requirement}`);
   }
