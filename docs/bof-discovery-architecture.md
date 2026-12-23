@@ -99,6 +99,68 @@ This is a source-level screening only. It is not a security audit, dependency re
 - Crawl4AI remains a possible retrieval component only after its full fetch surface, deployment mode, patched version, dependency lock, isolation and network-level egress controls are independently reviewed.
 - The historical SearXNG + Crawl4AI pairing is not automatically endorsed. Re-evaluate whether the product can use a narrower, lower-risk discovery/retrieval approach before accepting the operational and privacy cost of both.
 
+## Candidate source and evidence contracts
+
+### Candidate source classes
+
+Candidate discovery should be provider-neutral and return a common record regardless of where a candidate was found. Source class describes provenance; it does not establish authenticity or ownership.
+
+| Source class | Candidate use | Identity evidence to compare | Important limitation |
+| --- | --- | --- | --- |
+| `user_supplied` | URL or identifier entered by the visitor | Supplied business name, location and URL host/profile identity | A supplied URL is not proof that the business controls or endorses the destination. |
+| `search_index` | Public search-result candidate | Business name, location, result URL, result title/snippet and cross-links | Search ranking or absence from results is not a quality or existence verdict. |
+| `business_listing` | Public map/business listing | Display name, service area/address where public, category, phone/site links | Listing data may be stale, duplicated, user-edited or incorrectly attributed. |
+| `official_website_candidate` | Potential business website | Business name, contact details, location/service area, links to matching public profiles | A matching name or domain alone does not prove ownership. |
+| `public_social_profile` | Public business profile | Profile name/handle, bio, location, website/contact cross-links | Do not log in, access private content or bypass platform controls. |
+| `public_directory` | Public directory or association listing | Name, location, category and links to first-party sources | Directory records may be stale or copied from other listings. |
+
+Discovery adapters must preserve the exact originating provider and source class. Do not merge candidates solely because their display names match. Do not treat an AI-generated search summary as primary evidence; resolve material claims to the accessible source page.
+
+### Candidate record
+
+Every candidate returned to the identity-confirmation stage must contain, at minimum:
+
+- `candidate_id`: opaque, request-scoped identifier; do not expose internal provider IDs unnecessarily.
+- `source_class` and `source_provider`: provenance labels; provider is a controlled identifier, not a free-form instruction.
+- `source_url`: original result URL, retained as untrusted input.
+- `canonical_url`: normalised URL only after safe parsing; never use canonicalisation as an SSRF control.
+- `display_name` and `location_label`: candidate labels, not verified identity claims.
+- `supporting_signals`: bounded list of observed identity signals, each linked to its source.
+- `retrieval_status`: `available`, `blocked`, `timeout`, `not_found`, `unsupported` or `not_attempted`.
+- `limitations`: explicit reasons a candidate could not be assessed.
+
+Candidate state must be explicit: `unreviewed`, `awaiting_user_confirmation`, `confirmed_by_user`, `rejected_by_user` or `unavailable`. The system must not silently promote a candidate to confirmed. If more than one candidate remains plausible, show the alternatives and request confirmation.
+
+### Evidence record
+
+Every report claim must reference one or more evidence records. The minimum evidence contract is:
+
+- `evidence_id`: opaque identifier.
+- `classification`: exactly one of `OBSERVED`, `SELF-REPORTED`, `INFERRED` or `UNVERIFIED`.
+- `claim`: concise statement that the report makes.
+- `source_url` and `source_class`: traceable provenance for public observations.
+- `observed_at`: UTC timestamp when the source was accessed; distinguish this from the source's own publication/update date.
+- `extraction_status`: `complete`, `partial`, `blocked`, `timeout`, `not_found` or `unsupported`.
+- `support`: minimal excerpt or structured fact needed to verify the claim, subject to copyright and retention limits.
+- `limitations`: what was not accessible or what the evidence cannot establish.
+- `identity_confirmation_id`: reference to the user-confirmed business identity for public-source claims.
+
+An `OBSERVED` claim is valid only when the underlying source was accessible and linked to the confirmed business identity. An `INFERRED` claim must identify its supporting evidence IDs and explain the reasoning in plain language. A `SELF-REPORTED` claim must not be relabelled as independently observed. A `UNVERIFIED` item is a limitation or open question, not a negative finding.
+
+### Identity confirmation rules
+
+- Display candidate name, location, source type and public URL so the visitor can distinguish similar businesses.
+- Ask the visitor to select the correct candidate or state that none match; preserve the decision and the candidate provenance for the report.
+- Do not use an opaque similarity score as the sole basis for attribution. If ranking is later introduced, document its inputs, uncertainty and validation; always retain user confirmation for ambiguous matches.
+- A user confirmation identifies the intended subject for this report; it does not prove legal ownership, domain control or authority to act for the business.
+- If no candidate can be confirmed, stop source attribution and offer a transparent manual-link path rather than inventing a match.
+
+### Retrieval coverage contract
+
+Report the sources attempted, sources successfully inspected, sources unavailable and reason categories. Distinguish `not_found` from `blocked`, `timeout`, `unsupported` and `not_attempted`. Never convert a retrieval failure into a claim that the business lacks a website, listing, social profile, feature or contact method.
+
+Do not retain full HTML, screenshots, browser profiles or raw page bodies by default. Prefer transient processing and the minimum evidence needed for the report. Any retained excerpt, URL, candidate history or report requires an explicitly approved purpose, access model and retention/deletion schedule.
+
 ## Release acceptance criteria
 
 A live discovery release is not ready until identity matching, evidence provenance, coverage disclosure, SSRF protections, privacy/POPIA approval, consent, retention/deletion, security tests, accessibility, mobile behaviour, staging smoke tests, rollback and monitoring have all been reviewed and approved.
