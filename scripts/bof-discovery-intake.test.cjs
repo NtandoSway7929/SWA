@@ -42,6 +42,7 @@ test("the page uses external assets and provides responsive, reduced-motion styl
   assert.match(page, /business-opportunity-finder\.js/);
   assert.match(styles, /@media \(max-width: 620px\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /\.field input::placeholder \{ color: #68758c; \}/);
 });
 
 test("the proposed architecture records privacy, evidence and SSRF release gates", () => {
