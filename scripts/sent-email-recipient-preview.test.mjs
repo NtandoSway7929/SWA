@@ -72,7 +72,7 @@ test("official Swayphics logo is embedded inline and remains available in the da
   assert.ok(sendEmailSource.includes('content_id: SWAYPHICS_LOGO_CID'));
   assert.ok(sendEmailSource.includes('filename: "swayphics-logo-320.webp"'));
   assert.ok(sendEmailSource.includes('content_type: "image/webp"'));
-  assert.ok(sendEmailSource.includes("const emailAttachments = [logoAttachment, ...proposalAttachments]"));
+  assert.ok(sendEmailSource.includes('const emailAttachments = emailMode === "personal"\n      ? []\n      : [logoAttachment, ...proposalAttachments]'));
   assert.ok(sendEmailSource.includes("url: SWAYPHICS_LOGO_URL"));
   assert.ok(sendEmailSource.includes("https://swayphics.co.za/swayphics-logo-320.webp"));
   assert.ok(!sendEmailSource.includes("insights.swayphics.co.za"));
