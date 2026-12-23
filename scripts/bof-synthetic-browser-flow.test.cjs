@@ -91,11 +91,11 @@ test("synthetic visitor can preview, add and confirm a candidate entirely in mem
   staleConfirmButton.click();
 
   assert.match(elements["candidate-list"].textContent, /Selected by you/);
+  assert.match(elements["candidate-status"].textContent, /not proof of ownership/i);
+  assert.match(elements["candidate-status"].textContent, /No website was fetched/);
   staleConfirmButton.click();
   assert.match(elements["candidate-status"].textContent, /Decision unavailable/);
   assert.match(elements["candidate-list"].textContent, /Selected by you/);
-  assert.match(elements["candidate-status"].textContent, /not proof of ownership/i);
-  assert.match(elements["candidate-status"].textContent, /No website was fetched/);
   assert.equal(context.fetch, undefined);
   assert.equal(context.localStorage, undefined);
   assert.equal(context.sessionStorage, undefined);
