@@ -30,7 +30,7 @@ test("each alternating public section has one accessible top-edge fade marker", 
 
     for (const marker of requiredMarkers) {
         const markerElement = new RegExp(
-            `<div class="section-edge-fade[^"]*\\\\b${marker}\\\\b[^"]*" aria-hidden="true"></div>`,
+            `<div class="section-edge-fade[^"]*${marker}[^"]*" aria-hidden="true"></div>`,
             "g"
         );
         const matches = html.match(markerElement) || [];
