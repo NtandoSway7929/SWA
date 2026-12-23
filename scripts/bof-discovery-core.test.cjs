@@ -55,14 +55,14 @@ test("bounds and filters candidate identity signals", () => {
 });
 
 test("candidate presentation is request-scoped and capped at twenty", () => {
-  const candidates = Array.from({ length: 25 }, (_, i) => ({
+  const foreign = { ...rawCandidate, request_id: "another-request", candidate_id: "foreign" };
+  const candidates = [foreign, ...Array.from({ length: 25 }, (_, i) => ({
     ...rawCandidate, request_id: requestId, candidate_id: "candidate-" + i
-  }));
-  candidates.push({ ...rawCandidate, request_id: "another-request" });
+  }))];
   const result = core.presentCandidates(candidates, requestId);
   assert.equal(result.length, 20);
   assert.equal(result[0].retrieval_status, "not_attempted");
-  assert.equal(result.some((item) => item.request_id === "another-request"), false);
+  assert.equal(result.some((item) => item.candidate_id === "foreign"), false);
 });
 
 test("identity confirmation must reference a candidate in the same request", () => {
