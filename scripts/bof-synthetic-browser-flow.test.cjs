@@ -137,6 +137,6 @@ test("clear removes the synthetic visitor's entire local review state", () => {
 });
 
 test("controller remains free of network and browser persistence APIs", () => {
-  assert.doesNotMatch(controller, /\\bfetch\\s*\\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB/);
+  assert.doesNotMatch(controller, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB/);
   assert.doesNotMatch(controller, /innerHTML/);
 });
