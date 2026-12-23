@@ -8,7 +8,7 @@ const test = require("node:test");
 const root = path.join(__dirname, "..");
 const page = fs.readFileSync(path.join(root, "business-opportunity-finder/index.html"), "utf8");
 const script = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.js"), "utf8");
-const core = fs.readFileSync(path.join(root, "business-opportunity-finder/bof-discovery-core.js"), "utf8");
+const core = require("../business-opportunity-finder/bof-discovery-core.js");
 const styles = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.css"), "utf8");
 
 test("BOF starts with business discovery inputs rather than an assessment questionnaire", () => {
