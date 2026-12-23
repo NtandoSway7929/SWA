@@ -73,6 +73,32 @@ Reviewed on 23 December 2026 against the current main-branch `privacy-policy/ind
 - Therefore, the existing policy is not sufficient evidence that a proposed discovery provider or crawler is covered. Reassess and update the policy only after the provider/data-flow design is selected and approved; do not add speculative provider names or processing claims now.
 - This is a source-text review, not legal advice, a POPIA compliance certification or verification of live provider configurations.
 
+## Historical provider reassessment snapshot (23 December 2026)
+
+This is a source-level screening only. It is not a security audit, dependency review, licence opinion or provider approval.
+
+### SearXNG
+
+- The upstream project uses a rolling-release model rather than a conventional GitHub Releases stream. The repository's current master commit checked during this review was `83df62b08fba75f8bc54de31e44a105291cbd125` (23 December 2026); the documentation build was `2026.12.22+3d7dbb6a3`.
+- The repository declares AGPL-3.0. Distribution, modification and network-service use need a licence-obligations review before adoption.
+- SearXNG is a metasearch engine: it sends queries to configured upstream search engines. Self-hosting it does not make search queries private from those upstream recipients. The `outgoing` configuration exposes request timeouts and connection-pool settings, but these are not a substitute for an explicit upstream-recipient/data-flow assessment.
+- GitHub's security overview showed no published advisories at review time. This is not proof that the software has no vulnerabilities.
+- Pin a reviewed commit or immutable image digest, not a moving `master` or `latest` reference, if it is ever approved.
+
+### Crawl4AI
+
+- The latest GitHub release checked was `v0.9.6`, published 20 November 2026. Its repository declares Apache-2.0.
+- The v0.9.6 changelog describes eleven coordinated-disclosure security fixes. Nine concern the Docker API server and two also affect the library. The fixes include another SSRF path, cross-caller browser-context isolation, hook isolation, chunked request-size enforcement, bounded sitemap processing and a vulnerable Brotli dependency floor.
+- The latest release is a security update, not evidence that Crawl4AI is safe to expose to untrusted URLs without Swayphics' own controls. Do not expose its Docker API publicly or accept untrusted caller-supplied crawl/browser configuration. Evaluate the exact deployment mode and all fetch paths, including PDF, sitemap, robots and auxiliary URL-seeding paths.
+- If reconsidered, pin exactly `0.9.6` or a later reviewed patched release and lock the complete transitive dependency set. Re-run the security/advisory review at implementation time; this snapshot can become stale.
+
+### Screening outcome
+
+- Neither provider is approved or enabled by this review.
+- SearXNG remains a possible discovery component only after upstream engine recipients and query contents are mapped and the AGPL-3.0 obligations are assessed.
+- Crawl4AI remains a possible retrieval component only after its full fetch surface, deployment mode, patched version, dependency lock, isolation and network-level egress controls are independently reviewed.
+- The historical SearXNG + Crawl4AI pairing is not automatically endorsed. Re-evaluate whether the product can use a narrower, lower-risk discovery/retrieval approach before accepting the operational and privacy cost of both.
+
 ## Release acceptance criteria
 
 A live discovery release is not ready until identity matching, evidence provenance, coverage disclosure, SSRF protections, privacy/POPIA approval, consent, retention/deletion, security tests, accessibility, mobile behaviour, staging smoke tests, rollback and monitoring have all been reviewed and approved.
