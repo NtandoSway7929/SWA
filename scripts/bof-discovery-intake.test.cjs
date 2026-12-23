@@ -46,8 +46,8 @@ test("the prototype clearly discloses that discovery is not connected", () => {
   assert.match(page, /Preview only\. No search is performed\./);
   assert.match(page, /does not send, save or search/i);
   assert.match(page, /provider and privacy review are not yet approved/i);
-  assert.match(script, /No candidate search or public-source inspection has taken place/);
-  assert.match(script, /passed local input validation/);
+  assert.match(script, /No search or public-source inspection has taken place/);
+  assert.match(script, /passed local validation/);
 });
 
 test("the preview interaction does not transmit, persist or render user input as HTML", () => {
@@ -125,4 +125,67 @@ test("the provider-neutral pipeline contract fails closed and preserves typed co
   ]) {
     assert.ok(contract.includes(requirement), "Missing pipeline contract requirement: " + requirement);
   }
+});
+
+
+test("the local identity review exposes labelled candidate inputs and explicit decisions", () => {
+  assert.match(page, /id="candidate-panel"/);
+  assert.match(page, /id="candidate-name"/);
+  assert.match(page, /id="candidate-url"/);
+  assert.match(page, /id="add-candidate"/);
+  assert.match(script, /discoveryCore\.normaliseCandidate/);
+  assert.match(script, /discoveryCore\.presentCandidates/);
+  assert.match(script, /discoveryCore\.confirmIdentity/);
+  assert.match(script, /"confirm"/);
+  assert.match(script, /"reject"/);
+  assert.match(page, /BOF will not open or inspect it/);
+});
+
+test("manual candidate review uses visitor-supplied provenance and remains request-scoped", () => {
+  assert.match(script, /source_class: "user_supplied"/);
+  assert.match(script, /source_provider: "visitor-submitted"/);
+  assert.match(script, /currentRequestId/);
+  assert.match(script, /decisions = \[\]/);
+  assert.match(script, /cleared when you select Clear or leave the page/);
+});
+
+test("candidate confirmation does not claim independent identity or ownership verification", () => {
+  assert.match(script, /not proof of ownership, domain control or independently verified identity/);
+  assert.match(script, /No website was fetched/);
+  assert.match(script, /No search was performed/);
+});
+
+test("candidate review styling remains responsive and keeps visible keyboard focus", () => {
+  assert.match(styles, /\.candidate-card/);
+  assert.match(styles, /\.candidate-actions/);
+  assert.match(styles, /button:disabled/);
+  assert.match(styles, /@media \(max-width: 620px\)/);
+  assert.match(styles, /focus-visible/);
+});
+
+test("the shared core scopes candidate decisions and rejects repeat decisions", () => {
+  const raw = {
+    candidate_id: "candidate-a",
+    display_name: "Example Studio",
+    location_label: "Matsulu",
+    source_url: "https://example.com",
+    supporting_signals: []
+  };
+  const provenance = {
+    request_id: "request-a",
+    source_class: "user_supplied",
+    source_provider: "visitor-submitted"
+  };
+  const result = core.normaliseCandidate(raw, provenance);
+  assert.equal(result.ok, true);
+  assert.equal(result.candidate.retrieval_status, "not_attempted");
+  assert.equal(core.presentCandidates([result.candidate], "request-b").length, 0);
+  assert.equal(core.presentCandidates([result.candidate], "request-a").length, 1);
+  const confirmed = core.confirmIdentity("request-a", [result.candidate], "candidate-a", "confirm");
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.confirmation.candidate_state, "confirmed_by_user");
+  assert.equal(confirmed.retrieval_status, "not_attempted");
+  assert.equal(core.confirmIdentity("request-a", [result.candidate], "candidate-a", "confirm").ok, true);
+  const rejected = core.confirmIdentity("request-b", [result.candidate], "candidate-a", "reject");
+  assert.equal(rejected.ok, false);
 });
