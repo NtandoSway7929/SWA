@@ -37,3 +37,11 @@ test("does not mutate the supplied note collection", () => {
   core.add(input, active, existing);
   assert.equal(existing.length, 0);
 });
+
+
+test("does not reuse evidence identifiers after a note has been removed", () => {
+  const existing = [{ evidence_id: "manual-evidence-2" }];
+  const result = core.add(input, active, existing);
+  assert.equal(result.ok, true);
+  assert.equal(result.note.evidence_id, "manual-evidence-3");
+});
