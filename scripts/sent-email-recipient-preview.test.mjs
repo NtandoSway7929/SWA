@@ -31,11 +31,12 @@ test("personal correspondence uses lightweight HTML, a plain-text alternative an
   assert.ok(sendEmailSource.includes("Kind Regards,\\nLesego Gumede\\nSwayphics"));
 });
 
-test("ordinary correspondence and replies use the personal layout while proposals and consent-led sends remain branded", () => {
+test("only verified client correspondence and existing replies can use the personal layout", () => {
   assert.match(adminWorkspaceSource, /email_mode:\s*emailMode\s*\|\|\s*undefined/);
-  assert.match(adminWorkspaceSource, /const emailMode =\s*isReply\s*\|\|[\s\S]*?proposalTypeState === "not-website-related"[\s\S]*?\? "personal"\s*:\s*"branded"/);
+  assert.match(adminWorkspaceSource, /const emailMode =\s*isReply\s*\|\|[\s\S]*?!isManualRecipient[\s\S]*?selectedTypeState === "client"[\s\S]*?proposalTypeState === "not-website-related"[\s\S]*?\? "personal"\s*:\s*"branded"/);
   assert.match(proposalDeliverySource, /email_mode:\s*"branded"/);
-  assert.match(sendEmailSource, /emailMode === "personal" && \(proposalType !== "not-website-related" \|\| isConsentWorkflow\)/);
+  assert.match(sendEmailSource, /!hasExistingThreadContext[\s\S]*?resolvedContactType === "client"[\s\S]*?hasVerifiedContactSelection/);
+  assert.match(sendEmailSource, /emailMode === "personal" &&[\s\S]*?isConsentWorkflow/);
 });
 
 test("dashboard email previews embed the Swayphics logo and proposal media", () => {
