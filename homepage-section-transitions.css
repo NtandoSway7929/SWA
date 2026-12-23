@@ -1,0 +1,156 @@
+/* =========================================================
+   SWAYPHICS HOMEPAGE — COHESIVE SECTION TRANSITIONS
+   Blend adjacent section surfaces without changing their layouts,
+   content, established colours or visual hierarchy.
+   ========================================================= */
+
+:root {
+    --homepage-transition-height: clamp(112px, 11vw, 168px);
+}
+
+/* The fade sits above each section's background but below its content. */
+body main > section#services.services,
+body main > section#testimonials.testimonials,
+body main > section#selected-work.selected-work,
+body main > section#about.about,
+body main > section#insights-spotlight.insights-spotlight {
+    position: relative;
+    isolation: isolate;
+}
+
+/* Re-enable the original transition markers hidden by earlier art direction. */
+body main > section#services.services > .section-edge-fade,
+body main > section#testimonials.testimonials > .section-edge-fade,
+body main > section#selected-work.selected-work > .section-edge-fade,
+body main > section#about.about > .section-edge-fade,
+body main > section#insights-spotlight.insights-spotlight > .section-edge-fade {
+    display: block !important;
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: var(--homepage-transition-height) !important;
+    z-index: -1 !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+    background: linear-gradient(
+        180deg,
+        var(--edge-from, transparent) 0%,
+        color-mix(in srgb, var(--edge-from, transparent) 70%, transparent) 34%,
+        transparent 100%
+    ) !important;
+}
+
+/* The hero resolves to a cool neutral before the white Services surface. */
+body main > section#services.services > .section-edge-fade--services {
+    --edge-from: #F4F6F8;
+}
+
+/* Services and Client Experiences are both white, so this edge stays quiet. */
+body main > section#testimonials.testimonials > .section-edge-fade--testimonials {
+    --edge-from: #FFFFFF;
+}
+
+/* Testimonials white fades into the soft neutral Selected Work surface. */
+body main > section#selected-work.selected-work > .section-edge-fade--selected {
+    --edge-from: #FFFFFF;
+}
+
+/* Selected Work's soft neutral fades back into the white About section. */
+body main > section#about.about > .section-edge-fade--about {
+    --edge-from: #F4F6F9;
+}
+
+/* About white blends into the light-blue neutral Insights surface. */
+body main > section#insights-spotlight.insights-spotlight > .section-edge-fade--insights {
+    --edge-from: #FFFFFF;
+}
+
+/* Insights → Contact: a light surface dissolves into the blue contact area.
+   This existing transition node overlaps only the padded top of the CTA. */
+body main > .about-to-cta-transition {
+    --contact-transition-height: clamp(112px, 11vw, 168px);
+    display: block !important;
+    position: relative !important;
+    width: 100%;
+    height: var(--contact-transition-height);
+    margin: 0 0 calc(-1 * var(--contact-transition-height)) !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+    background: linear-gradient(
+        180deg,
+        #F4F6F8 0%,
+        rgba(244, 246, 248, 0.82) 28%,
+        rgba(244, 246, 248, 0.34) 65%,
+        rgba(244, 246, 248, 0) 100%
+    ) !important;
+}
+
+/* Contact → newsletter: carry the homepage's deep blue into the light promo. */
+body main > .sway-newsletter-promo {
+    position: relative;
+    isolation: isolate;
+}
+
+body main > .sway-newsletter-promo::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: var(--homepage-transition-height);
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        #002096 0%,
+        color-mix(in srgb, #002096 64%, transparent) 38%,
+        transparent 100%
+    );
+}
+
+body main > .sway-newsletter-promo .sway-newsletter-promo-inner {
+    position: relative;
+    z-index: 1;
+}
+
+/* Newsletter → footer: remove the old hard blue rule and fade into charcoal. */
+body > .site-footer {
+    position: relative;
+    isolation: isolate;
+    border-top: 0 !important;
+}
+
+body > .site-footer::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: var(--homepage-transition-height);
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        #F4F7FC 0%,
+        color-mix(in srgb, #F4F7FC 62%, transparent) 40%,
+        transparent 100%
+    );
+}
+
+body > .site-footer > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Smaller screens need shorter fades to preserve the page's rhythm. */
+@media (max-width: 700px) {
+    :root {
+        --homepage-transition-height: clamp(88px, 22vw, 116px);
+    }
+
+    body main > .about-to-cta-transition {
+        --contact-transition-height: clamp(88px, 22vw, 104px);
+    }
+}
