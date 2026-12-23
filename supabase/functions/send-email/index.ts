@@ -24,6 +24,7 @@ interface EmailRequest {
   message?: string;
   proposal_type?: "improv-website" | "no-website" | "not-website-related";
   email_consent_action?: "permission_request" | "marketing";
+  email_mode?: "personal" | "branded";
   in_reply_to?: string;
   references?: string;
   thread_id?: string;
@@ -64,6 +65,92 @@ function emailParagraphs(value: string, richHtml: string | null = null) {
         "</p>",
     )
     .join("");
+}
+
+function personalEmailDetails(
+  recipientName: string,
+  businessName: string,
+  message: string,
+  messageHtml: string | null,
+  isReply: boolean,
+) {
+  const normalizedRecipientName = cleanRecipientName(recipientName);
+  const normalizedBusinessName = cleanRecipientName(businessName);
+  const plainMessage = messageHtml
+    ? richHtmlToPlainText(messageHtml)
+    : String(message || "").trim();
+  const alreadyHasGreeting = /^(?:good\s+(?:morning|afternoon|evening|day)\b|dear\b|hello\b|hi\b)/i
+    .test(plainMessage.trimStart());
+  const greetingRecipient = normalizedRecipientName ||
+    (normalizedBusinessName ? normalizedBusinessName + " team" : "");
+  const greeting = isReply || alreadyHasGreeting
+    ? ""
+    : "Good day" + (greetingRecipient ? " " + greetingRecipient : "") + ",";
+  const signature = "Kind Regards,\nLesego Gumede\nSwayphics\nEMPOWERING THROUGH DESIGN";
+
+  return { plainMessage, greeting, signature };
+}
+
+function personalEmailText(
+  recipientName: string,
+  businessName: string,
+  message: string,
+  messageHtml: string | null,
+  isReply: boolean,
+) {
+  const details = personalEmailDetails(
+    recipientName,
+    businessName,
+    message,
+    messageHtml,
+    isReply,
+  );
+  return [details.greeting, details.plainMessage, details.signature]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function personalEmailHtml(
+  recipientName: string,
+  businessName: string,
+  message: string,
+  messageHtml: string | null,
+  isReply: boolean,
+) {
+  const details = personalEmailDetails(
+    recipientName,
+    businessName,
+    message,
+    messageHtml,
+    isReply,
+  );
+  const greetingMarkup = details.greeting
+    ? '<p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#56627A;">' +
+      escapeHtml(details.greeting) +
+      "</p>"
+    : "";
+  const signatureMarkup =
+    '<div style="margin-top:24px;font-size:14px;line-height:1.65;color:#56627A;">' +
+      "<p style=\"margin:0 0 3px;\">Kind Regards,</p>" +
+      '<p style="margin:0;font-weight:700;color:#081533;">Lesego Gumede</p>' +
+      '<p style="margin:0;font-size:12px;color:#56627A;">Swayphics · EMPOWERING THROUGH DESIGN</p>' +
+    "</div>";
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Swayphics correspondence</title>
+</head>
+<body style="margin:0;padding:0;background:#FFFFFF;">
+  <div style="max-width:640px;margin:0 auto;padding:22px 20px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#56627A;">
+    ${greetingMarkup}
+    ${emailParagraphs(message, messageHtml)}
+    ${signatureMarkup}
+  </div>
+</body>
+</html>`;
 }
 
 function cleanRecipientName(value: unknown) {
@@ -856,6 +943,23 @@ const handleRequest = async (req: Request) => {
     }
 
     const emailConsentAction = body.email_consent_action;
+    if (
+      body.email_mode !== undefined &&
+      body.email_mode !== "personal" &&
+      body.email_mode !== "branded"
+    ) {
+      return Response.json(
+        { error: "Choose a valid email layout." },
+        { status: 400, headers: corsHeaders },
+      );
+    }
+    const emailMode = body.email_mode === "personal" ? "personal" : "branded";
+    if (emailMode === "personal" && (proposalType !== "not-website-related" || isConsentWorkflow)) {
+      return Response.json(
+        { error: "Personal correspondence layout is not available for proposals or consent-led campaign emails." },
+        { status: 400, headers: corsHeaders },
+      );
+    }
     let emailConsentClaimed = false;
     if (emailConsentAction && (!primaryLookup && !secondaryLookup || resolvedContactType !== "lead")) {
       return Response.json(
@@ -947,20 +1051,40 @@ const handleRequest = async (req: Request) => {
       cleanEmailHeader(body.thread_id, 500) || null;
 
     const emailHeaders: Record<string, string> = {};
+    const isReply = Boolean(inReplyTo || referencesHeader || threadId);
 
-    const htmlBody = brandedEmailHtml(
-      recipientName,
-      recipientBusinessName,
-      message,
-      proposalType,
-      subject,
-      messageHtml,
-      Boolean(inReplyTo || referencesHeader || threadId),
-    );
-    const dashboardPreviewHtml = await buildDashboardEmailPreview(
-      htmlBody,
-      proposalType,
-    );
+    const htmlBody = emailMode === "personal"
+      ? personalEmailHtml(
+          recipientName,
+          recipientBusinessName,
+          message,
+          messageHtml,
+          isReply,
+        )
+      : brandedEmailHtml(
+          recipientName,
+          recipientBusinessName,
+          message,
+          proposalType,
+          subject,
+          messageHtml,
+          isReply,
+        );
+    const plainTextBody = emailMode === "personal"
+      ? personalEmailText(
+          recipientName,
+          recipientBusinessName,
+          message,
+          messageHtml,
+          isReply,
+        )
+      : null;
+    const dashboardPreviewHtml = emailMode === "personal"
+      ? htmlBody
+      : await buildDashboardEmailPreview(
+          htmlBody,
+          proposalType,
+        );
 
 
     const proposalAttachments =
@@ -986,7 +1110,9 @@ const handleRequest = async (req: Request) => {
       content_id: SWAYPHICS_LOGO_CID,
       content_type: "image/webp",
     };
-    const emailAttachments = [logoAttachment, ...proposalAttachments];
+    const emailAttachments = emailMode === "personal"
+      ? []
+      : [logoAttachment, ...proposalAttachments];
 
     if (inReplyTo) {
       emailHeaders["In-Reply-To"] = inReplyTo;
@@ -1016,6 +1142,7 @@ const handleRequest = async (req: Request) => {
               ? { headers: emailHeaders }
               : {}),
             html: htmlBody,
+            ...(plainTextBody ? { text: plainTextBody } : {}),
             ...(emailAttachments.length
               ? { attachments: emailAttachments }
               : {}),
