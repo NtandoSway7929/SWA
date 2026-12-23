@@ -8,6 +8,7 @@ const test = require("node:test");
 const root = path.join(__dirname, "..");
 const page = fs.readFileSync(path.join(root, "business-opportunity-finder/index.html"), "utf8");
 const script = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.js"), "utf8");
+const core = require("../business-opportunity-finder/bof-discovery-core.js");
 const styles = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.css"), "utf8");
 
 test("BOF starts with business discovery inputs rather than an assessment questionnaire", () => {
@@ -17,11 +18,36 @@ test("BOF starts with business discovery inputs rather than an assessment questi
   assert.doesNotMatch(page, /Start your assessment|Question 1 of/i);
 });
 
+test("the browser loads the local discovery core before the intake controller", () => {
+  const coreScript = page.indexOf('src="./bof-discovery-core.js');
+  const intakeScript = page.indexOf('src="./business-opportunity-finder.js');
+  assert.ok(coreScript >= 0, "The discovery core script must be loaded.");
+  assert.ok(intakeScript > coreScript, "The core must load before the controller.");
+  assert.match(script, /window\.BOFDiscoveryCore/);
+  assert.match(script, /discoveryCore\.validateIntake/);
+});
+
+test("the browser uses the shared core to validate a synthetic business name and public URL", () => {
+  assert.equal(core.validateIntake({
+    identifier: "Example Cafe",
+    location: "Johannesburg"
+  }).ok, true);
+  assert.equal(core.validateIntake({
+    identifier: "https://example.com",
+    location: "Johannesburg"
+  }).value.identifier_type, "public_url");
+  assert.equal(core.validateIntake({
+    identifier: "javascript:alert(1)",
+    location: "Johannesburg"
+  }).ok, false);
+});
+
 test("the prototype clearly discloses that discovery is not connected", () => {
-  assert.match(page, /Preview only\. No search is performed\./);
-  assert.match(page, /does not send, save or search/i);
-  assert.match(page, /provider and privacy review are not yet approved/i);
-  assert.match(script, /No candidate search or public-source inspection has taken place/);
+  assert.match(page, /Local review only\. No search is performed\./);
+  assert.match(page, /does not search, fetch, transmit or save/i);
+  assert.match(page, /Automated discovery remains disabled pending provider and privacy approval/i);
+  assert.match(script, /No search or public-source inspection has taken place/);
+  assert.match(script, /passed local validation/);
 });
 
 test("the preview interaction does not transmit, persist or render user input as HTML", () => {
@@ -41,8 +67,8 @@ test("the intake fields have programmatic labels and status updates are announce
   assert.match(page, /<label for="business-identifier">/);
   assert.match(page, /<label for="business-location">/);
   assert.match(page, /id="discovery-status" class="status-panel" role="status" aria-live="polite" aria-atomic="true"/);
-  assert.match(script, /if \(!business\) identifier\.focus\(\);/);
-  assert.match(script, /else location\.focus\(\);/);
+  assert.match(script, /if \(!identifier\.value\.trim\(\) \|\| identifier\.value\.trim\(\)\.length > 500\)/);
+  assert.match(script, /location\.focus\(\)/);
 });
 
 test("keyboard focus remains visible for fields, buttons and links", () => {
@@ -99,4 +125,67 @@ test("the provider-neutral pipeline contract fails closed and preserves typed co
   ]) {
     assert.ok(contract.includes(requirement), "Missing pipeline contract requirement: " + requirement);
   }
+});
+
+
+test("the local identity review exposes labelled candidate inputs and explicit decisions", () => {
+  assert.match(page, /id="candidate-panel"/);
+  assert.match(page, /id="candidate-name"/);
+  assert.match(page, /id="candidate-url"/);
+  assert.match(page, /id="add-candidate"/);
+  assert.match(script, /discoveryCore\.normaliseCandidate/);
+  assert.match(script, /discoveryCore\.presentCandidates/);
+  assert.match(script, /discoveryCore\.confirmIdentity/);
+  assert.match(script, /"confirm"/);
+  assert.match(script, /"reject"/);
+  assert.match(page, /BOF will not open or inspect it/);
+});
+
+test("manual candidate review uses visitor-supplied provenance and remains request-scoped", () => {
+  assert.match(script, /source_class: "user_supplied"/);
+  assert.match(script, /source_provider: "visitor-submitted"/);
+  assert.match(script, /currentRequestId/);
+  assert.match(script, /decisions = \[\]/);
+  assert.match(script, /cleared when you select Clear or leave the page/);
+});
+
+test("candidate confirmation does not claim independent identity or ownership verification", () => {
+  assert.match(script, /not proof of ownership, domain control or independently verified identity/);
+  assert.match(script, /No website was fetched/);
+  assert.match(script, /No search was performed/);
+});
+
+test("candidate review styling remains responsive and keeps visible keyboard focus", () => {
+  assert.match(styles, /\.candidate-card/);
+  assert.match(styles, /\.candidate-actions/);
+  assert.match(styles, /button:disabled/);
+  assert.match(styles, /@media \(max-width: 620px\)/);
+  assert.match(styles, /focus-visible/);
+});
+
+test("the shared core scopes candidate decisions to the originating request", () => {
+  const raw = {
+    candidate_id: "candidate-a",
+    display_name: "Example Studio",
+    location_label: "Matsulu",
+    source_url: "https://example.com",
+    supporting_signals: []
+  };
+  const provenance = {
+    request_id: "request-a",
+    source_class: "user_supplied",
+    source_provider: "visitor-submitted"
+  };
+  const result = core.normaliseCandidate(raw, provenance);
+  assert.equal(result.ok, true);
+  assert.equal(result.candidate.retrieval_status, "not_attempted");
+  assert.equal(core.presentCandidates([result.candidate], "request-b").length, 0);
+  assert.equal(core.presentCandidates([result.candidate], "request-a").length, 1);
+  const confirmed = core.confirmIdentity("request-a", [result.candidate], "candidate-a", "confirm");
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.confirmation.candidate_state, "confirmed_by_user");
+  assert.equal(confirmed.retrieval_status, "not_attempted");
+  assert.equal(core.confirmIdentity("request-a", [result.candidate], "candidate-a", "confirm").ok, true);
+  const rejected = core.confirmIdentity("request-b", [result.candidate], "candidate-a", "reject");
+  assert.equal(rejected.ok, false);
 });

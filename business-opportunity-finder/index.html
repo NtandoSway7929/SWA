@@ -9,8 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./business-opportunity-finder.css">
-  <script src="./business-opportunity-finder.js" defer></script>
+  <link rel="stylesheet" href="./business-opportunity-finder.css?v=20261224-local-candidate-review-1">
+  <script src="./bof-discovery-core.js?v=20261224-local-candidate-review-1" defer></script>
+  <script src="./business-opportunity-finder.js?v=20261224-local-candidate-review-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -45,16 +46,37 @@
       </div>
 
       <div class="privacy-note">
-        <strong>Preview only. No search is performed.</strong>
-        <span>This prototype does not send, save or search the details you enter. The discovery provider and privacy review are not yet approved.</span>
+        <strong>Local review only. No search is performed.</strong>
+        <span>This interface validates your entries and lets you review public pages that you supply yourself. It does not search, fetch, transmit or save business details. Automated discovery remains disabled pending provider and privacy approval.</span>
       </div>
 
       <div class="actions">
-        <button id="preview-discovery" class="primary-button" type="button">Preview discovery steps</button>
+        <button id="preview-discovery" class="primary-button" type="button">Continue to candidate review</button>
         <button id="clear-discovery" class="secondary-button" type="button">Clear</button>
       </div>
 
       <div id="discovery-status" class="status-panel" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+      <section id="candidate-panel" class="candidate-panel" aria-labelledby="candidate-title" hidden>
+        <div class="candidate-panel-heading">
+          <p class="step-label">LOCAL IDENTITY REVIEW</p>
+          <h3 id="candidate-title">Add a business page to review</h3>
+          <p>Because automated search is not connected, add a public page you already know. BOF will not open or inspect it. You decide whether it represents the right business.</p>
+        </div>
+        <div class="field">
+          <label for="candidate-name">Candidate business name</label>
+          <input id="candidate-name" name="candidate-name" type="text" maxlength="160" autocomplete="off" placeholder="Business or trading name">
+        </div>
+        <div class="field">
+          <label for="candidate-url">Candidate public page URL</label>
+          <input id="candidate-url" name="candidate-url" type="url" maxlength="2048" autocomplete="url" placeholder="https://example.com">
+        </div>
+        <div class="actions">
+          <button id="add-candidate" class="primary-button" type="button">Add candidate</button>
+        </div>
+        <div id="candidate-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="candidate-list" class="candidate-list" aria-live="polite"></div>
+      </section>
     </section>
 
     <section class="process" aria-labelledby="process-title">
