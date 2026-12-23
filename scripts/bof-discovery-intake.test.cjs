@@ -43,7 +43,7 @@ test("the browser uses the shared core to validate a synthetic business name and
 });
 
 test("the prototype clearly discloses that discovery is not connected", () => {
-  assert.match(page, /Local review only\\. No search is performed\\./);
+  assert.match(page, /Local review only\. No search is performed\./);
   assert.match(page, /does not search, fetch, transmit or save/i);
   assert.match(page, /Automated discovery remains disabled pending provider and privacy approval/i);
   assert.match(script, /No search or public-source inspection has taken place/);
