@@ -43,3 +43,16 @@ test("the page uses external assets and provides responsive, reduced-motion styl
   assert.match(styles, /@media \(max-width: 620px\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });
+
+test("the proposed architecture records privacy, evidence and SSRF release gates", () => {
+  const architecture = fs.readFileSync(path.join(root, "docs/bof-discovery-architecture.md"), "utf8");
+  for (const requirement of [
+    "OBSERVED", "SELF-REPORTED", "INFERRED", "UNVERIFIED",
+    "DNS rebinding", "network/egress layer", "POPIA",
+    "upstream search engine", "retention/deletion",
+    "provider-processing guard remains disabled",
+    "example.com", "Do not circumvent access controls"
+  ]) {
+    assert.ok(architecture.includes(requirement), `Missing architecture requirement: ${requirement}`);
+  }
+});
