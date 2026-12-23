@@ -8,6 +8,7 @@ const test = require("node:test");
 const root = path.join(__dirname, "..");
 const page = fs.readFileSync(path.join(root, "business-opportunity-finder/index.html"), "utf8");
 const script = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.js"), "utf8");
+const core = fs.readFileSync(path.join(root, "business-opportunity-finder/bof-discovery-core.js"), "utf8");
 const styles = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.css"), "utf8");
 
 test("BOF starts with business discovery inputs rather than an assessment questionnaire", () => {
@@ -17,11 +18,21 @@ test("BOF starts with business discovery inputs rather than an assessment questi
   assert.doesNotMatch(page, /Start your assessment|Question 1 of/i);
 });
 
+test("the browser loads the local discovery core before the intake controller", () => {
+  const coreScript = page.indexOf('src="./bof-discovery-core.js');
+  const intakeScript = page.indexOf('src="./business-opportunity-finder.js');
+  assert.ok(coreScript >= 0, "The discovery core script must be loaded.");
+  assert.ok(intakeScript > coreScript, "The core must load before the controller.");
+  assert.match(script, /window\.BOFDiscoveryCore/);
+  assert.match(script, /discoveryCore\.validateIntake/);
+});
+
 test("the prototype clearly discloses that discovery is not connected", () => {
   assert.match(page, /Preview only\. No search is performed\./);
   assert.match(page, /does not send, save or search/i);
   assert.match(page, /provider and privacy review are not yet approved/i);
   assert.match(script, /No candidate search or public-source inspection has taken place/);
+  assert.match(script, /passed local input validation/);
 });
 
 test("the preview interaction does not transmit, persist or render user input as HTML", () => {
@@ -41,8 +52,8 @@ test("the intake fields have programmatic labels and status updates are announce
   assert.match(page, /<label for="business-identifier">/);
   assert.match(page, /<label for="business-location">/);
   assert.match(page, /id="discovery-status" class="status-panel" role="status" aria-live="polite" aria-atomic="true"/);
-  assert.match(script, /if \(!business\) identifier\.focus\(\);/);
-  assert.match(script, /else location\.focus\(\);/);
+  assert.match(script, /if \(!identifier\.value\.trim\(\) \|\| identifier\.value\.trim\(\)\.length > 500\)/);
+  assert.match(script, /location\.focus\(\)/);
 });
 
 test("keyboard focus remains visible for fields, buttons and links", () => {
