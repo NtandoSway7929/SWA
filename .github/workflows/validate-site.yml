@@ -331,3 +331,6 @@ jobs:
         run: |
           node --check business-opportunity-finder/bof-discovery-core.js
           node --test scripts/bof-discovery-core.test.cjs
+
+      - name: Test BOF synthetic browser flow
+        run: node --test scripts/bof-synthetic-browser-flow.test.cjs
