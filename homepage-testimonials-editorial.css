@@ -31,7 +31,7 @@
 #testimonials .testimonials-editorial-kicker {
     display: block;
     margin: 0 0 18px;
-    color: #0152F4;
+    color: var(--sway-accent, #002096);
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.66rem;
     font-weight: 800;
@@ -52,7 +52,7 @@
 }
 
 #testimonials .testimonials-editorial-title span {
-    color: #0152F4 !important;
+    color: var(--sway-accent, #002096) !important;
     background: none !important;
     -webkit-text-fill-color: currentColor !important;
 }
@@ -95,13 +95,13 @@
 
 #testimonials .testimonials-scroll-link:hover,
 #testimonials .testimonials-scroll-link:focus-visible {
-    color: #0152F4;
-    border-color: #0152F4;
+    color: var(--sway-accent, #002096);
+    border-color: var(--sway-accent, #002096);
 }
 
 #testimonials .testimonials-scroll-link:focus-visible,
 #testimonials .testimonials-cta-button:focus-visible {
-    outline: 2px solid #0152F4;
+    outline: 2px solid var(--sway-accent, #002096);
     outline-offset: 4px;
 }
 
@@ -226,7 +226,7 @@
 #testimonials .testimonial-content-kicker {
     display: block;
     margin: 0 0 20px;
-    color: #0152F4;
+    color: var(--sway-accent, #002096);
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.64rem;
     font-weight: 800;
@@ -299,7 +299,7 @@
 
 #testimonials .testimonials-cta-label {
     display: block;
-    color: #0152F4 !important;
+    color: var(--sway-accent, #002096) !important;
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.66rem;
     font-weight: 800;
@@ -334,9 +334,9 @@
     justify-content: center;
     min-height: 46px;
     padding: 0 19px;
-    border: 1px solid #0152F4;
+    border: 1px solid var(--sway-accent, #002096);
     border-radius: 4px;
-    background: #0152F4 !important;
+    background: var(--sway-accent, #002096) !important;
     color: #FFFFFF !important;
     font-family: "Plus Jakarta Sans", sans-serif !important;
     font-size: 0.78rem !important;
@@ -373,7 +373,7 @@
 #testimonials .testimonials-empty-label {
     display: block;
     margin: 0 0 14px;
-    color: #0152F4 !important;
+    color: var(--sway-accent, #002096) !important;
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.65rem;
     font-weight: 800;
@@ -403,7 +403,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 42px;
-    color: #0152F4 !important;
+    color: var(--sway-accent, #002096) !important;
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 0.8rem;
     font-weight: 800;
