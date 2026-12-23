@@ -137,7 +137,7 @@
     const candidate = candidates.find((item) =>
       item && item.request_id === scope && item.candidate_id === candidateId
     );
-    if (!candidate || candidate.candidate_state === "unavailable") {
+    if (!candidate || candidate.candidate_state !== "awaiting_user_confirmation") {
       return { ok: false, state: "invalid_input" };
     }
 
