@@ -51,7 +51,9 @@ test("the proposed architecture records privacy, evidence and SSRF release gates
     "DNS rebinding", "network/egress layer", "POPIA",
     "upstream search engine", "retention/deletion",
     "provider-processing guard remains disabled",
-    "example.com", "Do not circumvent access controls"
+    "example.com", "Do not circumvent access controls",
+    "Current privacy-policy baseline review",
+    "does not describe a BOF discovery/search provider"
   ]) {
     assert.ok(architecture.includes(requirement), `Missing architecture requirement: ${requirement}`);
   }
