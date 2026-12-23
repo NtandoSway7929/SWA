@@ -81,10 +81,6 @@ verify_jwt = false
 [functions.swayphics-calendar-health]
 verify_jwt = false
 
-# Calendar reconciliation validates the caller's Supabase JWT and active admin role,
-# and requires a typed approval phrase before any Calendar event mutation.
-[functions.swayphics-calendar-reconcile]
-verify_jwt = false
 
 # Public newsletter subscription and token-based unsubscribe; origin and input are validated in the function.
 [functions.swayphics-newsletter]
