@@ -1,0 +1,45 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const root = path.join(__dirname, "..");
+const page = fs.readFileSync(path.join(root, "business-opportunity-finder/index.html"), "utf8");
+const script = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.js"), "utf8");
+const styles = fs.readFileSync(path.join(root, "business-opportunity-finder/business-opportunity-finder.css"), "utf8");
+
+test("BOF starts with business discovery inputs rather than an assessment questionnaire", () => {
+  assert.match(page, /id="business-identifier"/);
+  assert.match(page, /id="business-location"/);
+  assert.match(page, /business name or a public link/i);
+  assert.doesNotMatch(page, /Start your assessment|Question 1 of/i);
+});
+
+test("the prototype clearly discloses that discovery is not connected", () => {
+  assert.match(page, /Preview only\. No search is performed\./);
+  assert.match(page, /does not send, save or search/i);
+  assert.match(page, /provider and privacy review are not yet approved/i);
+  assert.match(script, /No candidate search or public-source inspection has taken place/);
+});
+
+test("the preview interaction does not transmit, persist or render user input as HTML", () => {
+  assert.doesNotMatch(script, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
+  assert.match(script, /textContent/);
+  assert.match(script, /replaceChildren/);
+  assert.match(script, /addEventListener\("click"/);
+});
+
+test("the discovery journey requires identity confirmation before reporting", () => {
+  assert.match(page, /confirm the correct business before findings are attributed/i);
+  assert.match(page, /accessible sources are checked/i);
+  assert.match(page, /blocked or unavailable sources clearly disclosed/i);
+});
+
+test("the page uses external assets and provides responsive, reduced-motion styling", () => {
+  assert.match(page, /business-opportunity-finder\.css/);
+  assert.match(page, /business-opportunity-finder\.js/);
+  assert.match(styles, /@media \(max-width: 620px\)/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+});
