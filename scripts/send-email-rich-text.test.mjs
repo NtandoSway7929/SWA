@@ -66,7 +66,7 @@ test("uses the official Swayphics logo in sent emails and dashboard previews", (
   assert.match(sendEmailSource, /content_id: SWAYPHICS_LOGO_CID/);
   assert.match(sendEmailSource, /content_type: "image\/webp"/);
   assert.doesNotMatch(sendEmailSource, /insights\.swayphics\.co\.za|swayphics-insights-logo/);
-});;
+});
 
 test("removes the decorative blue line from the top of outgoing emails", () => {
   assert.doesNotMatch(sendEmailSource, /height:5px;background:#0152F4/);
