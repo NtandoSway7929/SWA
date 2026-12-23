@@ -210,6 +210,9 @@ jobs:
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
+ 
+      - name: Test homepage section transitions
+        run: node --test scripts/homepage-section-transitions.test.cjs
 
       - name: Test homepage service enquiry prefill
         run: node --test scripts/homepage-service-enquiry-prefill.test.cjs
