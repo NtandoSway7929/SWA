@@ -53,13 +53,16 @@ function createHarness() {
     getElementById: (id) => elements[id] || null,
     createElement: () => new Element()
   };
-  const context = {
-    document,
-    window: { BOFDiscoveryCore: core },
-    Date,
-    URL,
-    console
+  const eventListeners = {};
+  const window = {
+    BOFDiscoveryCore: core,
+    addEventListener: (type, callback) => { (eventListeners[type] ||= []).push(callback); },
+    dispatchEvent: (event) => { for (const callback of eventListeners[event.type] || []) callback(event); }
   };
+  class CustomEvent {
+    constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
+  }
+  const context = { document, window, CustomEvent, Date, URL, console };
   vm.runInNewContext(controller, context, { filename: "business-opportunity-finder.js" });
   return { elements, context };
 }
