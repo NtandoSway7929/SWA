@@ -18546,7 +18546,7 @@ function simpleBars(items, color) {
                             (
                                 isReply
                                     ? "Personal reply · original conversation headers · automatic Swayphics sign-off"
-                                    : "Personal correspondence uses a lightweight layout. Proposals and consent-led campaigns retain the full Swayphics template."
+                                    : "Existing-client correspondence uses a lightweight layout. New lead outreach, proposals and consent-led campaigns retain the Swayphics-branded template."
                             ) +
                         "</span>" +
                     "</div>" +
@@ -19064,6 +19064,8 @@ function simpleBars(items, color) {
                         isReply ||
                         (
                             !isCampaignProspect &&
+                            !isManualRecipient &&
+                            selectedTypeState === "client" &&
                             proposalTypeState === "not-website-related" &&
                             !sendThreadOptions.email_consent_action
                         )
