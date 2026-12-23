@@ -72,7 +72,8 @@ test("identity confirmation must reference a candidate in the same request", () 
   assert.equal(confirmed.confirmation.candidate_state, "confirmed_by_user");
   assert.equal(confirmed.confirmation.request_id, requestId);
   assert.equal(confirmed.retrieval_status, "not_attempted");
-  assert.equal(core.confirmIdentity("different-request", [candidate], "candidate-1", "confirm").ok, false);\n  assert.equal(core.confirmIdentity(requestId, [{ ...candidate, candidate_state: "confirmed_by_user" }], "candidate-1", "confirm").ok, false);
+  assert.equal(core.confirmIdentity("different-request", [candidate], "candidate-1", "confirm").ok, false);
+  assert.equal(core.confirmIdentity(requestId, [{ ...candidate, candidate_state: "confirmed_by_user" }], "candidate-1", "confirm").ok, false);
   assert.equal(core.confirmIdentity(requestId, [candidate], "missing", "confirm").ok, false);
   assert.equal(core.confirmIdentity("", [candidate], "candidate-1", "confirm").ok, false);
 });
