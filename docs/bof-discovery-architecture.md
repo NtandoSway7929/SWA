@@ -63,6 +63,16 @@ Do not persist submitted URLs or page content until the retention purpose, conse
 - No production Supabase, Cloudflare, DNS, deployment, billing or provider changes without a reviewed plan and explicit approval.
 - The assessment questionnaire is supplementary and must be clearly distinguished from independently observed public evidence.
 
+## Current privacy-policy baseline review
+
+Reviewed on 23 December 2026 against the current main-branch `privacy-policy/index.html`:
+
+- The policy already contains general sections for information sharing, service providers, cross-border processing, retention, security and third-party services.
+- Its provider section names current website services such as Supabase, Gemini, Google Calendar and Google Analytics, but does not describe a BOF discovery/search provider or a BOF-specific public-page retrieval flow.
+- The general cross-border and retention clauses do not identify BOF-specific recipients, source-page data, exact retention periods or deletion mechanics.
+- Therefore, the existing policy is not sufficient evidence that a proposed discovery provider or crawler is covered. Reassess and update the policy only after the provider/data-flow design is selected and approved; do not add speculative provider names or processing claims now.
+- This is a source-text review, not legal advice, a POPIA compliance certification or verification of live provider configurations.
+
 ## Release acceptance criteria
 
 A live discovery release is not ready until identity matching, evidence provenance, coverage disclosure, SSRF protections, privacy/POPIA approval, consent, retention/deletion, security tests, accessibility, mobile behaviour, staging smoke tests, rollback and monitoring have all been reviewed and approved.
