@@ -121,6 +121,9 @@ jobs:
       - name: Test admin table selection announcements
         run: node scripts/admin-table-selection-announcements.test.cjs
 
+      - name: Test branded admin dialog accessibility
+        run: node --test scripts/admin-branded-dialogs.test.cjs
+
       - name: Test admin dashboard redesign contracts
         run: node scripts/admin-dashboard-redesign.test.cjs
 
