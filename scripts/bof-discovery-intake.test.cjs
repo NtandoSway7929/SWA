@@ -27,6 +27,21 @@ test("the browser loads the local discovery core before the intake controller", 
   assert.match(script, /discoveryCore\.validateIntake/);
 });
 
+test("the browser uses the shared core to validate a synthetic business name and public URL", () => {
+  assert.equal(core.validateIntake({
+    identifier: "Example Cafe",
+    location: "Johannesburg"
+  }).ok, true);
+  assert.equal(core.validateIntake({
+    identifier: "https://example.com",
+    location: "Johannesburg"
+  }).value.identifier_type, "public_url");
+  assert.equal(core.validateIntake({
+    identifier: "javascript:alert(1)",
+    location: "Johannesburg"
+  }).ok, false);
+});
+
 test("the prototype clearly discloses that discovery is not connected", () => {
   assert.match(page, /Preview only\. No search is performed\./);
   assert.match(page, /does not send, save or search/i);
