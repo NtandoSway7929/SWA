@@ -36,9 +36,11 @@
     if (!claim || claim.length > 240) return { ok: false, state: "invalid_claim", reason: "Enter a specific note of 1 to 240 characters." };
     if (context.length > 800) return { ok: false, state: "invalid_context", reason: "Context must be 800 characters or fewer." };
     if (!allowed.includes(evidenceType)) return { ok: false, state: "invalid_type", reason: "Choose a recognised evidence classification." };
+    let sequence = existing.length + 1;
+    while (existing.some((item) => item && item.evidence_id === "manual-evidence-" + sequence)) sequence += 1;
     const note = Object.freeze({
       request_id: active.request_id, candidate_id: active.candidate_id,
-      evidence_id: "manual-evidence-" + (existing.length + 1), claim,
+      evidence_id: "manual-evidence-" + sequence, claim,
       source_url: url, evidence_type: evidenceType, context,
       provenance: "visitor_entered", verification_status: "not_independently_verified",
       recorded_at: new Date().toISOString()
