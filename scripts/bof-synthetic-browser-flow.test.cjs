@@ -87,11 +87,15 @@ test("synthetic visitor can preview, add and confirm a candidate entirely in mem
   const actions = card.children.find((child) => child.className === "candidate-actions");
   assert.ok(actions);
   assert.equal(actions.children.length, 2);
-  actions.children[0].click();
+  const staleConfirmButton = actions.children[0];
+  staleConfirmButton.click();
 
   assert.match(elements["candidate-list"].textContent, /Selected by you/);
   assert.match(elements["candidate-status"].textContent, /not proof of ownership/i);
   assert.match(elements["candidate-status"].textContent, /No website was fetched/);
+  staleConfirmButton.click();
+  assert.match(elements["candidate-status"].textContent, /Decision unavailable/);
+  assert.match(elements["candidate-list"].textContent, /Selected by you/);
   assert.equal(context.fetch, undefined);
   assert.equal(context.localStorage, undefined);
   assert.equal(context.sessionStorage, undefined);
@@ -115,6 +119,27 @@ test("synthetic visitor can reject a candidate and cannot decide it twice", () =
   const updatedCard = elements["candidate-list"].children[0];
   const updatedActions = updatedCard.children.find((child) => child.className === "candidate-actions");
   assert.equal(updatedActions.children.length, 0);
+});
+
+test("adding a candidate invalidates earlier identity decisions", () => {
+  const { elements } = createHarness();
+  elements["business-identifier"].value = "Synthetic Example";
+  elements["business-location"].value = "Matsulu";
+  elements["preview-discovery"].click();
+
+  elements["candidate-name"].value = "First Candidate";
+  elements["candidate-url"].value = "https://example.com";
+  elements["add-candidate"].click();
+  const firstCard = elements["candidate-list"].children[0];
+  firstCard.children.find((child) => child.className === "candidate-actions").children[0].click();
+  assert.match(elements["candidate-list"].textContent, /Selected by you/);
+
+  elements["candidate-name"].value = "Second Candidate";
+  elements["candidate-url"].value = "https://example.org";
+  elements["add-candidate"].click();
+  assert.match(elements["candidate-status"].textContent, /Earlier identity decisions were cleared/);
+  assert.match(elements["candidate-list"].textContent, /Awaiting your decision/);
+  assert.doesNotMatch(elements["candidate-list"].textContent, /Selected by you/);
 });
 
 test("clear removes the synthetic visitor's entire local review state", () => {

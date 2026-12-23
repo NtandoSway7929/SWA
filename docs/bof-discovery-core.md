@@ -17,14 +17,14 @@ The candidate review is deliberately manual. The page does not search for candid
 5. Record the visitor's explicit confirm/reject decision in page memory only.
 6. Clear all local state when the visitor selects Clear or leaves the page.
 
-A confirmation means only that the visitor selected the candidate for a possible next stage. It does not prove ownership, domain control, business existence or independent identity. A candidate's retrieval status remains not_attempted.
+A confirmation means only that the visitor selected the candidate for a possible next stage. It does not prove ownership, domain control, business existence or independent identity. The core rejects repeat decisions for the same request/candidate, and adding a candidate clears earlier decisions because the candidate set has changed. A candidate's retrieval status remains not_attempted.
 
 ## Safety boundary
 
 - URL parsing checks syntax, HTTP(S) scheme and embedded credentials only. It is **not** SSRF protection and does not make a URL safe to fetch.
 - No DNS lookup, connection, redirect, crawler, search provider, external API or Supabase operation is performed.
 - Candidate provenance is user_supplied / visitor-submitted; the interface does not represent manually supplied candidates as search results.
-- Candidate decisions are scoped to the current in-memory request. The request ID is a scope label, not an authentication token.
+- Candidate decisions are scoped to the current in-memory request. The core rejects a second decision for the same request/candidate; adding a candidate invalidates all prior decisions. The request ID is a scope label, not an authentication token.
 - No browser storage, backend persistence, queue, analytics event or report record is created.
 - The provider-processing approval guard remains disabled. No real respondent data is sent to an external recipient.
 

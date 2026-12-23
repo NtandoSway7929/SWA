@@ -101,7 +101,7 @@
   }
 
   function decide(candidateId, decision) {
-    const result = discoveryCore.confirmIdentity(currentRequestId, candidates, candidateId, decision);
+    const result = discoveryCore.confirmIdentity(currentRequestId, candidates, candidateId, decision, decisions);
     if (!result.ok) {
       renderMessage(candidateStatus, "Decision unavailable", [
         "This candidate is no longer awaiting a decision. Start a new preview and try again."
@@ -209,12 +209,20 @@
       return;
     }
 
+    const priorDecisionCount = decisions.length;
     candidates.push(normalised.candidate);
+    decisions = [];
     candidateName.value = "";
     candidateUrl.value = "";
     candidateStatus.replaceChildren();
     candidateStatus.hidden = true;
     renderCandidates();
+    if (priorDecisionCount) {
+      renderMessage(candidateStatus, "Candidate list updated", [
+        "Earlier identity decisions were cleared because the candidate set changed.",
+        "Review the updated list and make a fresh decision."
+      ]);
+    }
     candidateName.focus();
   });
 
