@@ -326,3 +326,8 @@ jobs:
         run: |
           node --test scripts/csp-source-inventory.test.cjs
           node scripts/csp-source-inventory.cjs
+
+      - name: Test BOF local discovery core
+        run: |
+          node --check business-opportunity-finder/bof-discovery-core.js
+          node --test scripts/bof-discovery-core.test.cjs
