@@ -76,7 +76,7 @@ test("the proposed architecture records privacy, evidence and SSRF release gates
     "user_supplied", "search_index", "business_listing",
     "official_website_candidate", "public_social_profile", "public_directory",
     "confirmed_by_user", "identity_confirmation_id",
-    "An 'OBSERVED' claim is valid only",
+    "An `OBSERVED` claim is valid only",
     "Never convert a retrieval failure into a claim"
   ]) {
     assert.ok(architecture.includes(requirement), "Missing architecture requirement: " + requirement);
