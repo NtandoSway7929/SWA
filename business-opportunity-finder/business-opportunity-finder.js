@@ -112,7 +112,7 @@
     decisions.push(result.confirmation);
     window.dispatchEvent(new CustomEvent("bof:candidate-decision", { detail: {
       requestId: currentRequestId, candidateId, decision,
-      candidate: candidates.find((item) => item.candidate_id === candidateId)
+      candidate: { ...candidates.find((item) => item.candidate_id === candidateId), candidate_state: decision === "confirm" ? "confirmed_by_user" : "rejected_by_user" }
     }}));
     renderCandidates();
     renderMessage(candidateStatus,
