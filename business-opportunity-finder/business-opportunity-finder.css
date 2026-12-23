@@ -78,7 +78,7 @@ h1 span { color: #2c91fc; }
   color: #10214b;
   font: inherit;
 }
-.field input::placeholder { color: #78859c; }
+.field input::placeholder { color: #68758c; }
 .field input:focus-visible, button:focus-visible, a:focus-visible {
   outline: 3px solid #77c1fc;
   outline-offset: 3px;
