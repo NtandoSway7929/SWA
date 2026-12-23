@@ -53,7 +53,10 @@ test("the proposed architecture records privacy, evidence and SSRF release gates
     "provider-processing guard remains disabled",
     "example.com", "Do not circumvent access controls",
     "Current privacy-policy baseline review",
-    "does not describe a BOF discovery/search provider"
+    "does not describe a BOF discovery/search provider",
+    "rolling-release model", "AGPL-3.0", "upstream search engines",
+    "v0.9.6", "Apache-2.0", "eleven coordinated-disclosure security fixes",
+    "Neither provider is approved or enabled"
   ]) {
     assert.ok(architecture.includes(requirement), `Missing architecture requirement: ${requirement}`);
   }
