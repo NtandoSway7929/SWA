@@ -67,3 +67,21 @@ test("the proposed architecture records privacy, evidence and SSRF release gates
     assert.ok(architecture.includes(requirement), `Missing architecture requirement: ${requirement}`);
   }
 });
+
+test("the provider-neutral pipeline contract fails closed and preserves typed coverage states", () => {
+  const contract = fs.readFileSync(path.join(root, "docs/bof-discovery-pipeline-contract.md"), "utf8");
+  for (const requirement of [
+    "validateIntake(input)", "discoverCandidates(request, adapter)",
+    "normaliseCandidate(raw, provenance)", "confirmIdentity(candidateId, visitorDecision)",
+    "retrievePublicSource(confirmedCandidate, retrievalPolicy)",
+    "extractEvidence(retrievalResult, identityConfirmation)",
+    "synthesiseFindings(evidence, coverage)", "buildReport(findings, coverage, limitations)",
+    "no_candidates", "not_attempted", "safety_rejected", "provider_error",
+    "Changing the business name, location or candidate set invalidates prior confirmation",
+    "Defend against DNS rebinding", "network egress restrictions",
+    "request-scoped transient processing", "Approval gate false",
+    "No storage configured", "historical provider-processing guard remains disabled"
+  ]) {
+    assert.ok(contract.includes(requirement), `Missing pipeline contract requirement: ${requirement}`);
+  }
+});
