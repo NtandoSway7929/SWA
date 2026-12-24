@@ -40,6 +40,7 @@ function harness() {
   ];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   elements["manual-evidence-form"].elements = elements;
+  elements["manual-evidence-panel"].hidden = true;
   elements["manual-evidence-form"].reset = elements["manual-evidence-form"].reset.bind(elements["manual-evidence-form"]);
   const listeners = {};
   const window = {
