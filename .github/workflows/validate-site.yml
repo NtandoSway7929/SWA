@@ -335,6 +335,13 @@ jobs:
       - name: Test BOF synthetic browser flow
         run: node --test scripts/bof-synthetic-browser-flow.test.cjs
 
+      - name: Test BOF local manual evidence review
+        run: |
+          node --check business-opportunity-finder/bof-manual-evidence.js
+          node --test scripts/bof-manual-evidence.test.cjs
+          node --check business-opportunity-finder/bof-manual-evidence-ui.js
+          node --test scripts/bof-manual-evidence-ui.test.cjs
+
       - name: Test BOF provider approval remains disabled
         run: |
           node --check business-opportunity-finder/bof-provider-approval.js

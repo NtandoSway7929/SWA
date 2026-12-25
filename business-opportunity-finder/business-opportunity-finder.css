@@ -211,3 +211,16 @@ footer {
 button:disabled { cursor: not-allowed; opacity: .55; }
 [hidden] { display: none !important; }
 
+
+.manual-evidence-panel { margin-top: 28px; padding-top: 26px; border-top: 1px solid #dfe8f5; }
+.evidence-warning { margin: 18px 0; border-left-color: #0152f4; }
+.manual-evidence-form { display: grid; gap: 2px; }
+.manual-evidence-form select, .manual-evidence-form textarea { width: 100%; padding: 14px 16px; border: 1px solid #cbd6e8; border-radius: 10px; background: #fff; color: #10214b; font: inherit; }
+.manual-evidence-form select:focus-visible, .manual-evidence-form textarea:focus-visible { outline: 3px solid #77c1fc; outline-offset: 3px; }
+.evidence-list { display: grid; gap: 12px; margin-top: 18px; }
+.evidence-card { display: grid; gap: 9px; padding: 18px; border: 1px solid #dce6f4; border-radius: 13px; background: #fff; }
+.evidence-card h4 { margin: 0; color: #002096; font-family: Raleway, sans-serif; }
+.evidence-card p { margin: 0; color: #53617b; font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
+.evidence-card .evidence-classification { color: #24395f; font-weight: 700; }
+.evidence-card a { width: fit-content; color: #0031c5; font-size: .88rem; font-weight: 700; overflow-wrap: anywhere; }
+.evidence-card button { justify-self: start; }
