@@ -15,7 +15,8 @@ The candidate review is deliberately manual. The page does not search for candid
 3. Let the visitor add a candidate business name and public HTTP(S) URL.
 4. Normalise the candidate with user_supplied provenance and show its supplied URL.
 5. Record the visitor's explicit confirm/reject decision in page memory only.
-6. After confirmation, optionally record visitor-entered evidence notes with a public source URL, classification and context. Notes remain in page memory only and are explicitly labelled not independently verified.\n7. Clear all local state when the visitor selects Clear or leaves the page.
+6. After confirmation, optionally record visitor-entered evidence notes with a public source URL, classification and context. Notes remain in page memory only and are explicitly labelled not independently verified.
+7. Clear all local state when the visitor selects Clear or leaves the page.
 
 A confirmation means only that the visitor selected the candidate for a possible next stage. It does not prove ownership, domain control, business existence or independent identity. The core rejects repeat decisions for the same request/candidate, and adding a candidate clears earlier decisions because the candidate set has changed. A candidate's retrieval status remains not_attempted.
 
@@ -25,7 +26,9 @@ A confirmation means only that the visitor selected the candidate for a possible
 - No DNS lookup, connection, redirect, crawler, search provider, external API or Supabase operation is performed.
 - Candidate provenance is user_supplied / visitor-submitted; the interface does not represent manually supplied candidates as search results.
 - Candidate decisions are scoped to the current in-memory request. The core rejects a second decision for the same request/candidate; adding a candidate invalidates all prior decisions. The request ID is a scope label, not an authentication token.
-- Manual evidence notes are visitor-entered notes only; a visitor's claim of personal observation is not upgraded to system-level OBSERVED evidence.\n- Notes are cleared on manual Clear, candidate/review reset and page exit.\n- No browser storage, backend persistence, queue, analytics event or report record is created.
+- Manual evidence notes are visitor-entered notes only; a visitor's claim of personal observation is not upgraded to system-level OBSERVED evidence.
+- Notes are cleared on manual Clear, candidate/review reset and page exit.
+- No browser storage, backend persistence, queue, analytics event or report record is created.
 - The provider-processing approval guard remains disabled. No real respondent data is sent to an external recipient.
 
 ## Automated coverage
