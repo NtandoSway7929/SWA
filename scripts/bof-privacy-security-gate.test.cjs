@@ -39,10 +39,10 @@ test("the BOF page loads local scripts only and does not submit its forms", () =
     if (src) assert.match(src[1], /^\.\//, "BOF executable scripts must be same-page assets");
   }
   assert.doesNotMatch(page, /<form[^>]+\baction\s*=/i);
-  assert.doesNotMatch(page, /<form[^>]+\bmethod\s*=s*["']?post/i);
-  assert.match(page, /fonts\\.googleapis\\.com/);
+  assert.doesNotMatch(page, /<form[^>]+\bmethod\s*=\s*["\x27]?post/i);
+  assert.match(page, /fonts\.googleapis\.com/);
   assert.match(page, /font files from Google Fonts/);
-  assert.match(page, /href="\\/privacy-policy\\/"/);
+  assert.match(page, /href="\/privacy-policy\/"/);
 });
 
 test("visitor-opened candidate and evidence links are isolated from the opener", () => {
