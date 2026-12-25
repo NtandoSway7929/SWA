@@ -62,8 +62,7 @@ function confirm(window) {
 
 test("reveals evidence review only after explicit candidate confirmation", () => {
   const { elements, window } = harness();
-  assert.equal(elements["manual-evidence-panel"].hidden, false);
-  elements["manual-evidence-panel"].hidden = true;
+  assert.equal(elements["manual-evidence-panel"].hidden, true);
   confirm(window);
   assert.equal(elements["manual-evidence-panel"].hidden, false);
   window.dispatchEvent({ type: "bof:candidate-decision", detail: {
