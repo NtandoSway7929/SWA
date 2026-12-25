@@ -16312,7 +16312,8 @@ function simpleBars(items, color) {
         subject,
         message,
         threadOptions,
-        proposalType
+        proposalType,
+        emailMode
     ) {
         const recipientMatch =
             String(recipientEmail || "").match(
@@ -16342,6 +16343,8 @@ function simpleBars(items, color) {
                 message,
             proposal_type:
                 proposalType || undefined,
+            email_mode:
+                emailMode || undefined,
             in_reply_to:
                 thread.in_reply_to ||
                 undefined,
@@ -18508,7 +18511,7 @@ function simpleBars(items, color) {
                                 (
                                     isReply
                                         ? "Threaded reply"
-                                        : "Matches the bold heading"
+                                        : "Recipient-facing subject line"
                                 ) +
                             "</span>" +
                         "</div>" +
@@ -18538,12 +18541,12 @@ function simpleBars(items, color) {
                         '<textarea id="sway-email-message" rows="11" maxlength="10000" placeholder="Type what you want to say. Your greeting and Swayphics signature will be added automatically." required></textarea>' +
                     "</div>" +
                     '<div class="sway-email-composer-note">' +
-                        '<strong>Branded template</strong>' +
+                        '<strong>Automatic email layout</strong>' +
                         "<span>" +
                             (
                                 isReply
-                                    ? "Blue Swayphics header · automatic greeting · your reply · automatic sign-off · original thread headers"
-                                    : "Blue Swayphics header · automatic greeting · your message · automatic sign-off · Swayphics contact footer"
+                                    ? "Personal reply · original conversation headers · automatic Swayphics sign-off"
+                                    : "Existing-client correspondence uses a lightweight layout. New lead outreach, proposals and consent-led campaigns retain the Swayphics-branded template."
                             ) +
                         "</span>" +
                     "</div>" +
@@ -19057,6 +19060,17 @@ function simpleBars(items, color) {
                                 popia_direct_marketing_acknowledged: true
                             })
                             : threadOptions;
+                    const emailMode =
+                        isReply ||
+                        (
+                            !isCampaignProspect &&
+                            !isManualRecipient &&
+                            selectedTypeState === "client" &&
+                            proposalTypeState === "not-website-related" &&
+                            !sendThreadOptions.email_consent_action
+                        )
+                            ? "personal"
+                            : "branded";
 
                     const result =
                         await invokeEmailFunction(
@@ -19084,7 +19098,8 @@ function simpleBars(items, color) {
                             sendThreadOptions,
                             isReply
                                 ? "not-website-related"
-                                : proposalTypeState
+                                : proposalTypeState,
+                            emailMode
                         );
 
                     let campaignUpdateError = null;

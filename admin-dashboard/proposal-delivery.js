@@ -236,7 +236,8 @@
         recipient_email: issued.recipient_email,
         subject: "Your Swayphics proposal | " + String(issued.quote_number || ""),
         message: htmlMessage,
-        proposal_type: "not-website-related"
+        proposal_type: "not-website-related",
+        email_mode: "branded"
       };
       if (issued.contact_type === "lead" && issued.requires_email_consent === true) {
         emailPayload.email_consent_action = "marketing";
