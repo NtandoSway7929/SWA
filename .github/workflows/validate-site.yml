@@ -342,6 +342,11 @@ jobs:
           node --check business-opportunity-finder/bof-manual-evidence-ui.js
           node --test scripts/bof-manual-evidence-ui.test.cjs
 
+      - name: Test BOF synthetic pipeline contract
+        run: |
+          node --check business-opportunity-finder/bof-synthetic-pipeline.js
+          node --test scripts/bof-synthetic-pipeline.test.cjs
+
       - name: Test BOF provider approval remains disabled
         run: |
           node --check business-opportunity-finder/bof-provider-approval.js
