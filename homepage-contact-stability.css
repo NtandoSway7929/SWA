@@ -1,0 +1,50 @@
+/* =========================================================
+   SWAYPHICS HOMEPAGE — ENQUIRY FORM STABILITY
+   Keep form controls dimensionally stable while users enter data.
+   Remove the decorative fade divider immediately before Let's Talk.
+   ========================================================= */
+
+#contact .project-form,
+#contact .project-form .form-group {
+    transform: none !important;
+}
+
+/* Focus must change emphasis, not move the field or its surrounding layout. */
+#contact .project-form .form-group input,
+#contact .project-form .form-group select,
+#contact .project-form .form-group textarea {
+    box-sizing: border-box !important;
+    transform: none !important;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease !important;
+}
+
+/* Keep single-line controls at one consistent height in every state. */
+#contact .project-form .form-group input,
+#contact .project-form .form-group select {
+    height: 58px !important;
+    min-height: 58px !important;
+}
+
+/* Keep the message field a stable size instead of allowing it to be dragged taller. */
+#contact .project-form .form-group textarea {
+    height: 160px !important;
+    min-height: 160px !important;
+    max-height: 160px !important;
+    resize: none !important;
+}
+
+/* Remove only the fade/gradient divider entering the Let's Talk section.
+   Its former height and negative margin netted to zero page-flow space. */
+body main > .about-to-cta-transition {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+}
+
+#contact > .section-edge-fade {
+    display: none !important;
+}
