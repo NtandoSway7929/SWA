@@ -1,0 +1,20 @@
+/* =========================================================
+   SWAYPHICS HOMEPAGE — THE SWAYPHICS EDIT EDGE CLEANUP
+   Remove the fades immediately above and below the newsletter
+   promotion without changing its content, spacing or layout.
+   ========================================================= */
+
+body main > section.sway-newsletter-promo::before,
+body main > section.sway-newsletter-promo::after {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+}
+
+/* The footer's top pseudo-element is the lower transition edge
+   visually blending out of The Swayphics Edit. */
+body > footer.site-footer::before {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+}
