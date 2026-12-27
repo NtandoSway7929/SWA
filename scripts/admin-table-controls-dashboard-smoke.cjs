@@ -792,8 +792,59 @@ async function main() {
     await alphaClientDetails.waitFor({ state: "visible", timeout: 5000 });
     assert.equal((await alphaClientDetails.locator("#sway-client360-title").innerText()).trim(), "Alpha Client",
       "opening a client card should open the correct Client 360 profile");
+
+    async function assertClient360FitsViewport(label) {
+      const layout = await alphaClientDetails.evaluate(modal => {
+        const card = modal.querySelector(".sway-client360-card");
+        const backdrop = modal.querySelector(".sway-client360-backdrop");
+        const rect = card.getBoundingClientRect();
+        const backdropStyle = getComputedStyle(backdrop);
+        const cardStyle = getComputedStyle(card);
+        return {
+          parentTag: modal.parentElement.tagName,
+          clientId: modal.getAttribute("data-client-id"),
+          viewportWidth: document.documentElement.clientWidth,
+          viewportHeight: document.documentElement.clientHeight,
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+          overflowY: cardStyle.overflowY,
+          backdropColor: backdropStyle.backgroundColor,
+          backdropFilter: backdropStyle.backdropFilter,
+          cardFilter: cardStyle.backdropFilter
+        };
+      });
+      assert.equal(layout.parentTag, "BODY",
+        label + ": Client 360 must be mounted outside dashboard containers that can crop fixed overlays");
+      assert.equal(layout.clientId, "client-alpha",
+        label + ": Client 360 must retain its client identity for the onboarding-assets observer");
+      assert.ok(layout.left >= -1 && layout.top >= -1 &&
+        layout.right <= layout.viewportWidth + 1 && layout.bottom <= layout.viewportHeight + 1,
+        label + ": the Client 360 card must remain completely inside the visible viewport");
+      assert.equal(layout.overflowY, "auto",
+        label + ": long Client 360 content must scroll inside the card");
+      assert.equal(layout.backdropColor, "rgba(0, 0, 0, 0)",
+        label + ": the overlay must not darken the dashboard background");
+      assert.equal(layout.backdropFilter, "none",
+        label + ": the overlay must not blur the dashboard background");
+      assert.equal(layout.cardFilter, "none",
+        label + ": the card must not apply a backdrop blur");
+    }
+
+    await assertClient360FitsViewport("desktop");
     await alphaClientDetails.locator("[data-close-client360]").last().click();
     await alphaClientDetails.waitFor({ state: "detached", timeout: 5000 });
+
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }]) {
+      await page.setViewportSize(viewport);
+      await alphaClientCard.locator('.sway-record-card-open[data-client360="client-alpha"]').click();
+      await alphaClientDetails.waitFor({ state: "visible", timeout: 5000 });
+      await assertClient360FitsViewport("mobile " + viewport.width + "px");
+      await alphaClientDetails.locator("[data-close-client360]").last().click();
+      await alphaClientDetails.waitFor({ state: "detached", timeout: 5000 });
+    }
+    await page.setViewportSize({ width: 1365, height: 1000 });
 
     async function navigate(view, group) {
       const toggle = page.locator('[data-nav-group-toggle="' + group + '"]').first();
