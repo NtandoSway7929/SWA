@@ -1,0 +1,723 @@
+/* Swayphics admin experience refinement
+   Shared surface, navigation, icon and responsive-window rules.
+   Keeps existing dashboard workflows and view contracts intact. */
+
+:root {
+    --admin-refine-surface: #FFFFFF;
+    --admin-refine-canvas: #F6F8FC;
+    --admin-refine-border: #E1E7F0;
+    --admin-refine-text: #14243D;
+    --admin-refine-muted: #66758C;
+    --admin-refine-blue: #0152F4;
+    --admin-refine-shadow: 0 8px 24px rgba(18, 39, 72, 0.055);
+}
+
+/* Sidebar identity: no decorative rule above or below the wordmark. */
+#sway-admin-workspace .sway-workspace-sidebar-head {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+}
+
+#sway-admin-workspace .sway-workspace-sidebar-head::before,
+#sway-admin-workspace .sway-workspace-sidebar-head::after,
+#sway-admin-workspace .sway-workspace-sidebar-brand::before,
+#sway-admin-workspace .sway-workspace-sidebar-brand::after,
+#sway-admin-workspace .sway-workspace-sidebar-kicker::before,
+#sway-admin-workspace .sway-workspace-sidebar-kicker::after,
+#sway-admin-workspace .sway-workspace-sidebar-brand strong::before,
+#sway-admin-workspace .sway-workspace-sidebar-brand strong::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* Navigation is one aligned list. Settings is a separate, bottom-anchored item. */
+#sway-admin-workspace .sway-workspace-nav-scroll {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 10px 11px 12px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group {
+    flex: 0 0 auto;
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group-toggle {
+    min-height: 42px !important;
+    padding: 6px 9px !important;
+    border-radius: 9px !important;
+    font-size: 12.5px !important;
+    letter-spacing: 0 !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group-label {
+    gap: 10px !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group-icon {
+    display: inline-grid !important;
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 30px !important;
+    place-items: center !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 8px !important;
+    background: #F7F9FC !important;
+    color: #52627A !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group-icon svg,
+#sway-admin-workspace .sway-settings-direct-nav .sway-workspace-nav-group-icon svg {
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.7 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-group-toggle:hover .sway-workspace-nav-group-icon,
+#sway-admin-workspace .sway-workspace-nav-group.open .sway-workspace-nav-group-icon,
+#sway-admin-workspace .sway-workspace-nav-group.has-active .sway-workspace-nav-group-icon {
+    border-color: #DCE5F2 !important;
+    background: #F0F4FA !important;
+    color: #0031C5 !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-button {
+    min-height: 39px !important;
+    margin: 1px 0 !important;
+    padding: 7px 10px 7px 42px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-button.active {
+    border-color: #DCE6F7 !important;
+    background: #F1F5FC !important;
+    color: #002B9B !important;
+    box-shadow: none !important;
+}
+
+/* The active destination uses a calm surface, not an inset vertical stripe. */
+#sway-admin-workspace .sway-workspace-nav-button.active::before,
+#sway-admin-workspace .sway-workspace-nav-button.active::after {
+    display: none !important;
+    content: none !important;
+}
+
+#sway-admin-workspace .sway-workspace-nav-button.active .sway-workspace-count {
+    border-color: #DCE6F7 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-settings-direct-nav {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    margin: auto 0 0 !important;
+    padding: 6px 9px !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    color: #40516B !important;
+    box-shadow: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+    cursor: pointer;
+}
+
+#sway-admin-workspace .sway-settings-direct-nav .sway-workspace-nav-group-icon {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-color: #E5EAF2 !important;
+    background: #F7F9FC !important;
+}
+
+#sway-admin-workspace .sway-settings-direct-nav:hover,
+#sway-admin-workspace .sway-settings-direct-nav.active {
+    border-color: #DCE6F7 !important;
+    background: #F1F5FC !important;
+    color: #002B9B !important;
+}
+
+#sway-admin-workspace .sway-settings-direct-nav.active .sway-workspace-nav-group-icon {
+    border-color: #DCE5F2 !important;
+    background: #EAF1FB !important;
+    color: #0031C5 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-sidebar-head {
+    border: 0 !important;
+    background: #152136 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-group-icon,
+body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav .sway-workspace-nav-group-icon {
+    border-color: #34465F !important;
+    background: #1B2A41 !important;
+    color: #C4D0E1 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-workspace-nav-button.active,
+body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav.active {
+    border-color: #3A5378 !important;
+    background: #1C3150 !important;
+    color: #F3F7FF !important;
+    box-shadow: none !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-settings-direct-nav {
+    border-color: #34465F !important;
+    background: #152136 !important;
+    color: #CFD9E7 !important;
+}
+
+/* Shared dashboard cards: refined border, spacing and quiet elevation. */
+#sway-admin-workspace .sway-panel,
+#sway-admin-workspace .sway-stat-card,
+#sway-admin-workspace .sway-attention-panel,
+#sway-admin-workspace .sway-followup-automation,
+#sway-admin-workspace .sway-revenue-pipeline,
+#sway-admin-workspace .sway-insight-panel,
+#sway-admin-workspace .sway-email-inbox-panel,
+#sway-admin-workspace .sway-email-summary,
+#sway-admin-workspace .sway-cash-flow-panel,
+#sway-settings-expanded .swe-card {
+    border: 1px solid var(--admin-refine-border) !important;
+    border-radius: 14px !important;
+    background: #FFFFFF !important;
+    box-shadow: var(--admin-refine-shadow) !important;
+}
+
+#sway-admin-workspace .sway-panel {
+    padding: clamp(17px, 2vw, 24px) !important;
+}
+
+#sway-admin-workspace .sway-stat-card {
+    min-height: 132px;
+    padding: 19px !important;
+    box-shadow: 0 5px 18px rgba(18, 39, 72, 0.045) !important;
+}
+
+#sway-admin-workspace .sway-stat-card .label {
+    color: var(--admin-refine-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 650 !important;
+    letter-spacing: 0 !important;
+}
+
+#sway-admin-workspace .sway-stat-card .value {
+    margin-top: 11px !important;
+    color: var(--admin-refine-text) !important;
+    font-size: clamp(23px, 2vw, 28px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.04em !important;
+}
+
+#sway-admin-workspace .sway-stat-card .hint {
+    margin-top: 6px !important;
+    color: var(--admin-refine-muted) !important;
+    font-size: 11.5px !important;
+    line-height: 1.5 !important;
+}
+
+#sway-admin-workspace .sway-panel-title {
+    margin-bottom: 16px !important;
+}
+
+#sway-admin-workspace .sway-panel-title h3 {
+    color: var(--admin-refine-text) !important;
+}
+
+#sway-admin-workspace .sway-panel-title p {
+    color: var(--admin-refine-muted) !important;
+}
+
+/* Remove ornamental dots, glowing accents and internal card stripes. */
+#sway-admin-workspace .sway-overview-accent-dot,
+#sway-admin-workspace .sway-overview-live-dot,
+#sway-admin-workspace .sway-live-badge i,
+#sway-admin-workspace .sway-panel::before,
+#sway-admin-workspace .sway-panel::after,
+#sway-admin-workspace .sway-stat-card::before,
+#sway-admin-workspace .sway-stat-card::after,
+#sway-admin-workspace .sway-attention-panel::before,
+#sway-admin-workspace .sway-attention-panel::after,
+#sway-admin-workspace .sway-followup-automation::before,
+#sway-admin-workspace .sway-followup-automation::after,
+#sway-admin-workspace .sway-revenue-pipeline::before,
+#sway-admin-workspace .sway-revenue-pipeline::after,
+#sway-admin-workspace .sway-social-summary::before,
+#sway-admin-workspace .sway-social-summary::after,
+#sway-admin-workspace .sway-email-summary::before,
+#sway-admin-workspace .sway-email-summary::after,
+#sway-admin-workspace .sway-overview-hero::before,
+#sway-admin-workspace .sway-overview-hero::after,
+#sway-settings-expanded .swe-card::before,
+#sway-settings-expanded .swe-card::after {
+    display: none !important;
+    content: none !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-panel,
+#sway-admin-workspace .sway-stat-card,
+#sway-admin-workspace .sway-attention-panel,
+#sway-admin-workspace .sway-overview-hero,
+#sway-settings-expanded .swe-card {
+    border-left: 1px solid var(--admin-refine-border) !important;
+    box-shadow: var(--admin-refine-shadow) !important;
+}
+
+/* A descriptive sync state replaces generic uppercase badges and animated dots. */
+#sway-admin-workspace .sway-live-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: fit-content !important;
+    min-height: 28px !important;
+    padding: 5px 9px !important;
+    border: 1px solid #E1E7F0 !important;
+    border-radius: 7px !important;
+    background: #F7F9FC !important;
+    color: #52627A !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.3 !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-workspace .sway-live-badge.live {
+    border-color: #D7E5DC !important;
+    background: #F4F8F5 !important;
+    color: #315C42 !important;
+}
+
+#sway-admin-workspace .sway-live-badge.polling {
+    border-color: #E9DFCB !important;
+    background: #FBF8F1 !important;
+    color: #765B26 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-live-badge {
+    border-color: #34465F !important;
+    background: #1B2A41 !important;
+    color: #C4D0E1 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-live-badge.live {
+    border-color: #345947 !important;
+    background: #172B25 !important;
+    color: #B8DCC5 !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-live-badge.polling {
+    border-color: #685637 !important;
+    background: #302A1F !important;
+    color: #E5D1A5 !important;
+}
+
+/* Icon-only theme control: preserve accessible name and hover title from the button. */
+.admin-header .admin-theme-toggle {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 1px solid var(--admin-refine-border) !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    color: #40516B !important;
+    box-shadow: none !important;
+}
+
+.admin-header .admin-theme-toggle .admin-theme-toggle-icon {
+    display: grid !important;
+    width: 18px !important;
+    height: 18px !important;
+    place-items: center !important;
+}
+
+.admin-header .admin-theme-toggle .admin-theme-toggle-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+.admin-header .admin-theme-toggle .admin-theme-toggle-text {
+    display: none !important;
+}
+
+body.sway-dark-mode .admin-header .admin-theme-toggle {
+    border-color: #34465F !important;
+    background: #17263C !important;
+    color: #E5ECF6 !important;
+}
+
+/* Notes window adopts the same typography, colour and card language as the workspace. */
+#sway-admin-notes-layer {
+    z-index: 13000 !important;
+    padding: clamp(12px, 2vw, 26px) !important;
+    background: rgba(11, 21, 39, 0.34) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+#sway-admin-notes-layer .sway-notes-window {
+    width: min(1180px, 100%) !important;
+    height: min(790px, calc(100dvh - 44px)) !important;
+    min-height: 0 !important;
+    border: 1px solid #E1E7F0 !important;
+    border-radius: 16px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 18px 54px rgba(12, 28, 54, 0.17) !important;
+}
+
+#sway-admin-notes-layer .sway-notes-header {
+    padding: 19px 24px !important;
+    border-bottom: 1px solid #E8EDF4 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-eyebrow {
+    margin-bottom: 7px !important;
+    color: #52627A !important;
+    font-size: 10px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.08em !important;
+}
+
+#sway-admin-notes-layer .sway-notes-heading-copy h1,
+#sway-admin-notes-layer .sway-notes-empty h2 {
+    color: #14243D !important;
+    font-family: "Raleway", sans-serif !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.035em !important;
+}
+
+#sway-admin-notes-layer .sway-notes-heading-copy p,
+#sway-admin-notes-layer .sway-notes-count,
+#sway-admin-notes-layer .sway-notes-save-status {
+    color: #66758C !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+#sway-admin-notes-layer .sway-notes-toolbar,
+#sway-admin-notes-layer .sway-notes-sidebar {
+    background: #F7F9FC !important;
+}
+
+#sway-admin-notes-layer .sway-notes-sidebar {
+    border-right: 1px solid #E5EAF2 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-list-heading strong {
+    color: #40516B !important;
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-item {
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #40516B !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-notes-layer .sway-notes-item:hover {
+    border-color: #E1E7F0 !important;
+    background: #FFFFFF !important;
+}
+
+#sway-admin-notes-layer .sway-notes-item.is-selected {
+    border-color: #DCE6F7 !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(18, 39, 72, 0.045) !important;
+}
+
+#sway-admin-notes-layer .sway-notes-item-top strong {
+    color: #1B2B45 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-item-preview {
+    color: #718097 !important;
+    font-size: 11px !important;
+}
+
+#sway-admin-notes-layer .sway-notes-workspace {
+    background: #FFFFFF !important;
+}
+
+#sway-admin-notes-layer .sway-notes-editor {
+    padding: 22px 26px 16px !important;
+}
+
+#sway-admin-notes-layer .sway-notes-title-wrap label {
+    color: #738199 !important;
+    font-size: 10px !important;
+    letter-spacing: 0.06em !important;
+}
+
+#sway-admin-notes-layer .sway-notes-title-wrap input {
+    color: #14243D !important;
+    font-family: "Raleway", sans-serif !important;
+    font-size: clamp(19px, 2vw, 24px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.035em !important;
+}
+
+#sway-admin-notes-layer .sway-notes-body {
+    color: #40516B !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 13px !important;
+    line-height: 1.8 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-secondary,
+#sway-admin-notes-layer .sway-notes-delete {
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    border: 1px solid #E1E7F0 !important;
+    border-radius: 8px !important;
+    background: #FFFFFF !important;
+    color: #40516B !important;
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+}
+
+#sway-admin-notes-layer .sway-notes-secondary:hover {
+    border-color: #CBD6E5 !important;
+    background: #F7F9FC !important;
+    color: #0031C5 !important;
+}
+
+#sway-admin-notes-layer .sway-notes-editor-top,
+#sway-admin-notes-layer .sway-notes-editor-footer {
+    border-color: #E8EDF4 !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer {
+    background: rgba(2, 8, 18, 0.58) !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-window {
+    border-color: #34465F !important;
+    background: #111C31 !important;
+    box-shadow: 0 18px 54px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-heading-copy h1,
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-title-wrap input,
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-empty h2 {
+    color: #EEF3FF !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-toolbar,
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-sidebar {
+    background: #14213A !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-item.is-selected,
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-workspace {
+    border-color: #34465F !important;
+    background: #111C31 !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-body {
+    color: #D5DEEF !important;
+}
+
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-secondary,
+body.sway-dark-mode #sway-admin-notes-layer .sway-notes-delete {
+    border-color: #40536D !important;
+    background: #182743 !important;
+    color: #D3DDEC !important;
+}
+
+/* Keep the mobile drawer, notification/search panels and full-screen editors on
+   separate layers so they do not stack into the header or compete for taps. */
+@media (max-width: 980px) {
+    #sway-admin-workspace.nav-open {
+        transform: none !important;
+        filter: none !important;
+        perspective: none !important;
+        will-change: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-shell {
+        position: relative !important;
+        z-index: 1701 !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop {
+        position: fixed !important;
+        inset: var(--admin-header-height) 0 0 !important;
+        z-index: 1 !important;
+        background: rgba(9, 19, 35, 0.38) !important;
+        backdrop-filter: none !important;
+        pointer-events: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+        z-index: 2 !important;
+        max-height: calc(100dvh - var(--admin-header-height) - 24px) !important;
+        min-height: 0 !important;
+        pointer-events: auto !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-main,
+    #sway-admin-workspace.nav-open .sway-quick-create {
+        pointer-events: none !important;
+    }
+
+    .admin-global-search-results {
+        z-index: 2300 !important;
+        max-height: min(420px, calc(100dvh - 170px)) !important;
+    }
+
+    .admin-notification-panel {
+        z-index: 2310 !important;
+        max-height: calc(100dvh - 100px) !important;
+        overflow: auto !important;
+        overscroll-behavior: contain;
+    }
+
+    #sway-admin-workspace .sway-workspace-view,
+    #sway-admin-workspace .sway-workspace-main,
+    #sway-admin-workspace .sway-panel,
+    #sway-admin-workspace .sway-stat-card {
+        min-width: 0 !important;
+    }
+}
+
+@media (max-width: 620px) {
+    #sway-admin-notes-layer {
+        padding: 0 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-window {
+        width: 100% !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-header {
+        align-items: stretch !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        padding: max(14px, env(safe-area-inset-top)) 14px 12px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-heading-copy {
+        min-width: 0 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-heading-copy h1 {
+        font-size: 21px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-heading-copy p {
+        font-size: 11px !important;
+        line-height: 1.45 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-header-actions {
+        width: 100% !important;
+        max-width: none !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-toolbar {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding: 9px 12px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-search {
+        flex: 1 1 150px !important;
+        min-width: 0 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-content {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: minmax(112px, 21dvh) minmax(0, 1fr) !important;
+        min-height: 0 !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-editor {
+        min-height: 0 !important;
+        padding: 14px 14px max(12px, env(safe-area-inset-bottom)) !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-editor-top {
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-editor-actions {
+        width: 100% !important;
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-secondary,
+    #sway-admin-notes-layer .sway-notes-delete,
+    #sway-admin-notes-layer .sway-notes-primary {
+        min-height: 34px !important;
+        padding-inline: 10px !important;
+        font-size: 10px !important;
+    }
+
+    #sway-admin-notes-layer .sway-notes-body {
+        font-size: 12px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sway-admin-notes-layer *,
+    #sway-admin-notes-layer *::before,
+    #sway-admin-notes-layer *::after,
+    #sway-admin-workspace .sway-settings-direct-nav {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

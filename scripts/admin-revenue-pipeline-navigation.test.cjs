@@ -75,7 +75,7 @@ assert.ok(pipelineSource.includes(
     'data-lead-stage-filter="' + "' + esc(stage.status) + '" 
 ), "each Revenue Pipeline stage button must carry its own status filter");
 
-const navigationIndex = source.indexOf('querySelectorAll("[data-view-target]")');
+const navigationIndex = source.lastIndexOf('querySelectorAll("[data-view-target]")');
 const navigationSource = source.slice(navigationIndex, navigationIndex + 1200);
 assert.ok(navigationSource.includes('button.getAttribute("data-lead-stage-filter")'),
     "the shared navigation handler must read the optional pipeline stage");

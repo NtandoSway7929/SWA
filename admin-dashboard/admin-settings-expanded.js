@@ -489,8 +489,6 @@
             '<div class="swe-notice"><strong>Security:</strong> provider API keys, Supabase service-role keys, and VAPID secrets must remain in Supabase Edge Function secrets. Do not paste secrets into these settings or browser code.</div></div></section>';
 
         return '<div id="' + ROOT_ID + '" aria-label="Expanded admin settings">' +
-            '<header class="swe-header"><div><span class="swe-eyebrow">Swayphics workspace</span>' +
-            '<h2>Settings</h2><p class="swe-description">Control the business workflow, invoice identity, alerts, reusable communication and your administrator experience from one place.</p></div></header>' +
             '<div class="swe-tabs" role="tablist" aria-label="Settings sections">' + nav + '</div>' +
             '<div class="swe-panels">' + salesPanel + performancePanel + commercialPanel + deliveryPanel + businessPanel + notificationsPanel +
             templatesPanel + securityPanel + preferencesPanel + websitePanel + calendarPanel + innermePanel + governancePanel + '</div>' +
