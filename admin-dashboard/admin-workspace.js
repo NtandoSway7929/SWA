@@ -5269,6 +5269,8 @@
             (state.currentView === view ? "active" : "") +
             '" data-view="' +
             esc(view) +
+            '" aria-current="' +
+            (state.currentView === view ? "page" : "false") +
             '">' +
             settingsIcon +
             '<span' +
