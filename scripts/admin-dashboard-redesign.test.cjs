@@ -107,7 +107,8 @@ const settingsButtonRenderer = extractConstant(
 assert.ok(
     settingsButtonRenderer.includes('view === "settings"') &&
     settingsButtonRenderer.includes('navGroupIcon("settings")') &&
-    settingsButtonRenderer.includes('class="sway-settings-direct-label"'),
+    settingsButtonRenderer.includes('class="sway-settings-direct-label"') &&
+    settingsButtonRenderer.includes("aria-current"),
     "the standalone Settings tab must render its gear icon before its label"
 );
 assert.equal(new Set(actualViewIds).size, 32, "navigation destination IDs must be unique");
