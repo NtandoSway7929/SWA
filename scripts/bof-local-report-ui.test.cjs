@@ -60,16 +60,15 @@ function harness() {
   let downloadedBlob = null;
   let createdObjectUrl = "";
   let revokedObjectUrl = "";
-  const URLMock = {
-    createObjectURL(blob) {
-      downloadedBlob = blob;
-      createdObjectUrl = "blob:local-report-test";
-      return createdObjectUrl;
-    },
-    revokeObjectURL(url) { revokedObjectUrl = url; }
+  const URLMock = function (...args) { return new URL(...args); };
+  URLMock.createObjectURL = blob => {
+    downloadedBlob = blob;
+    createdObjectUrl = "blob:local-report-test";
+    return createdObjectUrl;
   };
+  URLMock.revokeObjectURL = url => { revokedObjectUrl = url; };
   const window = {
-    BOFReportGenerator,
+    BOFReportGenerator: generator,
     addEventListener(type, callback) { (listeners[type] ||= []).push(callback); },
     dispatchEvent(event) { for (const callback of listeners[event.type] || []) callback(event); },
     print() { printCalls += 1; },
