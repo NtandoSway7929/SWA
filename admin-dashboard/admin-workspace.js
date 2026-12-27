@@ -130,7 +130,7 @@
 
 
     const navGroups = [
-        {
+{
             id: "overview",
             label: "Overview",
             icon: "grid",
@@ -140,19 +140,7 @@
                 ["reminders", "Automated reminders"]
             ]
         },
-        {
-            id: "innerme",
-            label: "InnerMe",
-            icon: "sparkles",
-            items: [
-                ["swayphics-ai", "Chat"],
-                ["innerme-actions", "Action Centre"],
-                ["innerme-revenue", "Revenue Intelligence"],
-                ["innerme-intelligence", "Intelligence & Governance"],
-                ["innerme-provider-usage", "Provider Usage"]
-            ]
-        },
-        {
+{
             id: "crm",
             label: "Clients & Pipeline",
             icon: "users",
@@ -166,7 +154,7 @@
                 ["followups", "Follow-ups"]
             ]
         },
-        {
+{
             id: "delivery",
             label: "Work & Portfolio",
             icon: "briefcase",
@@ -176,7 +164,7 @@
                 ["portfolio", "Portfolio"]
             ]
         },
-        {
+{
             id: "billing",
             label: "Sales & Billing",
             icon: "receipt",
@@ -188,7 +176,7 @@
                 ["invoice-settings", "Partial payments"]
             ]
         },
-        {
+{
             id: "finance",
             label: "Finance",
             icon: "wallet",
@@ -196,7 +184,7 @@
                 ["budget", "Budget"]
             ]
         },
-        {
+{
             id: "website",
             label: "Website",
             icon: "globe",
@@ -206,7 +194,19 @@
                 ["cookie-analytics", "Cookie Analytics"]
             ]
         },
-        {
+{
+            id: "innerme",
+            label: "InnerMe",
+            icon: "sparkles",
+            items: [
+                ["swayphics-ai", "Chat"],
+                ["innerme-actions", "Action Centre"],
+                ["innerme-revenue", "Revenue Intelligence"],
+                ["innerme-intelligence", "Intelligence & Governance"],
+                ["innerme-provider-usage", "Provider Usage"]
+            ]
+        },
+{
             id: "admin",
             label: "Administration",
             icon: "shield",
@@ -217,7 +217,7 @@
                 ["team", "Team"]
             ]
         },
-        {
+{
             id: "settings",
             label: "Settings",
             icon: "settings",
@@ -226,7 +226,6 @@
             ]
         }
     ];
-
     const nav = navGroups.reduce(function (all, group) {
         return all.concat(group.items);
     }, []);
@@ -7017,6 +7016,21 @@ function renderShell() {
                         return "";
                     }
 
+                    if (group.id === "settings") {
+                        return (
+                            '<button type="button" class="sway-settings-direct-nav' +
+                            (state.currentView === "settings" ? " active" : "") +
+                            '" data-view="settings" aria-label="Settings" aria-current="' +
+                            (state.currentView === "settings" ? "page" : "false") +
+                            '">' +
+                                '<span class="sway-workspace-nav-group-icon" aria-hidden="true">' +
+                                    navGroupIcon("settings") +
+                                '</span>' +
+                                '<span>Settings</span>' +
+                            '</button>'
+                        );
+                    }
+
                     const containsCurrent =
                         group.items.some(function (item) {
                             return item[0] === state.currentView;
@@ -7025,10 +7039,7 @@ function renderShell() {
                     const isOpen =
                         openGroups[group.id] === true;
 
-                    const menuClass =
-                        group.id === "settings"
-                            ? "sway-workspace-nav-items sway-settings-nav-source"
-                            : "sway-workspace-nav-items";
+                    const menuClass = "sway-workspace-nav-items";
 
                     return (
                         '<section class="sway-workspace-nav-group ' +
@@ -7607,19 +7618,18 @@ function renderShell() {
 
     function liveBadge() {
         const status = state.realtimeStatus || "connecting";
+        const label =
+            status === "live"
+                ? "Realtime connected"
+                : status === "polling"
+                    ? "Fallback sync active"
+                    : "Connecting to updates";
 
         return (
             '<span class="sway-live-badge ' +
             esc(status) +
-            '">' +
-            '<i></i>' +
-            (
-                status === "live"
-                    ? "LIVE"
-                    : status === "polling"
-                        ? "LIVE SYNC"
-                        : "CONNECTING"
-            ) +
+            '" role="status" aria-live="polite">' +
+            label +
             "</span>"
         );
     }
