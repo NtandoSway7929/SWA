@@ -50,12 +50,12 @@ const groupMatches = [
 
 const expectedGroups = [
     ["overview", "Overview", ["overview", "insights", "reminders"]],
-    ["innerme", "InnerMe", ["swayphics-ai", "innerme-actions", "innerme-revenue", "innerme-intelligence", "innerme-provider-usage"]],
     ["crm", "Clients & Pipeline", ["enquiries", "leads", "clients", "communications", "email", "documents", "followups"]],
     ["delivery", "Work & Portfolio", ["projects", "tasks", "portfolio"]],
     ["billing", "Sales & Billing", ["quotes", "invoices", "payments", "services", "invoice-settings"]],
     ["finance", "Finance", ["budget"]],
     ["website", "Website", ["content", "testimonials", "cookie-analytics"]],
+    ["innerme", "InnerMe", ["swayphics-ai", "innerme-actions", "innerme-revenue", "innerme-intelligence", "innerme-provider-usage"]],
     ["admin", "Administration", ["activity", "portal-requests", "data-export", "team"]],
     ["settings", "Settings", ["settings"]]
 ];
@@ -133,9 +133,11 @@ assert.ok(
     "each accordion group must be associated with its nested destination panel"
 );
 assert.ok(
-    renderShell.includes("sway-settings-nav-source") &&
-    renderShell.includes('group.id === "settings"'),
-    "the Settings destination must remain compatible with its direct-navigation normalizer"
+    renderShell.includes('class="sway-settings-direct-nav') &&
+    renderShell.includes('data-view="settings"') &&
+    renderShell.includes('navGroupIcon("settings")') &&
+    !renderShell.includes("sway-settings-nav-source"),
+    "Settings must render once as a direct destination at the bottom of the sidebar"
 );
 assert.ok(
     renderShell.includes("activeGroup") &&
@@ -198,10 +200,9 @@ assert.ok(
     "the Settings module's direct-navigation normalizer must remain available"
 );
 assert.ok(
-    renderShell.includes('data-nav-menu="') &&
-    renderShell.includes('group.id === "settings"') &&
-    renderShell.includes("sway-settings-nav-source"),
-    "the Settings destination must remain discoverable by its existing normalizer"
+    renderShell.includes('data-view="settings"') &&
+    renderShell.includes("sway-settings-direct-nav"),
+    "the Settings destination must remain discoverable through its stable view identifier"
 );
 
 assert.ok(
@@ -521,9 +522,13 @@ assert.ok(
     "decorative arrows are removed without removing the navigation controls"
 );
 assert.ok(
-    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7"),
-    "the browser must load the updated admin visual system"
+    dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7") &&
+    dashboardHtml.includes("admin-experience-refinement.css?v=20261227-admin-experience-1"),
+    "the browser must load the consolidated visual system and the final refinement stylesheet"
 );
+assert.ok(!dashboardHtml.includes(">Authenticated<"), "the top bar must not display a redundant authenticated label");
+assert.ok(!dashboardHtml.includes("admin-theme-toggle-text"), "the theme control must remain icon-only");
+assert.ok(!settings.includes("Swayphics workspace</span>") && !settings.includes("Control the business workflow, invoice identity"), "Settings must not render a duplicate inner-page heading");
 
 assert.ok(
     redesignCss.includes("transition: none !important;") &&
