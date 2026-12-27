@@ -4,12 +4,12 @@
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "fix/admin-notification-panel-final-layout",
-    "commit": "0046306152ac24ec55c89bf1d301e873d653c5e3"
+    "commit": "019e3b607597761f3d885009b1d8eb8f07fac72f"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "0046306152ac24ec55c89bf1d301e873d653c5e3",
+    "sourceCommit": "019e3b607597761f3d885009b1d8eb8f07fac72f",
     "note": "Manifest refreshed for final, high-priority phone-notification layout overrides at the end of the admin dashboard source."
   },
   "scope": {
