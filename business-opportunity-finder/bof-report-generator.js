@@ -5,8 +5,12 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.BOFReportGenerator = api;
 })(typeof globalThis === "object" ? globalThis : this, function () {
-  // Pure report transformation. Synthetic-only input; never performs retrieval or persistence.
+  // Pure report transformation for synthetic fixtures and visitor-entered local reviews.
+  // This module never performs retrieval, transmission or persistence.
   const CLASSIFICATIONS = new Set(["OBSERVED", "SELF-REPORTED", "INFERRED", "UNVERIFIED"]);
+  const LOCAL_ASSERTION_BASES = new Set([
+    "visitor_direct_observation", "self_reported_statement", "inference", "unverified"
+  ]);
   const ASSESSMENTS = new Set(["opportunity_signal", "strength_signal", "context", "validation_needed"]);
   const CATEGORIES = Object.freeze({
     discoverability: {
@@ -97,10 +101,10 @@
   }
 
   function inspectEvidence(session) {
-    if (!session || session.mode !== "synthetic_fixture_only" ||
+    if (!session || !["synthetic_fixture_only", "local_manual_review"].includes(session.mode) ||
         session.provider_execution_enabled !== false ||
         session.retrieval_execution_enabled !== false) {
-      return fail("invalid_session", "A synthetic-only session with provider and retrieval execution disabled is required.");
+      return fail("invalid_session", "A supported local-only session with provider and retrieval execution disabled is required.");
     }
     if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "A report cannot attribute findings before the candidate is explicitly confirmed.");
@@ -117,9 +121,14 @@
           item.candidate_id !== session.confirmation.candidate_id ||
           item.identity_confirmation_id !== session.confirmation.identity_confirmation_id ||
           !CLASSIFICATIONS.has(item.classification) ||
+          (session.mode === "local_manual_review" && (
+            item.classification === "OBSERVED" ||
+            !LOCAL_ASSERTION_BASES.has(item.assertion_basis) ||
+            (item.classification === "INFERRED" && item.assertion_basis !== "inference")
+          )) ||
           typeof item.claim !== "string" || !item.claim.trim() ||
           item.independently_verified !== false) {
-        return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified.");
+        return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified. Local visitor-entered evidence cannot be classified as independently observed.");
       }
       if (!Array.isArray(item.supporting_evidence_ids)) {
         return fail("invalid_evidence", "Evidence support references must be an array.");
@@ -165,7 +174,10 @@
       explanation = "The claim is represented by a successful synthetic retrieval fixture. The record is still not independently verified, so this is not confirmation of real-world truth.";
     } else if (kinds.length === 1 && kinds[0] === "SELF-REPORTED") {
       label = "limited";
-      explanation = "The claim is self-reported and has not been independently corroborated. Treat it as context to validate, not an established external fact.";
+      const bases = sameArray(items.map((item) => item.assertion_basis).filter(Boolean));
+      explanation = bases.length === 1 && bases[0] === "visitor_direct_observation"
+        ? "The visitor reports personally observing this condition on the supplied page. BOF has not inspected that page or independently corroborated the note; treat it as visitor-reported evidence."
+        : "The claim is self-reported and has not been independently corroborated. Treat it as context to validate, not an established external fact.";
     } else if (kinds.length === 1 && kinds[0] === "INFERRED") {
       label = "limited";
       explanation = "The claim is an inference linked to supporting evidence. It remains an interpretation, not an observed fact, even when its references are present.";
@@ -264,6 +276,8 @@
           claim: item.claim,
           source_url: item.source_url,
           supporting_evidence_ids: Object.freeze(item.supporting_evidence_ids.slice()),
+          assertion_basis: item.assertion_basis || null,
+          context: item.context || "",
           independently_verified: false
         }))),
         confidence,
@@ -282,10 +296,10 @@
       request_id: session.request_id,
       candidate_id: session.confirmation.candidate_id,
       identity_confirmation_id: session.confirmation.identity_confirmation_id,
-      mode: "synthetic_fixture_only",
+      mode: session.mode,
       provider_execution_enabled: false,
       retrieval_execution_enabled: false,
-      generated_from: "session.evidence",
+      generated_from: session.mode === "local_manual_review" ? "visitor_entered_local_evidence" : "session.evidence",
       findings: Object.freeze(findings),
       opportunity_categories: Object.freeze(Object.keys(CATEGORIES).map((key) => Object.freeze({
         category: key,
@@ -300,7 +314,16 @@
         commercial_impact_claims: false,
         independent_verification: false
       }),
-      limitations: Object.freeze([
+      limitations: Object.freeze(session.mode === "local_manual_review" ? [
+        "All evidence was entered by a visitor and has not been independently verified by BOF.",
+        "Selecting a business confirms only the visitor's choice; it does not prove ownership, control or legal identity.",
+        "BOF did not search for, open, fetch or inspect any public page or source URL.",
+        "A visitor-reported direct observation remains self-reported evidence; it is not an independently observed fact.",
+        "INFERRED records remain interpretations and are never promoted to observed facts.",
+        "Recommendations are validation or testing suggestions, not promises of revenue, savings or conversion improvement.",
+        "Unclassified evidence is retained but does not generate a category-specific recommendation.",
+        "No numerical confidence, opportunity score, benchmark or automatic ranking is produced."
+      ] : [
         "All inputs are synthetic test fixtures and do not describe a real business.",
         "No search provider, crawler or public page was contacted by this report generator.",
         "OBSERVED means represented by a successful synthetic retrieval fixture; it does not mean independently verified.",
