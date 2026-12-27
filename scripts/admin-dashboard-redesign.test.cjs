@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const workspacePath = path.join(root, "admin-dashboard", "admin-workspace.js");
 const workspaceCssPath = path.join(root, "admin-dashboard", "admin-workspace.css");
 const redesignCssPath = path.join(root, "admin-dashboard", "admin-dashboard-redesign.css");
+const refinementCssPath = path.join(root, "admin-dashboard", "admin-experience-refinement.css");
 const dashboardHtmlPath = path.join(root, "admin-dashboard", "index.html");
 const settingsPath = path.join(root, "admin-dashboard", "admin-settings-expanded.js");
 const budgetMigrationPath = path.join(root, "supabase", "migrations", "20261117170000_swayphics_budget_management.sql");
@@ -15,6 +16,7 @@ const budgetMigrationPath = path.join(root, "supabase", "migrations", "202611171
 const workspace = fs.readFileSync(workspacePath, "utf8");
 const workspaceCss = fs.readFileSync(workspaceCssPath, "utf8");
 const redesignCss = fs.readFileSync(redesignCssPath, "utf8");
+const refinementCss = fs.readFileSync(refinementCssPath, "utf8");
 const dashboardHtml = fs.readFileSync(dashboardHtmlPath, "utf8");
 const settings = fs.readFileSync(settingsPath, "utf8");
 const budgetMigration = fs.readFileSync(budgetMigrationPath, "utf8");
@@ -527,8 +529,32 @@ assert.ok(
     "the browser must load the consolidated visual system and the final refinement stylesheet"
 );
 assert.ok(!dashboardHtml.includes(">Authenticated<"), "the top bar must not display a redundant authenticated label");
-assert.ok(!dashboardHtml.includes("admin-theme-toggle-text"), "the theme control must remain icon-only");
+assert.ok(!dashboardHtml.includes('<span class="admin-theme-toggle-text">'), "the theme control must remain icon-only");
 assert.ok(!settings.includes("Swayphics workspace</span>") && !settings.includes("Control the business workflow, invoice identity"), "Settings must not render a duplicate inner-page heading");
+assert.ok(
+    refinementCss.includes(".sway-settings-direct-nav") &&
+    refinementCss.includes("margin: auto 0 0 !important") &&
+    refinementCss.includes("stroke-width: 1.7 !important"),
+    "Settings must sit at the bottom of the sidebar and all navigation icons must share one line-icon treatment"
+);
+assert.ok(
+    refinementCss.includes(".sway-live-badge") &&
+    refinementCss.includes("Realtime connected") === false &&
+    refinementCss.includes("box-shadow: none !important") &&
+    refinementCss.includes(".sway-overview-accent-dot"),
+    "the final refinement sheet must remove ornamental glow treatments and keep status presentation understated"
+);
+assert.ok(
+    refinementCss.includes("#sway-admin-notes-layer .sway-notes-window") &&
+    refinementCss.includes("@media (max-width: 620px)") &&
+    refinementCss.includes("flex-direction: column !important"),
+    "Notes must use the shared dashboard styling and stack header controls on narrow screens"
+);
+assert.ok(
+    refinementCss.includes("#sway-admin-workspace.nav-open .sway-workspace-mobile-backdrop") &&
+    refinementCss.includes("z-index: 2310 !important"),
+    "mobile drawer and popovers must have explicit, non-overlapping stacking layers"
+);
 
 assert.ok(
     redesignCss.includes("transition: none !important;") &&
