@@ -13715,6 +13715,7 @@ function simpleBars(items, color) {
         const modal = document.createElement("div");
         modal.className = "sway-client360-modal";
         modal.id = modalId;
+        modal.setAttribute("data-client-id", client.id);
 
         modal.innerHTML =
             '<div class="sway-client360-backdrop" data-close-client360></div>' +
@@ -14024,7 +14025,7 @@ function simpleBars(items, color) {
                 "</div>" +
             "</section>";
 
-        workspace.appendChild(modal);
+        document.body.appendChild(modal);
 
         modal
             .querySelectorAll("[data-send-email-type]")
@@ -14110,6 +14111,16 @@ function simpleBars(items, color) {
                 openDocumentUploadModal(
                     button.dataset.uploadClientDocument
                 );
+            });
+        });
+
+        modal.querySelectorAll("[data-view-target]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const view = button.dataset.viewTarget;
+                modal.remove();
+                state.currentView = view;
+                renderShell();
+                renderView();
             });
         });
 
