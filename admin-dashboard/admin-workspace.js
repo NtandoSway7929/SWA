@@ -14145,6 +14145,71 @@ function simpleBars(items, color) {
         const section = function(title, body) {
             return '<section class="sway-client360-section sway-admin-onboarding-section"><div class="sway-client360-section-head"><h4>' + esc(title) + '</h4></div>' + body + '</section>';
         };
+        const exportButton = function(format, label) {
+            return '<button type="button" class="sway-workspace-button" data-export-onboarding="' + format + '"' + (!row ? ' disabled title="No onboarding submission exists yet"' : '') + '>' + label + '</button>';
+        };
+        const exportValue = function(value) {
+            if (value == null || value === "") return "Not provided";
+            if (Array.isArray(value) || (typeof value === "object" && value !== null)) return JSON.stringify(value, null, 2);
+            return String(value);
+        };
+        const exportHtml = function(value) {
+            return String(value == null ? "" : value).replace(/[&<>"']/g, function(character) {
+                return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character];
+            });
+        };
+        const downloadExport = function(content, mime, filename) {
+            const blob = new Blob(["\\ufeff", content], { type: mime + ";charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = filename;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            window.setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+        };
+        const exportOnboarding = async function(format, printWindow) {
+            if (!row) throw new Error("There is no onboarding submission to export.");
+            const fields = Object.keys(row).filter(function(key) {
+                return !["id", "client_id"].includes(key);
+            }).map(function(key) {
+                return { label: formatDisplayText(key.replace(/_/g, " ")), value: exportValue(row[key]) };
+            });
+            const assets = state.clientOnboardingAssets.filter(function(asset) { return asset.client_id === clientId; });
+            const assetLinks = await Promise.all(assets.map(async function(asset) {
+                try {
+                    const result = await api("/storage/v1/object/sign/swayphics-client-files", {
+                        method: "POST",
+                        body: JSON.stringify({ paths: [asset.file_path], expiresIn: 600 })
+                    });
+                    const signed = result && result.data && result.data[0] ? result.data[0].signedURL : (result && result[0] ? result[0].signedURL : "");
+                    return { name: asset.original_name || "Uploaded file", url: signed ? SUPABASE_URL + "/storage/v1" + signed : "", size: formatAssetSize(asset.size_bytes), type: asset.mime_type || "File" };
+                } catch (_) {
+                    return { name: asset.original_name || "Uploaded file", url: "", size: formatAssetSize(asset.size_bytes), type: asset.mime_type || "File" };
+                }
+            }));
+            const title = (client.business_name || "Client") + " - Swayphics Onboarding";
+            const rows = fields.map(function(item) {
+                return "<tr><th>" + exportHtml(item.label) + "</th><td><pre>" + exportHtml(item.value) + "</pre></td></tr>";
+            }).join("");
+            const assetRows = assetLinks.map(function(asset) {
+                return "<tr><th>" + exportHtml(asset.name) + "</th><td>" + exportHtml(asset.type + " · " + asset.size) + (asset.url ? ' · <a href="' + exportHtml(asset.url) + '">Open securely (link expires in 10 minutes)</a>' : " · Secure link unavailable; retrieve from the admin dashboard") + "</td></tr>";
+            }).join("");
+            const documentHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + exportHtml(title) + '</title><style>body{font:14px Arial,sans-serif;color:#172033;margin:36px}h1{color:#002096;font-size:24px;margin:0 0 6px}.brand{color:#0152f4;font-weight:bold;letter-spacing:2px;font-size:11px}p{color:#667085}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border:1px solid #dce3ef;text-align:left;vertical-align:top}th{width:30%;background:#f3f6fb;color:#002096}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px Arial,sans-serif;margin:0}a{color:#0152f4}footer{margin-top:28px;color:#667085;font-size:11px}@media print{body{margin:18mm}tr{page-break-inside:avoid}}</style></head><body><div class="brand">SWAYPHICS · EMPOWERING THROUGH DESIGN</div><h1>' + exportHtml(title) + '</h1><p>Client onboarding record · Exported ' + exportHtml(new Date().toLocaleString("en-ZA")) + '</p><table><tbody><tr><th>Client</th><td>' + exportHtml(client.business_name || "Client") + '</td></tr><tr><th>Contact</th><td>' + exportHtml(client.contact_name || "") + '</td></tr><tr><th>Email</th><td>' + exportHtml(client.email || "") + '</td></tr><tr><th>Phone</th><td>' + exportHtml(client.phone || "") + '</td></tr></tbody></table><h2>Submitted onboarding information</h2><table><tbody>' + rows + '</tbody></table><h2>Uploaded supporting assets</h2><table><tbody>' + (assetRows || '<tr><td colspan="2">No uploaded assets recorded.</td></tr>') + '</tbody></table><footer>Confidential client information. Handle and store securely. This export reflects the onboarding record available at the time of export.</footer></body></html>';
+            const safeName = String(client.business_name || "client").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "") || "client";
+            if (format === "pdf") {
+                if (!printWindow) throw new Error("The print window was blocked. Allow pop-ups and try again.");
+                printWindow.document.open(); printWindow.document.write(documentHtml); printWindow.document.close();
+                printWindow.onload = function(){ printWindow.focus(); printWindow.print(); };
+            } else if (format === "word") {
+                downloadExport(documentHtml, "application/msword", safeName + "-onboarding.doc");
+            } else if (format === "excel") {
+                const excelRows = fields.map(function(item) { return "<tr><td>" + exportHtml(item.label) + "</td><td>" + exportHtml(item.value) + "</td></tr>"; }).join("");
+                const excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Onboarding</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table><tr><th>Field</th><th>Submitted value</th></tr>' + excelRows + '</table></body></html>';
+                downloadExport(excelHtml, "application/vnd.ms-excel", safeName + "-onboarding.xls");
+            }
+        };
         modal.innerHTML =
             '<div class="sway-client360-backdrop" data-close-onboarding></div>' +
             '<section class="sway-client360-card sway-admin-onboarding-modal" role="dialog" aria-modal="true">' +
@@ -14164,10 +14229,29 @@ function simpleBars(items, color) {
                     })()) +
                     '<div class="sway-admin-onboarding-meta"><span>Updated ' + esc(dateTime(row.updated_at)) + '</span>' + (row.submitted_at ? '<span>Submitted ' + esc(dateTime(row.submitted_at)) + '</span>' : '') + '</div>'
                     : '<div class="sway-client360-empty">This client has not started the onboarding form yet.</div>') +
+                (row ? '<div class="sway-client360-footer sway-onboarding-export-actions"><span>Export submission</span>' + exportButton("pdf", "PDF") + exportButton("word", "Word") + exportButton("excel", "Excel") + '</div>' : '') +
                 '<div class="sway-client360-footer"><button type="button" class="sway-workspace-button primary" data-close-onboarding>Done</button></div>' +
             '</section>';
         workspace.appendChild(modal);
         modal.querySelectorAll("[data-close-onboarding]").forEach(function(button){ button.addEventListener("click", function(){ modal.remove(); }); });
+        modal.querySelectorAll("[data-export-onboarding]").forEach(function(button) {
+            button.addEventListener("click", async function() {
+                const format = button.dataset.exportOnboarding;
+                const printWindow = format === "pdf" ? window.open("", "_blank") : null;
+                const original = button.textContent;
+                button.disabled = true;
+                button.textContent = "Preparing…";
+                try {
+                    await exportOnboarding(format, printWindow);
+                } catch (error) {
+                    if (printWindow) printWindow.close();
+                    swayAlert(error && error.message || "The onboarding export could not be created.");
+                } finally {
+                    button.disabled = false;
+                    button.textContent = original;
+                }
+            });
+        });
         modal.querySelectorAll("[data-open-onboarding-asset]").forEach(function(button){
             button.addEventListener("click", async function(){
                 const original = button.textContent;
