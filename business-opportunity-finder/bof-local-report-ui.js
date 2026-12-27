@@ -162,11 +162,9 @@
  
   function safeFilePart(value) {
     const safe = String(value || "business")
-      .normalize("NFKD")
-      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
       .replace(/[^a-zA-Z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .toLowerCase()
       .slice(0, 48);
     return safe || "business";
   }
