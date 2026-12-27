@@ -11382,7 +11382,7 @@ body.sway-dark-mode .sway-proposal-linked-quote { border-color: #2A3A58; }
 .sway-client360-modal {
     position: fixed !important;
     inset: 0 !important;
-    z-index: 100001 !important;
+    z-index: 99998 !important;
     display: flex !important;
     align-items: center;
     justify-content: center;
