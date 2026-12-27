@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main", "feature/admin-table-controls-phase-2", "design/admin-dashboard-top-nav-hybrid-hero", "feature/automatic-payment-receipts"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "fix/onboarding-export-csp-inventory"]
 
 jobs:
   validate:
@@ -159,6 +159,12 @@ jobs:
 
       - name: Test client portal onboarding promotions
         run: node scripts/client-portal-onboarding-promotions.test.cjs
+
+      - name: Validate native onboarding Office export generator
+        run: node --check admin-dashboard/client-onboarding-ooxml.js
+
+      - name: Test native onboarding Office packages
+        run: node scripts/client-onboarding-ooxml.test.cjs
 
       - name: Test client onboarding exports
         run: node scripts/client-onboarding-export.test.cjs

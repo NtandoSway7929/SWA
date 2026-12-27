@@ -11345,3 +11345,33 @@ body.sway-dark-mode .sway-proposal-linked-quote { border-color: #2A3A58; }
     .sway-admin-onboarding-modal .sway-onboarding-export-actions>span{flex-basis:100%;margin:0 0 3px}
     .sway-admin-onboarding-modal .sway-onboarding-export-actions .sway-workspace-button{flex:1}
 }
+
+
+/* Client onboarding bulk selection and export */
+.sway-client-bulk-actions {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+    gap:8px;
+}
+.sway-client-onboarding-select {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:10px 0 0;
+    color:#56627a;
+    font-size:.72rem;
+    font-weight:650;
+}
+.sway-client-onboarding-select input {
+    width:16px;
+    min-width:16px;
+    min-height:16px;
+    margin:0;
+    accent-color:#0152F4;
+}
+@media(max-width:560px) {
+    .sway-client-bulk-actions { width:100%; justify-content:stretch; }
+    .sway-client-bulk-actions .sway-workspace-button { flex:1; }
+}
