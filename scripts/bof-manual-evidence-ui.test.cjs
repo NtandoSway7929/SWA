@@ -15,6 +15,7 @@ class Element {
     this.listeners = {};
     this.textContent = "";
     this.className = "";
+    this.disabled = false;
   }
   addEventListener(type, callback) {
     (this.listeners[type] ||= []).push(callback);
@@ -25,17 +26,24 @@ class Element {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; this.textContent = ""; }
   reset() {
-    for (const id of ["evidence-claim", "evidence-source", "evidence-context"]) {
+    for (const id of ["evidence-claim", "evidence-source", "evidence-context", "evidence-finding-group", "evidence-support"]) {
       if (this.elements[id]) this.elements[id].value = "";
     }
     if (this.elements["evidence-type"]) this.elements["evidence-type"].value = "visitor_observed";
+    if (this.elements["evidence-category"]) this.elements["evidence-category"].value = "";
+    if (this.elements["evidence-assessment"]) this.elements["evidence-assessment"].value = "";
   }
+}
+
+class CustomEvent {
+  constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
 }
 
 function harness() {
   const ids = [
     "manual-evidence-panel", "manual-evidence-form", "evidence-claim",
     "evidence-source", "evidence-type", "evidence-context",
+    "evidence-category", "evidence-assessment", "evidence-finding-group", "evidence-support",
     "clear-evidence", "evidence-status", "evidence-list"
   ];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
@@ -49,13 +57,14 @@ function harness() {
     dispatchEvent(event) { for (const callback of listeners[event.type] || []) callback(event); }
   };
   const document = { getElementById: id => elements[id] || null, createElement: () => new Element() };
-  vm.runInNewContext(source, { window, document }, { filename: "bof-manual-evidence-ui.js" });
+  vm.runInNewContext(source, { window, document, CustomEvent }, { filename: "bof-manual-evidence-ui.js" });
   return { elements, window };
 }
 
 function confirm(window) {
   window.dispatchEvent({ type: "bof:candidate-decision", detail: {
     requestId: "request-1", candidateId: "candidate-1", decision: "confirm",
+    identityConfirmationId: "confirmation-1",
     candidate: { candidate_state: "confirmed_by_user" }
   }});
 }
@@ -82,13 +91,33 @@ test("adds and renders a visitor-entered note without upgrading verification", (
   elements["evidence-context"].value = "Manually checked by visitor.";
   elements["manual-evidence-form"].dispatch("submit");
   assert.equal(elements["evidence-list"].children.length, 1);
-  assert.match(elements["evidence-list"].children[0].children[2].textContent, /Not independently verified/);
+  const rendered = elements["evidence-list"].children[0].children.map(item => item.textContent).join(" ");
+  assert.match(rendered, /SELF-REPORTED/);
+  assert.match(rendered, /Not independently verified/);
   assert.match(elements["evidence-status"].textContent, /has not been independently verified/);
+});
+
+test("passes category annotations and supporting evidence references to the local session", () => {
+  const { elements, window } = harness();
+  const events = [];
+  const originalDispatch = window.dispatchEvent;
+  window.dispatchEvent = event => { events.push(event); originalDispatch(event); };
+  confirm(window);
+  elements["evidence-claim"].value = "A booking route is described by the visitor.";
+  elements["evidence-source"].value = "https://example.com/booking";
+  elements["evidence-category"].value = "conversion";
+  elements["evidence-assessment"].value = "context";
+  elements["evidence-finding-group"].value = "Booking journey";
+  elements["manual-evidence-form"].dispatch("submit");
+  const updated = events.find(event => event.type === "bof:manual-evidence-updated" && event.detail.notes.length === 1);
+  assert.ok(updated);
+  assert.equal(updated.detail.notes[0].category, "conversion");
+  assert.equal(updated.detail.notes[0].assessment, "context");
+  assert.match(updated.detail.notes[0].finding_id, /booking-journey/);
 });
 
 test("clears notes on Clear, review reset and page exit", () => {
   const { elements, window } = harness();
-  elements["manual-evidence-panel"].hidden = true;
   confirm(window);
   elements["evidence-claim"].value = "Claim";
   elements["evidence-source"].value = "https://example.com";
@@ -105,7 +134,6 @@ test("clears notes on Clear, review reset and page exit", () => {
   elements["evidence-claim"].value = "Claim";
   elements["evidence-source"].value = "https://example.com";
   elements["manual-evidence-form"].dispatch("submit");
-  for (const callback of []) callback();
   window.dispatchEvent({ type: "pagehide" });
   assert.equal(elements["manual-evidence-panel"].hidden, true);
   assert.equal(elements["evidence-list"].children[0].textContent, "No evidence notes have been added.");
