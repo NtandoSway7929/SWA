@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T17:12:00Z",
+  "generatedAt": "2026-12-27T17:45:00Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "fix/admin-phone-notification-panel",
-    "commit": "10768ac67029bd36f33b94b148704c95771f648a"
+    "branch": "fix/admin-notification-panel-final-layout",
+    "commit": "0046306152ac24ec55c89bf1d301e873d653c5e3"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "10768ac67029bd36f33b94b148704c95771f648a",
-    "note": "Manifest refreshed for the Swayphics admin phone-notification control. The current dashboard inline script and style hashes are recorded; source-level inventory only."
+    "sourceCommit": "0046306152ac24ec55c89bf1d301e873d653c5e3",
+    "note": "Manifest refreshed for final, high-priority phone-notification layout overrides at the end of the admin dashboard source."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -24,10 +24,10 @@
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
-    "inlineStyleBlocks": 67,
-    "inlineStyleBytes": 712087,
-    "inlineStyleHashEntries": 67,
-    "uniqueInlineStyleHashes": 63,
+    "inlineStyleBlocks": 68,
+    "inlineStyleBytes": 715710,
+    "inlineStyleHashEntries": 68,
+    "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
     "inlineStyleAttributes": 119,
     "pagesWithQuotedInlineEventHandlers": 0,
@@ -80,8 +80,8 @@
         "sha256-12hVjxDZV/3GzkfMONIvYPexBiV8wvQ8/ax2oKU3N4M=",
         "sha256-J4nh8z3Fi4aSW+wHWBoWmz8HCUipd1q45vm5VbEbOeA="
       ],
-      "inlineStyleBlockCount": 32,
-      "inlineStyleBytes": 442618,
+      "inlineStyleBlockCount": 33,
+      "inlineStyleBytes": 446241,
       "inlineStyleHashes": [
         "sha256-VpVTOlMRhpYgL5VUDhOBHKleIHjnYNxlhRuIjFVgkBk=",
         "sha256-3eEjbSb3ttkZ+Gqtm+B3FsI9DamzYdgeDJMraVhHQ2M=",
@@ -114,7 +114,8 @@
         "sha256-moV+dIImltzrwArcdcdGPrQCjA+QRa2wDwMWQAPqVwE=",
         "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
         "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
-        "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc="
+        "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc=",
+        "sha256-F2yHyvj2h0FLivQB4T1yUK5R2+Hy7p3/UCs8m6QVAO0="
       ],
       "inlineStyleAttributeCount": 63,
       "inlineEventHandlerCount": 0,
@@ -747,7 +748,6 @@
     }
   ],
   "inlineStyleHashes": [
-    "sha256-1VNnpiH3CX6aXoAy2aEbrRXicYZnKw9Mz11OAOSc1i4=",
     "sha256-1wH900O3FK2SizAdLYDHIWiwAr79ZxRvguanGF2ixM0=",
     "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE=",
     "sha256-3eEjbSb3ttkZ+Gqtm+B3FsI9DamzYdgeDJMraVhHQ2M=",
@@ -761,6 +761,7 @@
     "sha256-9oz0GwAQX7GJC7MrUeCIfQjMOosE5iuz8bs6s2zsz58=",
     "sha256-DSSZu65VvCpUjQB9lqOeFJoB9O7eN0guZERW5KsEnYU=",
     "sha256-Df9xnZTHltTCbt2cKpehEh6MlWlDfGI/v0p94SJkcZ4=",
+    "sha256-F2yHyvj2h0FLivQB4T1yUK5R2+Hy7p3/UCs8m6QVAO0=",
     "sha256-GCSB4yRME2a1o0HS7lVxabO/vI2N8HO0/0L1/m9ftwA=",
     "sha256-I+aVGGcCbDmXwhgm8tbWDQ9nyE4MnJ3Fnlttiy8ygxI=",
     "sha256-JtTqQQZtJcuf4oT8nMrBdNE6O55cr5Yz45BepFymkb8=",
@@ -777,6 +778,7 @@
     "sha256-TETFluNCcnyNfhSngsEqvV3783uLrjRILJ7h3L+Lo4k=",
     "sha256-Vou3Vdm5vd9rM4iIfKBewcAnp+qumDmk2H/X9rkc9Tk=",
     "sha256-VpVTOlMRhpYgL5VUDhOBHKleIHjnYNxlhRuIjFVgkBk=",
+    "sha256-WAONc77ip9brEcMIOnOpigZeqWJOLs/Su5D/3qigEh4=",
     "sha256-XJvn7A/1pkOMaSmTQHBsnqx6RBAGDKrbVx0ZMYax2BY=",
     "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
     "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
