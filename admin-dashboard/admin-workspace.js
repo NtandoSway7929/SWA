@@ -14206,7 +14206,8 @@ function simpleBars(items, color) {
                 downloadExport(documentHtml, "application/msword", safeName + "-onboarding.doc");
             } else if (format === "excel") {
                 const excelRows = fields.map(function(item) { return "<tr><td>" + exportHtml(item.label) + "</td><td>" + exportHtml(item.value) + "</td></tr>"; }).join("");
-                const excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Onboarding</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table><tr><th>Field</th><th>Submitted value</th></tr>' + excelRows + '</table></body></html>';
+                const excelAssets = assetLinks.map(function(asset) { return "<tr><td>Uploaded asset · " + exportHtml(asset.name) + "</td><td>" + exportHtml(asset.type + " · " + asset.size + (asset.url ? " · " + asset.url : " · Secure link unavailable")) + "</td></tr>"; }).join("");
+                const excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Onboarding</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table><tr><th>Field</th><th>Submitted value</th></tr>' + excelRows + excelAssets + '</table></body></html>';
                 downloadExport(excelHtml, "application/vnd.ms-excel", safeName + "-onboarding.xls");
             }
         };
