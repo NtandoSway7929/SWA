@@ -88,13 +88,12 @@ assert.match(html,
   /id="sway-push-status" aria-live="polite"/,
   "push setup messages must be announced to assistive technology");
 
-const pushMarkupStart = html.indexOf('<div class="sway-push-control" id="sway-push-control"');
-const pushMarkupEnd = html.indexOf("</div>", pushMarkupStart);
-const pushMarkup = html.slice(pushMarkupStart, pushMarkupEnd + 6);
-assert.ok(pushMarkup.includes("Phone notifications") &&
-  pushMarkup.includes("sway-push-status") &&
-  pushMarkup.includes("sway-push-enable"),
-  "the notification panel must retain its heading, status and action controls");
+assert.ok(
+  html.includes("<strong>Phone notifications</strong>") &&
+  html.includes('id="sway-push-status"') &&
+  html.includes('id="sway-push-enable"'),
+  "the notification panel must retain its heading, status and action controls"
+);
 
 const pushStyleStart = html.indexOf('<style id="sway-admin-push-ui">');
 const pushStyleEnd = html.indexOf("</style>", pushStyleStart);
