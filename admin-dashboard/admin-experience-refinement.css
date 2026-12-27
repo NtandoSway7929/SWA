@@ -629,7 +629,8 @@ body.sway-dark-mode #sway-admin-notes-layer .sway-notes-delete {
     }
 
     #sway-admin-notes-layer .sway-notes-header {
-        align-items: flex-start !important;
+        align-items: stretch !important;
+        flex-direction: column !important;
         gap: 10px !important;
         padding: max(14px, env(safe-area-inset-top)) 14px 12px !important;
     }
@@ -648,9 +649,11 @@ body.sway-dark-mode #sway-admin-notes-layer .sway-notes-delete {
     }
 
     #sway-admin-notes-layer .sway-notes-header-actions {
-        max-width: 42% !important;
+        width: 100% !important;
+        max-width: none !important;
+        flex-direction: row !important;
         flex-wrap: wrap !important;
-        justify-content: flex-end !important;
+        justify-content: flex-start !important;
         gap: 6px !important;
     }
 
