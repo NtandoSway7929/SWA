@@ -201,3 +201,101 @@ test("report taxonomy includes all supported opportunity categories and no ranki
   assert.equal(result.report.report_controls.numerical_confidence, false);
   assert.equal(result.report.report_controls.commercial_impact_claims, false);
 });
+
+
+function localManualSession(evidence) {
+  return {
+    mode: "local_manual_review",
+    request_id: "local-review-001",
+    confirmation: {
+      state: "confirmed_by_user",
+      candidate_id: "manual-candidate-1",
+      identity_confirmation_id: "local-confirmation-1"
+    },
+    provider_execution_enabled: false,
+    retrieval_execution_enabled: false,
+    evidence: evidence.map((item) => ({
+      request_id: "local-review-001",
+      candidate_id: "manual-candidate-1",
+      identity_confirmation_id: "local-confirmation-1",
+      independently_verified: false,
+      provenance: "visitor_entered",
+      supporting_evidence_ids: [],
+      ...item
+    })),
+    coverage: [
+      { source_id: "discovery", state: "not_attempted" },
+      { source_id: "retrieval", state: "not_attempted" }
+    ]
+  };
+}
+
+test("local manual reports preserve visitor-reported observations and explain their provenance", () => {
+  const result = generator.generateReport(localManualSession([{
+    evidence_id: "manual-1",
+    claim: "Visitor says the page displayed a booking link.",
+    source_url: "https://example.com/booking",
+    classification: "SELF-REPORTED",
+    assertion_basis: "visitor_direct_observation",
+    category: "conversion",
+    assessment: "opportunity_signal",
+    finding_id: "booking",
+    context: "Visitor entered this note after opening the source independently."
+  }]));
+  assert.equal(result.ok, true);
+  assert.equal(result.report.mode, "local_manual_review");
+  assert.equal(result.report.generated_from, "visitor_entered_local_evidence");
+  assert.equal(result.report.findings[0].evidence[0].classification, "SELF-REPORTED");
+  assert.equal(result.report.findings[0].evidence[0].assertion_basis, "visitor_direct_observation");
+  assert.match(result.report.findings[0].confidence.explanation, /visitor reports personally observing/);
+  assert.match(result.report.limitations.join(" "), /BOF did not search for, open, fetch or inspect/);
+  assert.equal(result.report.findings[0].evidence[0].independently_verified, false);
+});
+
+test("local manual reports retain inference labels and supporting evidence references", () => {
+  const result = generator.generateReport(localManualSession([
+    {
+      evidence_id: "manual-source",
+      claim: "The visitor says messaging is used for enquiries.",
+      source_url: "https://example.com/contact",
+      classification: "SELF-REPORTED",
+      assertion_basis: "self_reported_statement",
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "enquiry-route"
+    },
+    {
+      evidence_id: "manual-inference",
+      claim: "Messaging may be an important enquiry route.",
+      source_url: "https://example.com/contact",
+      classification: "INFERRED",
+      assertion_basis: "inference",
+      supporting_evidence_ids: ["manual-source"],
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "enquiry-route"
+    }
+  ]));
+  assert.equal(result.ok, true);
+  const finding = result.report.findings[0];
+  assert.deepEqual(finding.evidence.map((item) => item.classification), ["SELF-REPORTED", "INFERRED"]);
+  assert.deepEqual(finding.evidence[1].supporting_evidence_ids, ["manual-source"]);
+  assert.match(finding.confidence.explanation, /inferred parts remain interpretations/);
+  assert.equal(finding.recommendation.mode, "validate_then_pilot");
+});
+
+test("local manual mode rejects OBSERVED because it has not retrieved or independently checked a source", () => {
+  const result = generator.generateReport(localManualSession([{
+    evidence_id: "false-observation",
+    claim: "Unverified visitor assertion.",
+    source_url: "https://example.com",
+    classification: "OBSERVED",
+    assertion_basis: "visitor_direct_observation",
+    supporting_evidence_ids: [],
+    category: "discoverability",
+    assessment: "opportunity_signal",
+    finding_id: "discovery"
+  }]));
+  assert.equal(result.ok, false);
+  assert.equal(result.state, "invalid_evidence");
+});

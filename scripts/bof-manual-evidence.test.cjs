@@ -3,22 +3,37 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const core = require("../business-opportunity-finder/bof-manual-evidence.js");
-const active = { request_id: "request-1", candidate_id: "candidate-1", candidate: { candidate_state: "confirmed_by_user" } };
-const input = { claim: "The website displays an appointment enquiry form.", source_url: "https://example.com/services", evidence_type: "visitor_observed", context: "Seen by the visitor on the supplied public page." };
+const active = {
+  request_id: "request-1",
+  candidate_id: "candidate-1",
+  identity_confirmation_id: "confirmation-1",
+  candidate: { candidate_state: "confirmed_by_user" }
+};
+const input = {
+  claim: "The website displays an appointment enquiry form.",
+  source_url: "https://example.com/services",
+  evidence_type: "visitor_observed",
+  context: "Seen by the visitor on the supplied public page."
+};
 
-test("records a scoped manual note without claiming independent verification", () => {
+test("records a scoped visitor-reported observation without claiming independent verification", () => {
   const result = core.add(input, active, []);
   assert.equal(result.ok, true);
   assert.equal(result.note.request_id, "request-1");
   assert.equal(result.note.candidate_id, "candidate-1");
+  assert.equal(result.note.identity_confirmation_id, "confirmation-1");
+  assert.equal(result.note.classification, "SELF-REPORTED");
+  assert.equal(result.note.assertion_basis, "visitor_direct_observation");
   assert.equal(result.note.provenance, "visitor_entered");
+  assert.equal(result.note.independently_verified, false);
   assert.equal(result.note.verification_status, "not_independently_verified");
   assert.equal(Object.isFrozen(result.note), true);
 });
 
-test("requires a user-confirmed candidate", () => {
+test("requires a user-confirmed candidate and a local confirmation identifier", () => {
   const result = core.add(input, { ...active, candidate: { candidate_state: "awaiting_user_confirmation" } }, []);
   assert.equal(result.state, "identity_not_confirmed");
+  assert.equal(core.add(input, { ...active, identity_confirmation_id: "" }, []).state, "identity_not_confirmed");
 });
 
 test("rejects invalid URLs, credentials, schemes and oversized claims", () => {
@@ -32,16 +47,45 @@ test("rejects unknown evidence classifications and enforces the per-review cap",
   assert.equal(core.add(input, active, Array.from({ length: 50 }, (_, i) => ({ evidence_id: String(i) }))).state, "limit_reached");
 });
 
-test("does not mutate the supplied note collection", () => {
+test("requires category and assessment together and accepts only supported annotations", () => {
+  assert.equal(core.add({ ...input, category: "conversion" }, active, []).state, "incomplete_annotation");
+  assert.equal(core.add({ ...input, assessment: "opportunity_signal" }, active, []).state, "incomplete_annotation");
+  assert.equal(core.add({ ...input, category: "other", assessment: "opportunity_signal" }, active, []).state, "invalid_category");
+  const result = core.add({ ...input, category: "conversion", assessment: "opportunity_signal" }, active, []);
+  assert.equal(result.ok, true);
+  assert.equal(result.note.category, "conversion");
+  assert.equal(result.note.assessment, "opportunity_signal");
+});
+
+test("inferences require references to earlier evidence notes", () => {
+  assert.equal(core.add({ ...input, evidence_type: "inferred" }, active, []).state, "inference_requires_support");
+  const earlier = core.add(input, active, []).note;
+  const inference = core.add({
+    ...input,
+    evidence_type: "inferred",
+    supporting_evidence_ids: [earlier.evidence_id]
+  }, active, [earlier]);
+  assert.equal(inference.ok, true);
+  assert.equal(inference.note.classification, "INFERRED");
+  assert.deepEqual(inference.note.supporting_evidence_ids, [earlier.evidence_id]);
+  assert.equal(core.add({
+    ...input, evidence_type: "inferred", supporting_evidence_ids: ["missing-id"]
+  }, active, [earlier]).state, "missing_evidence_reference");
+});
+
+test("group labels create stable group identifiers while unlabelled notes remain separate", () => {
+  const first = core.add({ ...input, finding_label: "Booking friction" }, active, []);
+  const second = core.add({ ...input, claim: "Customers ask for help booking.", finding_label: "Booking friction" }, active, [first.note]);
+  const separate = core.add({ ...input, claim: "Different issue" }, active, [first.note, second.note]);
+  assert.equal(first.note.finding_id, second.note.finding_id);
+  assert.notEqual(first.note.finding_id, separate.note.finding_id);
+});
+
+test("does not mutate the supplied note collection or reuse removed identifiers", () => {
   const existing = [];
   core.add(input, active, existing);
   assert.equal(existing.length, 0);
-});
-
-
-test("does not reuse evidence identifiers after a note has been removed", () => {
-  const existing = [{ evidence_id: "manual-evidence-2" }];
-  const result = core.add(input, active, existing);
+  const result = core.add(input, active, [{ evidence_id: "manual-evidence-2" }]);
   assert.equal(result.ok, true);
   assert.equal(result.note.evidence_id, "manual-evidence-3");
 });

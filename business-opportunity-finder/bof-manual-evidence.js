@@ -6,46 +6,116 @@
   if (root) root.BOFManualEvidence = api;
 })(typeof globalThis === "object" ? globalThis : this, function () {
   const labels = Object.freeze({
-    visitor_observed: "Visitor says they personally observed this",
+    visitor_observed: "Visitor-reported direct observation",
     self_reported: "Self-reported statement",
-    inferred: "Inference",
+    inferred: "Inference from supporting evidence",
     unverified: "Unverified item"
   });
+  const classifications = Object.freeze({
+    visitor_observed: "SELF-REPORTED",
+    self_reported: "SELF-REPORTED",
+    inferred: "INFERRED",
+    unverified: "UNVERIFIED"
+  });
+  const assertionBases = Object.freeze({
+    visitor_observed: "visitor_direct_observation",
+    self_reported: "self_reported_statement",
+    inferred: "inference",
+    unverified: "unverified"
+  });
+  const categories = Object.freeze([
+    "discoverability", "conversion", "trust_credibility", "customer_experience",
+    "accessibility", "operations", "revenue_partnerships"
+  ]);
+  const assessments = Object.freeze([
+    "opportunity_signal", "strength_signal", "context", "validation_needed"
+  ]);
   const allowed = Object.keys(labels);
+
+  function fail(state, reason) {
+    return { ok: false, state, reason };
+  }
+
+  function findingId(label, evidenceId) {
+    if (!label) return "manual-finding-" + evidenceId;
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
+    return slug ? "manual-group-" + slug : "manual-finding-" + evidenceId;
+  }
+
   function add(input, active, existing) {
     if (!active || typeof active.request_id !== "string" || !active.request_id ||
         typeof active.candidate_id !== "string" || !active.candidate_id ||
+        typeof active.identity_confirmation_id !== "string" || !active.identity_confirmation_id ||
         !active.candidate || active.candidate.candidate_state !== "confirmed_by_user") {
-      return { ok: false, state: "identity_not_confirmed", reason: "Confirm a candidate in this review before recording evidence." };
+      return fail("identity_not_confirmed", "Confirm a candidate in this review before recording evidence.");
     }
     if (!Array.isArray(existing) || existing.length >= 50) {
-      return { ok: false, state: "limit_reached", reason: "A maximum of 50 notes is allowed for one local review." };
+      return fail("limit_reached", "A maximum of 50 notes is allowed for one local review.");
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) {
-      return { ok: false, state: "invalid_input", reason: "Evidence details are required." };
+      return fail("invalid_input", "Evidence details are required.");
     }
     const claim = typeof input.claim === "string" ? input.claim.trim() : "";
     const context = typeof input.context === "string" ? input.context.trim() : "";
     const evidenceType = input.evidence_type;
+    const category = typeof input.category === "string" && input.category ? input.category : "unclassified";
+    const assessment = typeof input.assessment === "string" && input.assessment ? input.assessment : "unclassified";
+    const findingLabel = typeof input.finding_label === "string" ? input.finding_label.trim() : "";
+    const sourceIds = Array.isArray(input.supporting_evidence_ids)
+      ? Array.from(new Set(input.supporting_evidence_ids.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean)))
+      : [];
     let url;
     try {
       const parsed = new URL(input.source_url);
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || !parsed.hostname) throw new Error();
       url = parsed.href;
-    } catch { return { ok: false, state: "invalid_source", reason: "Enter a valid public HTTP or HTTPS source URL without embedded credentials." }; }
-    if (!claim || claim.length > 240) return { ok: false, state: "invalid_claim", reason: "Enter a specific note of 1 to 240 characters." };
-    if (context.length > 800) return { ok: false, state: "invalid_context", reason: "Context must be 800 characters or fewer." };
-    if (!allowed.includes(evidenceType)) return { ok: false, state: "invalid_type", reason: "Choose a recognised evidence classification." };
+    } catch { return fail("invalid_source", "Enter a valid public HTTP or HTTPS source URL without embedded credentials."); }
+    if (!claim || claim.length > 240) return fail("invalid_claim", "Enter a specific note of 1 to 240 characters.");
+    if (context.length > 800) return fail("invalid_context", "Context must be 800 characters or fewer.");
+    if (!allowed.includes(evidenceType)) return fail("invalid_type", "Choose a recognised evidence classification.");
+    if (findingLabel.length > 80) return fail("invalid_finding_label", "Finding group labels must be 80 characters or fewer.");
+    if ((category === "unclassified") !== (assessment === "unclassified")) {
+      return fail("incomplete_annotation", "Choose both a finding category and assessment, or leave both unclassified.");
+    }
+    if (category !== "unclassified" && !categories.includes(category)) {
+      return fail("invalid_category", "Choose a recognised business opportunity category.");
+    }
+    if (assessment !== "unclassified" && !assessments.includes(assessment)) {
+      return fail("invalid_assessment", "Choose a recognised finding assessment.");
+    }
+    if (evidenceType === "inferred" && sourceIds.length === 0) {
+      return fail("inference_requires_support", "An inference must reference at least one earlier evidence note.");
+    }
+    const availableIds = new Set(existing.map((item) => item && item.evidence_id).filter(Boolean));
+    if (sourceIds.some((id) => !availableIds.has(id))) {
+      return fail("missing_evidence_reference", "Supporting evidence IDs must refer to notes already recorded in this review.");
+    }
     let sequence = existing.length + 1;
     while (existing.some((item) => item && item.evidence_id === "manual-evidence-" + sequence)) sequence += 1;
+    const evidenceId = "manual-evidence-" + sequence;
     const note = Object.freeze({
-      request_id: active.request_id, candidate_id: active.candidate_id,
-      evidence_id: "manual-evidence-" + sequence, claim,
-      source_url: url, evidence_type: evidenceType, context,
-      provenance: "visitor_entered", verification_status: "not_independently_verified",
+      request_id: active.request_id,
+      candidate_id: active.candidate_id,
+      identity_confirmation_id: active.identity_confirmation_id,
+      evidence_id: evidenceId,
+      claim,
+      source_url: url,
+      evidence_type: evidenceType,
+      classification: classifications[evidenceType],
+      assertion_basis: assertionBases[evidenceType],
+      category,
+      assessment,
+      finding_label: findingLabel,
+      finding_id: findingId(findingLabel, evidenceId),
+      supporting_evidence_ids: Object.freeze(sourceIds),
+      context,
+      provenance: "visitor_entered",
+      independently_verified: false,
+      verification_status: "not_independently_verified",
       recorded_at: new Date().toISOString()
     });
     return { ok: true, state: "success", note };
   }
-  return Object.freeze({ labels, add });
+
+  return Object.freeze({ labels, categories, assessments, add });
 });

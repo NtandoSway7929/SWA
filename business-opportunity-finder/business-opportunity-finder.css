@@ -224,3 +224,118 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .evidence-card .evidence-classification { color: #24395f; font-weight: 700; }
 .evidence-card a { width: fit-content; color: #0031c5; font-size: .88rem; font-weight: 700; overflow-wrap: anywhere; }
 .evidence-card button { justify-self: start; }
+
+
+.manual-evidence-form .field-help {
+  color: #53617b;
+  font-size: .78rem;
+  line-height: 1.55;
+}
+.local-report-panel {
+  margin-top: 30px;
+  padding-top: 26px;
+  border-top: 1px solid #dfe8f5;
+}
+.local-report-output {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.report-output-title {
+  margin: 0;
+  color: #002096;
+  font-family: Raleway, sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+.report-disclaimer {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid #0152f4;
+  background: #f1f7ff;
+  color: #002096;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  line-height: 1.6;
+}
+.report-intro, .report-coverage p, .report-explanation,
+.report-statement, .report-caveat {
+  color: #53617b;
+  font-size: .88rem;
+  line-height: 1.7;
+}
+.report-intro { margin: 0; }
+.report-coverage, .report-category-summary, .report-limitations {
+  padding: 18px;
+  border: 1px solid #dce6f4;
+  border-radius: 12px;
+  background: #fff;
+}
+.report-coverage h5, .report-category-summary h5,
+.report-limitations h5, .report-findings-heading {
+  margin: 0 0 10px;
+  color: #002096;
+  font-family: Raleway, sans-serif;
+  font-size: 1.02rem;
+}
+.report-coverage p { margin: 7px 0 0; }
+.report-category-summary ul, .report-limitations ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #45536f;
+  font-size: .86rem;
+  line-height: 1.7;
+}
+.report-findings-heading { margin-bottom: -6px; }
+.report-findings { display: grid; gap: 14px; }
+.report-finding {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid #dce6f4;
+  border-radius: 14px;
+  background: #fff;
+}
+.report-finding > .step-label { margin-bottom: -3px; }
+.report-finding h4 {
+  margin: 0;
+  color: #002096;
+  font-family: Raleway, sans-serif;
+  font-size: 1.15rem;
+}
+.report-finding h5 {
+  margin: 4px 0 0;
+  color: #18346d;
+  font-size: .92rem;
+}
+.report-assessment, .report-confidence, .report-action {
+  margin: 0;
+  color: #24395f;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.report-explanation, .report-statement, .report-caveat { margin: 0; }
+.report-evidence-list { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
+.report-evidence-item { padding-left: 4px; color: #45536f; }
+.report-evidence-item strong { color: #18346d; font-size: .8rem; }
+.report-evidence-item p { margin: 5px 0 0; font-size: .86rem; line-height: 1.65; overflow-wrap: anywhere; }
+.report-evidence-note { color: #68758c; }
+.report-source-link { display: inline-block; margin-top: 5px; color: #0031c5; font-size: .84rem; font-weight: 700; overflow-wrap: anywhere; }
+.report-recommendation {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f4f7fc;
+}
+.report-recommendation h5 { margin: 0; color: #002096; }
+.report-action { font-weight: 700; }
+.report-steps { display: grid; gap: 7px; margin: 2px 0; padding-left: 20px; color: #45536f; font-size: .86rem; line-height: 1.65; }
+.report-limitations { margin-top: 2px; }
+
+@media (max-width: 620px) {
+  .report-finding { padding: 16px; }
+  .report-recommendation, .report-coverage, .report-category-summary, .report-limitations { padding: 14px; }
+}
