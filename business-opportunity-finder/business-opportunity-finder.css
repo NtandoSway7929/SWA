@@ -339,3 +339,98 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .report-finding { padding: 16px; }
   .report-recommendation, .report-coverage, .report-category-summary, .report-limitations { padding: 14px; }
 }
+
+
+.report-export-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #dfe8f5;
+}
+.report-export-actions > p {
+  margin: 0;
+  color: #53617b;
+  font-size: .84rem;
+  line-height: 1.65;
+}
+
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  html, body {
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #local-report-panel,
+  #local-report-panel * {
+    visibility: visible !important;
+  }
+  #local-report-panel {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #14244a !important;
+  }
+  #local-report-panel .candidate-panel-heading,
+  #local-report-panel > .actions,
+  #local-report-panel #local-report-status,
+  #local-report-panel .report-export-actions {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  #local-report-output {
+    display: block !important;
+    margin: 0 !important;
+  }
+  #local-report-output > * {
+    break-inside: auto;
+  }
+  #local-report-output .report-finding,
+  #local-report-output .report-coverage,
+  #local-report-output .report-category-summary,
+  #local-report-output .report-limitations {
+    break-inside: avoid-page;
+    border: 1px solid #d6deeb !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    margin-bottom: 10px !important;
+  }
+  #local-report-output .report-recommendation {
+    break-inside: avoid-page;
+    background: #f4f7fc !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #local-report-output .report-disclaimer {
+    color: #002096 !important;
+    background: #f1f7ff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #local-report-output a {
+    color: #0031c5 !important;
+    text-decoration: underline !important;
+  }
+  #local-report-output h4,
+  #local-report-output h5 {
+    break-after: avoid-page;
+  }
+}

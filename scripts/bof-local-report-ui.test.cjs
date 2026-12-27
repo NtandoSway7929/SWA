@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const test = require("node:test");
 const generator = require("../business-opportunity-finder/bof-report-generator.js");
 const source = fs.readFileSync(require.resolve("../business-opportunity-finder/bof-local-report-ui.js"), "utf8");
+const reportStyles = fs.readFileSync(require.resolve("../business-opportunity-finder/business-opportunity-finder.css"), "utf8");
 
 class Element {
   constructor(tagName = "div") {
@@ -20,7 +21,12 @@ class Element {
     this.href = "";
     this.target = "";
     this.rel = "";
+    this.download = "";
+    this.clicked = false;
+    this.removed = false;
   }
+  click() { this.clicked = true; }
+  remove() { this.removed = true; }
   addEventListener(type, callback) {
     (this.listeners[type] ||= []).push(callback);
   }
@@ -40,21 +46,54 @@ function allText(node) {
 }
 
 function harness() {
-  const ids = ["local-report-panel", "generate-local-report", "local-report-status", "local-report-output"];
+  const ids = [
+    "local-report-panel", "generate-local-report", "local-report-status",
+    "local-report-output", "report-export-actions", "print-local-report",
+    "download-local-report"
+  ];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   elements["local-report-panel"].hidden = true;
+  elements["report-export-actions"].hidden = true;
   const listeners = {};
+  const createdElements = [];
+  const body = new Element("body");
+  let printCalls = 0;
+  let downloadedBlob = null;
+  let createdObjectUrl = "";
+  let revokedObjectUrl = "";
+  const URLMock = function (...args) { return new URL(...args); };
+  URLMock.createObjectURL = blob => {
+    downloadedBlob = blob;
+    createdObjectUrl = "blob:local-report-test";
+    return createdObjectUrl;
+  };
+  URLMock.revokeObjectURL = url => { revokedObjectUrl = url; };
   const window = {
     BOFReportGenerator: generator,
     addEventListener(type, callback) { (listeners[type] ||= []).push(callback); },
-    dispatchEvent(event) { for (const callback of listeners[event.type] || []) callback(event); }
+    dispatchEvent(event) { for (const callback of listeners[event.type] || []) callback(event); },
+    print() { printCalls += 1; },
+    setTimeout(callback) { callback(); return 1; }
   };
   const document = {
+    body,
     getElementById: id => elements[id] || null,
-    createElement: tag => new Element(tag)
+    createElement: tag => {
+      const created = new Element(tag);
+      createdElements.push(created);
+      return created;
+    }
   };
-  vm.runInNewContext(source, { window, document, CustomEvent, URL }, { filename: "bof-local-report-ui.js" });
-  return { elements, window };
+  vm.runInNewContext(source, {
+    window, document, CustomEvent, URL: URLMock, Blob, Date
+  }, { filename: "bof-local-report-ui.js" });
+  return {
+    elements, window, document, createdElements,
+    get printCalls() { return printCalls; },
+    get downloadedBlob() { return downloadedBlob; },
+    get createdObjectUrl() { return createdObjectUrl; },
+    get revokedObjectUrl() { return revokedObjectUrl; }
+  };
 }
 
 function activeReview() {
@@ -136,4 +175,118 @@ test("refreshes and clears the report when the manual evidence changes or the pa
 
 test("uses safe text rendering and contains no network or persistence APIs", () => {
   assert.doesNotMatch(source, /innerHTML|outerHTML|\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie/);
+});
+
+
+test("export controls appear only after report generation and print uses the browser dialog", () => {
+  const harnessState = harness();
+  const { elements, window } = harnessState;
+  const active = activeReview();
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active,
+    notes: [{
+      request_id: active.request_id, candidate_id: active.candidate_id,
+      identity_confirmation_id: active.identity_confirmation_id,
+      evidence_id: "manual-evidence-1",
+      claim: "Visitor-reported statement about a booking link.",
+      source_url: "https://example.com/booking",
+      classification: "SELF-REPORTED",
+      assertion_basis: "visitor_direct_observation",
+      provenance: "visitor_entered",
+      supporting_evidence_ids: [],
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "booking-link",
+      context: "",
+      independently_verified: false
+    }]
+  }});
+  assert.equal(elements["report-export-actions"].hidden, true);
+  elements["generate-local-report"].dispatch("click");
+  assert.equal(elements["report-export-actions"].hidden, false);
+  elements["print-local-report"].dispatch("click");
+  assert.equal(harnessState.printCalls, 1);
+  assert.match(elements["local-report-status"].textContent, /generated in this browser session/);
+});
+
+test("downloads a structured JSON envelope locally without transmitting report data", async () => {
+  const h = harness();
+  const { elements, window } = h;
+  const active = activeReview();
+  active.candidate.display_name = "Example Studio / Ltd";
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active,
+    notes: [{
+      request_id: active.request_id, candidate_id: active.candidate_id,
+      identity_confirmation_id: active.identity_confirmation_id,
+      evidence_id: "manual-evidence-1",
+      claim: "Visitor says a contact route was visible.",
+      source_url: "https://example.com/contact",
+      classification: "SELF-REPORTED",
+      assertion_basis: "visitor_direct_observation",
+      provenance: "visitor_entered",
+      supporting_evidence_ids: [],
+      category: "conversion",
+      assessment: "context",
+      finding_id: "contact",
+      context: "Visitor-entered note.",
+      independently_verified: false
+    }]
+  }});
+  elements["generate-local-report"].dispatch("click");
+  elements["download-local-report"].dispatch("click");
+
+  assert.ok(h.downloadedBlob);
+  assert.equal(h.downloadedBlob.type, "application/json;charset=utf-8");
+  assert.equal(h.createdObjectUrl, "blob:local-report-test");
+  assert.equal(h.revokedObjectUrl, h.createdObjectUrl);
+  const anchor = h.createdElements.find(item => item.tagName === "a" && item.download);
+  assert.ok(anchor);
+  assert.equal(anchor.clicked, true);
+  assert.equal(anchor.removed, true);
+  assert.ok(anchor.download.startsWith("swayphics-bof-example-studio-ltd-"));
+  assert.ok(anchor.download.endsWith(".json"));
+  const datePart = anchor.download.slice("swayphics-bof-example-studio-ltd-".length, -5);
+  assert.equal(datePart.length, 10);
+  assert.equal(datePart[4], "-");
+  assert.equal(datePart[7], "-");
+
+  const payload = JSON.parse(await h.downloadedBlob.text());
+  assert.equal(payload.export_format, "swayphics-bof-report");
+  assert.equal(payload.subject.identity_status, "visitor_selected_not_independently_verified");
+  assert.equal(payload.report.findings[0].evidence[0].classification, "SELF-REPORTED");
+  assert.match(payload.export_notice.join(" "), /does not transmit the report to Swayphics/);
+  assert.equal(h.printCalls, 0);
+});
+
+test("clearing or replacing evidence removes the generated report and export availability", () => {
+  const { elements, window } = harness();
+  const active = activeReview();
+  const note = {
+    request_id: active.request_id, candidate_id: active.candidate_id,
+    identity_confirmation_id: active.identity_confirmation_id,
+    evidence_id: "manual-evidence-1", claim: "Visitor report.",
+    source_url: "https://example.com", classification: "UNVERIFIED",
+    assertion_basis: "unverified", provenance: "visitor_entered",
+    supporting_evidence_ids: [], category: "discoverability",
+    assessment: "validation_needed", finding_id: "discovery",
+    independently_verified: false
+  };
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: { active, notes: [note] } });
+  elements["generate-local-report"].dispatch("click");
+  assert.equal(elements["report-export-actions"].hidden, false);
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: { active, notes: [] } });
+  assert.equal(elements["report-export-actions"].hidden, true);
+  assert.equal(elements["local-report-output"].children.length, 0);
+});
+
+
+test("print stylesheet outputs only the generated report on A4 pages", () => {
+  assert.ok(reportStyles.includes("@page"));
+  assert.ok(reportStyles.includes("size: A4;"));
+  assert.ok(reportStyles.includes("@media print"));
+  assert.ok(reportStyles.includes("visibility: hidden !important"));
+  assert.ok(reportStyles.includes("#local-report-panel,"));
+  assert.ok(reportStyles.includes("visibility: visible !important"));
+  assert.ok(reportStyles.includes("report-export-actions"));
 });

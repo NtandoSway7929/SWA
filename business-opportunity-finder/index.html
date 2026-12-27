@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./business-opportunity-finder.css?v=20261224-local-evidence-1">
+  <link rel="stylesheet" href="./business-opportunity-finder.css?v=20261227-local-report-export-1">
   <script src="./bof-discovery-core.js?v=20261224-local-candidate-review-1" defer></script>
   <script src="./business-opportunity-finder.js?v=20261224-local-evidence-1" defer></script>
   <script src="./bof-manual-evidence.js?v=20261224-local-evidence-1" defer></script>
   <script src="./bof-manual-evidence-ui.js?v=20261225-local-evidence-ui-1" defer></script>
   <script src="./bof-report-generator.js?v=20261227-local-report-1" defer></script>
-  <script src="./bof-local-report-ui.js?v=20261227-local-report-1" defer></script>
+  <script src="./bof-local-report-ui.js?v=20261227-local-report-export-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -112,6 +112,13 @@
           <div class="actions"><button id="generate-local-report" class="primary-button" type="button">Generate local report</button></div>
           <div id="local-report-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
           <div id="local-report-output" class="local-report-output" aria-live="polite"></div>
+          <div id="report-export-actions" class="report-export-actions" hidden aria-label="Report export options">
+            <p>Keep a copy of this report on your device. Exporting does not send it to Swayphics.</p>
+            <div class="actions">
+              <button id="print-local-report" class="secondary-button" type="button">Print / Save as PDF</button>
+              <button id="download-local-report" class="secondary-button" type="button">Download structured JSON</button>
+            </div>
+          </div>
         </section>
       </section>
     </section>
