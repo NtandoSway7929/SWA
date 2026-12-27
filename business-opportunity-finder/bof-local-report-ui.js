@@ -1,0 +1,231 @@
+"use strict";
+
+(() => {
+  const panel = document.getElementById("local-report-panel");
+  const generateButton = document.getElementById("generate-local-report");
+  const status = document.getElementById("local-report-status");
+  const output = document.getElementById("local-report-output");
+  if (!panel || !generateButton || !status || !output) return;
+
+  const generator = window.BOFReportGenerator;
+  if (!generator || typeof generator.generateReport !== "function") {
+    panel.hidden = true;
+    return;
+  }
+
+  let active = null;
+  let notes = [];
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+
+  function showStatus(text) {
+    status.textContent = text;
+    status.hidden = false;
+  }
+
+  function clearReport() {
+    output.replaceChildren();
+    status.textContent = "";
+    status.hidden = true;
+  }
+
+  function reset() {
+    active = null;
+    notes = [];
+    panel.hidden = true;
+    clearReport();
+  }
+
+  function renderEvidence(record) {
+    const item = element("li", "report-evidence-item");
+    const label = element("strong", "", record.classification);
+    const claim = element("p", "", record.claim);
+    item.append(label, claim);
+    if (record.assertion_basis === "visitor_direct_observation") {
+      item.append(element("p", "report-evidence-note", "The visitor says they personally observed this. BOF did not inspect the source."));
+    } else if (record.classification === "INFERRED") {
+      item.append(element("p", "report-evidence-note", "Inference, not a directly observed fact."));
+    }
+    if (record.context) item.append(element("p", "report-evidence-note", record.context));
+    if (record.supporting_evidence_ids && record.supporting_evidence_ids.length) {
+      item.append(element("p", "report-evidence-note", "Supporting evidence: " + record.supporting_evidence_ids.join(", ")));
+    }
+    if (record.source_url) {
+      try {
+        const url = new URL(record.source_url);
+        if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) {
+          const link = element("a", "report-source-link", url.href);
+          link.href = url.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          item.append(link);
+        }
+      } catch {
+        item.append(element("p", "report-evidence-note", "The supplied source reference could not be displayed as a link."));
+      }
+    }
+    return item;
+  }
+
+  function renderFinding(finding, index) {
+    const card = element("article", "report-finding");
+    const title = finding.category_title || "Unclassified evidence";
+    card.append(element("p", "step-label", "FINDING " + (index + 1)));
+    card.append(element("h4", "", title));
+    card.append(element("p", "report-assessment", "Assessment: " + String(finding.assessment || "unclassified").replace(/_/g, " ")));
+    card.append(element("p", "report-confidence", "Evidence confidence: " + finding.confidence.label));
+    card.append(element("p", "report-explanation", finding.confidence.explanation));
+    if (finding.statement) card.append(element("p", "report-statement", finding.statement));
+
+    const evidenceHeading = element("h5", "", "Supporting evidence");
+    const evidenceList = element("ul", "report-evidence-list");
+    for (const record of finding.evidence) evidenceList.append(renderEvidence(record));
+    card.append(evidenceHeading, evidenceList);
+
+    if (finding.recommendation) {
+      const recommendation = element("section", "report-recommendation");
+      recommendation.append(element("h5", "", finding.recommendation.title));
+      recommendation.append(element("p", "report-action", finding.recommendation.action));
+      recommendation.append(element("p", "report-explanation", finding.recommendation.rationale));
+      const steps = element("ol", "report-steps");
+      for (const step of finding.recommendation.steps) steps.append(element("li", "", step));
+      recommendation.append(steps);
+      recommendation.append(element("p", "report-caveat", "Risk and limitation: " + finding.recommendation.risk_and_caveat));
+      recommendation.append(element("p", "report-caveat", finding.recommendation.measurement_guidance));
+      recommendation.append(element("p", "report-caveat", "Impact estimate: not estimated. Effort estimate: not estimated."));
+      card.append(recommendation);
+    }
+    return card;
+  }
+
+  function renderReport(report) {
+    output.replaceChildren();
+    const heading = element("h4", "report-output-title", "Evidence review for " +
+      ((active.candidate && active.candidate.display_name) || "the selected candidate"));
+    output.append(heading);
+    output.append(element("p", "report-disclaimer",
+      "LOCAL MANUAL REVIEW · VISITOR-ENTERED EVIDENCE · NOT INDEPENDENTLY VERIFIED"));
+    output.append(element("p", "report-intro",
+      "This report organises " + notes.length + " visitor-entered evidence note(s). The category and assessment labels are reviewer annotations. BOF did not inspect any linked source."));
+
+    const coverage = element("section", "report-coverage");
+    coverage.append(element("h5", "", "Review coverage"));
+    coverage.append(element("p", "", "Automated business discovery: not attempted."));
+    coverage.append(element("p", "", "Public-page retrieval and independent source checks: not attempted."));
+    coverage.append(element("p", "", "All evidence and recommendations are limited to the notes recorded in this browser session."));
+    output.append(coverage);
+
+    const categories = element("section", "report-category-summary");
+    categories.append(element("h5", "", "Opportunity categories"));
+    const categoryList = element("ul", "");
+    for (const item of report.opportunity_categories) {
+      if (item.finding_count > 0) {
+        categoryList.append(element("li", "", item.title + ": " + item.finding_count + " finding(s)"));
+      }
+    }
+    if (!categoryList.children.length) categoryList.append(element("li", "", "No evidence has been assigned to an opportunity category."));
+    categories.append(categoryList);
+    output.append(categories);
+
+    const findingsHeading = element("h5", "report-findings-heading", "Findings and supporting evidence");
+    output.append(findingsHeading);
+    const findings = element("div", "report-findings");
+    report.findings.forEach((finding, index) => findings.append(renderFinding(finding, index)));
+    output.append(findings);
+
+    const limitations = element("section", "report-limitations");
+    limitations.append(element("h5", "", "Interpretation and limitations"));
+    const list = element("ul", "");
+    for (const item of report.limitations) list.append(element("li", "", item));
+    limitations.append(list);
+    output.append(limitations);
+    showStatus("Local report generated in this browser session. No information was transmitted or saved.");
+  }
+
+  window.addEventListener("bof:candidate-decision", (event) => {
+    const detail = event && event.detail;
+    if (!detail || detail.decision !== "confirm" || !detail.requestId ||
+        !detail.candidateId || !detail.identityConfirmationId ||
+        !detail.candidate || detail.candidate.candidate_state !== "confirmed_by_user") {
+      reset();
+      return;
+    }
+    active = {
+      request_id: detail.requestId,
+      candidate_id: detail.candidateId,
+      identity_confirmation_id: detail.identityConfirmationId,
+      candidate: detail.candidate
+    };
+    notes = [];
+    clearReport();
+    panel.hidden = true;
+  });
+
+  window.addEventListener("bof:manual-evidence-updated", (event) => {
+    const detail = event && event.detail;
+    if (!detail || !detail.active || !Array.isArray(detail.notes)) {
+      reset();
+      return;
+    }
+    active = detail.active;
+    notes = detail.notes.slice();
+    panel.hidden = notes.length === 0;
+    clearReport();
+    generateButton.disabled = notes.length === 0;
+  });
+
+  window.addEventListener("bof:manual-evidence-reset", reset);
+  window.addEventListener("bof:local-review-reset", reset);
+  window.addEventListener("pagehide", reset);
+
+  generateButton.addEventListener("click", () => {
+    if (!active || !Array.isArray(notes) || notes.length === 0) {
+      showStatus("Add at least one evidence note after confirming a candidate.");
+      return;
+    }
+    const evidence = notes.map((note) => ({
+      request_id: note.request_id,
+      candidate_id: note.candidate_id,
+      identity_confirmation_id: note.identity_confirmation_id,
+      evidence_id: note.evidence_id,
+      claim: note.claim,
+      source_url: note.source_url,
+      classification: note.classification,
+      assertion_basis: note.assertion_basis,
+      supporting_evidence_ids: note.supporting_evidence_ids.slice(),
+      category: note.category,
+      assessment: note.assessment,
+      finding_id: note.finding_id,
+      context: note.context,
+      independently_verified: false
+    }));
+    const session = {
+      mode: "local_manual_review",
+      request_id: active.request_id,
+      confirmation: {
+        state: "confirmed_by_user",
+        candidate_id: active.candidate_id,
+        identity_confirmation_id: active.identity_confirmation_id
+      },
+      provider_execution_enabled: false,
+      retrieval_execution_enabled: false,
+      evidence,
+      coverage: [
+        { state: "not_attempted", source_id: "automated_discovery" },
+        { state: "not_attempted", source_id: "public_page_retrieval" }
+      ]
+    };
+    const result = generator.generateReport(session);
+    if (!result || !result.ok) {
+      output.replaceChildren();
+      showStatus((result && result.reason) || "The report could not be generated. Review the evidence annotations and references.");
+      return;
+    }
+    renderReport(result.report);
+  });
+})();
