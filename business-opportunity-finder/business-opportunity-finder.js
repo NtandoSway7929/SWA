@@ -110,8 +110,12 @@
     }
     decisions = decisions.filter((item) => item.candidate_id !== candidateId);
     decisions.push(result.confirmation);
+    const identityConfirmationId = decision === "confirm"
+      ? "local-confirmation-" + currentRequestId + "-" + candidateId
+      : "";
     window.dispatchEvent(new CustomEvent("bof:candidate-decision", { detail: {
       requestId: currentRequestId, candidateId, decision,
+      identityConfirmationId,
       candidate: { ...candidates.find((item) => item.candidate_id === candidateId), candidate_state: decision === "confirm" ? "confirmed_by_user" : "rejected_by_user" }
     }}));
     renderCandidates();
