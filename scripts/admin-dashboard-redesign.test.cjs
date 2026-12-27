@@ -526,7 +526,7 @@ assert.ok(
 );
 assert.ok(
     dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7") &&
-    dashboardHtml.includes("admin-experience-refinement.css?v=20261227-admin-experience-1"),
+    dashboardHtml.includes("admin-experience-refinement.css?v=20261227-admin-experience-2"),
     "the browser must load the consolidated visual system and the final refinement stylesheet"
 );
 assert.ok(!dashboardHtml.includes(">Authenticated<"), "the top bar must not display a redundant authenticated label");
@@ -542,7 +542,9 @@ assert.ok(
     refinementCss.includes(".sway-live-badge") &&
     refinementCss.includes("Realtime connected") === false &&
     refinementCss.includes("box-shadow: none !important") &&
-    refinementCss.includes(".sway-overview-accent-dot"),
+    refinementCss.includes(".sway-overview-accent-dot") &&
+    refinementCss.includes(".sway-social-summary::after") &&
+    refinementCss.includes(".sway-email-summary::after"),
     "the final refinement sheet must remove ornamental glow treatments and keep status presentation understated"
 );
 assert.ok(
