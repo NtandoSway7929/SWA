@@ -11375,3 +11375,101 @@ body.sway-dark-mode .sway-proposal-linked-quote { border-color: #2A3A58; }
     .sway-client-bulk-actions { width:100%; justify-content:stretch; }
     .sway-client-bulk-actions .sway-workspace-button { flex:1; }
 }
+
+
+/* CLIENT 360 BODY-LEVEL MODAL LAYOUT */
+/* The modal is mounted under <body>, outside dashboard clipping/transform contexts. */
+.sway-client360-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99998 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    margin: 0;
+    padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    overflow: hidden;
+    background: transparent !important;
+}
+
+body #sway-client360-modal {
+    background: transparent !important;
+}
+
+body #sway-client360-modal > .sway-client360-backdrop {
+    position: absolute;
+    inset: 0;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body #sway-client360-modal > .sway-client360-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.sway-client360-card {
+    position: relative;
+    z-index: 1;
+    flex: 0 1 1040px;
+    width: min(1040px, 100%);
+    max-width: 100%;
+    max-height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(135deg, #FFFFFF 0%, #F7FAFF 100%);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 760px) {
+    .sway-client360-modal {
+        padding:
+            max(10px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(10px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+    }
+
+    .sway-client360-card {
+        flex-basis: 100%;
+        width: 100%;
+        max-width: 100%;
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .sway-client360-onboarding-preview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .sway-client360-modal {
+        padding:
+            max(8px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
+    }
+
+    .sway-client360-card {
+        padding: 14px;
+    }
+
+    .sway-client360-onboarding-preview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
