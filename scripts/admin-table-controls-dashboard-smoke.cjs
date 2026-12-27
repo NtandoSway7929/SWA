@@ -1982,8 +1982,13 @@ async function main() {
       "unexpected API writes should remain blocked: " + JSON.stringify(metrics.apiMutationsBlocked));
     assert.deepEqual(
       metrics.mockedReadOnlyFunctionCalls.map(item => item.client_id).sort(),
-      ["44444444-4444-4444-8444-444444444444", "client-alpha"].sort(),
-      "Client 360 onboarding-asset reads should be intercepted for the exact synthetic clients"
+      [
+        "44444444-4444-4444-8444-444444444444",
+        "client-alpha",
+        "client-alpha",
+        "client-alpha"
+      ].sort(),
+      "Client 360 onboarding-asset reads should be intercepted once for each deliberate modal opening across notification, desktop, 390px and 360px flows"
     );
     assert.ok(metrics.mockedReadOnlyFunctionCalls.every(item =>
       item.path === "/functions/v1/admin-client-onboarding-assets" && item.limit === 200
