@@ -128,4 +128,28 @@ const successOnRestore = initialiseSource.indexOf('setPushStatus(\n             
 assert.ok(saveOnRestore >= 0 && successOnRestore > saveOnRestore,
   "an existing device subscription must also hide the card once it has been restored and saved");
 
+
+const finalStyleStart = html.lastIndexOf('<style id="sway-admin-push-ui-final">');
+const finalStyleEnd = html.indexOf("</style>", finalStyleStart);
+const bodyEnd = html.lastIndexOf("</body>");
+assert.ok(finalStyleStart > pushStyleEnd && finalStyleEnd > finalStyleStart &&
+  bodyEnd > finalStyleEnd,
+  "the final phone-notification overrides must load after the dashboard's other styles");
+const finalPushStyles = html.slice(finalStyleStart, finalStyleEnd);
+for (const rule of [
+  ".admin-notification-panel > #sway-push-control",
+  "width: auto !important",
+  "margin: 14px 17px 12px !important",
+  "grid-template-columns: minmax(0, 1fr) max-content !important",
+  "font-size: 0.78rem !important",
+  "font-size: 0.70rem !important",
+  '#sway-push-control[hidden]',
+  "display: none !important",
+  "@media (max-width: 420px)",
+  "@media (max-width: 340px)"
+]) {
+  assert.ok(finalPushStyles.includes(rule),
+    "the final high-priority notification styles must include: " + rule);
+}
+
 console.log("Phone notification UI tests passed.");
