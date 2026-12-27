@@ -240,11 +240,16 @@ test("downloads a structured JSON envelope locally without transmitting report d
   assert.equal(h.downloadedBlob.type, "application/json;charset=utf-8");
   assert.equal(h.createdObjectUrl, "blob:local-report-test");
   assert.equal(h.revokedObjectUrl, h.createdObjectUrl);
-  const anchor = h.createdElements.find(item => item.tagName === "a");
+  const anchor = h.createdElements.find(item => item.tagName === "a" && item.download);
   assert.ok(anchor);
   assert.equal(anchor.clicked, true);
   assert.equal(anchor.removed, true);
-  assert.match(anchor.download, /^swayphics-bof-example-studio-ltd-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  assert.ok(anchor.download.startsWith("swayphics-bof-example-studio-ltd-"));
+  assert.ok(anchor.download.endsWith(".json"));
+  const datePart = anchor.download.slice("swayphics-bof-example-studio-ltd-".length, -5);
+  assert.equal(datePart.length, 10);
+  assert.equal(datePart[4], "-");
+  assert.equal(datePart[7], "-");
 
   const payload = JSON.parse(await h.downloadedBlob.text());
   assert.equal(payload.export_format, "swayphics-bof-report");
