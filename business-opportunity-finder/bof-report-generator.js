@@ -1,0 +1,321 @@
+"use strict";
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.BOFReportGenerator = api;
+})(typeof globalThis === "object" ? globalThis : this, function () {
+  // Pure report transformation. Synthetic-only input; never performs retrieval or persistence.
+  const CLASSIFICATIONS = new Set(["OBSERVED", "SELF-REPORTED", "INFERRED", "UNVERIFIED"]);
+  const ASSESSMENTS = new Set(["opportunity_signal", "strength_signal", "context", "validation_needed"]);
+  const CATEGORIES = Object.freeze({
+    discoverability: {
+      title: "Discoverability",
+      focus: "Whether intended customers can find accurate information about the business.",
+      validate: [
+        "Check the business name, category, location and contact details on the primary public profiles it controls.",
+        "Compare those details for consistency and record any missing or outdated fields.",
+        "Use available profile-visit and enquiry records to establish a baseline before changing channels."
+      ],
+      action: "Audit and reconcile the business's core public listings before investing in additional acquisition channels.",
+      risk: "A listing being absent from the evidence set does not prove that it is absent from the wider web."
+    },
+    conversion: {
+      title: "Enquiry and conversion",
+      focus: "How easily an interested person can take the next step.",
+      validate: [
+        "Walk through the enquiry, booking or purchase journey on a mobile device.",
+        "Ask a small number of intended customers to complete the task and note where they hesitate or stop.",
+        "Review existing enquiry and completion records to establish a baseline."
+      ],
+      action: "Test the enquiry or booking journey and simplify only the friction that can be reproduced or confirmed.",
+      risk: "Do not assume that a visible call to action or a reported usability issue represents a measured conversion problem."
+    },
+    trust_credibility: {
+      title: "Trust and credibility",
+      focus: "Whether customers can find clear, accurate reasons to trust the business.",
+      validate: [
+        "Check that contact information, service descriptions, policies and credentials are accurate and current.",
+        "Ask customers which information they need before making a decision.",
+        "Use genuine, permissioned customer feedback; do not create or imply reviews that do not exist."
+      ],
+      action: "Make verifiable business information easier to assess and collect authentic customer feedback with permission.",
+      risk: "Do not invent testimonials, qualifications, guarantees, awards or customer outcomes."
+    },
+    customer_experience: {
+      title: "Customer experience",
+      focus: "The customer's experience before, during and after receiving the service.",
+      validate: [
+        "Map the customer journey from first contact through fulfilment and follow-up.",
+        "Ask customers about one specific point of friction and compare responses with operational records.",
+        "Pilot one change on a limited basis and review the resulting feedback."
+      ],
+      action: "Map the customer journey and pilot a targeted improvement against a confirmed point of friction.",
+      risk: "A single comment or isolated interaction is not enough to establish a widespread customer-experience issue."
+    },
+    accessibility: {
+      title: "Accessibility and usability",
+      focus: "Whether people with different access needs can use the business's digital touchpoints.",
+      validate: [
+        "Review keyboard navigation, focus visibility, colour contrast, text alternatives and mobile layout.",
+        "Test key tasks with appropriate accessibility checks and assistive technology where available.",
+        "Record reproducible barriers before prioritising remediation."
+      ],
+      action: "Run an accessibility review of the key customer tasks and remediate verified barriers.",
+      risk: "Automated checks alone cannot establish that a digital experience is fully accessible."
+    },
+    operations: {
+      title: "Operations",
+      focus: "Internal processes that affect service delivery, time, quality or administrative effort.",
+      validate: [
+        "Map the current workflow and identify hand-offs, repeated steps and common exceptions.",
+        "Measure current frequency, handling time and error/rework using records the business is authorised to use.",
+        "Pilot a documented process change before automating or scaling it."
+      ],
+      action: "Document and measure the relevant workflow, then pilot a low-risk process improvement.",
+      risk: "Do not automate a process until its owner, controls, exceptions and data-handling requirements are understood."
+    },
+    revenue_partnerships: {
+      title: "Revenue and partnerships",
+      focus: "Potential customer segments, offer extensions, referral channels or partnerships.",
+      validate: [
+        "Interview potential customers or partners to test the need and willingness to participate.",
+        "Estimate direct costs, delivery capacity, contribution margin and acquisition effort before committing resources.",
+        "Run a small, reversible pilot with an explicit success measure."
+      ],
+      action: "Validate the proposed customer segment or partnership with interviews and a small pilot before committing budget.",
+      risk: "Treat revenue potential as unproven until demand, delivery capacity and unit economics are tested."
+    }
+  });
+
+  function fail(state, reason) {
+    return Object.freeze({ ok: false, state, reason });
+  }
+
+  function sameArray(values) {
+    return Array.from(new Set(values));
+  }
+
+  function inspectEvidence(session) {
+    if (!session || session.mode !== "synthetic_fixture_only" ||
+        session.provider_execution_enabled !== false ||
+        session.retrieval_execution_enabled !== false) {
+      return fail("invalid_session", "A synthetic-only session with provider and retrieval execution disabled is required.");
+    }
+    if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
+      return fail("identity_not_confirmed", "A report cannot attribute findings before the candidate is explicitly confirmed.");
+    }
+    if (!Array.isArray(session.evidence)) {
+      return fail("invalid_evidence", "The session evidence collection is invalid.");
+    }
+
+    const byId = new Map();
+    for (const item of session.evidence) {
+      if (!item || typeof item.evidence_id !== "string" || !item.evidence_id.trim() ||
+          byId.has(item.evidence_id) ||
+          item.request_id !== session.request_id ||
+          item.candidate_id !== session.confirmation.candidate_id ||
+          item.identity_confirmation_id !== session.confirmation.identity_confirmation_id ||
+          !CLASSIFICATIONS.has(item.classification) ||
+          typeof item.claim !== "string" || !item.claim.trim() ||
+          item.independently_verified !== false) {
+        return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified.");
+      }
+      if (!Array.isArray(item.supporting_evidence_ids)) {
+        return fail("invalid_evidence", "Evidence support references must be an array.");
+      }
+      byId.set(item.evidence_id, item);
+    }
+
+    // Resolve the evidence-reference graph and reject missing references and cycles.
+    const visits = new Map();
+    function visit(id) {
+      const state = visits.get(id);
+      if (state === "visiting") return "cycle";
+      if (state === "done") return null;
+      const item = byId.get(id);
+      if (!item) return "missing";
+      visits.set(id, "visiting");
+      for (const ref of item.supporting_evidence_ids) {
+        if (typeof ref !== "string" || !byId.has(ref)) return "missing";
+        if (ref === id) return "cycle";
+        const result = visit(ref);
+        if (result) return result;
+      }
+      visits.set(id, "done");
+      return null;
+    }
+    for (const item of session.evidence) {
+      if (item.classification === "INFERRED" && item.supporting_evidence_ids.length === 0) {
+        return fail("inference_requires_support", "Every inference must reference at least one supporting evidence record.");
+      }
+      const result = visit(item.evidence_id);
+      if (result === "missing") return fail("missing_evidence_reference", "An evidence record references a missing supporting record.");
+      if (result === "cycle") return fail("cyclic_evidence_reference", "Evidence support references must not contain cycles.");
+    }
+    return { ok: true, byId };
+  }
+
+  function confidenceFor(items) {
+    const kinds = sameArray(items.map((item) => item.classification));
+    let label = "mixed";
+    let explanation = "The finding combines different evidence types. Review each evidence item separately; one type does not upgrade another.";
+    if (kinds.length === 1 && kinds[0] === "OBSERVED") {
+      label = "provisional";
+      explanation = "The claim is represented by a successful synthetic retrieval fixture. The record is still not independently verified, so this is not confirmation of real-world truth.";
+    } else if (kinds.length === 1 && kinds[0] === "SELF-REPORTED") {
+      label = "limited";
+      explanation = "The claim is self-reported and has not been independently corroborated. Treat it as context to validate, not an established external fact.";
+    } else if (kinds.length === 1 && kinds[0] === "INFERRED") {
+      label = "limited";
+      explanation = "The claim is an inference linked to supporting evidence. It remains an interpretation, not an observed fact, even when its references are present.";
+    } else if (kinds.length === 1 && kinds[0] === "UNVERIFIED") {
+      label = "insufficient";
+      explanation = "The claim is explicitly unverified. Do not rely on it as a factual basis for a business decision until it has been checked.";
+    } else if (kinds.includes("UNVERIFIED")) {
+      label = "mixed";
+      explanation = "The finding includes unverified material alongside other evidence types. The unverified parts remain unresolved and must not be treated as confirmed.";
+    } else if (kinds.includes("INFERRED")) {
+      label = "mixed";
+      explanation = "The finding combines direct or reported material with inference. The inferred parts remain interpretations and must not be presented as observed facts.";
+    }
+    return Object.freeze({
+      label,
+      explanation,
+      evidence_types: kinds,
+      independently_verified: false,
+      probability_or_percentage: null
+    });
+  }
+
+  function recommendationFor(category, assessment, confidence, evidenceIds) {
+    const definition = CATEGORIES[category];
+    if (!definition || !["opportunity_signal", "validation_needed"].includes(assessment)) return null;
+
+    const validationOnly = assessment === "validation_needed" || confidence.label === "insufficient";
+    return Object.freeze({
+      mode: validationOnly ? "validate_first" : "validate_then_pilot",
+      title: validationOnly ? "Validate this signal before acting" : "Test a focused improvement",
+      action: validationOnly
+        ? "Confirm whether the underlying condition exists before allocating resources or changing the business."
+        : definition.action,
+      rationale: "This is a practical next step associated with the evidence category, not proof that a commercial problem or opportunity exists.",
+      steps: Object.freeze(definition.validate.slice()),
+      evidence_ids: Object.freeze(evidenceIds.slice()),
+      impact_estimate: "not_estimated",
+      effort_estimate: "not_estimated",
+      risk_and_caveat: definition.risk,
+      measurement_guidance: "Define a baseline and a measurable test before implementation; no uplift, savings or revenue outcome is assumed."
+    });
+  }
+
+  function generateReport(session) {
+    const checked = inspectEvidence(session);
+    if (!checked.ok) return checked;
+
+    const groups = new Map();
+    for (const item of session.evidence) {
+      const category = item.category || "unclassified";
+      const assessment = item.assessment || "unclassified";
+      const findingId = item.finding_id || ("evidence-" + item.evidence_id);
+      if (category !== "unclassified" && !Object.prototype.hasOwnProperty.call(CATEGORIES, category)) {
+        return fail("invalid_category", "An evidence record uses an unsupported business opportunity category.");
+      }
+      if (assessment !== "unclassified" && !ASSESSMENTS.has(assessment)) {
+        return fail("invalid_assessment", "An evidence record uses an unsupported finding assessment.");
+      }
+      if ((category === "unclassified") !== (assessment === "unclassified")) {
+        return fail("incomplete_annotation", "Category and assessment must either both be supplied or both be unclassified.");
+      }
+      if (typeof findingId !== "string" || !findingId.trim()) {
+        return fail("invalid_finding_id", "Every grouped finding must have a non-empty identifier.");
+      }
+      const current = groups.get(findingId);
+      if (current && (current.category !== category || current.assessment !== assessment)) {
+        return fail("conflicting_finding_group", "Evidence grouped into one finding must use the same category and assessment.");
+      }
+      if (current) current.items.push(item);
+      else groups.set(findingId, { finding_id: findingId, category, assessment, items: [item] });
+    }
+
+    const findings = Array.from(groups.values()).map((group) => {
+      const evidenceIds = group.items.map((item) => item.evidence_id);
+      const confidence = confidenceFor(group.items);
+      const categoryDefinition = CATEGORIES[group.category];
+      const classification = group.assessment === "opportunity_signal"
+        ? "opportunity_hypothesis"
+        : group.assessment === "strength_signal"
+          ? "strength_signal"
+          : group.assessment === "validation_needed"
+            ? "validation_required"
+            : group.assessment === "context"
+              ? "business_context"
+              : "unclassified_evidence";
+      return Object.freeze({
+        finding_id: group.finding_id,
+        category: group.category,
+        category_title: categoryDefinition ? categoryDefinition.title : "Unclassified evidence",
+        assessment: group.assessment,
+        finding_type: classification,
+        statement: "Evidence records are listed individually; no new factual claim has been inferred by the report generator.",
+        evidence: Object.freeze(group.items.map((item) => Object.freeze({
+          evidence_id: item.evidence_id,
+          classification: item.classification,
+          claim: item.claim,
+          source_url: item.source_url,
+          supporting_evidence_ids: Object.freeze(item.supporting_evidence_ids.slice()),
+          independently_verified: false
+        }))),
+        confidence,
+        recommendation: recommendationFor(group.category, group.assessment, confidence, evidenceIds)
+      });
+    });
+
+    const coverageStates = ["success", "no_candidates", "not_attempted", "blocked", "timeout", "unsupported", "invalid_input", "safety_rejected", "provider_error"];
+    const coverageCounts = Object.fromEntries(coverageStates.map((state) => [
+      state,
+      Array.isArray(session.coverage) ? session.coverage.filter((item) => item && item.state === state).length : 0
+    ]));
+
+    const report = Object.freeze({
+      schema_version: "1.0.0",
+      request_id: session.request_id,
+      candidate_id: session.confirmation.candidate_id,
+      identity_confirmation_id: session.confirmation.identity_confirmation_id,
+      mode: "synthetic_fixture_only",
+      provider_execution_enabled: false,
+      retrieval_execution_enabled: false,
+      generated_from: "session.evidence",
+      findings: Object.freeze(findings),
+      opportunity_categories: Object.freeze(Object.keys(CATEGORIES).map((key) => Object.freeze({
+        category: key,
+        title: CATEGORIES[key].title,
+        finding_count: findings.filter((item) => item.category === key).length
+      }))),
+      coverage_counts: Object.freeze(coverageCounts),
+      report_controls: Object.freeze({
+        numerical_confidence: false,
+        opportunity_scoring: false,
+        ranking: false,
+        commercial_impact_claims: false,
+        independent_verification: false
+      }),
+      limitations: Object.freeze([
+        "All inputs are synthetic test fixtures and do not describe a real business.",
+        "No search provider, crawler or public page was contacted by this report generator.",
+        "OBSERVED means represented by a successful synthetic retrieval fixture; it does not mean independently verified.",
+        "INFERRED records remain interpretations and are never promoted to observed facts.",
+        "Recommendations are validation or testing suggestions, not promises of revenue, savings or conversion improvement.",
+        "Unclassified evidence is retained but does not generate a category-specific recommendation.",
+        "No numerical confidence, opportunity score, benchmark or automatic ranking is produced."
+      ])
+    });
+    return Object.freeze({ ok: true, report });
+  }
+
+  return Object.freeze({
+    CATEGORIES: Object.freeze(Object.keys(CATEGORIES)),
+    ASSESSMENTS: Object.freeze(Array.from(ASSESSMENTS)),
+    generateReport
+  });
+});
