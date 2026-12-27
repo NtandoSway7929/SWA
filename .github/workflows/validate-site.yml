@@ -82,6 +82,9 @@ jobs:
       - name: Test admin welcome authentication handshake
         run: node scripts/admin-welcome-auth.test.cjs
 
+      - name: Test phone notification enable and panel layout
+        run: node --test scripts/admin-push-notification-ui.test.cjs
+
       - name: Test expanded admin settings
         run: node scripts/admin-settings-expanded.test.cjs
 
