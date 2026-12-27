@@ -9,6 +9,11 @@
   // It accepts reserved example domains and synthetic fixtures only.
   const RESERVED_HOSTS = new Set(["example.com", "example.org", "example.net"]);
   const CLASSIFICATIONS = new Set(["OBSERVED", "SELF-REPORTED", "INFERRED", "UNVERIFIED"]);
+  const REPORT_CATEGORIES = new Set([
+    "discoverability", "conversion", "trust_credibility", "customer_experience",
+    "accessibility", "operations", "revenue_partnerships"
+  ]);
+  const REPORT_ASSESSMENTS = new Set(["opportunity_signal", "strength_signal", "context", "validation_needed"]);
   const COVERAGE_STATES = new Set([
     "success", "no_candidates", "not_attempted", "blocked", "timeout",
     "unsupported", "invalid_input", "safety_rejected", "provider_error"
@@ -137,6 +142,18 @@
     if (classification === "INFERRED" && !supportingEvidenceIds.length) {
       return fail("inference_requires_support", "INFERRED evidence must reference supporting evidence IDs.");
     }
+
+    const category = input.category == null ? null : input.category;
+    const assessment = input.assessment == null ? null : input.assessment;
+    const findingId = clean(input.finding_id, 100);
+    if ((category == null) !== (assessment == null) ||
+        (category != null && (!REPORT_CATEGORIES.has(category) || !REPORT_ASSESSMENTS.has(assessment)))) {
+      return fail("invalid_report_annotation", "Report category and assessment must be supplied together using supported values.");
+    }
+    if (category != null && input.finding_id != null && !findingId) {
+      return fail("invalid_report_annotation", "A supplied finding ID must contain valid text.");
+    }
+
     const evidence = Object.freeze({
       evidence_id: evidenceId,
       request_id: session.request_id,
@@ -147,6 +164,9 @@
       source_url: sourceUrl,
       extraction_status: classification === "OBSERVED" ? "fixture_complete" : "not_applicable",
       supporting_evidence_ids: supportingEvidenceIds,
+      category,
+      assessment,
+      finding_id: category == null ? null : (findingId || "finding-" + evidenceId),
       provenance: "synthetic_test_fixture",
       independently_verified: false
     });
