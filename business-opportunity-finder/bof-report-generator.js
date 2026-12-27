@@ -100,10 +100,22 @@
     return Array.from(new Set(values));
   }
 
+  function isSafeHttpSource(value) {
+    if (typeof value !== "string" || value.length > 2048) return false;
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) &&
+        Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }
+
   function inspectEvidence(session) {
     if (!session || !["synthetic_fixture_only", "local_manual_review"].includes(session.mode) ||
         session.provider_execution_enabled !== false ||
-        session.retrieval_execution_enabled !== false) {
+        session.retrieval_execution_enabled !== false ||
+        typeof session.request_id !== "string" || !session.request_id) {
       return fail("invalid_session", "A supported local-only session with provider and retrieval execution disabled is required.");
     }
     if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
@@ -123,8 +135,12 @@
           !CLASSIFICATIONS.has(item.classification) ||
           (session.mode === "local_manual_review" && (
             item.classification === "OBSERVED" ||
+            item.provenance !== "visitor_entered" ||
             !LOCAL_ASSERTION_BASES.has(item.assertion_basis) ||
-            (item.classification === "INFERRED" && item.assertion_basis !== "inference")
+            (item.classification === "SELF-REPORTED" && !["visitor_direct_observation", "self_reported_statement"].includes(item.assertion_basis)) ||
+            (item.classification === "INFERRED" && item.assertion_basis !== "inference") ||
+            (item.classification === "UNVERIFIED" && item.assertion_basis !== "unverified") ||
+            !isSafeHttpSource(item.source_url)
           )) ||
           typeof item.claim !== "string" || !item.claim.trim() ||
           item.independently_verified !== false) {
