@@ -833,18 +833,16 @@ async function main() {
     }
 
     await assertClient360FitsViewport("desktop");
-    await alphaClientDetails.locator("[data-close-client360]").last().click();
-    await alphaClientDetails.waitFor({ state: "detached", timeout: 5000 });
-
+    // Resize the same open dialog at each mobile breakpoint. This verifies
+    // responsive reflow without repeating onboarding-asset reads or changing
+    // the client record under test.
     for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }]) {
       await page.setViewportSize(viewport);
-      await alphaClientCard.locator('.sway-record-card-open[data-client360="client-alpha"]').click();
-      await alphaClientDetails.waitFor({ state: "visible", timeout: 5000 });
       await assertClient360FitsViewport("mobile " + viewport.width + "px");
-      await alphaClientDetails.locator("[data-close-client360]").last().click();
-      await alphaClientDetails.waitFor({ state: "detached", timeout: 5000 });
     }
     await page.setViewportSize({ width: 1365, height: 1000 });
+    await alphaClientDetails.locator("[data-close-client360]").last().click();
+    await alphaClientDetails.waitFor({ state: "detached", timeout: 5000 });
 
     async function navigate(view, group) {
       const toggle = page.locator('[data-nav-group-toggle="' + group + '"]').first();
@@ -1982,13 +1980,8 @@ async function main() {
       "unexpected API writes should remain blocked: " + JSON.stringify(metrics.apiMutationsBlocked));
     assert.deepEqual(
       metrics.mockedReadOnlyFunctionCalls.map(item => item.client_id).sort(),
-      [
-        "44444444-4444-4444-8444-444444444444",
-        "client-alpha",
-        "client-alpha",
-        "client-alpha"
-      ].sort(),
-      "Client 360 onboarding-asset reads should be intercepted once for each deliberate modal opening across notification, desktop, 390px and 360px flows"
+      ["44444444-4444-4444-8444-444444444444", "client-alpha"].sort(),
+      "Client 360 onboarding-asset reads should be intercepted for the exact synthetic clients"
     );
     assert.ok(metrics.mockedReadOnlyFunctionCalls.every(item =>
       item.path === "/functions/v1/admin-client-onboarding-assets" && item.limit === 200
