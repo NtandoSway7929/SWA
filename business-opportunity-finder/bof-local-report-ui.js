@@ -202,6 +202,7 @@
       assessment: note.assessment,
       finding_id: note.finding_id,
       context: note.context,
+      provenance: note.provenance,
       independently_verified: false
     }));
     const session = {
