@@ -5,7 +5,11 @@
   const generateButton = document.getElementById("generate-local-report");
   const status = document.getElementById("local-report-status");
   const output = document.getElementById("local-report-output");
-  if (!panel || !generateButton || !status || !output) return;
+  const exportActions = document.getElementById("report-export-actions");
+  const printButton = document.getElementById("print-local-report");
+  const downloadButton = document.getElementById("download-local-report");
+  if (!panel || !generateButton || !status || !output ||
+      !exportActions || !printButton || !downloadButton) return;
 
   const generator = window.BOFReportGenerator;
   if (!generator || typeof generator.generateReport !== "function") {
@@ -15,6 +19,8 @@
 
   let active = null;
   let notes = [];
+  let currentReport = null;
+  let generatedAt = null;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -32,6 +38,9 @@
     output.replaceChildren();
     status.textContent = "";
     status.hidden = true;
+    currentReport = null;
+    generatedAt = null;
+    exportActions.hidden = true;
   }
 
   function reset() {
@@ -105,6 +114,8 @@
 
   function renderReport(report) {
     output.replaceChildren();
+    currentReport = report;
+    generatedAt = new Date().toISOString();
     const heading = element("h4", "report-output-title", "Evidence review for " +
       ((active.candidate && active.candidate.display_name) || "the selected candidate"));
     output.append(heading);
@@ -145,6 +156,74 @@
     limitations.append(list);
     output.append(limitations);
     showStatus("Local report generated in this browser session. No information was transmitted or saved.");
+    exportActions.hidden = false;
+  }
+
+ 
+  function safeFilePart(value) {
+    const safe = String(value || "business")
+      .normalize("NFKD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase()
+      .slice(0, 48);
+    return safe || "business";
+  }
+
+  function reportExportEnvelope() {
+    if (!currentReport || !active) return null;
+    return {
+      export_format: "swayphics-bof-report",
+      export_version: "1.0.0",
+      exported_at: new Date().toISOString(),
+      report_generated_at: generatedAt,
+      subject: {
+        display_name: (active.candidate && active.candidate.display_name) || "Selected business",
+        identity_status: "visitor_selected_not_independently_verified"
+      },
+      report: currentReport,
+      export_notice: [
+        "This report contains visitor-entered information.",
+        "The business selection and evidence have not been independently verified by BOF.",
+        "BOF did not search for, fetch or inspect the source URLs.",
+        "Exporting this file saves a copy to the visitor's device; it does not transmit the report to Swayphics."
+      ]
+    };
+  }
+
+  function downloadJson() {
+    const envelope = reportExportEnvelope();
+    if (!envelope) {
+      showStatus("Generate a report before downloading an export.");
+      return;
+    }
+    const datePart = new Date().toISOString().slice(0, 10);
+    const filename = "swayphics-bof-" +
+      safeFilePart(active.candidate && active.candidate.display_name) +
+      "-" + datePart + ".json";
+    const blob = new Blob([JSON.stringify(envelope, null, 2)], {
+      type: "application/json;charset=utf-8"
+    });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    link.rel = "noopener";
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    showStatus("Structured JSON report downloaded to your device. No report data was transmitted.");
+  }
+
+  function printReport() {
+    if (!currentReport) {
+      showStatus("Generate a report before printing or saving as PDF.");
+      return;
+    }
+    window.print();
   }
 
   window.addEventListener("bof:candidate-decision", (event) => {
@@ -182,6 +261,9 @@
   window.addEventListener("bof:manual-evidence-reset", reset);
   window.addEventListener("bof:local-review-reset", reset);
   window.addEventListener("pagehide", reset);
+
+  printButton.addEventListener("click", printReport);
+  downloadButton.addEventListener("click", downloadJson);
 
   generateButton.addEventListener("click", () => {
     if (!active || !Array.isArray(notes) || notes.length === 0) {
