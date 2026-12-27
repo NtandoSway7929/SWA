@@ -93,6 +93,7 @@ test("renders a local evidence report with confidence, evidence sources and reco
       finding_id: "manual-finding-manual-evidence-1",
       supporting_evidence_ids: [],
       context: "The visitor opened the supplied page manually.",
+      provenance: "visitor_entered",
       independently_verified: false
     }]
   }});
@@ -121,7 +122,7 @@ test("refreshes and clears the report when the manual evidence changes or the pa
       source_url: "https://example.com", classification: "UNVERIFIED",
       assertion_basis: "unverified", supporting_evidence_ids: [],
       category: "discoverability", assessment: "validation_needed",
-      finding_id: "discovery", independently_verified: false
+      finding_id: "discovery", provenance: "visitor_entered", independently_verified: false
     }]
   }});
   elements["generate-local-report"].dispatch("click");
