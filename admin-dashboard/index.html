@@ -17670,6 +17670,126 @@ body.sway-dark-mode #sway-admin-workspace .sway-workspace-main.sway-innerme-acti
     <script src="admin-notes.js?v=20261126-rich-text-1"></script>
     <script src="admin-budget-receipts.js?v=20261118-file-preview-1"></script>
     <script src="/swayphics-motion.js?v=20261121-motion-system-1" defer></script>
+
+
+<style id="sway-admin-push-ui-final">
+/* Final phone-notification layout override: keep it after the dashboard's
+   legacy styles so the shared workspace rules cannot collapse its alignment. */
+.admin-notification-panel > #sway-push-control {
+    display: block !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 14px 17px 12px !important;
+    padding: 15px 16px !important;
+    box-sizing: border-box !important;
+    border: 1px solid #D9E4F8 !important;
+    border-radius: 12px !important;
+    background: #F4F7FE !important;
+    color: #14243D !important;
+}
+
+.admin-notification-panel > #sway-push-control[hidden],
+.admin-notification-panel > #sway-push-control[aria-hidden="true"] {
+    display: none !important;
+    visibility: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+.admin-notification-panel #sway-push-control .sway-push-control-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+    align-items: center !important;
+    gap: 14px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+.admin-notification-panel #sway-push-control .sway-push-control-copy {
+    display: grid !important;
+    align-content: center !important;
+    justify-items: start !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    text-align: left !important;
+}
+
+.admin-notification-panel #sway-push-control .sway-push-control-copy strong {
+    display: block !important;
+    margin: 0 !important;
+    color: #14243D !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+}
+
+.admin-notification-panel #sway-push-control .sway-push-control-copy span {
+    display: block !important;
+    margin: 0 !important;
+    color: #52627A !important;
+    font-size: 0.70rem !important;
+    font-weight: 500 !important;
+    line-height: 1.55 !important;
+    text-align: left !important;
+    overflow-wrap: anywhere !important;
+}
+
+.admin-notification-panel #sway-push-control #sway-push-enable {
+    display: inline-flex !important;
+    align-self: center !important;
+    justify-self: end !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 84px !important;
+    min-height: 38px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: #0152F4 !important;
+    color: #FFFFFF !important;
+    font-size: 0.70rem !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+}
+
+.admin-notification-panel #sway-push-control #sway-push-enable[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 420px) {
+    .admin-notification-panel > #sway-push-control {
+        margin: 12px 14px 10px !important;
+        padding: 13px 13px !important;
+    }
+
+    .admin-notification-panel #sway-push-control .sway-push-control-row {
+        gap: 10px !important;
+    }
+
+    .admin-notification-panel #sway-push-control #sway-push-enable {
+        min-width: 78px !important;
+        padding-inline: 12px !important;
+    }
+}
+
+@media (max-width: 340px) {
+    .admin-notification-panel #sway-push-control .sway-push-control-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        align-items: start !important;
+    }
+
+    .admin-notification-panel #sway-push-control #sway-push-enable {
+        justify-self: start !important;
+    }
+}
+</style>
 </body>
 
 </html>
