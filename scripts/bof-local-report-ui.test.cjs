@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const test = require("node:test");
 const generator = require("../business-opportunity-finder/bof-report-generator.js");
 const source = fs.readFileSync(require.resolve("../business-opportunity-finder/bof-local-report-ui.js"), "utf8");
+const reportStyles = fs.readFileSync(require.resolve("../business-opportunity-finder/business-opportunity-finder.css"), "utf8");
 
 class Element {
   constructor(tagName = "div") {
@@ -272,4 +273,13 @@ test("clearing or replacing evidence removes the generated report and export ava
   window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: { active, notes: [] } });
   assert.equal(elements["report-export-actions"].hidden, true);
   assert.equal(elements["local-report-output"].children.length, 0);
+});
+
+
+test("print stylesheet outputs only the generated report on A4 pages", () => {
+  assert.match(reportStyles, /@page\\s*\\{\\s*size:\\s*A4/);
+  assert.match(reportStyles, /@media print/);
+  assert.match(reportStyles, /body \\*\\s*\\{\\s*visibility:\\s*hidden/);
+  assert.match(reportStyles, /#local-report-panel,\\s*#local-report-panel \\*\\s*\\{\\s*visibility:\\s*visible/);
+  assert.match(reportStyles, /report-export-actions/);
 });
