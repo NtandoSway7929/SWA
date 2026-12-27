@@ -14210,6 +14210,7 @@ function simpleBars(items, color) {
                 const excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Onboarding</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table><tr><th>Field</th><th>Submitted value</th></tr>' + excelRows + excelAssets + '</table></body></html>';
                 downloadExport(excelHtml, "application/vnd.ms-excel", safeName + "-onboarding.xls");
             }
+            await logActivity("client.onboarding.export." + format, "clients", clientId);
         };
         modal.innerHTML =
             '<div class="sway-client360-backdrop" data-close-onboarding></div>' +
