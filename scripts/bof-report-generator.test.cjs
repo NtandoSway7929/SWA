@@ -219,6 +219,7 @@ function localManualSession(evidence) {
       candidate_id: "manual-candidate-1",
       identity_confirmation_id: "local-confirmation-1",
       independently_verified: false,
+      provenance: "visitor_entered",
       supporting_evidence_ids: [],
       ...item
     })),
