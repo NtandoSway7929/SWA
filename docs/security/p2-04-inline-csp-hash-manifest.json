@@ -25,7 +25,7 @@
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 68,
-    "inlineStyleBytes": 715710,
+    "inlineStyleBytes": 715712,
     "inlineStyleHashEntries": 68,
     "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
@@ -81,7 +81,7 @@
         "sha256-J4nh8z3Fi4aSW+wHWBoWmz8HCUipd1q45vm5VbEbOeA="
       ],
       "inlineStyleBlockCount": 33,
-      "inlineStyleBytes": 446241,
+      "inlineStyleBytes": 446243,
       "inlineStyleHashes": [
         "sha256-VpVTOlMRhpYgL5VUDhOBHKleIHjnYNxlhRuIjFVgkBk=",
         "sha256-3eEjbSb3ttkZ+Gqtm+B3FsI9DamzYdgeDJMraVhHQ2M=",
@@ -115,7 +115,7 @@
         "sha256-ZFYsqki7DXQy8L2P5VfLyoOlLc17w3WwRjAzfLpYiN4=",
         "sha256-ZCLh87uTt7lGPP2jmuo6g0eW0ICivVWFEPxDCdjp82U=",
         "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc=",
-        "sha256-F2yHyvj2h0FLivQB4T1yUK5R2+Hy7p3/UCs8m6QVAO0="
+        "sha256-/vCEcC7rcWQ5wKoXQhxU6/kZ76uxW2hRkPtdqhAyJ/4="
       ],
       "inlineStyleAttributeCount": 63,
       "inlineEventHandlerCount": 0,
@@ -748,6 +748,7 @@
     }
   ],
   "inlineStyleHashes": [
+    "sha256-/vCEcC7rcWQ5wKoXQhxU6/kZ76uxW2hRkPtdqhAyJ/4=",
     "sha256-1wH900O3FK2SizAdLYDHIWiwAr79ZxRvguanGF2ixM0=",
     "sha256-36DvWvIV6IvpxrKOZPBAnQBoJToBqcJwAJUG7rT2aqE=",
     "sha256-3eEjbSb3ttkZ+Gqtm+B3FsI9DamzYdgeDJMraVhHQ2M=",
@@ -761,7 +762,6 @@
     "sha256-9oz0GwAQX7GJC7MrUeCIfQjMOosE5iuz8bs6s2zsz58=",
     "sha256-DSSZu65VvCpUjQB9lqOeFJoB9O7eN0guZERW5KsEnYU=",
     "sha256-Df9xnZTHltTCbt2cKpehEh6MlWlDfGI/v0p94SJkcZ4=",
-    "sha256-F2yHyvj2h0FLivQB4T1yUK5R2+Hy7p3/UCs8m6QVAO0=",
     "sha256-GCSB4yRME2a1o0HS7lVxabO/vI2N8HO0/0L1/m9ftwA=",
     "sha256-I+aVGGcCbDmXwhgm8tbWDQ9nyE4MnJ3Fnlttiy8ygxI=",
     "sha256-JtTqQQZtJcuf4oT8nMrBdNE6O55cr5Yz45BepFymkb8=",
