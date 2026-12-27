@@ -8002,61 +8002,120 @@
 
 
     <style id="sway-admin-push-ui">
-        .sway-push-control {
-            margin: 0 16px 14px;
-            padding: 12px 13px;
+        .admin-notification-panel .sway-push-control {
+            flex: 0 0 auto;
+            width: calc(100% - 34px);
+            min-width: 0;
+            margin: 0 auto 12px;
+            padding: 13px 14px;
+            box-sizing: border-box;
             border: 1px solid rgba(1,82,244,0.10);
-            border-radius: 14px;
+            border-radius: 12px;
             background: rgba(1,82,244,0.035);
         }
-        .sway-push-control-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
+
+        .admin-notification-panel .sway-push-control[hidden] {
+            display: none !important;
         }
-        .sway-push-control-copy { min-width: 0; }
-        .sway-push-control-copy strong {
+
+        .admin-notification-panel .sway-push-control-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .admin-notification-panel .sway-push-control-copy {
+            display: grid;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .admin-notification-panel .sway-push-control-copy strong {
             display: block;
             color: var(--sway-dark);
-            font-size: 0.68rem;
+            font-size: 0.72rem;
             font-weight: 800;
+            line-height: 1.35;
         }
-        .sway-push-control-copy span {
+
+        .admin-notification-panel .sway-push-control-copy span {
             display: block;
-            margin-top: 3px;
+            margin: 0;
             color: var(--text-muted);
-            font-size: 0.58rem;
-            line-height: 1.45;
+            font-size: 0.64rem;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
         }
-        .sway-push-enable {
+
+        .admin-notification-panel .sway-push-enable {
+            display: inline-flex;
             flex: 0 0 auto;
-            padding: 8px 10px;
+            align-items: center;
+            justify-content: center;
+            min-width: 76px;
+            min-height: 36px;
+            padding: 0 13px;
             border: 0;
-            border-radius: 9px;
+            border-radius: 8px;
             background: var(--sway-blue);
             color: #FFFFFF;
             font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 0.58rem;
+            font-size: 0.66rem;
             font-weight: 800;
+            line-height: 1.2;
+            white-space: nowrap;
             cursor: pointer;
         }
-        .sway-push-enable[disabled] {
+
+        .admin-notification-panel .sway-push-enable[hidden] {
+            display: none !important;
+        }
+
+        .admin-notification-panel .sway-push-enable[disabled] {
             opacity: 0.58;
             cursor: default;
         }
-        body.sway-dark-mode .sway-push-control {
-            border-color: rgba(119,193,252,0.12);
-            background: rgba(119,193,252,0.045);
+
+        body.sway-dark-mode .admin-notification-panel .sway-push-control {
+            border-color: rgba(119,193,252,0.16);
+            background: rgba(119,193,252,0.055);
         }
-        body.sway-dark-mode .sway-push-control-copy strong { color: #F4F7FF; }
-        body.sway-dark-mode .sway-push-control-copy span { color: #9EADC1; }
+
+        body.sway-dark-mode .admin-notification-panel .sway-push-control-copy strong {
+            color: #F4F7FF;
+        }
+
+        body.sway-dark-mode .admin-notification-panel .sway-push-control-copy span {
+            color: #B3C0D2;
+        }
+
         @media (max-width: 420px) {
-            .sway-push-control-row {
-                align-items: flex-start;
-                flex-direction: column;
+            .admin-notification-panel .sway-push-control {
+                width: calc(100% - 28px);
+                padding: 12px;
             }
-            .sway-push-enable { width: 100%; }
+
+            .admin-notification-panel .sway-push-control-row {
+                align-items: start;
+                gap: 9px;
+            }
+
+            .admin-notification-panel .sway-push-enable {
+                min-width: 72px;
+                padding-inline: 11px;
+            }
+        }
+
+        @media (max-width: 340px) {
+            .admin-notification-panel .sway-push-control-row {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .admin-notification-panel .sway-push-enable {
+                width: 100%;
+            }
         }
     </style>
 
@@ -14606,16 +14665,19 @@ portfolioForm.addEventListener(
     function setPushStatus(message, enabled) {
         const status = document.getElementById("sway-push-status");
         const button = document.getElementById("sway-push-enable");
+        const control = document.getElementById("sway-push-control");
+        const isEnabled = enabled === true;
 
         if (status) status.textContent = message;
 
+        if (control) {
+            control.hidden = isEnabled;
+            control.setAttribute("aria-hidden", String(isEnabled));
+        }
+
         if (button) {
-            if (enabled) {
-                button.hidden = true;
-                button.disabled = true;
-            } else {
-                button.hidden = false;
-            }
+            button.hidden = isEnabled;
+            if (isEnabled) button.disabled = true;
         }
     }
 
