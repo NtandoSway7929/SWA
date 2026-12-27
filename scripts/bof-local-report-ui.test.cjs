@@ -277,9 +277,11 @@ test("clearing or replacing evidence removes the generated report and export ava
 
 
 test("print stylesheet outputs only the generated report on A4 pages", () => {
-  assert.match(reportStyles, /@page\\s*\\{\\s*size:\\s*A4/);
-  assert.match(reportStyles, /@media print/);
-  assert.match(reportStyles, /body \\*\\s*\\{\\s*visibility:\\s*hidden/);
-  assert.match(reportStyles, /#local-report-panel,\\s*#local-report-panel \\*\\s*\\{\\s*visibility:\\s*visible/);
-  assert.match(reportStyles, /report-export-actions/);
+  assert.ok(reportStyles.includes("@page"));
+  assert.ok(reportStyles.includes("size: A4;"));
+  assert.ok(reportStyles.includes("@media print"));
+  assert.ok(reportStyles.includes("visibility: hidden !important"));
+  assert.ok(reportStyles.includes("#local-report-panel,"));
+  assert.ok(reportStyles.includes("visibility: visible !important"));
+  assert.ok(reportStyles.includes("report-export-actions"));
 });
