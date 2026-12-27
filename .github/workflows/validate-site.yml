@@ -359,6 +359,11 @@ jobs:
           node --check business-opportunity-finder/bof-report-generator.js
           node --test scripts/bof-report-generator.test.cjs
 
+      - name: Test BOF local report interface
+        run: |
+          node --check business-opportunity-finder/bof-local-report-ui.js
+          node --test scripts/bof-local-report-ui.test.cjs
+
       - name: Test BOF provider approval remains disabled
         run: |
           node --check business-opportunity-finder/bof-provider-approval.js
