@@ -14159,7 +14159,7 @@ function simpleBars(items, color) {
             });
         };
         const downloadExport = function(content, mime, filename) {
-            const blob = new Blob(["\\ufeff", content], { type: mime + ";charset=utf-8" });
+            const blob = new Blob(["\uFEFF", content], { type: mime + ";charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
             anchor.href = url;
@@ -14201,7 +14201,7 @@ function simpleBars(items, color) {
             if (format === "pdf") {
                 if (!printWindow) throw new Error("The print window was blocked. Allow pop-ups and try again.");
                 printWindow.document.open(); printWindow.document.write(documentHtml); printWindow.document.close();
-                printWindow.onload = function(){ printWindow.focus(); printWindow.print(); };
+                window.setTimeout(function(){ printWindow.focus(); printWindow.print(); }, 300);
             } else if (format === "word") {
                 downloadExport(documentHtml, "application/msword", safeName + "-onboarding.doc");
             } else if (format === "excel") {
