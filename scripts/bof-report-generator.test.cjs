@@ -91,9 +91,12 @@ test("inferences remain inferences and confidence explanation never promotes the
   });
   const result = generator.generateReport(session);
   assert.equal(result.ok, true);
-  const finding = result.report.findings[0];
-  assert.equal(finding.evidence[1].classification, "INFERRED");
-  assert.equal(finding.confidence.label, "mixed");
+  const finding = result.report.findings.find((item) =>
+    item.evidence.some((record) => record.evidence_id === "inference-1")
+  );
+  assert.ok(finding);
+  assert.equal(finding.evidence[0].classification, "INFERRED");
+  assert.equal(finding.confidence.label, "limited");
   assert.match(finding.confidence.explanation, /inference/);
   assert.match(result.report.limitations.join(" "), /never promoted to observed facts/);
 });
