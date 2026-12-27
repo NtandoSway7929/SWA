@@ -117,7 +117,6 @@ jobs:
       - name: Test Overview invoice KPI consistency
         run: node scripts/admin-overview-invoice-kpi.test.cjs
 
-
       - name: Test admin table selection announcements
         run: node scripts/admin-table-selection-announcements.test.cjs
 
@@ -152,7 +151,6 @@ jobs:
         run: node scripts/admin-lead-cards.test.cjs
       - name: Test premium invoice PDF and email design
         run: node scripts/invoice-premium-design.test.cjs
-
 
       - name: Test Insights lead conversion analytics
         run: node scripts/admin-insights-lead-conversion.test.cjs
@@ -210,7 +208,7 @@ jobs:
 
       - name: Test homepage clean presentation
         run: node --test scripts/homepage-clean-presentation.test.cjs
- 
+
       - name: Test homepage section transitions
         run: node --test scripts/homepage-section-transitions.test.cjs
 
@@ -346,6 +344,11 @@ jobs:
         run: |
           node --check business-opportunity-finder/bof-synthetic-pipeline.js
           node --test scripts/bof-synthetic-pipeline.test.cjs
+
+      - name: Test BOF report-generation layer
+        run: |
+          node --check business-opportunity-finder/bof-report-generator.js
+          node --test scripts/bof-report-generator.test.cjs
 
       - name: Test BOF provider approval remains disabled
         run: |
