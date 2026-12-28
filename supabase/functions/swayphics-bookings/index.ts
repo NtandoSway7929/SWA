@@ -462,6 +462,337 @@ async function syncManagedBookingToCalendar(
   }
 }
 
+async function manageAdminBooking(
+  request: Request,
+  body: Record<string, unknown>,
+  service: BookingServiceClient,
+  origin: string,
+) {
+  const token = (request.headers.get("authorization") ?? "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+  if (!token || token.length < 100) {
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
+  }
+
+  const { data: userData, error: userError } = await service.auth.getUser(token);
+  if (userError || !userData.user) {
+    return jsonResponse(
+      { ok: false, error: "Administrator authentication is required." },
+      401,
+      origin,
+    );
+  }
+
+  const { data: adminUser, error: adminError } = await service
+    .from("admin_users")
+    .select("user_id,role")
+    .eq("user_id", userData.user.id)
+    .eq("active", true)
+    .in("role", ["owner", "team_member"])
+    .maybeSingle();
+
+  if (adminError || !adminUser) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "An active Swayphics administrator account is required.",
+      },
+      403,
+      origin,
+    );
+  }
+
+  const operation = cleanText(body.operation, 24);
+  if (operation !== "cancel" && operation !== "reschedule") {
+    return jsonResponse(
+      { ok: false, error: "Choose a valid administrator appointment action." },
+      400,
+      origin,
+    );
+  }
+
+  const bookingId = cleanText(body.bookingId, 64);
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      .test(bookingId)
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Choose a valid booking record." },
+      400,
+      origin,
+    );
+  }
+
+  const expectedChangeVersion = Number(body.expectedChangeVersion);
+  if (
+    !Number.isSafeInteger(expectedChangeVersion) ||
+    expectedChangeVersion < 0
+  ) {
+    return jsonResponse(
+      { ok: false, error: "Refresh the appointment before changing it." },
+      409,
+      origin,
+    );
+  }
+
+  const reason = cleanText(body.reason, 1000);
+  if (reason.length < 5) {
+    return jsonResponse(
+      { ok: false, error: "Enter a reason of at least five characters." },
+      400,
+      origin,
+    );
+  }
+
+  const { data: booking, error: bookingError } = await service
+    .from("swayphics_bookings")
+    .select("id,status,booking_reference,calendar_event_id,change_version")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (bookingError || !booking) {
+    return jsonResponse(
+      { ok: false, error: "The booking record could not be found." },
+      404,
+      origin,
+    );
+  }
+
+  if (booking.status !== "confirmed") {
+    return jsonResponse(
+      { ok: false, error: "This appointment is no longer active." },
+      409,
+      origin,
+    );
+  }
+
+  let data: unknown;
+  let error: { message?: string; code?: string } | null = null;
+
+  if (operation === "cancel") {
+    const result = await service.rpc("admin_cancel_swayphics_booking", {
+      p_booking_id: bookingId,
+      p_expected_change_version: expectedChangeVersion,
+      p_admin_user_id: userData.user.id,
+      p_reason: reason,
+    });
+    data = result.data;
+    error = result.error;
+  } else {
+    const dateValue = cleanText(body.date, 10);
+    const timeValue = cleanText(body.time, 5);
+    if (!validSlot(dateValue, timeValue)) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "Choose an available weekday time at least 24 hours ahead and within the next 60 days.",
+        },
+        400,
+        origin,
+      );
+    }
+
+    const startsAt = new Date(
+      dateValue + "T" + timeValue + ":00+02:00",
+    );
+    const endsAt = new Date(
+      startsAt.getTime() + DURATION_MINUTES * 60 * 1000,
+    );
+
+    if (GOOGLE_CALENDAR_CONFIG.incomplete) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "Calendar availability is temporarily unavailable. Please try again later.",
+        },
+        503,
+        origin,
+      );
+    }
+
+    if (!GOOGLE_CALENDAR_CONFIG.configured && booking.calendar_event_id) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "This appointment has a linked calendar event, but the calendar connection is unavailable. Please contact Swayphics to reschedule safely.",
+        },
+        503,
+        origin,
+      );
+    }
+
+    if (GOOGLE_CALENDAR_CONFIG.configured) {
+      try {
+        const busy = await listGoogleCalendarBusyIntervals({
+          config: GOOGLE_CALENDAR_CONFIG,
+          startTime: startsAt.toISOString(),
+          endTime: endsAt.toISOString(),
+          ignoreEventId: booking.calendar_event_id || "",
+        });
+        if (
+          busy.some((interval) =>
+            interval.start < endsAt.getTime() &&
+            interval.end > startsAt.getTime()
+          )
+        ) {
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                "That time is no longer available in Google Calendar. Please choose another slot.",
+            },
+            409,
+            origin,
+          );
+        }
+      } catch (calendarError) {
+        console.error(
+          "Swayphics administrator reschedule availability failed:",
+          googleErrorCode(
+            calendarError,
+            "GOOGLE_CALENDAR_AVAILABILITY_FAILED",
+          ),
+        );
+        return jsonResponse(
+          {
+            ok: false,
+            error:
+              "Calendar availability is temporarily unavailable. Please try again later.",
+          },
+          503,
+          origin,
+        );
+      }
+    }
+
+    const managementToken = createBookingManagementToken();
+    const result = await service.rpc("admin_reschedule_swayphics_booking", {
+      p_booking_id: bookingId,
+      p_expected_change_version: expectedChangeVersion,
+      p_admin_user_id: userData.user.id,
+      p_reason: reason,
+      p_new_starts_at: startsAt.toISOString(),
+      p_manage_token: managementToken,
+    });
+    data = result.data;
+    error = result.error;
+  }
+
+  if (error) {
+    const message = String(error.message ?? "");
+    if (message.includes("BOOKING_VERSION_CONFLICT")) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "This appointment changed after you opened it. Refresh the list and try again.",
+        },
+        409,
+        origin,
+      );
+    }
+    if (message.includes("BOOKING_NOT_FOUND")) {
+      return jsonResponse(
+        { ok: false, error: "The booking record could not be found." },
+        404,
+        origin,
+      );
+    }
+    if (
+      message.includes("BOOKING_NOT_ACTIVE") ||
+      message.includes("BOOKING_SLOT_TAKEN")
+    ) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: message.includes("BOOKING_SLOT_TAKEN")
+            ? "That time has just been booked. Please choose another available slot."
+            : "This appointment is no longer active.",
+        },
+        409,
+        origin,
+      );
+    }
+    if (message.includes("BOOKING_NEW_TIME")) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            "Choose a valid weekday time within the next 60 days and at least 24 hours ahead.",
+        },
+        400,
+        origin,
+      );
+    }
+    if (message.includes("BOOKING_ADMIN_REASON_REQUIRED")) {
+      return jsonResponse(
+        { ok: false, error: "A valid administrator reason is required." },
+        400,
+        origin,
+      );
+    }
+    if (message.includes("ADMIN_REQUIRED") || error.code === "42501") {
+      return jsonResponse(
+        {
+          ok: false,
+          error: "An active Swayphics administrator account is required.",
+        },
+        403,
+        origin,
+      );
+    }
+    console.error("Swayphics administrator booking action failed:", message);
+    return jsonResponse(
+      {
+        ok: false,
+        error:
+          "The appointment could not be updated. Please refresh and try again.",
+      },
+      503,
+      origin,
+    );
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.booking_id) {
+    return jsonResponse(
+      { ok: false, error: "The booking change could not be confirmed." },
+      503,
+      origin,
+    );
+  }
+
+  const calendar = await syncManagedBookingToCalendar(service, bookingId);
+  return jsonResponse(
+    {
+      ok: true,
+      operation,
+      bookingReference: row.booking_reference || booking.booking_reference,
+      startsAt: row.starts_at || undefined,
+      endsAt: row.ends_at || undefined,
+      calendarSyncStatus: calendar.status,
+      message: operation === "cancel"
+        ? "The appointment has been cancelled. A customer confirmation email has been queued."
+        : "The appointment has been rescheduled. An updated confirmation email has been queued.",
+      calendarWarning: calendar.status === "failed"
+        ? operation === "cancel"
+          ? "The appointment was cancelled, but the Calendar event needs administrator attention."
+          : "The appointment was rescheduled, but its Calendar update needs administrator attention."
+        : undefined,
+    },
+    200,
+    origin,
+  );
+}
+
 async function manageCustomerBooking(
   body: Record<string, unknown>,
   service: BookingServiceClient,
@@ -1237,6 +1568,9 @@ Deno.serve(async (request: Request) => {
     }
     if (body?.action === "retry-calendar-sync") {
       return await retryCalendarSync(request, body, service, origin);
+    }
+    if (body?.action === "admin-manage-booking") {
+      return await manageAdminBooking(request, body, service, origin);
     }
     if (body?.action === "manage-booking") {
       return await manageCustomerBooking(body, service, origin);
