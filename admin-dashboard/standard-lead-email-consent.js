@@ -52,7 +52,7 @@
   async function loadRecords(force) {
     if (loading && !force) return loading;
     loading = request(
-      "leads?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel,email_consent_response_name,email_consent_response_role,email_consent_evidence&email_consent_required=eq.true&limit=100"
+      "leads?select=id,business_name,contact_name,email,phone,status,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel,email_consent_response_name,email_consent_response_role,email_consent_evidence&email_consent_required=eq.true&limit=100"
     ).then(function (rows) {
       records.clear();
       (rows || []).forEach(function (row) { records.set(String(row.id), row); });
@@ -130,8 +130,7 @@
     const status = lead.email_consent_status || "not_requested";
     const channel = lead.email_consent_channel || "";
     if (status === "not_requested") return "Initial outreach consent not requested";
-    if (status === "sending") return "Request or outreach in progress · do not retry";
-    if (status === "requested") return (channel || "Channel") + " consent requested · awaiting response";
+    if (status === "sending" || status === "requested") return "Awaiting consent";
     if (status === "granted") return (channel || "Channel") + " consent granted · one initial message only";
     if (status === "outreach_sent") return "Initial outreach sent · consent used";
     if (status === "declined") return "Initial outreach declined";
@@ -170,7 +169,7 @@
       const channel = lead.email_consent_channel || "";
       const labels = {
         not_requested: "Request consent",
-        sending: "In progress",
+        sending: "Awaiting consent",
         requested: "Awaiting consent",
         granted: "Send initial outreach",
         outreach_sent: "Initial outreach sent",
@@ -183,8 +182,14 @@
         ? "Consent permits one initial business-specific outreach message through " + channel + " only."
         : status === "outreach_sent"
           ? "The one initial outreach message has already been sent. This consent does not authorise follow-up marketing."
-          : "Request permission to send one initial business-specific outreach message.";
-      emailButton.disabled = ["sending", "requested", "outreach_sent", "declined", "revoked"].includes(status);
+          : status === "sending" && !channel
+            ? "Choose Email or WhatsApp to send the one-time consent request."
+            : status === "sending" || status === "requested"
+              ? "Awaiting the recipient's consent. Do not send another request."
+              : "Request permission to send one initial business-specific outreach message.";
+      emailButton.disabled =
+        (status === "sending" && Boolean(channel)) ||
+        ["requested", "outreach_sent", "declined", "revoked"].includes(status);
 
       let chip = actions.querySelector('[data-lead-consent-chip="' + id + '"]');
       if (!chip) {
@@ -205,7 +210,10 @@
         menu.hidden = true;
         chip.insertAdjacentElement("afterend", menu);
       }
-      if (status === "not_requested") {
+      const canChooseChannel =
+        status === "not_requested" ||
+        (status === "sending" && !channel);
+      if (canChooseChannel) {
         const hasWhatsApp = Boolean(whatsappUrl(lead));
         const whatsappOption = menu.querySelector('[data-lead-consent-channel="' + id + '"][data-lead-consent-value="WhatsApp"]');
         // Put the user's preferred WhatsApp route first when a valid number exists.
@@ -498,24 +506,37 @@
     window.alert("Consent withdrawn. The initial outreach remains blocked.");
   }
 
+  async function beginConsentRequest(lead) {
+    await rpc("begin_swayphics_lead_consent_request", { p_lead_id: lead.id });
+    if (typeof window.swayphicsRefreshLeadStageAfterConsent === "function") {
+      await window.swayphicsRefreshLeadStageAfterConsent();
+    }
+    await loadRecords(true);
+    annotateCards();
+    return records.get(String(lead.id)) || lead;
+  }
+
   async function handleEmailButton(button) {
     const id = String(button.dataset.leadEmailId || "");
     if (!loaded) await loadRecords();
     const lead = records.get(id);
     if (!lead || lead.email_consent_required !== true) return;
     const status = lead.email_consent_status || "not_requested";
+    const channel = lead.email_consent_channel || "";
     if (status === "not_requested") {
-      // When WhatsApp is unavailable, Email is the only option: open its composer
-      // directly. Leads with a valid WhatsApp number are offered both channels.
-      if (!whatsappUrl(lead) && validEmail(lead.email)) {
-        openConsentRequestEmail(lead);
+      // The first click records the stage transition and opens the channel chooser.
+      const startedLead = await beginConsentRequest(lead);
+      if (!whatsappUrl(startedLead) && validEmail(startedLead.email)) {
+        openConsentRequestEmail(startedLead);
       } else {
         toggleChannelMenu(id);
       }
+    } else if (status === "sending" && !channel) {
+      toggleChannelMenu(id);
     } else if (status === "sending") {
-      window.alert("A request or initial outreach is already in progress. Check the relevant email or WhatsApp result before taking further action.");
+      window.alert("Awaiting consent. Check the selected channel before taking further action.");
     } else if (status === "requested") {
-      window.alert("The one-time consent request has already been sent. Wait for the response and record it. Do not request consent again through the other channel.");
+      window.alert("Awaiting consent from the recipient. Wait for the response and record it; do not send another request through the other channel.");
     } else if (status === "granted" && lead.email_consent_channel === "Email") {
       openInitialOutreachEmailComposer(lead);
     } else if (status === "granted" && lead.email_consent_channel === "WhatsApp") {
@@ -534,8 +555,11 @@
     const channel = button.dataset.leadConsentValue;
     const menu = button.closest(".sway-lead-consent-menu");
     if (menu) menu.hidden = true;
-    if (lead.email_consent_status !== "not_requested") {
-      throw new Error("The one-time consent request has already been claimed or sent.");
+    const canChooseChannel =
+      lead.email_consent_status === "not_requested" ||
+      (lead.email_consent_status === "sending" && !lead.email_consent_channel);
+    if (!canChooseChannel) {
+      throw new Error("This one-time consent request has already been claimed or sent.");
     }
     if (channel === "Email") openConsentRequestEmail(lead);
     else if (channel === "WhatsApp") await startWhatsAppConsentRequest(lead);

@@ -33813,5 +33813,10 @@ function simpleBars(items, color) {
         }
     }
 
+    window.swayphicsRefreshLeadStageAfterConsent = async function () {
+        await refreshData();
+        renderView();
+    };
+
     boot();
 })();
