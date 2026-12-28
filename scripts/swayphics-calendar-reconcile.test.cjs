@@ -95,9 +95,9 @@ test("Calendar mutation requires item-specific typed approval and fresh-state ch
   assert.match(apply, /updateGoogleCalendarEvent/);
   assert.match(apply, /cancelGoogleCalendarEvent/);
   assert.match(apply, /bookingStatusChanged: false/);
-  assert.match(apply, /writeCalendarDetailsToEnquiry\(/);
-  assert.match(source, /from\("website_enquiries"\)/);
-  assert.match(source, /replaceEnquiryCalendarSection/);
+  assert.match(apply, /from\("swayphics_bookings"\)/);
+  assert.doesNotMatch(apply, /writeCalendarDetailsToEnquiry/);
+  assert.doesNotMatch(source, /website_enquiries|replaceEnquiryCalendarSection/);
 });
 
 test("Admin UI invokes preview and the typed per-finding approval endpoint", () => {
