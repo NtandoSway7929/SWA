@@ -156,6 +156,32 @@ test("website-design page retains its package CTAs and separate e-commerce offer
 });
 
 
+test("website-design page includes an accessible package comparison table", () => {
+  const html = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
+  const comparisonCss = fs.readFileSync(path.join(root, "website-package-comparison.css"), "utf8");
+  assert.match(html, /website-package-comparison\.css\?v=20261228-1/);
+  assert.match(html, /class="sp-package-comparison__scroll" role="region"[^>]*tabindex="0"/);
+  assert.match(html, /<table class="sp-package-comparison__table">/);
+  assert.match(html, /<caption class="sp-package-comparison__visually-hidden">/);
+  const packages = ["essentials", "essentials-plus", "launch-page", "essential-business", "professional-business", "advanced-business", "ecommerce"];
+  for (const packageName of packages) assert.match(html, new RegExp('data-package="' + packageName + '"'));
+  assert.equal((html.match(/data-package="/g) || []).length, 7, "the table must compare six standard packages and the separate e-commerce offer");
+  for (const content of [
+    "R1,950", "R2,950", "R4,500", "R8,500", "R13,500", "From R20,000", "From R19,500",
+    "up to 600 words of conversion-focused copywriting",
+    "Three consolidated revision rounds",
+    "one supported payment gateway"
+  ]) assert.ok(html.toLowerCase().includes(content.toLowerCase()), "comparison is missing: " + content);
+  for (const selector of [
+    "body.sp-website-page .sp-package-comparison__scroll",
+    "body.sp-website-page .sp-package-comparison__table",
+    "body.sp-website-page .sp-package-comparison__table th",
+    "body.sp-website-page .sp-package-comparison__table td",
+    ":focus-visible",
+    "@media (max-width: 700px)"
+  ]) assert.ok(comparisonCss.includes(selector), "missing comparison-table styling: " + selector);
+});
+
 test("all service pages use the shared editorial deliverable layout", () => {
   for (const relativePath of pages) {
     const html = fs.readFileSync(path.join(root, relativePath), "utf8");
