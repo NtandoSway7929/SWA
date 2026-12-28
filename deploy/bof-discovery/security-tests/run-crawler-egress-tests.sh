@@ -33,9 +33,12 @@ cleanup() {
   [[ -n "$REDIRECT_SERVER_PID" ]] && kill "$REDIRECT_SERVER_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
   if [[ "$DNS_RESOLV_BACKUP_CREATED" == "true" && -n "$CONTAINER_ID" ]]; then
-    docker exec --user 0 "$CONTAINER_ID" cp "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf >/dev/null 2>&1 ||
-      { echo "CRITICAL: unable to restore the crawler container's original /etc/resolv.conf." >&2; exit_code=1; }
-    docker exec --user 0 "$CONTAINER_ID" rm -f "$DNS_RESOLV_BACKUP_PATH" >/dev/null 2>&1
+    if docker exec --user 0 "$CONTAINER_ID" cp "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf >/dev/null 2>&1; then
+      docker exec --user 0 "$CONTAINER_ID" rm -f "$DNS_RESOLV_BACKUP_PATH" >/dev/null 2>&1
+    else
+      echo "CRITICAL: unable to restore /etc/resolv.conf; backup retained at $DNS_RESOLV_BACKUP_PATH in the crawler container." >&2
+      exit_code=1
+    fi
   fi
   [[ -n "$CONTAINER_ID" ]] && docker exec "$CONTAINER_ID" rm -f /tmp/bof_probe_crawler_egress.py >/dev/null 2>&1
   if [[ "$ROUTE_ADDED" == "true" ]]; then
