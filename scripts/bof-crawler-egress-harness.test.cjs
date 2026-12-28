@@ -41,8 +41,10 @@ test("browser probes use Chromium sandbox and cover SSRF vectors", () => {
     "browser_generated_image_subrequest",
     "browser_followed_redirect_to_private_ipv4",
     "browser_followed_live_redirect_to_private_ipv4",
-    "container_to_host_gateway_input",
-    "169.254.169.253"
+    "crawler_to_host_private_canary",
+    "169.254.169.253",
+    "crawler_to_host_local_public_canary",
+    "93.184.216.34"
   ]) assert.ok(probe.includes(fragment), "Missing browser probe: " + fragment);
   assert.doesNotMatch(probe, /169\.254\.169\.254/);
 });
