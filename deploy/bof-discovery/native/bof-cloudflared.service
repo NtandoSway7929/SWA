@@ -1,0 +1,34 @@
+[Unit]
+Description=BOF private-origin Cloudflare Tunnel
+Wants=network-online.target
+After=network-online.target bof-egress-firewall.service bof-searxng.service bof-crawl4ai.service
+Requires=bof-egress-firewall.service bof-searxng.service bof-crawl4ai.service
+
+[Service]
+Type=simple
+User=cloudflared
+Group=cloudflared
+Environment=HOME=/var/lib/cloudflared
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.yml tunnel run
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=64
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

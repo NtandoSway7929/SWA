@@ -14,6 +14,7 @@ const searxService = read("deploy/bof-discovery/native/bof-searxng.service");
 const crawlService = read("deploy/bof-discovery/native/bof-crawl4ai.service");
 const settings = read("deploy/bof-discovery/searxng/settings.yml");
 const tunnel = read("deploy/bof-discovery/cloudflared-config.example.yml");
+const tunnelService = read("deploy/bof-discovery/native/bof-cloudflared.service");
 
 const blockedRanges = [
   "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
@@ -89,4 +90,20 @@ test("SearXNG and Tunnel origins bind only to host loopback", () => {
   assert.match(tunnel, /service: http:\/\/127\.0\.0\.1:8888/);
   assert.match(tunnel, /service: http:\/\/127\.0\.0\.1:11235/);
   assert.doesNotMatch(tunnel, /https?:\/\/(?!127\.0\.0\.1(?::|\/|$))[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/);
+});
+
+
+test("native Cloudflare Tunnel uses the signed package, a restricted account and a disabled-until-configured unit", () => {
+  assert.match(installer, /https:\/\/pkg\.cloudflare\.com\/cloudflared noble main/);
+  assert.match(installer, /cloudflare-main\.gpg/);
+  assert.match(installer, /apt-get install -y[\s\S]*cloudflared/);
+  assert.match(installer, /useradd --system[\s\S]*cloudflared/);
+  assert.match(installer, /bof-cloudflared\.service/);
+  assert.doesNotMatch(installer, /enable --now bof-cloudflared\.service/);
+  assert.match(tunnelService, /User=cloudflared/);
+  assert.match(tunnelService, /Group=cloudflared/);
+  assert.match(tunnelService, /ExecStart=.*cloudflared.*--config \/etc\/cloudflared\/config\.yml tunnel run/);
+  assert.match(tunnelService, /Requires=bof-egress-firewall\.service bof-searxng\.service bof-crawl4ai\.service/);
+  assert.match(tunnelService, /NoNewPrivileges=true/);
+  assert.match(tunnelService, /ProtectSystem=strict/);
 });
