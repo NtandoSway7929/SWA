@@ -3,6 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { webcrypto } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 
 let workerModule;
 test("load Worker module", async () => {
@@ -195,4 +197,28 @@ test("expired or tampered candidate tokens are rejected before Crawl4AI", async 
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test("SearXNG host config uses POST, strict search and the minimum upstream engine set", () => {
+  const settings = fs.readFileSync(
+    path.join(__dirname, "../deploy/bof-discovery/searxng/settings.yml"),
+    "utf8"
+  );
+  assert.match(settings, /keep_only:\s*\n\s*- duckduckgo/);
+  assert.match(settings, /safe_search:\s*2/);
+  assert.match(settings, /formats:[\s\S]*?- json/);
+  assert.match(settings, /method:\s*"POST"/);
+  assert.match(settings, /secret_key:\s*"ultrasecretkey"/);
+});
+
+test("private provider containers bind only to host loopback and keep deep crawling disabled", () => {
+  const compose = fs.readFileSync(
+    path.join(__dirname, "../deploy/bof-discovery/docker-compose.yml"),
+    "utf8"
+  );
+  assert.match(compose, /127\.0\.0\.1:8888:8080/);
+  assert.match(compose, /127\.0\.0\.1:11235:11235/);
+  assert.match(compose, /CRAWL4AI_ALLOW_DEEP_CRAWL:\s*"false"/);
+  assert.match(compose, /CRAWL4AI_HOOKS_ENABLED:\s*"false"/);
+  assert.match(compose, /enable_ipv6:\s*false/);
 });
