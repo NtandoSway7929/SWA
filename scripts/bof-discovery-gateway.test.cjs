@@ -69,7 +69,10 @@ test("SearXNG discovery returns signed candidates but never invokes Crawl4AI", a
   const calls = [];
   global.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
-    assert.match(String(url), /^https:\/\/searxng\.internal\.example\/search\?/);
+    assert.equal(String(url), "https://searxng.internal.example/search");
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers["content-type"], "application/x-www-form-urlencoded");
+    assert.match(init.body, /q=plumber%20Pretoria/);
     assert.equal(init.headers["cf-access-client-id"], enabledEnv.CF_ACCESS_CLIENT_ID);
     return new Response(JSON.stringify({ results: [
       { title: "Example Plumbing", url: "https://example.org/", content: "Business profile" },
