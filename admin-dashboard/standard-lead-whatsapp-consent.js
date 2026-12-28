@@ -164,8 +164,14 @@
       } else {
         makeAction(menu, id, "revoke-permission", "Withdraw WhatsApp contact permission");
         if (consentStatus === "not_requested") {
-          removeActions(menu, id, ["revoke-permission", "request"]);
-          makeAction(menu, id, "request", "Request marketing consent via WhatsApp");
+          removeActions(menu, id, ["revoke-permission", directUrl ? "request" : "marketing"]);
+          if (directUrl) {
+            makeAction(menu, id, "request", "Request marketing consent via WhatsApp");
+          } else {
+            const note = makeAction(menu, id, "marketing", "WhatsApp unavailable · check number");
+            note.disabled = true;
+            note.title = "A valid international phone number is required before opening WhatsApp.";
+          }
         } else if (consentStatus === "sending" && consentChannel === "WhatsApp") {
           removeActions(menu, id, ["revoke-permission", "confirm", "cancel"]);
           makeAction(menu, id, "confirm", "Confirm WhatsApp request sent");
