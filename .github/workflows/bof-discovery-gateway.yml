@@ -9,8 +9,6 @@ on:
       - "scripts/bof-egress-firewall.test.cjs"
       - "scripts/bof-crawler-egress-harness.test.cjs"
       - "deploy/bof-discovery/**"
-      - "scripts/bof-egress-firewall.test.cjs"
-      - "scripts/bof-crawler-egress-harness.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
   push:
     branches: ["feat/bof-searxng-crawl4ai-discovery"]
