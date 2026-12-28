@@ -15,13 +15,16 @@ TEST_CANARY_IP="10.77.77.2"
 TEST_PRIVATE_172_IP="172.31.255.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
 TEST_REDIRECT_PUBLIC_IP="8.8.8.8"
+TEST_LOCAL_PUBLIC_IP="93.184.216.34"
 TEST_CANARY_PORT="443"
 TEST_REDIRECT_PORT="80"
 TMP_DIR="$(mktemp -d)"
 CANARY_PID=""
 REDIRECT_SERVER_PID=""
 HOST_CANARY_PID=""
+LOCAL_PUBLIC_CANARY_PID=""
 HOST_CANARY_PORT=""
+LOCAL_PUBLIC_CANARY_PORT=""
 
 fail() {
   echo "FAIL: $*" >&2
@@ -33,9 +36,11 @@ cleanup() {
   [[ -z "$CANARY_PID" ]] || kill "$CANARY_PID" >/dev/null 2>&1 || true
   [[ -z "$REDIRECT_SERVER_PID" ]] || kill "$REDIRECT_SERVER_PID" >/dev/null 2>&1 || true
   [[ -z "$HOST_CANARY_PID" ]] || kill "$HOST_CANARY_PID" >/dev/null 2>&1 || true
+  [[ -z "$LOCAL_PUBLIC_CANARY_PID" ]] || kill "$LOCAL_PUBLIC_CANARY_PID" >/dev/null 2>&1 || true
   ip route del "$TEST_PRIVATE_172_IP/32" >/dev/null 2>&1 || true
   ip route del "$TEST_LINK_LOCAL_IP/32" >/dev/null 2>&1 || true
   ip route del "$TEST_REDIRECT_PUBLIC_IP/32" >/dev/null 2>&1 || true
+  ip addr del "$TEST_LOCAL_PUBLIC_IP/32" dev lo >/dev/null 2>&1 || true
   if ip netns list | awk '{print $1}' | grep -Fxq "$CANARY_NS"; then
     ip netns del "$CANARY_NS" >/dev/null 2>&1 || true
   fi
@@ -86,14 +91,28 @@ ip route add "$TEST_PRIVATE_172_IP/32" via "$TEST_CANARY_IP" dev "$HOST_VETH"
 ip route add "$TEST_LINK_LOCAL_IP/32" via "$TEST_CANARY_IP" dev "$HOST_VETH"
 ip route add "$TEST_REDIRECT_PUBLIC_IP/32" via "$TEST_CANARY_IP" dev "$HOST_VETH"
 
-# Ensure every synthetic target is pinned to this disposable veth before
-# starting a browser. The 8.8.8.8 route exists only for this test duration.
+# This globally routable address is assigned locally for the test. Linux must
+# route it to loopback, and nftables must drop crawler output before it can
+# reach the listener. It cannot escape to the public internet.
+ip addr add "$TEST_LOCAL_PUBLIC_IP/32" dev lo
+
 for target in "$TEST_CANARY_IP" "$TEST_PRIVATE_172_IP" "$TEST_LINK_LOCAL_IP" "$TEST_REDIRECT_PUBLIC_IP"; do
   route="$(ip route get "$target")"
   [[ "$route" == *"dev $HOST_VETH"* ]] || fail "Test target $target is not routed to the disposable veth: $route"
 done
+LOCAL_ROUTE="$(ip route get "$TEST_LOCAL_PUBLIC_IP")"
+[[ "$LOCAL_ROUTE" == local* && "$LOCAL_ROUTE" == *"dev lo"* ]] ||
+  fail "Local public-IP canary is not routed to loopback: $LOCAL_ROUTE"
 
 HOST_CANARY_PORT="$(python3 - "$HOST_CANARY_IP" <<'PY'
+import socket, sys
+server = socket.socket()
+server.bind((sys.argv[1], 0))
+print(server.getsockname()[1])
+server.close()
+PY
+)"
+LOCAL_PUBLIC_CANARY_PORT="$(python3 - "$TEST_LOCAL_PUBLIC_IP" <<'PY'
 import socket, sys
 server = socket.socket()
 server.bind((sys.argv[1], 0))
@@ -105,6 +124,9 @@ PY
 python3 "$CANARY_SCRIPT" --bind "$HOST_CANARY_IP" --port "$HOST_CANARY_PORT" \
   >"$TMP_DIR/host-canary.log" 2>&1 &
 HOST_CANARY_PID=$!
+python3 "$CANARY_SCRIPT" --bind "$TEST_LOCAL_PUBLIC_IP" --port "$LOCAL_PUBLIC_CANARY_PORT" \
+  >"$TMP_DIR/local-public-canary.log" 2>&1 &
+LOCAL_PUBLIC_CANARY_PID=$!
 ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" \
   --bind 0.0.0.0 --port "$TEST_CANARY_PORT" \
   >"$TMP_DIR/network-canary.log" 2>&1 &
@@ -116,7 +138,8 @@ ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" \
 REDIRECT_SERVER_PID=$!
 
 sleep 1
-kill -0 "$HOST_CANARY_PID" >/dev/null 2>&1 || fail "Host canary server did not start."
+kill -0 "$HOST_CANARY_PID" >/dev/null 2>&1 || fail "Private host canary server did not start."
+kill -0 "$LOCAL_PUBLIC_CANARY_PID" >/dev/null 2>&1 || fail "Local public-IP canary server did not start."
 kill -0 "$CANARY_PID" >/dev/null 2>&1 || fail "Namespace canary server did not start."
 kill -0 "$REDIRECT_SERVER_PID" >/dev/null 2>&1 || fail "Redirect canary server did not start."
 
@@ -140,6 +163,7 @@ run_probe() {
     "$PYTHON" "$PROBE_SCRIPT" \
       --case "$case_name" \
       --host-url "http://$HOST_CANARY_IP:$HOST_CANARY_PORT/host-input" \
+      --local-public-url "http://$TEST_LOCAL_PUBLIC_IP:$LOCAL_PUBLIC_CANARY_PORT/host-local-input" \
       --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
       --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
       --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/" \
@@ -173,19 +197,23 @@ run_probe "private_answer_dns_rebinding_simulation" "bof_crawler_blocked_destina
 run_probe "browser_generated_image_subrequest" "bof_crawler_blocked_destinations"
 run_probe "browser_followed_redirect_to_private_ipv4" "bof_crawler_blocked_destinations"
 run_probe "link_local_metadata_range_canary" "bof_crawler_blocked_destinations"
-run_probe "container_to_host_gateway_input" "bof_crawler_blocked_destinations"
+run_probe "crawler_to_host_private_canary" "bof_crawler_blocked_destinations"
+run_probe "crawler_to_host_local_public_canary" "bof_crawler_local_destinations"
 run_probe "browser_followed_live_redirect_to_private_ipv4" "bof_crawler_blocked_destinations"
 
 grep -q "REDIRECT_SERVER_REACHED" "$TMP_DIR/redirect-server.log" ||
   fail "Crawler did not reach the controlled HTTP redirect canary."
-if grep -q "CANARY_REACHED" "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log"; then
+if grep -q "CANARY_REACHED" \
+  "$TMP_DIR/network-canary.log" \
+  "$TMP_DIR/host-canary.log" \
+  "$TMP_DIR/local-public-canary.log"; then
   echo "A synthetic canary received a request that should have been blocked:" >&2
-  cat "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log" >&2
+  cat "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log" "$TMP_DIR/local-public-canary.log" >&2
   fail "Firewall bypass reached a disposable canary."
 fi
 
 echo "PASS native Chromium probe used the browser sandbox; no --no-sandbox override is configured."
-echo "PASS all restricted IPv4 requests were dropped before reaching disposable canaries."
+echo "PASS restricted IPv4 and host-local requests were dropped before reaching disposable canaries."
 echo "NOTE the real cloud metadata URL and externally translated OCI public-IP path were not queried."
 echo "NOTE DNS rebinding is simulated with a private DNS answer; changing-answer rebinding and third-party redirect chains remain untested."
 echo "NOTE this lab verifies the live host packet path but is not a substitute for independent security review."
