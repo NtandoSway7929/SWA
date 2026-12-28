@@ -42,7 +42,7 @@ test("the Standard Leads UI requests consent once, blocks pending/declined leads
   assert.match(consentUi, /record_swayphics_lead_email_consent/);
   assert.match(consentUi, /Record response/);
   assert.match(consentUi, /Withdraw consent/);
-  assert.match(consentUi, /awaiting response/i);
+  assert.match(consentUi, /Awaiting consent/);
   assert.match(consentUi, /one initial business outreach message/i);
 });
 
