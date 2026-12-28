@@ -117,8 +117,9 @@ test("WhatsApp consent and the initial WhatsApp outreach use protected one-time 
 
 test("a consent grant authorises only one initial outreach, never ongoing marketing", () => {
   assert.match(sendEmail, /emailConsentAction === "initial_outreach"/);
-  assert.match(sendEmail, /email_consent_status: "outreach_sent"/);
-  assert.match(sendEmail, /event_type: "initial_outreach_sent"/);
+  assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
+  assert.match(outreachMigration, /email_consent_status = 'outreach_sent'/);
+  assert.match(outreachMigration, /'initial_outreach_sent'/);
   assert.match(sendEmail, /initial_outreach_recorded/);
   assert.doesNotMatch(sendEmail, /emailConsentAction === "marketing"/);
   assert.match(outreachMigration, /Only consent that has been granted and not yet used can be withdrawn/);
