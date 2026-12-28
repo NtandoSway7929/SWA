@@ -10,6 +10,8 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const homepage = read("index.html");
 const companyRegistrationPage = read("services/company-registration/index.html");
+const websiteDesignPage = read("services/website-design/index.html");
+const websiteEssentialsMigration = read("supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -43,7 +45,8 @@ const contracts = [
     ["Appointment / Booking System", "range", 2250, 1500, 3000, "R1,500–R3,000", "none"],
     ["AI Customer Reply Setup", "range", 3500, 2500, 4500, "R2,500–R4,500", "none"],
     ["Review Collection System", "range", 1175, 850, 1500, "R850–R1,500", "none"],
-    ["Website Design — Launch Page", "fixed", 4500, 4500, 4500, "R4,500", "none"],
+    ["Website Design — Essentials", "fixed", 1950, 1950, 1950, "R1,950", "none"],
+    ["Website Design — Essentials Plus", "fixed", 2950, 2950, 2950, "R2,950", "none"],
     ["Website Design — Essential Business", "fixed", 8500, 8500, 8500, "R8,500", "none"],
     ["Website Design — Professional Business", "fixed", 13500, 13500, 13500, "R13,500", "none"],
     ["Website Design — Advanced Business", "from", 20000, 20000, null, "From R20,000", "none"],
@@ -68,6 +71,10 @@ function entryFor(name) {
     return catalogue.slice(start, end);
 }
 
+const essentialsPlusEntry = entryFor("Website Design — Essentials Plus");
+assert.match(essentialsPlusEntry, /R2,950 total[\s\S]*?Select this instead of, not in addition to, Website Design — Essentials/,
+    "Essentials Plus must be quoted as an alternative total package, not stacked on Essentials");
+
 for (const [name, type, price, min, max, label, interval] of contracts) {
     const entry = entryFor(name);
     assert.ok(entry.includes('pricing_type: "' + type + '"'), name + " pricing type");
@@ -87,7 +94,8 @@ for (const retiredName of [
     "Packaging",
     "Apparel",
     "Google Business Profile Setup",
-    "Appointment / Booking Setup"
+    "Appointment / Booking Setup",
+    "Website Design — Launch Page"
 ]) {
     assert.equal(
         catalogue.includes('name: "' + retiredName + '"'),
@@ -132,6 +140,31 @@ assert.match(workspace, /Catalogue prices are starting references\. The saved un
     "the quote editor explains that catalogue figures are references and the quote stores the negotiated price");
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
+
+assert.ok(homepage.includes("<strong>From R1,950</strong>"),
+    "homepage must display the new one-page Essentials starting price");
+assert.ok(homepage.replace(/\s+/g, " ").includes("option to upgrade to up to three pages for R2,950 total."),
+    "homepage must explain the three-page upgrade and its total price");
+assert.ok(websiteDesignPage.includes("<h3>Essentials</h3>"),
+    "website design page must present the one-page Essentials package");
+assert.ok(websiteDesignPage.includes("One mobile-responsive page with up to five content sections"),
+    "Essentials must remain strictly one page with a five-section limit");
+assert.ok(websiteDesignPage.includes("<h3>Essentials Plus</h3>"),
+    "website design page must present the optional Essentials Plus upgrade");
+assert.ok(websiteDesignPage.includes("Up to three mobile-responsive pages"),
+    "Essentials Plus must be limited to up to three pages");
+assert.ok(websiteDesignPage.includes("R2,950 is the total once-off package price"),
+    "the three-page upgrade price must be clear as the total package fee");
+assert.equal((websiteDesignPage.match(/<article class="sp-package-row(?: sp-package-row--featured)?">/g) || []).length, 5,
+    "the website page must show the two Essentials options and the three higher website tiers");
+assert.equal(websiteDesignPage.includes("R4,500"), false,
+    "the retired Launch Page price must not remain on the website-design service page");
+assert.ok(websiteEssentialsMigration.includes("Website Design — Launch Page"),
+    "the database migration must retire the previous Launch Page catalogue entry");
+assert.ok(websiteEssentialsMigration.includes("Website Design — Essentials Plus"),
+    "the database migration must add the three-page upgrade");
+assert.ok(websiteEssentialsMigration.includes("active = false"),
+    "the old Launch Page catalogue row must be inactive after migration");
 
 assert.ok(homepage.includes("<strong>R650–R950</strong>"),
     "homepage must display the revised Company Registration service-fee range");

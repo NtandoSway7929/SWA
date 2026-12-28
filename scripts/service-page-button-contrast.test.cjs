@@ -143,7 +143,11 @@ test("website-design page retains its package CTAs and separate e-commerce offer
   const html = fs.readFileSync(path.join(root, "services/website-design/index.html"), "utf8");
   assert.match(html, /class=["']sp-package-action["']/);
   assert.match(html, /class=["']sp-ecommerce-offer["']/);
-  assert.match(html, /Packages from R4,500/);
+  assert.match(html, /Packages from R1,950/);
+  assert.match(html, /<h3>Essentials<\/h3>/);
+  assert.match(html, /<h3>Essentials Plus<\/h3>/);
+  assert.match(html, /Up to three mobile-responsive pages/);
+  assert.match(html, /R2,950 is the total once-off package price/);
   assert.match(html, /class=["']sp-button sp-button--outline["'] href="#what-you-get">View deliverables/);
   assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));
   assert.ok(css.includes("body.sp-website-page .sp-package-price strong"));

@@ -4605,14 +4605,25 @@
                 recurring_interval: "none"
             },
             {
-                name: "Website Design — Launch Page",
-                description: "One-page responsive website, up to six content sections.",
+                name: "Website Design — Essentials",
+                description: "One-page responsive website with up to five content sections, direct contact links and basic on-page SEO. The client supplies approved text, logo and images.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
-                default_price: 4500,
-                minimum_price: 4500,
-                maximum_price: 4500,
-                price_label: "R4,500",
+                default_price: 1950,
+                minimum_price: 1950,
+                maximum_price: 1950,
+                price_label: "R1,950",
+                recurring_interval: "none"
+            },
+            {
+                name: "Website Design — Essentials Plus",
+                description: "Complete Essentials Plus package: R2,950 total for up to three responsive pages, typically Home, Services and Contact. Select this instead of, not in addition to, Website Design — Essentials. Includes simple navigation, direct contact routes and basic on-page SEO per page.",
+                category: "Digital Presence",
+                pricing_type: "fixed",
+                default_price: 2950,
+                minimum_price: 2950,
+                maximum_price: 2950,
+                price_label: "R2,950",
                 recurring_interval: "none"
             },
             {

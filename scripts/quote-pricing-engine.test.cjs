@@ -42,7 +42,8 @@ const serviceCatalogue = functionBody(
     "    async function ensureDefaultServiceCatalogue("
 );
 const websitePackageContracts = [
-    ["Website Design — Launch Page", 4500, "R4,500"],
+    ["Website Design — Essentials", 1950, "R1,950"],
+    ["Website Design — Essentials Plus", 2950, "R2,950"],
     ["Website Design — Essential Business", 8500, "R8,500"],
     ["Website Design — Professional Business", 13500, "R13,500"],
     ["Website Design — Advanced Business", 20000, "From R20,000"],
@@ -58,6 +59,10 @@ for (const [name, price, label] of websitePackageContracts) {
 }
 assert.doesNotMatch(serviceCatalogue, /name: "Website Design"\s*,[\s\S]*?default_price: 1500/,
     "the retired single Website Design service must not be re-created by owner startup");
+assert.doesNotMatch(serviceCatalogue, /name: "Website Design — Launch Page"/,
+    "the retired Launch Page package must not be offered for new quotes or invoices");
+assert.match(serviceCatalogue, /Complete Essentials Plus package: R2,950 total[\s\S]*?Select this instead of, not in addition to, Website Design — Essentials/,
+    "the admin catalogue must make Essentials Plus an alternative total package price, not an additional upgrade charge");
 
 const totalsFunction = functionBody(workspace, "    function quotePricingTotals(");
 const totalsStart = totalsFunction.indexOf("function quotePricingTotals(");
@@ -178,8 +183,8 @@ assert.ok(databaseTest.includes("catalogue price changes do not rewrite saved qu
 assert.ok(databaseTest.includes("repeated conversion does not create a duplicate invoice"),
     "database tests must cover duplicate invoice prevention");
 
-assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1/,
-    "workspace JS must include the current request-timeout cache key");
+assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1[\s\S]*essentials-packages=20261228-1/,
+    "workspace JS must be cache-busted for the Essentials package catalogue update");
 assert.match(html, /admin-workspace\.css\?v=20261128-project-readiness-2/,
     "workspace CSS must be cache-busted for quote pricing");
 

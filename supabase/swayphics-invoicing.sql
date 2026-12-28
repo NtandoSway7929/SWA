@@ -192,7 +192,8 @@ insert into public.services (
     active
 )
 values
-    ('Website Design — Launch Page', 'One-page responsive website, up to six content sections.', 'Web & systems', 'fixed', 4500, 4500, 4500, 'R4,500', 'none', true),
+    ('Website Design — Essentials', 'One-page responsive website with up to five content sections, direct contact links and basic on-page SEO. The client supplies approved text, logo and images.', 'Digital Presence', 'fixed', 1950, 1950, 1950, 'R1,950', 'none', true),
+    ('Website Design — Essentials Plus', 'Complete Essentials Plus package: R2,950 total for up to three responsive pages, typically Home, Services and Contact. Select this instead of, not in addition to, Website Design — Essentials. Includes simple navigation, direct contact routes and basic on-page SEO per page.', 'Digital Presence', 'fixed', 2950, 2950, 2950, 'R2,950', 'none', true),
     ('Website Design — Essential Business', 'Business website with up to five standard pages.', 'Web & systems', 'fixed', 8500, 8500, 8500, 'R8,500', 'none', true),
     ('Website Design — Professional Business', 'Business website with up to eight standard pages, dedicated service pages and a portfolio or gallery section.', 'Web & systems', 'fixed', 13500, 13500, 13500, 'R13,500', 'none', true),
     ('Website Design — Advanced Business', 'Advanced business website with up to twelve standard pages, tailored layouts and agreed integrations.', 'Web & systems', 'from', 20000, 20000, null, 'From R20,000', 'none', true),
@@ -215,6 +216,13 @@ update public.services
    set active = false,
        updated_at = now()
  where lower(name) = 'website design'
+   and active is distinct from false;
+
+-- The former R4,500 Launch Page remains available for historical documents only.
+update public.services
+   set active = false,
+       updated_at = now()
+ where lower(name) = lower('Website Design — Launch Page')
    and active is distinct from false;
 
 alter table public.services enable row level security;
