@@ -28,6 +28,7 @@ test("live egress lab preflights the active firewall path before sending probes"
     "iptables -C FORWARD -j DOCKER-USER",
     "iptables -C DOCKER-USER -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS",
     "iptables -C BOF-CRAWLER-EGRESS -d 10.0.0.0/8 -j DROP",
+    "iptables -C BOF-CRAWLER-EGRESS -d 172.16.0.0/12 -j DROP",
     "iptables -C BOF-CRAWLER-EGRESS -d 169.254.0.0/16 -j DROP",
     "FIRST_DOCKER_USER_RULE",
     "FIRST_INPUT_RULE",
@@ -57,6 +58,9 @@ test("live egress lab routes private and link-local probes only to disposable lo
 
 test("browser lab covers alternate IPv4, private DNS answers, redirects and subrequests", () => {
   assert.match(probe, /0x0a4d4d02/);
+  assert.match(probe, /10\.77\.77\.2:443/);
+  assert.match(probe, /169\.254\.169\.253:443/);
+  assert.match(runner, /TEST_CANARY_PORT="443"/);
   assert.match(probe, /--host-resolver-rules=MAP bof-rebind\.test 10\.77\.77\.2/);
   assert.match(probe, /browser_generated_image_subrequest/);
   assert.match(probe, /bof-page\.invalid\/page/);
