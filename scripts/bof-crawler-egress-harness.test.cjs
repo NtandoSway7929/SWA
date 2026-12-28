@@ -42,7 +42,9 @@ test("live egress lab routes private and link-local probes only to disposable lo
   assert.match(runner, /169\.254\.169\.253/);
   assert.match(runner, /ip route add "\$TEST_LINK_LOCAL_IP\/32" dev "\$HOST_VETH"/);
   assert.match(runner, /ip route get "\$TEST_CANARY_IP"/);
+  assert.match(runner, /ip route get "\$TEST_PRIVATE_172_IP"/);
   assert.match(runner, /ip route get "\$TEST_LINK_LOCAL_IP"/);
+  assert.match(probe, /direct_private_172_range/);
   assert.match(runner, /cleanup\(\)/);
   assert.match(runner, /iptables -L BOF-CRAWLER-EGRESS -v -x -n/);
   assert.match(runner, /iptables -L BOF-HOST-ACCESS -v -x -n/);
