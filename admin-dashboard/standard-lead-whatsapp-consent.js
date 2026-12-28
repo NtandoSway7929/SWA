@@ -126,7 +126,7 @@
           button.dataset.swayWaConsentType = "request";
           button.dataset.swayWaConsentPrimary = id;
           button.textContent = "Request consent via WhatsApp";
-          cardActions.insertBefore(button, menu);
+          cardActions.insertBefore(button, cardActions.firstChild);
         }
       } else if (primaryAction) {
         primaryAction.remove();
