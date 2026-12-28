@@ -1204,53 +1204,28 @@ const handleRequest = async (req: Request) => {
     let initialOutreachRecordError: string | null = null;
 
     if (resolvedContactType === "lead" && emailConsentAction === "initial_outreach") {
-      const sentAt = new Date().toISOString();
       const outreachEvidence =
-        "One-time initial outreach sent through branded Swayphics Mail.\nSubject: " +
+        "One-time initial outreach sent through branded Swayphics Mail.\\nSubject: " +
         subject +
-        "\n\n" +
+        "\\n\\n" +
         message;
-      const outreachUpdate = await supabase
-        .from("leads")
-        .update({
-          email_consent_status: "outreach_sent",
-          updated_at: sentAt,
-        })
-        .eq("id", contact.id)
-        .eq("email_consent_required", true)
-        .eq("email_consent_status", "sending")
-        .eq("email_consent_channel", "Email")
-        .select("id,business_name")
-        .maybeSingle();
+      const outreachRecord = await supabase.rpc(
+        "record_swayphics_lead_initial_outreach_email_sent",
+        {
+          p_lead_id: contact.id,
+          p_email_address: recipientEmail,
+          p_evidence: outreachEvidence,
+          p_actor_id: userData.user.id,
+        },
+      );
 
-      if (outreachUpdate.error || !outreachUpdate.data) {
+      if (outreachRecord.error || !outreachRecord.data?.success) {
         initialOutreachRecorded = false;
         initialOutreachRecordError =
-          outreachUpdate.error?.message ||
+          outreachRecord.error?.message ||
           "The email was sent, but the one-time outreach status could not be recorded. Do not resend; reconcile the lead record.";
       } else {
-        const eventInsert = await supabase
-          .from("lead_email_consent_events")
-          .insert({
-            lead_id: contact.id,
-            business_name: outreachUpdate.data.business_name || "Unknown business",
-            email_address: recipientEmail,
-            event_type: "initial_outreach_sent",
-            channel: "Email",
-            response_name: contact.contact_name || null,
-            response_role: null,
-            evidence: outreachEvidence,
-            actor_id: userData.user.id,
-            created_at: sentAt,
-          });
-        if (eventInsert.error) {
-          initialOutreachRecorded = false;
-          initialOutreachRecordError =
-            "The email was sent and the one-time state was locked, but its audit event could not be saved: " +
-            eventInsert.error.message;
-        } else {
-          initialOutreachRecorded = true;
-        }
+        initialOutreachRecorded = true;
       }
     }
 
