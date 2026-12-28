@@ -5,7 +5,7 @@
 begin;
 
 update public.services
-   set description = "Complete Essentials Plus package: R2,950 total for up to three standard responsive pages, typically Home, Services and Contact, with a straightforward consistent layout, direct contact/social links and basic SEO. The client supplies the final approved copy, logo and images. This is a standard multi-page presence; conversion strategy, copywriting, enquiry forms and advanced integrations are excluded. Select this instead of, not in addition to, Website Design — Essentials.",
+   set description = 'Complete Essentials Plus package: R2,950 total for up to three standard responsive pages, typically Home, Services and Contact, with a straightforward consistent layout, direct contact/social links and basic SEO. The client supplies the final approved copy, logo and images. This is a standard multi-page presence; conversion strategy, copywriting, enquiry forms and advanced integrations are excluded. Select this instead of, not in addition to, Website Design — Essentials.',
        updated_at = now()
  where lower(name) = lower('Website Design — Essentials Plus')
    and active = true
@@ -15,7 +15,7 @@ update public.services
    and maximum_price = 2950;
 
 update public.services
-   set description = "R4,500 bespoke conversion-focused landing page for one offer or campaign: focused conversion planning, custom page structure and visual design, up to 600 words of copy based on client-approved facts, one primary conversion route, basic on-page SEO, responsive/CTA checks and two consolidated revision rounds. Not a general multi-page website; hosting, paid advertising, campaign management, forms, booking, payment processing and advanced integrations are excluded.",
+   set description = 'R4,500 bespoke conversion-focused landing page for one offer or campaign: focused conversion planning, custom page structure and visual design, up to 600 words of copy based on client-approved facts, one primary conversion route, basic on-page SEO, responsive/CTA checks and two consolidated revision rounds. Not a general multi-page website; hosting, paid advertising, campaign management, forms, booking, payment processing and advanced integrations are excluded.',
        updated_at = now()
  where lower(name) = lower('Website Design — Launch Page')
    and active = true
