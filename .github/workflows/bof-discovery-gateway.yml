@@ -51,13 +51,28 @@ jobs:
       - name: Validate native nftables rules without applying them
         run: |
           sudo apt-get update
-          sudo apt-get install -y nftables
+          sudo apt-get install -y nftables python3-yaml
           sudo useradd --system --no-create-home searxng
           sudo useradd --system --no-create-home bof-crawler
           sudo install -d -o root -g root -m 0700 /etc/bof
           printf '8.8.8.8\n' | sudo tee /etc/bof/host-public-ipv4 >/dev/null
           sudo chmod 0600 /etc/bof/host-public-ipv4
           sudo BOF_NFT_CHECK_ONLY=true bash deploy/bof-discovery/native/apply-bof-egress-firewall.sh
+
+      - name: Parse SearXNG and Cloudflared YAML configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          settings = yaml.safe_load(Path("deploy/bof-discovery/searxng/settings.yml").read_text())
+          tunnel = yaml.safe_load(Path("deploy/bof-discovery/cloudflared-config.example.yml").read_text())
+          assert settings["use_default_settings"]["engines"]["keep_only"] == ["duckduckgo"]
+          assert settings["server"]["bind_address"] == "127.0.0.1"
+          assert settings["server"]["method"] == "POST"
+          assert tunnel["ingress"][-1]["service"] == "http_status:404"
+          assert all(item["service"].startswith("http://127.0.0.1:") for item in tunnel["ingress"][:-1])
+          PY
 
       - name: Validate native BOF Python modules
         run: |
