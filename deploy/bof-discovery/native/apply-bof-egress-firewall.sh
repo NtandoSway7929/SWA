@@ -66,14 +66,14 @@ table inet bof_egress {
     }
   }
 
-  counter bof_searxng_blocked_destinations { packets 0 bytes 0 }
-  counter bof_crawler_blocked_destinations { packets 0 bytes 0 }
-  counter bof_searxng_local_destinations { packets 0 bytes 0 }
-  counter bof_crawler_local_destinations { packets 0 bytes 0 }
-  counter bof_searxng_ipv6_denied { packets 0 bytes 0 }
-  counter bof_crawler_ipv6_denied { packets 0 bytes 0 }
-  counter bof_searxng_other_denied { packets 0 bytes 0 }
-  counter bof_crawler_other_denied { packets 0 bytes 0 }
+  counter bof_searxng_blocked_destinations {}
+  counter bof_crawler_blocked_destinations {}
+  counter bof_searxng_local_destinations {}
+  counter bof_crawler_local_destinations {}
+  counter bof_searxng_ipv6_denied {}
+  counter bof_crawler_ipv6_denied {}
+  counter bof_searxng_other_denied {}
+  counter bof_crawler_other_denied {}
 
   chain service_output {
     type filter hook output priority -150; policy accept;
