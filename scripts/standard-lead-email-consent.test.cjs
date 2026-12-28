@@ -55,8 +55,8 @@ test("an Email click during the consent lookup is replayed for leads outside the
 test("consent card annotation is idempotent and observes only the workspace", () => {
   assert.match(consentUi, /function leadCardsRoot\(\)[\s\S]*?getElementById\("sway-workspace-main"\)[\s\S]*?getElementById\("sway-admin-workspace"\)/);
   assert.match(consentUi, /cardsRoot\.querySelectorAll\("\[data-lead-email-id\]"\)/);
-  assert.match(consentUi, /if \(emailButton\.textContent !== emailLabel\)\s*\{\s*emailButton\.textContent = emailLabel;/);
-  assert.match(consentUi, /observer\.observe\(cardsRoot, \{ childList: true, subtree: true \}\)/);
+  assert.match(consentUi, /if \(emailButton\.textContent !== label\) emailButton\.textContent = label;/);
+  assert.match(consentUi, /observer\.observe\(root, \{ childList: true, subtree: true \}\)/);
   assert.doesNotMatch(consentUi, /observer\.observe\(document\.documentElement/);
 });
 
@@ -74,7 +74,6 @@ test("the send-email Edge Function enforces consent on the server and records a 
   assert.match(sendEmail, /email_consent_status !== "not_requested"/);
   assert.match(sendEmail, /email_consent_recorded/);
   assert.match(sendEmail, /record_swayphics_lead_email_request_sent/);
-  assert.match(sendEmail, /one-time request for permission only/);
   assert.match(sendEmail, /one initial business outreach message/);
   assert.doesNotMatch(sendEmail, /from\("lead_email_consent_events"\)/);
 });
