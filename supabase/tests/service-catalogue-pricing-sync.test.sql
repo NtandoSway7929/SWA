@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(39);
+select extensions.plan(42);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -171,7 +171,7 @@ select extensions.is(
         ('appointment / booking setup','website design','website design — launch page')
       ]::text[])
         and active = false),
-    11,
+    9,
     'legacy aliases and the former Launch Page are retained but retired from future quote and invoice selection'
 );
 select extensions.is(
