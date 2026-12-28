@@ -12,7 +12,7 @@ const workspace = read("admin-dashboard/admin-workspace.js");
 const sendEmail = read("supabase/functions/send-email/index.ts");
 const dashboard = read("admin-dashboard/index.html");
 const whatsappConsentUi = read("admin-dashboard/standard-lead-whatsapp-consent.js");
-const whatsappConsentMigration = read("supabase/migrations/20261228135230_standard_lead_whatsapp_consent.sql");
+const whatsappConsentMigration = read("supabase/migrations/20261228140823_standard_lead_whatsapp_consent.sql");
 
 test("only the 30 audited Standard Lead records enter the consent-required cohort", () => {
   const update = migration.match(/update public\.leads[\s\S]*?where id in \(([\s\S]*?)\);/i);
@@ -101,6 +101,7 @@ test("WhatsApp consent request uses the shared one-time cross-channel lock and m
   assert.match(whatsappConsentUi, /whatsapp_contact_permission_status/);
   assert.match(whatsappConsentUi, /permission !== "granted"/);
   assert.match(whatsappConsentUi, /Request consent via WhatsApp/);
+  assert.match(whatsappConsentUi, /sway-lead-whatsapp-link\\[hidden\\]\\{display:none!important\\}/);
   assert.match(whatsappConsentUi, /sway-lead-whatsapp-primary-action/);
   assert.match(whatsappConsentUi, /claim_swayphics_lead_whatsapp_consent_request/);
   assert.match(whatsappConsentUi, /record_swayphics_lead_whatsapp_consent_request_sent/);
