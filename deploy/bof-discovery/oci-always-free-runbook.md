@@ -10,7 +10,7 @@ The first zero-monthly-compute option to investigate is an Oracle Cloud Infrastr
 
 Crawl4AI documents 4 GB minimum available RAM. The Compose profile limits it to 5 GB and 1.25 CPU, SearXNG to 2 GB and 0.5 CPU, leaving headroom for Linux and Docker. Run one crawler request at a time.
 
-Do not select a paid shape, add paid storage, or upgrade to Pay As You Go for this pilot. OCI sign-up generally needs phone and card verification for most new users; a temporary verification authorisation may appear. Do not proceed unless that is acceptable to the account owner.
+Do not select a paid shape, add paid storage, create a paid NAT gateway, or upgrade to Pay As You Go for this pilot. **The Always Free compute allowance does not by itself prove the complete deployment costs R0.** OCI networking requires an internet path for image pulls, SearXNG upstream queries and crawler targets. A public IPv4 address or NAT gateway may introduce charges; this review has not verified that the required IPv4 networking is free. Before creating anything, use the OCI Cost Estimator/Console estimate for the exact VM, IP, gateway, storage and egress configuration. Stop if the estimated recurring cost is not R0. A private VM without public IPv4 is only acceptable if IPv6-only egress is proven to support Cloudflare Tunnel, image registries, DuckDuckGo and the target sites; do not assume it does. OCI sign-up generally needs phone and card verification for most new users; a temporary verification authorisation may appear. Do not proceed unless that is acceptable to the account owner.
 
 ## Files
 
@@ -22,7 +22,7 @@ Do not select a paid shape, add paid storage, or upgrade to Pay As You Go for th
 
 ## Deployment outline
 
-1. Create an OCI Ampere A1 VM in the home region using only the Always Free allocation (2 OCPUs, 12 GB RAM). Use Ubuntu ARM64, a boot volume within the Always Free volume allowance and no paid services. Apply an OCI network security group that allows SSH only from a trusted administrative IP range and denies unsolicited inbound service traffic. Tunnel traffic is outbound from the VM; do not open ports 8888 or 11235 to the internet.
+1. First produce a R0 OCI estimate for the entire required path, including public IP or NAT. If that cannot be proven, stop before provisioning. If it is R0, create an OCI Ampere A1 VM in the home region using only the Always Free allocation (2 OCPUs, 12 GB RAM). Use Ubuntu ARM64 and a boot volume within the Always Free volume allowance. Apply an OCI network security group that allows SSH only from a trusted administrative IP range and denies unsolicited inbound service traffic. Tunnel traffic is outbound from the VM; do not open ports 8888 or 11235 to the internet.
 2. Install Docker Engine and the Docker Compose plugin from their official repositories. Install `cloudflared` on the host, not as a container, so it can reach the services through host loopback only.
 3. Build SearXNG from the reviewed upstream source commit `34c191342322802232b0769e07c3bf5c48e22a93` (26 December 2026). The upstream Docker guide describes `make container`; use that exact checkout, then tag the built image locally and record its image digest.
 4. Resolve the Crawl4AI `0.9.7` multi-architecture image to an immutable digest with `docker buildx imagetools inspect unclecode/crawl4ai:0.9.7`. Save the digest in `.env`; do not use `latest`.
