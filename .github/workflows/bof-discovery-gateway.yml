@@ -11,15 +11,13 @@ on:
       - "deploy/bof-discovery/**"
       - ".github/workflows/bof-discovery-gateway.yml"
   push:
-    branches: ["feat/bof-searxng-crawl4ai-discovery"]
+    branches: ["feat/bof-native-searxng-crawl4ai"]
     paths:
       - "cloudflare/workers/bof-discovery-gateway/**"
       - "scripts/bof-discovery-gateway.test.cjs"
       - "scripts/bof-egress-firewall.test.cjs"
       - "scripts/bof-crawler-egress-harness.test.cjs"
       - "deploy/bof-discovery/**"
-      - "scripts/bof-egress-firewall.test.cjs"
-      - "scripts/bof-crawler-egress-harness.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
 
 permissions:
@@ -39,27 +37,20 @@ jobs:
           node --check cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate.js
           node --check cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate-binding.js
 
-      - name: Test staged discovery and controlled retrieval
+      - name: Test staged discovery, native firewall and SSRF controls
         run: node --test scripts/bof-discovery-gateway.test.cjs scripts/bof-egress-firewall.test.cjs scripts/bof-crawler-egress-harness.test.cjs
 
-      - name: Validate BOF deployment firewall script
+      - name: Validate native BOF shell scripts
         run: |
-          bash -n deploy/bof-discovery/apply-egress-firewall.sh
+          bash -n deploy/bof-discovery/native/install-native-host.sh
+          bash -n deploy/bof-discovery/native/apply-bof-egress-firewall.sh
           bash -n deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh
 
-      - name: Validate BOF crawler egress lab scripts
+      - name: Validate native BOF Python modules
         run: |
+          python3 -m py_compile deploy/bof-discovery/native/crawl4ai-native-api.py
           python3 -m py_compile deploy/bof-discovery/security-tests/canary_server.py
           python3 -m py_compile deploy/bof-discovery/security-tests/probe_crawler_egress.py
 
-      - name: Validate BOF Docker Compose structure
-        run: |
-          tmp_env="$(mktemp)"
-          trap 'rm -f "$tmp_env"' EXIT
-          cat > "$tmp_env" <<'ENV'
-          SEARXNG_IMAGE=searxng/searxng:ci-placeholder
-          CRAWL4AI_IMAGE=unclecode/crawl4ai:0.9.7
-          SEARXNG_SECRET=ci-placeholder-secret
-          CRAWL4AI_API_TOKEN=ci-placeholder-token
-          ENV
-          docker compose --env-file "$tmp_env" -f deploy/bof-discovery/docker-compose.yml config --quiet
+      - name: Check patch whitespace
+        run: git diff --check
