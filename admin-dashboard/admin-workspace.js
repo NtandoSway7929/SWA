@@ -20815,6 +20815,8 @@ function simpleBars(items, color) {
 
             return (
                 '<article class="sway-record-card sway-appointment-card" data-appointment-card ' +
+                    'data-appointment-id="' + esc(item.id) + '" ' +
+                    'data-appointment-version="' + esc(Number(item.change_version) || 0) + '" ' +
                     'data-appointment-status="' + esc(status) + '" ' +
                     'data-appointment-start="' + esc(Number.isFinite(startsAt) ? startsAt : 0) + '" ' +
                     'data-appointment-search="' + esc(searchValue) + '">' +
@@ -20851,6 +20853,22 @@ function simpleBars(items, color) {
                             ? '<div class="sway-record-card-detail sway-record-card-detail-wide"><span>Prospect notes</span><strong>' + esc(item.notes) + '</strong></div>'
                             : "") +
                     '</div>' +
+                    (status === "confirmed" && startsAt >= now
+                        ? '<div class="sway-appointment-actions">' +
+                            '<button type="button" class="sway-appointment-action" data-appointment-action="open-reschedule">Reschedule</button>' +
+                            '<button type="button" class="sway-appointment-action sway-appointment-action-danger" data-appointment-action="cancel">Cancel appointment</button>' +
+                          '</div>' +
+                          '<div class="sway-appointment-reschedule" data-appointment-reschedule hidden>' +
+                            '<label>New appointment date<input type="date" data-appointment-date min="' + esc(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date(now))) + '" max="' + esc(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date(now + 60 * 24 * 60 * 60 * 1000))) + '"></label>' +
+                            '<button type="button" class="sway-appointment-action" data-appointment-action="check-slots">Check available times</button>' +
+                            '<label>Available time<select data-appointment-time disabled><option value="">Select a date and check availability</option></select></label>' +
+                            '<p class="sway-appointment-feedback" data-appointment-feedback role="status" aria-live="polite">Choose a weekday at least 24 hours ahead.</p>' +
+                            '<div class="sway-appointment-reschedule-actions">' +
+                              '<button type="button" class="sway-appointment-action sway-appointment-action-primary" data-appointment-action="save-reschedule" disabled>Save new appointment</button>' +
+                              '<button type="button" class="sway-appointment-action" data-appointment-action="close-reschedule">Close</button>' +
+                            '</div>' +
+                          '</div>'
+                        : "") +
                 '</article>'
             );
         }).join("");
@@ -20931,6 +20949,166 @@ function simpleBars(items, color) {
         if (search) search.addEventListener("input", apply);
         if (filter) filter.addEventListener("change", apply);
         apply();
+    }
+
+    function bindAppointmentActions() {
+        const cards = Array.from(document.querySelectorAll("[data-appointment-card]"));
+        if (!cards.length) return;
+
+        cards.forEach(function (card) {
+            const bookingId = String(card.getAttribute("data-appointment-id") || "");
+            const changeVersion = Number(card.getAttribute("data-appointment-version") || 0);
+            const appointmentType = state.bookings.find(function (item) {
+                return String(item.id) === bookingId;
+            })?.appointment_type || "";
+            const reschedulePanel = card.querySelector("[data-appointment-reschedule]");
+            const dateInput = card.querySelector("[data-appointment-date]");
+            const timeSelect = card.querySelector("[data-appointment-time]");
+            const feedback = card.querySelector("[data-appointment-feedback]");
+            const openButton = card.querySelector('[data-appointment-action="open-reschedule"]');
+            const cancelButton = card.querySelector('[data-appointment-action="cancel"]');
+            const slotsButton = card.querySelector('[data-appointment-action="check-slots"]');
+            const saveButton = card.querySelector('[data-appointment-action="save-reschedule"]');
+            const closeButton = card.querySelector('[data-appointment-action="close-reschedule"]');
+
+            function setFeedback(message, isError) {
+                if (!feedback) return;
+                feedback.textContent = message;
+                feedback.classList.toggle("is-error", Boolean(isError));
+            }
+
+            async function sendAdministratorAction(payload) {
+                return api("/functions/v1/swayphics-bookings", {
+                    method: "POST",
+                    headers: headers(),
+                    body: JSON.stringify(Object.assign({
+                        action: "admin-manage-booking",
+                        bookingId: bookingId,
+                        expectedChangeVersion: changeVersion
+                    }, payload))
+                });
+            }
+
+            if (openButton && reschedulePanel) {
+                openButton.addEventListener("click", function () {
+                    reschedulePanel.hidden = false;
+                    if (dateInput) dateInput.focus();
+                });
+            }
+
+            if (closeButton && reschedulePanel) {
+                closeButton.addEventListener("click", function () {
+                    reschedulePanel.hidden = true;
+                    setFeedback("Choose a weekday at least 24 hours ahead.", false);
+                });
+            }
+
+            if (slotsButton && dateInput && timeSelect) {
+                slotsButton.addEventListener("click", async function () {
+                    const dateValue = dateInput.value;
+                    if (!dateValue) {
+                        setFeedback("Choose a date first.", true);
+                        dateInput.focus();
+                        return;
+                    }
+                    slotsButton.disabled = true;
+                    const originalLabel = slotsButton.textContent;
+                    slotsButton.textContent = "Checking…";
+                    timeSelect.disabled = true;
+                    timeSelect.innerHTML = '<option value="">Loading available times…</option>';
+                    if (saveButton) saveButton.disabled = true;
+
+                    try {
+                        const result = await api(
+                            "/functions/v1/swayphics-bookings?action=availability&date=" +
+                                encodeURIComponent(dateValue) +
+                                "&appointmentType=" +
+                                encodeURIComponent(appointmentType)
+                        );
+                        const slots = Array.isArray(result?.slots) ? result.slots : [];
+                        if (!slots.length) {
+                            timeSelect.innerHTML = '<option value="">No available times</option>';
+                            setFeedback("No appointment times are available on that date. Choose another weekday.", false);
+                            return;
+                        }
+                        timeSelect.innerHTML =
+                            '<option value="">Choose a time</option>' +
+                            slots.map(function (slot) {
+                                return '<option value="' + esc(slot) + '">' + esc(slot) + '</option>';
+                            }).join("");
+                        timeSelect.disabled = false;
+                        setFeedback(slots.length + " available time(s). Choose one to continue.", false);
+                    } catch (error) {
+                        timeSelect.innerHTML = '<option value="">Availability could not be loaded</option>';
+                        setFeedback(error.message || "Availability could not be checked.", true);
+                    } finally {
+                        slotsButton.disabled = false;
+                        slotsButton.textContent = originalLabel;
+                    }
+                });
+
+                timeSelect.addEventListener("change", function () {
+                    if (saveButton) saveButton.disabled = !timeSelect.value;
+                });
+                dateInput.addEventListener("change", function () {
+                    timeSelect.disabled = true;
+                    timeSelect.innerHTML = '<option value="">Check availability for the new date</option>';
+                    if (saveButton) saveButton.disabled = true;
+                });
+            }
+
+            if (saveButton && dateInput && timeSelect) {
+                saveButton.addEventListener("click", async function () {
+                    if (!dateInput.value || !timeSelect.value) {
+                        setFeedback("Choose a date and an available time.", true);
+                        return;
+                    }
+                    const nextLabel = dateInput.value + " at " + timeSelect.value;
+                    if (!window.confirm("Reschedule this appointment to " + nextLabel + "? The customer will receive an updated appointment email.")) {
+                        return;
+                    }
+                    saveButton.disabled = true;
+                    const originalLabel = saveButton.textContent;
+                    saveButton.textContent = "Saving…";
+                    setFeedback("Updating the appointment and Google Calendar…", false);
+                    try {
+                        const result = await sendAdministratorAction({
+                            operation: "reschedule",
+                            date: dateInput.value,
+                            time: timeSelect.value
+                        });
+                        swayAlert(result?.message || "Appointment rescheduled.");
+                        await refreshAppointmentData();
+                    } catch (error) {
+                        setFeedback(error.message || "The appointment could not be rescheduled.", true);
+                        saveButton.disabled = false;
+                    } finally {
+                        saveButton.textContent = originalLabel;
+                    }
+                });
+            }
+
+            if (cancelButton) {
+                cancelButton.addEventListener("click", async function () {
+                    if (!window.confirm("Cancel this appointment? The customer will be notified and any linked Google Calendar event will be removed.")) {
+                        return;
+                    }
+                    cancelButton.disabled = true;
+                    const originalLabel = cancelButton.textContent;
+                    cancelButton.textContent = "Cancelling…";
+                    try {
+                        const result = await sendAdministratorAction({ operation: "cancel" });
+                        swayAlert(result?.message || "Appointment cancelled.");
+                        await refreshAppointmentData();
+                    } catch (error) {
+                        swayAlert(error.message || "The appointment could not be cancelled.");
+                        cancelButton.disabled = false;
+                    } finally {
+                        cancelButton.textContent = originalLabel;
+                    }
+                });
+            }
+        });
     }
 
     function renderEnquiries() {
@@ -30426,6 +30604,7 @@ function simpleBars(items, color) {
 
             if (state.currentView === "appointments") {
                 bindAppointmentFilters();
+                bindAppointmentActions();
             }
 
             if (state.currentView === "cookie-analytics") {

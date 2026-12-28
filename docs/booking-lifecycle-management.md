@@ -55,3 +55,16 @@ The page is linked from the booking page footer. New booking confirmation emails
 ## Existing bookings
 
 The migration does not backfill management tokens or send new emails for existing bookings. Existing bookings continue with their current status and schedule. The self-service link is issued for bookings created after this feature is deployed.
+
+## Administrator appointment controls
+
+Active Swayphics administrators can cancel or reschedule future confirmed appointments from Admin → Appointments.
+
+- New public bookings are confirmed automatically when they are created; the current booking model does not have a pending-approval state.
+- Administrator changes require a valid signed-in admin session. The browser does not receive booking management-token hashes or direct booking write permissions.
+- Cancellation marks the booking cancelled, invalidates the customer management link, skips obsolete reminders and queues a cancellation email.
+- Rescheduling follows the same slot policy as customer changes: at least 24 hours ahead, weekdays, 09:00–16:30 starts, 30-minute duration and up to 60 days ahead.
+- The selected replacement time is checked against both confirmed database bookings and Google Calendar. The transaction locks the booking and date slot, then checks the booking revision to prevent stale changes.
+- Rescheduling rotates the customer management token, queues a new appointment email and replaces reminders for the old time.
+- Calendar synchronisation runs immediately after the database change. Failures are recorded on the appointment for administrator attention; they do not silently roll back the booking.
+- Each administrator cancellation or reschedule is written to the private swayphics_booking_admin_audit table.
