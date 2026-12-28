@@ -307,4 +307,79 @@ $$;
 revoke all on function public.cancel_swayphics_lead_initial_outreach(uuid) from public, anon;
 grant execute on function public.cancel_swayphics_lead_initial_outreach(uuid) to authenticated;
 
+
+create or replace function public.record_swayphics_lead_initial_outreach_email_sent(
+  p_lead_id uuid,
+  p_email_address text,
+  p_evidence text,
+  p_actor_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_lead public.leads%rowtype;
+  v_evidence text := trim(coalesce(p_evidence, ''));
+  v_now timestamptz := now();
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service-role access is required to record an email delivery.';
+  end if;
+  if p_actor_id is null or not exists (
+    select 1 from public.admin_users
+    where user_id = p_actor_id and active = true
+  ) then
+    raise exception 'An active Swayphics administrator must be associated with the email delivery.';
+  end if;
+  if length(v_evidence) < 80 or length(v_evidence) > 10000
+     or v_evidence ~ '\[[^]]+\]' then
+    raise exception 'Record the complete initial outreach message with all placeholders replaced.';
+  end if;
+
+  select * into v_lead
+  from public.leads
+  where id = p_lead_id
+    and email_consent_required = true
+    and email_consent_status = 'sending'
+    and email_consent_channel = 'Email'
+    and lower(coalesce(email, '')) = lower(trim(coalesce(p_email_address, '')))
+  for update;
+
+  if not found then
+    raise exception 'No claimed Email initial outreach was found for this lead and recipient.';
+  end if;
+
+  update public.leads
+  set email_consent_status = 'outreach_sent',
+      updated_at = v_now
+  where id = p_lead_id;
+
+  insert into public.lead_email_consent_events (
+    lead_id, business_name, email_address, event_type, channel,
+    response_name, response_role, evidence, actor_id, created_at
+  )
+  values (
+    p_lead_id, coalesce(v_lead.business_name, 'Unknown business'),
+    v_lead.email, 'initial_outreach_sent', 'Email',
+    v_lead.email_consent_response_name, v_lead.email_consent_response_role,
+    v_evidence, p_actor_id, v_now
+  );
+
+  return jsonb_build_object(
+    'success', true,
+    'lead_id', p_lead_id,
+    'email_consent_status', 'outreach_sent',
+    'channel', 'Email',
+    'recorded_at', v_now
+  );
+end;
+$;
+
+revoke all on function public.record_swayphics_lead_initial_outreach_email_sent(uuid, text, text, uuid)
+  from public, anon, authenticated;
+grant execute on function public.record_swayphics_lead_initial_outreach_email_sent(uuid, text, text, uuid)
+  to service_role;
+
 commit;
