@@ -18,7 +18,7 @@ The confirmation field records a user-interface decision; without a BOF user acc
 
 ## Request rate limit and abuse boundary
 
-The gateway now requires a Cloudflare Workers Rate Limiting binding named `BOF_RATE_LIMITER` before it considers provider configuration ready. The example binding configuration is in `cloudflare/workers/bof-discovery-gateway/wrangler.toml.example`; assign a positive namespace ID that is unique within the Cloudflare account before creating a real Wrangler configuration.
+The gateway now requires a Cloudflare Workers Rate Limiting binding named `BOF_RATE_LIMITER` before it considers provider configuration ready. The example binding configuration is in `cloudflare/workers/bof-discovery-gateway/wrangler.toml.example`; assign a positive namespace ID that is unique within the Cloudflare account before creating a real Wrangler configuration. Cloudflare's current documentation requires Wrangler CLI 4.36.0 or later for this binding. The template intentionally sets `workers_dev = false` and must not be copied into a deployable configuration until the account plan, unique namespace ID, custom route and approval gates have been checked.
 
 - One weighted unit is charged for a discovery request.
 - Three weighted units are charged for a one-page retrieval request.
