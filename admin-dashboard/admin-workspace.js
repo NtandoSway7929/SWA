@@ -4844,6 +4844,28 @@
         }).finally(function () {
             state.appointmentsLoading = false;
             appointmentRefreshPromise = null;
+
+            const appointmentNavButton = workspace
+                ? workspace.querySelector('[data-view="appointments"]')
+                : null;
+            if (appointmentNavButton) {
+                const upcomingCount = state.bookings.filter(function (item) {
+                    return item.status === "confirmed" &&
+                        new Date(item.starts_at).getTime() >= Date.now();
+                }).length;
+                let countBadge = appointmentNavButton.querySelector(".sway-workspace-count");
+                if (upcomingCount > 0) {
+                    if (!countBadge) {
+                        countBadge = document.createElement("span");
+                        countBadge.className = "sway-workspace-count";
+                        appointmentNavButton.appendChild(countBadge);
+                    }
+                    countBadge.textContent = String(upcomingCount);
+                } else if (countBadge) {
+                    countBadge.remove();
+                }
+            }
+
             if (state.initialDataLoaded && state.currentView === "appointments") {
                 renderView();
             }
