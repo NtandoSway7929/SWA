@@ -15,7 +15,7 @@ Do not select a paid shape, add paid storage, or upgrade to Pay As You Go for th
 ## Files
 
 - `docker-compose.yml`: SearXNG and Crawl4AI only; no database, no LLM provider and no public port binding.
-- `searxng/settings.yml`: JSON search response enabled, one upstream engine configured, debug/metrics/image proxy disabled.
+- `searxng/settings.yml`: JSON search response enabled, POST search method, one upstream engine configured, debug/metrics/image proxy disabled. The Worker sends the query in an `application/x-www-form-urlencoded` body rather than placing the business name/location in the URL.
 - `.env.example`: names only; copy to `.env` and generate secrets on the server.
 - `apply-egress-firewall.sh`: installs IPv4 egress rules into Docker's `DOCKER-USER` chain for the fixed container IPs.
 - `cloudflared-config.example.yml`: routes two loopback-only services through one Cloudflare Tunnel.
@@ -36,7 +36,7 @@ Do not select a paid shape, add paid storage, or upgrade to Pay As You Go for th
    Confirm the firewall rules before allowing the gateway to call Crawl4AI. They drop crawler/SearXNG traffic to private, loopback, link-local, metadata, reserved and multicast IPv4 ranges; they permit only DNS to 1.1.1.1/1.0.0.1 and the relevant public HTTP(S) ports. IPv6 is disabled on both Docker networks. This is a starting policy and still requires an independent adversarial test before live retrieval.
 7. Test the two services locally on the host:
    ```sh
-   curl -fsS http://127.0.0.1:8888/search?q=site%3Aexample.org&format=json
+   curl -fsS -X POST http://127.0.0.1:8888/search -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode 'q=site:example.org' --data 'format=json'
    curl -fsS http://127.0.0.1:11235/health
    ```
    For the Crawl4AI protected test, include its bearer token only in a local shell request; never paste it into a ticket, chat or browser.
