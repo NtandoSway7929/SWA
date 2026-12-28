@@ -181,19 +181,20 @@
         chip.insertAdjacentElement("afterend", menu);
       }
       if (status === "not_requested") {
+        const hasWhatsApp = Boolean(whatsappUrl(lead));
+        const whatsappOption = menu.querySelector('[data-lead-consent-channel="' + id + '"][data-lead-consent-value="WhatsApp"]');
+        // Put the user's preferred WhatsApp route first when a valid number exists.
+        if (hasWhatsApp) {
+          makeChannelButton(menu, id, "WhatsApp", "Request via WhatsApp");
+        } else if (whatsappOption) {
+          whatsappOption.remove();
+        }
         if (validEmail(lead.email)) {
           makeChannelButton(menu, id, "Email", "Request via email");
         } else {
           const emailOption = makeChannelButton(menu, id, "Email", "Email unavailable");
           emailOption.disabled = true;
           emailOption.title = "This lead has no valid email address.";
-        }
-        const hasWhatsApp = Boolean(whatsappUrl(lead));
-        const whatsappOption = menu.querySelector('[data-lead-consent-channel="' + id + '"][data-lead-consent-value="WhatsApp"]');
-        if (hasWhatsApp) {
-          makeChannelButton(menu, id, "WhatsApp", "Request via WhatsApp");
-        } else if (whatsappOption) {
-          whatsappOption.remove();
         }
       } else {
         menu.hidden = true;
@@ -241,7 +242,7 @@
       "",
       "My name is Lesego Gumede, Owner of Swayphics (Pty) Ltd, a South African Creative & Design Lab.",
       "",
-      "We are asking permission to send " + business + " one initial, personalised business outreach message by " + channelWord + ". That single message will highlight a small number of publicly observable gaps or opportunities in your business's digital presence and explain how Swayphics may be able to help address them.",
+      "We are asking permission to send " + business + " one initial, personalised business outreach message by " + channelWord + ". That single message will highlight a few relevant gaps or missed opportunities in your business, based on publicly available information, and explain how Swayphics may be able to help address them.",
       "",
       "This is not a subscription and does not authorise ongoing marketing or follow-up messages. We will send only this one initial outreach message if an authorised representative explicitly consents. No response will be treated as no consent.",
       "",
@@ -270,7 +271,7 @@
       "1. [Insert the first specific, verified business gap]",
       "2. [Insert another specific, verified business gap, if applicable]",
       "",
-      "These may be affecting [insert the relevant business outcome]. Swayphics could help by [connect the verified gaps to the relevant service or solution].",
+      "Why this matters: [explain the likely customer or business impact, supported by the evidence]. Swayphics could help by [connect the verified gaps to a relevant service or solution].",
       "",
       "Would you be open to a brief conversation about these opportunities?",
       "",
