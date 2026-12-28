@@ -61,7 +61,7 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /10\.77\.77\.2:443/);
   assert.match(probe, /169\.254\.169\.253:443/);
   assert.match(runner, /TEST_CANARY_PORT="443"/);
-  assert.match(probe, /--host-resolver-rules=MAP bof-rebind\.test 10\.77\.77\.2/);
+  assert.match(probe, /--host-resolver-rules=MAP bof-private-answer\.test 10\.77\.77\.2/);
   assert.match(probe, /browser_generated_image_subrequest/);
   assert.match(probe, /bof-page\.invalid\/page/);
   assert.match(probe, /browser-subrequest/);
@@ -83,9 +83,28 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /ipv6_default_routes/);
 });
 
+test("timed DNS rebinding uses changing A answers and restores the crawler resolver", () => {
+  assert.match(probe, /class RebindingDnsServer/);
+  assert.ok(probe.includes("bytes([0xC0, 0x0C])"));
+  assert.ok(probe.includes("self.private_answer if self.use_private_answer else self.public_answer"));
+  assert.ok(probe.includes("TTL zero allows the next resolver lookup"));
+  assert.ok(probe.includes("dns_server.switch_to_private()"));
+  assert.ok(probe.includes("await asyncio.sleep(1.1)"));
+  assert.ok(probe.includes("resolver_path.write_bytes(original_resolver)"));
+  assert.ok(probe.includes("dns_ttl_seconds"));
+  assert.doesNotMatch(probe, /host-resolver-rules=MAP bof-rebind\.test/);
+  assert.ok(runner.includes("DNS_RESOLV_BACKUP_PATH"));
+  assert.ok(runner.includes('cmp -s "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf'));
+  assert.ok(runner.includes("DNS_RESOLV_BACKUP_CREATED"));
+  assert.ok(runner.includes("Changed private DNS answer did not increment"));
+  assert.ok(runner.includes("DNS_REBIND_PUBLIC_REACHED"));
+  assert.ok(runner.includes("run_timed_dns_rebinding_probe"));
+  assert.ok(canary.includes("DNS_REBIND_PUBLIC_REACHED"));
+});
+
 test("runbook distinguishes simulated probes from outstanding live tests", () => {
   for (const phrase of [
-    "not a timed, changing-answer DNS rebinding exercise",
+    "changes its DNS A answer from the public-routed listener to the private canary",
     "real HTTP 302 response from a controlled redirect server",
     "Externally translated host-public-IP paths are not tested",
     "real cloud metadata endpoint",
