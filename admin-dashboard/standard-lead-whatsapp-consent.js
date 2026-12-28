@@ -141,7 +141,7 @@
           : "Record WhatsApp contact permission";
         makeAction(menu, id, "permission", label);
       } else {
-        removeActions(menu, id, ["request", "confirm", "cancel", "marketing", "revoke-permission"]);
+        removeActions(menu, id, ["revoke-permission"]);
         makeAction(menu, id, "revoke-permission", "Withdraw WhatsApp contact permission");
         if (consentStatus === "not_requested") {
           makeAction(menu, id, "request", "Request marketing consent via WhatsApp");
@@ -296,6 +296,7 @@
       // result. It remains locked and can be reconciled from the card actions.
       try { popup.close(); } catch (_) {}
       throw error;
+    }
   }
 
   async function handleAction(button) {
