@@ -23,7 +23,7 @@ interface EmailRequest {
   subject?: string;
   message?: string;
   proposal_type?: "improv-website" | "no-website" | "not-website-related";
-  email_consent_action?: "permission_request" | "marketing";
+  email_consent_action?: "permission_request" | "initial_outreach";
   in_reply_to?: string;
   references?: string;
   thread_id?: string;
@@ -487,9 +487,8 @@ const handleRequest = async (req: Request) => {
     if (body.email_consent_action === "permission_request") {
       const permissionText = message.toLowerCase();
       const requiredPermissionPhrases = [
-        "one-time request for permission only",
-        "consent to receive occasional business-to-business marketing emails",
-        "we will not send promotional material unless you explicitly agree",
+        "one initial business outreach message",
+        "not a subscription",
         "no response will be treated as no consent",
         "you may withdraw consent"
       ];
@@ -498,7 +497,16 @@ const handleRequest = async (req: Request) => {
         requiredPermissionPhrases.some((phrase) => !permissionText.includes(phrase))
       ) {
         return Response.json(
-          { error: "A permission-request email must retain the required consent wording and cannot include a promotional proposal type." },
+          { error: "A consent-request email must retain the one-time initial-outreach wording and cannot include a promotional proposal type." },
+          { status: 400, headers: corsHeaders },
+        );
+      }
+    }
+
+    if (body.email_consent_action === "initial_outreach") {
+      if (proposalType !== "not-website-related" || message.length < 80 || /\[[^\]]+\]/.test(message)) {
+        return Response.json(
+          { error: "The one-time initial outreach must be a complete, business-specific message with all placeholders replaced and no proposal attachment." },
           { status: 400, headers: corsHeaders },
         );
       }
@@ -841,7 +849,7 @@ const handleRequest = async (req: Request) => {
 
     const isConsentWorkflow =
       body.email_consent_action === "permission_request" ||
-      body.email_consent_action === "marketing";
+      body.email_consent_action === "initial_outreach";
 
     if (
       !hasVerifiedContactSelection &&
@@ -859,9 +867,14 @@ const handleRequest = async (req: Request) => {
 
     const emailConsentAction = body.email_consent_action;
     let emailConsentClaimed = false;
-    if (emailConsentAction && (!primaryLookup && !secondaryLookup || resolvedContactType !== "lead")) {
+    let initialOutreachClaimed = false;
+    if (emailConsentAction && (
+      (!primaryLookup && !secondaryLookup) ||
+      resolvedContactType !== "lead" ||
+      contact.email_consent_required !== true
+    )) {
       return Response.json(
-        { error: "Email-consent actions require a verified Standard Lead record." },
+        { error: "Initial-outreach consent actions require a verified consent-gated Standard Lead record." },
         { status: 403, headers: corsHeaders },
       );
     }
@@ -874,16 +887,16 @@ const handleRequest = async (req: Request) => {
             { status: 409, headers: corsHeaders },
           );
         }
-      } else if (emailConsentAction === "marketing") {
+      } else if (emailConsentAction === "initial_outreach") {
         if (contact.email_consent_status !== "granted" || contact.email_consent_channel !== "Email") {
           return Response.json(
-            { error: "Marketing email is blocked until explicit Email marketing consent has been recorded." },
+            { error: "The initial outreach email is blocked until this lead explicitly consents to one initial outreach message by Email." },
             { status: 403, headers: corsHeaders },
           );
         }
       } else {
         return Response.json(
-          { error: "This lead requires a recorded email-consent state. Use the permission-request action first." },
+          { error: "Only the one-time consent request or the single consented initial outreach may be sent through this workflow." },
           { status: 403, headers: corsHeaders },
         );
       }
@@ -930,6 +943,28 @@ const handleRequest = async (req: Request) => {
         );
       }
       emailConsentClaimed = true;
+    }
+
+    if (resolvedContactType === "lead" && emailConsentAction === "initial_outreach") {
+      const claim = await supabase
+        .from("leads")
+        .update({
+          email_consent_status: "sending",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", contact.id)
+        .eq("email_consent_required", true)
+        .eq("email_consent_status", "granted")
+        .eq("email_consent_channel", "Email")
+        .select("id")
+        .maybeSingle();
+      if (claim.error || !claim.data) {
+        return Response.json(
+          { error: "The one-time initial outreach has already been claimed or sent. Check the lead consent history before retrying." },
+          { status: 409, headers: corsHeaders },
+        );
+      }
+      initialOutreachClaimed = true;
     }
 
     const fromEmail =
@@ -1054,6 +1089,17 @@ const handleRequest = async (req: Request) => {
           .eq("id", contact.id)
           .eq("email_consent_status", "sending");
       }
+      if (initialOutreachClaimed) {
+        await supabase
+          .from("leads")
+          .update({
+            email_consent_status: "granted",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", contact.id)
+          .eq("email_consent_status", "sending")
+          .eq("email_consent_channel", "Email");
+      }
       const messageText =
         result?.message ||
         result?.error?.message ||
@@ -1150,6 +1196,60 @@ const handleRequest = async (req: Request) => {
           emailConsentRecorded = false;
           emailConsentRecordError = "The permission request was sent and the lead status was updated, but its audit event could not be saved: " +
             (eventInsert.error?.message || "The audit RPC did not confirm success.");
+        }
+      }
+    }
+
+    let initialOutreachRecorded: boolean | null = null;
+    let initialOutreachRecordError: string | null = null;
+
+    if (resolvedContactType === "lead" && emailConsentAction === "initial_outreach") {
+      const sentAt = new Date().toISOString();
+      const outreachEvidence =
+        "One-time initial outreach sent through branded Swayphics Mail.\nSubject: " +
+        subject +
+        "\n\n" +
+        message;
+      const outreachUpdate = await supabase
+        .from("leads")
+        .update({
+          email_consent_status: "outreach_sent",
+          updated_at: sentAt,
+        })
+        .eq("id", contact.id)
+        .eq("email_consent_required", true)
+        .eq("email_consent_status", "sending")
+        .eq("email_consent_channel", "Email")
+        .select("id,business_name")
+        .maybeSingle();
+
+      if (outreachUpdate.error || !outreachUpdate.data) {
+        initialOutreachRecorded = false;
+        initialOutreachRecordError =
+          outreachUpdate.error?.message ||
+          "The email was sent, but the one-time outreach status could not be recorded. Do not resend; reconcile the lead record.";
+      } else {
+        const eventInsert = await supabase
+          .from("lead_email_consent_events")
+          .insert({
+            lead_id: contact.id,
+            business_name: outreachUpdate.data.business_name || "Unknown business",
+            email_address: recipientEmail,
+            event_type: "initial_outreach_sent",
+            channel: "Email",
+            response_name: contact.contact_name || null,
+            response_role: null,
+            evidence: outreachEvidence,
+            actor_id: userData.user.id,
+            created_at: sentAt,
+          });
+        if (eventInsert.error) {
+          initialOutreachRecorded = false;
+          initialOutreachRecordError =
+            "The email was sent and the one-time state was locked, but its audit event could not be saved: " +
+            eventInsert.error.message;
+        } else {
+          initialOutreachRecorded = true;
         }
       }
     }
@@ -1354,6 +1454,8 @@ const handleRequest = async (req: Request) => {
             : null,
         email_consent_recorded: emailConsentRecorded,
         email_consent_record_error: emailConsentRecordError,
+        initial_outreach_recorded: initialOutreachRecorded,
+        initial_outreach_record_error: initialOutreachRecordError,
       },
       {
         status: 200,
