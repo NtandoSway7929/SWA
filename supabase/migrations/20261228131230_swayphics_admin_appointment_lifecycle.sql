@@ -19,7 +19,7 @@ create table if not exists public.swayphics_booking_admin_audit (
 
 alter table public.swayphics_booking_admin_audit enable row level security;
 revoke all on table public.swayphics_booking_admin_audit from public, anon, authenticated;
-grant insert on table public.swayphics_booking_admin_audit to service_role;
+grant select, insert on table public.swayphics_booking_admin_audit to service_role;
 
 comment on table public.swayphics_booking_admin_audit is
   'Private audit trail for administrator cancellation and rescheduling of Swayphics appointments.';
