@@ -2,59 +2,100 @@
 
 ## Current status
 
-This is a Worker API adapter for the approved SearXNG (candidate discovery) + Crawl4AI (public-page retrieval) architecture. It is not live until the Worker is deployed, provider endpoints and secrets are provisioned, and the security/privacy gates below are signed off. The feature flag defaults to off.
+The Worker adapter implements the approved division of roles: SearXNG finds possible business candidates; Crawl4AI inspects only a candidate after an explicit second request from the visitor. It is not live until the Worker is deployed, private provider endpoints and secrets are provisioned, and the privacy/security release gates are approved. `BOF_DISCOVERY_ENABLED` remains disabled by default.
 
-## Request flow
+## Two-stage request flow
 
-1. Browser sends a small JSON request to `POST /v1/discover` containing a search phrase and location.
-2. Worker calls only the configured SearXNG origin and asks for JSON results.
-3. It keeps at most five unique public HTTP(S) candidate URLs.
-4. It submits at most three URLs, one at a time, to the configured Crawl4AI `POST /crawl` endpoint.
-5. It returns the candidate records and bounded Markdown evidence with provenance and a timestamp. It does not save results.
-6. The BOF UI must show candidates as unconfirmed and require the visitor to select/confirm one before evidence can enter a report. A search result or crawl output is not proof of identity or ownership.
+1. Browser sends `POST /v1/discover` with a business search phrase and coarse location.
+2. Worker calls the configured private SearXNG origin and requests one JSON results page.
+3. Worker keeps at most five unique, domain-based public HTTP(S) candidates. Each candidate includes a short-lived signed token (15 minutes).
+4. The browser displays candidate names, domains, URLs and snippets as *unconfirmed search results*. The visitor selects the correct business.
+5. Only after that selection does the browser send `POST /v1/retrieve` with the signed candidate token, a confirm decision and a request-scoped confirmation ID.
+6. Worker verifies the signature and expiry, then asks Crawl4AI to retrieve exactly one URL. It returns bounded content, provenance, timestamp and limitations.
+7. The report layer must keep crawler output untrusted until findings are independently evaluated and identity/evidence conditions are met. No raw output is persisted by this Worker.
 
-## Worker bindings
+The confirmation field records a user-interface decision; without a BOF user account it is not an authentication credential or proof of business ownership. The signed token prevents a client from changing the discovered URL after search, but it does not prove the visitor is authorised to represent the business.
 
-Set these as Worker variables/secrets:
+## Worker variables and secrets
 
-- `BOF_DISCOVERY_ENABLED`: `false` until all gates pass; set to `true` only after explicit production approval.
-- `SEARXNG_URL`: private HTTPS base URL for the SearXNG instance.
-- `SEARXNG_TOKEN`: secret token if the instance is protected.
-- `CRAWL4AI_URL`: private HTTPS base URL for the self-hosted Crawl4AI REST service.
-- `CRAWL4AI_TOKEN`: secret bearer token for Crawl4AI.
+- `BOF_DISCOVERY_ENABLED`: `false` until all release gates pass; never turn on for a preview deployment.
+- `SEARXNG_URL`: private HTTPS URL for the SearXNG service, preferably reached through a Cloudflare Tunnel protected by Access.
+- `CRAWL4AI_URL`: private HTTPS URL for the self-hosted Crawl4AI REST service, preferably reached through the same private Tunnel/Access boundary.
+- `CRAWL4AI_TOKEN`: secret bearer token for the Crawl4AI API.
+- `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token credentials accepted by both private service endpoints.
+- `BOF_SIGNING_SECRET`: at least 32 random characters, used to sign candidate tokens.
 
-No provider URL or secret is hard-coded. The Worker rejects non-HTTPS provider endpoints and never fetches a visitor-supplied URL directly.
+Keep all credentials in Worker Secrets, never in Git, the browser, request responses or logs. SearXNG itself should not be exposed as a public unauthenticated endpoint; protect it behind Cloudflare Access or an authenticated reverse proxy.
 
-## Hard limits in this adapter
+## Bounded request and retrieval controls
 
-- Request body: 8 KiB.
-- Search phrase: 240 characters.
-- Search results: 5 maximum.
-- Crawl operations: 3 maximum, sequential.
-- Provider response: 64 KiB maximum.
-- Crawl timeout: 12 seconds; search timeout: 8 seconds.
-- Extracted Markdown: 12,000 characters per page.
-- One SearXNG page; one crawl URL per request; no recursive crawl, no forms, no authentication or cookie reuse.
-- Redirects are rejected at the Worker-to-provider layer; provider output URLs are validated before they are returned.
-- CORS is restricted to the Swayphics production origin; no-store response headers.
+- Request body: at most 8 KiB, streamed and rejected when the byte limit is exceeded.
+- Business query: at most 240 characters; coarse location: at most 120 characters.
+- Search: one SearXNG results page, five unique candidate maximum.
+- Candidate token: HMAC-signed and expires after 15 minutes.
+- Retrieval: one visitor-selected candidate URL per request; no candidate URL is accepted as an unsigned request field.
+- Crawl4AI response: at most 64 KiB read by the Worker; streamed response is cancelled once the limit is exceeded.
+- Retrieval timeout: 12 seconds; search timeout: 8 seconds.
+- Extracted Markdown: at most 12,000 characters.
+- Crawl config enables `check_robots_txt`, disables streaming, sets an 8-second page timeout and does not request deep crawling.
+- Provider redirects are rejected. Candidate URL checks reject IP-literal URLs, but are only syntax/input hygiene.
 
-## Mandatory deployment/security controls
+## Hosting options reviewed (28 December 2026)
 
-The Worker URL allowlist is only input hygiene, not an SSRF defence. Before enabling provider execution, the Crawl4AI host MUST enforce network egress restrictions independently: resolve and block loopback, private, link-local, multicast, reserved and cloud-metadata IPv4/IPv6 ranges; revalidate DNS at connection time; block redirects to disallowed destinations; permit only HTTP/HTTPS; disable access to internal services; use a dedicated isolated runtime with no credentials other than its crawler token. Do not expose the crawler's port publicly without authentication and ingress restrictions.
+### Preferred no-monthly-fee pilot: Oracle Cloud Infrastructure Always Free
 
-Also required before production enablement:
+Oracle's current Always Free allowance includes one Ampere A1 instance allocation equivalent to 2 OCPUs and 12 GB RAM in the tenancy's home region, with up to 200 GB block volume shared across boot/data volumes. Compute must be created in the home region; capacity can be unavailable at a given time. Oracle can reclaim an Always Free instance if CPU P95, network and (for A1) memory utilisation all remain below 20% over a seven-day window. This makes it a candidate for a small controlled pilot, **not a guaranteed production SLA**.
 
-- Private SearXNG instance with JSON output enabled and configured engine allowlist; do not use a public instance.
-- Crawl4AI self-hosted endpoint with authenticated ingress, robots.txt checks enabled, browser network egress policy, no session/cookie reuse and no anti-bot bypass.
-- Per-IP and per-account rate limiting at the edge; the current adapter's per-request caps do not replace rate limiting.
-- POPIA review, privacy notice update, retention/logging review, data processor/vendor review and cross-border transfer assessment where applicable.
-- Abuse monitoring, provider health checks, request budget and kill switch.
-- UI integration that displays source URLs, retrieval timestamps, crawl failures and unconfirmed identity state; no automatic ranking or numerical opportunity score.
+Crawl4AI's current self-hosting guide recommends at least 4 GB of available RAM and its 0.9.7 images support linux/amd64 and linux/arm64. A 2-OCPU/12-GB A1 instance should therefore be large enough for a single low-concurrency crawler plus SearXNG, Valkey, Cloudflared and the OS, provided container memory/CPU limits and one-page-at-a-time execution are enforced. Confirm available capacity in the account's chosen home region before relying on it.
 
-## Local test
+Relevant current documentation:
+- [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+- [Crawl4AI self-hosting requirements and image versions](https://docs.crawl4ai.com/core/self-hosting/)
+
+Oracle sign-up generally requires phone and payment-card verification for most users, and a temporary verification authorisation may appear. It is not appropriate to proceed unless the account owner is comfortable with that verification and has strict spending controls. Do not upgrade to Pay As You Go for this BOF pilot.
+
+### Rejected for this crawler workload: Render Free
+
+Render Free web services spin down after 15 minutes without inbound traffic, have ephemeral filesystems and are explicitly positioned for previews/hobby projects rather than production. Current Render Free compute is not a suitable home for a browser crawler requiring 4 GB RAM. It is not the recommended architecture.
+
+### Rejected: Hugging Face Spaces Free compute
+
+Hugging Face's current Spaces documentation states that running a Docker/Gradio compute Space requires a paid plan, even though it lists CPU Basic hardware as zero hourly price. Static Spaces are free but cannot host the crawler runtime. Not suitable for a free private crawler deployment.
+
+## Required private-host topology
+
+Recommended deployment topology:
+
+```
+Public BOF browser
+    -> Cloudflare Worker (Swayphics origin allowlist, request caps, signed candidate tokens)
+         -> Cloudflare Access service-token protected Tunnel
+              -> SearXNG (private; query only)
+              -> Crawl4AI (private; selected URL only)
+```
+
+Do not publish SearXNG or Crawl4AI ports directly to the internet. Cloudflare Access must protect both private service hostnames. SearXNG should use a fixed, reviewed upstream engine allowlist and minimal logs. Crawl4AI must run with its API token and a dedicated isolated network.
+
+The Compose deployment must also enforce host/network egress controls on crawler traffic. URL validation by the Worker is not sufficient: crawler egress must block loopback, RFC1918, link-local, multicast, reserved, IPv4-mapped/IPv6 private and cloud-metadata destinations; validate DNS at connection time; and reapply controls across redirects and browser subrequests. Disable IPv6 on the crawler egress path unless equivalent IPv6 controls are proven. The browser must not be able to access the Docker host, SearXNG, Valkey, Cloudflared admin/control sockets, OCI metadata or any other internal service.
+
+## Release gates still outstanding
+
+- Create and harden the private VM and Docker runtime, with budget alarms/quotas and a verified shutdown procedure.
+- Pin exact SearXNG image digest/commit and Crawl4AI 0.9.7 (or later reviewed patched release); review AGPL-3.0 obligations for SearXNG and lock dependencies.
+- Configure private Tunnel routes and Access service-token policies.
+- Implement and test host-level SSRF/egress isolation against DNS rebinding, redirects, IPv4 and IPv6 private ranges, metadata endpoints and alternate IP encodings.
+- Add edge rate limits / abuse controls and a crawler concurrency limit of one.
+- Update BOF privacy policy and complete POPIA, retention, subprocessors and transfer assessments.
+- Complete actual UI integration, accessibility checks, staging smoke tests, abuse tests and a rollback/kill-switch drill.
+- Obtain explicit approval before setting `BOF_DISCOVERY_ENABLED=true`.
+
+## Validation
 
 Run:
 
-`node --test scripts/bof-discovery-gateway.test.cjs`
+```sh
+node --check cloudflare/workers/bof-discovery-gateway/src/index.js
+node --test scripts/bof-discovery-gateway.test.cjs
+```
 
-The tests cover the disabled-by-default state, health route, origin rejection and unknown route handling. They do not prove provider security or live integration.
+Tests verify that discovery itself does not crawl, a second explicit confirm request is required, candidate tokens are signed and expire, and private/invalid result URLs are filtered. They do not prove provider security, the crawler egress controls or production deployment.
