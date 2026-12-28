@@ -4617,7 +4617,7 @@
             },
             {
                 name: "Website Design — Essentials Plus",
-                description: "Complete Essentials Plus package: R2,950 total for up to three responsive pages, typically Home, Services and Contact. Select this instead of, not in addition to, Website Design — Essentials. Includes simple navigation, direct contact routes and basic on-page SEO per page.",
+                description: "Complete Essentials Plus package: R2,950 total for up to three standard responsive pages, typically Home, Services and Contact, with a straightforward consistent layout, direct contact/social links and basic SEO. The client supplies the final approved copy, logo and images. This is a standard multi-page presence; conversion strategy, copywriting, enquiry forms and advanced integrations are excluded. Select this instead of, not in addition to, Website Design — Essentials.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 2950,
@@ -4628,7 +4628,7 @@
             },
             {
                 name: "Website Design — Launch Page",
-                description: "One-page responsive website, up to six content sections.",
+                description: "R4,500 bespoke conversion-focused landing page for one offer or campaign: focused conversion planning, custom page structure and visual design, up to 600 words of copy based on client-approved facts, one primary conversion route, basic on-page SEO, responsive/CTA checks and two consolidated revision rounds. Not a general multi-page website; hosting, paid advertising, campaign management, forms, booking, payment processing and advanced integrations are excluded.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 4500,
