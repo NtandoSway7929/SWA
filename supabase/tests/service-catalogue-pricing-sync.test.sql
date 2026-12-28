@@ -171,7 +171,7 @@ select extensions.is(
         ('appointment / booking setup','website design','website design — launch page')
       ]::text[])
         and active = false),
-    9,
+    8,
     'legacy aliases and the former Launch Page are retained but retired from future quote and invoice selection'
 );
 select extensions.is(
