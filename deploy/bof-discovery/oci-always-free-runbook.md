@@ -2,9 +2,9 @@
 
 ## Status and scope
 
-This is a native, no-Docker deployment package for a private BOF pilot. It is not deployed. The Cloudflare Worker provider switch must remain \`BOF_DISCOVERY_ENABLED=false\` until the VM is reachable through Cloudflare Access, the host security tests pass, and the POPIA/data-flow review is complete.
+This is a native, no-Docker deployment package for a private BOF pilot. It is not deployed. The Cloudflare Worker provider switch must remain `BOF_DISCOVERY_ENABLED=false` until the VM is reachable through Cloudflare Access, the host security tests pass, and the POPIA/data-flow review is complete.
 
-The native architecture uses separate unprivileged Linux accounts and \`systemd\` services. It does not use Docker or Docker Compose.
+The native architecture uses separate unprivileged Linux accounts and `systemd` services. It does not use Docker or Docker Compose.
 
 ## Intended host and cost gate
 
@@ -18,21 +18,21 @@ For this baseline use Ubuntu 24.04 LTS on ARM64 (OCI Ampere A1). The VM needs en
 
 | Service | Runtime | Local listener |
 |---|---|---|
-| SearXNG | Pinned upstream source, Python virtual environment, uWSGI and systemd | \`127.0.0.1:8888\` |
-| Crawl4AI | \`crawl4ai==0.9.7\`, Python virtual environment, Chromium and systemd | \`127.0.0.1:11235\` |
-| Crawler API | Small Python adapter exposing only \`/health\` and \`/crawl\` | Same Crawl4AI listener |
+| SearXNG | Pinned upstream source, Python virtual environment, uWSGI and systemd | `127.0.0.1:8888` |
+| Crawl4AI | `crawl4ai==0.9.7`, Python virtual environment, Chromium and systemd | `127.0.0.1:11235` |
+| Crawler API | Small Python adapter exposing only `/health` and `/crawl` | Same Crawl4AI listener |
 | Egress controls | nftables rules scoped to the two service UIDs | Host kernel |
 | Remote access | Cloudflare Tunnel and Access Service Auth | Outbound Tunnel only |
 
-SearXNG is installed from the reviewed source commit \`34c191342322802232b0769e07c3bf5c48e22a93\`, not a moving branch. uWSGI listens on loopback only. The search configuration keeps DuckDuckGo as the only upstream engine and sends the search query using POST.
+SearXNG is installed from the reviewed source commit `34c191342322802232b0769e07c3bf5c48e22a93`, not a moving branch. uWSGI listens on loopback only. The search configuration keeps DuckDuckGo as the only upstream engine and sends the search query using POST.
 
-Crawl4AI is installed as a Python package and called through \`AsyncWebCrawler\`. The custom adapter preserves the Worker-facing \`GET /health\` and \`POST /crawl\` interface. It requires a bearer token, accepts exactly one URL, ignores caller-supplied browser/crawler configuration, disables hooks and deep crawling by omission, imposes a hard timeout and content limit, and permits one active crawl with no waiting queue.
+Crawl4AI is installed as a Python package and called through `AsyncWebCrawler`. The custom adapter preserves the Worker-facing `GET /health` and `POST /crawl` interface. It requires a bearer token, accepts exactly one URL, ignores caller-supplied browser/crawler configuration, disables hooks and deep crawling by omission, imposes a hard timeout and content limit, and permits one active crawl with no waiting queue.
 
-Chromium sandboxing is mandatory: the adapter explicitly sets \`no_sandbox=False\`. The installer does not disable Chromium's sandbox. If Chromium cannot run sandboxed on the actual OCI host, stop and resolve the host's user-namespace/AppArmor configuration through a separately reviewed approach. Do not work around the problem by running Chromium unsandboxed or as root.
+Chromium sandboxing is mandatory: the adapter explicitly sets `no_sandbox=False`. The installer does not disable Chromium's sandbox. If Chromium cannot run sandboxed on the actual OCI host, stop and resolve the host's user-namespace/AppArmor configuration through a separately reviewed approach. Do not work around the problem by running Chromium unsandboxed or as root.
 
 ## Host isolation and egress policy
 
-The installer creates distinct unprivileged users named \`searxng\` and \`bof-crawler\`, root-owned application code, private service state directories, systemd sandboxing and resource limits.
+The installer creates distinct unprivileged users named `searxng` and `bof-crawler`, root-owned application code, private service state directories, systemd sandboxing and resource limits.
 
 The nftables output policy is matched by process UID. It:
 - denies IPv6 for both services;
@@ -41,23 +41,23 @@ The nftables output policy is matched by process UID. It:
 - blocks other host-local destination addresses using the kernel FIB lookup;
 - permits DNS only through the local system resolver stub or the configured Cloudflare resolvers;
 - permits SearXNG outbound TCP 443 only, and Crawl4AI outbound TCP 80/443 only;
-- permits only established response traffic to \`127.0.0.1\` so Cloudflared can receive local origin responses.
+- permits only established response traffic to `127.0.0.1` so Cloudflared can receive local origin responses.
 
 This is host-level, UID-based egress filtering and systemd process isolation. It is not a network namespace: it does not provide the same boundary as a dedicated container/network namespace. The firewall is an additional barrier and must be tested on the actual host. It cannot replace Chromium's sandbox or application-level URL validation.
 
-The installer refuses to create the firewall policy unless \`BOF_VM_PUBLIC_IPV4\` is explicitly set. Use the exact globally routable public IPv4 mapped to the VM. Use the literal \`none\` only after confirming there is no public IP or NAT mapping to the VM. Never guess this value.
+The installer refuses to create the firewall policy unless `BOF_VM_PUBLIC_IPV4` is explicitly set. Use the exact globally routable public IPv4 mapped to the VM. Use the literal `none` only after confirming there is no public IP or NAT mapping to the VM. Never guess this value.
 
 ## Install
 
 1. Provision only after the R0 cost gate is satisfied. Use Ubuntu 24.04 LTS ARM64 in the OCI home region, with the smallest supported boot volume within the Always Free allowance. Apply OCI network security rules that allow SSH only from a trusted administrator IP range and do not expose ports 8888 or 11235. Keep a secure administrative SSH path.
-2. Transfer this repository's \`deploy/bof-discovery\` directory to the VM using the secured administrative connection. Do not put keys, passwords or API tokens into Git or chat.
-3. From \`deploy/bof-discovery/native\`, run the installer with the VM's confirmed public address:
-   \`\`\`sh
+2. Transfer this repository's `deploy/bof-discovery` directory to the VM using the secured administrative connection. Do not put keys, passwords or API tokens into Git or chat.
+3. From `deploy/bof-discovery/native`, run the installer with the VM's confirmed public address:
+   ```sh
    sudo BOF_VM_PUBLIC_IPV4=<actual-public-ip-or-none> bash install-native-host.sh
-   \`\`\`
-   Replace the value with the actual public IPv4 or the verified literal \`none\`. The script supports only Ubuntu 24.04 ARM64 and stops on a different OS or architecture.
+   ```
+   Replace the value with the actual public IPv4 or the verified literal `none`. The script supports only Ubuntu 24.04 ARM64 and stops on a different OS or architecture.
 4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
-5. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files \`/etc/bof/searxng.env\` and \`/etc/bof/crawl4ai.env\`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
+5. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
 
 The installer installs dependencies from upstream package repositories and PyPI at deployment time; this is not a fully offline or hermetic build. Record the installed package versions and source commit in the host deployment log (without recording secret values).
 
@@ -65,66 +65,66 @@ The installer installs dependencies from upstream package repositories and PyPI 
 
 First confirm both services are active:
 
-\`\`\`sh
+```sh
 sudo systemctl --no-pager --full status bof-egress-firewall bof-searxng bof-crawl4ai
-\`\`\`
+```
 
 Check SearXNG using a POST body, so the query does not appear in the URL:
 
-\`\`\`sh
+```sh
 curl -fsS -X POST http://127.0.0.1:8888/search \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode 'q=site:example.org' \
   --data 'format=json'
-\`\`\`
+```
 
 Check the crawler health endpoint:
 
-\`\`\`sh
+```sh
 curl -fsS http://127.0.0.1:11235/health
-\`\`\`
+```
 
-A protected \`/crawl\` smoke test must use the bearer token from \`/etc/bof/crawl4ai.env\` locally on the host. Do not print the token or place it in shell history. Confirm an unauthenticated request returns 401, a request with multiple URLs is rejected, and a request with one public test URL returns the Worker-compatible \`results[0]\` shape.
+A protected `/crawl` smoke test must use the bearer token from `/etc/bof/crawl4ai.env` locally on the host. Do not print the token or place it in shell history. Confirm an unauthenticated request returns 401, a request with multiple URLs is rejected, and a request with one public test URL returns the Worker-compatible `results[0]` shape.
 
 Check that the native services are not bound to external interfaces:
 
-\`\`\`sh
+```sh
 sudo ss -lntp
-\`\`\`
+```
 
-SearXNG and Crawl4AI must listen only on \`127.0.0.1\`; do not open inbound OCI security-list/NSG ports for either service.
+SearXNG and Crawl4AI must listen only on `127.0.0.1`; do not open inbound OCI security-list/NSG ports for either service.
 
 ## Host-side adversarial egress tests
 
 Run after the firewall and Crawl4AI service are active:
 
-\`\`\`sh
+```sh
 sudo bash deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh
-\`\`\`
+```
 
 The test lab creates a temporary Linux network namespace and veth pair with harmless canary servers. It tests direct private IPv4, alternate IPv4 notation, a hostname mapped to a private DNS answer, a browser image subrequest, an HTTP redirect to a private destination, a link-local-range canary and access to a host-bound canary. The test launches Chromium as the unprivileged crawler user with its sandbox enabled. If the sandbox cannot start, the test must fail; do not disable it.
 
-The lab must confirm the matching nftables DROP counter increases for each blocked request, and that no request reaches a canary that should be blocked. It does not query the real cloud metadata endpoint \`169.254.169.254\`.
+The lab must confirm the matching nftables DROP counter increases for each blocked request, and that no request reaches a canary that should be blocked. It does not query the real cloud metadata endpoint `169.254.169.254`.
 
 The lab does not yet prove a timed DNS-rebinding attack where the DNS answer changes after validation, redirect chains hosted by third parties, alternate redirect schemes, or the live externally translated OCI public-IP/NAT path. These remain explicit security-review items. The lab is not a penetration test.
 
 ## Cloudflare Tunnel and Access
 
-Install the official \`cloudflared\` package on the VM and create a named Tunnel. Use \`cloudflared-config.example.yml\` as the starting ingress configuration:
-- \`searxng-api.swayphics.co.za\` → \`http://127.0.0.1:8888\`
-- \`crawl4ai-api.swayphics.co.za\` → \`http://127.0.0.1:11235\`
+Install the official `cloudflared` package on the VM and create a named Tunnel. Use `cloudflared-config.example.yml` as the starting ingress configuration:
+- `searxng-api.swayphics.co.za` → `http://127.0.0.1:8888`
+- `crawl4ai-api.swayphics.co.za` → `http://127.0.0.1:11235`
 
 Create Cloudflare Access applications for both hostnames and require a Service Auth policy. Do not create public DNS records pointing directly at the VM, and do not expose either origin port. Test both hostnames without credentials (must be denied) and with the Access service token (must reach the private origin).
 
 The Cloudflare Access Service Token and the Crawl4AI bearer token are separate credentials. Store them only in the appropriate Cloudflare Worker secret store. Configure these Worker secrets only after both protected endpoints work:
-- \`SEARXNG_URL\`
-- \`CRAWL4AI_URL\`
-- \`CRAWL4AI_TOKEN\`
-- \`CF_ACCESS_CLIENT_ID\`
-- \`CF_ACCESS_CLIENT_SECRET\`
-- \`BOF_SIGNING_SECRET\`
+- `SEARXNG_URL`
+- `CRAWL4AI_URL`
+- `CRAWL4AI_TOKEN`
+- `CF_ACCESS_CLIENT_ID`
+- `CF_ACCESS_CLIENT_SECRET`
+- `BOF_SIGNING_SECRET`
 
-The Worker already has the rate-limit and global crawler concurrency bindings. Keep \`BOF_DISCOVERY_ENABLED=false\` until the deployment and privacy gates below are signed off.
+The Worker already has the rate-limit and global crawler concurrency bindings. Keep `BOF_DISCOVERY_ENABLED=false` until the deployment and privacy gates below are signed off.
 
 ## Privacy and provider disclosure
 
@@ -134,11 +134,11 @@ Before live enablement, complete the POPIA assessment: confirm the responsible p
 
 ## Rollback
 
-1. Set \`BOF_DISCOVERY_ENABLED=false\` in the Worker immediately.
+1. Set `BOF_DISCOVERY_ENABLED=false` in the Worker immediately.
 2. Stop the local services:
-   \`\`\`sh
+   ```sh
    sudo systemctl disable --now bof-searxng.service bof-crawl4ai.service
-   \`\`\`
+   ```
 3. Stop Cloudflared and remove the Tunnel/Access routes only after checking whether other services depend on them.
 4. Keep logs free of submitted business names, search terms, target URLs, page bodies, Access tokens and crawler bearer tokens.
 
