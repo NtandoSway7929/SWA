@@ -76,6 +76,7 @@ test("the send-email Edge Function enforces consent on the server and records a 
   assert.match(sendEmail, /record_swayphics_lead_email_request_sent/);
   assert.match(sendEmail, /one initial business outreach message/);
   assert.doesNotMatch(sendEmail, /from\("lead_email_consent_events"\)/);
+  assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
 });
 
 test("the consent request offers email and offers WhatsApp only for a valid number", () => {
@@ -106,6 +107,7 @@ test("WhatsApp consent and the initial WhatsApp outreach use protected one-time 
   assert.doesNotMatch(outreachMigration, /whatsapp_contact_permission_status <> 'granted'/);
   assert.match(outreachMigration, /claim_swayphics_lead_initial_outreach/);
   assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_sent/);
+  assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_email_sent/);
   assert.match(outreachMigration, /cancel_swayphics_lead_initial_outreach/);
   assert.match(outreachMigration, /'outreach_sent'/);
   assert.match(outreachMigration, /'initial_outreach_sent'/);
