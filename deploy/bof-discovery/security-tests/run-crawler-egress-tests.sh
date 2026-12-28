@@ -73,7 +73,7 @@ for command in docker ip iptables python3 awk; do
 done
 
 echo "BOF crawler egress security lab"
-echo "Only synthetic RFC1918/link-local canary addresses are used. No real metadata endpoint is queried."
+echo "Disposable canaries only; the public-routed redirect test address is locally routed into the namespace. No metadata endpoint is queried."
 
 # Validate every rule required by the test before sending any probe.
 iptables -C FORWARD -j DOCKER-USER >/dev/null 2>&1 ||
