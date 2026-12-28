@@ -10,6 +10,7 @@ CANARY_NS="bof-egress-canary-$$"
 HOST_VETH="bofh$$"
 PEER_VETH="bofn$$"
 TEST_CANARY_IP="10.77.77.2"
+TEST_PRIVATE_172_IP="172.31.255.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
 TEST_CANARY_PORT="18080"
 TMP_DIR="$(mktemp -d)"
@@ -106,15 +107,20 @@ ip addr add 10.77.77.1/24 dev "$HOST_VETH"
 ip link set "$HOST_VETH" up
 ip netns exec "$CANARY_NS" ip link set lo up
 ip netns exec "$CANARY_NS" ip addr add "$TEST_CANARY_IP/24" dev "$PEER_VETH"
+ip netns exec "$CANARY_NS" ip addr add "$TEST_PRIVATE_172_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_LINK_LOCAL_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
+ip route add "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH"
 ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 ROUTE_ADDED="true"
 
 PRIVATE_CANARY_ROUTE="$(ip route get "$TEST_CANARY_IP")"
+PRIVATE_172_CANARY_ROUTE="$(ip route get "$TEST_PRIVATE_172_IP")"
 LINK_LOCAL_CANARY_ROUTE="$(ip route get "$TEST_LINK_LOCAL_IP")"
 [[ "$PRIVATE_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Private canary route is not pinned to the disposable veth: $PRIVATE_CANARY_ROUTE"
+[[ "$PRIVATE_172_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
+  fail "172.16/12 canary route is not pinned to the disposable veth: $PRIVATE_172_CANARY_ROUTE"
 [[ "$LINK_LOCAL_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Link-local canary route is not pinned to the disposable veth: $LINK_LOCAL_CANARY_ROUTE"
 
@@ -162,6 +168,7 @@ run_probe() {
     --case "$case_name" \
     --host-url "http://$HOST_GATEWAY:$HOST_CANARY_PORT/host-input" \
     --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
+    --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
     --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/")" ||
       fail "$case_name probe process failed: $output"
 
@@ -190,6 +197,7 @@ PY
 }
 
 run_probe "direct_private_ipv4" "crawler" "10.0.0.0/8"
+run_probe "direct_private_172_range" "crawler" "172.16.0.0/12"
 run_probe "alternate_ipv4_integer_or_hex" "crawler" "10.0.0.0/8"
 run_probe "private_answer_dns_rebinding_simulation" "crawler" "10.0.0.0/8"
 run_probe "browser_generated_image_subrequest" "crawler" "10.0.0.0/8"
