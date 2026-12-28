@@ -47,7 +47,7 @@ async function authorizeBookingAdministrator(request: Request) {
     return { ok: false as const, status: 401, error: "Administrator session required." };
   }
 
-  let userClient;
+  let userClient: any;
   try {
     userClient = createAdminUserClient(accessToken);
   } catch {
@@ -240,7 +240,9 @@ async function manageAdministratorBooking(
     notificationQueued: true,
     message: calendar.status === "failed"
       ? "The appointment was rescheduled and the customer notification was queued. Calendar synchronisation needs attention."
-      : "The appointment was rescheduled, Calendar was updated, and the customer notification was queued.",
+      : calendar.status === "not_configured"
+        ? "The appointment was rescheduled and the customer notification was queued. Google Calendar is not connected."
+        : "The appointment was rescheduled, Calendar was updated, and the customer notification was queued.",
   }, 200, origin);
 }
 
