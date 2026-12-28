@@ -14,6 +14,13 @@ iptables -S DOCKER-USER >/dev/null 2>&1 || {
   exit 1
 }
 
+# A chain can exist without being connected to the IPv4 forwarding path.
+# Refuse to report success unless Docker's iptables backend actually invokes it.
+iptables -C FORWARD -j DOCKER-USER >/dev/null 2>&1 || {
+  echo "Docker's IPv4 FORWARD chain does not jump to DOCKER-USER. This policy is not enforceable on the active firewall backend; stop." >&2
+  exit 1
+}
+
 add_chain_rule() {
   local chain="$1"
   local subnet="$2"
