@@ -4605,25 +4605,25 @@
                 recurring_interval: "none"
             },
             {
-                name: "Website Design — Launch Page",
-                description: "One-page responsive website, up to six content sections.",
+                name: "Website Design — Essentials",
+                description: "Fixed-scope one-page responsive website with up to five content sections, business and service overview, WhatsApp/phone/email/social links, location information, basic on-page SEO and one revision round. Client supplies approved text, logo and images; domain, hosting and paid third-party services are additional. Online stores, payments, booking systems, forms, blogs, portals and custom integrations are excluded.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
-                default_price: 4500,
-                minimum_price: 4500,
-                maximum_price: 4500,
-                price_label: "R4,500",
+                default_price: 1950,
+                minimum_price: 1950,
+                maximum_price: 1950,
+                price_label: "R1,950",
                 recurring_interval: "none"
             },
             {
-                name: "Website Design — Essential Business",
-                description: "Business website with up to five standard pages.",
+                name: "Website Design — Essentials Plus",
+                description: "Fixed-scope responsive website with up to three pages, typically Home, Services and Contact, simple navigation, WhatsApp/phone/email/social links, location information, basic on-page SEO and one revision round. Client supplies approved text, logo and images; domain, hosting and paid third-party services are additional. Online stores, payments, booking systems, forms, blogs, portals and custom integrations are excluded.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
-                default_price: 8500,
-                minimum_price: 8500,
-                maximum_price: 8500,
-                price_label: "R8,500",
+                default_price: 2950,
+                minimum_price: 2950,
+                maximum_price: 2950,
+                price_label: "R2,950",
                 recurring_interval: "none"
             },
             {
@@ -4705,7 +4705,7 @@
             },
             {
                 name: "Launch Package",
-                description: "Once-off bundle: Starter Package plus a responsive one-page Launch Page website of up to six content sections, Google Business Profile setup and Professional Email Setup. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
+                description: "Once-off bundle: Starter Package plus a responsive one-page Essentials website of up to five content sections, Google Business Profile setup and Professional Email Setup. Company Registration covers Swayphics’ administrative assistance only; applicable CIPC, statutory and other third-party charges are additional and confirmed before submission.",
                 category: "Business Launch Packages",
                 pricing_type: "fixed",
                 default_price: 9499,
