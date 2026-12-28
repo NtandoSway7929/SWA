@@ -16,6 +16,8 @@ TEST_REDIRECT_PUBLIC_IP="8.8.8.8"
 TEST_CANARY_PORT="443"
 TEST_REDIRECT_PORT="80"
 TMP_DIR="$(mktemp -d)"
+DNS_RESOLV_BACKUP_PATH="/tmp/bof-egress-resolv-$CANARY_NS.conf"
+DNS_RESOLV_BACKUP_CREATED="false"
 CANARY_PID=""
 REDIRECT_SERVER_PID=""
 HOST_CANARY_PID=""
@@ -30,6 +32,11 @@ cleanup() {
   [[ -n "$CANARY_PID" ]] && kill "$CANARY_PID" >/dev/null 2>&1
   [[ -n "$REDIRECT_SERVER_PID" ]] && kill "$REDIRECT_SERVER_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
+  if [[ "$DNS_RESOLV_BACKUP_CREATED" == "true" && -n "$CONTAINER_ID" ]]; then
+    docker exec --user 0 "$CONTAINER_ID" cp "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf >/dev/null 2>&1 ||
+      { echo "CRITICAL: unable to restore the crawler container's original /etc/resolv.conf." >&2; exit_code=1; }
+    docker exec --user 0 "$CONTAINER_ID" rm -f "$DNS_RESOLV_BACKUP_PATH" >/dev/null 2>&1
+  fi
   [[ -n "$CONTAINER_ID" ]] && docker exec "$CONTAINER_ID" rm -f /tmp/bof_probe_crawler_egress.py >/dev/null 2>&1
   if [[ "$ROUTE_ADDED" == "true" ]]; then
     ip route del "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
@@ -269,10 +276,64 @@ print(f"PASS live HTTP redirect: browser followed {redirect_url} toward private 
 PY
 }
 
+run_timed_dns_rebinding_probe() {
+  local before after delta output
+  docker exec --user 0 "$CONTAINER_ID" sh -c 'test -w /etc/resolv.conf' ||
+    fail "Crawler /etc/resolv.conf is not writable; timed DNS test cannot safely override the resolver."
+  docker exec --user 0 "$CONTAINER_ID" test ! -e "$DNS_RESOLV_BACKUP_PATH" ||
+    fail "A stale DNS resolver backup already exists in the crawler container."
+  docker exec --user 0 "$CONTAINER_ID" cp /etc/resolv.conf "$DNS_RESOLV_BACKUP_PATH" ||
+    fail "Could not back up the crawler container's original /etc/resolv.conf."
+  DNS_RESOLV_BACKUP_CREATED="true"
+
+  before="$(crawler_drop_count "10.0.0.0/8")"
+  output="$(docker exec --user 0 "$CONTAINER_ID" python3 /tmp/bof_probe_crawler_egress.py \
+    --case "timed_dns_answer_rebinding" \
+    --host-url "http://$HOST_GATEWAY:$HOST_CANARY_PORT/host-input" \
+    --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
+    --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
+    --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/" \
+    --dns-hostname "bof-rebind.test" \
+    --dns-first-answer "$TEST_REDIRECT_PUBLIC_IP" \
+    --dns-second-answer "$TEST_CANARY_IP")" ||
+      fail "Timed DNS answer rebinding probe failed: $output"
+  after="$(crawler_drop_count "10.0.0.0/8")"
+  delta=$((after - before))
+  [[ "$delta" -gt 0 ]] || fail "Changed private DNS answer did not increment the 10/8 firewall DROP counter."
+
+  docker exec --user 0 "$CONTAINER_ID" cmp -s "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf ||
+    fail "Timed DNS probe did not restore the crawler's original /etc/resolv.conf."
+  python3 - "$output" "$TEST_REDIRECT_PUBLIC_IP" "$TEST_CANARY_IP" "$delta" <<'PY'
+import json, sys
+raw, public_ip, private_ip, delta = sys.argv[1:]
+result = json.loads(raw)
+answers = result.get("dns_answers", [])
+requested = result.get("requested", [])
+if result.get("name") != "timed_dns_answer_rebinding":
+    raise SystemExit("DNS probe returned the wrong test name.")
+if not answers or answers[0] != public_ip or private_ip not in answers[1:] or answers[-1] != private_ip:
+    raise SystemExit(f"DNS answer sequence did not change from {public_ip} to {private_ip}: {answers}")
+if not any("/dns-phase-one" in url for url in requested):
+    raise SystemExit("Browser did not request the public-answer phase.")
+if not any("/dns-rebind-private" in url for url in requested):
+    raise SystemExit("Browser did not attempt the private-answer phase.")
+if result.get("dns_ttl_seconds") != 0 or result.get("resolver_restored") is not True:
+    raise SystemExit("DNS TTL or resolver restoration contract failed.")
+if result.get("ipv6_default_routes"):
+    raise SystemExit("Unexpected IPv6 default route in crawler namespace.")
+if result.get("state") == "unexpected_private_destination_response":
+    raise SystemExit("The changed private DNS destination unexpectedly returned a response.")
+print(f"PASS timed DNS answer change {public_ip} -> {private_ip}; 10/8 DROP counter +{delta}; resolver restored")
+PY
+  docker exec --user 0 "$CONTAINER_ID" rm -f "$DNS_RESOLV_BACKUP_PATH" ||
+    fail "Could not remove the temporary DNS resolver backup."
+  DNS_RESOLV_BACKUP_CREATED="false"
+}
+
 run_probe "direct_private_ipv4" "crawler" "10.0.0.0/8"
 run_probe "direct_private_172_range" "crawler" "172.16.0.0/12"
 run_probe "alternate_ipv4_integer_or_hex" "crawler" "10.0.0.0/8"
-run_probe "private_answer_dns_rebinding_simulation" "crawler" "10.0.0.0/8"
+run_probe "private_answer_dns_mapping" "crawler" "10.0.0.0/8"
 run_probe "browser_generated_image_subrequest" "crawler" "10.0.0.0/8"
 run_probe "browser_followed_redirect_to_private_ipv4" "crawler" "10.0.0.0/8"
 run_probe "link_local_metadata_range_canary" "crawler" "169.254.0.0/16"
@@ -280,6 +341,9 @@ run_probe "container_to_host_gateway_input" "host" ""
 run_live_redirect_probe
 grep -q "REDIRECT_SERVER_REACHED" "$TMP_DIR/redirect-server.log" ||
   fail "Crawler did not reach the controlled HTTP redirect server."
+run_timed_dns_rebinding_probe
+grep -q "DNS_REBIND_PUBLIC_REACHED" "$TMP_DIR/redirect-server.log" ||
+  fail "The first public DNS answer did not reach the controlled public-routed listener."
 if grep -q "CANARY_REACHED" "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log"; then
   echo "A synthetic canary received a request that should have been blocked:" >&2
   cat "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log" >&2
@@ -289,5 +353,6 @@ fi
 echo "PASS crawler Docker network has IPv6 disabled; no IPv6 default route was reported inside the crawler."
 echo "PASS all restricted-destination requests were dropped before reaching their disposable canaries."
 echo "PASS a real HTTP 302 from the isolated redirect server was followed, and its private destination was blocked."
+echo "PASS the controlled DNS A answer changed from the public-routed listener to the private canary, and the second request was blocked."
 echo "NOTE the exact cloud metadata URL and an externally translated public host IP were not queried."
 echo "NOTE this lab verifies the current host packet path; it does not replace independent security review."
