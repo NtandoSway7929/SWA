@@ -78,11 +78,26 @@ async def main():
                 failure = str(error)[:180]
             await page.wait_for_timeout(150)
         elif args.case == "browser_generated_image_subrequest":
-            await page.set_content(
-                '<!doctype html><img src="' + args.canary_url + 'browser-subrequest">'
-            )
+            async def serve_test_page(route):
+                await route.fulfill(
+                    status=200,
+                    headers={"Content-Type": "text/html; charset=utf-8"},
+                    body='<!doctype html><img src="' + args.canary_url + 'browser-subrequest">',
+                )
+
+            # Fulfil the document locally; only the image subrequest goes to
+            # the isolated private canary destination.
+            await page.route("http://bof-page.invalid/page", serve_test_page)
+            try:
+                await page.goto(
+                    "http://bof-page.invalid/page",
+                    wait_until="domcontentloaded",
+                    timeout=1800,
+                )
+            except Exception:
+                pass
             await page.wait_for_timeout(900)
-            state = "request_attempted" if requests else "no_request_observed"
+            state = "request_attempted" if any("browser-subrequest" in item for item in requests) else "no_request_observed"
         elif args.case == "browser_followed_redirect_to_private_ipv4":
             async def redirect_to_private(route):
                 await route.fulfill(
