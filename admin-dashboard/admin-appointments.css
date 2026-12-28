@@ -1,0 +1,174 @@
+/* Dedicated appointments workspace.
+   Booking records intentionally use their own presentation and never reuse the
+   website-enquiry intake queue. */
+
+#sway-admin-workspace .sway-appointment-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 20px;
+}
+
+#sway-admin-workspace .sway-appointment-summary-item {
+    min-width: 0;
+    padding: 17px 19px;
+    border: 1px solid #E1E7F0;
+    border-radius: 15px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#sway-admin-workspace .sway-appointment-summary-item span {
+    color: #52627A;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+#sway-admin-workspace .sway-appointment-summary-item strong {
+    color: #10203A;
+    font-size: 27px;
+    font-weight: 750;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+#sway-admin-workspace .sway-appointment-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(220px, 1fr) auto minmax(175px, 220px);
+    align-items: center;
+    gap: 10px 12px;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    border: 1px solid #E1E7F0;
+    border-radius: 13px;
+    background: #F7F9FC;
+}
+
+#sway-admin-workspace .sway-appointment-toolbar label {
+    color: #31445F;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+#sway-admin-workspace .sway-appointment-search,
+#sway-admin-workspace .sway-appointment-filter {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    color: #10203A;
+    border: 1px solid #C8D2E0;
+    border-radius: 9px;
+    background: #FFFFFF;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+#sway-admin-workspace .sway-appointment-search:focus,
+#sway-admin-workspace .sway-appointment-filter:focus {
+    border-color: #0152F4;
+    box-shadow: 0 0 0 3px rgba(1, 82, 244, 0.14);
+}
+
+#sway-admin-workspace .sway-appointment-grid {
+    align-items: stretch;
+}
+
+#sway-admin-workspace .sway-appointment-card {
+    min-width: 0;
+    height: 100%;
+}
+
+#sway-admin-workspace .sway-appointment-card .sway-record-card-details a {
+    color: #003FCB;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+#sway-admin-workspace .sway-appointment-card .sway-record-card-details a:hover {
+    color: #002096;
+}
+
+#sway-admin-workspace .sway-appointment-card[hidden] {
+    display: none !important;
+}
+
+#sway-admin-workspace .sway-appointment-filter-empty {
+    margin: 12px 0 0;
+    padding: 22px;
+    color: #52627A;
+    text-align: center;
+    border: 1px dashed #C8D2E0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    font-size: 13px;
+}
+
+#sway-admin-workspace .sway-appointment-filter-empty[hidden] {
+    display: none !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-summary-item,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-filter-empty {
+    background: #151E2E;
+    border-color: #334258;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-summary-item span,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-toolbar label,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-filter-empty {
+    color: #C3CDDC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-summary-item strong {
+    color: #F4F7FC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-toolbar {
+    background: #111A29;
+    border-color: #334258;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-search,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-filter {
+    color: #F4F7FC;
+    background: #1A2638;
+    border-color: #46566E;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-card .sway-record-card-details a {
+    color: #8DBBFF;
+}
+
+@media (max-width: 760px) {
+    #sway-admin-workspace .sway-appointment-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    #sway-admin-workspace .sway-appointment-summary {
+        gap: 9px;
+    }
+
+    #sway-admin-workspace .sway-appointment-summary-item {
+        padding: 13px;
+    }
+
+    #sway-admin-workspace .sway-appointment-summary-item strong {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 520px) {
+    #sway-admin-workspace .sway-appointment-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
