@@ -42,8 +42,8 @@ const serviceCatalogue = functionBody(
     "    async function ensureDefaultServiceCatalogue("
 );
 const websitePackageContracts = [
-    ["Website Design — Launch Page", 4500, "R4,500"],
-    ["Website Design — Essential Business", 8500, "R8,500"],
+    ["Website Design — Essentials", 1950, "R1,950"],
+    ["Website Design — Essentials Plus", 2950, "R2,950"],
     ["Website Design — Professional Business", 13500, "R13,500"],
     ["Website Design — Advanced Business", 20000, "From R20,000"],
     ["E-commerce Website", 19500, "From R19,500"]
