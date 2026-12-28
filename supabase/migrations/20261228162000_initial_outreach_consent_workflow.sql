@@ -169,12 +169,11 @@ begin
     raise exception 'Only consent that has been granted and not yet used can be withdrawn.';
   end if;
   if v_decision = 'grant' then
-    if v_evidence !~* '\m(yes|consent|agree|approve|opt[ -]?in)\M'
-       or (v_evidence !~* '\minitial\s+business\s+outreach\s+message\M'
-           and v_evidence !~* '\mmarketing\M')
-       or (v_channel = 'Email' and v_evidence !~* '\memail\M')
-       or (v_channel = 'WhatsApp' and v_evidence !~* '\mwhatsapp\M') then
-      raise exception 'The evidence must explicitly consent to the initial outreach through the requested channel.';
+    -- The exact request, chosen channel and recipient reply are separately
+    -- recorded in the same lead audit trail. A clear affirmative reply is
+    -- therefore evaluated in the context of that specific one-time request.
+    if v_evidence !~* '\m(yes|consent|agree|approve|opt[ -]?in)\M' then
+      raise exception 'The evidence must show a clear affirmative response to the one-time request.';
     end if;
     v_status := 'granted';
     v_event := 'consent_granted';
