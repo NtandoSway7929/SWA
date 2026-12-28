@@ -169,7 +169,7 @@ declare
   v_booking_id uuid;
   v_booking_reference text;
 begin
-  if p_discussion_channel not in ('google-meet', 'whatsapp', 'phone-call') then
+  if p_discussion_channel is null or p_discussion_channel not in ('google-meet', 'whatsapp', 'phone-call') then
     raise exception 'Invalid discussion channel' using errcode = '22023';
   end if;
 
