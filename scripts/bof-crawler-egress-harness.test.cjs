@@ -92,3 +92,15 @@ test("runbook distinguishes simulated probes from outstanding live tests", () =>
     "host's `INPUT` chain"
   ]) assert.ok(runbook.includes(phrase), "Missing test limitation: " + phrase);
 });
+
+
+test("runbook documents OCI no-NAT cost and additive ingress-security gates", () => {
+  assert.match(runbook, /10 TB\/month outbound data transfer/);
+  assert.match(runbook, /do not create a NAT Gateway/i);
+  assert.match(runbook, /ephemeral public IPv4 address and an Internet Gateway/i);
+  assert.match(runbook, /public IPv4 address or every networking line item is free/i);
+  assert.match(runbook, /Security List and NSG rules as a union/i);
+  assert.match(runbook, /every.*Security List associated with the subnet/i);
+  assert.match(runbook, /Do not use 0\.0\.0\.0\/0 or ::\/0 as the source for an inbound allow rule/i);
+  assert.match(runbook, /TCP 22 only from the trusted administrator's known CIDR/i);
+});
