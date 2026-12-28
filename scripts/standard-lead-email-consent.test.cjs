@@ -108,6 +108,8 @@ test("WhatsApp consent request uses the shared one-time cross-channel lock and m
   assert.match(whatsappConsentUi, /Click OK only after you have actually sent the message/);
   assert.match(whatsappConsentUi, /The request remains locked as pending/);
   assert.match(whatsappConsentUi, /Withdraw WhatsApp contact permission/);
+  assert.match(whatsappConsentUi, /Record WhatsApp contact refusal/);
+  assert.match(whatsappConsentUi, /recordPermission\(lead, "decline"\)/);
   assert.match(dashboard, /standard-lead-whatsapp-consent\.js\?v=20261228-whatsapp-consent-1/);
 });
 
