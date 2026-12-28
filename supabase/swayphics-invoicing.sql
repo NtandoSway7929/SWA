@@ -218,12 +218,7 @@ update public.services
  where lower(name) = 'website design'
    and active is distinct from false;
 
--- The former R4,500 Launch Page remains available for historical documents only.
-update public.services
-   set active = false,
-       updated_at = now()
- where lower(name) = lower('Website Design — Launch Page')
-   and active is distinct from false;
+-- Website Design — Launch Page remains an active package alongside Essentials and Essentials Plus.
 
 alter table public.services enable row level security;
 alter table public.invoice_settings enable row level security;
