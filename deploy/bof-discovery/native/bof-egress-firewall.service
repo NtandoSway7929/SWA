@@ -1,7 +1,7 @@
 [Unit]
 Description=BOF native service egress firewall
 DefaultDependencies=no
-After=local-fs.target
+After=local-fs.target nftables.service
 Before=network-pre.target
 Wants=network-pre.target
 
