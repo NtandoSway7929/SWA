@@ -56,7 +56,8 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /0x0a4d4d02/);
   assert.match(probe, /--host-resolver-rules=MAP bof-rebind\.test 10\.77\.77\.2/);
   assert.match(probe, /browser_generated_image_subrequest/);
-  assert.match(probe, /page\.set_content/);
+  assert.match(probe, /bof-page\.invalid\/page/);
+  assert.match(probe, /browser-subrequest/);
   assert.match(probe, /browser_followed_redirect_to_private_ipv4/);
   assert.match(probe, /status=302/);
   assert.match(probe, /Location/);
