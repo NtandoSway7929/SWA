@@ -4617,7 +4617,7 @@
             },
             {
                 name: "Website Design — Essentials Plus",
-                description: "Upgrade to an up-to-three-page responsive website, typically Home, Services and Contact, with simple navigation, direct contact routes and basic on-page SEO per page.",
+                description: "Complete Essentials Plus package: R2,950 total for up to three responsive pages, typically Home, Services and Contact. Select this instead of, not in addition to, Website Design — Essentials. Includes simple navigation, direct contact routes and basic on-page SEO per page.",
                 category: "Digital Presence",
                 pricing_type: "fixed",
                 default_price: 2950,
