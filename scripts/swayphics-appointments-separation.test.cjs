@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
-const migration = read("supabase/migrations/20261228150000_swayphics_admin_appointments_separation.sql");
+const migration = read("supabase/migrations/20261228125202_swayphics_admin_appointments_separation.sql");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const dashboard = read("admin-dashboard/index.html");
 const appointmentsCss = read("admin-dashboard/admin-appointments.css");
