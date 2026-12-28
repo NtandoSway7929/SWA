@@ -653,3 +653,80 @@ test("Worker returns a retry response when the global crawler gate is busy", asy
     global.fetch = originalFetch;
   }
 });
+
+
+test("Durable Object gate returns 503 without calling Crawl4AI when SQLite lock acquisition fails", async () => {
+  const ctx = {
+    storage: {
+      sql: {
+        exec() {
+          throw new Error("simulated SQLite failure");
+        }
+      },
+      transactionSync(callback) {
+        return callback();
+      }
+    }
+  };
+  const gate = new workerModule.CrawlerConcurrencyGate(ctx, enabledEnv);
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("Crawl4AI must not be called when the gate cannot persist its lock");
+  };
+  try {
+    const response = await gate.fetch(makeGateRequest());
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "concurrency_gate_unavailable");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Worker distinguishes an unavailable crawler concurrency gate from a busy gate", async () => {
+  const payload = {
+    request_id: "request-gate-unavailable", candidate_id: "candidate-gate-unavailable",
+    url: "https://example.org/", title: "Example", domain: "example.org",
+    snippet: "Candidate", expires_at: Date.now() + 60_000
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const env = {
+    ...enabledEnv,
+    BOF_CRAWL_GATE: {
+      getByName: () => ({
+        fetch: async () => new Response(
+          JSON.stringify({ ok: false, code: "concurrency_gate_unavailable" }),
+          { status: 503, headers: { "content-type": "application/json" } }
+        )
+      })
+    }
+  };
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("unavailable gate must not call Crawl4AI");
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.14"
+      },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-gate-unavailable"
+      })
+    }), env);
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("retry-after"), "15");
+    assert.equal((await response.json()).code, "concurrency_gate_unavailable");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
