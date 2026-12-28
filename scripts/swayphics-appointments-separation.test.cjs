@@ -41,6 +41,10 @@ test("dashboard has a dedicated Appointments destination backed by swayphics_boo
   assert.doesNotMatch(workspace.match(/"\/rest\/v1\/swayphics_bookings\?[^"]+"/)?.[0] || "", /management_token_hash|management_token_expires_at/);
   assert.match(workspace, /function renderAppointments\(\)/);
   assert.match(workspace, /state\.currentView === "appointments"[\s\S]*?renderAppointments\(\)/);
+  assert.match(workspace, /appointmentsLoading/);
+  assert.match(workspace, /function refreshAppointmentData\(\)/);
+  assert.match(workspace, /async function refreshData\(options\)[\s\S]*?refreshAppointmentData\(\);/);
+  assert.doesNotMatch(workspace, /await refreshAppointmentData\(\)/);
   assert.match(workspace, /Upcoming confirmed/);
   assert.match(workspace, /Calendar sync needs attention/);
   assert.match(workspace, /swayphics_bookings/);
