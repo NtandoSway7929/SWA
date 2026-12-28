@@ -12,6 +12,7 @@ const homepage = read("index.html");
 const companyRegistrationPage = read("services/company-registration/index.html");
 const websiteDesignPage = read("services/website-design/index.html");
 const websiteEssentialsMigration = read("supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql");
+const launchPageRestoreMigration = read("supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -46,6 +47,7 @@ const contracts = [
     ["AI Customer Reply Setup", "range", 3500, 2500, 4500, "R2,500–R4,500", "none"],
     ["Review Collection System", "range", 1175, 850, 1500, "R850–R1,500", "none"],
     ["Website Design — Essentials", "fixed", 1950, 1950, 1950, "R1,950", "none"],
+    ["Website Design — Launch Page", "fixed", 4500, 4500, 4500, "R4,500", "none"],
     ["Website Design — Essentials Plus", "fixed", 2950, 2950, 2950, "R2,950", "none"],
     ["Website Design — Essential Business", "fixed", 8500, 8500, 8500, "R8,500", "none"],
     ["Website Design — Professional Business", "fixed", 13500, 13500, 13500, "R13,500", "none"],
@@ -95,7 +97,6 @@ for (const retiredName of [
     "Apparel",
     "Google Business Profile Setup",
     "Appointment / Booking Setup",
-    "Website Design — Launch Page"
 ]) {
     assert.equal(
         catalogue.includes('name: "' + retiredName + '"'),
@@ -155,16 +156,23 @@ assert.ok(websiteDesignPage.includes("Up to three mobile-responsive pages"),
     "Essentials Plus must be limited to up to three pages");
 assert.ok(websiteDesignPage.includes("R2,950 is the total once-off package price"),
     "the three-page upgrade price must be clear as the total package fee");
-assert.equal((websiteDesignPage.match(/<article class="sp-package-row(?: sp-package-row--featured)?">/g) || []).length, 5,
-    "the website page must show the two Essentials options and the three higher website tiers");
-assert.equal(websiteDesignPage.includes("R4,500"), false,
-    "the retired Launch Page price must not remain on the website-design service page");
+assert.ok(websiteDesignPage.includes("<h3>Launch Page</h3>"),
+    "the existing Launch Page package must remain available alongside Essentials");
+assert.ok(websiteDesignPage.includes("<strong>R4,500</strong>"),
+    "the existing Launch Page price must remain visible");
+assert.equal((websiteDesignPage.match(/<article class="sp-package-row(?: sp-package-row--featured)?">/g) || []).length, 6,
+    "the website page must retain all four original website packages and add both Essentials options");
 assert.ok(websiteEssentialsMigration.includes("Website Design — Launch Page"),
     "the database migration must retire the previous Launch Page catalogue entry");
 assert.ok(websiteEssentialsMigration.includes("Website Design — Essentials Plus"),
     "the database migration must add the three-page upgrade");
 assert.ok(websiteEssentialsMigration.includes("active = false"),
-    "the old Launch Page catalogue row must be inactive after migration");
+    "the original Essentials migration history still records the initial Launch Page deactivation");
+assert.ok(launchPageRestoreMigration.includes("Website Design — Launch Page"));
+assert.ok(launchPageRestoreMigration.includes("active = true"),
+    "the corrective migration must restore Launch Page for new quotes and invoices");
+assert.ok(launchPageRestoreMigration.includes("4500"),
+    "the corrective migration must preserve the original R4,500 price");
 
 assert.ok(homepage.includes("<strong>R650–R950</strong>"),
     "homepage must display the revised Company Registration service-fee range");

@@ -112,9 +112,11 @@ select extensions.is(
     'range|800.00|650.00|950.00|R650–R950',
     'Company Registration uses the approved service-fee range and R800 midpoint default'
 );
-select extensions.ok(
-    (select active is false from public.services where name='Website Design — Launch Page'),
-    'the former Launch Page catalogue row is retained but inactive for new quotes'
+select extensions.is(
+    (select active::text || '|' || pricing_type || '|' || default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
+       from public.services where name='Website Design — Launch Page'),
+    'true|fixed|4500.00|4500.00|4500.00|R4,500',
+    'the original Launch Page package remains active at its original R4,500 fixed price'
 );
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -168,11 +170,11 @@ select extensions.is(
       where lower(name) = any (array[
         'logo','business identity kit','business card','letterhead','flyer / poster',
         'packaging','apparel','google business profile setup',
-        ('appointment / booking setup','website design','website design — launch page')
+        'appointment / booking setup','website design','website design — launch page'
       ]::text[])
         and active = false),
-    8,
-    'legacy aliases and the former Launch Page are retained but retired from future quote and invoice selection'
+    10,
+    'ten legacy service aliases remain inactive while the original Launch Page package is restored'
 );
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || active::text
@@ -253,12 +255,12 @@ select extensions.is(
             'Packaging Design','Apparel Design','Company Registration','Google Business Profile',
             'Professional Email Setup','Digital Business Card / Link-in-Bio',
             'Appointment / Booking System','AI Customer Reply Setup','Review Collection System',
-            'Website Design — Essentials','Website Design — Essentials Plus','Website Design — Essential Business',
+            'Website Design — Essentials','Website Design — Essentials Plus','Website Design — Launch Page','Website Design — Essential Business',
             'Website Design — Professional Business','Website Design — Advanced Business',
             'E-commerce Website','Basic Website Care','Managed Website & Digital Support'
         ]::text[])),
-    24,
-    'all 24 canonical public services have one active admin catalogue record'
+    25,
+    'all 25 canonical public services have one active admin catalogue record'
 );
 select extensions.is(
     (select count(*)::integer
