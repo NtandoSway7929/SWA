@@ -254,10 +254,10 @@
     );
     if (evidence === null || !evidence.trim()) return;
 
-    const channelEvidence = channel === "WhatsApp" ? /\\bwhatsapp\\b/i : /\\bemail\\b/i;
+    const channelEvidence = channel === "WhatsApp" ? /\bwhatsapp\\b/i : /\bemail\\b/i;
     if (decision === "grant" &&
-        (!/\\b(yes|consent|agree|approve|opt[ -]?in)\\b/i.test(evidence) ||
-         !/\\bmarketing\\b/i.test(evidence) ||
+        (!/\b(yes|consent|agree|approve|opt[ -]?in)\\b/i.test(evidence) ||
+         !/\bmarketing\\b/i.test(evidence) ||
          !channelEvidence.test(evidence))) {
       window.alert("The evidence must explicitly confirm consent to receive marketing through " + channel + ". No change was made.");
       return;
