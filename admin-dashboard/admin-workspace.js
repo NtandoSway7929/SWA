@@ -4825,7 +4825,7 @@
     async function refreshAppointmentData() {
         try {
             const records = await api(
-                "/rest/v1/swayphics_bookings?select=*&order=starts_at.asc"
+                "/rest/v1/swayphics_bookings?select=id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,privacy_acknowledged_at,calendar_sync_status,calendar_event_id,created_at,updated_at,discussion_channel,google_meet_url,change_version&order=starts_at.asc"
             );
             state.bookings = Array.isArray(records) ? records : [];
             state.appointmentsAvailable = true;
