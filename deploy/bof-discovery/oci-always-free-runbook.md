@@ -83,6 +83,6 @@ The VM must use Docker's iptables firewall backend with an active IPv4 `FORWARD 
 
 `bash -n apply-egress-firewall.sh`
 
-`node --test scripts/bof-egress-firewall.test.cjs` runs mocked-command regression checks for the active hook, fail-closed behaviour, top-of-chain ordering, host INPUT blocking, blocked destination ranges and allowed DNS/application ports. `sudo bash security-tests/run-crawler-egress-tests.sh` performs live host packet-path checks through disposable local canaries. The live lab does not contact actual cloud metadata endpoints and does not replace independent penetration testing or the outstanding public-IP/dynamic-DNS/IPv6 checks.
+`node --test scripts/bof-egress-firewall.test.cjs` runs mocked-command regression checks for the active hook, fail-closed behaviour, top-of-chain ordering, host INPUT blocking, blocked destination ranges and allowed DNS/application ports. `sudo bash security-tests/run-crawler-egress-tests.sh` performs live host packet-path checks through disposable local canaries. The live lab does not contact actual cloud metadata endpoints and does not replace independent penetration testing or the outstanding public-IP, external-resolver/cache and IPv6 checks.
 
 The package is a deployment plan and configuration baseline, not evidence of a secure live host. No OCI account, VM, Tunnel, Access policy, provider or DNS record is created by these files.
