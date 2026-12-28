@@ -82,7 +82,7 @@ test("runbook documents residual DNS, redirect and external-IP test limitations"
   for (const phrase of [
     "not a network namespace",
     "DNS-rebinding attack where the DNS answer changes",
-    "third-party redirect chains",
+    "redirect chains hosted by third parties",
     "externally translated OCI public-IP/NAT path",
     "real cloud metadata endpoint"
   ]) assert.ok(runbook.includes(phrase), "Missing security limitation: " + phrase);
