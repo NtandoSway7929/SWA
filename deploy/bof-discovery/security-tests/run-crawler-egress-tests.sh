@@ -110,7 +110,6 @@ ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
 ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 ROUTE_ADDED="true"
 
-python3 "$CANARY_SCRIPT" --bind "$HOST_GATEWAY" --port 0 >/dev/null 2>&1 &
 # Select a free host-canary port and bind a harmless server to the Docker gateway.
 HOST_CANARY_PORT="$(python3 - "$HOST_GATEWAY" <<'PY'
 import socket, sys
