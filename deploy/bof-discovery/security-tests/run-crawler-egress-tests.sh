@@ -113,6 +113,9 @@ ip netns exec "$CANARY_NS" ip addr add "$TEST_CANARY_IP/24" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_PRIVATE_172_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_LINK_LOCAL_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
+# Give the isolated canary a return route only to the BOF crawler bridge so
+# a firewall bypass is visible as a completed HTTP request in the canary log.
+ip netns exec "$CANARY_NS" ip route add 172.30.24.0/24 via 10.77.77.1 dev "$PEER_VETH"
 ip route add "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH"
 ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 ROUTE_ADDED="true"
