@@ -36,6 +36,15 @@ import {
   extractInnerMeGeminiDelta,
   formatInnerMeSseEvent,
 } from "./innerme-sse-streaming.mjs";
+import {
+  formatInnerMeContextHint,
+  normalizeInnerMeClientContext,
+  resolveInnerMePrincipal,
+} from "./innerme-ecosystem-context.mjs";
+import {
+  isInnerMeMemoryAction,
+  processInnerMeMemoryAction,
+} from "./innerme-memory-service.mjs";
 
 // Supabase Edge Runtime provides this embedding API at runtime; declare its surface for Deno checks.
 declare const Supabase: {
@@ -53,7 +62,7 @@ function corsHeaders(_origin = "") {
   return {
     ...supabaseCorsHeaders,
     "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-innerme-session",
+      "authorization, x-client-info, apikey, content-type, x-innerme-session, x-region",
   };
 }
 
@@ -792,6 +801,11 @@ Deno.serve(async (req) => {
 
   let body: {
     action?: string;
+    context?: unknown;
+    explicit_user_confirmation?: boolean;
+    category?: string;
+    key?: string;
+    value?: unknown;
     stream_response?: boolean;
     message?: string;
     history?: Array<{
@@ -854,6 +868,11 @@ Deno.serve(async (req) => {
   }
 
   const action = String(body.action || "").trim();
+  const contextValidation = normalizeInnerMeClientContext(body.context, { origin });
+  if (!contextValidation.ok) {
+    return json({ error: "Invalid InnerMe interface context.", code: contextValidation.code }, 400, origin);
+  }
+  const innerMeContext = contextValidation.context;
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
   /*
@@ -866,6 +885,7 @@ Deno.serve(async (req) => {
     const publicAllowedOrigins = new Set([
       "https://swayphics.co.za",
       "https://www.swayphics.co.za",
+      "https://insights.swayphics.co.za",
     ]);
 
     if (!publicAllowedOrigins.has(origin)) {
@@ -925,6 +945,15 @@ Deno.serve(async (req) => {
 
     const sessionHash =
       await sha256("session:" + publicSession);
+    const publicSurface = innerMeContext?.surface ||
+      (origin === "https://insights.swayphics.co.za" ? "insights" : "website");
+    const publicPrincipal = resolveInnerMePrincipal({
+      surface: publicSurface,
+      guestSessionHash: sessionHash,
+    });
+    if (!publicPrincipal.ok) {
+      return json({ error: "The InnerMe guest session could not be validated.", code: publicPrincipal.code }, 400, origin);
+    }
 
     /*
      * Network identifiers are hashed before storage. The raw identifier
@@ -1286,7 +1315,7 @@ Deno.serve(async (req) => {
       "- When ready_for_enquiry is true, the answer should naturally say that the next step is the Swayphics enquiry form. Do not invent a booking process or promise an immediate response time.",
       "- Exact recommended_service options: Starter Package, Launch Package, Growth Package, Logo Design, Business Identity Kit, Business Card Design, Business Letterhead Design, Packaging Design, Apparel Design, Website Design, Google Business Profile, Professional Email Setup, Digital Business Card / Link-in-Bio, Company Registration, Booking System, AI Customer Reply Setup, Review Collection System, Website Maintenance, Something else.",
       "- Keep answer focused. Usually 1-3 sentences. For a diagnostic turn, prefer exactly one sentence containing the single direct question. For a recommendation, explain the fit and next step without adding a diagnostic question unless the recommendation is genuinely uncertain.",
-    ].join("\n");
+    ].join("\n") + (innerMeContext ? "\n\n" + formatInnerMeContextHint(innerMeContext) : "");
 
     const publicProviderRequestId = crypto.randomUUID();
     let publicProviderAttemptNumber = 0;
@@ -1803,6 +1832,7 @@ Deno.serve(async (req) => {
 
   if (
     !geminiKey &&
+    !isInnerMeMemoryAction(action) &&
     action !== "embed_knowledge" &&
     action !== "search_knowledge" &&
     action !== "execute_innerme_action" &&
@@ -1834,11 +1864,100 @@ Deno.serve(async (req) => {
     return json({ error: "Your session is no longer valid." }, 401, origin);
   }
 
+  /*
+   * PHASE 1 · MEMBER MEMORY MANAGEMENT
+   * These self-service actions run after Supabase Auth getUser() validation
+   * and before the administrator-only workspace guard. The server derives
+   * the owner from userData.user.id; no user ID or role comes from the body.
+   * All data access uses a server-only service-role client and is further
+   * restricted by the database release policy and explicit confirmation.
+   */
+  if (isInnerMeMemoryAction(action)) {
+    if (!innerMeContext || innerMeContext.task !== "memory_management") {
+      return json({ error: "A valid member memory-management context is required." }, 400, origin);
+    }
+
+    const memoryPrincipal = resolveInnerMePrincipal({
+      surface: innerMeContext.surface,
+      userId: userData.user.id,
+      isActiveAdminFromDatabase: false,
+    });
+    if (!memoryPrincipal.ok) {
+      return json({ error: "The signed-in member identity could not be resolved.", code: memoryPrincipal.code }, 403, origin);
+    }
+
+    const memoryServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!memoryServiceKey) {
+      return json({ error: "InnerMe memory services are temporarily unavailable." }, 503, origin);
+    }
+
+    const memoryClient = {
+      async rpc(name: string, args: Record<string, unknown>) {
+        const headers = new Headers({
+          "Content-Type": "application/json",
+          apikey: memoryServiceKey,
+        });
+        // Supabase sb_secret_ keys are API keys, not JWTs. Never forward them
+        // in Authorization; legacy service-role JWTs still require Bearer auth.
+        if (!memoryServiceKey.startsWith("sb_secret_")) {
+          headers.set("Authorization", "Bearer " + memoryServiceKey);
+        }
+
+        try {
+          const response = await fetch(
+            supabaseUrl.replace(/\/+$/, "") + "/rest/v1/rpc/" + encodeURIComponent(name),
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify(args),
+              redirect: "error",
+              signal: AbortSignal.timeout(5000),
+            },
+          );
+          if (!response.ok) {
+            await response.text().catch(() => "");
+            return { data: null, error: { status: response.status } };
+          }
+
+          const data = await response.json().catch(() => null);
+          return data === null
+            ? { data: null, error: { status: 502 } }
+            : { data, error: null };
+        } catch {
+          return { data: null, error: { status: 503 } };
+        }
+      },
+    };
+
+    const memoryResult = await processInnerMeMemoryAction({
+      action,
+      principal: memoryPrincipal.principal,
+      context: innerMeContext,
+      origin,
+      body: body as unknown as Record<string, unknown>,
+      memoryClient,
+    });
+
+    return json(memoryResult.payload, memoryResult.status, origin);
+  }
+
   const { data: isAdmin, error: adminError } =
     await authSupabase.rpc("is_swayphics_admin");
 
   if (adminError || isAdmin !== true) {
     return json({ error: "You are not an active Swayphics admin." }, 403, origin);
+  }
+
+  const adminPrincipal = resolveInnerMePrincipal({
+    surface: "admin",
+    userId: userData.user.id,
+    isActiveAdminFromDatabase: isAdmin === true,
+  });
+  if (!adminPrincipal.ok) {
+    return json({ error: "The InnerMe administrator identity could not be resolved.", code: adminPrincipal.code }, 403, origin);
+  }
+  if (innerMeContext && innerMeContext.surface !== "admin") {
+    return json({ error: "Private InnerMe workspace requests require the admin interface context." }, 400, origin);
   }
 
 

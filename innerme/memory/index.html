@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>InnerMe Memory &amp; Privacy | Swayphics</title>
+  <meta name="description" content="Manage your InnerMe memory, consent and privacy settings.">
+  <link rel="canonical" href="https://swayphics.co.za/innerme/memory/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/innerme/memory/memory-settings.css?v=20261218-phase1-memory-ui-3">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0"></script>
+  <script type="module" src="/innerme/memory/memory-settings.mjs?v=20261218-phase1-memory-ui-3"></script>
+</head>
+<body>
+  <a class="im-skip-link" href="#main-content">Skip to main content</a>
+  <header class="im-topbar">
+    <a class="im-brand" href="/" aria-label="Swayphics home">
+      <img src="/swayphics-logo.png" alt="Swayphics" width="184" height="44">
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="/">Swayphics</a>
+      <a href="https://insights.swayphics.co.za/">Insights</a>
+      <a href="/privacy-policy/">Privacy Policy</a>
+    </nav>
+  </header>
+
+  <main class="im-page" id="main-content" tabindex="-1">
+    <div class="im-heading">
+      <p class="im-eyebrow">INNERME ACCOUNT</p>
+      <h1>Memory &amp; privacy</h1>
+      <p>Review the memory settings connected to your Swayphics account. You remain in control of what InnerMe is permitted to retain.</p>
+    </div>
+
+    <p class="im-visually-hidden" data-announcement role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <section class="im-panel im-auth-panel" data-auth-panel aria-labelledby="im-auth-title">
+      <div class="im-panel-heading">
+        <h2 id="im-auth-title" tabindex="-1">Sign in to your account</h2>
+        <p>Use your Swayphics account to access your own InnerMe privacy settings.</p>
+      </div>
+      <div data-auth-root aria-busy="true">
+        <p class="im-muted">Checking your sign-in status…</p>
+      </div>
+    </section>
+
+    <section class="im-panel im-memory-panel" data-memory-panel aria-label="Signed-in InnerMe memory settings" hidden>
+      <div class="im-member-bar">
+        <div>
+          <p class="im-eyebrow">SIGNED-IN ACCOUNT</p>
+          <p class="im-member-email" data-member-email></p>
+        </div>
+        <button class="im-button im-button-secondary" type="button" data-sign-out>Sign out</button>
+      </div>
+      <div id="im-memory-content" data-memory-content role="region" aria-label="InnerMe memory settings" aria-busy="true" tabindex="-1">
+        <p class="im-muted">Loading your memory settings…</p>
+      </div>
+    </section>
+
+    <p class="im-feedback" data-feedback role="status" aria-live="polite"></p>
+
+    <section class="im-explainer" aria-labelledby="im-explainer-title">
+      <h2 id="im-explainer-title">How InnerMe memory works</h2>
+      <p>Persistent memory is separate from the conversation currently open. It is designed to retain only permitted, structured information after you have received a privacy notice and actively consented.</p>
+      <p>It does not mean that full conversations, prompts or AI responses become a personal memory record. The memory feature remains off until its notice, retention period and operational controls have been approved and released.</p>
+      <p>Signing in on another Swayphics service may require you to authenticate again because browser sessions are kept separate by website origin.</p>
+    </section>
+  </main>
+
+  <footer class="im-footer">
+    <span>© 2026 Swayphics</span>
+    <a href="/privacy-policy/">Privacy Policy</a>
+    <a href="/terms-and-conditions/">Terms &amp; Conditions</a>
+  </footer>
+</body>
+</html>

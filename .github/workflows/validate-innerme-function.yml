@@ -5,6 +5,8 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme/memory/**"
+      - "scripts/innerme-memory-settings.test.mjs"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
@@ -36,6 +38,8 @@ on:
     branches: ["main"]
     paths:
       - "supabase/functions/swayphics-ai/**"
+      - "innerme/memory/**"
+      - "scripts/innerme-memory-settings.test.mjs"
       - "supabase/functions/send-admin-push/**"
       - "supabase/functions/innerme-knowledge-embed/**"
       - "scripts/edge-function-secret-key-rotation.test.mjs"
@@ -85,6 +89,11 @@ jobs:
       - name: Verify Edge Function secret-key dependency boundaries
         run: node --test scripts/edge-function-secret-key-rotation.test.mjs
 
+      - name: Validate the member memory settings interface
+        run: |
+          node --check innerme/memory/memory-settings.mjs
+          node --test scripts/innerme-memory-settings.test.mjs
+
       - name: Type-check admin push and knowledge embedding functions
         run: |
           deno check --no-lock supabase/functions/send-admin-push/index.ts
@@ -106,7 +115,7 @@ jobs:
           node --test scripts/innerme-semantic-retrieval-workflow.test.mjs
 
       - name: Test authenticated action guard and provider routing without API calls
-        run: deno test --no-lock --allow-env supabase/functions/swayphics-ai/auth.integration.test.ts supabase/functions/swayphics-ai/innerme-provider-routing.test.ts supabase/functions/swayphics-ai/innerme-workspace-intelligence.test.ts supabase/functions/swayphics-ai/innerme-context-compaction.test.ts supabase/functions/swayphics-ai/innerme-execution-contracts.test.ts supabase/functions/swayphics-ai/innerme-context-manifest.test.ts supabase/functions/swayphics-ai/innerme-run-controller.test.ts supabase/functions/swayphics-ai/innerme-sse-streaming.test.ts
+        run: deno test --no-lock --allow-env supabase/functions/swayphics-ai/auth.integration.test.ts supabase/functions/swayphics-ai/innerme-provider-routing.test.ts supabase/functions/swayphics-ai/innerme-workspace-intelligence.test.ts supabase/functions/swayphics-ai/innerme-context-compaction.test.ts supabase/functions/swayphics-ai/innerme-execution-contracts.test.ts supabase/functions/swayphics-ai/innerme-context-manifest.test.ts supabase/functions/swayphics-ai/innerme-run-controller.test.ts supabase/functions/swayphics-ai/innerme-sse-streaming.test.ts supabase/functions/swayphics-ai/innerme-ecosystem-context.test.ts supabase/functions/swayphics-ai/innerme-memory-governance.test.ts supabase/functions/swayphics-ai/innerme-memory-service.test.ts
 
       - name: Test paired routing experiment without provider calls
         run: |
