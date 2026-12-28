@@ -71,6 +71,10 @@ function entryFor(name) {
     return catalogue.slice(start, end);
 }
 
+const essentialsPlusEntry = entryFor("Website Design — Essentials Plus");
+assert.match(essentialsPlusEntry, /R2,950 total[\s\S]*?Select this instead of, not in addition to, Website Design — Essentials/,
+    "Essentials Plus must be quoted as an alternative total package, not stacked on Essentials");
+
 for (const [name, type, price, min, max, label, interval] of contracts) {
     const entry = entryFor(name);
     assert.ok(entry.includes('pricing_type: "' + type + '"'), name + " pricing type");
