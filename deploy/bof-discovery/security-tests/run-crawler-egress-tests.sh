@@ -20,6 +20,7 @@ ROUTE_ADDED="false"
 
 cleanup() {
   local exit_code=$?
+  trap - EXIT INT TERM
   set +e
   [[ -n "$CANARY_PID" ]] && kill "$CANARY_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
@@ -31,7 +32,9 @@ cleanup() {
   rm -rf "$TMP_DIR"
   exit "$exit_code"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 fail() {
   echo "FAIL: $*" >&2
