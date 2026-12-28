@@ -14,7 +14,19 @@ The Worker adapter implements the approved division of roles: SearXNG finds poss
 6. Worker verifies the signature and expiry, then asks Crawl4AI to retrieve exactly one URL. It returns bounded content, provenance, timestamp and limitations.
 7. The report layer must keep crawler output untrusted until findings are independently evaluated and identity/evidence conditions are met. No raw output is persisted by this Worker.
 
-The confirmation field records a user-interface decision; without a BOF user account it is not an authentication credential or proof of business ownership. The signed token prevents a client from changing the discovered URL after search, but it does not prove the visitor is authorised to represent the business.
+The confirmation field records a user-interface decision; without a BOF user account it is not an authentication credential or proof of business ownership. The signed token prevents a client from changing the discovered URL after search, but it does not prove the visitor is authorised to represent the business. A candidate token is reusable until its 15-minute expiry; the current stateless Worker does not claim one-time retrieval semantics.
+
+## Request rate limit and abuse boundary
+
+The gateway now requires a Cloudflare Workers Rate Limiting binding named `BOF_RATE_LIMITER` before it considers provider configuration ready. The example binding configuration is in `cloudflare/workers/bof-discovery-gateway/wrangler.toml.example`; assign a positive namespace ID that is unique within the Cloudflare account before creating a real Wrangler configuration.
+
+- One weighted unit is charged for a discovery request.
+- Three weighted units are charged for a one-page retrieval request.
+- The example allowance is 10 weighted units per 60 seconds, keyed by an HMAC-SHA-256 digest of the Cloudflare edge-provided client IP. The raw address is not used as the rate-limit key.
+- A denied request returns HTTP 429 with `Retry-After: 60`. A missing binding, missing edge address or binding error fails closed with HTTP 503 before the provider call.
+- Search and retrieval share the same IP allowance, preventing the two paths from having independent full budgets.
+
+**Important limitation:** Cloudflare documents this binding as approximate and separately counted in each Cloudflare location. It is not a strict global quota or complete abuse defence. Shared public/mobile network IPs can also share an allowance. Before activation, add and test edge-level controls and an appropriate authenticated or otherwise abuse-resistant user identity. The current binding must also be tested against the actual account plan; no deployment or plan entitlement is assumed.
 
 ## Worker variables and secrets
 
@@ -23,7 +35,8 @@ The confirmation field records a user-interface decision; without a BOF user acc
 - `CRAWL4AI_URL`: private HTTPS URL for the self-hosted Crawl4AI REST service, preferably reached through the same private Tunnel/Access boundary.
 - `CRAWL4AI_TOKEN`: secret bearer token for the Crawl4AI API.
 - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token credentials accepted by both private service endpoints.
-- `BOF_SIGNING_SECRET`: at least 32 random characters, used to sign candidate tokens.
+- `BOF_SIGNING_SECRET`: at least 32 random characters, used to sign candidate tokens and derive non-reversible rate-limit keys.
+- `BOF_RATE_LIMITER`: required Cloudflare Workers Rate Limiting binding; provider requests fail closed if it is missing or unavailable.
 
 Keep all credentials in Worker Secrets, never in Git, the browser, request responses or logs. SearXNG itself should not be exposed as a public unauthenticated endpoint; protect it behind Cloudflare Access or an authenticated reverse proxy.
 
@@ -39,6 +52,8 @@ Keep all credentials in Worker Secrets, never in Git, the browser, request respo
 - Extracted Markdown: at most 12,000 characters.
 - Crawl config enables `check_robots_txt`, disables streaming, sets an 8-second page timeout and does not request deep crawling.
 - Provider redirects are rejected. Candidate URL checks reject IP-literal URLs, but are only syntax/input hygiene.
+- Provider calls require the weighted rate-limit binding: discovery costs one unit and retrieval costs three units against a shared 10-unit / 60-second allowance in the example configuration. The allowance is approximate and per Cloudflare location, not a strict global quota.
+- The rate-limit key is an HMAC digest of `CF-Connecting-IP`; requests with no edge address or unavailable rate-limit binding fail closed.
 
 ## Hosting options reviewed (28 December 2026)
 
@@ -68,7 +83,7 @@ Recommended deployment topology:
 
 ```
 Public BOF browser
-    -> Cloudflare Worker (Swayphics origin allowlist, request caps, signed candidate tokens)
+    -> Cloudflare Worker (Swayphics origin allowlist, request caps, weighted rate limit, signed candidate tokens)
          -> Cloudflare Access service-token protected Tunnel
               -> SearXNG (private; query only)
               -> Crawl4AI (private; selected URL only)
@@ -84,7 +99,7 @@ The Compose deployment must also enforce host/network egress controls on crawler
 - Pin exact SearXNG image digest/commit and Crawl4AI 0.9.7 (or later reviewed patched release); review AGPL-3.0 obligations for SearXNG and lock dependencies.
 - Configure private Tunnel routes and Access service-token policies.
 - Implement and test host-level SSRF/egress isolation against DNS rebinding, redirects, IPv4 and IPv6 private ranges, metadata endpoints and alternate IP encodings.
-- Add edge rate limits / abuse controls and a crawler concurrency limit of one.
+- Verify the rate-limit binding is supported on the chosen Workers plan; add and test complementary edge-level rate limiting / abuse controls and a crawler concurrency limit of one. The binding alone is approximate and not global.
 - Update BOF privacy policy and complete POPIA, retention, subprocessors and transfer assessments.
 - Complete actual UI integration, accessibility checks, staging smoke tests, abuse tests and a rollback/kill-switch drill.
 - Obtain explicit approval before setting `BOF_DISCOVERY_ENABLED=true`.
