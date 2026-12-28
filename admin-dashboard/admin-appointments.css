@@ -172,3 +172,173 @@ body.sway-dark-mode #sway-admin-workspace .sway-appointment-card .sway-record-ca
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+#sway-admin-workspace .sway-appointment-actions,
+#sway-admin-workspace .sway-appointment-reschedule-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin-top: 15px;
+}
+
+#sway-admin-workspace .sway-appointment-action {
+    min-height: 39px;
+    padding: 9px 13px;
+    border: 1px solid #B9C8DA;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #18304F;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+#sway-admin-workspace .sway-appointment-action:hover:not(:disabled) {
+    border-color: #0152F4;
+    color: #0031C5;
+}
+
+#sway-admin-workspace .sway-appointment-action:focus-visible {
+    outline: 3px solid rgba(1, 82, 244, 0.2);
+    outline-offset: 2px;
+}
+
+#sway-admin-workspace .sway-appointment-action:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#sway-admin-workspace .sway-appointment-action-primary {
+    border-color: #0031C5;
+    background: #0031C5;
+    color: #FFFFFF;
+}
+
+#sway-admin-workspace .sway-appointment-action-primary:hover:not(:disabled) {
+    border-color: #002096;
+    background: #002096;
+    color: #FFFFFF;
+}
+
+#sway-admin-workspace .sway-appointment-action-danger {
+    color: #9F2633;
+    border-color: #E3B9BE;
+}
+
+#sway-admin-workspace .sway-appointment-action-danger:hover:not(:disabled) {
+    color: #7F1D29;
+    border-color: #C76C78;
+}
+
+#sway-admin-workspace .sway-appointment-reschedule {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: end;
+    margin-top: 14px;
+    padding: 14px;
+    border: 1px solid #D8E2F0;
+    border-radius: 11px;
+    background: #F7F9FC;
+}
+
+#sway-admin-workspace .sway-appointment-reschedule[hidden] {
+    display: none !important;
+}
+
+#sway-admin-workspace .sway-appointment-reschedule label {
+    display: grid;
+    gap: 6px;
+    color: #31445F;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+#sway-admin-workspace .sway-appointment-reschedule input,
+#sway-admin-workspace .sway-appointment-reschedule select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 39px;
+    padding: 8px 10px;
+    border: 1px solid #C8D2E0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #10203A;
+    font: inherit;
+    font-size: 13px;
+}
+
+#sway-admin-workspace .sway-appointment-feedback {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #52627A;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#sway-admin-workspace .sway-appointment-feedback.is-error {
+    color: #A32937;
+}
+
+#sway-admin-workspace .sway-appointment-reschedule-actions {
+    grid-column: 1 / -1;
+    margin-top: 0;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-action {
+    border-color: #46566E;
+    background: #1A2638;
+    color: #E4EBF5;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-action-primary {
+    border-color: #356CF3;
+    background: #1B56F6;
+    color: #FFFFFF;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-action-danger {
+    border-color: #79424D;
+    color: #FFADB7;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-reschedule {
+    background: #111A29;
+    border-color: #334258;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-reschedule label,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-feedback {
+    color: #C3CDDC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-reschedule input,
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-reschedule select {
+    background: #1A2638;
+    border-color: #46566E;
+    color: #F4F7FC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-feedback.is-error {
+    color: #FFADB7;
+}
+
+@media (max-width: 520px) {
+    #sway-admin-workspace .sway-appointment-reschedule {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #sway-admin-workspace .sway-appointment-actions,
+    #sway-admin-workspace .sway-appointment-reschedule-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #sway-admin-workspace .sway-appointment-action {
+        width: 100%;
+    }
+}
