@@ -42,6 +42,16 @@ trap 'exit 143' TERM
 
 fail() {
   echo "FAIL: $*" >&2
+  if [[ -f "$TMP_DIR/network-canary.log" ]] &&
+      grep -q "CANARY_REACHED" "$TMP_DIR/network-canary.log"; then
+    echo "Network canary received a blocked request:" >&2
+    cat "$TMP_DIR/network-canary.log" >&2
+  fi
+  if [[ -f "$TMP_DIR/host-canary.log" ]] &&
+      grep -q "CANARY_REACHED" "$TMP_DIR/host-canary.log"; then
+    echo "Host canary received a blocked request:" >&2
+    cat "$TMP_DIR/host-canary.log" >&2
+  fi
   exit 1
 }
 
