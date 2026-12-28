@@ -106,11 +106,31 @@
         .find(function (candidate) { return String(candidate.dataset.adminTableId) === id; });
       if (!card) return;
       const menu = card.querySelector(".sway-lead-actions-dropdown");
-      if (!menu) return;
+      const cardActions = card.querySelector(".sway-lead-card-actions");
+      if (!menu || !cardActions) return;
 
       const permission = lead.whatsapp_contact_permission_status || "unknown";
       const consentStatus = lead.email_consent_status || "not_requested";
       const consentChannel = lead.email_consent_channel || "";
+      const directUrl = window.swayphicsLeadWhatsApp &&
+        typeof window.swayphicsLeadWhatsApp.buildUrl === "function"
+          ? window.swayphicsLeadWhatsApp.buildUrl(lead.phone)
+          : "";
+      const primaryAction = cardActions.querySelector('[data-sway-wa-consent-primary="' + id + '"]');
+      if (permission === "granted" && consentStatus === "not_requested" && directUrl) {
+        if (!primaryAction) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "sway-row-action sway-lead-whatsapp-consent-action sway-lead-whatsapp-primary-action";
+          button.dataset.swayWaConsentAction = id;
+          button.dataset.swayWaConsentType = "request";
+          button.dataset.swayWaConsentPrimary = id;
+          button.textContent = "Request consent via WhatsApp";
+          cardActions.insertBefore(button, menu);
+        }
+      } else if (primaryAction) {
+        primaryAction.remove();
+      }
 
       const directLink = menu.querySelector(".sway-lead-whatsapp-link");
       if (directLink) {
