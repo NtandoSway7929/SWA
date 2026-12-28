@@ -21,7 +21,10 @@ const enabledEnv = {
   CRAWL4AI_TOKEN: "crawler-secret",
   CF_ACCESS_CLIENT_ID: "access-client-id",
   CF_ACCESS_CLIENT_SECRET: "access-client-secret",
-  BOF_SIGNING_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef"
+  BOF_SIGNING_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef",
+  BOF_RATE_LIMITER: {
+    limit: async () => ({ success: true })
+  }
 };
 
 async function makeCandidateToken(payload, secret) {
@@ -42,6 +45,30 @@ test("health reports disabled status without provider credentials", async () => 
   const body = await response.json();
   assert.equal(body.live_discovery_enabled, false);
   assert.equal(body.provider_configuration_ready, false);
+  assert.equal(body.rate_limit_binding_ready, false);
+});
+
+test("provider execution fails closed when the required rate-limit binding is absent", async () => {
+  const env = { ...enabledEnv };
+  delete env.BOF_RATE_LIMITER;
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls += 1; throw new Error("provider must not be called"); };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.7"
+      },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), env);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "provider_configuration_missing");
+    assert.equal(calls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
 test("discovery is disabled by default", async () => {
@@ -69,6 +96,16 @@ test("unknown routes are not exposed", async () => {
 test("SearXNG discovery returns signed candidates but never invokes Crawl4AI", async () => {
   const originalFetch = global.fetch;
   const calls = [];
+  const rateLimitCalls = [];
+  const env = {
+    ...enabledEnv,
+    BOF_RATE_LIMITER: {
+      limit: async (input) => {
+        rateLimitCalls.push(input);
+        return { success: true };
+      }
+    }
+  };
   global.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
     assert.equal(String(url), "https://searxng.internal.example/search");
@@ -87,10 +124,11 @@ test("SearXNG discovery returns signed candidates but never invokes Crawl4AI", a
       method: "POST",
       headers: {
         "content-type": "application/json",
-        origin: "https://swayphics.co.za"
+        origin: "https://swayphics.co.za",
+        "cf-connecting-ip": "198.51.100.7"
       },
       body: JSON.stringify({ query: "plumber", location: "Pretoria" })
-    }), enabledEnv);
+    }), env);
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.state, "candidates_found");
@@ -98,9 +136,76 @@ test("SearXNG discovery returns signed candidates but never invokes Crawl4AI", a
     assert.equal(typeof body.discovery.candidates[0].candidate_token, "string");
     assert.equal(body.retrieval.state, "not_attempted");
     assert.equal(calls.length, 1);
+    assert.equal(rateLimitCalls.length, 1);
+    assert.equal(rateLimitCalls[0].delta, 1);
+    assert.match(rateLimitCalls[0].key, /^ip:/);
+    assert.equal(rateLimitCalls[0].key.includes("198.51.100.7"), false);
     assert.equal(calls[0].url.includes("127.0.0.1"), false);
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(response.headers.get("access-control-allow-origin"), "https://swayphics.co.za");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("rate-limited discovery returns 429 before contacting SearXNG", async () => {
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("SearXNG must not be called after a rate-limit denial");
+  };
+  const env = {
+    ...enabledEnv,
+    BOF_RATE_LIMITER: {
+      limit: async ({ key, delta }) => {
+        assert.match(key, /^ip:/);
+        assert.equal(delta, 1);
+        return { success: false };
+      }
+    }
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.8"
+      },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), env);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("retry-after"), "60");
+    assert.equal((await response.json()).code, "request_rate_limited");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("rate-limiter failures fail closed before contacting SearXNG", async () => {
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("SearXNG must not be called when the limiter is unavailable");
+  };
+  const env = {
+    ...enabledEnv,
+    BOF_RATE_LIMITER: { limit: async () => { throw new Error("binding unavailable"); } }
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.9"
+      },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), env);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "request_protection_unavailable");
+    assert.equal(providerCalls, 0);
   } finally {
     global.fetch = originalFetch;
   }
@@ -122,6 +227,16 @@ test("Crawl4AI is not called before explicit visitor confirmation", async () => 
 
 test("retrieval accepts only a valid signed candidate after explicit confirmation", async () => {
   const expiry = Date.now() + 60_000;
+  const rateLimitCalls = [];
+  const env = {
+    ...enabledEnv,
+    BOF_RATE_LIMITER: {
+      limit: async (input) => {
+        rateLimitCalls.push(input);
+        return { success: true };
+      }
+    }
+  };
   const payload = {
     request_id: "request-1",
     candidate_id: "candidate-1",
@@ -159,12 +274,15 @@ test("retrieval accepts only a valid signed candidate after explicit confirmatio
         confirmation_decision: "confirm",
         identity_confirmation_id: "visitor-confirmation-1"
       })
-    }), enabledEnv);
+    }), env);
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.state, "retrieved");
     assert.equal(body.retrieval.independently_verified, false);
     assert.match(body.retrieval.markdown, /Example business/);
+    assert.equal(rateLimitCalls.length, 1);
+    assert.equal(rateLimitCalls[0].delta, 3);
+    assert.match(rateLimitCalls[0].key, /^ip:/);
     assert.equal(calls, 1);
   } finally {
     global.fetch = originalFetch;
