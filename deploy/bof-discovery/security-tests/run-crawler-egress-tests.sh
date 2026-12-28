@@ -12,7 +12,7 @@ PEER_VETH="bofn$$"
 TEST_CANARY_IP="10.77.77.2"
 TEST_PRIVATE_172_IP="172.31.255.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
-TEST_CANARY_PORT="18080"
+TEST_CANARY_PORT="443"
 TMP_DIR="$(mktemp -d)"
 CANARY_PID=""
 HOST_CANARY_PID=""
@@ -74,6 +74,8 @@ iptables -C DOCKER-USER -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS >/dev/null 2>&1
   fail "Crawler egress jump is missing."
 iptables -C BOF-CRAWLER-EGRESS -d 10.0.0.0/8 -j DROP >/dev/null 2>&1 ||
   fail "Crawler 10/8 drop rule is missing."
+iptables -C BOF-CRAWLER-EGRESS -d 172.16.0.0/12 -j DROP >/dev/null 2>&1 ||
+  fail "Crawler 172.16/12 drop rule is missing."
 iptables -C BOF-CRAWLER-EGRESS -d 169.254.0.0/16 -j DROP >/dev/null 2>&1 ||
   fail "Crawler link-local drop rule is missing."
 iptables -C INPUT -j BOF-HOST-ACCESS >/dev/null 2>&1 ||
