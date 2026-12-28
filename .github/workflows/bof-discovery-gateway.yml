@@ -7,8 +7,10 @@ on:
       - "cloudflare/workers/bof-discovery-gateway/**"
       - "scripts/bof-discovery-gateway.test.cjs"
       - "scripts/bof-egress-firewall.test.cjs"
+      - "scripts/bof-crawler-egress-harness.test.cjs"
       - "deploy/bof-discovery/**"
       - "scripts/bof-egress-firewall.test.cjs"
+      - "scripts/bof-crawler-egress-harness.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
   push:
     branches: ["feat/bof-searxng-crawl4ai-discovery"]
@@ -16,8 +18,10 @@ on:
       - "cloudflare/workers/bof-discovery-gateway/**"
       - "scripts/bof-discovery-gateway.test.cjs"
       - "scripts/bof-egress-firewall.test.cjs"
+      - "scripts/bof-crawler-egress-harness.test.cjs"
       - "deploy/bof-discovery/**"
       - "scripts/bof-egress-firewall.test.cjs"
+      - "scripts/bof-crawler-egress-harness.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
 
 permissions:
@@ -34,7 +38,7 @@ jobs:
         run: node --check cloudflare/workers/bof-discovery-gateway/src/index.js
 
       - name: Test staged discovery and controlled retrieval
-        run: node --test scripts/bof-discovery-gateway.test.cjs scripts/bof-egress-firewall.test.cjs
+        run: node --test scripts/bof-discovery-gateway.test.cjs scripts/bof-egress-firewall.test.cjs scripts/bof-crawler-egress-harness.test.cjs
 
       - name: Validate BOF deployment firewall script
         run: |
