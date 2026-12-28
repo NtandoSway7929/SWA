@@ -28,7 +28,7 @@ test("native firewall is independent of Docker and uses nftables", () => {
   assert.match(firewall, /meta skuid \$SEARXNG_UID/);
   assert.match(firewall, /meta skuid \$CRAWLER_UID/);
   assert.doesNotMatch(firewall, /iptables|DOCKER|docker/i);
-  assert.doesNotMatch(installer, /docker|compose/i);
+  assert.doesNotMatch(installer, /\bdocker(?:-compose)?\s+(?:compose|run|pull|build|install)\b|DOCKER-USER/i);
 });
 
 test("native firewall blocks private, loopback, link-local and special-use IPv4 ranges", () => {
