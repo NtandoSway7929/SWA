@@ -41,7 +41,7 @@ function createAdminUserClient(accessToken: string) {
 
 async function authorizeBookingAdministrator(request: Request) {
   const accessToken = (request.headers.get("authorization") ?? "")
-    .replace(/^Bearer\\s+/i, "")
+    .replace(/^Bearer\s+/i, "")
     .trim();
   if (!accessToken) {
     return { ok: false as const, status: 401, error: "Administrator session required." };
