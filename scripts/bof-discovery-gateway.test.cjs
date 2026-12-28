@@ -714,6 +714,49 @@ test("Durable Object gate returns 503 without calling Crawl4AI when SQLite lock 
   }
 });
 
+test("Worker maps Durable Object startup or transport failures to a fail-closed 503", async () => {
+  const payload = {
+    request_id: "request-gate-transport", candidate_id: "candidate-gate-transport",
+    url: "https://example.org/", title: "Example", domain: "example.org",
+    snippet: "Candidate", expires_at: Date.now() + 60_000
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const env = {
+    ...enabledEnv,
+    BOF_CRAWL_GATE: {
+      getByName: () => ({
+        fetch: async () => { throw new Error("simulated Durable Object startup failure"); }
+      })
+    }
+  };
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("Crawl4AI must not be called when the Durable Object is unavailable");
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.15"
+      },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-gate-transport"
+      })
+    }), env);
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("retry-after"), "15");
+    assert.equal((await response.json()).code, "concurrency_gate_unavailable");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test("Worker distinguishes an unavailable crawler concurrency gate from a busy gate", async () => {
   const payload = {
     request_id: "request-gate-unavailable", candidate_id: "candidate-gate-unavailable",
