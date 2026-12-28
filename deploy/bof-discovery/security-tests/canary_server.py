@@ -27,10 +27,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(payload)
+        print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
 
     def log_message(self, fmt, *args):
-        # Log only a synthetic path and peer; no visitor or customer content.
-        print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
+        # BaseHTTPRequestHandler logs response metadata only; body and query are omitted.
+        print("HTTP_REQUEST", self.client_address[0], self.path, flush=True)
 
 
 def main():
