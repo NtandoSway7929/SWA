@@ -437,12 +437,9 @@
         : "Paste the exact written reply declining the one initial business outreach message:"
     );
     if (evidence === null || !evidence.trim()) return;
-    const channelEvidence = channel === "WhatsApp" ? /\bwhatsapp\b/i : /\bemail\b/i;
     if (decision === "grant" &&
-        (!/\b(yes|consent|agree|approve|opt[ -]?in)\b/i.test(evidence) ||
-         !/\binitial\s+business\s+outreach\s+message\b/i.test(evidence) ||
-         !channelEvidence.test(evidence))) {
-      window.alert("The reply must explicitly consent to one initial business outreach message through " + channel + ". No change was made.");
+        !/\b(yes|consent|agree|approve|opt[ -]?in)\b/i.test(evidence)) {
+      window.alert("The reply must clearly confirm agreement to the one-time request. No change was made.");
       return;
     }
     await rpc("record_swayphics_lead_email_consent", {
