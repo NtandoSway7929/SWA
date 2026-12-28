@@ -161,7 +161,7 @@ assert.ok(websiteDesignPage.includes("One mobile-responsive page with up to five
     "Essentials must remain strictly one page with a five-section limit");
 assert.ok(websiteDesignPage.includes("<h3>Essentials Plus</h3>"),
     "website design page must present the optional Essentials Plus upgrade");
-assert.ok(websiteDesignPage.includes("Up to three mobile-responsive pages"),
+assert.ok(websiteDesignPage.includes("Up to three standard mobile-responsive pages"),
     "Essentials Plus must be limited to up to three pages");
 assert.ok(websiteDesignPage.includes("R2,950 is the total once-off package price"),
     "the three-page upgrade price must be clear as the total package fee");
