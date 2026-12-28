@@ -9,7 +9,7 @@ fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 BOF_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 SEARXNG_COMMIT="34c191342322802232b0769e07c3bf5c48e22a93"
-PUBLIC_IP="$BOF_VM_PUBLIC_IPV4"
+PUBLIC_IP="$(printenv BOF_VM_PUBLIC_IPV4 || true)"
 
 if [[ -z "$PUBLIC_IP" ]]; then
   echo "Set BOF_VM_PUBLIC_IPV4 to the VM's public IPv4 from the OCI Console, or explicitly set it to 'none' after confirming no public address maps to this VM." >&2
@@ -85,7 +85,8 @@ python3 -m venv /opt/bof-crawl4ai/venv
 /opt/bof-crawl4ai/venv/bin/python -m pip install \
   --no-cache-dir -r "$SCRIPT_DIR/requirements.txt"
 # Install browser OS dependencies as root, then browser binaries in the
-# crawler service user's private cache. No --no-sandbox flag is configured.
+# crawler service user's private cache. The runtime explicitly uses Chromium's
+# sandbox; a host that cannot support it must stop, never disable that sandbox.
 PLAYWRIGHT_BROWSERS_PATH=/var/lib/bof-crawler/.cache/ms-playwright \
   /opt/bof-crawl4ai/venv/bin/python -m playwright install-deps chromium
 runuser -u bof-crawler -- env \
@@ -115,7 +116,7 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/bof-searxng.service" \
 install -o root -g root -m 0644 "$SCRIPT_DIR/bof-crawl4ai.service" \
   /etc/systemd/system/bof-crawl4ai.service
 
-# Generate secrets locally. The plaintext values never enter Git or ChatGPT.
+# Generate secrets locally. Plaintext values never enter Git or ChatGPT.
 umask 077
 SEARXNG_SECRET="$(openssl rand -hex 32)"
 CRAWL4AI_API_TOKEN="$(openssl rand -hex 32)"
@@ -125,7 +126,7 @@ printf '%s\n' "$PUBLIC_IP" > /etc/bof/host-public-ipv4
 chown root:root /etc/bof/searxng.env /etc/bof/crawl4ai.env /etc/bof/host-public-ipv4
 chmod 0600 /etc/bof/searxng.env /etc/bof/crawl4ai.env /etc/bof/host-public-ipv4
 
-# Source and virtualenvs are root-owned and read-only to the service accounts.
+# Source and virtualenvs are root-owned and read-only to service accounts.
 chown -R root:searxng /opt/bof-searxng
 chmod -R go-w /opt/bof-searxng
 chown -R root:root /opt/bof-crawl4ai
