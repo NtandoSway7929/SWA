@@ -3,14 +3,12 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BOF_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-REPO_ROOT="$(cd -- "$BOF_DIR/../../.." && pwd)"
 COMPOSE_FILE="$BOF_DIR/docker-compose.yml"
 CANARY_SCRIPT="$SCRIPT_DIR/canary_server.py"
 PROBE_SCRIPT="$SCRIPT_DIR/probe_crawler_egress.py"
 CANARY_NS="bof-egress-canary-$$"
 HOST_VETH="bofh$$"
 PEER_VETH="bofn$$"
-TEST_CANARY_CIDR="10.77.77.0/24"
 TEST_CANARY_IP="10.77.77.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
 TEST_CANARY_PORT="18080"
@@ -45,7 +43,7 @@ require_command() {
 }
 
 [[ "$EUID" -eq 0 ]] || fail "Run this lab as root (for example, sudo $0)."
-for command in docker ip iptables iptables-save python3 awk; do
+for command in docker ip iptables python3 awk; do
   require_command "$command"
 done
 
@@ -82,8 +80,8 @@ NETWORK_IPV6="$(docker network inspect bof-crawler-egress --format '{{.EnableIPv
 
 CONTAINER_ID="$(docker compose --project-directory "$BOF_DIR" -f "$COMPOSE_FILE" ps -q crawl4ai)"
 [[ -n "$CONTAINER_ID" ]] || fail "Crawl4AI container is not running."
-CONTAINER_IPS="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' "$CONTAINER_ID")"
-grep -Fxq "172.30.24.10" <<<"$CONTAINER_IPS" || fail "Running crawler does not have expected address 172.30.24.10."
+CONTAINER_IPS="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$CONTAINER_ID")"
+grep -qw "172.30.24.10" <<<"$CONTAINER_IPS" || fail "Running crawler does not have expected address 172.30.24.10."
 
 HOST_GATEWAY="$(docker network inspect bof-crawler-egress --format '{{(index .IPAM.Config 0).Gateway}}')"
 [[ "$HOST_GATEWAY" == "172.30.24.1" ]] || fail "Unexpected Docker bridge gateway: $HOST_GATEWAY"
