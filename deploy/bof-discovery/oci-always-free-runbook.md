@@ -69,7 +69,6 @@ The crawler must never be able to reach internal services, the host, the Docker 
 - A test using the VM's actual externally translated public IPv4 address, once provisioned and safely mapped to a controlled listener.
 - IPv6 firewall tests if IPv6 is ever enabled; the included lab instead requires IPv6 to remain disabled.
 - A separate review of Cloudflared, SearXNG, Docker socket, host services and all routes exposed by the crawler image.
-- An independent review of all routes exposed by the crawler image.
 
 The VM must use Docker's iptables firewall backend with an active IPv4 `FORWARD -> DOCKER-USER` jump. If the check fails, or if the VM uses Docker's nftables backend, deployment must stop until a separately reviewed and tested policy is provided. Never run the crawler without the egress policy.
 
