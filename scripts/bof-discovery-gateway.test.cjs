@@ -268,7 +268,10 @@ test("retrieval accepts only a valid signed candidate after explicit confirmatio
   try {
     const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.10"
+      },
       body: JSON.stringify({
         candidate_token: token,
         confirmation_decision: "confirm",
