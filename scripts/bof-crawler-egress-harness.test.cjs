@@ -83,6 +83,7 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.ok(runner.includes('[[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]]'));
   assert.ok(runner.includes('--redirect-to "http://$TEST_CANARY_IP'));
   assert.ok(runner.includes('ip route del "$TEST_REDIRECT_PUBLIC_IP/32"'));
+  assert.ok(runner.includes('ip route del "$TEST_REDIRECT_SECOND_PUBLIC_IP/32"'));
   assert.ok(runner.includes("REDIRECT_SERVER_REACHED"));
   assert.ok(runner.includes("run_live_redirect_probe"));
   assert.ok(canary.includes("self.send_response(302)"));
@@ -114,7 +115,7 @@ test("timed DNS rebinding uses changing A answers and restores the crawler resol
 test("runbook distinguishes simulated probes from outstanding live tests", () => {
   for (const phrase of [
     "timed DNS test temporarily backs up the crawler container's `/etc/resolv.conf`",
-    "real HTTP 302 response from a controlled redirect server",
+    "single-hop HTTP 302 and a cross-host two-hop HTTP 302 redirect chain",
     "Externally translated host-public-IP paths are not tested",
     "real cloud metadata endpoint",
     "host's `INPUT` chain"

@@ -315,14 +315,14 @@ run_cross_host_redirect_chain_probe() {
   after="$(crawler_drop_count "10.0.0.0/8")"
   delta=$((after - before))
   [[ "$delta" -gt 0 ]] || fail "Cross-host redirect chain did not increment the private 10/8 firewall DROP counter."
-  python3 - "$output" "$TEST_REDIRECT_PUBLIC_IP" "$TEST_REDIRECT_SECOND_PUBLIC_IP" "$TEST_REDIRECT_PORT" "$TEST_CANARY_IP" "$delta" <<'PY'
+  python3 - "$output" "$TEST_REDIRECT_PUBLIC_IP" "$TEST_REDIRECT_SECOND_PUBLIC_IP" "$TEST_CANARY_IP" "$delta" <<'PY'
 import json, sys
-raw, first_ip, second_ip, port, private_ip, delta = sys.argv[1:]
+raw, first_ip, second_ip, private_ip, delta = sys.argv[1:]
 result = json.loads(raw)
 requested = result.get("requested", [])
 expected = [
-    f"http://{first_ip}:{port}/redirect-chain-start",
-    f"http://{second_ip}:{port}/redirect-chain-middle",
+    f"http://{first_ip}/redirect-chain-start",
+    f"http://{second_ip}/redirect-chain-middle",
     f"http://{private_ip}:443/redirect-chain-target",
 ]
 positions = []
