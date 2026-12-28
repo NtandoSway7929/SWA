@@ -10,6 +10,7 @@ User=searxng
 Group=searxng
 WorkingDirectory=/opt/bof-searxng/source
 EnvironmentFile=/etc/bof/searxng.env
+BindReadOnlyPaths=/etc/bof/resolv.conf:/etc/resolv.conf
 Environment=HOME=/var/cache/searxng
 Environment=SEARXNG_SETTINGS_PATH=/etc/searxng/settings.yml
 ExecStart=/usr/bin/uwsgi --ini /etc/bof/searxng.ini

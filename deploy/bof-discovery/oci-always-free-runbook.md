@@ -32,14 +32,14 @@ Chromium sandboxing is mandatory: the adapter explicitly sets `no_sandbox=False`
 
 ## Host isolation and egress policy
 
-The installer creates distinct unprivileged users named `searxng` and `bof-crawler`, root-owned application code, private service state directories, systemd sandboxing and resource limits.
+The installer creates distinct unprivileged users named `searxng` and `bof-crawler`, root-owned application code, private service state directories, systemd sandboxing and resource limits. Each service receives a root-owned resolver file bind-mounted read-only over `/etc/resolv.conf`; the host resolver configuration is not changed.
 
 The nftables output policy is matched by process UID. It:
 - denies IPv6 for both services;
 - blocks private, loopback, link-local, carrier-grade NAT, reserved, documentation, multicast and future-use IPv4 ranges;
 - blocks a configured public IPv4 address mapped to this VM, including NAT-mapped addresses that might not appear in the host routing table;
 - blocks other host-local destination addresses using the kernel FIB lookup;
-- permits DNS only through the local system resolver stub or the configured Cloudflare resolvers;
+- gives both services a service-scoped, read-only `/etc/resolv.conf` containing only `1.1.1.1` and `1.0.0.1`; DNS packets leave under the service UID and the firewall permits only those two resolvers;
 - permits SearXNG outbound TCP 443 only, and Crawl4AI outbound TCP 80/443 only;
 - permits only established response traffic to `127.0.0.1` so Cloudflared can receive local origin responses.
 
@@ -57,8 +57,9 @@ The installer refuses to create the firewall policy unless `BOF_VM_PUBLIC_IPV4` 
    ```
    Replace the value with the actual public IPv4 or the verified literal `none`. The script supports only Ubuntu 24.04 ARM64 and stops on a different OS or architecture.
 4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, installs the official Cloudflare `cloudflared` package from Cloudflare's signed Ubuntu 24.04 APT repository, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
-5. `bof-cloudflared.service` is installed but deliberately left disabled until its Tunnel UUID, credentials file, ingress configuration and Access applications have been created. The `cloudflared` user can read `/etc/cloudflared` but cannot modify the configuration or credentials.
-6. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
+5. The installer writes `/etc/bof/resolv.conf` with only the approved Cloudflare DNS resolver addresses; each BOF systemd service bind-mounts this file read-only at `/etc/resolv.conf`. The host's resolver configuration is left unchanged.
+6. `bof-cloudflared.service` is installed but deliberately left disabled until its Tunnel UUID, credentials file, ingress configuration and Access applications have been created. The `cloudflared` user can read `/etc/cloudflared` but cannot modify the configuration or credentials.
+7. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
 
 The installer installs dependencies from upstream package repositories and PyPI at deployment time; this is not a fully offline or hermetic build. Record the installed package versions and source commit in the host deployment log (without recording secret values).
 
@@ -84,6 +85,19 @@ Check the crawler health endpoint:
 ```sh
 curl -fsS http://127.0.0.1:11235/health
 ```
+
+Confirm both service mount namespaces see only the approved DNS resolvers (not the host's local resolver stub):
+
+```sh
+for unit in bof-searxng.service bof-crawl4ai.service; do
+  pid="$(sudo systemctl show "$unit" --property=MainPID --value)"
+  test "$pid" -gt 1
+  echo "$unit resolver configuration:"
+  sudo cat "/proc/$pid/root/etc/resolv.conf"
+done
+```
+
+Each output must list `1.1.1.1` and `1.0.0.1` only.
 
 A protected `/crawl` smoke test must use the bearer token from `/etc/bof/crawl4ai.env` locally on the host. Do not print the token or place it in shell history. Confirm an unauthenticated request returns 401, a request with multiple URLs is rejected, and a request with one public test URL returns the Worker-compatible `results[0]` shape.
 

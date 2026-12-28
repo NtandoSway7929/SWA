@@ -10,6 +10,7 @@ User=bof-crawler
 Group=bof-crawler
 WorkingDirectory=/opt/bof-crawl4ai
 EnvironmentFile=/etc/bof/crawl4ai.env
+BindReadOnlyPaths=/etc/bof/resolv.conf:/etc/resolv.conf
 Environment=HOME=/var/lib/bof-crawler
 Environment=XDG_CACHE_HOME=/var/lib/bof-crawler/.cache
 Environment=PLAYWRIGHT_BROWSERS_PATH=/var/lib/bof-crawler/.cache/ms-playwright

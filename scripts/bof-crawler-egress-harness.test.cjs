@@ -15,6 +15,8 @@ const canary = read("deploy/bof-discovery/security-tests/canary_server.py");
 const api = read("deploy/bof-discovery/native/crawl4ai-native-api.py");
 const runbook = read("deploy/bof-discovery/oci-always-free-runbook.md");
 const service = read("deploy/bof-discovery/native/bof-crawl4ai.service");
+const searxService = read("deploy/bof-discovery/native/bof-searxng.service");
+const installer = read("deploy/bof-discovery/native/install-native-host.sh");
 
 test("native crawler egress lab uses disposable Linux network namespaces", () => {
   for (const fragment of [
@@ -59,6 +61,18 @@ test("native Crawl4AI adapter keeps a narrow authenticated API contract", () => 
   assert.match(api, /no_sandbox=False/);
   assert.doesNotMatch(api, /no_sandbox=True|--no-sandbox/);
   assert.match(api, /"results": \[result\]/);
+});
+
+test("native BOF services cannot relay DNS through the host resolver stub", () => {
+  const resolverMount = /BindReadOnlyPaths=\/etc\/bof\/resolv\.conf:\/etc\/resolv\.conf/;
+  assert.match(service, resolverMount);
+  assert.match(searxService, resolverMount);
+  assert.match(installer, /nameserver 1\.1\.1\.1/);
+  assert.match(installer, /nameserver 1\.0\.0\.1/);
+  assert.match(installer, /chmod 0644 \/etc\/bof\/resolv\.conf/);
+  assert.doesNotMatch(firewall, /127\.0\.0\.53/);
+  assert.match(firewall, /ip daddr \{ 1\.1\.1\.1, 1\.0\.0\.1 \} udp dport 53 accept/);
+  assert.match(runbook, /service-scoped, read-only `\/etc\/resolv\.conf`/);
 });
 
 test("crawler service uses an isolated Linux account with bounded resources", () => {

@@ -85,11 +85,11 @@ table inet bof_egress {
     meta skuid $SEARXNG_UID ip daddr 127.0.0.1 ct state established,related accept
     meta skuid $CRAWLER_UID ip daddr 127.0.0.1 ct state established,related accept
 
-    # The system resolver stub is the only other local service allowed.
-    meta skuid $SEARXNG_UID ip daddr 127.0.0.53 udp dport 53 accept
-    meta skuid $SEARXNG_UID ip daddr 127.0.0.53 tcp dport 53 accept
-    meta skuid $CRAWLER_UID ip daddr 127.0.0.53 udp dport 53 accept
-    meta skuid $CRAWLER_UID ip daddr 127.0.0.53 tcp dport 53 accept
+    # Both services mount the dedicated /etc/bof/resolv.conf as
+    # /etc/resolv.conf. DNS therefore leaves under these service UIDs and is
+    # restricted below to the two explicit resolver addresses. Do not permit
+    # the host's local DNS stub here: its upstream packets would bypass this
+    # UID-scoped egress chain.
 
     # Drop special-use ranges before the generic established-flow exception.
     meta skuid $SEARXNG_UID ip daddr @blocked_ipv4 counter name bof_searxng_blocked_destinations drop
