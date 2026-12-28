@@ -1,0 +1,12 @@
+# Install this as /etc/cloudflared/config.yml on the OCI host.
+# Replace the tunnel UUID and credentials path with the values created by
+# `cloudflared tunnel create`.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: searxng-api.swayphics.co.za
+    service: http://127.0.0.1:8888
+  - hostname: crawl4ai-api.swayphics.co.za
+    service: http://127.0.0.1:11235
+  - service: http_status:404
