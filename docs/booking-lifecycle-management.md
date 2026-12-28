@@ -55,3 +55,16 @@ The page is linked from the booking page footer. New booking confirmation emails
 ## Existing bookings
 
 The migration does not backfill management tokens or send new emails for existing bookings. Existing bookings continue with their current status and schedule. The self-service link is issued for bookings created after this feature is deployed.
+
+
+## Administrator appointment actions
+
+The Admin workspace exposes cancellation and rescheduling for confirmed appointments. New bookings are already created as confirmed, so there is no separate confirmation step.
+
+- An active Swayphics owner or team member can cancel an appointment, including inside the 24-hour customer self-service cutoff.
+- An administrator reschedule must use an available weekday slot at least 24 hours ahead, between 09:00 and 16:30 SAST, and within 60 days.
+- Both actions require a reason of at least five characters. The actor, reason, booking revision and before/after appointment times are recorded in the private administrator event log.
+- Admin changes use a version check so a stale dashboard cannot overwrite a more recent customer or administrator change.
+- Rescheduling rotates the secure customer management link and queues a new confirmation email. Cancellation invalidates the link and queues a cancellation email.
+- The Edge Function updates or deletes the linked Google Calendar event after the database transaction. A Calendar failure does not reverse the appointment change; the booking is marked for administrator attention.
+- The dashboard does not receive direct booking write permissions. The new mutation procedures are executable only by \`service_role\`, and are called after the Edge Function validates the administrator JWT and active admin record.

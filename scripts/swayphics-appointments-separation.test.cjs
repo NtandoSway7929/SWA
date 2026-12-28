@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
-const migration = read("supabase/migrations/20261228150000_swayphics_admin_appointments_separation.sql");
+const migration = read("supabase/migrations/20261228125202_swayphics_admin_appointments_separation.sql");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const dashboard = read("admin-dashboard/index.html");
 const appointmentsCss = read("admin-dashboard/admin-appointments.css");
@@ -45,7 +45,9 @@ test("dashboard has a dedicated Appointments destination backed by swayphics_boo
   assert.match(workspace, /function refreshAppointmentData\(\)/);
   assert.match(workspace, /querySelector\(\x27\[data-view="appointments"\]\x27\)[\s\S]*?sway-workspace-count/);
   assert.match(workspace, /async function refreshData\(options\)[\s\S]*?refreshAppointmentData\(\);/);
-  assert.doesNotMatch(workspace, /await refreshAppointmentData\(\)/);
+  const startupRefresh = workspace.match(/async function refreshData\(options\)[\s\S]*?(?=\n    (?:async )?function )/)?.[0] || "";
+  assert.match(startupRefresh, /refreshAppointmentData\(\);/);
+  assert.doesNotMatch(startupRefresh, /await refreshAppointmentData\(/);
   assert.match(workspace, /Upcoming confirmed/);
   assert.match(workspace, /Calendar sync needs attention/);
   assert.match(workspace, /swayphics_bookings/);
