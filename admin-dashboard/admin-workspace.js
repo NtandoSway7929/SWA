@@ -56,6 +56,9 @@
         budgetTypeFilter: "all",
         budgetSearch: "",
         enquiries: [],
+        bookings: [],
+        appointmentsAvailable: null,
+        appointmentsError: "",
         activities: [],
         announcements: [],
         services: [],
@@ -145,6 +148,7 @@
             label: "Clients & Pipeline",
             icon: "users",
             items: [
+                ["appointments", "Appointments"],
                 ["enquiries", "Enquiries"],
                 ["leads", "Leads"],
                 ["clients", "Clients"],
@@ -4818,6 +4822,24 @@
         return results;
     }
 
+    async function refreshAppointmentData() {
+        try {
+            const records = await api(
+                "/rest/v1/swayphics_bookings?select=*&order=starts_at.asc"
+            );
+            state.bookings = Array.isArray(records) ? records : [];
+            state.appointmentsAvailable = true;
+            state.appointmentsError = "";
+        } catch (error) {
+            const shouldWarn = state.appointmentsAvailable !== false;
+            state.bookings = [];
+            state.appointmentsAvailable = false;
+            state.appointmentsError =
+                "Appointments are currently unavailable. The secure appointments access migration may still need to be applied.";
+            if (shouldWarn) console.warn("Appointment records could not be loaded.", error);
+        }
+    }
+
     async function refreshData(options) {
         const settings = options || {};
         const requests = [
@@ -4871,13 +4893,18 @@
         state.projects = results[4] || [];
         state.quotes = results[5] || [];
         state.payments = results[6] || [];
-        state.enquiries = results[7] || [];
+        state.enquiries = (results[7] || []).filter(function (item) {
+            const source = String(item.source || "").trim().toLowerCase();
+            const service = String(item.service || "").trim().toLowerCase();
+            return source !== "website booking" && !service.startsWith("appointment:");
+        });
         state.activities = results[8] || [];
         state.announcements = results[9] || [];
         state.invoices = results[10] || [];
         state.services = results[11] || [];
         state.invoiceSettings = (results[12] && results[12][0]) || state.invoiceSettings || null;
         state.portalRequests = results[13] || [];
+        await refreshAppointmentData();
         if (settings.includeOptional !== false) {
             state.leadProposals = results[14] || [];
             state.documents = results[15] || [];
@@ -5076,6 +5103,10 @@
                 "Settings",
                 "Personalise your Swayphics workspace greeting."
             ],
+            appointments: [
+                "Appointments",
+                "Review consultation bookings separately from website enquiries."
+            ],
             enquiries: [
                 "Website enquiries",
                 "Move website submissions into the sales pipeline."
@@ -5252,6 +5283,13 @@
             }).length;
         }
 
+        if (view === "appointments") {
+            count = state.bookings.filter(function (item) {
+                return item.status === "confirmed" &&
+                    new Date(item.starts_at).getTime() >= Date.now();
+            }).length;
+        }
+
         if (view === "enquiries") {
             count = state.enquiries.filter(function (item) {
                 return item.status === "new";
@@ -5358,6 +5396,7 @@
 
     function searchRecordTitle(item, type) {
         const value = item || {};
+        if (type === "appointments") return value.full_name || value.booking_reference || "Appointment";
 
         return (
             value.business_name ||
@@ -5380,6 +5419,11 @@
 
         if (value.status) {
             parts.push(formatDisplayText(value.status));
+        }
+
+        if (type === "appointments") {
+            if (value.booking_reference) parts.push(value.booking_reference);
+            if (value.starts_at) parts.push(dateTime(value.starts_at));
         }
 
         if (type === "enquiries" && value.email) {
@@ -5454,6 +5498,7 @@
 
     function searchRecordData() {
         const sources = [
+            ["appointments", "Appointment", state.bookings],
             ["enquiries", "Enquiry", state.enquiries],
             ["leads", "Lead", state.leads],
             ["clients", "Client", state.clients],
@@ -5548,6 +5593,7 @@
 
     function searchResultIcon(type) {
         const icons = {
+            appointments: "A",
             enquiries: "?",
             leads: "L",
             clients: "C",
@@ -11079,6 +11125,7 @@ function simpleBars(items, color) {
                 "invoice_items",
                 "services",
                 "invoice_settings",
+                "swayphics_bookings",
                 "website_enquiries",
                 "site_announcements",
                 "activity_log",
