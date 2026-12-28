@@ -1,0 +1,42 @@
+[Unit]
+Description=BOF native Crawl4AI API
+Wants=network-online.target
+After=network-online.target bof-egress-firewall.service
+Requires=bof-egress-firewall.service
+
+[Service]
+Type=simple
+User=bof-crawler
+Group=bof-crawler
+WorkingDirectory=/opt/bof-crawl4ai
+EnvironmentFile=/etc/bof/crawl4ai.env
+Environment=HOME=/var/lib/bof-crawler
+Environment=XDG_CACHE_HOME=/var/lib/bof-crawler/.cache
+Environment=PLAYWRIGHT_BROWSERS_PATH=/var/lib/bof-crawler/.cache/ms-playwright
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/bof-crawl4ai/venv/bin/python /opt/bof-crawl4ai/app/crawl4ai-native-api.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bof-crawler
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryHigh=4G
+MemoryMax=5G
+CPUQuota=125%
+TasksMax=256
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target
