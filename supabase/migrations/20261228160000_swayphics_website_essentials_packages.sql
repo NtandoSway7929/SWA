@@ -39,7 +39,7 @@ insert into _swayphics_website_essentials_catalogue (
 ),
 (
     'Website Design — Essentials Plus',
-    'Upgrade to an up-to-three-page responsive website, typically Home, Services and Contact, with simple navigation, direct contact routes and basic on-page SEO per page.',
+    'Complete Essentials Plus package: R2,950 total for up to three responsive pages, typically Home, Services and Contact. Select this instead of, not in addition to, Website Design — Essentials. Includes simple navigation, direct contact routes and basic on-page SEO per page.',
     'Digital Presence',
     'fixed',
     2950,
