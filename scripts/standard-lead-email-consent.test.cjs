@@ -12,6 +12,7 @@ const workspace = read("admin-dashboard/admin-workspace.js");
 const sendEmail = read("supabase/functions/send-email/index.ts");
 const dashboard = read("admin-dashboard/index.html");
 const outreachMigration = read("supabase/migrations/20261228152128_initial_outreach_consent_workflow.sql");
+const consentStageMigration = read("supabase/migrations/20261228160407_mark_standard_lead_contacted_on_consent_request.sql");
 
 test("only the 30 audited Standard Lead records enter the consent-required cohort", () => {
   const update = migration.match(/update public\.leads[\s\S]*?where id in \(([\s\S]*?)\);/i);
@@ -68,7 +69,8 @@ test("consent annotation creates an entrypoint for every eligible lead and obser
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-2/);
+  assert.match(workspace, /swayphicsRefreshLeadStageAfterConsent = async function/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-3/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
@@ -84,6 +86,25 @@ test("the send-email Edge Function enforces consent on the server and records a 
   assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
 });
 
+test("pressing Request consent starts a channel-neutral request, moves New leads to Contacted, and displays Awaiting consent", () => {
+  assert.match(consentUi, /rpc\("begin_swayphics_lead_consent_request"/);
+  assert.match(consentUi, /status === "sending" \|\| status === "requested"\) return "Awaiting consent"/);
+  assert.match(consentUi, /status === "sending" && !channel/);
+  assert.match(consentUi, /swayphicsRefreshLeadStageAfterConsent/);
+  assert.doesNotMatch(consentUi, /Request or outreach in progress · do not retry/);
+  assert.match(consentStageMigration, /create or replace function public\.begin_swayphics_lead_consent_request/);
+  assert.match(consentStageMigration, /auth\.uid\(\) is null or not public\.is_swayphics_admin\(\)/);
+  assert.match(consentStageMigration, /status = case[\s\S]*?then 'contacted'/);
+  assert.match(consentStageMigration, /email_consent_status in \([\s\S]*?'sending', 'requested'/);
+  assert.match(consentStageMigration, /revoke all on function public\.begin_swayphics_lead_consent_request\(uuid\) from public, anon/);
+});
+
+test("Email consent sending accepts the pre-started channel-neutral request and keeps the lead Contacted", () => {
+  assert.match(sendEmail, /contact\.email_consent_status === "sending"[\s\S]*?!String\(contact\.email_consent_channel/);
+  assert.match(sendEmail, /status: "contacted"/);
+  assert.match(sendEmail, /\.is\("email_consent_channel", null\)/);
+});
+
 test("the consent request offers only available channels and supports WhatsApp-only leads", () => {
   assert.match(consentUi, /function whatsappUrl\(lead, message\)/);
   assert.match(consentUi, /const hasWhatsApp = Boolean\(whatsappUrl\(lead\)\)/);
@@ -94,7 +115,7 @@ test("the consent request offers only available channels and supports WhatsApp-o
   assert.match(consentUi, /if \(validEmail\(lead\.email\)\)/);
   assert.match(consentUi, /if \(emailOption\) emailOption\.remove\(\)/);
   assert.doesNotMatch(consentUi, /whatsapp_contact_permission_status/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-2/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-3/);
   assert.doesNotMatch(dashboard, /standard-lead-whatsapp-consent\.js/);
 });
 
