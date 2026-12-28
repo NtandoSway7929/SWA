@@ -37,7 +37,8 @@ test("booking records are read-only to active Swayphics admins through the Data 
 
 test("dashboard has a dedicated Appointments destination backed by swayphics_bookings", () => {
   assert.match(workspace, /\["appointments", "Appointments"\]/);
-  assert.match(workspace, /\/rest\/v1\/swayphics_bookings\?select=\*&order=starts_at\.asc/);
+  assert.match(workspace, /\/rest\/v1\/swayphics_bookings\?select=id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,privacy_acknowledged_at,calendar_sync_status,calendar_event_id,created_at,updated_at,discussion_channel,google_meet_url,change_version&order=starts_at\.asc/);
+  assert.doesNotMatch(workspace.match(/"\/rest\/v1\/swayphics_bookings\?[^"]+"/)?.[0] || "", /management_token_hash|management_token_expires_at/);
   assert.match(workspace, /function renderAppointments\(\)/);
   assert.match(workspace, /state\.currentView === "appointments"[\s\S]*?renderAppointments\(\)/);
   assert.match(workspace, /Upcoming confirmed/);
