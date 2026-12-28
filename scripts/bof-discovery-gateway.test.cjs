@@ -7,9 +7,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 let workerModule;
-test("load Worker module", async () => {
-  workerModule = await import("../cloudflare/workers/bof-discovery-gateway/src/index.js");
+let gateModule;
+test("load Worker handler and isolated crawler gate logic", async () => {
+  workerModule = await import("../cloudflare/workers/bof-discovery-gateway/src/worker-handler.js");
+  gateModule = await import("../cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate.js");
   assert.equal(typeof workerModule.default.fetch, "function");
+  assert.equal(typeof gateModule.CrawlerConcurrencyGateLogic, "function");
 });
 
 const worker = (...args) => workerModule.default.fetch(...args);
@@ -58,7 +61,10 @@ function createFakeCrawlerGate(env) {
     }
   };
   return {
-    object: new workerModule.CrawlerConcurrencyGate(ctx, env),
+    object: new gateModule.CrawlerConcurrencyGateLogic(ctx, env, {
+      validPublicWebUrl: workerModule.validPublicWebUrl,
+      crawlCandidate: workerModule.crawlCandidate
+    }),
     get lock() { return lock; },
     setLock(value) { lock = value; }
   };
@@ -410,6 +416,18 @@ test("Worker requires the weighted rate-limit binding in its deploy template", (
     "utf8"
   );
   const workerSource = fs.readFileSync(
+    path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/src/worker-handler.js"),
+    "utf8"
+  );
+  const gateSource = fs.readFileSync(
+    path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate.js"),
+    "utf8"
+  );
+  const bindingSource = fs.readFileSync(
+    path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate-binding.js"),
+    "utf8"
+  );
+  const entrypointSource = fs.readFileSync(
     path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/src/index.js"),
     "utf8"
   );
@@ -425,6 +443,11 @@ test("Worker requires the weighted rate-limit binding in its deploy template", (
   assert.match(workerSource, /crawler_waiting_queue_limit: 0/);
   assert.match(workerSource, /env\.BOF_RATE_LIMITER\.limit\(/);
   assert.match(workerSource, /enforceRateLimit\(request, env, 3, id\)/);
+  assert.match(gateSource, /transactionSync/);
+  assert.match(gateSource, /lease_expires_at/);
+  assert.match(bindingSource, /extends DurableObject/);
+  assert.match(bindingSource, /super\\(ctx, env\\)/);
+  assert.match(entrypointSource, /CrawlerConcurrencyGate/);
 });
 
 
