@@ -81,7 +81,7 @@ test("canary harness never probes the real cloud metadata endpoint", () => {
 test("runbook documents residual DNS, redirect and external-IP test limitations", () => {
   for (const phrase of [
     "not a network namespace",
-    "changing-answer rebinding",
+    "DNS-rebinding attack where the DNS answer changes",
     "third-party redirect chains",
     "externally translated OCI public-IP/NAT path",
     "real cloud metadata endpoint"
