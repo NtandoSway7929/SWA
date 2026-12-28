@@ -33,10 +33,10 @@ function corsHeaders(request) {
   }
   return headers;
 }
-function json(request, data, status = 200, id = "") {
+function json(request, data, status = 200, id = "", extraHeaders = {}) {
   return new Response(JSON.stringify({ ...data, request_id: id || null }), {
     status,
-    headers: corsHeaders(request)
+    headers: { ...corsHeaders(request), ...extraHeaders }
   });
 }
 function requestId() {
@@ -201,7 +201,41 @@ async function verifyCandidateToken(env, token) {
 function providerConfigReady(env) {
   return Boolean(env.SEARXNG_URL && env.CRAWL4AI_URL &&
     env.CRAWL4AI_TOKEN && env.CF_ACCESS_CLIENT_ID &&
-    env.CF_ACCESS_CLIENT_SECRET && env.BOF_SIGNING_SECRET);
+    env.CF_ACCESS_CLIENT_SECRET && env.BOF_SIGNING_SECRET &&
+    env.BOF_RATE_LIMITER && typeof env.BOF_RATE_LIMITER.limit === "function");
+}
+async function enforceRateLimit(request, env, delta, id) {
+  try {
+    const address = request.headers.get("cf-connecting-ip");
+    if (!address || address.length > 64) throw new Error("rate_limit_identity_missing");
+    // Hash the edge-provided address so the binding key is not a raw IP address.
+    const key = await signingKey(env);
+    const material = new TextEncoder().encode("bof-rate-limit-v1:" + address);
+    const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, material));
+    const result = await env.BOF_RATE_LIMITER.limit({
+      key: "ip:" + base64UrlEncode(digest),
+      delta
+    });
+    if (!result || typeof result.success !== "boolean") {
+      throw new Error("rate_limit_response_invalid");
+    }
+    if (!result.success) {
+      return json(request, {
+        ok: false,
+        state: "rate_limited",
+        code: "request_rate_limited",
+        message: "The request allowance has been reached. Try again later."
+      }, 429, id, { "retry-after": "60" });
+    }
+    return null;
+  } catch {
+    // Never run a provider request when the required abuse-control binding fails.
+    return json(request, {
+      ok: false,
+      state: "rate_limit_unavailable",
+      code: "request_protection_unavailable"
+    }, 503, id);
+  }
 }
 async function searchBusinesses(env, query, location, id) {
   const endpoint = providerUrl(env.SEARXNG_URL, "/search");
@@ -332,6 +366,8 @@ async function handleDiscover(request, env, id) {
   if (!query || query.length > MAX_QUERY_CHARS || !location || location.length > 120) {
     return json(request, { ok: false, code: "invalid_query_or_location" }, 400, id);
   }
+  const rateLimited = await enforceRateLimit(request, env, 1, id);
+  if (rateLimited) return rateLimited;
   const candidates = await searchBusinesses(env, query, location, id);
   return json(request, {
     ok: true,
@@ -380,6 +416,8 @@ async function handleRetrieve(request, env, id) {
       code: expired ? "candidate_token_expired" : "candidate_token_invalid"
     }, 400, id);
   }
+  const rateLimited = await enforceRateLimit(request, env, 3, id);
+  if (rateLimited) return rateLimited;
   try {
     const retrieval = await crawlCandidate(env, candidate);
     return json(request, {
@@ -438,7 +476,9 @@ export default {
         ok: true,
         service: "bof-discovery-gateway",
         live_discovery_enabled: env.BOF_DISCOVERY_ENABLED === "true",
-        provider_configuration_ready: providerConfigReady(env)
+        provider_configuration_ready: providerConfigReady(env),
+        rate_limit_binding_ready: Boolean(env.BOF_RATE_LIMITER &&
+          typeof env.BOF_RATE_LIMITER.limit === "function")
       }, 200, id);
     }
     if (request.method === "POST" && url.pathname === "/v1/discover") {
