@@ -17,7 +17,7 @@ Do not select a paid shape, add paid storage, create a paid NAT gateway, or upgr
 - `docker-compose.yml`: SearXNG and Crawl4AI only; no database, no LLM provider and no public port binding.
 - `searxng/settings.yml`: JSON search response enabled, POST search method, one upstream engine configured, debug/metrics/image proxy disabled. The Worker sends the query in an `application/x-www-form-urlencoded` body rather than placing the business name/location in the URL.
 - `.env.example`: names only; copy to `.env` and generate secrets on the server.
-- `apply-egress-firewall.sh`: installs IPv4 egress rules into Docker's `DOCKER-USER` chain for the fixed container IPs.
+- `apply-egress-firewall.sh`: installs IPv4 egress rules into Docker's `DOCKER-USER` chain for the fixed container IPs. It refuses to proceed unless the active IPv4 `FORWARD` chain actually jumps to `DOCKER-USER`, and always puts the source-scoped BOF jumps at the top of that chain.
 - `cloudflared-config.example.yml`: routes two loopback-only services through one Cloudflare Tunnel.
 
 ## Deployment outline
@@ -33,7 +33,11 @@ Do not select a paid shape, add paid storage, create a paid NAT gateway, or upgr
    sudo ./apply-egress-firewall.sh
    docker compose up -d
    ```
-   Confirm the firewall rules before allowing the gateway to call Crawl4AI. They drop crawler/SearXNG traffic to private, loopback, link-local, metadata, reserved and multicast IPv4 ranges; they permit only DNS to 1.1.1.1/1.0.0.1 and the relevant public HTTP(S) ports. IPv6 is disabled on both Docker networks. This is a starting policy and still requires an independent adversarial test before live retrieval.
+   The script requires Docker's **iptables firewall backend**: the IPv4 `FORWARD` chain must contain an active jump to `DOCKER-USER`. Docker's nftables backend does not provide the same `DOCKER-USER` hook, so this script exits before changing any BOF rules when that hook is absent. Do not create a standalone `DOCKER-USER` chain to bypass this check; use a separately reviewed nftables policy instead.
+
+   The installer removes any existing exact BOF source jump and reinserts it at position 1, ahead of broader `DOCKER-USER` rules. It then blocks crawler/SearXNG packets to private, loopback, link-local, metadata, reserved and multicast IPv4 destinations; it permits DNS only to 1.1.1.1/1.0.0.1 and the relevant public HTTP(S) ports. The per-container source match applies to forwarded packets leaving those containers. Return packets do not match that source-scoped jump and continue through Docker's own established-connection handling.
+
+   IPv6 is disabled on both Docker networks. This is a starting IPv4 policy and still requires verification on the actual host and independent adversarial tests before live retrieval. The automated tests use a mocked `iptables` executable; they do not prove that the host kernel, Docker backend, bridge networks or DNS/browser traffic behave exactly as modelled.
 7. Test the two services locally on the host:
    ```sh
    curl -fsS -X POST http://127.0.0.1:8888/search -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode 'q=site:example.org' --data 'format=json'
@@ -55,7 +59,7 @@ The crawler must never be able to reach internal services, the host, the Docker 
 - Cloud metadata and alternate IP notation tests.
 - An independent review of all routes exposed by the crawler image.
 
-If the VM uses an iptables backend or Docker chain layout that differs from the expected `DOCKER-USER` chain, deployment must stop until the policy is translated and tested. Never run the crawler without the egress policy.
+The VM must use Docker's iptables firewall backend with an active IPv4 `FORWARD -> DOCKER-USER` jump. If the check fails, or if the VM uses Docker's nftables backend, deployment must stop until a separately reviewed and tested policy is provided. Never run the crawler without the egress policy.
 
 ## Stop / rollback
 
@@ -67,5 +71,7 @@ If the VM uses an iptables backend or Docker chain layout that differs from the 
 ## Validation
 
 `bash -n apply-egress-firewall.sh`
+
+`node --test scripts/bof-egress-firewall.test.cjs` runs mocked-command regression checks for the active hook, fail-closed behaviour, top-of-chain ordering, blocked destination ranges and allowed DNS/application ports. These tests do not replace host-level packet-path verification.
 
 The package is a deployment plan and configuration baseline, not evidence of a secure live host. No OCI account, VM, Tunnel, Access policy, provider or DNS record is created by these files.
