@@ -43,8 +43,7 @@ test("browser probes use Chromium sandbox and cover SSRF vectors", () => {
     "browser_followed_live_redirect_to_private_ipv4",
     "crawler_to_host_private_canary",
     "169.254.169.253",
-    "crawler_to_host_local_public_canary",
-    "93.184.216.34"
+    "crawler_to_host_local_public_canary"
   ]) assert.ok(probe.includes(fragment), "Missing browser probe: " + fragment);
   assert.doesNotMatch(probe, /169\.254\.169\.254/);
 });
@@ -76,6 +75,7 @@ test("canary harness never probes the real cloud metadata endpoint", () => {
   assert.match(canary, /CANARY_REACHED/);
   assert.doesNotMatch(canary, /169\.254\.169\.254/);
   assert.doesNotMatch(runner, /169\.254\.169\.254/);
+  assert.ok(runner.includes("93.184.216.34"), "host-local global-address canary is configured");
 });
 
 test("runbook documents residual DNS, redirect and external-IP test limitations", () => {
