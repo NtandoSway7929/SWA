@@ -156,11 +156,14 @@
       }
 
       if (permission !== "granted") {
-        removeActions(menu, id, ["permission"]);
+        removeActions(menu, id, ["permission", "decline-permission"]);
         const label = permission === "declined" || permission === "revoked"
           ? "Record new WhatsApp opt-in"
           : "Record WhatsApp contact permission";
         makeAction(menu, id, "permission", label);
+        if (permission === "unknown") {
+          makeAction(menu, id, "decline-permission", "Record WhatsApp contact refusal");
+        }
       } else {
         makeAction(menu, id, "revoke-permission", "Withdraw WhatsApp contact permission");
         if (consentStatus === "not_requested") {
@@ -341,6 +344,8 @@
       await recordPermission(lead, "grant");
     } else if (type === "revoke-permission") {
       await recordPermission(lead, "revoke");
+    } else if (type === "decline-permission") {
+      await recordPermission(lead, "decline");
     } else if (type === "request") {
       if (lead.whatsapp_contact_permission_status !== "granted" || lead.email_consent_status !== "not_requested") {
         throw new Error("Verified WhatsApp contact permission and an unused consent request are required.");
