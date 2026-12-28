@@ -33,7 +33,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate gateway module syntax
-        run: node --check cloudflare/workers/bof-discovery-gateway/src/index.js
+        run: |
+          node --check cloudflare/workers/bof-discovery-gateway/src/index.js
+          node --check cloudflare/workers/bof-discovery-gateway/src/worker-handler.js
+          node --check cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate.js
+          node --check cloudflare/workers/bof-discovery-gateway/src/crawler-concurrency-gate-binding.js
 
       - name: Test staged discovery and controlled retrieval
         run: node --test scripts/bof-discovery-gateway.test.cjs scripts/bof-egress-firewall.test.cjs scripts/bof-crawler-egress-harness.test.cjs
