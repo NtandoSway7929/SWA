@@ -331,23 +331,30 @@ async function crawlCandidate(env, candidate) {
 }
 
 async function crawlThroughConcurrencyGate(env, candidate) {
-  const gate = env.BOF_CRAWL_GATE.getByName("bof-crawl4ai-global");
-  const response = await gate.fetch("https://bof-crawl-gate.internal/run", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      candidate: {
-        url: candidate.url,
-        title: candidate.title
-      }
-    })
-  });
+  let response;
+  try {
+    const gate = env.BOF_CRAWL_GATE.getByName("bof-crawl4ai-global");
+    response = await gate.fetch("https://bof-crawl-gate.internal/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        candidate: {
+          url: candidate.url,
+          title: candidate.title
+        }
+      })
+    });
+  } catch {
+    // Includes Durable Object startup/transport failures, which may happen
+    // before the object's fetch handler can return its own 503 response.
+    return { unavailable: true };
+  }
 
   let payload;
   try {
     payload = await response.json();
   } catch {
-    throw new Error("crawler_gate_response_invalid");
+    return { unavailable: true };
   }
   if (response.status === 429 && payload && payload.state === "busy") {
     return { busy: true };
@@ -356,7 +363,7 @@ async function crawlThroughConcurrencyGate(env, candidate) {
     return { unavailable: true };
   }
   if (!response.ok || !payload || payload.ok !== true || !payload.retrieval) {
-    throw new Error("crawler_gate_unavailable");
+    return { unavailable: true };
   }
   return { busy: false, retrieval: payload.retrieval };
 }
