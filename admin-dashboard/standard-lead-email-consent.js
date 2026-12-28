@@ -91,6 +91,30 @@
       document.getElementById("sway-admin-workspace");
   }
 
+  function ensureConsentEntryButtons(root) {
+    root.querySelectorAll(".sway-lead-card[data-admin-table-id]").forEach(function (card) {
+      const id = String(card.dataset.adminTableId || "");
+      const lead = records.get(id);
+      if (!lead || lead.email_consent_required !== true) return;
+
+      const actions = card.querySelector(".sway-lead-card-actions");
+      if (!actions) return;
+
+      let button = actions.querySelector('[data-lead-email-id="' + id + '"]');
+      if (button) return;
+
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "sway-row-action sway-lead-email-action";
+      button.dataset.leadEmailId = id;
+      button.textContent = "Request consent";
+
+      const actionsMenu = actions.querySelector(".sway-lead-actions-menu");
+      if (actionsMenu) actions.insertBefore(button, actionsMenu);
+      else actions.insertBefore(button, actions.firstChild);
+    });
+  }
+
   function validEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
   }
@@ -134,6 +158,7 @@
     if (!root) return;
     injectStyles();
 
+    ensureConsentEntryButtons(root);
     root.querySelectorAll("[data-lead-email-id]").forEach(function (emailButton) {
       const id = String(emailButton.dataset.leadEmailId || "");
       const lead = records.get(id);
@@ -192,9 +217,8 @@
         if (validEmail(lead.email)) {
           makeChannelButton(menu, id, "Email", "Request via email");
         } else {
-          const emailOption = makeChannelButton(menu, id, "Email", "Email unavailable");
-          emailOption.disabled = true;
-          emailOption.title = "This lead has no valid email address.";
+          const emailOption = menu.querySelector('[data-lead-consent-channel="' + id + '"][data-lead-consent-value="Email"]');
+          if (emailOption) emailOption.remove();
         }
       } else {
         menu.hidden = true;
@@ -590,14 +614,17 @@
   }, true);
 
   function start() {
+    const observerTarget =
+      document.getElementById("sway-admin-workspace") || document.body;
+    if (observerTarget) {
+      const observer = new MutationObserver(function () { annotateCards(); });
+      observer.observe(observerTarget, { childList: true, subtree: true });
+    }
+
     loadRecords().catch(function (error) {
       console.warn("Standard Lead initial-outreach consent workflow could not load:", error);
     });
-    const root = leadCardsRoot();
-    if (root) {
-      const observer = new MutationObserver(function () { annotateCards(); });
-      observer.observe(root, { childList: true, subtree: true });
-    }
+    annotateCards();
   }
 
   if (document.readyState === "loading") {
