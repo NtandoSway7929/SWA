@@ -56,8 +56,9 @@ The installer refuses to create the firewall policy unless `BOF_VM_PUBLIC_IPV4` 
    sudo BOF_VM_PUBLIC_IPV4=<actual-public-ip-or-none> bash install-native-host.sh
    ```
    Replace the value with the actual public IPv4 or the verified literal `none`. The script supports only Ubuntu 24.04 ARM64 and stops on a different OS or architecture.
-4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
-5. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
+4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, installs the official Cloudflare `cloudflared` package from Cloudflare's signed Ubuntu 24.04 APT repository, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
+5. `bof-cloudflared.service` is installed but deliberately left disabled until its Tunnel UUID, credentials file, ingress configuration and Access applications have been created. The `cloudflared` user can read `/etc/cloudflared` but cannot modify the configuration or credentials.
+6. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
 
 The installer installs dependencies from upstream package repositories and PyPI at deployment time; this is not a fully offline or hermetic build. Record the installed package versions and source commit in the host deployment log (without recording secret values).
 
@@ -110,13 +111,73 @@ The lab does not yet prove a timed DNS-rebinding attack where the DNS answer cha
 
 ## Cloudflare Tunnel and Access
 
-Install the official `cloudflared` package on the VM and create a named Tunnel. Use `cloudflared-config.example.yml` as the starting ingress configuration:
+The installer has already installed the official `cloudflared` package and the hardened `bof-cloudflared.service`. Cloudflare's current Ubuntu 24.04 package instructions use its signed APT repository and the `cloudflare-main.gpg` key. [Official package instructions](https://pkg.cloudflare.com/).
+
+### Create the locally managed Tunnel
+
+Run these commands as your normal SSH administrator (not with `sudo`), so the Tunnel account certificate stays in that user's home directory:
+
+```sh
+cloudflared tunnel login
+cloudflared tunnel create bof-discovery
+```
+
+Copy the Tunnel UUID printed by the second command. Then, as root, install the generated credentials file for the restricted `cloudflared` service account:
+
+```sh
+TUNNEL_ID=<the-tunnel-uuid>
+sudo install -o root -g cloudflared -m 0640 \
+  "$HOME/.cloudflared/$TUNNEL_ID.json" \
+  "/etc/cloudflared/$TUNNEL_ID.json"
+sudo install -o root -g cloudflared -m 0640 \
+  deploy/bof-discovery/cloudflared-config.example.yml \
+  /etc/cloudflared/config.yml
+sudo sed -i "s/REPLACE_WITH_TUNNEL_UUID/$TUNNEL_ID/g" \
+  /etc/cloudflared/config.yml
+```
+
+Create the DNS routes from the same administrator account that ran `cloudflared tunnel login`:
+
+```sh
+cloudflared tunnel route dns "$TUNNEL_ID" searxng-api.swayphics.co.za
+cloudflared tunnel route dns "$TUNNEL_ID" crawl4ai-api.swayphics.co.za
+```
+
+The configuration routes:
 - `searxng-api.swayphics.co.za` → `http://127.0.0.1:8888`
 - `crawl4ai-api.swayphics.co.za` → `http://127.0.0.1:11235`
 
-Create Cloudflare Access applications for both hostnames and require a Service Auth policy. Do not create public DNS records pointing directly at the VM, and do not expose either origin port. Test both hostnames without credentials (must be denied) and with the Access service token (must reach the private origin).
+Both origin ports must remain private. Do not create DNS records pointing directly to the VM and do not open ports 8888 or 11235 in OCI. The host needs outbound connectivity to Cloudflare Tunnel on UDP or TCP port 7844.
 
-The Cloudflare Access Service Token and the Crawl4AI bearer token are separate credentials. Store them only in the appropriate Cloudflare Worker secret store. Configure these Worker secrets only after both protected endpoints work:
+Validate the configuration and start the native service:
+
+```sh
+sudo cloudflared --config /etc/cloudflared/config.yml tunnel ingress validate
+sudo chown root:cloudflared /etc/cloudflared/config.yml
+sudo chmod 0640 /etc/cloudflared/config.yml
+sudo systemctl enable --now bof-cloudflared.service
+sudo systemctl --no-pager --full status bof-cloudflared.service
+```
+
+The service runs as the unprivileged `cloudflared` user. It depends on the egress firewall and both local origins; it must not be enabled until all configuration and credentials exist.
+
+### Enable Cloudflare Access and protect both hostnames
+
+The connected Cloudflare account previously returned `access.api.error.not_enabled` for Access API endpoints. Before creating applications or service tokens, complete the one-time Zero Trust Access activation in the Cloudflare dashboard. This is separate from creating the Tunnel.
+
+Create two self-hosted Access applications:
+1. `searxng-api.swayphics.co.za`
+2. `crawl4ai-api.swayphics.co.za`
+
+For each application, add a **Service Auth** policy that includes the designated Service Token. Do not use an Allow, Bypass or Everyone policy for these machine-to-machine APIs. [Cloudflare Service Auth policy guidance](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/).
+
+Create the Service Token under **Zero Trust → Access controls → Service credentials → Service Tokens**. Store its Client ID and Client Secret in the Worker secret store only. Cloudflare displays the Client Secret once; do not paste it into chat, Git, the host's Tunnel configuration or a public issue. Choose a finite expiry and document rotation. The token is distinct from the Tunnel credentials JSON and the Crawl4AI bearer token. [Cloudflare Service Token instructions](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
+
+Test both origin hostnames:
+- without Access headers: request must be denied with an authentication response;
+- with the Service Token headers: Access must authorize the request and reach the loopback origin.
+
+The Cloudflare Access Service Token and the Crawl4AI bearer token are separate credentials. Configure these Worker secrets only after both protected endpoints work:
 - `SEARXNG_URL`
 - `CRAWL4AI_URL`
 - `CRAWL4AI_TOKEN`
@@ -139,7 +200,7 @@ Before live enablement, complete the POPIA assessment: confirm the responsible p
    ```sh
    sudo systemctl disable --now bof-searxng.service bof-crawl4ai.service
    ```
-3. Stop Cloudflared and remove the Tunnel/Access routes only after checking whether other services depend on them.
+3. Stop the native Tunnel with `sudo systemctl disable --now bof-cloudflared.service`. Remove the Tunnel/Access routes only after checking whether other services depend on them.
 4. Keep logs free of submitted business names, search terms, target URLs, page bodies, Access tokens and crawler bearer tokens.
 
 ## Validation record
