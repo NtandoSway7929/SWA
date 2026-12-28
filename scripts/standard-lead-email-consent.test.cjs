@@ -11,6 +11,8 @@ const consentUi = read("admin-dashboard/standard-lead-email-consent.js");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const sendEmail = read("supabase/functions/send-email/index.ts");
 const dashboard = read("admin-dashboard/index.html");
+const whatsappConsentUi = read("admin-dashboard/standard-lead-whatsapp-consent.js");
+const whatsappConsentMigration = read("supabase/migrations/20261228135230_standard_lead_whatsapp_consent.sql");
 
 test("only the 30 audited Standard Lead records enter the consent-required cohort", () => {
   const update = migration.match(/update public\.leads[\s\S]*?where id in \(([\s\S]*?)\);/i);
@@ -62,17 +64,59 @@ test("consent card annotation is idempotent and observes only the workspace", ()
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261205-observer-loop-fix-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-channel-aware-consent-1/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
   assert.match(sendEmail, /email_consent_action\?:\s*"permission_request"\s*\|\s*"marketing"/);
   assert.match(sendEmail, /email_consent_required/);
   assert.match(sendEmail, /email_consent_status !== "granted"/);
+  assert.match(sendEmail, /email_consent_channel !== "Email"/);
   assert.match(sendEmail, /email_consent_status !== "not_requested"/);
   assert.match(sendEmail, /email_consent_recorded/);
   assert.match(sendEmail, /record_swayphics_lead_email_request_sent/);
   assert.match(sendEmail, /one-time request for permission only/);
   assert.match(sendEmail, /consent to receive occasional business-to-business marketing emails/);
   assert.doesNotMatch(sendEmail, /from\("lead_email_consent_events"\)/);
+});
+
+test("WhatsApp contact permission is separate, evidence-backed, admin-only, and audited", () => {
+  assert.match(whatsappConsentMigration, /whatsapp_contact_permission_status text not null default 'unknown'/);
+  assert.match(whatsappConsentMigration, /create table if not exists public\.lead_whatsapp_contact_permission_events/i);
+  assert.match(whatsappConsentMigration, /alter table public\.lead_whatsapp_contact_permission_events enable row level security/i);
+  assert.match(whatsappConsentMigration, /record_swayphics_lead_whatsapp_contact_permission/);
+  assert.match(whatsappConsentMigration, /p_source text/);
+  assert.match(whatsappConsentMigration, /p_evidence text/);
+  assert.match(whatsappConsentMigration, /Active Swayphics administrator access is required/);
+  assert.match(whatsappConsentMigration, /Evidence must explicitly show permission to be contacted through WhatsApp/);
+  assert.match(whatsappConsentMigration, /whatsapp_contact_permission_status <> 'granted'/);
+  assert.match(whatsappConsentMigration, /claim_swayphics_lead_whatsapp_consent_request/);
+  assert.match(whatsappConsentMigration, /email_consent_status <> 'not_requested'/);
+  assert.match(whatsappConsentMigration, /record_swayphics_lead_whatsapp_consent_request_sent/);
+  assert.match(whatsappConsentMigration, /'request_sent', 'WhatsApp'/);
+  assert.match(whatsappConsentMigration, /cancel_swayphics_lead_whatsapp_consent_request/);
+});
+
+test("WhatsApp consent request uses the shared one-time cross-channel lock and manual sending", () => {
+  assert.match(whatsappConsentUi, /whatsapp_contact_permission_status/);
+  assert.match(whatsappConsentUi, /permission !== "granted"/);
+  assert.match(whatsappConsentUi, /Request consent via WhatsApp/);
+  assert.match(whatsappConsentUi, /sway-lead-whatsapp-primary-action/);
+  assert.match(whatsappConsentUi, /claim_swayphics_lead_whatsapp_consent_request/);
+  assert.match(whatsappConsentUi, /record_swayphics_lead_whatsapp_consent_request_sent/);
+  assert.match(whatsappConsentUi, /buildUrl\(lead\.phone, message\)/);
+  assert.match(whatsappConsentUi, /Click OK only after you have actually sent the message/);
+  assert.match(whatsappConsentUi, /The request remains locked as pending/);
+  assert.match(whatsappConsentUi, /Withdraw WhatsApp contact permission/);
+  assert.match(whatsappConsentUi, /Record WhatsApp contact refusal/);
+  assert.match(whatsappConsentUi, /recordPermission\(lead, "decline"\)/);
+  assert.match(dashboard, /standard-lead-whatsapp-consent\.js\?v=20261228-whatsapp-consent-1/);
+});
+
+test("a WhatsApp-only marketing grant never enables email marketing", () => {
+  assert.match(whatsappConsentMigration, /v_channel = 'WhatsApp' and v_evidence !~\* '\\mwhatsapp\\M'/);
+  assert.match(consentUi, /lead\.email_consent_channel !== "Email"/);
+  assert.match(sendEmail, /email_consent_channel\?: string \| null/);
+  assert.match(sendEmail, /email_consent_channel !== "Email"/);
+  assert.match(sendEmail, /explicit Email marketing consent/);
 });

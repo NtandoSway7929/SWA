@@ -623,6 +623,7 @@ const handleRequest = async (req: Request) => {
       email?: string | null;
       email_consent_required?: boolean | null;
       email_consent_status?: string | null;
+      email_consent_channel?: string | null;
     } | null = null;
 
     let resolvedContactType =
@@ -637,6 +638,7 @@ const handleRequest = async (req: Request) => {
       email?: string | null;
       email_consent_required?: boolean | null;
       email_consent_status?: string | null;
+      email_consent_channel?: string | null;
     };
 
     const lookupTable =
@@ -651,7 +653,7 @@ const handleRequest = async (req: Request) => {
           const byId =
             await supabase
               .from(tableName)
-              .select(tableName === "leads" ? columns + ",email_consent_required,email_consent_status" : columns)
+              .select(tableName === "leads" ? columns + ",email_consent_required,email_consent_status,email_consent_channel" : columns)
               .eq("id", contactId)
               .maybeSingle();
 
@@ -674,7 +676,7 @@ const handleRequest = async (req: Request) => {
           const byEmail =
             await supabase
               .from(tableName)
-              .select(tableName === "leads" ? columns + ",email_consent_required,email_consent_status" : columns)
+              .select(tableName === "leads" ? columns + ",email_consent_required,email_consent_status,email_consent_channel" : columns)
               .ilike("email", requestedRecipientEmail)
               .maybeSingle();
 
@@ -873,9 +875,9 @@ const handleRequest = async (req: Request) => {
           );
         }
       } else if (emailConsentAction === "marketing") {
-        if (contact.email_consent_status !== "granted") {
+        if (contact.email_consent_status !== "granted" || contact.email_consent_channel !== "Email") {
           return Response.json(
-            { error: "Marketing email is blocked until explicit email consent has been recorded." },
+            { error: "Marketing email is blocked until explicit Email marketing consent has been recorded." },
             { status: 403, headers: corsHeaders },
           );
         }

@@ -42,7 +42,7 @@
   async function loadRecords(force) {
     if (loading && !force) return loading;
     loading = request(
-      "leads?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel&email_consent_required=eq.true&limit=100"
+      "leads?select=id,business_name,contact_name,email,phone,email_consent_required,email_consent_status,email_consent_requested_at,email_consent_granted_at,email_consent_channel,whatsapp_contact_permission_status,whatsapp_contact_permission_source,whatsapp_contact_permission_evidence,whatsapp_contact_permission_recorded_at&email_consent_required=eq.true&limit=100"
     ).then(function (rows) {
       records.clear();
       (rows || []).forEach(function (row) {
@@ -74,11 +74,23 @@
     document.head.appendChild(style);
   }
 
-  function statusText(status) {
+  function statusText(lead) {
+    const status = typeof lead === "object" ? lead.email_consent_status : lead;
+    const channel = typeof lead === "object" ? lead.email_consent_channel : "Email";
+    if (channel === "WhatsApp") {
+      return ({
+        not_requested: "Marketing consent not requested",
+        sending: "WhatsApp request in progress · do not retry",
+        requested: "WhatsApp consent requested · awaiting response",
+        granted: "WhatsApp marketing consent recorded",
+        declined: "WhatsApp marketing declined",
+        revoked: "WhatsApp marketing consent withdrawn"
+      })[status] || "WhatsApp marketing consent required";
+    }
     return ({
       not_requested: "Email consent not requested",
       sending: "Permission request sending · do not retry",
-      requested: "Permission requested · awaiting response",
+      requested: "Permission request sent · awaiting response",
       granted: "Email consent recorded",
       declined: "Email marketing declined",
       revoked: "Email consent withdrawn"
@@ -105,18 +117,18 @@
       const emailLabel = lead.email_consent_status === "not_requested"
         ? "Request consent"
         : lead.email_consent_status === "sending"
-          ? "Request in progress"
+          ? (lead.email_consent_channel === "WhatsApp" ? "WhatsApp request in progress" : "Request in progress")
           : lead.email_consent_status === "requested"
-          ? "Awaiting consent"
-          : lead.email_consent_status === "granted"
+          ? (lead.email_consent_channel === "WhatsApp" ? "WhatsApp consent pending" : "Awaiting consent")
+          : lead.email_consent_status === "granted" && lead.email_consent_channel === "Email"
             ? "Email · consented"
             : "Email blocked";
       if (emailButton.textContent !== emailLabel) {
         emailButton.textContent = emailLabel;
       }
-      emailButton.title = lead.email_consent_status === "granted"
-        ? "Email marketing is enabled because consent has been recorded."
-        : "Promotional email is blocked until explicit consent is recorded.";
+      emailButton.title = lead.email_consent_status === "granted" && lead.email_consent_channel === "Email"
+        ? "Email marketing is enabled because email consent has been recorded."
+        : "Promotional email is blocked unless explicit email marketing consent is recorded.";
 
       let chip = actions.querySelector('[data-lead-consent-chip="' + id + '"]');
       if (!chip) {
@@ -126,7 +138,7 @@
         emailButton.insertAdjacentElement("afterend", chip);
       }
       chip.dataset.consentState = lead.email_consent_status || "not_requested";
-      const chipLabel = statusText(lead.email_consent_status);
+      const chipLabel = statusText(lead);
       if (chip.textContent !== chipLabel) chip.textContent = chipLabel;
 
       let consentAction = actions.querySelector('[data-lead-consent-action="' + id + '"]');
@@ -202,6 +214,10 @@
   }
 
   function openMarketingComposer(lead) {
+    if (lead.email_consent_channel !== "Email") {
+      window.alert("Email marketing remains blocked. The recorded consent applies to WhatsApp only.");
+      return;
+    }
     if (typeof window.swayphicsOpenCampaignEmailComposer !== "function") {
       throw new Error("Swayphics Mail is unavailable. Refresh the dashboard and try again.");
     }
@@ -222,6 +238,7 @@
   }
 
   async function recordResponse(lead, decision) {
+    const channel = lead.email_consent_channel === "WhatsApp" ? "WhatsApp" : "Email";
     const responseName = window.prompt("Full name of the person who replied (required for a grant; otherwise enter what is known):");
     if (responseName === null) return;
     const responseRole = window.prompt("Their designation or authority to respond for the business (required for a grant; otherwise enter what is known):");
@@ -232,15 +249,17 @@
     }
     const evidence = window.prompt(
       decision === "grant"
-        ? "Paste the exact written reply confirming consent to receive email marketing from Swayphics:"
-        : "Paste the exact written reply declining email marketing from Swayphics:"
+        ? "Paste the exact written reply confirming consent to receive " + channel + " marketing from Swayphics:"
+        : "Paste the exact written reply declining " + channel + " marketing from Swayphics:"
     );
     if (evidence === null || !evidence.trim()) return;
 
+    const channelEvidence = channel === "WhatsApp" ? /\bwhatsapp\b/i : /\bemail\b/i;
     if (decision === "grant" &&
         (!/\b(yes|consent|agree|approve|opt[ -]?in)\b/i.test(evidence) ||
-         !/\b(email|marketing)\b/i.test(evidence))) {
-      window.alert("The evidence must explicitly confirm consent to receive email marketing. No change was made.");
+         !/\bmarketing\b/i.test(evidence) ||
+         !channelEvidence.test(evidence))) {
+      window.alert("The evidence must explicitly confirm consent to receive marketing through " + channel + ". No change was made.");
       return;
     }
 
@@ -260,13 +279,14 @@
     }
     await loadRecords(true);
     window.alert(decision === "grant"
-      ? "Email consent recorded. Branded marketing emails are now enabled for this lead."
-      : "The decline has been recorded. Promotional email remains blocked.");
+      ? channel + " marketing consent recorded. Only the consented channel is enabled."
+      : "The decline has been recorded. Promotional " + channel + " messages remain blocked.");
   }
 
   async function revokeConsent(lead) {
+    const channel = lead.email_consent_channel === "WhatsApp" ? "WhatsApp" : "Email";
     const confirmed = window.confirm(
-      "Withdraw the recorded email-marketing consent for " + lead.business_name + "? Promotional email will be blocked."
+      "Withdraw the recorded " + channel + " marketing consent for " + lead.business_name + "? Promotional messages through that channel will be blocked."
     );
     if (!confirmed) return;
     const evidence = window.prompt("Record how the withdrawal was communicated (paste the exact reply or a factual call note):");
@@ -286,7 +306,7 @@
     });
     if (!result || result.success !== true) throw new Error("The consent withdrawal was not recorded.");
     await loadRecords(true);
-    window.alert("Email consent withdrawn. Promotional email is now blocked.");
+    window.alert(channel + " marketing consent withdrawn. Promotional messages through that channel are now blocked.");
   }
 
   async function handleEmailButton(button) {
@@ -302,8 +322,10 @@
       window.alert("The permission request is being sent or its result needs reconciliation. Do not send another request until the Swayphics Mail result is checked.");
     } else if (status === "requested") {
       window.alert("The one-time permission request has already been sent. Wait for an explicit response and use Record response to capture it. Do not send another request.");
-    } else if (status === "granted") {
+    } else if (status === "granted" && lead.email_consent_channel === "Email") {
       openMarketingComposer(lead);
+    } else if (status === "granted") {
+      window.alert("This lead consented to WhatsApp marketing only. Email marketing remains blocked.");
     } else {
       window.alert("Email marketing is blocked because this business declined or withdrew consent.");
     }
@@ -318,7 +340,8 @@
     const lead = records.get(id);
     if (!lead) throw new Error("The lead consent record could not be loaded.");
     if (button.dataset.leadConsentActionType === "record") {
-      const choice = window.prompt("Enter GRANT if an authorised representative explicitly consented to email marketing, or DECLINE if they refused:");
+      const channel = lead.email_consent_channel === "WhatsApp" ? "WhatsApp" : "Email";
+      const choice = window.prompt("Enter GRANT if an authorised representative explicitly consented to " + channel + " marketing, or DECLINE if they refused:");
       if (choice === null) return;
       const decision = choice.trim().toLowerCase();
       if (decision !== "grant" && decision !== "granted" && decision !== "decline" && decision !== "declined") {
@@ -340,7 +363,7 @@
       event.stopPropagation();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       handleConsentAction(consentButton, event).catch(function (error) {
-        window.alert(error.message || "Unable to update email consent.");
+        window.alert(error.message || "Unable to update marketing consent.");
       });
       return;
     }

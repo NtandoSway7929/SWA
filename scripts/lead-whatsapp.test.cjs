@@ -27,4 +27,15 @@ for (const phone of ["", null, "N/A", "1234567", "918-940-0592", "Call +27 82 12
   assert.equal(links.buildUrl(phone), "");
 }
 assert.equal(links.buildUrl("+234 810 690 9230"), "https://wa.me/2348106909230");
+assert.equal(links.buildUrl("+27 81 234 5678", "Hello Swayphics"), "https://wa.me/27812345678?text=Hello%20Swayphics");
+assert.equal(links.buildUrl("+27 81 234 5678", "Consent? Yes & no"), "https://wa.me/27812345678?text=Consent%3F%20Yes%20%26%20no");
 console.log("Lead WhatsApp contact tests passed.");
+
+const whatsappConsentUi = fs.readFileSync(path.join(root, "admin-dashboard", "standard-lead-whatsapp-consent.js"), "utf8");
+assert.ok(dashboardHtml.includes('src="standard-lead-whatsapp-consent.js?'), "Standard Lead WhatsApp consent workflow must load in the admin dashboard");
+assert.ok(whatsappConsentUi.includes('buildUrl(lead.phone, message)'), "consent request must open the verified stored number with a prefilled message");
+assert.ok(whatsappConsentUi.includes('claim_swayphics_lead_whatsapp_consent_request'), "WhatsApp consent request must claim the shared one-time request lock");
+assert.ok(whatsappConsentUi.includes('record_swayphics_lead_whatsapp_consent_request_sent'), "only an actually sent WhatsApp request may be recorded as requested");
+assert.ok(whatsappConsentUi.includes('permission !== "granted"'), "WhatsApp contact actions must remain blocked until opt-in permission is recorded");
+assert.ok(whatsappConsentUi.includes("Click OK only after you have actually sent the message"), "manual send must be explicitly confirmed before recording");
+assert.ok(!whatsappConsentUi.includes("messages.send"), "the workflow must not imply automated WhatsApp delivery");

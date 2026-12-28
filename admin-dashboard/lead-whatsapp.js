@@ -39,9 +39,12 @@
         return digits;
     }
 
-    function buildLeadWhatsAppUrl(phone) {
+    function buildLeadWhatsAppUrl(phone, message) {
         const digits = normalizeLeadWhatsAppPhone(phone);
-        return digits ? "https://wa.me/" + digits : "";
+        if (!digits) return "";
+        const url = "https://wa.me/" + digits;
+        const text = String(message == null ? "" : message).trim();
+        return text ? url + "?text=" + encodeURIComponent(text) : url;
     }
 
     window.swayphicsLeadWhatsApp = Object.freeze({
