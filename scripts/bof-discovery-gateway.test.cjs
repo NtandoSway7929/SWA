@@ -24,8 +24,67 @@ const enabledEnv = {
   BOF_SIGNING_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef",
   BOF_RATE_LIMITER: {
     limit: async () => ({ success: true })
-  }
+  },
+  BOF_CRAWL_GATE: null
 };
+
+function createFakeCrawlerGate(env) {
+  let lock = null;
+  const sql = {
+    exec(query, ...bindings) {
+      if (query.includes("CREATE TABLE IF NOT EXISTS bof_crawler_gate_lock")) {
+        return { toArray: () => [] };
+      }
+      if (query.includes("SELECT lease_expires_at FROM bof_crawler_gate_lock")) {
+        return { toArray: () => lock ? [{ lease_expires_at: lock.lease_expires_at }] : [] };
+      }
+      if (query.includes("INSERT INTO bof_crawler_gate_lock")) {
+        lock = { lease_token: bindings[0], lease_expires_at: bindings[1] };
+        return { toArray: () => [] };
+      }
+      if (query.includes("DELETE FROM bof_crawler_gate_lock")) {
+        if (lock && lock.lease_token === bindings[0]) lock = null;
+        return { toArray: () => [] };
+      }
+      throw new Error("Unexpected fake SQLite statement: " + query);
+    }
+  };
+  const ctx = {
+    storage: {
+      sql,
+      transactionSync(callback) {
+        return callback();
+      }
+    }
+  };
+  return {
+    object: new workerModule.CrawlerConcurrencyGate(ctx, env),
+    get lock() { return lock; },
+    setLock(value) { lock = value; }
+  };
+}
+
+function createCrawlerGateBinding(envFactory) {
+  let fake;
+  return {
+    getByName(name) {
+      assert.equal(name, "bof-crawl4ai-global");
+      if (!fake) fake = createFakeCrawlerGate(envFactory());
+      return { fetch: (...args) => fake.object.fetch(...args) };
+    }
+  };
+}
+
+function makeGateRequest(candidate = { url: "https://example.org/", title: "Example business" }) {
+  return new Request("https://bof-crawl-gate.internal/run", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ candidate })
+  });
+}
+
+enabledEnv.BOF_CRAWL_GATE = createCrawlerGateBinding(() => enabledEnv);
+
 
 async function makeCandidateToken(payload, secret) {
   const encoder = new TextEncoder();
@@ -359,6 +418,11 @@ test("Worker requires the weighted rate-limit binding in its deploy template", (
   assert.match(config, /limit\s*=\s*10/);
   assert.match(config, /period\s*=\s*60/);
   assert.match(config, /Replace namespace_id with a positive integer/);
+  assert.match(config, /BOF_CRAWL_GATE/);
+  assert.match(config, /CrawlerConcurrencyGate/);
+  assert.match(config, /new_sqlite_classes/);
+  assert.match(workerSource, /crawler_concurrency_limit: 1/);
+  assert.match(workerSource, /crawler_waiting_queue_limit: 0/);
   assert.match(workerSource, /env\.BOF_RATE_LIMITER\.limit\(/);
   assert.match(workerSource, /enforceRateLimit\(request, env, 3, id\)/);
 });
@@ -428,6 +492,162 @@ test("rate-limited retrieval returns 429 before contacting Crawl4AI", async () =
     assert.equal(response.status, 429);
     assert.equal(response.headers.get("retry-after"), "60");
     assert.equal((await response.json()).code, "request_rate_limited");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+
+test("provider execution fails closed when the global crawler gate binding is missing", async () => {
+  const env = { ...enabledEnv };
+  delete env.BOF_CRAWL_GATE;
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => { providerCalls += 1; throw new Error("provider must not be called"); };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.12"
+      },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), env);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "provider_configuration_missing");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Durable Object gate rejects concurrent retrievals and releases its lease after completion", async () => {
+  const fake = createFakeCrawlerGate(enabledEnv);
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  let signalStarted;
+  let releaseProvider;
+  const started = new Promise((resolve) => { signalStarted = resolve; });
+  const pending = new Promise((resolve) => { releaseProvider = resolve; });
+  global.fetch = async () => {
+    providerCalls += 1;
+    signalStarted();
+    await pending;
+    return new Response(JSON.stringify([{
+      success: true,
+      url: "https://example.org/",
+      status_code: 200,
+      metadata: { title: "Example business" },
+      markdown: { raw_markdown: "Example content" }
+    }]), { status: 200 });
+  };
+  try {
+    const firstRequest = fake.object.fetch(makeGateRequest());
+    await started;
+    const overlapping = await fake.object.fetch(makeGateRequest());
+    assert.equal(overlapping.status, 429);
+    assert.equal(overlapping.headers.get("retry-after"), "15");
+    assert.equal((await overlapping.json()).code, "crawler_busy");
+    assert.equal(providerCalls, 1);
+
+    releaseProvider();
+    const completed = await firstRequest;
+    assert.equal(completed.status, 200);
+    assert.equal((await completed.json()).ok, true);
+    assert.equal(fake.lock, null, "lease is released after the provider request completes");
+  } finally {
+    releaseProvider();
+    global.fetch = originalFetch;
+  }
+});
+
+test("Durable Object gate fails closed for an active lease and recovers an expired lease", async () => {
+  const fake = createFakeCrawlerGate(enabledEnv);
+  fake.setLock({ lease_token: "previous-request", lease_expires_at: Date.now() + 30_000 });
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    return new Response(JSON.stringify([{
+      success: true,
+      url: "https://example.org/",
+      status_code: 200,
+      metadata: { title: "Example business" },
+      markdown: { raw_markdown: "Example content" }
+    }]), { status: 200 });
+  };
+  try {
+    const busy = await fake.object.fetch(makeGateRequest());
+    assert.equal(busy.status, 429);
+    assert.equal(providerCalls, 0);
+
+    fake.setLock({ lease_token: "expired-request", lease_expires_at: Date.now() - 1 });
+    const recovered = await fake.object.fetch(makeGateRequest());
+    assert.equal(recovered.status, 200);
+    assert.equal(providerCalls, 1);
+    assert.equal(fake.lock, null);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Durable Object gate revalidates candidate URLs before contacting Crawl4AI", async () => {
+  const fake = createFakeCrawlerGate(enabledEnv);
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => { providerCalls += 1; throw new Error("private URL must not be crawled"); };
+  try {
+    const response = await fake.object.fetch(makeGateRequest({
+      url: "http://127.0.0.1/admin",
+      title: "Invalid candidate"
+    }));
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "candidate_invalid");
+    assert.equal(providerCalls, 0);
+    assert.equal(fake.lock, null);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Worker returns a retry response when the global crawler gate is busy", async () => {
+  const payload = {
+    request_id: "request-busy", candidate_id: "candidate-busy",
+    url: "https://example.org/", title: "Example", domain: "example.org",
+    snippet: "Candidate", expires_at: Date.now() + 60_000
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const env = {
+    ...enabledEnv,
+    BOF_CRAWL_GATE: {
+      getByName: () => ({
+        fetch: async () => new Response(
+          JSON.stringify({ ok: false, state: "busy", code: "crawler_busy" }),
+          { status: 429, headers: { "content-type": "application/json", "retry-after": "15" } }
+        )
+      })
+    }
+  };
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => { providerCalls += 1; throw new Error("busy gate must not call Crawl4AI"); };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.13"
+      },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-busy"
+      })
+    }), env);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("retry-after"), "15");
+    assert.equal((await response.json()).code, "crawler_busy");
     assert.equal(providerCalls, 0);
   } finally {
     global.fetch = originalFetch;
