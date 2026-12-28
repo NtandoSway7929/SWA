@@ -71,7 +71,7 @@ test("runbook distinguishes simulated probes from outstanding live tests", () =>
     "not a timed, changing-answer DNS rebinding exercise",
     "synthetic redirect response",
     "Externally translated host-public-IP paths are not tested",
-    "the exact cloud metadata URL",
+    "real cloud metadata endpoint",
     "host's `INPUT` chain"
   ]) assert.ok(runbook.includes(phrase), "Missing test limitation: " + phrase);
 });
