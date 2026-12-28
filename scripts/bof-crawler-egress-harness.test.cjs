@@ -66,15 +66,25 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /bof-page\.invalid\/page/);
   assert.match(probe, /browser-subrequest/);
   assert.match(probe, /browser_followed_redirect_to_private_ipv4/);
+  assert.match(probe, /browser_followed_live_redirect_to_private_ipv4/);
   assert.match(probe, /status=302/);
   assert.match(probe, /Location/);
+  assert.match(probe, /--redirect-url/);
+  assert.match(runner, /TEST_REDIRECT_PUBLIC_IP="8\\.8\\.8\\.8"/);
+  assert.match(runner, /ip route get "\\$TEST_REDIRECT_PUBLIC_IP"/);
+  assert.match(runner, /REDIRECT_SERVER_ROUTE.*dev \\$HOST_VETH/s);
+  assert.match(runner, /--redirect-to "http:\\/\\//);
+  assert.match(runner, /REDIRECT_SERVER_REACHED/);
+  assert.match(runner, /run_live_redirect_probe/);
+  assert.match(canary, /self\\.send_response\\(302\\)/);
+  assert.match(canary, /REDIRECT_SERVER_REACHED/);
   assert.match(probe, /ipv6_default_routes/);
 });
 
 test("runbook distinguishes simulated probes from outstanding live tests", () => {
   for (const phrase of [
     "not a timed, changing-answer DNS rebinding exercise",
-    "synthetic redirect response",
+    "real HTTP redirect server on a disposable public-routed test address",
     "Externally translated host-public-IP paths are not tested",
     "real cloud metadata endpoint",
     "host's `INPUT` chain"
