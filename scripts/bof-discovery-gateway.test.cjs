@@ -682,12 +682,15 @@ test("Durable Object gate returns 503 without calling Crawl4AI when SQLite lock 
   const ctx = {
     storage: {
       sql: {
-        exec() {
-          throw new Error("simulated SQLite failure");
+        exec(query) {
+          if (query.includes("CREATE TABLE IF NOT EXISTS bof_crawler_gate_lock")) {
+            return { toArray: () => [] };
+          }
+          throw new Error("unexpected SQL during simulated lock-acquisition failure");
         }
       },
-      transactionSync(callback) {
-        return callback();
+      transactionSync() {
+        throw new Error("simulated SQLite transaction failure");
       }
     }
   };
