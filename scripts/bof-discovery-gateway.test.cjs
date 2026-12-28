@@ -1,33 +1,195 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import worker from "../cloudflare/workers/bof-discovery-gateway/src/index.js";
+"use strict";
 
-const env = { BOF_DISCOVERY_ENABLED: "false" };
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { webcrypto } = require("node:crypto");
 
-test("health exposes disabled status without provider credentials", async () => {
-  const response = await worker.fetch(new Request("https://bof-api.example/health"), env);
+let workerModule;
+test("load Worker module", async () => {
+  workerModule = await import("../cloudflare/workers/bof-discovery-gateway/src/index.js");
+  assert.equal(typeof workerModule.default.fetch, "function");
+});
+
+const worker = (...args) => workerModule.default.fetch(...args);
+const disabledEnv = { BOF_DISCOVERY_ENABLED: "false" };
+const enabledEnv = {
+  BOF_DISCOVERY_ENABLED: "true",
+  SEARXNG_URL: "https://searxng.internal.example/",
+  CRAWL4AI_URL: "https://crawl4ai.internal.example/",
+  CRAWL4AI_TOKEN: "crawler-secret",
+  CF_ACCESS_CLIENT_ID: "access-client-id",
+  CF_ACCESS_CLIENT_SECRET: "access-client-secret",
+  BOF_SIGNING_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef"
+};
+
+async function makeCandidateToken(payload, secret) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(JSON.stringify(payload));
+  const key = await webcrypto.subtle.importKey(
+    "raw", encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await webcrypto.subtle.sign("HMAC", key, data));
+  const encode = (bytes) => Buffer.from(bytes).toString("base64url");
+  return encode(data) + "." + encode(signature);
+}
+
+test("health reports disabled status without provider credentials", async () => {
+  const response = await worker(new Request("https://bof-api.example/health"), disabledEnv);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.live_discovery_enabled, false);
+  assert.equal(body.provider_configuration_ready, false);
 });
 
 test("discovery is disabled by default", async () => {
-  const response = await worker.fetch(new Request("https://bof-api.example/v1/discover", {
-    method: "POST", headers: { "content-type": "application/json" },
+  const response = await worker(new Request("https://bof-api.example/v1/discover", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({ query: "plumber", location: "Pretoria" })
-  }), env);
+  }), disabledEnv);
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "provider_execution_disabled");
 });
 
 test("rejects unapproved browser origins", async () => {
-  const response = await worker.fetch(new Request("https://bof-api.example/health", {
+  const response = await worker(new Request("https://bof-api.example/health", {
     headers: { origin: "https://attacker.example" }
-  }), env);
+  }), disabledEnv);
   assert.equal(response.status, 403);
 });
 
 test("unknown routes are not exposed", async () => {
-  const response = await worker.fetch(new Request("https://bof-api.example/admin"), env);
+  const response = await worker(new Request("https://bof-api.example/admin"), disabledEnv);
   assert.equal(response.status, 404);
+});
+
+test("SearXNG discovery returns signed candidates but never invokes Crawl4AI", async () => {
+  const originalFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    assert.match(String(url), /^https:\/\/searxng\.internal\.example\/search\?/);
+    assert.equal(init.headers["cf-access-client-id"], enabledEnv.CF_ACCESS_CLIENT_ID);
+    return new Response(JSON.stringify({ results: [
+      { title: "Example Plumbing", url: "https://example.org/", content: "Business profile" },
+      { title: "Duplicate", url: "https://example.org/#duplicate", content: "Duplicate source" },
+      { title: "Private address", url: "http://127.0.0.1/admin", content: "Must be rejected" }
+    ] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://swayphics.co.za"
+      },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), enabledEnv);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.state, "candidates_found");
+    assert.equal(body.discovery.candidates.length, 1);
+    assert.equal(typeof body.discovery.candidates[0].candidate_token, "string");
+    assert.equal(body.retrieval.state, "not_attempted");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url.includes("127.0.0.1"), false);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://swayphics.co.za");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("Crawl4AI is not called before explicit visitor confirmation", async () => {
+  const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      candidate_token: "forged",
+      confirmation_decision: "pending",
+      identity_confirmation_id: ""
+    })
+  }), enabledEnv);
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "explicit_confirmation_required");
+});
+
+test("retrieval accepts only a valid signed candidate after explicit confirmation", async () => {
+  const expiry = Date.now() + 60_000;
+  const payload = {
+    request_id: "request-1",
+    candidate_id: "candidate-1",
+    url: "https://example.org/",
+    title: "Example business",
+    domain: "example.org",
+    snippet: "A sample public business page",
+    expires_at: expiry
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async (url, init) => {
+    calls += 1;
+    assert.equal(String(url), "https://crawl4ai.internal.example/crawl");
+    assert.equal(init.headers.authorization, "Bearer crawler-secret");
+    assert.equal(init.headers["cf-access-client-secret"], enabledEnv.CF_ACCESS_CLIENT_SECRET);
+    const requestPayload = JSON.parse(init.body);
+    assert.deepEqual(requestPayload.urls, ["https://example.org/"]);
+    assert.equal(requestPayload.crawler_config.params.check_robots_txt, true);
+    return new Response(JSON.stringify([{
+      success: true,
+      url: "https://example.org/",
+      status_code: 200,
+      metadata: { title: "Example business" },
+      markdown: { raw_markdown: "# Example business\nPublic page content" }
+    }]), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-1"
+      })
+    }), enabledEnv);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.state, "retrieved");
+    assert.equal(body.retrieval.independently_verified, false);
+    assert.match(body.retrieval.markdown, /Example business/);
+    assert.equal(calls, 1);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("expired or tampered candidate tokens are rejected before Crawl4AI", async () => {
+  const payload = {
+    request_id: "request-2", candidate_id: "candidate-2",
+    url: "https://example.org/", title: "Example", domain: "example.org",
+    snippet: "Expired", expires_at: Date.now() - 1
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls += 1; throw new Error("must not call provider"); };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-2"
+      })
+    }), enabledEnv);
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "candidate_token_expired");
+    assert.equal(calls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
