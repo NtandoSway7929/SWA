@@ -142,7 +142,7 @@ ROUTE_ADDED="true"
 ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 # The public-routed address is shadowed only during this test by a host route
 # into the disposable namespace. Verify the route before sending any probe.
-ip route add "$TEST_REDIRECT_PUBLIC_IP/32" dev "$HOST_VETH"
+ip route add "$TEST_REDIRECT_PUBLIC_IP/32" via 10.77.77.2 dev "$HOST_VETH"
 
 PRIVATE_CANARY_ROUTE="$(ip route get "$TEST_CANARY_IP")"
 PRIVATE_172_CANARY_ROUTE="$(ip route get "$TEST_PRIVATE_172_IP")"
