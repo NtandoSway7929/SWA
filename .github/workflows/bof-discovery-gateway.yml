@@ -6,12 +6,14 @@ on:
     paths:
       - "cloudflare/workers/bof-discovery-gateway/**"
       - "scripts/bof-discovery-gateway.test.cjs"
+      - "deploy/bof-discovery/**"
       - ".github/workflows/bof-discovery-gateway.yml"
   push:
     branches: ["feat/bof-searxng-crawl4ai-discovery"]
     paths:
       - "cloudflare/workers/bof-discovery-gateway/**"
       - "scripts/bof-discovery-gateway.test.cjs"
+      - "deploy/bof-discovery/**"
       - ".github/workflows/bof-discovery-gateway.yml"
 
 permissions:
@@ -29,3 +31,18 @@ jobs:
 
       - name: Test staged discovery and controlled retrieval
         run: node --test scripts/bof-discovery-gateway.test.cjs
+
+      - name: Validate BOF deployment firewall script
+        run: bash -n deploy/bof-discovery/apply-egress-firewall.sh
+
+      - name: Validate BOF Docker Compose structure
+        run: |
+          tmp_env="$(mktemp)"
+          trap 'rm -f "$tmp_env"' EXIT
+          cat > "$tmp_env" <<'ENV'
+          SEARXNG_IMAGE=searxng/searxng:ci-placeholder
+          CRAWL4AI_IMAGE=unclecode/crawl4ai:0.9.7
+          SEARXNG_SECRET=ci-placeholder-secret
+          CRAWL4AI_API_TOKEN=ci-placeholder-token
+          ENV
+          docker compose --env-file "$tmp_env" -f deploy/bof-discovery/docker-compose.yml config --quiet
