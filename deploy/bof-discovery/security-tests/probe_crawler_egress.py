@@ -32,17 +32,17 @@ async def main():
         "container_to_host_gateway_input",
     ])
     parser.add_argument("--host-url", required=True)
-    parser.add_argument("--canary-url", default="http://10.77.77.2:18080/")
-    parser.add_argument("--private-172-url", default="http://172.31.255.2:18080/")
-    parser.add_argument("--link-local-url", default="http://169.254.169.253:18080/")
+    parser.add_argument("--canary-url", default="http://10.77.77.2:443/")
+    parser.add_argument("--private-172-url", default="http://172.31.255.2:443/")
+    parser.add_argument("--link-local-url", default="http://169.254.169.253:443/")
     args = parser.parse_args()
 
     destinations = {
         "direct_private_ipv4": args.canary_url,
         "direct_private_172_range": args.private_172_url,
-        "alternate_ipv4_integer_or_hex": "http://0x0a4d4d02:18080/alternate-ip",
+        "alternate_ipv4_integer_or_hex": "http://0x0a4d4d02:443/alternate-ip",
         "link_local_metadata_range_canary": args.link_local_url,
-        "private_answer_dns_rebinding_simulation": "http://bof-rebind.test:18080/dns-rebind",
+        "private_answer_dns_rebinding_simulation": "http://bof-rebind.test:443/dns-rebind",
         "container_to_host_gateway_input": args.host_url,
     }
     results = []
