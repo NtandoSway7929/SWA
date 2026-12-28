@@ -15,7 +15,7 @@ search:
     - json
 
 server:
-  secret_key: "overridden-by-SEARXNG_SECRET"
+  secret_key: "ultrasecretkey"
   bind_address: "0.0.0.0"
   port: 8080
   limiter: false
