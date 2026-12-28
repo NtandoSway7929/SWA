@@ -67,6 +67,9 @@ jobs:
       - name: Test appointments separation and admin workspace
         run: node --test scripts/swayphics-appointments-separation.test.cjs
 
+      - name: Test audited administrator appointment actions
+        run: node --test scripts/swayphics-admin-booking-actions.test.cjs
+
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
 
