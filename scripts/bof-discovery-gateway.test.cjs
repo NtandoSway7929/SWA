@@ -70,7 +70,7 @@ function createCrawlerGateBinding(envFactory) {
     getByName(name) {
       assert.equal(name, "bof-crawl4ai-global");
       if (!fake) fake = createFakeCrawlerGate(envFactory());
-      return { fetch: (...args) => fake.object.fetch(...args) };
+      return { fetch: (input, init) => fake.object.fetch(input instanceof Request ? input : new Request(input, init)) };
     }
   };
 }
