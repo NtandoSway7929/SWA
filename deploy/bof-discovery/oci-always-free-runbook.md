@@ -10,7 +10,23 @@ The first zero-monthly-compute option to investigate is an Oracle Cloud Infrastr
 
 Crawl4AI documents 4 GB minimum available RAM. The Compose profile limits it to 5 GB and 1.25 CPU, SearXNG to 2 GB and 0.5 CPU, leaving headroom for Linux and Docker. Run one crawler request at a time.
 
-Do not select a paid shape, add paid storage, create a paid NAT gateway, or upgrade to Pay As You Go for this pilot. **The Always Free compute allowance does not by itself prove the complete deployment costs R0.** OCI networking requires an internet path for image pulls, SearXNG upstream queries and crawler targets. A public IPv4 address or NAT gateway may introduce charges; this review has not verified that the required IPv4 networking is free. Before creating anything, use the OCI Cost Estimator/Console estimate for the exact VM, IP, gateway, storage and egress configuration. Stop if the estimated recurring cost is not R0. A private VM without public IPv4 is only acceptable if IPv6-only egress is proven to support Cloudflare Tunnel, image registries, DuckDuckGo and the target sites; do not assume it does. OCI sign-up generally needs phone and card verification for most new users; a temporary verification authorisation may appear. Do not proceed unless that is acceptable to the account owner.
+### Zero-cost networking check (28 December 2026)
+
+Oracle's published Always Free allowance includes 1,500 A1 OCPU-hours and 9,000 GB-hours of memory per month, with up to 2 OCPUs and 12 GB RAM. At a constant 2 OCPUs and 12 GB for a 31-day month, the instance consumes 1,488 OCPU-hours and 8,928 GB-hours, within those monthly allowances. The published Always Free block-volume allowance is 200 GB. These are usage ceilings, not a promise of capacity in the tenancy's home region.
+
+Oracle's current public price list states that inbound internet data transfer is free and that the first 10 TB/month of outbound internet transfer is free in every listed region grouping, including Middle East and Africa. Its current networking price schedule does not show a separate NAT Gateway or ephemeral compute public-IPv4 line item. Oracle's public-IP documentation confirms the supported ephemeral/reserved address types and the networking prerequisites for direct IPv4 connectivity, but public documentation alone is not a tenancy-specific bill estimate. Do not infer a total R0 bill solely from a missing line item.
+
+The simplest IPv4 topology to price first is one A1 instance in a public subnet with one ephemeral public IPv4 address and an internet gateway. A public address does not require opening inbound service ports: the network security group/security list must deny unsolicited inbound traffic, except for an explicitly approved administrative SSH source range if SSH is retained. Keep the BOF service ports unexposed and use the outbound Cloudflare Tunnel for application access. Do not create a reserved public IP, load balancer or NAT gateway unless the exact cost estimate shows that it is needed and remains R0. NAT is IPv4-only.
+
+Before provisioning, calculate the exact selected configuration in the OCI Cost Estimator and verify the resulting estimate in the tenancy Console: A1 2 OCPUs/12 GB, boot and any block volumes totalling no more than 200 GB, one ephemeral public IPv4 if selected, VCN/subnet, internet gateway, any NAT gateway if genuinely required, and expected outbound data. Proceed only when the estimate and billing view confirm R0 recurring cost and no paid resources are selected. If any networking line item is unclear, stop and obtain confirmation from Oracle/account billing rather than guessing. The tenancy's home region and current A1 capacity must also be checked; neither is known from this repository. A private VM without public IPv4 is only acceptable if IPv6-only egress is proven to support Cloudflare Tunnel, image registries, DuckDuckGo and target sites; do not assume it does. OCI sign-up generally needs phone and card verification for most new users; a temporary verification authorisation may appear. Do not proceed unless that is acceptable to the account owner.
+
+Pricing references used for this check:
+- [OCI Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+- [Oracle Cloud price list](https://www.oracle.com/cloud/price-list/)
+- [OCI Virtual Cloud Network pricing](https://www.oracle.com/cloud/networking/virtual-cloud-network/pricing/)
+- [OCI public IPv4 address documentation](https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/managingpublicIPs.htm)
+- [OCI NAT Gateway documentation](https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/NATgateway.htm)
+- [OCI Cost Estimator](https://www.oracle.com/cloud/costestimator/)
 
 ## Files
 
