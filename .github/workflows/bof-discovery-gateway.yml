@@ -8,6 +8,7 @@ on:
       - "scripts/bof-discovery-gateway.test.cjs"
       - "scripts/bof-egress-firewall.test.cjs"
       - "deploy/bof-discovery/**"
+      - "scripts/bof-egress-firewall.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
   push:
     branches: ["feat/bof-searxng-crawl4ai-discovery"]
@@ -16,6 +17,7 @@ on:
       - "scripts/bof-discovery-gateway.test.cjs"
       - "scripts/bof-egress-firewall.test.cjs"
       - "deploy/bof-discovery/**"
+      - "scripts/bof-egress-firewall.test.cjs"
       - ".github/workflows/bof-discovery-gateway.yml"
 
 permissions:
@@ -35,7 +37,14 @@ jobs:
         run: node --test scripts/bof-discovery-gateway.test.cjs scripts/bof-egress-firewall.test.cjs
 
       - name: Validate BOF deployment firewall script
-        run: bash -n deploy/bof-discovery/apply-egress-firewall.sh
+        run: |
+          bash -n deploy/bof-discovery/apply-egress-firewall.sh
+          bash -n deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh
+
+      - name: Validate BOF crawler egress lab scripts
+        run: |
+          python3 -m py_compile deploy/bof-discovery/security-tests/canary_server.py
+          python3 -m py_compile deploy/bof-discovery/security-tests/probe_crawler_egress.py
 
       - name: Validate BOF Docker Compose structure
         run: |
