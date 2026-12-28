@@ -1,0 +1,15 @@
+# Copy to wrangler.toml only after the privacy/security release gates are approved.
+# Replace namespace_id with a positive integer not already used by another
+# rate-limit namespace in this Cloudflare account.
+name = "bof-discovery-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+workers_dev = false
+
+[[ratelimits]]
+name = "BOF_RATE_LIMITER"
+namespace_id = "61428128"
+
+[ratelimits.simple]
+limit = 10
+period = 60
