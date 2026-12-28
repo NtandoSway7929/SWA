@@ -481,7 +481,13 @@
     if (!lead || lead.email_consent_required !== true) return;
     const status = lead.email_consent_status || "not_requested";
     if (status === "not_requested") {
-      toggleChannelMenu(id);
+      // When WhatsApp is unavailable, Email is the only option: open its composer
+      // directly. Leads with a valid WhatsApp number are offered both channels.
+      if (!whatsappUrl(lead) && validEmail(lead.email)) {
+        openConsentRequestEmail(lead);
+      } else {
+        toggleChannelMenu(id);
+      }
     } else if (status === "sending") {
       window.alert("A request or initial outreach is already in progress. Check the relevant email or WhatsApp result before taking further action.");
     } else if (status === "requested") {
