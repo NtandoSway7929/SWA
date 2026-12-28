@@ -78,46 +78,48 @@ table inet bof_egress {
   chain service_output {
     type filter hook output priority -150; policy accept;
 
-    # The services have no IPv6 network path. Keep this deny in the kernel.
     meta skuid $SEARXNG_UID meta nfproto ipv6 counter name bof_searxng_ipv6_denied drop
     meta skuid $CRAWLER_UID meta nfproto ipv6 counter name bof_crawler_ipv6_denied drop
 
-    # Permit only the local systemd-resolved DNS stub as a host-local service.
+    # Cloudflared connects through loopback. Permit only the service's
+    # established response packets to 127.0.0.1; do not permit new local flows.
+    meta skuid $SEARXNG_UID ip daddr 127.0.0.1 ct state established,related accept
+    meta skuid $CRAWLER_UID ip daddr 127.0.0.1 ct state established,related accept
+
+    # The system resolver stub is the only other local service allowed.
     meta skuid $SEARXNG_UID ip daddr 127.0.0.53 udp dport 53 accept
     meta skuid $SEARXNG_UID ip daddr 127.0.0.53 tcp dport 53 accept
     meta skuid $CRAWLER_UID ip daddr 127.0.0.53 udp dport 53 accept
     meta skuid $CRAWLER_UID ip daddr 127.0.0.53 tcp dport 53 accept
 
-    # Block special-use IPv4 ranges before the established-flow exception.
+    # Drop special-use ranges before the generic established-flow exception.
     meta skuid $SEARXNG_UID ip daddr @blocked_ipv4 counter name bof_searxng_blocked_destinations drop
     meta skuid $CRAWLER_UID ip daddr @blocked_ipv4 counter name bof_crawler_blocked_destinations drop
 NFT
 
 if [[ "$HOST_PUBLIC_IPV4" != "none" ]]; then
   cat >> "$RULES" <<NFT
-    # A public IPv4 can be NAT-mapped to this VM and not appear in the local FIB.
+    # The public address may be NAT-mapped and absent from the host FIB.
     meta skuid $SEARXNG_UID ip daddr $HOST_PUBLIC_IPV4 counter name bof_searxng_blocked_destinations drop
     meta skuid $CRAWLER_UID ip daddr $HOST_PUBLIC_IPV4 counter name bof_crawler_blocked_destinations drop
 NFT
 fi
 
 cat >> "$RULES" <<NFT
-
-    # Replies to connections initiated by Cloudflared are allowed.
     meta skuid $SEARXNG_UID ct state established,related accept
     meta skuid $CRAWLER_UID ct state established,related accept
 
-    # Protect every address assigned to this host, including private VNIC IPs.
+    # Block all host-local destination addresses, including private VNIC IPs.
     meta skuid $SEARXNG_UID fib daddr type local counter name bof_searxng_local_destinations drop
     meta skuid $CRAWLER_UID fib daddr type local counter name bof_crawler_local_destinations drop
 
-    # DNS is restricted to Cloudflare resolvers and the local DNS stub.
+    # Permit DNS only to the selected resolvers.
     meta skuid $SEARXNG_UID ip daddr { 1.1.1.1, 1.0.0.1 } udp dport 53 accept
     meta skuid $SEARXNG_UID ip daddr { 1.1.1.1, 1.0.0.1 } tcp dport 53 accept
     meta skuid $CRAWLER_UID ip daddr { 1.1.1.1, 1.0.0.1 } udp dport 53 accept
     meta skuid $CRAWLER_UID ip daddr { 1.1.1.1, 1.0.0.1 } tcp dport 53 accept
 
-    # SearXNG requires HTTPS; the crawler may retrieve public HTTP(S) pages.
+    # SearXNG uses HTTPS. Crawl4AI can visit public HTTP and HTTPS pages.
     meta skuid $SEARXNG_UID tcp dport 443 accept
     meta skuid $CRAWLER_UID tcp dport { 80, 443 } accept
     meta skuid $SEARXNG_UID counter name bof_searxng_other_denied drop
@@ -126,7 +128,5 @@ cat >> "$RULES" <<NFT
 }
 NFT
 
-# nftables applies the file as one transaction. A syntax error leaves the
-# previous BOF table installed instead of leaving a partially applied policy.
 nft -f "$RULES"
 echo "Installed native BOF egress rules for UIDs $SEARXNG_UID and $CRAWLER_UID."
