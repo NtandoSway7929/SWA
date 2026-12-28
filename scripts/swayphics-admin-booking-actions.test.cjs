@@ -51,7 +51,7 @@ test("administrator rescheduling preserves booking, reminder, token and Calendar
 test("Edge Function authenticates an active administrator before invoking privileged procedures", () => {
   assert.match(edge, /body\?\.action === "admin-manage-booking"[\s\S]*?manageAdminBooking\(request, body, service, origin\)/);
   const handler = edge.slice(edge.indexOf("async function manageAdminBooking("), edge.indexOf("async function manageCustomerBooking("));
-  assert.match(handler, /service\.auth\.getUser\(token\)/);
+  assert.match(handler, /service\.auth\.getUser\(\s*token\s*,?\s*\)/);
   assert.match(handler, /from\("admin_users"\)/);
   assert.match(handler, /\.eq\("active", true\)/);
   assert.match(handler, /\.in\("role", \["owner", "team_member"\]\)/);
