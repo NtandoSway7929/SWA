@@ -763,7 +763,9 @@ async function manageAdminBooking(
     );
   }
 
-  const row = Array.isArray(data) ? data[0] : data;
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | Record<string, unknown>
+    | null;
   if (!row?.booking_id) {
     return jsonResponse(
       { ok: false, error: "The booking change could not be confirmed." },
