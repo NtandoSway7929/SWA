@@ -39,6 +39,10 @@ add_chain_rule() {
     169.254.0.0/16 \
     172.16.0.0/12 \
     192.0.0.0/24 \
+    # IANA special-purpose service networks are deliberately denied even though globally reachable. \
+    192.31.196.0/24 \
+    192.52.193.0/24 \
+    192.175.48.0/24 \
     192.0.2.0/24 \
     192.88.99.0/24 \
     192.168.0.0/16 \
