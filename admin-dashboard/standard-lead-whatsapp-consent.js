@@ -49,6 +49,7 @@
     style.textContent = [
       ".sway-lead-whatsapp-consent-action{display:block;width:100%;text-align:left;white-space:normal}",
       ".sway-lead-whatsapp-consent-action[disabled]{opacity:.65;cursor:not-allowed}",
+      ".sway-lead-whatsapp-link[hidden]{display:none!important}",
       ".sway-lead-whatsapp-permission-note{display:block;margin:5px 8px;color:#68758a;font:500 10px/1.45 Montserrat,Arial,sans-serif}",
       ".sway-lead-whatsapp-guard[hidden],.sway-lead-whatsapp-consent-action[hidden]{display:none!important}"
     ].join("");
@@ -141,25 +142,31 @@
           : "Record WhatsApp contact permission";
         makeAction(menu, id, "permission", label);
       } else {
-        removeActions(menu, id, ["revoke-permission"]);
         makeAction(menu, id, "revoke-permission", "Withdraw WhatsApp contact permission");
         if (consentStatus === "not_requested") {
+          removeActions(menu, id, ["revoke-permission", "request"]);
           makeAction(menu, id, "request", "Request marketing consent via WhatsApp");
         } else if (consentStatus === "sending" && consentChannel === "WhatsApp") {
+          removeActions(menu, id, ["revoke-permission", "confirm", "cancel"]);
           makeAction(menu, id, "confirm", "Confirm WhatsApp request sent");
           makeAction(menu, id, "cancel", "Cancel unsent WhatsApp request");
         } else if (consentStatus === "requested" && consentChannel === "WhatsApp") {
+          removeActions(menu, id, ["revoke-permission", "marketing"]);
           const note = makeAction(menu, id, "marketing", "WhatsApp consent requested · awaiting response");
           note.disabled = true;
           note.title = "Wait for an explicit response. Do not send another consent request.";
         } else if (consentStatus === "granted" && consentChannel === "WhatsApp") {
+          removeActions(menu, id, ["revoke-permission", "marketing"]);
           const note = makeAction(menu, id, "marketing", "WhatsApp marketing consent recorded");
           note.disabled = true;
           note.title = "Marketing is permitted only through WhatsApp.";
-        } else if (consentStatus !== "not_requested") {
-          const note = makeAction(menu, id, "marketing", "Consent workflow already used via " + (consentChannel || "another channel"));
-          note.disabled = true;
-          note.title = "The one-time consent request has already been claimed, sent, or resolved.";
+        } else {
+          removeActions(menu, id, ["revoke-permission", "marketing"]);
+          if (consentStatus !== "not_requested") {
+            const note = makeAction(menu, id, "marketing", "Consent workflow already used via " + (consentChannel || "another channel"));
+            note.disabled = true;
+            note.title = "The one-time consent request has already been claimed, sent, or resolved.";
+          }
         }
       }
     });
