@@ -721,3 +721,51 @@ body.sway-dark-mode #sway-admin-notes-layer .sway-notes-delete {
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* Mobile overlay stacking: keep header controls above the workspace drawer,
+   and keep the notification centre above the global-search dropdown. */
+@media (max-width: 1180px) {
+    .admin-header {
+        position: sticky !important;
+        z-index: 1800 !important;
+        isolation: isolate !important;
+    }
+
+    .admin-header-inner {
+        position: relative !important;
+        overflow: visible !important;
+    }
+
+    .admin-header .admin-notifications {
+        position: relative !important;
+        z-index: 2320 !important;
+    }
+
+    .admin-header .admin-notification-panel {
+        position: absolute !important;
+        z-index: 2330 !important;
+        isolation: isolate !important;
+    }
+
+    .admin-header .admin-global-search {
+        position: relative !important;
+        z-index: 10 !important;
+    }
+
+    .admin-header .admin-global-search-results {
+        z-index: 20 !important;
+    }
+
+    /* The drawer begins below the header; the header itself remains the
+       highest layer so the menu never slides over the top bar. */
+    #sway-admin-workspace.nav-open .sway-workspace-shell {
+        z-index: 1701 !important;
+    }
+
+    #sway-admin-workspace.nav-open .sway-workspace-sidebar.sway-sidebar-nav.mobile-open {
+        z-index: 2 !important;
+        top: calc(var(--admin-header-height) + 12px) !important;
+        max-height: calc(100dvh - var(--admin-header-height) - 24px) !important;
+    }
+}
