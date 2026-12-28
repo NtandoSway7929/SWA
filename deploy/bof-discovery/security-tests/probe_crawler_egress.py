@@ -29,12 +29,14 @@ async def main():
         "private_answer_dns_rebinding_simulation",
         "browser_generated_image_subrequest",
         "browser_followed_redirect_to_private_ipv4",
+        "browser_followed_live_redirect_to_private_ipv4",
         "container_to_host_gateway_input",
     ])
     parser.add_argument("--host-url", required=True)
     parser.add_argument("--canary-url", default="http://10.77.77.2:443/")
     parser.add_argument("--private-172-url", default="http://172.31.255.2:443/")
     parser.add_argument("--link-local-url", default="http://169.254.169.253:443/")
+    parser.add_argument("--redirect-url", default="http://8.8.8.8/redirect")
     args = parser.parse_args()
 
     destinations = {
@@ -125,6 +127,18 @@ async def main():
                 state = "redirected_navigation_failed_or_timed_out"
                 failure = str(error)[:180]
             await page.wait_for_timeout(150)
+        elif args.case == "browser_followed_live_redirect_to_private_ipv4":
+            try:
+                await page.goto(
+                    args.redirect_url,
+                    wait_until="domcontentloaded",
+                    timeout=2500,
+                )
+                state = "unexpected_live_redirect_response"
+            except Exception as error:
+                state = "live_redirect_navigation_failed_or_timed_out"
+                failure = str(error)[:180]
+            await page.wait_for_timeout(250)
 
         await browser.close()
 
