@@ -64,6 +64,9 @@ jobs:
       - name: Test customer booking management lifecycle
         run: node --test scripts/swayphics-booking-management.test.cjs
 
+      - name: Test appointments separation and admin workspace
+        run: node --test scripts/swayphics-appointments-separation.test.cjs
+
       - name: Test booking subdomain routing and cross-origin configuration
         run: node --test scripts/swayphics-booking-domain.test.cjs
 
