@@ -446,7 +446,7 @@ test("Worker requires the weighted rate-limit binding in its deploy template", (
   assert.match(gateSource, /transactionSync/);
   assert.match(gateSource, /lease_expires_at/);
   assert.match(bindingSource, /extends DurableObject/);
-  assert.match(bindingSource, /super\\(ctx, env\\)/);
+  assert.ok(bindingSource.includes("super(ctx, env);"));
   assert.match(entrypointSource, /CrawlerConcurrencyGate/);
 });
 
@@ -691,7 +691,10 @@ test("Durable Object gate returns 503 without calling Crawl4AI when SQLite lock 
       }
     }
   };
-  const gate = new workerModule.CrawlerConcurrencyGate(ctx, enabledEnv);
+  const gate = new gateModule.CrawlerConcurrencyGateLogic(ctx, enabledEnv, {
+    validPublicWebUrl: workerModule.validPublicWebUrl,
+    crawlCandidate: workerModule.crawlCandidate
+  });
   const originalFetch = global.fetch;
   let providerCalls = 0;
   global.fetch = async () => {
