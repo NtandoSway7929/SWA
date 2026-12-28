@@ -4627,6 +4627,17 @@
                 recurring_interval: "none"
             },
             {
+                name: "Website Design — Launch Page",
+                description: "One-page responsive website, up to six content sections.",
+                category: "Digital Presence",
+                pricing_type: "fixed",
+                default_price: 4500,
+                minimum_price: 4500,
+                maximum_price: 4500,
+                price_label: "R4,500",
+                recurring_interval: "none"
+            },
+            {
                 name: "Website Design — Essential Business",
                 description: "Business website with up to five standard pages.",
                 category: "Digital Presence",
