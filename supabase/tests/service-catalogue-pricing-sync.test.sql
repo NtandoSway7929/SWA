@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(42);
+select extensions.plan(44);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -135,6 +135,20 @@ select extensions.ok(
          and description like '%Select this instead of, not in addition to, Website Design — Essentials%'
        from public.services where name='Website Design — Essentials Plus' and active),
     'Essentials Plus is described as an alternative total package, not an additional charge'
+);
+select extensions.ok(
+    (select description like '%client supplies the final approved copy, logo and images%'
+         and description like '%conversion strategy, copywriting, enquiry forms and advanced integrations are excluded%'
+       from public.services where name='Website Design — Essentials Plus' and active),
+    'Essentials Plus is clearly scoped as a straightforward multi-page website using client-supplied content'
+);
+select extensions.ok(
+    (select description like '%bespoke conversion-focused landing page%'
+         and description like '%focused conversion planning%'
+         and description like '%up to 600 words%'
+         and description like '%two consolidated revision rounds%'
+       from public.services where name='Website Design — Launch Page' and active),
+    'Launch Page includes distinct conversion planning, scoped copywriting and two revision rounds'
 );
 select extensions.is(
     (select default_price::text || '|' || price_label
