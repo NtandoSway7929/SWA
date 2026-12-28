@@ -10,10 +10,12 @@ const test = require("node:test");
 const root = path.join(__dirname, "..");
 const firewallScript = path.join(root, "deploy/bof-discovery/apply-egress-firewall.sh");
 
-function runFirewall(hookEnabled) {
+function runFirewall(hookEnabled, existingJump = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bof-firewall-test-"));
   const logPath = path.join(dir, "iptables.log");
   const binaryPath = path.join(dir, "iptables");
+  const jumpStatePath = path.join(dir, "jump-exists");
+  if (existingJump) fs.writeFileSync(jumpStatePath, "present");
   const fakeIptables = `#!/bin/sh
 printf '%s\\n' "$*" >> "$IPTABLES_LOG"
 case "$*" in
@@ -22,7 +24,11 @@ case "$*" in
     [ "$IPTABLES_HOOK" = "true" ] && exit 0 || exit 1
     ;;
   "-C DOCKER-USER -s "*)
-    exit 1
+    [ -f "$IPTABLES_JUMP_STATE" ] && exit 0 || exit 1
+    ;;
+  "-D DOCKER-USER -s "*)
+    rm -f "$IPTABLES_JUMP_STATE"
+    exit 0
     ;;
 esac
 exit 0
@@ -34,7 +40,8 @@ exit 0
       ...process.env,
       PATH: dir + path.delimiter + process.env.PATH,
       IPTABLES_LOG: logPath,
-      IPTABLES_HOOK: hookEnabled ? "true" : "false"
+      IPTABLES_HOOK: hookEnabled ? "true" : "false",
+      IPTABLES_JUMP_STATE: jumpStatePath
     }
   });
   const log = fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
@@ -94,4 +101,16 @@ test("firewall restricts DNS and public application protocols by service", () =>
   assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -p tcp -m multiport --dports 80,443 -j ACCEPT"));
   assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -j DROP"));
   assert.ok(result.log.includes("-A BOF-SEARXNG-EGRESS -j DROP"));
+});
+
+test("firewall moves an existing source jump to the top instead of trusting its old position", () => {
+  const result = runFirewall(true, true);
+  assert.equal(result.status, 0, result.stderr);
+  const commands = result.log.trim().split("\\n");
+  const deleteSearxJump = commands.indexOf("-D DOCKER-USER -s 172.30.23.10/32 -j BOF-SEARXNG-EGRESS");
+  const insertSearxJump = commands.indexOf("-I DOCKER-USER 1 -s 172.30.23.10/32 -j BOF-SEARXNG-EGRESS");
+  const deleteCrawlerJump = commands.indexOf("-D DOCKER-USER -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS");
+  const insertCrawlerJump = commands.indexOf("-I DOCKER-USER 1 -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS");
+  assert.ok(deleteSearxJump >= 0 && deleteSearxJump < insertSearxJump);
+  assert.ok(deleteCrawlerJump >= 0 && deleteCrawlerJump < insertCrawlerJump);
 });
