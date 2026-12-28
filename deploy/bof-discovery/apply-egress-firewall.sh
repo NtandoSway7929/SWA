@@ -77,6 +77,17 @@ add_chain_rule() {
 add_chain_rule "BOF-SEARXNG-EGRESS" "172.30.23.10/32" "443"
 add_chain_rule "BOF-CRAWLER-EGRESS" "172.30.24.10/32" "80,443"
 
+# DOCKER-USER only filters forwarded traffic. Packets addressed to the host
+# itself enter INPUT instead, so block both BOF container addresses there too.
+iptables -N BOF-HOST-ACCESS 2>/dev/null || true
+iptables -F BOF-HOST-ACCESS
+iptables -A BOF-HOST-ACCESS -s 172.30.23.10/32 -j DROP
+iptables -A BOF-HOST-ACCESS -s 172.30.24.10/32 -j DROP
+while iptables -C INPUT -j BOF-HOST-ACCESS 2>/dev/null; do
+  iptables -D INPUT -j BOF-HOST-ACCESS
+done
+iptables -I INPUT 1 -j BOF-HOST-ACCESS
+
 # Both Compose networks have IPv6 disabled. Do not enable Docker IPv6 or
 # IPv6 forwarding for these services without an equivalent tested egress policy.
 echo "BOF egress policy installed for SearXNG and Crawl4AI container addresses."
