@@ -183,8 +183,8 @@ assert.ok(databaseTest.includes("catalogue price changes do not rewrite saved qu
 assert.ok(databaseTest.includes("repeated conversion does not create a duplicate invoice"),
     "database tests must cover duplicate invoice prevention");
 
-assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1/,
-    "workspace JS must include the current request-timeout cache key");
+assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1[\s\S]*essentials-packages=20261228-1/,
+    "workspace JS must be cache-busted for the Essentials package catalogue update");
 assert.match(html, /admin-workspace\.css\?v=20261128-project-readiness-2/,
     "workspace CSS must be cache-busted for quote pricing");
 
