@@ -21,7 +21,7 @@ server:
   limiter: false
   public_instance: false
   image_proxy: false
-  method: "GET"
+  method: "POST"
   default_http_headers:
     X-Content-Type-Options: nosniff
     X-Robots-Tag: "noindex, nofollow"
