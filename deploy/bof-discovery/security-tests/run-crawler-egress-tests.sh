@@ -17,6 +17,7 @@ TMP_DIR="$(mktemp -d)"
 CANARY_PID=""
 HOST_CANARY_PID=""
 HOST_CANARY_PORT=""
+CONTAINER_ID=""
 ROUTE_ADDED="false"
 
 cleanup() {
@@ -25,6 +26,7 @@ cleanup() {
   set +e
   [[ -n "$CANARY_PID" ]] && kill "$CANARY_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
+  [[ -n "$CONTAINER_ID" ]] && docker exec "$CONTAINER_ID" rm -f /tmp/bof_probe_crawler_egress.py >/dev/null 2>&1
   if [[ "$ROUTE_ADDED" == "true" ]]; then
     ip route del "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
     ip route del "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
