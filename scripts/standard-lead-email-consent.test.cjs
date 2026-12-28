@@ -54,7 +54,7 @@ test("an Email click during the consent lookup is replayed for leads outside the
 
 test("consent card annotation is idempotent and observes only the workspace", () => {
   assert.match(consentUi, /function leadCardsRoot\(\)[\s\S]*?getElementById\("sway-workspace-main"\)[\s\S]*?getElementById\("sway-admin-workspace"\)/);
-  assert.match(consentUi, /cardsRoot\.querySelectorAll\("\[data-lead-email-id\]"\)/);
+  assert.match(consentUi, /root\.querySelectorAll\("\[data-lead-email-id\]"\)/);
   assert.match(consentUi, /if \(emailButton\.textContent !== label\) emailButton\.textContent = label;/);
   assert.match(consentUi, /observer\.observe\(root, \{ childList: true, subtree: true \}\)/);
   assert.doesNotMatch(consentUi, /observer\.observe\(document\.documentElement/);
