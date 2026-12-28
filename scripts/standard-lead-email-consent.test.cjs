@@ -125,4 +125,5 @@ test("a consent grant authorises only one initial outreach, never ongoing market
   assert.doesNotMatch(sendEmail, /emailConsentAction === "marketing"/);
   assert.match(outreachMigration, /Only consent that has been granted and not yet used can be withdrawn/);
   assert.match(outreachMigration, /clear affirmative response to the one-time request/);
+  assert.doesNotMatch(outreachMigration, /set search_path = ''\\s+as \\$(?!\\$)/);
 });
