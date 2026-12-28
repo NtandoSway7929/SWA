@@ -35,7 +35,7 @@ Before any retrieval service is enabled, all of the following are mandatory:
 - Block loopback, private, link-local, multicast, reserved and cloud metadata destinations at the network/egress layer, not only in application URL validation.
 - Revalidate redirect chains and prevent protocol downgrade or unsupported schemes.
 - Isolate and authenticate crawler workers; use non-root execution, least privilege and narrowly scoped egress.
-- Enforce request, response, decompression, page-count, concurrency and wall-clock limits.
+- Enforce request, response, decompression, page-count and wall-clock limits. For the single-host pilot, enforce a global maximum of one active Crawl4AI retrieval across all Worker isolates, with no waiting queue; reject overlap with a retry response. A per-IP rate limiter is not a global concurrency control.
 - Do not forward browser cookies, credentials, internal headers or service-role secrets to retrieved sites.
 - Log safely: redact tokens, query secrets and unnecessary personal data; bound log retention and access.
 - Respect robots directives, provider terms, site terms, copyright constraints and rate limits. Do not circumvent access controls.

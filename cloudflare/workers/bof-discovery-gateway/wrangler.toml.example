@@ -13,3 +13,13 @@ namespace_id = "61428128"
 [ratelimits.simple]
 limit = 10
 period = 60
+
+# One globally named SQLite-backed Durable Object coordinates the single
+# Crawl4AI host. It rejects overlapping retrievals rather than queueing them.
+[[durable_objects.bindings]]
+name = "BOF_CRAWL_GATE"
+class_name = "CrawlerConcurrencyGate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CrawlerConcurrencyGate"]

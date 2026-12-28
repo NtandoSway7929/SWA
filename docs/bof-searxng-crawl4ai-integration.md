@@ -28,6 +28,20 @@ The gateway now requires a Cloudflare Workers Rate Limiting binding named `BOF_R
 
 **Important limitation:** Cloudflare documents this binding as approximate and separately counted in each Cloudflare location. It is not a strict global quota or complete abuse defence. Shared public/mobile network IPs can also share an allowance. Before activation, add and test edge-level controls and an appropriate authenticated or otherwise abuse-resistant user identity. The current binding must also be tested against the actual account plan; no deployment or plan entitlement is assumed.
 
+## Global crawler concurrency boundary
+
+The per-IP rate limiter is an abuse-control measure, not a global concurrency limit. Every Crawl4AI retrieval now passes through the named SQLite-backed Durable Object binding BOF_CRAWL_GATE using the deterministic object name bof-crawl4ai-global. All Worker isolates therefore coordinate through the same single slot for this one-host pilot.
+
+- Maximum active Crawl4AI retrievals: **1 globally**.
+- Waiting queue: **0**. If the slot is occupied, the gate rejects the attempt with HTTP 429 and Retry-After: 15; the browser should let the visitor retry.
+- A lease is acquired in a synchronous SQLite transaction before any Crawl4AI request. The gate revalidates the selected public URL before it calls the provider.
+- The lease is released in a finally path after provider success or failure. A 60-second lease expiry recovers a stale lock if an invocation is terminated before cleanup; the provider request itself has a 12-second timeout.
+- SQLite stores only a random lock token and its expiry time. It does not store the query, visitor identity, candidate URL, retrieved page content or report.
+- If the Durable Object binding or its storage is unavailable, retrieval fails closed and Crawl4AI is not called. A missing binding also prevents the provider configuration from being considered ready.
+- The single named object is deliberately a global coordination point for the single Crawl4AI host, not a scale-out pattern. A future multi-host crawler design would need explicit per-host capacity and routing rather than silently increasing this limit.
+
+Cloudflare documents SQLite-backed Durable Objects on Workers Free, subject to the Free plan's daily request, compute-duration and storage-operation allowances. Exceeding a Free allowance can cause operations or object startup to fail; this design must be monitored against the actual account's usage and must not be treated as an unlimited free resource. See [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+
 ## Worker variables and secrets
 
 - `BOF_DISCOVERY_ENABLED`: `false` until all release gates pass; never turn on for a preview deployment.
@@ -37,6 +51,7 @@ The gateway now requires a Cloudflare Workers Rate Limiting binding named `BOF_R
 - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token credentials accepted by both private service endpoints.
 - `BOF_SIGNING_SECRET`: at least 32 random characters, used to sign candidate tokens and derive non-reversible rate-limit keys.
 - `BOF_RATE_LIMITER`: required Cloudflare Workers Rate Limiting binding; provider requests fail closed if it is missing or unavailable.
+- `BOF_CRAWL_GATE`: required SQLite-backed Durable Object binding; overlapping retrievals are rejected and no waiting queue is maintained.
 
 Keep all credentials in Worker Secrets, never in Git, the browser, request responses or logs. SearXNG itself should not be exposed as a public unauthenticated endpoint; protect it behind Cloudflare Access or an authenticated reverse proxy.
 
@@ -86,7 +101,9 @@ Public BOF browser
     -> Cloudflare Worker (Swayphics origin allowlist, request caps, weighted rate limit, signed candidate tokens)
          -> Cloudflare Access service-token protected Tunnel
               -> SearXNG (private; query only)
-              -> Crawl4AI (private; selected URL only)
+         -> SQLite-backed Durable Object (one global retrieval lease; no queue)
+              -> Cloudflare Access service-token protected Tunnel
+                   -> Crawl4AI (private; selected URL only)
 ```
 
 Do not publish SearXNG or Crawl4AI ports directly to the internet. Cloudflare Access must protect both private service hostnames. SearXNG should use a fixed, reviewed upstream engine allowlist and minimal logs. Crawl4AI must run with its API token and a dedicated isolated network.
@@ -99,7 +116,7 @@ The Compose deployment must also enforce host/network egress controls on crawler
 - Pin exact SearXNG image digest/commit and Crawl4AI 0.9.7 (or later reviewed patched release); review AGPL-3.0 obligations for SearXNG and lock dependencies.
 - Configure private Tunnel routes and Access service-token policies.
 - Implement and test host-level SSRF/egress isolation against DNS rebinding, redirects, IPv4 and IPv6 private ranges, metadata endpoints and alternate IP encodings.
-- Verify the rate-limit binding is supported on the chosen Workers plan; add and test complementary edge-level rate limiting / abuse controls and a crawler concurrency limit of one. The binding alone is approximate and not global.
+- Verify the weighted rate-limit and SQLite-backed Durable Object bindings on the chosen Workers plan and against account quotas; add and test complementary edge-level rate limiting / abuse controls. The rate-limit binding remains approximate and per-location; the Durable Object is the separate global one-at-a-time crawler gate.
 - Update BOF privacy policy and complete POPIA, retention, subprocessors and transfer assessments.
 - Complete actual UI integration, accessibility checks, staging smoke tests, abuse tests and a rollback/kill-switch drill.
 - Obtain explicit approval before setting `BOF_DISCOVERY_ENABLED=true`.
@@ -113,4 +130,4 @@ node --check cloudflare/workers/bof-discovery-gateway/src/index.js
 node --test scripts/bof-discovery-gateway.test.cjs
 ```
 
-Tests verify that discovery itself does not crawl, a second explicit confirm request is required, candidate tokens are signed and expire, and private/invalid result URLs are filtered. They do not prove provider security, the crawler egress controls or production deployment.
+Tests verify that discovery itself does not crawl, a second explicit confirm request is required, candidate tokens are signed and expire, private/invalid result URLs are filtered, and the crawler gate rejects overlapping work and recovers an expired lease. They do not prove provider security, live Durable Object configuration, crawler egress controls or production deployment.
