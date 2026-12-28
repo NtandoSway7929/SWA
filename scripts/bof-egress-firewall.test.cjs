@@ -14,8 +14,12 @@ function runFirewall(hookEnabled, existingJump = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bof-firewall-test-"));
   const logPath = path.join(dir, "iptables.log");
   const binaryPath = path.join(dir, "iptables");
-  const jumpStatePath = path.join(dir, "jump-exists");
-  if (existingJump) fs.writeFileSync(jumpStatePath, "present");
+  const jumpStatePath = path.join(dir, "jump-state");
+  fs.mkdirSync(jumpStatePath);
+  if (existingJump) {
+    fs.writeFileSync(path.join(jumpStatePath, "searxng"), "present");
+    fs.writeFileSync(path.join(jumpStatePath, "crawler"), "present");
+  }
   const fakeIptables = `#!/bin/sh
 printf '%s\\n' "$*" >> "$IPTABLES_LOG"
 case "$*" in
@@ -23,11 +27,18 @@ case "$*" in
   "-C FORWARD -j DOCKER-USER")
     [ "$IPTABLES_HOOK" = "true" ] && exit 0 || exit 1
     ;;
-  "-C DOCKER-USER -s "*)
-    [ -f "$IPTABLES_JUMP_STATE" ] && exit 0 || exit 1
+  "-C DOCKER-USER -s 172.30.23.10/32 "*)
+    [ -f "$IPTABLES_JUMP_STATE/searxng" ] && exit 0 || exit 1
     ;;
-  "-D DOCKER-USER -s "*)
-    rm -f "$IPTABLES_JUMP_STATE"
+  "-C DOCKER-USER -s 172.30.24.10/32 "*)
+    [ -f "$IPTABLES_JUMP_STATE/crawler" ] && exit 0 || exit 1
+    ;;
+  "-D DOCKER-USER -s 172.30.23.10/32 "*)
+    rm -f "$IPTABLES_JUMP_STATE/searxng"
+    exit 0
+    ;;
+  "-D DOCKER-USER -s 172.30.24.10/32 "*)
+    rm -f "$IPTABLES_JUMP_STATE/crawler"
     exit 0
     ;;
 esac
