@@ -61,7 +61,9 @@ test("administrator Edge Function actions require a verified JWT and active admi
   assert.match(bookingApi, /syncManagedBookingToCalendar\(service, bookingId\)/);
   assert.match(bookingApi, /ignoreEventId: current\.calendar_event_id/);
   assert.match(bookingApi, /notificationQueued: true/);
-  assert.doesNotMatch(bookingApi, /management_token_hash/);
+  assert.match(bookingApi, /management_token_hash/);
+  assert.match(workspace, /data-appointment-version/);
+  assert.doesNotMatch(workspace.match(/swayphics_bookings\?select=[^"]+/)?.[0] || "", /management_token_hash|management_token_expires_at/);
 });
 
 test("Appointments page provides guarded cancel and availability-first reschedule controls", () => {
