@@ -68,7 +68,7 @@ test("installer pins host platform and source versions and generates secrets loc
   assert.match(installer, /openssl rand -hex 32/);
   assert.match(installer, /chmod 0600 \/etc\/bof\/searxng\.env/);
   assert.match(installer, /BOF_VM_PUBLIC_IPV4/);
-  assert.match(installer, /apply-bof-egress-firewall\.service/);
+  assert.match(installer, /bof-egress-firewall\.service/);
 });
 
 test("systemd services run with separate unprivileged users and require firewall first", () => {
@@ -88,5 +88,5 @@ test("SearXNG and Tunnel origins bind only to host loopback", () => {
   assert.match(settings, /keep_only:[\s\S]*duckduckgo/);
   assert.match(tunnel, /service: http:\/\/127\.0\.0\.1:8888/);
   assert.match(tunnel, /service: http:\/\/127\.0\.0\.1:11235/);
-  assert.doesNotMatch(tunnel, /https?:\/\/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/);
+  assert.doesNotMatch(tunnel, /https?:\/\/(?!127\.0\.0\.1(?::|\/|$))[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/);
 });
