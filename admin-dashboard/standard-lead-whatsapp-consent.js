@@ -135,12 +135,14 @@
       }
 
       if (permission !== "granted") {
+        removeActions(menu, id, ["permission"]);
         const label = permission === "declined" || permission === "revoked"
           ? "Record new WhatsApp opt-in"
           : "Record WhatsApp contact permission";
         makeAction(menu, id, "permission", label);
       } else {
-        removeActions(menu, id, ["request", "confirm", "cancel", "marketing"]);
+        removeActions(menu, id, ["request", "confirm", "cancel", "marketing", "revoke-permission"]);
+        makeAction(menu, id, "revoke-permission", "Withdraw WhatsApp contact permission");
         if (consentStatus === "not_requested") {
           makeAction(menu, id, "request", "Request marketing consent via WhatsApp");
         } else if (consentStatus === "sending" && consentChannel === "WhatsApp") {
@@ -187,10 +189,15 @@
     ].join("\n");
   }
 
-  async function recordPermission(lead) {
-    const source = window.prompt("Where did this business explicitly opt in to be contacted on WhatsApp? A phone number being listed is not sufficient.");
+  async function recordPermission(lead, decision) {
+    if (decision === "revoke" && !window.confirm("Withdraw WhatsApp contact permission for " + lead.business_name + "? Future WhatsApp contact will be blocked.")) return;
+    const source = window.prompt(decision === "revoke"
+      ? "Where was the WhatsApp contact-permission withdrawal received?"
+      : "Where did this business explicitly opt in to be contacted on WhatsApp? A phone number being listed is not sufficient.");
     if (source === null || !source.trim()) return;
-    const evidence = window.prompt("Paste the exact statement or message demonstrating permission to be contacted through WhatsApp:");
+    const evidence = window.prompt(decision === "revoke"
+      ? "Paste the exact withdrawal message or a factual record of the request:"
+      : "Paste the exact statement or message demonstrating permission to be contacted through WhatsApp:");
     if (evidence === null || !evidence.trim()) return;
 
     const result = await request("rpc/record_swayphics_lead_whatsapp_contact_permission", {
@@ -198,14 +205,16 @@
       headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         p_lead_id: lead.id,
-        p_decision: "grant",
+        p_decision: decision,
         p_source: source.trim(),
         p_evidence: evidence.trim()
       })
     });
     if (!result || result.success !== true) throw new Error("WhatsApp contact permission was not recorded.");
     await loadRecords(true);
-    window.alert("WhatsApp contact permission recorded with its source and evidence. The one-time marketing-consent request is still separate.");
+    window.alert(decision === "revoke"
+      ? "WhatsApp contact permission withdrawn. WhatsApp contact is now blocked."
+      : "WhatsApp contact permission recorded with its source and evidence. The one-time marketing-consent request is still separate.");
   }
 
   async function claimRequest(lead) {
@@ -283,20 +292,10 @@
         }
       }
     } catch (error) {
+      // Do not release a claimed request automatically after an uncertain send
+      // result. It remains locked and can be reconciled from the card actions.
       try { popup.close(); } catch (_) {}
-      const current = records.get(String(lead.id));
-      if (current && current.email_consent_status === "sending" && current.email_consent_channel === "WhatsApp") {
-        try {
-          await request("rpc/cancel_swayphics_lead_whatsapp_consent_request", {
-            method: "POST",
-            headers: authHeaders({ "Content-Type": "application/json" }),
-            body: JSON.stringify({ p_lead_id: lead.id })
-          });
-          await loadRecords(true);
-        } catch (_) {}
-      }
       throw error;
-    }
   }
 
   async function handleAction(button) {
@@ -305,7 +304,9 @@
     if (!lead) throw new Error("The Standard Lead record could not be loaded.");
     const type = button.dataset.swayWaConsentType;
     if (type === "permission") {
-      await recordPermission(lead);
+      await recordPermission(lead, "grant");
+    } else if (type === "revoke-permission") {
+      await recordPermission(lead, "revoke");
     } else if (type === "request") {
       if (lead.whatsapp_contact_permission_status !== "granted" || lead.email_consent_status !== "not_requested") {
         throw new Error("Verified WhatsApp contact permission and an unused consent request are required.");
