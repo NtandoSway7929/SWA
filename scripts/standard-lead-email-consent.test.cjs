@@ -105,7 +105,7 @@ test("the consent request is limited to one initial business-specific outreach m
 test("WhatsApp consent and the initial WhatsApp outreach use protected one-time state transitions", () => {
   assert.match(outreachMigration, /claim_swayphics_lead_whatsapp_consent_request/);
   assert.match(outreachMigration, /record_swayphics_lead_whatsapp_consent_request_sent/);
-  assert.doesNotMatch(outreachMigration, /whatsapp_contact_permission_status <> 'granted'/);
+  assert.doesNotMatch(outreachMigration, /set search_path = ''\s+as \$(?!\$)/);
   assert.match(outreachMigration, /claim_swayphics_lead_initial_outreach/);
   assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_sent/);
   assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_email_sent/);
@@ -125,4 +125,5 @@ test("a consent grant authorises only one initial outreach, never ongoing market
   assert.doesNotMatch(sendEmail, /emailConsentAction === "marketing"/);
   assert.match(outreachMigration, /Only consent that has been granted and not yet used can be withdrawn/);
   assert.match(outreachMigration, /clear affirmative response to the one-time request/);
+  assert.doesNotMatch(outreachMigration, /set search_path = ''\\s+as \\$(?!\\$)/);
 });

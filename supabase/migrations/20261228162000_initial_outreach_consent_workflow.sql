@@ -318,7 +318,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_lead public.leads%rowtype;
   v_evidence text := trim(coalesce(p_evidence, ''));
