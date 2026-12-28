@@ -57,7 +57,7 @@ const leads = [
   {
     id: "lead-zulu", business_name: "Zulu Market", contact_name: "Lee Mokoena",
     email: "lee@example.invalid", phone: "0000000001", service_interest: "Branding",
-    status: "interested", source: "Website", estimated_value: 4500,
+    status: "new", source: "Website", estimated_value: 4500,
     email_consent_required: true, email_consent_status: "not_requested",
     next_follow_up: "2026-10-25", assigned_to: null, created_at: "2026-10-02T12:00:00Z",
     updated_at: new Date().toISOString()
@@ -641,6 +641,29 @@ async function main() {
           return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "http://127.0.0.1:4173" }, body: "" });
         }
       }
+      if (method === "POST" && url.pathname === "/rest/v1/rpc/begin_swayphics_lead_consent_request") {
+        const body = JSON.parse(request.postData() || "{}");
+        const record = leads.find(item => String(item.id) === String(body.p_lead_id));
+        if (record && record.email_consent_required === true && record.email_consent_status === "not_requested") {
+          record.email_consent_status = "sending";
+          record.email_consent_channel = null;
+          if (record.status === "new") record.status = "contacted";
+          metrics.mockedTableActionWrites.push({
+            method,
+            path: url.pathname,
+            id: record.id,
+            status: record.status,
+            email_consent_status: record.email_consent_status
+          });
+          return route.fulfill(jsonResponse({
+            success: true,
+            lead_id: record.id,
+            email_consent_status: record.email_consent_status,
+            lead_status: record.status,
+            awaiting_channel_selection: true
+          }));
+        }
+      }
       if (method === "POST" && url.pathname === "/rest/v1/rpc/set_swayphics_lead_manual_contact") {
         const body = JSON.parse(request.postData() || "{}");
         const record = leads.find(item => String(item.id) === String(body.p_lead_id));
@@ -1043,9 +1066,15 @@ async function main() {
       chip: button.parentElement.querySelector(".sway-lead-consent-chip")?.textContent.trim() || ""
     }));
     assert.deepEqual(consentUiState, {
-      label: "Request consent",
-      chip: "Initial outreach consent not requested"
-    }, "the consent-required lead should be annotated exactly once before its permission-request composer opens");
+      label: "Awaiting consent",
+      chip: "Awaiting consent"
+    }, "starting the one-time consent request should immediately replace the action and status with Awaiting consent");
+    assert.equal(leads.find(item => item.id === "lead-zulu").status, "contacted",
+      "starting the consent workflow should move a New lead to Contacted");
+    assert.ok(metrics.mockedTableActionWrites.some(item =>
+      item.path === "/rest/v1/rpc/begin_swayphics_lead_consent_request" &&
+      item.id === "lead-zulu" && item.status === "contacted"
+    ), "the dashboard should start consent through the guarded database RPC");
     // Let MutationObserver callbacks settle. A repeated annotation mutation
     // previously created an endless callback loop and locked the browser tab.
     await page.waitForTimeout(150);
