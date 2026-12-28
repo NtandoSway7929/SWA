@@ -106,6 +106,8 @@ test("WhatsApp consent and the initial WhatsApp outreach use protected one-time 
   assert.match(outreachMigration, /claim_swayphics_lead_whatsapp_consent_request/);
   assert.match(outreachMigration, /record_swayphics_lead_whatsapp_consent_request_sent/);
   assert.doesNotMatch(outreachMigration, /set search_path = ''\s+as \$(?!\$)/);
+  assert.doesNotMatch(outreachMigration, /^\$;$/m);
+  assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_email_sent\([\s\S]*?\nend;\n\$\$;/);
   assert.match(outreachMigration, /claim_swayphics_lead_initial_outreach/);
   assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_sent/);
   assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_email_sent/);

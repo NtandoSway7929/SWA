@@ -375,7 +375,7 @@ begin
     'recorded_at', v_now
   );
 end;
-$;
+$$;
 
 revoke all on function public.record_swayphics_lead_initial_outreach_email_sent(uuid, text, text, uuid)
   from public, anon, authenticated;
