@@ -45,7 +45,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y \
-  ca-certificates curl git openssl nftables python3 python3-dev \
+  ca-certificates curl git openssl nftables python3 python3-babel python3-dev \
   python3-venv python-is-python3 build-essential \
   uwsgi uwsgi-plugin-python3 libxslt1-dev zlib1g-dev libffi-dev libssl-dev
 
