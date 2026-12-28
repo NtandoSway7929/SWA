@@ -50,7 +50,6 @@
       ".sway-lead-whatsapp-consent-action{display:block;width:100%;text-align:left;white-space:normal}",
       ".sway-lead-whatsapp-consent-action[disabled]{opacity:.65;cursor:not-allowed}",
       ".sway-lead-whatsapp-link[hidden]{display:none!important}",
-      ".sway-lead-whatsapp-link[hidden]{display:none!important}",
       ".sway-lead-whatsapp-permission-note{display:block;margin:5px 8px;color:#68758a;font:500 10px/1.45 Montserrat,Arial,sans-serif}",
       ".sway-lead-whatsapp-guard[hidden],.sway-lead-whatsapp-consent-action[hidden]{display:none!important}"
     ].join("");
