@@ -19,6 +19,7 @@ function runFirewall(hookEnabled, existingJump = false) {
   if (existingJump) {
     fs.writeFileSync(path.join(jumpStatePath, "searxng"), "present");
     fs.writeFileSync(path.join(jumpStatePath, "crawler"), "present");
+    fs.writeFileSync(path.join(jumpStatePath, "host"), "present");
   }
   const fakeIptables = `#!/bin/sh
 printf '%s\\n' "$*" >> "$IPTABLES_LOG"
@@ -39,6 +40,13 @@ case "$*" in
     ;;
   "-D DOCKER-USER -s 172.30.24.10/32 "*)
     rm -f "$IPTABLES_JUMP_STATE/crawler"
+    exit 0
+    ;;
+  "-C INPUT -j BOF-HOST-ACCESS")
+    [ -f "$IPTABLES_JUMP_STATE/host" ] && exit 0 || exit 1
+    ;;
+  "-D INPUT -j BOF-HOST-ACCESS")
+    rm -f "$IPTABLES_JUMP_STATE/host"
     exit 0
     ;;
 esac
@@ -124,4 +132,27 @@ test("firewall moves an existing source jump to the top instead of trusting its 
   const insertCrawlerJump = commands.indexOf("-I DOCKER-USER 1 -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS");
   assert.ok(deleteSearxJump >= 0 && deleteSearxJump < insertSearxJump);
   assert.ok(deleteCrawlerJump >= 0 && deleteCrawlerJump < insertCrawlerJump);
+});
+
+
+test("firewall blocks SearXNG and Crawl4AI from host INPUT services", () => {
+  const result = runFirewall(true);
+  assert.equal(result.status, 0, result.stderr);
+  const commands = result.log.trim().split("\n");
+  assert.ok(commands.includes("-A BOF-HOST-ACCESS -s 172.30.23.10/32 -j DROP"));
+  assert.ok(commands.includes("-A BOF-HOST-ACCESS -s 172.30.24.10/32 -j DROP"));
+  const inputInsert = commands.indexOf("-I INPUT 1 -j BOF-HOST-ACCESS");
+  const hostRuleSearx = commands.indexOf("-A BOF-HOST-ACCESS -s 172.30.23.10/32 -j DROP");
+  const hostRuleCrawler = commands.indexOf("-A BOF-HOST-ACCESS -s 172.30.24.10/32 -j DROP");
+  assert.ok(hostRuleSearx >= 0 && hostRuleCrawler > hostRuleSearx);
+  assert.ok(inputInsert > hostRuleCrawler, "host chain is populated before it is attached to INPUT");
+});
+
+test("firewall removes and repositions an existing host INPUT jump", () => {
+  const result = runFirewall(true, true);
+  assert.equal(result.status, 0, result.stderr);
+  const commands = result.log.trim().split("\n");
+  const deleteHostJump = commands.indexOf("-D INPUT -j BOF-HOST-ACCESS");
+  const insertHostJump = commands.indexOf("-I INPUT 1 -j BOF-HOST-ACCESS");
+  assert.ok(deleteHostJump >= 0 && deleteHostJump < insertHostJump);
 });
