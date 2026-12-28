@@ -31,6 +31,7 @@ add_chain_rule() {
 
   # Drop private, loopback, link-local, carrier-grade NAT, reserved,
   # documentation, benchmark, multicast and future-use destinations.
+  # Also deny globally reachable IANA special-purpose service networks.
   for range in \
     0.0.0.0/8 \
     10.0.0.0/8 \
@@ -39,7 +40,6 @@ add_chain_rule() {
     169.254.0.0/16 \
     172.16.0.0/12 \
     192.0.0.0/24 \
-    # IANA special-purpose service networks are deliberately denied even though globally reachable. \
     192.31.196.0/24 \
     192.52.193.0/24 \
     192.175.48.0/24 \
