@@ -66,7 +66,7 @@ test("installer pins host platform and source versions and generates secrets loc
   assert.match(installer, /-m pip install/);
   assert.match(installer, /requirements\.txt/);
   assert.match(installer, /openssl rand -hex 32/);
-  assert.match(installer, /chmod 0600 \/etc\/bof/);
+  assert.match(installer, /chmod 0600 \/etc\/bof\/searxng\\.env/);
   assert.match(installer, /BOF_VM_PUBLIC_IPV4/);
   assert.match(installer, /apply-bof-egress-firewall\.service/);
 });
