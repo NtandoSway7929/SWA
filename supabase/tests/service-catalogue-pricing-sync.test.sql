@@ -112,11 +112,27 @@ select extensions.is(
     'range|800.00|650.00|950.00|R650–R950',
     'Company Registration uses the approved service-fee range and R800 midpoint default'
 );
+select extensions.ok(
+    (select active is false from public.services where name='Website Design — Launch Page'),
+    'the former Launch Page catalogue row is retained but inactive for new quotes'
+);
 select extensions.is(
-    (select default_price::text || '|' || price_label
-       from public.services where name='Website Design — Launch Page' and active),
-    '4500.00|R4,500',
-    'Launch Page website pricing remains unchanged'
+    (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
+       from public.services where name='Website Design — Essentials' and active),
+    '1950.00|1950.00|1950.00|R1,950',
+    'Essentials is one page at the approved fixed price'
+);
+select extensions.is(
+    (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
+       from public.services where name='Website Design — Essentials Plus' and active),
+    '2950.00|2950.00|2950.00|R2,950',
+    'Essentials Plus is up to three pages at the total package price'
+);
+select extensions.ok(
+    (select description like '%R2,950 total%'
+         and description like '%Select this instead of, not in addition to, Website Design — Essentials%'
+       from public.services where name='Website Design — Essentials Plus' and active),
+    'Essentials Plus is described as an alternative total package, not an additional charge'
 );
 select extensions.is(
     (select default_price::text || '|' || price_label
@@ -152,11 +168,11 @@ select extensions.is(
       where lower(name) = any (array[
         'logo','business identity kit','business card','letterhead','flyer / poster',
         'packaging','apparel','google business profile setup',
-        'appointment / booking setup','website design'
+        ('appointment / booking setup','website design','website design — launch page')
       ]::text[])
         and active = false),
-    10,
-    'legacy aliases are retained but retired from future quote and invoice selection'
+    11,
+    'legacy aliases and the former Launch Page are retained but retired from future quote and invoice selection'
 );
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || active::text
@@ -237,12 +253,12 @@ select extensions.is(
             'Packaging Design','Apparel Design','Company Registration','Google Business Profile',
             'Professional Email Setup','Digital Business Card / Link-in-Bio',
             'Appointment / Booking System','AI Customer Reply Setup','Review Collection System',
-            'Website Design — Launch Page','Website Design — Essential Business',
+            'Website Design — Essentials','Website Design — Essentials Plus','Website Design — Essential Business',
             'Website Design — Professional Business','Website Design — Advanced Business',
             'E-commerce Website','Basic Website Care','Managed Website & Digital Support'
         ]::text[])),
-    23,
-    'all 23 canonical public services have one active admin catalogue record'
+    24,
+    'all 24 canonical public services have one active admin catalogue record'
 );
 select extensions.is(
     (select count(*)::integer
