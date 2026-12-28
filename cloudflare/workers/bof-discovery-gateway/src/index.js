@@ -607,7 +607,8 @@ async function handleRetrieve(request, env, id) {
         crawler_waiting_queue_limit: 0,
         no_recursive_crawl: true,
         content_is_untrusted_source_material: true,
-        no_persistence: true
+        no_candidate_or_page_content_persistence: true,
+        concurrency_lock_stores_only_token_and_expiry: true
       }
     }, 200, id);
   } catch {
