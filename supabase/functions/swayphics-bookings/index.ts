@@ -479,7 +479,9 @@ async function manageAdminBooking(
     );
   }
 
-  const { data: userData, error: userError } = await service.auth.getUser(token);
+  const { data: userData, error: userError } = await service.auth.getUser(
+    token,
+  );
   if (userError || !userData.user) {
     return jsonResponse(
       { ok: false, error: "Administrator authentication is required." },
