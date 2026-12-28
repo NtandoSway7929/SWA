@@ -58,16 +58,20 @@ add_chain_rule() {
   iptables -A "$chain" -p udp -d 1.0.0.1 --dport 53 -j ACCEPT
   iptables -A "$chain" -p tcp -d 1.0.0.1 --dport 53 -j ACCEPT
 
-  # Permit response traffic for already-approved outbound sessions.
+  # Permit packets belonging to established outbound flows, but only after
+  # the private/reserved destination deny list above has been evaluated.
   iptables -A "$chain" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 
   # Restrict application egress to public HTTP and HTTPS destinations.
   iptables -A "$chain" -p tcp -m multiport --dports "$ports" -j ACCEPT
   iptables -A "$chain" -j DROP
 
-  if ! iptables -C DOCKER-USER -s "$subnet" -j "$chain" 2>/dev/null; then
-    iptables -I DOCKER-USER 1 -s "$subnet" -j "$chain"
-  fi
+  # Keep each source-scoped policy at the very top of DOCKER-USER. Remove
+  # stale/duplicate copies first so an earlier broad ACCEPT cannot bypass it.
+  while iptables -C DOCKER-USER -s "$subnet" -j "$chain" 2>/dev/null; do
+    iptables -D DOCKER-USER -s "$subnet" -j "$chain"
+  done
+  iptables -I DOCKER-USER 1 -s "$subnet" -j "$chain"
 }
 
 add_chain_rule "BOF-SEARXNG-EGRESS" "172.30.23.10/32" "443"
