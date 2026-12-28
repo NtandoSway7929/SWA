@@ -21,7 +21,9 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  not has_table_privilege('authenticated', 'public.swayphics_bookings', 'insert,update,delete'),
+  not has_table_privilege('authenticated', 'public.swayphics_bookings', 'insert')
+  and not has_table_privilege('authenticated', 'public.swayphics_bookings', 'update')
+  and not has_table_privilege('authenticated', 'public.swayphics_bookings', 'delete'),
   'authenticated admins receive no direct booking write privileges'
 );
 
