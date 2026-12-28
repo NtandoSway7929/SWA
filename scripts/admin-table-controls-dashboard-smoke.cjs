@@ -1044,7 +1044,7 @@ async function main() {
     }));
     assert.deepEqual(consentUiState, {
       label: "Request consent",
-      chip: "Email consent not requested"
+      chip: "Initial outreach consent not requested"
     }, "the consent-required lead should be annotated exactly once before its permission-request composer opens");
     // Let MutationObserver callbacks settle. A repeated annotation mutation
     // previously created an endless callback loop and locked the browser tab.
