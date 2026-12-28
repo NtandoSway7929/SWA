@@ -32,7 +32,7 @@ assert.equal(links.buildUrl("+27 81 234 5678", "Consent? Yes & no"), "https://wa
 console.log("Lead WhatsApp contact tests passed.");
 
 const consentUi = fs.readFileSync(path.join(root, "admin-dashboard", "standard-lead-email-consent.js"), "utf8");
-assert.ok(dashboardHtml.includes('src="standard-lead-email-consent.js?v=20261228-initial-outreach-consent-1"'), "unified initial-outreach consent workflow must load in the admin dashboard");
+assert.ok(dashboardHtml.includes('src="standard-lead-email-consent.js?v=20261228-initial-outreach-consent-2"'), "unified initial-outreach consent workflow must load in the admin dashboard");
 assert.ok(!dashboardHtml.includes('src="standard-lead-whatsapp-consent.js?'), "the separate legacy WhatsApp consent gate must not load");
 assert.ok(consentUi.includes('buildUrl(lead.phone, message || "")'), "WhatsApp consent request must use the verified stored number with a prefilled message");
 assert.ok(consentUi.includes('claim_swayphics_lead_whatsapp_consent_request'), "WhatsApp consent request must claim the shared one-time request lock");
