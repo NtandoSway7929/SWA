@@ -72,6 +72,7 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /--redirect-url/);
   assert.ok(runner.includes('TEST_REDIRECT_PUBLIC_IP="8.8.8.8"'));
   assert.ok(runner.includes('ip route get "$TEST_REDIRECT_PUBLIC_IP"'));
+  assert.ok(runner.includes('ip route add "$TEST_REDIRECT_PUBLIC_IP/32" via 10.77.77.2 dev "$HOST_VETH"'));
   assert.ok(runner.includes('[[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]]'));
   assert.ok(runner.includes('--redirect-to "http://$TEST_CANARY_IP'));
   assert.ok(runner.includes('ip route del "$TEST_REDIRECT_PUBLIC_IP/32"'));
