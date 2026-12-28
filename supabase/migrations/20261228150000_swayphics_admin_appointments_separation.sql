@@ -1,5 +1,5 @@
 -- Keep prospect appointments in their dedicated booking workflow.
--- New bookings no longer create mirrored website_enquiries records.
+-- New bookings are no longer mirrored into the enquiry table.
 -- Active Swayphics administrators receive read-only Data API access to bookings.
 
 alter table public.swayphics_bookings enable row level security;
@@ -20,7 +20,7 @@ using ((select public.is_swayphics_admin()));
 
 -- Retain the existing transaction-safe booking implementation, validation,
 -- collision lock, 24-hour rule, booking reference and booking-row insert.
--- The former website_enquiries insert is deliberately removed.
+-- The former enquiry insert is deliberately removed.
 create or replace function public.create_swayphics_prospect_booking(
   p_appointment_type text,
   p_full_name text,
