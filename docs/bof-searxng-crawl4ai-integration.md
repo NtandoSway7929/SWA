@@ -52,7 +52,7 @@ Relevant current documentation:
 - [Oracle Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 - [Crawl4AI self-hosting requirements and image versions](https://docs.crawl4ai.com/core/self-hosting/)
 
-Oracle sign-up generally requires phone and payment-card verification for most users, and a temporary verification authorisation may appear. It is not appropriate to proceed unless the account owner is comfortable with that verification and has strict spending controls. Do not upgrade to Pay As You Go for this BOF pilot.
+Oracle sign-up generally requires phone and payment-card verification for most users, and a temporary verification authorisation may appear. It is not appropriate to proceed unless the account owner is comfortable with that verification and has strict spending controls. **The Always Free compute allocation does not prove that public IPv4/NAT connectivity for this stack is also free.** Verify the complete configuration in Oracle's cost estimator before provisioning; if the expected recurring cost is not R0, do not deploy. Do not upgrade to Pay As You Go for this BOF pilot.
 
 ### Rejected for this crawler workload: Render Free
 
@@ -80,7 +80,7 @@ The Compose deployment must also enforce host/network egress controls on crawler
 
 ## Release gates still outstanding
 
-- Create and harden the private VM and Docker runtime, with budget alarms/quotas and a verified shutdown procedure.
+- Confirm that the complete compute + public network egress configuration has a R0 estimate; only then create and harden the VM and Docker runtime, with budget alarms/quotas and a verified shutdown procedure.
 - Pin exact SearXNG image digest/commit and Crawl4AI 0.9.7 (or later reviewed patched release); review AGPL-3.0 obligations for SearXNG and lock dependencies.
 - Configure private Tunnel routes and Access service-token policies.
 - Implement and test host-level SSRF/egress isolation against DNS rebinding, redirects, IPv4 and IPv6 private ranges, metadata endpoints and alternate IP encodings.
