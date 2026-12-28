@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(39);
+select extensions.plan(42);
 
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label
@@ -113,16 +113,23 @@ select extensions.is(
     'Company Registration uses the approved service-fee range and R800 midpoint default'
 );
 select extensions.is(
-    (select default_price::text || '|' || price_label
-       from public.services where name='Website Design — Launch Page' and active),
-    '4500.00|R4,500',
-    'Launch Page website pricing remains unchanged'
+    (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || pricing_type
+       from public.services where name='Website Design — Essentials' and active),
+    '1950.00|1950.00|1950.00|R1,950|fixed',
+    'Essentials is a fixed-price one-page website package'
 );
 select extensions.is(
-    (select default_price::text || '|' || price_label
-       from public.services where name='Website Design — Essential Business' and active),
-    '8500.00|R8,500',
-    'Essential Business website pricing remains unchanged'
+    (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || pricing_type
+       from public.services where name='Website Design — Essentials Plus' and active),
+    '2950.00|2950.00|2950.00|R2,950|fixed',
+    'Essentials Plus is a fixed-price website package for up to three pages'
+);
+select extensions.is(
+    (select count(*)::integer from public.services
+      where active
+        and name = any (array['Website Design — Launch Page','Website Design — Essential Business']::text[])),
+    0,
+    'superseded Launch Page and Essential Business entries are not offered for new work'
 );
 select extensions.is(
     (select default_price::text || '|' || price_label
@@ -219,6 +226,11 @@ select extensions.ok(
     (select description like '%CIPC, statutory and other third-party charges are additional%'
        from public.services where name='Launch Package' and active),
     'Launch Package clarifies that CIPC and statutory charges are additional'
+);
+select extensions.ok(
+    (select description like '%responsive one-page Essentials website of up to five content sections%'
+       from public.services where name='Launch Package' and active),
+    'Launch Package references the revised Essentials website offer'
 );
 select extensions.ok(
     (select description like '%applicable CIPC, statutory and other third-party charges are additional%'
