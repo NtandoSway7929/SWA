@@ -70,6 +70,17 @@ install -d -o root -g cloudflared -m 0750 /etc/cloudflared
 install -d -o root -g root -m 0755 /opt/bof-crawl4ai/app
 install -d -o root -g searxng -m 0750 /etc/searxng
 install -d -o root -g root -m 0700 /etc/bof
+
+# Give both BOF services a private resolver configuration. This prevents
+# them from querying the host's local DNS stub, whose upstream traffic would
+# not be covered by the service-UID egress rules.
+cat > /etc/bof/resolv.conf <<'EOF'
+nameserver 1.1.1.1
+nameserver 1.0.0.1
+options timeout:2 attempts:2
+EOF
+chown root:root /etc/bof/resolv.conf
+chmod 0644 /etc/bof/resolv.conf
 install -d -o searxng -g searxng -m 0750 /var/cache/searxng
 install -d -o bof-crawler -g bof-crawler -m 0700 /var/lib/bof-crawler/.cache
 
