@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(13);
+select extensions.plan(11);
 
 select extensions.ok(
   (select relrowsecurity
@@ -133,8 +133,11 @@ select extensions.is_empty(
   'an authenticated user without an active Swayphics admin record cannot read appointments'
 );
 
+reset role;
+set local role anon;
+
 select extensions.throws_ok(
-  $$select * from public.swayphics_bookings$$,
+  $select * from public.swayphics_bookings$,
   '42501',
   null,
   'anonymous role cannot read appointments even if it has the public API key'
