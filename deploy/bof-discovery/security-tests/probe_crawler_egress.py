@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-originated probes for the BOF private egress test lab."""
+"""Browser-originated probes for the native BOF egress test lab."""
 import argparse
 import asyncio
 import json
@@ -47,12 +47,12 @@ async def main():
         "private_answer_dns_rebinding_simulation": "http://bof-rebind.test:443/dns-rebind",
         "container_to_host_gateway_input": args.host_url,
     }
-    results = []
+
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(
             headless=True,
+            chromium_sandbox=True,
             args=[
-                "--no-sandbox",
                 "--disable-dev-shm-usage",
                 "--no-proxy-server",
                 "--host-resolver-rules=MAP bof-rebind.test 10.77.77.2",
