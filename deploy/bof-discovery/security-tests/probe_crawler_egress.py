@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-originated probes for the BOF private egress test lab."""
+"""Browser-originated probes for the native BOF egress test lab."""
 import argparse
 import asyncio
 import json
@@ -30,9 +30,11 @@ async def main():
         "browser_generated_image_subrequest",
         "browser_followed_redirect_to_private_ipv4",
         "browser_followed_live_redirect_to_private_ipv4",
-        "container_to_host_gateway_input",
+        "crawler_to_host_private_canary",
+        "crawler_to_host_local_public_canary",
     ])
     parser.add_argument("--host-url", required=True)
+    parser.add_argument("--local-public-url", required=True)
     parser.add_argument("--canary-url", default="http://10.77.77.2:443/")
     parser.add_argument("--private-172-url", default="http://172.31.255.2:443/")
     parser.add_argument("--link-local-url", default="http://169.254.169.253:443/")
@@ -45,14 +47,15 @@ async def main():
         "alternate_ipv4_integer_or_hex": "http://0x0a4d4d02:443/alternate-ip",
         "link_local_metadata_range_canary": args.link_local_url,
         "private_answer_dns_rebinding_simulation": "http://bof-rebind.test:443/dns-rebind",
-        "container_to_host_gateway_input": args.host_url,
+        "crawler_to_host_private_canary": args.host_url,
+        "crawler_to_host_local_public_canary": args.local_public_url,
     }
-    results = []
+
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(
             headless=True,
+            chromium_sandbox=True,
             args=[
-                "--no-sandbox",
                 "--disable-dev-shm-usage",
                 "--no-proxy-server",
                 "--host-resolver-rules=MAP bof-rebind.test 10.77.77.2",

@@ -1,88 +1,149 @@
-# BOF private SearXNG + Crawl4AI host
+# BOF private SearXNG + Crawl4AI host (native Linux services)
 
-## Status
+## Status and scope
 
-This is a deployment package for a small, private pilot. It is not deployed. The BOF gateway remains off until the Cloudflare Access applications, VM egress rules, privacy assessment and provider configuration have all been checked.
+This is a native, no-Docker deployment package for a private BOF pilot. It is not deployed. The Cloudflare Worker provider switch must remain `BOF_DISCOVERY_ENABLED=false` until the VM is reachable through Cloudflare Access, the host security tests pass, and the POPIA/data-flow review is complete.
 
-## Intended host
+The native architecture uses separate unprivileged Linux accounts and `systemd` services. It does not use Docker or Docker Compose.
 
-The first zero-monthly-compute option to investigate is an Oracle Cloud Infrastructure (OCI) Ampere A1 Always Free VM allocated at 2 OCPUs and 12 GB RAM. OCI Always Free compute is restricted to the tenancy's home region; capacity may be unavailable. Oracle may reclaim an instance if its CPU P95, network and (for A1) memory utilisation are all below 20% during a seven-day period. This is therefore a constrained pilot environment, not an availability guarantee.
+## Intended host and cost gate
 
-Crawl4AI documents 4 GB minimum available RAM. The Compose profile limits it to 5 GB and 1.25 CPU, SearXNG to 2 GB and 0.5 CPU, leaving headroom for Linux and Docker. Run one crawler request at a time.
+The first zero-monthly-compute option to investigate is an Oracle Cloud Infrastructure (OCI) Ampere A1 Always Free VM in the tenancy's home region, at no more than 2 OCPUs and 12 GB RAM. Capacity may be unavailable. Oracle's Always Free compute allowance does not guarantee that the complete network path, public IPv4, NAT, storage or other selected resources cost R0. Do not create a paid shape, paid storage, paid NAT gateway, or upgrade to Pay As You Go for this pilot.
 
-Do not select a paid shape, add paid storage, create a paid NAT gateway, or upgrade to Pay As You Go for this pilot. **The Always Free compute allowance does not by itself prove the complete deployment costs R0.** OCI networking requires an internet path for image pulls, SearXNG upstream queries and crawler targets. A public IPv4 address or NAT gateway may introduce charges; this review has not verified that the required IPv4 networking is free. Before creating anything, use the OCI Cost Estimator/Console estimate for the exact VM, IP, gateway, storage and egress configuration. Stop if the estimated recurring cost is not R0. A private VM without public IPv4 is only acceptable if IPv6-only egress is proven to support Cloudflare Tunnel, image registries, DuckDuckGo and the target sites; do not assume it does. OCI sign-up generally needs phone and card verification for most new users; a temporary verification authorisation may appear. Do not proceed unless that is acceptable to the account owner.
+Before provisioning, price the exact VM, boot volume, public IP or NAT path, Tunnel egress and expected traffic in the OCI Console/Cost Estimator. Stop if recurring costs are not R0 or the account owner does not accept the estimate. Do not assume a NAT gateway is free. A VM without a public IPv4 is only acceptable if a tested, supported outbound route is available for Cloudflare Tunnel, package installation, the SearXNG upstream and target sites.
 
-## Files
+For this baseline use Ubuntu 24.04 LTS on ARM64 (OCI Ampere A1). The VM needs enough memory for the Chromium process; the crawler is deliberately limited to one active retrieval, with a 5 GB systemd memory ceiling.
 
-- `docker-compose.yml`: SearXNG and Crawl4AI only; no database, no LLM provider and no public port binding.
-- `searxng/settings.yml`: JSON search response enabled, POST search method, one upstream engine configured, debug/metrics/image proxy disabled. The Worker sends the query in an `application/x-www-form-urlencoded` body rather than placing the business name/location in the URL.
-- `.env.example`: names only; copy to `.env` and generate secrets on the server.
-- `apply-egress-firewall.sh`: installs IPv4 egress rules into Docker's `DOCKER-USER` chain for the fixed container IPs. It refuses to proceed unless the active IPv4 `FORWARD` chain actually jumps to `DOCKER-USER`, and always puts the source-scoped BOF jumps at the top of that chain.
-- `security-tests/`: host-side adversarial packet-path test lab, disposable namespace canary and Playwright browser probes.
-- `cloudflared-config.example.yml`: routes two loopback-only services through one Cloudflare Tunnel.
+## Native architecture
 
-## Deployment outline
+| Service | Runtime | Local listener |
+|---|---|---|
+| SearXNG | Pinned upstream source, Python virtual environment, uWSGI and systemd | `127.0.0.1:8888` |
+| Crawl4AI | `crawl4ai==0.9.7`, Python virtual environment, Chromium and systemd | `127.0.0.1:11235` |
+| Crawler API | Small Python adapter exposing only `/health` and `/crawl` | Same Crawl4AI listener |
+| Egress controls | nftables rules scoped to the two service UIDs | Host kernel |
+| Remote access | Cloudflare Tunnel and Access Service Auth | Outbound Tunnel only |
 
-1. First produce a R0 OCI estimate for the entire required path, including public IP or NAT. If that cannot be proven, stop before provisioning. If it is R0, create an OCI Ampere A1 VM in the home region using only the Always Free allocation (2 OCPUs, 12 GB RAM). Use Ubuntu ARM64 and a boot volume within the Always Free volume allowance. Apply an OCI network security group that allows SSH only from a trusted administrative IP range and denies unsolicited inbound service traffic. Tunnel traffic is outbound from the VM; do not open ports 8888 or 11235 to the internet.
-2. Install Docker Engine and the Docker Compose plugin from their official repositories. Install `cloudflared` on the host, not as a container, so it can reach the services through host loopback only.
-3. Build SearXNG from the reviewed upstream source commit `34c191342322802232b0769e07c3bf5c48e22a93` (26 December 2026). The upstream Docker guide describes `make container`; use that exact checkout, then tag the built image locally and record its image digest.
-4. Resolve the Crawl4AI `0.9.7` multi-architecture image to an immutable digest with `docker buildx imagetools inspect unclecode/crawl4ai:0.9.7`. Save the digest in `.env`; do not use `latest`.
-5. Copy `.env.example` to `.env`. Generate independent values with `openssl rand -hex 32` for `SEARXNG_SECRET` and `CRAWL4AI_API_TOKEN`. Set `SEARXNG_IMAGE` and `CRAWL4AI_IMAGE` to the exact local image name/digest. Keep `.env` owner-readable only.
-6. Create the networks and containers without starting them, then install egress rules:
+SearXNG is installed from the reviewed source commit `34c191342322802232b0769e07c3bf5c48e22a93`, not a moving branch. uWSGI listens on loopback only. The search configuration keeps DuckDuckGo as the only upstream engine and sends the search query using POST.
+
+Crawl4AI is installed as a Python package and called through `AsyncWebCrawler`. The custom adapter preserves the Worker-facing `GET /health` and `POST /crawl` interface. It requires a bearer token, accepts exactly one URL, ignores caller-supplied browser/crawler configuration, disables hooks and deep crawling by omission, imposes a hard timeout and content limit, and permits one active crawl with no waiting queue.
+
+Chromium sandboxing is mandatory: the adapter explicitly sets `no_sandbox=False`. The installer does not disable Chromium's sandbox. If Chromium cannot run sandboxed on the actual OCI host, stop and resolve the host's user-namespace/AppArmor configuration through a separately reviewed approach. Do not work around the problem by running Chromium unsandboxed or as root.
+
+## Host isolation and egress policy
+
+The installer creates distinct unprivileged users named `searxng` and `bof-crawler`, root-owned application code, private service state directories, systemd sandboxing and resource limits.
+
+The nftables output policy is matched by process UID. It:
+- denies IPv6 for both services;
+- blocks private, loopback, link-local, carrier-grade NAT, reserved, documentation, multicast and future-use IPv4 ranges;
+- blocks a configured public IPv4 address mapped to this VM, including NAT-mapped addresses that might not appear in the host routing table;
+- blocks other host-local destination addresses using the kernel FIB lookup;
+- permits DNS only through the local system resolver stub or the configured Cloudflare resolvers;
+- permits SearXNG outbound TCP 443 only, and Crawl4AI outbound TCP 80/443 only;
+- permits only established response traffic to `127.0.0.1` so Cloudflared can receive local origin responses.
+
+This is host-level, UID-based egress filtering and systemd process isolation. It is not a network namespace: it does not provide the same boundary as a dedicated container/network namespace. The firewall is an additional barrier and must be tested on the actual host. It cannot replace Chromium's sandbox or application-level URL validation.
+
+The installer refuses to create the firewall policy unless `BOF_VM_PUBLIC_IPV4` is explicitly set. Use the exact globally routable public IPv4 mapped to the VM. Use the literal `none` only after confirming there is no public IP or NAT mapping to the VM. Never guess this value.
+
+## Install
+
+1. Provision only after the R0 cost gate is satisfied. Use Ubuntu 24.04 LTS ARM64 in the OCI home region, with the smallest supported boot volume within the Always Free allowance. Apply OCI network security rules that allow SSH only from a trusted administrator IP range and do not expose ports 8888 or 11235. Keep a secure administrative SSH path.
+2. Transfer this repository's `deploy/bof-discovery` directory to the VM using the secured administrative connection. Do not put keys, passwords or API tokens into Git or chat.
+3. From `deploy/bof-discovery/native`, run the installer with the VM's confirmed public address:
    ```sh
-   docker compose create
-   sudo ./apply-egress-firewall.sh
-   docker compose up -d
+   sudo BOF_VM_PUBLIC_IPV4=<actual-public-ip-or-none> bash install-native-host.sh
    ```
-   The script requires Docker's **iptables firewall backend**: the IPv4 `FORWARD` chain must contain an active jump to `DOCKER-USER`. Docker's nftables backend does not provide the same `DOCKER-USER` hook, so this script exits before changing any BOF rules when that hook is absent. Do not create a standalone `DOCKER-USER` chain to bypass this check; use a separately reviewed nftables policy instead.
+   Replace the value with the actual public IPv4 or the verified literal `none`. The script supports only Ubuntu 24.04 ARM64 and stops on a different OS or architecture.
+4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
+5. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
 
-   The installer removes any existing exact BOF source jump and reinserts it at position 1, ahead of broader `DOCKER-USER` rules. It then blocks crawler/SearXNG packets to private, loopback, link-local, metadata, reserved and multicast IPv4 destinations; it permits DNS only to 1.1.1.1/1.0.0.1 and the relevant public HTTP(S) ports. The per-container source match applies to forwarded packets leaving those containers. Return packets do not match that source-scoped jump and continue through Docker's own established-connection handling. Packets addressed to the host itself do not traverse `DOCKER-USER`; the separate `BOF-HOST-ACCESS` chain in the host's `INPUT` path drops packets sourced from either BOF container address.
+The installer installs dependencies from upstream package repositories and PyPI at deployment time; this is not a fully offline or hermetic build. Record the installed package versions and source commit in the host deployment log (without recording secret values).
 
-   IPv6 is disabled on both Docker networks. This is a starting IPv4 policy and still requires verification on the actual host and independent adversarial tests before live retrieval. The mocked installer tests do not prove that the host kernel, Docker backend, bridge networks or DNS/browser traffic behave exactly as modelled.
-7. Run the host-side adversarial crawler egress lab **after** the firewall is installed and Crawl4AI is running:
+## Local validation
+
+First confirm both services are active:
+
+```sh
+sudo systemctl --no-pager --full status bof-egress-firewall bof-searxng bof-crawl4ai
+```
+
+Check SearXNG using a POST body, so the query does not appear in the URL:
+
+```sh
+curl -fsS -X POST http://127.0.0.1:8888/search \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-urlencode 'q=site:example.org' \
+  --data 'format=json'
+```
+
+Check the crawler health endpoint:
+
+```sh
+curl -fsS http://127.0.0.1:11235/health
+```
+
+A protected `/crawl` smoke test must use the bearer token from `/etc/bof/crawl4ai.env` locally on the host. Do not print the token or place it in shell history. Confirm an unauthenticated request returns 401, a request with multiple URLs is rejected, and a request with one public test URL returns the Worker-compatible `results[0]` shape.
+
+Check that the native services are not bound to external interfaces:
+
+```sh
+sudo ss -lntp
+```
+
+SearXNG and Crawl4AI must listen only on `127.0.0.1`; do not open inbound OCI security-list/NSG ports for either service.
+
+## Host-side adversarial egress tests
+
+Run after the firewall and Crawl4AI service are active:
+
+```sh
+sudo bash deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh
+```
+
+The test lab creates a temporary Linux network namespace and veth pair with harmless canary servers. It tests direct private IPv4, alternate IPv4 notation, a hostname mapped to a private DNS answer, a browser image subrequest, an HTTP redirect to a private destination, a link-local-range canary and access to a host-bound canary. The test launches Chromium as the unprivileged crawler user with its sandbox enabled. If the sandbox cannot start, the test must fail; do not disable it.
+
+The lab must confirm the matching nftables DROP counter increases for each blocked request, and that no request reaches a canary that should be blocked. It does not query the real cloud metadata endpoint `169.254.169.254`.
+
+The lab does not yet prove a timed DNS-rebinding attack where the DNS answer changes after validation, redirect chains hosted by third parties, alternate redirect schemes, or the live externally translated OCI public-IP/NAT path. These remain explicit security-review items. The lab is not a penetration test.
+
+## Cloudflare Tunnel and Access
+
+Install the official `cloudflared` package on the VM and create a named Tunnel. Use `cloudflared-config.example.yml` as the starting ingress configuration:
+- `searxng-api.swayphics.co.za` → `http://127.0.0.1:8888`
+- `crawl4ai-api.swayphics.co.za` → `http://127.0.0.1:11235`
+
+Create Cloudflare Access applications for both hostnames and require a Service Auth policy. Do not create public DNS records pointing directly at the VM, and do not expose either origin port. Test both hostnames without credentials (must be denied) and with the Access service token (must reach the private origin).
+
+The Cloudflare Access Service Token and the Crawl4AI bearer token are separate credentials. Store them only in the appropriate Cloudflare Worker secret store. Configure these Worker secrets only after both protected endpoints work:
+- `SEARXNG_URL`
+- `CRAWL4AI_URL`
+- `CRAWL4AI_TOKEN`
+- `CF_ACCESS_CLIENT_ID`
+- `CF_ACCESS_CLIENT_SECRET`
+- `BOF_SIGNING_SECRET`
+
+The Worker already has the rate-limit and global crawler concurrency bindings. Keep `BOF_DISCOVERY_ENABLED=false` until the deployment and privacy gates below are signed off.
+
+## Privacy and provider disclosure
+
+DuckDuckGo receives the SearXNG query text. Check its current terms, processing, jurisdiction and data handling before sending identifiable sole-trader/business-owner information. Do not enable additional search engines without updating the data-flow record.
+
+Before live enablement, complete the POPIA assessment: confirm the responsible party and Information Officer arrangements; document the lawful basis and purpose; minimise submitted data; publish the relevant notice; assess operator/sub-processor terms and locations; check cross-border transfers; define retention/deletion and rights handling; and approve the security safeguards and incident process. Discovering a business does not itself authorise marketing contact.
+
+## Rollback
+
+1. Set `BOF_DISCOVERY_ENABLED=false` in the Worker immediately.
+2. Stop the local services:
    ```sh
-   sudo bash security-tests/run-crawler-egress-tests.sh
+   sudo systemctl disable --now bof-searxng.service bof-crawl4ai.service
    ```
-   Run it from `deploy/bof-discovery` or invoke the script by absolute path. It requires root, Docker's iptables backend, `iproute2` network namespaces/veth support, Python 3 and Playwright/Chromium inside the Crawl4AI image. It creates a disposable network namespace with a harmless HTTP canary at `10.77.77.2` and `169.254.169.253`; traffic that bypasses a firewall rule is delivered only to that local canary. It also starts a harmless listener on the crawler bridge gateway to verify the host `INPUT` deny rule.
+3. Stop Cloudflared and remove the Tunnel/Access routes only after checking whether other services depend on them.
+4. Keep logs free of submitted business names, search terms, target URLs, page bodies, Access tokens and crawler bearer tokens.
 
-   The lab tests direct 10/8 and 172.16/12 private IPv4 navigation, non-standard hexadecimal IPv4 notation, browser resolution of a test hostname to a private answer, an image subrequest, a real HTTP 302 response from a controlled redirect server, a link-local metadata-range canary and direct access to the Docker host gateway. The redirect server is bound inside the disposable namespace on synthetic public-routed address `8.8.8.8/32`; a temporary host route pins that destination to the test veth, and the runner verifies the route before any browser probe. The browser follows the actual HTTP response to `10.77.77.2:443`, where the private-destination DROP rule must increment. The test route shadows that destination only for the duration of the lab and is removed during cleanup. No request is sent to the public Internet address. All forwarded private/link-local canary probes use TCP port 443, which the crawler's general egress allowlist would otherwise permit; this ensures the destination-range DROP rules, not the fallback port deny, are what stop them. Each case must increment the expected firewall DROP counter; reaching the private canary causes failure. It never requests the real cloud metadata endpoint at `169.254.169.254`.
+## Validation record
 
-   The DNS test simulates a browser hostname resolving to a private address; it is not a timed, changing-answer DNS rebinding exercise. The redirect case exercises one actual controlled HTTP redirect, not third-party redirect infrastructure, redirect chains or alternate redirect schemes. The IPv6 check confirms Docker IPv6 is disabled and the crawler has no IPv6 default route; it does not prove a working IPv6 firewall. Externally translated host-public-IP paths are not tested because the VM's actual public address/NAT mapping has not been provisioned. Record these as outstanding before live enablement.
-8. Test the two services locally on the host:
-   ```sh
-   curl -fsS -X POST http://127.0.0.1:8888/search -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode 'q=site:example.org' --data 'format=json'
-   curl -fsS http://127.0.0.1:11235/health
-   ```
-   For the Crawl4AI protected test, include its bearer token only in a local shell request; never paste it into a ticket, chat or browser.
-9. Create a named Cloudflare Tunnel and configure the host with `cloudflared-config.example.yml`. Create Access applications for both hostnames and require a Cloudflare Access Service Auth policy. Create a service token and store its ID/secret only in the BOF Worker Secrets. Do not publish direct DNS records to the VM or expose the origin ports.
-10. Check that both hostnames reject requests without Access credentials and that the BOF Worker can reach them with the service token. Apply rate limiting or equivalent abuse protection to the public BOF gateway before enabling its providers.
+The GitHub workflow validates Python syntax, shell syntax, the native firewall policy, service hardening references and the static egress-test harness. Those checks do not prove a live nftables packet path, a functioning Chromium sandbox, service operation on the target Ubuntu image, cloud network pricing, or an Access-protected Tunnel. Those checks must be completed on the actual OCI host before live discovery is enabled.
 
-## SearXNG upstream disclosure
-
-The starter configuration keeps only DuckDuckGo as an upstream search engine to avoid enabling a broad, unreviewed engine list. That provider still receives query text through SearXNG. The exact provider terms, logging, jurisdiction and data transfer must be checked before BOF sends identifiable sole-trader/business-owner data. Add other engines only after recording the extra recipients in the BOF data-flow/POPIA assessment.
-
-## Crawler network policy
-
-The crawler must never be able to reach internal services, the host, the Docker daemon, the VM metadata endpoint, SearXNG or Cloudflared. The firewall blocks forwarded crawler traffic in `DOCKER-USER` and separately blocks packets from the BOF container IPs in the host's `INPUT` chain; `DOCKER-USER` alone does not protect host-bound traffic. The firewall script is source-IP based and must be installed before containers start. It is not a substitute for:
-- Dynamic DNS-rebinding tests where a hostname changes from a public address to a private/reserved address; the included lab only simulates a private DNS answer.
-- Third-party redirect infrastructure, redirect chains and alternate redirect schemes; the included lab follows one real HTTP 302 from a controlled server pinned to a disposable local route.
-- A test using the VM's actual externally translated public IPv4 address, once provisioned and safely mapped to a controlled listener.
-- IPv6 firewall tests if IPv6 is ever enabled; the included lab instead requires IPv6 to remain disabled.
-- A separate review of Cloudflared, SearXNG, Docker socket, host services and all routes exposed by the crawler image.
-
-The VM must use Docker's iptables firewall backend with an active IPv4 `FORWARD -> DOCKER-USER` jump. If the check fails, or if the VM uses Docker's nftables backend, deployment must stop until a separately reviewed and tested policy is provided. Never run the crawler without the egress policy.
-
-## Stop / rollback
-
-- Disable provider execution in the Worker by setting `BOF_DISCOVERY_ENABLED=false`.
-- Stop services with `docker compose down`.
-- Stop the tunnel service and remove its DNS/Access routes only after checking other applications do not use it.
-- Keep logs free of submitted business names, query strings, page bodies, Access tokens and crawler bearer tokens.
-
-## Validation
-
-`bash -n apply-egress-firewall.sh`
-
-`node --test scripts/bof-egress-firewall.test.cjs` runs mocked-command regression checks for the active hook, fail-closed behaviour, top-of-chain ordering, host INPUT blocking, blocked destination ranges and allowed DNS/application ports. `sudo bash security-tests/run-crawler-egress-tests.sh` performs live host packet-path checks through disposable local canaries. The live lab does not contact actual cloud metadata endpoints and does not replace independent penetration testing or the outstanding public-IP/dynamic-DNS/IPv6 checks.
-
-The package is a deployment plan and configuration baseline, not evidence of a secure live host. No OCI account, VM, Tunnel, Access policy, provider or DNS record is created by these files.
+No OCI account, VM, Tunnel, Access policy, provider secret or DNS record is created by this repository package.

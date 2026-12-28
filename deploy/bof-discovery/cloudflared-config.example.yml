@@ -1,6 +1,6 @@
-# Install this as /etc/cloudflared/config.yml on the OCI host.
-# Replace the tunnel UUID and credentials path with the values created by
-# `cloudflared tunnel create`.
+# Install as /etc/cloudflared/config.yml on the OCI host.
+# Create the Tunnel and replace the UUID and credentials path below.
+# Both origin services bind only to 127.0.0.1; do not publish VM ports 8888/11235.
 tunnel: REPLACE_WITH_TUNNEL_UUID
 credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
 

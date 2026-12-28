@@ -1,0 +1,14 @@
+[Unit]
+Description=BOF native service egress firewall
+DefaultDependencies=no
+After=local-fs.target nftables.service
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/apply-bof-egress-firewall.sh
+
+[Install]
+WantedBy=sysinit.target

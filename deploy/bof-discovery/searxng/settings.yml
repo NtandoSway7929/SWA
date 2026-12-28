@@ -1,4 +1,4 @@
-use_default_settings:
+use_default_settings: true
   engines:
     keep_only:
       - duckduckgo
@@ -15,9 +15,10 @@ search:
     - json
 
 server:
-  secret_key: "ultrasecretkey"
-  bind_address: "0.0.0.0"
-  port: 8080
+  # Overridden on the host by SEARXNG_SECRET in /etc/bof/searxng.env.
+  secret_key: "replace-this-at-install-time"
+  bind_address: "127.0.0.1"
+  port: 8888
   limiter: false
   public_instance: false
   image_proxy: false

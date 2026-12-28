@@ -394,19 +394,7 @@ test("SearXNG host config uses POST, strict search and the minimum upstream engi
   assert.match(settings, /safe_search:\s*2/);
   assert.match(settings, /formats:[\s\S]*?- json/);
   assert.match(settings, /method:\s*"POST"/);
-  assert.match(settings, /secret_key:\s*"ultrasecretkey"/);
-});
-
-test("private provider containers bind only to host loopback and keep deep crawling disabled", () => {
-  const compose = fs.readFileSync(
-    path.join(__dirname, "../deploy/bof-discovery/docker-compose.yml"),
-    "utf8"
-  );
-  assert.match(compose, /127\.0\.0\.1:8888:8080/);
-  assert.match(compose, /127\.0\.0\.1:11235:11235/);
-  assert.match(compose, /CRAWL4AI_ALLOW_DEEP_CRAWL:\s*"false"/);
-  assert.match(compose, /CRAWL4AI_HOOKS_ENABLED:\s*"false"/);
-  assert.match(compose, /enable_ipv6:\s*false/);
+  assert.match(settings, /secret_key:\s*"replace-this-at-install-time"/);
 });
 
 
