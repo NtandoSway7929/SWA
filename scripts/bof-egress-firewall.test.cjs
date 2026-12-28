@@ -117,7 +117,7 @@ test("firewall restricts DNS and public application protocols by service", () =>
 test("firewall moves an existing source jump to the top instead of trusting its old position", () => {
   const result = runFirewall(true, true);
   assert.equal(result.status, 0, result.stderr);
-  const commands = result.log.trim().split("\\n");
+  const commands = result.log.trim().split("\n");
   const deleteSearxJump = commands.indexOf("-D DOCKER-USER -s 172.30.23.10/32 -j BOF-SEARXNG-EGRESS");
   const insertSearxJump = commands.indexOf("-I DOCKER-USER 1 -s 172.30.23.10/32 -j BOF-SEARXNG-EGRESS");
   const deleteCrawlerJump = commands.indexOf("-D DOCKER-USER -s 172.30.24.10/32 -j BOF-CRAWLER-EGRESS");
