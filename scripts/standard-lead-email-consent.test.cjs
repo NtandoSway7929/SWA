@@ -52,12 +52,17 @@ test("an Email click during the consent lookup is replayed for leads outside the
   assert.match(consentUi, /if \(!lead \|\| lead\.email_consent_required !== true\) return/);
 });
 
-test("consent card annotation is idempotent and observes only the workspace", () => {
+test("consent annotation creates an entrypoint for every eligible lead and observes the stable workspace shell", () => {
   assert.match(consentUi, /function leadCardsRoot\(\)[\s\S]*?getElementById\("sway-workspace-main"\)[\s\S]*?getElementById\("sway-admin-workspace"\)/);
+  assert.match(consentUi, /function ensureConsentEntryButtons\(root\)/);
+  assert.match(consentUi, /\.sway-lead-card\[data-admin-table-id\]/);
+  assert.match(consentUi, /button\.dataset\.leadEmailId = id/);
   assert.match(consentUi, /root\.querySelectorAll\("\[data-lead-email-id\]"\)/);
-  assert.match(consentUi, /if \(emailButton\.textContent !== label\) emailButton\.textContent = label;/);
-  assert.match(consentUi, /observer\.observe\(root, \{ childList: true, subtree: true \}\)/);
+  assert.match(consentUi, /if \(emailButton\.textContent !== label\) emailButton.textContent = label;/);
+  assert.match(consentUi, /document\.getElementById\("sway-admin-workspace"\) \|\| document\.body/);
+  assert.match(consentUi, /observer\.observe\(observerTarget, \{ childList: true, subtree: true \}\)/);
   assert.doesNotMatch(consentUi, /observer\.observe\(document\.documentElement/);
+  assert.doesNotMatch(consentUi, /Email unavailable/);
 });
 
 test("the branded email composer passes the consent action through to the send function", () => {
@@ -79,13 +84,15 @@ test("the send-email Edge Function enforces consent on the server and records a 
   assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
 });
 
-test("the consent request offers email and offers WhatsApp only for a valid number", () => {
+test("the consent request offers only available channels and supports WhatsApp-only leads", () => {
   assert.match(consentUi, /function whatsappUrl\(lead, message\)/);
   assert.match(consentUi, /const hasWhatsApp = Boolean\(whatsappUrl\(lead\)\)/);
   assert.match(consentUi, /if \(hasWhatsApp\)/);
   assert.match(consentUi, /Request via email/);
   assert.match(consentUi, /Request via WhatsApp/);
   assert.match(consentUi, /Request consent/);
+  assert.match(consentUi, /if \(validEmail\(lead\.email\)\)/);
+  assert.match(consentUi, /if \(emailOption\) emailOption\.remove\(\)/);
   assert.doesNotMatch(consentUi, /whatsapp_contact_permission_status/);
   assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-1/);
   assert.doesNotMatch(dashboard, /standard-lead-whatsapp-consent\.js/);
