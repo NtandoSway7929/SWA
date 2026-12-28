@@ -1,0 +1,39 @@
+name: Required pull request checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: required-pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  site_validation:
+    name: site-validation
+    uses: ./.github/workflows/validate-site.yml
+
+  required_check:
+    name: required-check
+    if: ${{ always() }}
+    needs:
+      - site_validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete site validation suite
+        shell: bash
+        env:
+          SITE_VALIDATION_RESULT: ${{ needs.site_validation.result }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$SITE_VALIDATION_RESULT" != "success" ]]; then
+            echo "The Swayphics site validation suite did not succeed: $SITE_VALIDATION_RESULT" >&2
+            exit 1
+          fi
+
+          echo "The Swayphics site validation suite passed."
