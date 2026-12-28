@@ -7,7 +7,7 @@ The Worker adapter implements the approved division of roles: SearXNG finds poss
 ## Two-stage request flow
 
 1. Browser sends `POST /v1/discover` with a business search phrase and coarse location.
-2. Worker calls the configured private SearXNG origin and requests one JSON results page.
+2. Worker sends the minimum search phrase and coarse location to the configured private SearXNG origin in a POST body and requests one JSON results page. This keeps the query out of the request URL, although SearXNG and its configured upstream search engine still receive the search phrase.
 3. Worker keeps at most five unique, domain-based public HTTP(S) candidates. Each candidate includes a short-lived signed token (15 minutes).
 4. The browser displays candidate names, domains, URLs and snippets as *unconfirmed search results*. The visitor selects the correct business.
 5. Only after that selection does the browser send `POST /v1/retrieve` with the signed candidate token, a confirm decision and a request-scoped confirmation ID.
@@ -31,7 +31,7 @@ Keep all credentials in Worker Secrets, never in Git, the browser, request respo
 
 - Request body: at most 8 KiB, streamed and rejected when the byte limit is exceeded.
 - Business query: at most 240 characters; coarse location: at most 120 characters.
-- Search: one SearXNG results page, five unique candidate maximum.
+- Search: one SearXNG results page using POST form data (not query-string parameters), five unique candidate maximum.
 - Candidate token: HMAC-signed and expires after 15 minutes.
 - Retrieval: one visitor-selected candidate URL per request; no candidate URL is accepted as an unsigned request field.
 - Crawl4AI response: at most 64 KiB read by the Worker; streamed response is cancelled once the limit is exceeded.
