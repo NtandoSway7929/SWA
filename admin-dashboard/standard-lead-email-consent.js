@@ -273,7 +273,7 @@
       "",
       "Why this matters: [explain the likely customer or business impact, supported by the evidence]. Swayphics could help by [connect the verified gaps to a relevant service or solution].",
       "",
-      "Would you be open to a brief conversation about these opportunities?",
+      "Would you be open to a brief conversation about these opportunities? You can choose a convenient time here: https://booking.swayphics.co.za",
       "",
       "Kind regards,",
       "Lesego Gumede",
