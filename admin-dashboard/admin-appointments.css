@@ -172,3 +172,264 @@ body.sway-dark-mode #sway-admin-workspace .sway-appointment-card .sway-record-ca
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+#sway-admin-workspace .sway-appointment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding-top: 15px;
+    border-top: 1px solid #E5EAF2;
+}
+
+#sway-admin-workspace .sway-appointment-action {
+    min-height: 38px;
+    padding: 8px 13px;
+    border: 1px solid #C9D7EC;
+    border-radius: 9px;
+    background: #F4F7FC;
+    color: #002096;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#sway-admin-workspace .sway-appointment-action:hover {
+    background: #EAF1FC;
+    border-color: #7CA4E6;
+}
+
+#sway-admin-workspace .sway-appointment-action.danger {
+    color: #9A2D35;
+    border-color: #E6C5C7;
+    background: #FFF8F8;
+}
+
+#sway-admin-workspace .sway-appointment-action:focus-visible,
+.sway-appointment-dialog button:focus-visible,
+.sway-appointment-dialog input:focus-visible,
+.sway-appointment-dialog select:focus-visible,
+.sway-appointment-dialog textarea:focus-visible {
+    outline: 3px solid rgba(44, 145, 252, 0.35);
+    outline-offset: 2px;
+}
+
+.sway-appointment-dialog {
+    width: min(560px, calc(100vw - 28px));
+    max-width: 560px;
+    max-height: calc(100vh - 28px);
+    padding: 0;
+    overflow: auto;
+    border: 1px solid #D8E1EE;
+    border-radius: 16px;
+    background: #FFFFFF;
+    color: #14243B;
+    box-shadow: 0 24px 80px rgba(12, 30, 62, 0.24);
+}
+
+.sway-appointment-dialog::backdrop {
+    background: rgba(8, 19, 40, 0.58);
+    backdrop-filter: blur(2px);
+}
+
+.sway-appointment-dialog-form {
+    display: grid;
+    gap: 13px;
+    padding: 24px;
+}
+
+.sway-appointment-dialog-heading {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.sway-appointment-dialog-kicker {
+    color: #315A9D;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+.sway-appointment-dialog-heading h2 {
+    margin: 0;
+    color: #10203A;
+    font-size: 22px;
+    line-height: 1.25;
+}
+
+.sway-appointment-dialog-heading p,
+.sway-appointment-dialog-footnote {
+    margin: 0;
+    color: #596A82;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.sway-appointment-dialog-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 9px 12px;
+}
+
+.sway-appointment-dialog-form label {
+    color: #253A59;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sway-appointment-dialog-form input,
+.sway-appointment-dialog-form select,
+.sway-appointment-dialog-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid #C9D4E3;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #16263F;
+    font: inherit;
+    font-size: 13px;
+}
+
+.sway-appointment-dialog-fields input,
+.sway-appointment-dialog-fields select {
+    min-height: 42px;
+}
+
+.sway-appointment-dialog-reason-label {
+    margin-top: 2px;
+}
+
+.sway-appointment-dialog-form textarea {
+    resize: vertical;
+    min-height: 96px;
+}
+
+.sway-appointment-dialog-footnote {
+    font-size: 11px;
+}
+
+.sway-appointment-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 4px;
+}
+
+.sway-appointment-dialog-actions button {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid #C9D4E3;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #263B5A;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sway-appointment-dialog-actions .sway-appointment-dialog-primary {
+    border-color: #0031C5;
+    background: #0031C5;
+    color: #FFFFFF;
+}
+
+.sway-appointment-dialog-actions .sway-appointment-dialog-primary.danger {
+    border-color: #A5363E;
+    background: #A5363E;
+}
+
+.sway-appointment-dialog-actions button:disabled {
+    opacity: 0.58;
+    cursor: wait;
+}
+
+.sway-appointment-dialog-error {
+    margin: 0;
+    color: #A02F38;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+body.sway-dark-mode .sway-appointment-dialog {
+    border-color: #34445B;
+    background: #172338;
+    color: #F3F6FC;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-heading h2 {
+    color: #F3F6FC;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-heading p,
+body.sway-dark-mode .sway-appointment-dialog-footnote {
+    color: #B6C3D6;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-form label {
+    color: #DCE6F5;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-form input,
+body.sway-dark-mode .sway-appointment-dialog-form select,
+body.sway-dark-mode .sway-appointment-dialog-form textarea {
+    border-color: #52627A;
+    background: #101B2D;
+    color: #F3F6FC;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-actions button {
+    border-color: #52627A;
+    background: #1E2D45;
+    color: #E8EEF8;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-actions .sway-appointment-dialog-primary {
+    border-color: #2C91FC;
+    background: #2C91FC;
+    color: #07172E;
+}
+
+body.sway-dark-mode .sway-appointment-dialog-actions .sway-appointment-dialog-primary.danger {
+    border-color: #D75B63;
+    background: #D75B63;
+    color: #FFFFFF;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-actions {
+    border-top-color: #34445B;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-action {
+    border-color: #46566E;
+    background: #1A2638;
+    color: #A9C7FF;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-appointment-action.danger {
+    border-color: #77484E;
+    background: #2B2029;
+    color: #FFB7BC;
+}
+
+@media (max-width: 520px) {
+    .sway-appointment-dialog-form {
+        padding: 18px;
+    }
+
+    .sway-appointment-dialog-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sway-appointment-dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .sway-appointment-dialog-actions button {
+        width: 100%;
+    }
+}
