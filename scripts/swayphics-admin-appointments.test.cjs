@@ -53,7 +53,7 @@ test("admin reschedule RPC uses a locked date slot and preserves customer self-s
 test("administrator Edge Function actions require a verified JWT and active admin status", () => {
   assert.match(bookingApi, /async function authorizeBookingAdministrator/);
   assert.match(bookingApi, /auth\.getUser\(accessToken\)/);
-  assert.match(bookingApi, /userClient\\.rpc\\([\\s\\S]*?"is_swayphics_admin"/);
+  assert.match(bookingApi, /userClient\.rpc\([\s\S]*?"is_swayphics_admin"/);
   assert.match(bookingApi, /body\?\.action === "admin-manage-booking"/);
   assert.match(bookingApi, /manageAdministratorBooking\(body, administrator\.userId, service, origin\)/);
   assert.match(bookingApi, /service\.rpc\("admin_cancel_swayphics_booking"/);
