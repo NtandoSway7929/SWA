@@ -362,3 +362,74 @@ test("Worker requires the weighted rate-limit binding in its deploy template", (
   assert.match(workerSource, /env\.BOF_RATE_LIMITER\.limit\(/);
   assert.match(workerSource, /enforceRateLimit\(request, env, 3, id\)/);
 });
+
+
+test("missing edge client identity fails closed before contacting SearXNG", async () => {
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("provider must not be called without an edge client identity");
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/discover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: "plumber", location: "Pretoria" })
+    }), enabledEnv);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "request_protection_unavailable");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("rate-limited retrieval returns 429 before contacting Crawl4AI", async () => {
+  const payload = {
+    request_id: "request-3",
+    candidate_id: "candidate-3",
+    url: "https://example.org/",
+    title: "Example business",
+    domain: "example.org",
+    snippet: "A sample public business page",
+    expires_at: Date.now() + 60_000
+  };
+  const token = await makeCandidateToken(payload, enabledEnv.BOF_SIGNING_SECRET);
+  const originalFetch = global.fetch;
+  let providerCalls = 0;
+  global.fetch = async () => {
+    providerCalls += 1;
+    throw new Error("Crawl4AI must not be called after a rate-limit denial");
+  };
+  const env = {
+    ...enabledEnv,
+    BOF_RATE_LIMITER: {
+      limit: async ({ key, delta }) => {
+        assert.match(key, /^ip:/);
+        assert.equal(delta, 3);
+        return { success: false };
+      }
+    }
+  };
+  try {
+    const response = await worker(new Request("https://bof-api.example/v1/retrieve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "198.51.100.11"
+      },
+      body: JSON.stringify({
+        candidate_token: token,
+        confirmation_decision: "confirm",
+        identity_confirmation_id: "visitor-confirmation-3"
+      })
+    }), env);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("retry-after"), "60");
+    assert.equal((await response.json()).code, "request_rate_limited");
+    assert.equal(providerCalls, 0);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
