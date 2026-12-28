@@ -16,7 +16,7 @@ test("admin cancellation RPC is revision-checked, transactional and service-role
   assert.match(migration, /create table if not exists public\.swayphics_booking_admin_audit/i);
   assert.match(migration, /alter table public\.swayphics_booking_admin_audit enable row level security/i);
   assert.match(migration, /revoke all on table public\.swayphics_booking_admin_audit from public, anon, authenticated/i);
-  assert.match(migration, /grant insert on table public\.swayphics_booking_admin_audit to service_role/i);
+  assert.match(migration, /grant select, insert on table public\\.swayphics_booking_admin_audit to service_role/i);
   assert.match(migration, /create or replace function public\.admin_cancel_swayphics_booking/i);
   assert.match(migration, /security invoker/i);
   assert.match(migration, /for update/i);
@@ -53,7 +53,7 @@ test("admin reschedule RPC uses a locked date slot and preserves customer self-s
 test("administrator Edge Function actions require a verified JWT and active admin status", () => {
   assert.match(bookingApi, /async function authorizeBookingAdministrator/);
   assert.match(bookingApi, /auth\.getUser\(accessToken\)/);
-  assert.match(bookingApi, /rpc\("is_swayphics_admin"\)/);
+  assert.match(bookingApi, /userClient\\.rpc\\([\\s\\S]*?"is_swayphics_admin"/);
   assert.match(bookingApi, /body\?\.action === "admin-manage-booking"/);
   assert.match(bookingApi, /manageAdministratorBooking\(body, administrator\.userId, service, origin\)/);
   assert.match(bookingApi, /service\.rpc\("admin_cancel_swayphics_booking"/);
