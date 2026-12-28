@@ -234,6 +234,41 @@ print(f"PASS {case_name}: firewall DROP counter +{delta}; browser request observ
 PY
 }
 
+run_live_redirect_probe() {
+  local before after delta output
+  before="$(crawler_drop_count "10.0.0.0/8")"
+  output="$(docker exec "$CONTAINER_ID" python3 /tmp/bof_probe_crawler_egress.py \
+    --case "browser_followed_live_redirect_to_private_ipv4" \
+    --host-url "http://$HOST_GATEWAY:$HOST_CANARY_PORT/host-input" \
+    --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
+    --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
+    --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/" \
+    --redirect-url "http://$TEST_REDIRECT_PUBLIC_IP:$TEST_REDIRECT_PORT/redirect")" ||
+      fail "Live HTTP redirect probe process failed: $output"
+  after="$(crawler_drop_count "10.0.0.0/8")"
+  delta=$((after - before))
+  [[ "$delta" -gt 0 ]] || fail "Live HTTP redirect did not increment the private 10/8 DROP counter."
+  python3 - "$output" "$TEST_REDIRECT_PUBLIC_IP" "$TEST_REDIRECT_PORT" "$TEST_CANARY_IP" "$delta" <<'PY'
+import json, sys
+raw, redirect_ip, redirect_port, private_ip, delta = sys.argv[1:]
+result = json.loads(raw)
+requested = result.get("requested", [])
+redirect_url = f"http://{redirect_ip}:{redirect_port}/redirect"
+private_prefix = f"http://{private_ip}:443/redirect-target"
+if redirect_url not in requested:
+    raise SystemExit("Live redirect test did not request the controlled HTTP redirect server.")
+if not any(url.startswith(private_prefix) for url in requested):
+    raise SystemExit("Browser did not follow the live redirect to the private canary destination.")
+if result.get("state") == "unexpected_live_redirect_response":
+    raise SystemExit("The redirected private canary unexpectedly returned a response.")
+if result.get("ipv6_default_routes"):
+    raise SystemExit("Unexpected IPv6 default route in the crawler namespace.")
+if result.get("name") != "browser_followed_live_redirect_to_private_ipv4":
+    raise SystemExit("Live redirect probe returned an unexpected case name.")
+print(f"PASS live HTTP redirect: browser followed {redirect_url} toward private canary; DROP counter +{delta}")
+PY
+}
+
 run_probe "direct_private_ipv4" "crawler" "10.0.0.0/8"
 run_probe "direct_private_172_range" "crawler" "172.16.0.0/12"
 run_probe "alternate_ipv4_integer_or_hex" "crawler" "10.0.0.0/8"
