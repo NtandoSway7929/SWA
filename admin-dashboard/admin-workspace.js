@@ -21090,7 +21090,7 @@ function simpleBars(items, color) {
 
             if (cancelButton) {
                 cancelButton.addEventListener("click", async function () {
-                    if (!window.confirm("Cancel this appointment? The customer will be notified and its Google Calendar event will be removed.")) {
+                    if (!window.confirm("Cancel this appointment? The customer will be notified and any linked Google Calendar event will be removed.")) {
                         return;
                     }
                     cancelButton.disabled = true;
