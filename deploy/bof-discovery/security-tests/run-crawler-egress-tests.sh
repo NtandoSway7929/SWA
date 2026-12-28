@@ -27,6 +27,7 @@ cleanup() {
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
   if [[ "$ROUTE_ADDED" == "true" ]]; then
     ip route del "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
+    ip route del "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
   fi
   ip netns del "$CANARY_NS" >/dev/null 2>&1
   ip link del "$HOST_VETH" >/dev/null 2>&1
