@@ -5617,7 +5617,9 @@
     }
 
     function searchResultView(type) {
-        return type === "enquiries"
+        return type === "appointments"
+            ? "appointments"
+            : type === "enquiries"
             ? "enquiries"
             : type === "leads"
                 ? "leads"
