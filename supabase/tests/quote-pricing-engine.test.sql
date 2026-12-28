@@ -105,8 +105,8 @@ insert into public.services (
 ) values
 (
     '99999999-9999-4999-8999-999999999915',
-    'Website Design — Launch Page',
-    'One-page responsive website, up to six content sections.',
+    'Legacy Website Design — Launch Page Quote Test',
+    'Retired one-page website package retained for historical quote snapshot testing.',
     'Web & systems','fixed',4500,4500,4500,'R4,500','none',true
 ),
 (
@@ -153,7 +153,7 @@ select public.admin_save_swayphics_quote(
     jsonb_build_array(
         jsonb_build_object(
             'service_id','99999999-9999-4999-8999-999999999915',
-            'description','Launch Page website package',
+            'description','Previously agreed one-page website package',
             'quantity',1,
             'unit_price',4500,
             'billing_interval','none'
