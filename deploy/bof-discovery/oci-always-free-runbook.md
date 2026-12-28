@@ -59,7 +59,7 @@ The installer refuses to create the firewall policy unless `BOF_VM_PUBLIC_IPV4` 
 4. The installer pins SearXNG to the reviewed commit, creates Python virtual environments, installs Crawl4AI and Chromium, installs the official Cloudflare `cloudflared` package from Cloudflare's signed Ubuntu 24.04 APT repository, creates separate service accounts, installs hardened systemd units, creates the nftables rules and generates independent secrets locally.
 5. The installer writes `/etc/bof/resolv.conf` with only the approved Cloudflare DNS resolver addresses; each BOF systemd service bind-mounts this file read-only at `/etc/resolv.conf`. The host's resolver configuration is left unchanged.
 6. `bof-cloudflared.service` is installed but deliberately left disabled until its Tunnel UUID, credentials file, ingress configuration and Access applications have been created. The `cloudflared` user can read `/etc/cloudflared` but cannot modify the configuration or credentials.
-6. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
+7. The generated SearXNG secret and Crawl4AI bearer token are stored in root-only files `/etc/bof/searxng.env` and `/etc/bof/crawl4ai.env`. Do not display, copy into a ticket, or send these values to ChatGPT. The example files contain no real secrets.
 
 The installer installs dependencies from upstream package repositories and PyPI at deployment time; this is not a fully offline or hermetic build. Record the installed package versions and source commit in the host deployment log (without recording secret values).
 
