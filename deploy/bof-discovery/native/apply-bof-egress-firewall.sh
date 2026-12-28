@@ -128,5 +128,10 @@ cat >> "$RULES" <<NFT
 }
 NFT
 
-nft -f "$RULES"
-echo "Installed native BOF egress rules for UIDs $SEARXNG_UID and $CRAWLER_UID."
+if [[ "${BOF_NFT_CHECK_ONLY:-false}" == "true" ]]; then
+  nft --check -f "$RULES"
+  echo "Validated native BOF nftables rules for UIDs $SEARXNG_UID and $CRAWLER_UID."
+else
+  nft -f "$RULES"
+  echo "Installed native BOF egress rules for UIDs $SEARXNG_UID and $CRAWLER_UID."
+fi
