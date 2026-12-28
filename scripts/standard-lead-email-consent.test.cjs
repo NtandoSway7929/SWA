@@ -11,7 +11,7 @@ const consentUi = read("admin-dashboard/standard-lead-email-consent.js");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const sendEmail = read("supabase/functions/send-email/index.ts");
 const dashboard = read("admin-dashboard/index.html");
-const outreachMigration = read("supabase/migrations/20261228162000_initial_outreach_consent_workflow.sql");
+const outreachMigration = read("supabase/migrations/20261228152128_initial_outreach_consent_workflow.sql");
 
 test("only the 30 audited Standard Lead records enter the consent-required cohort", () => {
   const update = migration.match(/update public\.leads[\s\S]*?where id in \(([\s\S]*?)\);/i);
