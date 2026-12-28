@@ -353,6 +353,9 @@ async function crawlThroughConcurrencyGate(env, candidate) {
   if (response.status === 429 && payload && payload.state === "busy") {
     return { busy: true };
   }
+  if (response.status === 503 && payload && payload.code === "concurrency_gate_unavailable") {
+    return { unavailable: true };
+  }
   if (!response.ok || !payload || payload.ok !== true || !payload.retrieval) {
     throw new Error("crawler_gate_unavailable");
   }
@@ -575,6 +578,14 @@ async function handleRetrieve(request, env, id) {
         code: "crawler_busy",
         message: "Another retrieval is running. Please retry shortly."
       }, 429, id, { "retry-after": "15" });
+    }
+    if (gated.unavailable) {
+      return json(request, {
+        ok: false,
+        state: "concurrency_gate_unavailable",
+        code: "concurrency_gate_unavailable",
+        message: "Retrieval protection is temporarily unavailable. Please retry shortly."
+      }, 503, id, { "retry-after": "15" });
     }
     const retrieval = gated.retrieval;
     return json(request, {
