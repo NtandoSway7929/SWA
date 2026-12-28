@@ -27,6 +27,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(payload)
+        if self.path == "/dns-phase-one":
+            print("DNS_REBIND_PUBLIC_REACHED", self.client_address[0], self.path, flush=True)
+            return
         print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
 
     def log_message(self, fmt, *args):
