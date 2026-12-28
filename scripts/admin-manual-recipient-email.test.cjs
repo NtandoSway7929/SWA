@@ -54,7 +54,7 @@ test("existing admin authentication and Standard Lead consent enforcement remain
   assert.match(sendEmail, /authSupabase\.rpc\(\s*"is_swayphics_admin"/);
   assert.match(sendEmail, /contact\.email_consent_required === true/);
   assert.match(sendEmail, /contact\.email_consent_status !== "granted"/);
-  assert.match(sendEmail, //Initial-outreach consent actions require a verified consent-gated Standard Lead record//);
+  assert.match(sendEmail, /Initial-outreach consent actions require a verified consent-gated Standard Lead record/);
   assert.match(sendEmail, /Deno\.env\.get\("RESEND_API_KEY"\)/);
   assert.doesNotMatch(workspace, /RESEND_API_KEY|api\.resend\.com/);
 });
