@@ -8,7 +8,7 @@ The booking service uses the dedicated **Swayphics | Client Appointments** calen
 - Combines those events with active bookings in Supabase. Cancelled events and events marked as free do not block a slot.
 - Creates one private Google Calendar event after a new booking is committed.
 - Creates a separate Google Meet conference only when the prospect selects Google Meet.
-- Does not add the prospect as a calendar attendee or send a calendar invitation. The booking remains private to the Swayphics calendar. The calendar event and Meet link are added to the matching admin enquiry for the team to share separately.
+- Does not add the prospect as a calendar attendee or send a calendar invitation. The booking remains private to the Swayphics calendar. Calendar event identifiers, sync status and any generated Meet link are stored on the separate appointment record and shown in Admin → Appointments.
 - Uses a deterministic Google Calendar event ID so a retry can recover an event created before an earlier request failed.
 - Stores the sync state in `swayphics_bookings.calendar_sync_status` and the event ID in `calendar_event_id`.
 

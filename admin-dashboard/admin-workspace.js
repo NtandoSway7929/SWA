@@ -56,6 +56,10 @@
         budgetTypeFilter: "all",
         budgetSearch: "",
         enquiries: [],
+        bookings: [],
+        appointmentsAvailable: null,
+        appointmentsLoading: false,
+        appointmentsError: "",
         activities: [],
         announcements: [],
         services: [],
@@ -145,6 +149,7 @@
             label: "Clients & Pipeline",
             icon: "users",
             items: [
+                ["appointments", "Appointments"],
                 ["enquiries", "Enquiries"],
                 ["leads", "Leads"],
                 ["clients", "Clients"],
@@ -4818,8 +4823,59 @@
         return results;
     }
 
+    let appointmentRefreshPromise = null;
+
+    function refreshAppointmentData() {
+        if (appointmentRefreshPromise) return appointmentRefreshPromise;
+        state.appointmentsLoading = true;
+        appointmentRefreshPromise = api(
+            "/rest/v1/swayphics_bookings?select=id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,privacy_acknowledged_at,calendar_sync_status,calendar_event_id,created_at,updated_at,discussion_channel,google_meet_url,change_version&order=starts_at.asc"
+        ).then(function (records) {
+            state.bookings = Array.isArray(records) ? records : [];
+            state.appointmentsAvailable = true;
+            state.appointmentsError = "";
+        }).catch(function (error) {
+            const shouldWarn = state.appointmentsAvailable !== false;
+            state.bookings = [];
+            state.appointmentsAvailable = false;
+            state.appointmentsError =
+                "Appointments are currently unavailable. The secure appointments access migration may still need to be applied.";
+            if (shouldWarn) console.warn("Appointment records could not be loaded.", error);
+        }).finally(function () {
+            state.appointmentsLoading = false;
+            appointmentRefreshPromise = null;
+
+            const appointmentNavButton = workspace
+                ? workspace.querySelector('[data-view="appointments"]')
+                : null;
+            if (appointmentNavButton) {
+                const upcomingCount = state.bookings.filter(function (item) {
+                    return item.status === "confirmed" &&
+                        new Date(item.starts_at).getTime() >= Date.now();
+                }).length;
+                let countBadge = appointmentNavButton.querySelector(".sway-workspace-count");
+                if (upcomingCount > 0) {
+                    if (!countBadge) {
+                        countBadge = document.createElement("span");
+                        countBadge.className = "sway-workspace-count";
+                        appointmentNavButton.appendChild(countBadge);
+                    }
+                    countBadge.textContent = String(upcomingCount);
+                } else if (countBadge) {
+                    countBadge.remove();
+                }
+            }
+
+            if (state.initialDataLoaded && state.currentView === "appointments") {
+                renderView();
+            }
+        });
+        return appointmentRefreshPromise;
+    }
+
     async function refreshData(options) {
         const settings = options || {};
+        refreshAppointmentData();
         const requests = [
             { path: "/rest/v1/tasks?select=*&order=created_at.desc" },
             { path: "/rest/v1/leads?select=*&order=created_at.desc" },
@@ -4871,7 +4927,11 @@
         state.projects = results[4] || [];
         state.quotes = results[5] || [];
         state.payments = results[6] || [];
-        state.enquiries = results[7] || [];
+        state.enquiries = (results[7] || []).filter(function (item) {
+            const source = String(item.source || "").trim().toLowerCase();
+            const service = String(item.service || "").trim().toLowerCase();
+            return source !== "website booking" && !service.startsWith("appointment:");
+        });
         state.activities = results[8] || [];
         state.announcements = results[9] || [];
         state.invoices = results[10] || [];
@@ -5076,6 +5136,10 @@
                 "Settings",
                 "Personalise your Swayphics workspace greeting."
             ],
+            appointments: [
+                "Appointments",
+                "Review consultation bookings separately from website enquiries."
+            ],
             enquiries: [
                 "Website enquiries",
                 "Move website submissions into the sales pipeline."
@@ -5252,6 +5316,13 @@
             }).length;
         }
 
+        if (view === "appointments") {
+            count = state.bookings.filter(function (item) {
+                return item.status === "confirmed" &&
+                    new Date(item.starts_at).getTime() >= Date.now();
+            }).length;
+        }
+
         if (view === "enquiries") {
             count = state.enquiries.filter(function (item) {
                 return item.status === "new";
@@ -5358,6 +5429,7 @@
 
     function searchRecordTitle(item, type) {
         const value = item || {};
+        if (type === "appointments") return value.full_name || value.booking_reference || "Appointment";
 
         return (
             value.business_name ||
@@ -5380,6 +5452,11 @@
 
         if (value.status) {
             parts.push(formatDisplayText(value.status));
+        }
+
+        if (type === "appointments") {
+            if (value.booking_reference) parts.push(value.booking_reference);
+            if (value.starts_at) parts.push(dateTime(value.starts_at));
         }
 
         if (type === "enquiries" && value.email) {
@@ -5454,6 +5531,7 @@
 
     function searchRecordData() {
         const sources = [
+            ["appointments", "Appointment", state.bookings],
             ["enquiries", "Enquiry", state.enquiries],
             ["leads", "Lead", state.leads],
             ["clients", "Client", state.clients],
@@ -5548,6 +5626,7 @@
 
     function searchResultIcon(type) {
         const icons = {
+            appointments: "A",
             enquiries: "?",
             leads: "L",
             clients: "C",
@@ -5571,7 +5650,9 @@
     }
 
     function searchResultView(type) {
-        return type === "enquiries"
+        return type === "appointments"
+            ? "appointments"
+            : type === "enquiries"
             ? "enquiries"
             : type === "leads"
                 ? "leads"
@@ -11079,6 +11160,7 @@ function simpleBars(items, color) {
                 "invoice_items",
                 "services",
                 "invoice_settings",
+                "swayphics_bookings",
                 "website_enquiries",
                 "site_announcements",
                 "activity_log",
@@ -20693,9 +20775,169 @@ function simpleBars(items, color) {
             )
         );
     }
+    function renderAppointments() {
+        const now = Date.now();
+        const confirmedUpcoming = state.bookings.filter(function (item) {
+            return item.status === "confirmed" &&
+                new Date(item.starts_at).getTime() >= now;
+        }).length;
+        const calendarIssues = state.bookings.filter(function (item) {
+            return item.status === "confirmed" &&
+                ["failed", "pending"].includes(String(item.calendar_sync_status || "").toLowerCase());
+        }).length;
+        const appointmentTitles = {
+            "introductory-consultation": "Introductory Consultation",
+            "brand-design-consultation": "Brand & Design Consultation",
+            "website-digital-consultation": "Website & Digital Consultation",
+            "general-project-consultation": "General Project Consultation"
+        };
+        const channelLabels = {
+            "google-meet": "Google Meet",
+            whatsapp: "WhatsApp",
+            "phone-call": "Phone call"
+        };
+        const cards = state.bookings.slice().sort(function (a, b) {
+            return new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime();
+        }).map(function (item) {
+            const startsAt = new Date(item.starts_at).getTime();
+            const status = String(item.status || "confirmed").toLowerCase();
+            const calendarStatus = String(item.calendar_sync_status || "not_configured").toLowerCase();
+            const searchValue = [
+                item.booking_reference,
+                item.full_name,
+                item.business_name,
+                item.email,
+                item.phone,
+                item.appointment_type,
+                item.notes,
+                channelLabels[item.discussion_channel] || item.discussion_channel
+            ].filter(Boolean).join(" ").toLowerCase();
+
+            return (
+                '<article class="sway-record-card sway-appointment-card" data-appointment-card ' +
+                    'data-appointment-status="' + esc(status) + '" ' +
+                    'data-appointment-start="' + esc(Number.isFinite(startsAt) ? startsAt : 0) + '" ' +
+                    'data-appointment-search="' + esc(searchValue) + '">' +
+                    '<div class="sway-record-card-top">' +
+                        '<span class="sway-record-card-eyebrow">BOOKING ' + esc(item.booking_reference || "REFERENCE PENDING") + '</span>' +
+                        '<div class="sway-record-card-badges">' +
+                            chip(status) +
+                            chip(calendarStatus.replace(/_/g, " ")) +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="sway-record-card-static-heading">' +
+                        '<strong class="sway-record-card-title">' + esc(item.full_name || "Appointment contact") + '</strong>' +
+                        (item.business_name ? '<p class="sway-record-card-description">' + esc(item.business_name) + '</p>' : "") +
+                        '<p class="sway-record-card-description">' + esc(appointmentTitles[item.appointment_type] || formatDisplayText(item.appointment_type || "Consultation")) + '</p>' +
+                    '</div>' +
+                    '<div class="sway-record-card-details">' +
+                        '<div class="sway-record-card-detail"><span>Starts</span><strong>' + esc(dateTime(item.starts_at)) + '</strong></div>' +
+                        '<div class="sway-record-card-detail"><span>Ends</span><strong>' + esc(dateTime(item.ends_at)) + '</strong></div>' +
+                        '<div class="sway-record-card-detail"><span>Email</span><strong>' +
+                            (item.email ? '<a href="mailto:' + esc(item.email) + '">' + esc(item.email) + '</a>' : "Not provided") +
+                        '</strong></div>' +
+                        '<div class="sway-record-card-detail"><span>Phone</span><strong>' +
+                            (item.phone ? '<a href="tel:' + esc(item.phone) + '">' + esc(item.phone) + '</a>' : "Not provided") +
+                        '</strong></div>' +
+                        '<div class="sway-record-card-detail"><span>Discussion channel</span><strong>' + esc(channelLabels[item.discussion_channel] || formatDisplayText(item.discussion_channel || "Not specified")) + '</strong></div>' +
+                        '<div class="sway-record-card-detail"><span>Booked</span><strong>' + esc(dateTime(item.created_at)) + '</strong></div>' +
+                        (item.google_meet_url
+                            ? '<div class="sway-record-card-detail sway-record-card-detail-wide"><span>Meeting link</span><strong><a href="' + esc(item.google_meet_url) + '" target="_blank" rel="noopener noreferrer">Open Google Meet</a></strong></div>'
+                            : "") +
+                        (item.calendar_event_id
+                            ? '<div class="sway-record-card-detail sway-record-card-detail-wide"><span>Calendar event ID</span><strong>' + esc(item.calendar_event_id) + '</strong></div>'
+                            : "") +
+                        (item.notes
+                            ? '<div class="sway-record-card-detail sway-record-card-detail-wide"><span>Prospect notes</span><strong>' + esc(item.notes) + '</strong></div>'
+                            : "") +
+                    '</div>' +
+                '</article>'
+            );
+        }).join("");
+
+        let bookingBody = "";
+        if (state.appointmentsLoading && !state.bookings.length) {
+            bookingBody = '<div class="sway-inline-note">Loading appointment records…</div>';
+        } else if (state.appointmentsAvailable === false) {
+            bookingBody = '<div class="sway-inline-note">' +
+                esc(state.appointmentsError || "Appointments are unavailable.") +
+                '</div>';
+        } else if (state.bookings.length) {
+            bookingBody =
+                '<div class="sway-appointment-toolbar">' +
+                    '<label class="sway-appointment-search-label" for="sway-appointments-search">Search bookings</label>' +
+                    '<input id="sway-appointments-search" class="sway-appointment-search" type="search" placeholder="Name, business, reference or email">' +
+                    '<label class="sway-appointment-filter-label" for="sway-appointments-filter">Show</label>' +
+                    '<select id="sway-appointments-filter" class="sway-appointment-filter">' +
+                        '<option value="upcoming" selected>Upcoming</option>' +
+                        '<option value="all">All appointments</option>' +
+                        '<option value="cancelled">Cancelled</option>' +
+                        '<option value="past">Past appointments</option>' +
+                    '</select>' +
+                '</div>' +
+                '<div class="sway-record-card-grid sway-appointment-grid">' + cards + '</div>' +
+                '<p class="sway-appointment-filter-empty" id="sway-appointments-filter-empty" hidden>No appointments match these filters.</p>';
+        } else {
+            bookingBody = empty("No appointments have been booked yet.");
+        }
+
+        return (
+            heading() +
+            '<div class="sway-appointment-summary">' +
+                '<div class="sway-appointment-summary-item"><span>Upcoming confirmed</span><strong>' + confirmedUpcoming + '</strong></div>' +
+                '<div class="sway-appointment-summary-item"><span>Calendar sync needs attention</span><strong>' + calendarIssues + '</strong></div>' +
+                '<div class="sway-appointment-summary-item"><span>Total bookings</span><strong>' + state.bookings.length + '</strong></div>' +
+            '</div>' +
+            panel(
+                "Booked appointments",
+                "Appointments submitted through the Swayphics booking page. These records are separate from website enquiries.",
+                bookingBody
+            )
+        );
+    }
+
+    function bindAppointmentFilters() {
+        const search = document.getElementById("sway-appointments-search");
+        const filter = document.getElementById("sway-appointments-filter");
+        const cards = Array.from(document.querySelectorAll("[data-appointment-card]"));
+        const emptyState = document.getElementById("sway-appointments-filter-empty");
+        if (!cards.length) return;
+
+        const apply = function () {
+            const query = String(search ? search.value : "").trim().toLowerCase();
+            const mode = String(filter ? filter.value : "upcoming");
+            const now = Date.now();
+            let visible = 0;
+
+            cards.forEach(function (card) {
+                const status = String(card.getAttribute("data-appointment-status") || "");
+                const startsAt = Number(card.getAttribute("data-appointment-start") || 0);
+                const haystack = String(card.getAttribute("data-appointment-search") || "");
+                const isUpcoming = status === "confirmed" && startsAt >= now;
+                const matchesMode =
+                    mode === "all" ||
+                    (mode === "upcoming" && isUpcoming) ||
+                    (mode === "cancelled" && status === "cancelled") ||
+                    (mode === "past" && startsAt < now);
+                const matchesQuery = !query || haystack.includes(query);
+                const show = matchesMode && matchesQuery;
+                card.hidden = !show;
+                if (show) visible += 1;
+            });
+
+            if (emptyState) emptyState.hidden = visible > 0;
+        };
+
+        if (search) search.addEventListener("input", apply);
+        if (filter) filter.addEventListener("change", apply);
+        apply();
+    }
+
     function renderEnquiries() {
         const activeEnquiries = state.enquiries.filter(function (item) {
-            return item.status === "new";
+            const source = String(item.source || "").trim().toLowerCase();
+            const service = String(item.service || "").trim().toLowerCase();
+            return item.status === "new" && source !== "website booking" && !service.startsWith("appointment:");
         });
         const cards = activeEnquiries.map(function (item) {
             return (
@@ -30091,6 +30333,10 @@ function simpleBars(items, color) {
                     renderSettings();
             }
 
+            if (state.currentView === "appointments") {
+                main.innerHTML = renderAppointments();
+            }
+
             if (state.currentView === "enquiries") {
                 main.innerHTML =
                     renderEnquiries();
@@ -30177,6 +30423,10 @@ function simpleBars(items, color) {
             }
 
             bindViewActions();
+
+            if (state.currentView === "appointments") {
+                bindAppointmentFilters();
+            }
 
             if (state.currentView === "cookie-analytics") {
                 bindCookieAnalyticsActions();

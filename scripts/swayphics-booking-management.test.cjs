@@ -266,15 +266,13 @@ test("booking domain worker maps the manage page and script to the GitHub Pages 
 });
 
 
-test("customer cancellation and rescheduling are written into the existing admin enquiry without overwriting Calendar status", () => {
+test("customer cancellation and rescheduling update the authoritative booking without writing to website enquiries", () => {
   const source = fs.readFileSync(
     path.join(__dirname, "../supabase/functions/swayphics-bookings/index.ts"),
     "utf8",
   );
-  assert.match(source, /writeBookingLifecycleToEnquiry/);
-  assert.match(source, /Booking lifecycle: Cancelled by customer/);
-  assert.match(source, /Booking lifecycle: Rescheduled by customer/);
-  assert.match(source, /replaceEnquiryMessageSection/);
-  assert.match(source, /"Google Calendar sync:"/);
-  assert.match(source, /"Booking lifecycle:"/);
+  assert.match(source, /from\("swayphics_bookings"\)/);
+  assert.doesNotMatch(source, /website_enquiries|writeBookingLifecycleToEnquiry|replaceEnquiryMessageSection/);
+  assert.match(source, /manageCustomerBooking/);
+  assert.match(source, /syncManagedBookingToCalendar/);
 });
