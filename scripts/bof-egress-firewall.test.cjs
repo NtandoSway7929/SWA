@@ -88,8 +88,8 @@ test("firewall denies the expected IPv4 special-use, private and metadata ranges
 test("firewall restricts DNS and public application protocols by service", () => {
   const result = runFirewall(true);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.log, /-A BOF-CRAWLER-EGRESS -p udp -d 1\\.1\\.1\\.1 --dport 53 -j ACCEPT/);
-  assert.match(result.log, /-A BOF-CRAWLER-EGRESS -p tcp -d 1\\.0\\.0\\.1 --dport 53 -j ACCEPT/);
+  assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -p udp -d 1.1.1.1 --dport 53 -j ACCEPT"));
+  assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -p tcp -d 1.0.0.1 --dport 53 -j ACCEPT"));
   assert.ok(result.log.includes("-A BOF-SEARXNG-EGRESS -p tcp -m multiport --dports 443 -j ACCEPT"));
   assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -p tcp -m multiport --dports 80,443 -j ACCEPT"));
   assert.ok(result.log.includes("-A BOF-CRAWLER-EGRESS -j DROP"));
