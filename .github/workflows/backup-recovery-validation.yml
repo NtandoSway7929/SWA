@@ -1,0 +1,62 @@
+name: Validate Swayphics backup and recovery scripts
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/disaster-recovery-backup-runbook.md"
+      - "scripts/backup-swayphics-database.ps1"
+      - "scripts/verify-swayphics-backup.ps1"
+      - "scripts/restore-test-swayphics-backup.ps1"
+      - "scripts/swayphics-backup-workflow.test.cjs"
+      - ".github/workflows/backup-recovery-validation.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "docs/disaster-recovery-backup-runbook.md"
+      - "scripts/backup-swayphics-database.ps1"
+      - "scripts/verify-swayphics-backup.ps1"
+      - "scripts/restore-test-swayphics-backup.ps1"
+      - "scripts/swayphics-backup-workflow.test.cjs"
+      - ".github/workflows/backup-recovery-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Parse PowerShell backup and recovery scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            "scripts/backup-swayphics-database.ps1",
+            "scripts/verify-swayphics-backup.ps1",
+            "scripts/restore-test-swayphics-backup.ps1"
+          )
+          foreach ($scriptPath in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $scriptPath).Path,
+              [ref]$tokens,
+              [ref]$parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_.Message }
+              throw "PowerShell parser rejected $scriptPath."
+            }
+          }
+
+      - name: Test backup and recovery workflow contracts
+        run: node --test scripts/swayphics-backup-workflow.test.cjs
