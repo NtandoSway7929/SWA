@@ -170,11 +170,11 @@ select extensions.is(
       where lower(name) = any (array[
         'logo','business identity kit','business card','letterhead','flyer / poster',
         'packaging','apparel','google business profile setup',
-        ('appointment / booking setup','website design','website design — launch page')
+        'appointment / booking setup','website design','website design — launch page'
       ]::text[])
         and active = false),
-    7,
-    'legacy aliases remain retired while the original Launch Page is restored for new quote and invoice selection'
+    10,
+    'ten legacy service aliases remain inactive while the original Launch Page package is restored'
 );
 select extensions.is(
     (select default_price::text || '|' || minimum_price::text || '|' || maximum_price::text || '|' || price_label || '|' || active::text
