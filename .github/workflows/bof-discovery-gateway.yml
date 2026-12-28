@@ -46,6 +46,17 @@ jobs:
           bash -n deploy/bof-discovery/native/apply-bof-egress-firewall.sh
           bash -n deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh
 
+      - name: Validate native nftables rules without applying them
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nftables
+          sudo useradd --system --no-create-home searxng
+          sudo useradd --system --no-create-home bof-crawler
+          sudo install -d -o root -g root -m 0700 /etc/bof
+          printf '8.8.8.8\\n' | sudo tee /etc/bof/host-public-ipv4 >/dev/null
+          sudo chmod 0600 /etc/bof/host-public-ipv4
+          sudo BOF_NFT_CHECK_ONLY=true bash deploy/bof-discovery/native/apply-bof-egress-firewall.sh
+
       - name: Validate native BOF Python modules
         run: |
           python3 -m py_compile deploy/bof-discovery/native/crawl4ai-native-api.py
