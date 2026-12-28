@@ -31,11 +31,12 @@ assert.equal(links.buildUrl("+27 81 234 5678", "Hello Swayphics"), "https://wa.m
 assert.equal(links.buildUrl("+27 81 234 5678", "Consent? Yes & no"), "https://wa.me/27812345678?text=Consent%3F%20Yes%20%26%20no");
 console.log("Lead WhatsApp contact tests passed.");
 
-const whatsappConsentUi = fs.readFileSync(path.join(root, "admin-dashboard", "standard-lead-whatsapp-consent.js"), "utf8");
-assert.ok(dashboardHtml.includes('src="standard-lead-whatsapp-consent.js?'), "Standard Lead WhatsApp consent workflow must load in the admin dashboard");
-assert.ok(whatsappConsentUi.includes('buildUrl(lead.phone, message)'), "consent request must open the verified stored number with a prefilled message");
-assert.ok(whatsappConsentUi.includes('claim_swayphics_lead_whatsapp_consent_request'), "WhatsApp consent request must claim the shared one-time request lock");
-assert.ok(whatsappConsentUi.includes('record_swayphics_lead_whatsapp_consent_request_sent'), "only an actually sent WhatsApp request may be recorded as requested");
-assert.ok(whatsappConsentUi.includes('permission !== "granted"'), "WhatsApp contact actions must remain blocked until opt-in permission is recorded");
-assert.ok(whatsappConsentUi.includes("Click OK only after you have actually sent the message"), "manual send must be explicitly confirmed before recording");
-assert.ok(!whatsappConsentUi.includes("messages.send"), "the workflow must not imply automated WhatsApp delivery");
+const consentUi = fs.readFileSync(path.join(root, "admin-dashboard", "standard-lead-email-consent.js"), "utf8");
+assert.ok(dashboardHtml.includes('src="standard-lead-email-consent.js?v=20261228-initial-outreach-consent-1"'), "unified initial-outreach consent workflow must load in the admin dashboard");
+assert.ok(!dashboardHtml.includes('src="standard-lead-whatsapp-consent.js?'), "the separate legacy WhatsApp consent gate must not load");
+assert.ok(consentUi.includes('buildUrl(lead.phone, message || "")'), "WhatsApp consent request must use the verified stored number with a prefilled message");
+assert.ok(consentUi.includes('claim_swayphics_lead_whatsapp_consent_request'), "WhatsApp consent request must claim the shared one-time request lock");
+assert.ok(consentUi.includes('record_swayphics_lead_whatsapp_consent_request_sent'), "only an actually sent WhatsApp request may be recorded as requested");
+assert.ok(!consentUi.includes('whatsapp_contact_permission_status'), "the one-time consent request must not require a separate WhatsApp contact-permission gate");
+assert.ok(consentUi.includes("Press Send in WhatsApp. Select OK here only after the request has actually been sent."), "manual send must be explicitly confirmed before recording");
+assert.ok(!consentUi.includes("messages.send"), "the workflow must not imply automated WhatsApp delivery");

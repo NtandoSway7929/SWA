@@ -11,8 +11,7 @@ const consentUi = read("admin-dashboard/standard-lead-email-consent.js");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const sendEmail = read("supabase/functions/send-email/index.ts");
 const dashboard = read("admin-dashboard/index.html");
-const whatsappConsentUi = read("admin-dashboard/standard-lead-whatsapp-consent.js");
-const whatsappConsentMigration = read("supabase/migrations/20261228140823_standard_lead_whatsapp_consent.sql");
+const outreachMigration = read("supabase/migrations/20261228162000_initial_outreach_consent_workflow.sql");
 
 test("only the 30 audited Standard Lead records enter the consent-required cohort", () => {
   const update = migration.match(/update public\.leads[\s\S]*?where id in \(([\s\S]*?)\);/i);
@@ -37,13 +36,13 @@ test("consent evidence is auditable and cannot be directly edited through ordina
 
 test("the Standard Leads UI requests consent once, blocks pending/declined leads, and supports response recording", () => {
   assert.match(consentUi, /emailConsentAction:\s*"permission_request"/);
-  assert.match(consentUi, /emailConsentAction:\s*"marketing"/);
+  assert.match(consentUi, /emailConsentAction:\s*"initial_outreach"/);
   assert.match(consentUi, /email_consent_status/);
   assert.match(consentUi, /record_swayphics_lead_email_consent/);
   assert.match(consentUi, /Record response/);
   assert.match(consentUi, /Withdraw consent/);
   assert.match(consentUi, /awaiting response/i);
-  assert.match(consentUi, /email marketing/i);
+  assert.match(consentUi, /one initial business outreach message/i);
 });
 
 test("an Email click during the consent lookup is replayed for leads outside the consent cohort", () => {
@@ -55,69 +54,75 @@ test("an Email click during the consent lookup is replayed for leads outside the
 
 test("consent card annotation is idempotent and observes only the workspace", () => {
   assert.match(consentUi, /function leadCardsRoot\(\)[\s\S]*?getElementById\("sway-workspace-main"\)[\s\S]*?getElementById\("sway-admin-workspace"\)/);
-  assert.match(consentUi, /cardsRoot\.querySelectorAll\("\[data-lead-email-id\]"\)/);
-  assert.match(consentUi, /if \(emailButton\.textContent !== emailLabel\)\s*\{\s*emailButton\.textContent = emailLabel;/);
-  assert.match(consentUi, /observer\.observe\(cardsRoot, \{ childList: true, subtree: true \}\)/);
+  assert.match(consentUi, /root\.querySelectorAll\("\[data-lead-email-id\]"\)/);
+  assert.match(consentUi, /if \(emailButton\.textContent !== label\) emailButton\.textContent = label;/);
+  assert.match(consentUi, /observer\.observe\(root, \{ childList: true, subtree: true \}\)/);
   assert.doesNotMatch(consentUi, /observer\.observe\(document\.documentElement/);
 });
 
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-channel-aware-consent-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-1/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
-  assert.match(sendEmail, /email_consent_action\?:\s*"permission_request"\s*\|\s*"marketing"/);
+  assert.match(sendEmail, /email_consent_action\?:\s*"permission_request"\s*\|\s*"initial_outreach"/);
   assert.match(sendEmail, /email_consent_required/);
   assert.match(sendEmail, /email_consent_status !== "granted"/);
   assert.match(sendEmail, /email_consent_channel !== "Email"/);
   assert.match(sendEmail, /email_consent_status !== "not_requested"/);
   assert.match(sendEmail, /email_consent_recorded/);
   assert.match(sendEmail, /record_swayphics_lead_email_request_sent/);
-  assert.match(sendEmail, /one-time request for permission only/);
-  assert.match(sendEmail, /consent to receive occasional business-to-business marketing emails/);
+  assert.match(sendEmail, /one initial business outreach message/);
   assert.doesNotMatch(sendEmail, /from\("lead_email_consent_events"\)/);
+  assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
 });
 
-test("WhatsApp contact permission is separate, evidence-backed, admin-only, and audited", () => {
-  assert.match(whatsappConsentMigration, /whatsapp_contact_permission_status text not null default 'unknown'/);
-  assert.match(whatsappConsentMigration, /create table if not exists public\.lead_whatsapp_contact_permission_events/i);
-  assert.match(whatsappConsentMigration, /alter table public\.lead_whatsapp_contact_permission_events enable row level security/i);
-  assert.match(whatsappConsentMigration, /record_swayphics_lead_whatsapp_contact_permission/);
-  assert.match(whatsappConsentMigration, /p_source text/);
-  assert.match(whatsappConsentMigration, /p_evidence text/);
-  assert.match(whatsappConsentMigration, /Active Swayphics administrator access is required/);
-  assert.match(whatsappConsentMigration, /Evidence must explicitly show permission to be contacted through WhatsApp/);
-  assert.match(whatsappConsentMigration, /whatsapp_contact_permission_status <> 'granted'/);
-  assert.match(whatsappConsentMigration, /claim_swayphics_lead_whatsapp_consent_request/);
-  assert.match(whatsappConsentMigration, /email_consent_status <> 'not_requested'/);
-  assert.match(whatsappConsentMigration, /record_swayphics_lead_whatsapp_consent_request_sent/);
-  assert.match(whatsappConsentMigration, /'request_sent', 'WhatsApp'/);
-  assert.match(whatsappConsentMigration, /cancel_swayphics_lead_whatsapp_consent_request/);
+test("the consent request offers email and offers WhatsApp only for a valid number", () => {
+  assert.match(consentUi, /function whatsappUrl\(lead, message\)/);
+  assert.match(consentUi, /const hasWhatsApp = Boolean\(whatsappUrl\(lead\)\)/);
+  assert.match(consentUi, /if \(hasWhatsApp\)/);
+  assert.match(consentUi, /Request via email/);
+  assert.match(consentUi, /Request via WhatsApp/);
+  assert.match(consentUi, /Request consent/);
+  assert.doesNotMatch(consentUi, /whatsapp_contact_permission_status/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-1/);
+  assert.doesNotMatch(dashboard, /standard-lead-whatsapp-consent\.js/);
 });
 
-test("WhatsApp consent request uses the shared one-time cross-channel lock and manual sending", () => {
-  assert.match(whatsappConsentUi, /whatsapp_contact_permission_status/);
-  assert.match(whatsappConsentUi, /permission !== "granted"/);
-  assert.match(whatsappConsentUi, /Request consent via WhatsApp/);
-  assert.match(whatsappConsentUi, /sway-lead-whatsapp-link\[hidden\]\{display:none!important\}/);
-  assert.match(whatsappConsentUi, /sway-lead-whatsapp-primary-action/);
-  assert.match(whatsappConsentUi, /claim_swayphics_lead_whatsapp_consent_request/);
-  assert.match(whatsappConsentUi, /record_swayphics_lead_whatsapp_consent_request_sent/);
-  assert.match(whatsappConsentUi, /buildUrl\(lead\.phone, message\)/);
-  assert.match(whatsappConsentUi, /Click OK only after you have actually sent the message/);
-  assert.match(whatsappConsentUi, /The request remains locked as pending/);
-  assert.match(whatsappConsentUi, /Withdraw WhatsApp contact permission/);
-  assert.match(whatsappConsentUi, /Record WhatsApp contact refusal/);
-  assert.match(whatsappConsentUi, /recordPermission\(lead, "decline"\)/);
-  assert.match(dashboard, /standard-lead-whatsapp-consent\.js\?v=20261228-whatsapp-consent-1/);
+test("the consent request is limited to one initial business-specific outreach message", () => {
+  assert.match(consentUi, /one initial, personalised business outreach message/);
+  assert.match(consentUi, /not a subscription/);
+  assert.match(consentUi, /does not authorise ongoing marketing or follow-up messages/);
+  assert.match(consentUi, /No response will be treated as no consent/);
+  assert.match(consentUi, /I consent to receive one initial business outreach message/);
+  assert.match(consentUi, /https:\/\/booking\.swayphics\.co\.za/);
+  assert.match(consentUi, /reply must clearly confirm agreement to the one-time request/);
+  assert.doesNotMatch(consentUi, /occasional business-to-business marketing emails/);
 });
 
-test("a WhatsApp-only marketing grant never enables email marketing", () => {
-  assert.match(whatsappConsentMigration, /v_channel = 'WhatsApp' and v_evidence !~\* '\\mwhatsapp\\M'/);
-  assert.match(consentUi, /lead\.email_consent_channel !== "Email"/);
-  assert.match(sendEmail, /email_consent_channel\?: string \| null/);
-  assert.match(sendEmail, /email_consent_channel !== "Email"/);
-  assert.match(sendEmail, /explicit Email marketing consent/);
+test("WhatsApp consent and the initial WhatsApp outreach use protected one-time state transitions", () => {
+  assert.match(outreachMigration, /claim_swayphics_lead_whatsapp_consent_request/);
+  assert.match(outreachMigration, /record_swayphics_lead_whatsapp_consent_request_sent/);
+  assert.doesNotMatch(outreachMigration, /whatsapp_contact_permission_status <> 'granted'/);
+  assert.match(outreachMigration, /claim_swayphics_lead_initial_outreach/);
+  assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_sent/);
+  assert.match(outreachMigration, /record_swayphics_lead_initial_outreach_email_sent/);
+  assert.match(outreachMigration, /cancel_swayphics_lead_initial_outreach/);
+  assert.match(outreachMigration, /'outreach_sent'/);
+  assert.match(outreachMigration, /'initial_outreach_sent'/);
+  assert.match(consentUi, /claim_swayphics_lead_whatsapp_consent_request/);
+  assert.match(consentUi, /record_swayphics_lead_initial_outreach_sent/);
+});
+
+test("a consent grant authorises only one initial outreach, never ongoing marketing", () => {
+  assert.match(sendEmail, /emailConsentAction === "initial_outreach"/);
+  assert.match(sendEmail, /record_swayphics_lead_initial_outreach_email_sent/);
+  assert.match(outreachMigration, /email_consent_status = 'outreach_sent'/);
+  assert.match(outreachMigration, /'initial_outreach_sent'/);
+  assert.match(sendEmail, /initial_outreach_recorded/);
+  assert.doesNotMatch(sendEmail, /emailConsentAction === "marketing"/);
+  assert.match(outreachMigration, /Only consent that has been granted and not yet used can be withdrawn/);
+  assert.match(outreachMigration, /clear affirmative response to the one-time request/);
 });
