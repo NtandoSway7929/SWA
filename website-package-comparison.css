@@ -1,0 +1,155 @@
+/* Website Design package comparison table.
+   Scoped to this page so the shared service-page layouts remain unchanged. */
+body.sp-website-page .sp-package-comparison {
+    margin: 0 0 54px;
+    color: #252D3A;
+}
+
+body.sp-website-page .sp-package-comparison__heading {
+    max-width: 720px;
+    margin: 0 0 20px;
+}
+
+body.sp-website-page .sp-package-comparison__heading h3 {
+    margin: 0 0 9px;
+    color: #002096;
+    font-family: "Raleway", sans-serif;
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.15;
+}
+
+body.sp-website-page .sp-package-comparison__heading p,
+body.sp-website-page .sp-package-comparison__note {
+    margin: 0;
+    color: #4F5B68;
+    font-size: .9rem;
+    line-height: 1.75;
+}
+
+body.sp-website-page .sp-package-comparison__hint {
+    margin: 0 0 9px;
+    color: #4F5B68;
+    font-size: .76rem;
+    font-weight: 700;
+}
+
+body.sp-website-page .sp-package-comparison__scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border-top: 1px solid rgba(0, 32, 150, .20);
+    border-bottom: 1px solid rgba(0, 32, 150, .20);
+    background: #FFFFFF;
+    scrollbar-color: #7A8799 #E9EDF3;
+    scrollbar-width: thin;
+}
+
+body.sp-website-page .sp-package-comparison__scroll:focus-visible {
+    outline: 3px solid #0152F4;
+    outline-offset: 4px;
+}
+
+body.sp-website-page .sp-package-comparison__table {
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    color: #252D3A;
+    text-align: left;
+}
+
+body.sp-website-page .sp-package-comparison__table th,
+body.sp-website-page .sp-package-comparison__table td {
+    padding: 17px 16px;
+    border-bottom: 1px solid #E5EAF1;
+    vertical-align: top;
+    font-size: .79rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+}
+
+body.sp-website-page .sp-package-comparison__table thead th {
+    background: #F4F6F8;
+    color: #002096;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .025em;
+}
+
+body.sp-website-page .sp-package-comparison__table tbody th {
+    width: 155px;
+    color: #002096;
+    font-size: .84rem;
+    font-weight: 800;
+}
+
+body.sp-website-page .sp-package-comparison__table tbody tr:last-child th,
+body.sp-website-page .sp-package-comparison__table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+body.sp-website-page .sp-package-comparison__table tbody tr:hover {
+    background: #F8FAFE;
+}
+
+body.sp-website-page .sp-package-comparison__table .sp-package-comparison__price {
+    color: #002096;
+    font-size: .84rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+body.sp-website-page .sp-package-comparison__type {
+    display: block;
+    margin-top: 5px;
+    color: #4F5B68;
+    font-size: .69rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+body.sp-website-page .sp-package-comparison__note {
+    margin-top: 14px;
+    font-size: .8rem;
+}
+
+body.sp-website-page .sp-package-comparison__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 700px) {
+    body.sp-website-page .sp-package-comparison {
+        margin-bottom: 42px;
+    }
+
+    body.sp-website-page .sp-package-comparison__table {
+        min-width: 1020px;
+    }
+
+    body.sp-website-page .sp-package-comparison__table th,
+    body.sp-website-page .sp-package-comparison__table td {
+        padding: 14px 13px;
+        font-size: .76rem;
+    }
+
+    body.sp-website-page .sp-package-comparison__heading p,
+    body.sp-website-page .sp-package-comparison__note {
+        font-size: .83rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.sp-website-page .sp-package-comparison__scroll {
+        scroll-behavior: auto;
+    }
+}
