@@ -18,7 +18,7 @@ const homepage = fs.readFileSync(
 function runPrefill({
   search = "",
   readyState = "complete",
-  optionValues = ["Website Design", "Logo Design"],
+  optionValues = ["Website Design", "Website Design — Essentials", "Website Design — Essentials Plus", "Logo Design"],
   includeSelect = true
 } = {}) {
   const listeners = new Map();
@@ -94,6 +94,18 @@ test("the prefill runs immediately after document loading has completed", () => 
   assert.equal(result.listeners.size, 0);
 });
 
+test("the Essentials CTA preselects the exact one-page service in the homepage enquiry form", () => {
+  const result = runPrefill({ search: "?service=Website%20Design%20%E2%80%94%20Essentials" });
+  assert.equal(result.serviceSelect.value, "Website Design — Essentials");
+  assert.equal(result.dispatchedEvents.length, 1);
+});
+
+test("the Essentials Plus CTA preselects the exact three-page service in the homepage enquiry form", () => {
+  const result = runPrefill({ search: "?service=Website%20Design%20%E2%80%94%20Essentials%20Plus" });
+  assert.equal(result.serviceSelect.value, "Website Design — Essentials Plus");
+  assert.equal(result.dispatchedEvents.length, 1);
+});
+
 test("unknown service values are ignored without changing the selection", () => {
   const result = runPrefill({ search: "?service=Unlisted%20Service" });
 
@@ -122,4 +134,6 @@ test("the external prefill retains its original element id and page position", (
   assert.ok(prefillPosition >= 0, "the named prefill script should be externally loaded");
   assert.ok(motionPosition > prefillPosition, "the prefill should remain before the deferred motion script");
   assert.equal(homepage.includes('<script id="sway-service-enquiry-prefill">'), false);
+  assert.ok(homepage.includes('<option value="Website Design — Essentials">'), "Essentials must be listed in the homepage enquiry selector");
+  assert.ok(homepage.includes('<option value="Website Design — Essentials Plus">'), "Essentials Plus must be listed in the homepage enquiry selector");
 });
