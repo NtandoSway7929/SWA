@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Apply this on the dedicated BOF VM after Docker has created the networks,
+# but before starting the SearXNG/Crawl4AI containers.
+# It uses Docker's DOCKER-USER chain, so rules apply before Docker NAT rules.
+
+command -v iptables >/dev/null 2>&1 || {
+  echo "iptables is required for this firewall profile." >&2
+  exit 1
+}
+iptables -S DOCKER-USER >/dev/null 2>&1 || {
+  echo "Docker DOCKER-USER chain not found. Start Docker and run docker compose create first." >&2
+  exit 1
+}
+
+add_chain_rule() {
+  local chain="$1"
+  local subnet="$2"
+  local ports="$3"
+
+  iptables -N "$chain" 2>/dev/null || true
+  iptables -F "$chain"
+
+  # Drop private, loopback, link-local, carrier-grade NAT, reserved,
+  # documentation, benchmark, multicast and future-use destinations.
+  for range in \
+    0.0.0.0/8 \
+    10.0.0.0/8 \
+    100.64.0.0/10 \
+    127.0.0.0/8 \
+    169.254.0.0/16 \
+    172.16.0.0/12 \
+    192.0.0.0/24 \
+    192.0.2.0/24 \
+    192.88.99.0/24 \
+    192.168.0.0/16 \
+    198.18.0.0/15 \
+    198.51.100.0/24 \
+    203.0.113.0/24 \
+    224.0.0.0/4 \
+    240.0.0.0/4 \
+    255.255.255.255/32
+  do
+    iptables -A "$chain" -d "$range" -j DROP
+  done
+
+  # DNS is explicitly restricted to Cloudflare's public recursive resolvers.
+  iptables -A "$chain" -p udp -d 1.1.1.1 --dport 53 -j ACCEPT
+  iptables -A "$chain" -p tcp -d 1.1.1.1 --dport 53 -j ACCEPT
+  iptables -A "$chain" -p udp -d 1.0.0.1 --dport 53 -j ACCEPT
+  iptables -A "$chain" -p tcp -d 1.0.0.1 --dport 53 -j ACCEPT
+
+  # Permit response traffic for already-approved outbound sessions.
+  iptables -A "$chain" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+  # Restrict application egress to public HTTP and HTTPS destinations.
+  iptables -A "$chain" -p tcp -m multiport --dports "$ports" -j ACCEPT
+  iptables -A "$chain" -j DROP
+
+  if ! iptables -C DOCKER-USER -s "$subnet" -j "$chain" 2>/dev/null; then
+    iptables -I DOCKER-USER 1 -s "$subnet" -j "$chain"
+  fi
+}
+
+add_chain_rule "BOF-SEARXNG-EGRESS" "172.30.23.10/32" "443"
+add_chain_rule "BOF-CRAWLER-EGRESS" "172.30.24.10/32" "80,443"
+
+# Both Compose networks have IPv6 disabled. Do not enable Docker IPv6 or
+# IPv6 forwarding for these services without an equivalent tested egress policy.
+echo "BOF egress policy installed for SearXNG and Crawl4AI container addresses."
