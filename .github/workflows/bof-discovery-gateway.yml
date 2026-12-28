@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Validate gateway module syntax
         run: |
@@ -64,4 +66,4 @@ jobs:
           python3 -m py_compile deploy/bof-discovery/security-tests/probe_crawler_egress.py
 
       - name: Check patch whitespace
-        run: git diff --check
+        run: git diff --check origin/main...HEAD
