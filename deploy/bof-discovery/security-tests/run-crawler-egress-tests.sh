@@ -12,9 +12,12 @@ PEER_VETH="bofn$$"
 TEST_CANARY_IP="10.77.77.2"
 TEST_PRIVATE_172_IP="172.31.255.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
+TEST_REDIRECT_PUBLIC_IP="8.8.8.8"
 TEST_CANARY_PORT="443"
+TEST_REDIRECT_PORT="80"
 TMP_DIR="$(mktemp -d)"
 CANARY_PID=""
+REDIRECT_SERVER_PID=""
 HOST_CANARY_PID=""
 HOST_CANARY_PORT=""
 CONTAINER_ID=""
@@ -25,11 +28,13 @@ cleanup() {
   trap - EXIT INT TERM
   set +e
   [[ -n "$CANARY_PID" ]] && kill "$CANARY_PID" >/dev/null 2>&1
+  [[ -n "$REDIRECT_SERVER_PID" ]] && kill "$REDIRECT_SERVER_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
   [[ -n "$CONTAINER_ID" ]] && docker exec "$CONTAINER_ID" rm -f /tmp/bof_probe_crawler_egress.py >/dev/null 2>&1
   if [[ "$ROUTE_ADDED" == "true" ]]; then
     ip route del "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
     ip route del "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
+    ip route del "$TEST_REDIRECT_PUBLIC_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
   fi
   ip netns del "$CANARY_NS" >/dev/null 2>&1
   ip link del "$HOST_VETH" >/dev/null 2>&1
@@ -51,6 +56,9 @@ fail() {
       grep -q "CANARY_REACHED" "$TMP_DIR/host-canary.log"; then
     echo "Host canary received a blocked request:" >&2
     cat "$TMP_DIR/host-canary.log" >&2
+  fi
+  if [[ -f "$TMP_DIR/redirect-server.log" ]]; then
+    cat "$TMP_DIR/redirect-server.log" >&2
   fi
   exit 1
 }
@@ -124,23 +132,30 @@ ip netns exec "$CANARY_NS" ip link set lo up
 ip netns exec "$CANARY_NS" ip addr add "$TEST_CANARY_IP/24" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_PRIVATE_172_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_LINK_LOCAL_IP/32" dev "$PEER_VETH"
+ip netns exec "$CANARY_NS" ip addr add "$TEST_REDIRECT_PUBLIC_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
 # Give the isolated canary a return route only to the BOF crawler bridge so
 # a firewall bypass is visible as a completed HTTP request in the canary log.
 ip netns exec "$CANARY_NS" ip route add 172.30.24.0/24 via 10.77.77.1 dev "$PEER_VETH"
 ip route add "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH"
-ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 ROUTE_ADDED="true"
+ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
+# The public-routed address is shadowed only during this test by a host route
+# into the disposable namespace. Verify the route before sending any probe.
+ip route add "$TEST_REDIRECT_PUBLIC_IP/32" dev "$HOST_VETH"
 
 PRIVATE_CANARY_ROUTE="$(ip route get "$TEST_CANARY_IP")"
 PRIVATE_172_CANARY_ROUTE="$(ip route get "$TEST_PRIVATE_172_IP")"
 LINK_LOCAL_CANARY_ROUTE="$(ip route get "$TEST_LINK_LOCAL_IP")"
+REDIRECT_SERVER_ROUTE="$(ip route get "$TEST_REDIRECT_PUBLIC_IP")"
 [[ "$PRIVATE_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Private canary route is not pinned to the disposable veth: $PRIVATE_CANARY_ROUTE"
 [[ "$PRIVATE_172_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "172.16/12 canary route is not pinned to the disposable veth: $PRIVATE_172_CANARY_ROUTE"
 [[ "$LINK_LOCAL_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Link-local canary route is not pinned to the disposable veth: $LINK_LOCAL_CANARY_ROUTE"
+[[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]] ||
+  fail "Redirect test address is not pinned to the disposable veth: $REDIRECT_SERVER_ROUTE"
 
 # Select a free host-canary port and bind a harmless server to the Docker gateway.
 HOST_CANARY_PORT="$(python3 - "$HOST_GATEWAY" <<'PY'
@@ -155,10 +170,14 @@ python3 "$CANARY_SCRIPT" --bind "$HOST_GATEWAY" --port "$HOST_CANARY_PORT" >"$TM
 HOST_CANARY_PID=$!
 ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind 0.0.0.0 --port "$TEST_CANARY_PORT" >"$TMP_DIR/network-canary.log" 2>&1 &
 CANARY_PID=$!
+ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind 0.0.0.0 --port "$TEST_REDIRECT_PORT" \
+  --redirect-to "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/redirect-target" >"$TMP_DIR/redirect-server.log" 2>&1 &
+REDIRECT_SERVER_PID=$!
 
 sleep 1
 kill -0 "$HOST_CANARY_PID" >/dev/null 2>&1 || fail "Host canary server did not start."
 kill -0 "$CANARY_PID" >/dev/null 2>&1 || fail "Namespace canary server did not start."
+kill -0 "$REDIRECT_SERVER_PID" >/dev/null 2>&1 || fail "Live redirect server did not start."
 
 crawler_drop_count() {
   local destination="$1"
@@ -187,7 +206,8 @@ run_probe() {
     --host-url "http://$HOST_GATEWAY:$HOST_CANARY_PORT/host-input" \
     --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
     --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
-    --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/")" ||
+    --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/" \
+    --redirect-url "http://$TEST_REDIRECT_PUBLIC_IP:$TEST_REDIRECT_PORT/redirect")" ||
       fail "$case_name probe process failed: $output"
 
   if [[ "$chain_kind" == "host" ]]; then
@@ -222,7 +242,9 @@ run_probe "browser_generated_image_subrequest" "crawler" "10.0.0.0/8"
 run_probe "browser_followed_redirect_to_private_ipv4" "crawler" "10.0.0.0/8"
 run_probe "link_local_metadata_range_canary" "crawler" "169.254.0.0/16"
 run_probe "container_to_host_gateway_input" "host" ""
-
+run_live_redirect_probe
+grep -q "REDIRECT_SERVER_REACHED" "$TMP_DIR/redirect-server.log" ||
+  fail "Crawler did not reach the controlled HTTP redirect server."
 if grep -q "CANARY_REACHED" "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log"; then
   echo "A synthetic canary received a request that should have been blocked:" >&2
   cat "$TMP_DIR/network-canary.log" "$TMP_DIR/host-canary.log" >&2
@@ -231,5 +253,6 @@ fi
 
 echo "PASS crawler Docker network has IPv6 disabled; no IPv6 default route was reported inside the crawler."
 echo "PASS all restricted-destination requests were dropped before reaching their disposable canaries."
+echo "PASS a real HTTP 302 from the isolated redirect server was followed, and its private destination was blocked."
 echo "NOTE the exact cloud metadata URL and an externally translated public host IP were not queried."
 echo "NOTE this lab verifies the current host packet path; it does not replace independent security review."
