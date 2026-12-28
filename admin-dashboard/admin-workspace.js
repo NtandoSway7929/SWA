@@ -58,6 +58,7 @@
         enquiries: [],
         bookings: [],
         appointmentsAvailable: null,
+        appointmentsLoading: false,
         appointmentsError: "",
         activities: [],
         announcements: [],
@@ -4822,26 +4823,37 @@
         return results;
     }
 
-    async function refreshAppointmentData() {
-        try {
-            const records = await api(
-                "/rest/v1/swayphics_bookings?select=id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,privacy_acknowledged_at,calendar_sync_status,calendar_event_id,created_at,updated_at,discussion_channel,google_meet_url,change_version&order=starts_at.asc"
-            );
+    let appointmentRefreshPromise = null;
+
+    function refreshAppointmentData() {
+        if (appointmentRefreshPromise) return appointmentRefreshPromise;
+        state.appointmentsLoading = true;
+        appointmentRefreshPromise = api(
+            "/rest/v1/swayphics_bookings?select=id,booking_reference,appointment_type,full_name,business_name,email,phone,notes,starts_at,ends_at,status,privacy_acknowledged_at,calendar_sync_status,calendar_event_id,created_at,updated_at,discussion_channel,google_meet_url,change_version&order=starts_at.asc"
+        ).then(function (records) {
             state.bookings = Array.isArray(records) ? records : [];
             state.appointmentsAvailable = true;
             state.appointmentsError = "";
-        } catch (error) {
+        }).catch(function (error) {
             const shouldWarn = state.appointmentsAvailable !== false;
             state.bookings = [];
             state.appointmentsAvailable = false;
             state.appointmentsError =
                 "Appointments are currently unavailable. The secure appointments access migration may still need to be applied.";
             if (shouldWarn) console.warn("Appointment records could not be loaded.", error);
-        }
+        }).finally(function () {
+            state.appointmentsLoading = false;
+            appointmentRefreshPromise = null;
+            if (state.initialDataLoaded && state.currentView === "appointments") {
+                renderView();
+            }
+        });
+        return appointmentRefreshPromise;
     }
 
     async function refreshData(options) {
         const settings = options || {};
+        refreshAppointmentData();
         const requests = [
             { path: "/rest/v1/tasks?select=*&order=created_at.desc" },
             { path: "/rest/v1/leads?select=*&order=created_at.desc" },
@@ -4904,7 +4916,6 @@
         state.services = results[11] || [];
         state.invoiceSettings = (results[12] && results[12][0]) || state.invoiceSettings || null;
         state.portalRequests = results[13] || [];
-        await refreshAppointmentData();
         if (settings.includeOptional !== false) {
             state.leadProposals = results[14] || [];
             state.documents = results[15] || [];
@@ -20823,7 +20834,9 @@ function simpleBars(items, color) {
         }).join("");
 
         let bookingBody = "";
-        if (state.appointmentsAvailable === false) {
+        if (state.appointmentsLoading && !state.bookings.length) {
+            bookingBody = '<div class="sway-inline-note">Loading appointment records…</div>';
+        } else if (state.appointmentsAvailable === false) {
             bookingBody = '<div class="sway-inline-note">' +
                 esc(state.appointmentsError || "Appointments are unavailable.") +
                 '</div>';
