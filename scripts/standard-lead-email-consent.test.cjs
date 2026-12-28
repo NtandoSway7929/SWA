@@ -71,6 +71,7 @@ test("the send-email Edge Function enforces consent on the server and records a 
   assert.match(sendEmail, /email_consent_action\?:\s*"permission_request"\s*\|\s*"marketing"/);
   assert.match(sendEmail, /email_consent_required/);
   assert.match(sendEmail, /email_consent_status !== "granted"/);
+  assert.match(sendEmail, /email_consent_channel !== "Email"/);
   assert.match(sendEmail, /email_consent_status !== "not_requested"/);
   assert.match(sendEmail, /email_consent_recorded/);
   assert.match(sendEmail, /record_swayphics_lead_email_request_sent/);
@@ -99,6 +100,8 @@ test("WhatsApp contact permission is separate, evidence-backed, admin-only, and 
 test("WhatsApp consent request uses the shared one-time cross-channel lock and manual sending", () => {
   assert.match(whatsappConsentUi, /whatsapp_contact_permission_status/);
   assert.match(whatsappConsentUi, /permission !== "granted"/);
+  assert.match(whatsappConsentUi, /Request consent via WhatsApp/);
+  assert.match(whatsappConsentUi, /sway-lead-whatsapp-primary-action/);
   assert.match(whatsappConsentUi, /claim_swayphics_lead_whatsapp_consent_request/);
   assert.match(whatsappConsentUi, /record_swayphics_lead_whatsapp_consent_request_sent/);
   assert.match(whatsappConsentUi, /buildUrl\(lead\.phone, message\)/);
