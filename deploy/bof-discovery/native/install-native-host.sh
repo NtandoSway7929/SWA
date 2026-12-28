@@ -43,9 +43,18 @@ if [[ "$ARCH" != "arm64" ]]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+# Install cloudflared from Cloudflare's signed Ubuntu 24.04 APT repository.
+install -d -m 0755 /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
+  -o /usr/share/keyrings/cloudflare-main.gpg
+chmod 0644 /usr/share/keyrings/cloudflare-main.gpg
+printf '%s\n' \
+  'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared noble main' \
+  > /etc/apt/sources.list.d/cloudflared.list
+
 apt-get update
 apt-get install -y \
-  ca-certificates curl git openssl nftables python3 python3-babel python3-dev \
+  ca-certificates cloudflared curl git openssl nftables python3 python3-babel python3-dev \
   python3-venv python-is-python3 build-essential \
   uwsgi uwsgi-plugin-python3 libxslt1-dev zlib1g-dev libffi-dev libssl-dev
 
@@ -53,8 +62,11 @@ id searxng >/dev/null 2>&1 || \
   useradd --system --create-home --home-dir /var/lib/searxng --shell /usr/sbin/nologin searxng
 id bof-crawler >/dev/null 2>&1 || \
   useradd --system --create-home --home-dir /var/lib/bof-crawler --shell /usr/sbin/nologin bof-crawler
+id cloudflared >/dev/null 2>&1 || \
+  useradd --system --create-home --home-dir /var/lib/cloudflared --shell /usr/sbin/nologin cloudflared
 
 install -d -o root -g root -m 0755 /opt/bof-searxng /opt/bof-crawl4ai
+install -d -o root -g cloudflared -m 0750 /etc/cloudflared
 install -d -o root -g root -m 0755 /opt/bof-crawl4ai/app
 install -d -o root -g searxng -m 0750 /etc/searxng
 install -d -o root -g root -m 0700 /etc/bof
@@ -115,6 +127,8 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/bof-searxng.service" \
   /etc/systemd/system/bof-searxng.service
 install -o root -g root -m 0644 "$SCRIPT_DIR/bof-crawl4ai.service" \
   /etc/systemd/system/bof-crawl4ai.service
+install -o root -g root -m 0644 "$SCRIPT_DIR/bof-cloudflared.service" \
+  /etc/systemd/system/bof-cloudflared.service
 
 # Generate secrets locally. Plaintext values never enter Git or ChatGPT.
 umask 077
@@ -137,10 +151,13 @@ chmod 0700 /var/lib/bof-crawler /var/lib/bof-crawler/.cache
 systemctl daemon-reload
 systemctl enable --now bof-egress-firewall.service
 systemctl enable --now bof-searxng.service bof-crawl4ai.service
+# Do not enable the Tunnel until its UUID, credentials file and ingress config
+# have been installed and Cloudflare Access has been configured.
 
 echo
 echo "Native BOF services installed without Docker."
 echo "SearXNG:  http://127.0.0.1:8888"
 echo "Crawl4AI: http://127.0.0.1:11235/health"
+echo "Cloudflared package and bof-cloudflared.service installed; Tunnel remains disabled until configured."
 echo "Check:    systemctl --no-pager --full status bof-searxng bof-crawl4ai bof-egress-firewall"
 echo "The generated API token is stored in /etc/bof/crawl4ai.env (root-only); do not display or paste it into chat."
