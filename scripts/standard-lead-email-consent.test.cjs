@@ -97,6 +97,7 @@ test("the consent request is limited to one initial business-specific outreach m
   assert.match(consentUi, /does not authorise ongoing marketing or follow-up messages/);
   assert.match(consentUi, /No response will be treated as no consent/);
   assert.match(consentUi, /I consent to receive one initial business outreach message/);
+  assert.match(consentUi, /https:\/\/booking\.swayphics\.co\.za/);
   assert.match(consentUi, /reply must clearly confirm agreement to the one-time request/);
   assert.doesNotMatch(consentUi, /occasional business-to-business marketing emails/);
 });
