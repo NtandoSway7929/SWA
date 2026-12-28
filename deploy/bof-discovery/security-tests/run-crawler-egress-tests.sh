@@ -108,6 +108,13 @@ ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
 ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 ROUTE_ADDED="true"
 
+PRIVATE_CANARY_ROUTE="$(ip route get "$TEST_CANARY_IP")"
+LINK_LOCAL_CANARY_ROUTE="$(ip route get "$TEST_LINK_LOCAL_IP")"
+[[ "$PRIVATE_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
+  fail "Private canary route is not pinned to the disposable veth: $PRIVATE_CANARY_ROUTE"
+[[ "$LINK_LOCAL_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
+  fail "Link-local canary route is not pinned to the disposable veth: $LINK_LOCAL_CANARY_ROUTE"
+
 # Select a free host-canary port and bind a harmless server to the Docker gateway.
 HOST_CANARY_PORT="$(python3 - "$HOST_GATEWAY" <<'PY'
 import socket, sys
