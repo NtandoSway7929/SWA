@@ -343,3 +343,22 @@ test("private provider containers bind only to host loopback and keep deep crawl
   assert.match(compose, /CRAWL4AI_HOOKS_ENABLED:\s*"false"/);
   assert.match(compose, /enable_ipv6:\s*false/);
 });
+
+
+test("Worker requires the weighted rate-limit binding in its deploy template", () => {
+  const config = fs.readFileSync(
+    path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/wrangler.toml.example"),
+    "utf8"
+  );
+  const workerSource = fs.readFileSync(
+    path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/src/index.js"),
+    "utf8"
+  );
+  assert.match(config, /workers_dev\s*=\s*false/);
+  assert.match(config, /name\s*=\s*"BOF_RATE_LIMITER"/);
+  assert.match(config, /limit\s*=\s*10/);
+  assert.match(config, /period\s*=\s*60/);
+  assert.match(config, /Replace namespace_id with a positive integer/);
+  assert.match(workerSource, /env\.BOF_RATE_LIMITER\.limit\(/);
+  assert.match(workerSource, /enforceRateLimit\(request, env, 3, id\)/);
+});
