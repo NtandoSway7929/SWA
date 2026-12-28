@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Small, single-slot HTTP adapter for the Crawl4AI Python package.
 
-This deliberately exposes only the Worker-required /health and /crawl routes.
-It does not accept request-supplied hooks, JavaScript, deep-crawl settings,
-browser arguments, arbitrary Crawl4AI configuration or multiple URLs.
+Only the Worker-required /health and /crawl routes are exposed. Request-supplied
+hooks, JavaScript, browser arguments, deep-crawl settings and arbitrary crawler
+configuration are intentionally ignored.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def valid_public_web_url(value: object) -> bool:
         ):
             return False
         # Reject IP literals and legacy/non-canonical IPv4 spellings. The
-        # host firewall remains the authoritative DNS/redirect SSRF boundary.
+        # host nftables policy remains the authoritative DNS/redirect SSRF boundary.
         try:
             ipaddress.ip_address(hostname.strip("[]"))
             return False
@@ -65,9 +65,12 @@ def valid_public_web_url(value: object) -> bool:
 
 
 async def retrieve(url: str) -> dict:
+    # no_sandbox=False is intentional: Crawl4AI's compatibility default may
+    # disable Chromium's sandbox. Do not relax this if the host cannot run it.
     browser_config = BrowserConfig(
         browser_type="chromium",
         headless=True,
+        no_sandbox=False,
         verbose=False,
     )
     crawler_config = CrawlerRunConfig(
@@ -179,8 +182,7 @@ class Handler(BaseHTTPRequestHandler):
             result = asyncio.run(retrieve(urls[0]))
             self.send_json(200, {"results": [result]})
         except Exception:
-            # No exception text is returned: browser errors can contain
-            # submitted URLs, query data or other untrusted page information.
+            # Exception text can contain submitted URLs or untrusted page data.
             self.send_json(502, {"ok": False, "code": "crawl_failed"})
         finally:
             CRAWL_LOCK.release()
