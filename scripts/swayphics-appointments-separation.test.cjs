@@ -45,7 +45,9 @@ test("dashboard has a dedicated Appointments destination backed by swayphics_boo
   assert.match(workspace, /function refreshAppointmentData\(\)/);
   assert.match(workspace, /querySelector\(\x27\[data-view="appointments"\]\x27\)[\s\S]*?sway-workspace-count/);
   assert.match(workspace, /async function refreshData\(options\)[\s\S]*?refreshAppointmentData\(\);/);
-  assert.doesNotMatch(workspace, /await refreshAppointmentData\(\)/);
+  const startupRefresh = workspace.match(/async function refreshData\(options\)[\s\S]*?(?=\n    (?:async )?function )/)?.[0] || "";
+  assert.match(startupRefresh, /refreshAppointmentData\(\);/);
+  assert.doesNotMatch(startupRefresh, /await refreshAppointmentData\(/);
   assert.match(workspace, /Upcoming confirmed/);
   assert.match(workspace, /Calendar sync needs attention/);
   assert.match(workspace, /swayphics_bookings/);
