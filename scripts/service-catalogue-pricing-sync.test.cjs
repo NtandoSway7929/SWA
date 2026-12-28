@@ -10,6 +10,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const workspace = read("admin-dashboard/admin-workspace.js");
 const homepage = read("index.html");
 const companyRegistrationPage = read("services/company-registration/index.html");
+const websiteEssentialsMigration = read("supabase/migrations/20261228140000_swayphics_website_essentials_packages.sql");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -43,8 +44,8 @@ const contracts = [
     ["Appointment / Booking System", "range", 2250, 1500, 3000, "R1,500–R3,000", "none"],
     ["AI Customer Reply Setup", "range", 3500, 2500, 4500, "R2,500–R4,500", "none"],
     ["Review Collection System", "range", 1175, 850, 1500, "R850–R1,500", "none"],
-    ["Website Design — Launch Page", "fixed", 4500, 4500, 4500, "R4,500", "none"],
-    ["Website Design — Essential Business", "fixed", 8500, 8500, 8500, "R8,500", "none"],
+    ["Website Design — Essentials", "fixed", 1950, 1950, 1950, "R1,950", "none"],
+    ["Website Design — Essentials Plus", "fixed", 2950, 2950, 2950, "R2,950", "none"],
     ["Website Design — Professional Business", "fixed", 13500, 13500, 13500, "R13,500", "none"],
     ["Website Design — Advanced Business", "from", 20000, 20000, null, "From R20,000", "none"],
     ["E-commerce Website", "from", 19500, 19500, null, "From R19,500", "none"],
@@ -106,6 +107,22 @@ assert.match(catalogue, /const missing = defaults\.filter/);
 assert.match(catalogue, /if \(!missing\.length\)/);
 assert.doesNotMatch(catalogue, /method:\s*"PATCH"/,
     "startup seeding only inserts missing canonical rows; the explicit migration owns existing-row sync");
+
+assert.ok(entryFor("Launch Package").includes("responsive one-page Essentials website of up to five content sections"),
+    "the Launch Package admin description must reference the revised Essentials offer");
+assert.ok(websiteEssentialsMigration.includes("Website Design — Essentials"),
+    "the migration must synchronise the Essentials catalogue record");
+assert.ok(websiteEssentialsMigration.includes("Website Design — Essentials Plus"),
+    "the migration must synchronise the Essentials Plus catalogue record");
+assert.ok(websiteEssentialsMigration.includes("active = false") &&
+    websiteEssentialsMigration.includes("Website Design — Launch Page") &&
+    websiteEssentialsMigration.includes("Website Design — Essential Business"),
+    "the migration must retire both superseded package names from new selections");
+assert.ok(!websiteEssentialsMigration.includes("update public.quote_items") &&
+    !websiteEssentialsMigration.includes("update public.invoice_items") &&
+    !websiteEssentialsMigration.includes("update public.quotes") &&
+    !websiteEssentialsMigration.includes("update public.invoices"),
+    "package repricing must not rewrite historical quotes or invoices");
 
 const priceFunction = functionBody(workspace, "    function invoiceServicePrice(");
 const executablePriceFunction = priceFunction.slice(priceFunction.indexOf("function invoiceServicePrice(")).trim();
