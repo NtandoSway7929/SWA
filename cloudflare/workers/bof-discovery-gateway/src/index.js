@@ -205,12 +205,19 @@ function providerConfigReady(env) {
 }
 async function searchBusinesses(env, query, location, id) {
   const endpoint = providerUrl(env.SEARXNG_URL, "/search");
-  endpoint.searchParams.set("q", query + " " + location);
-  endpoint.searchParams.set("format", "json");
-  endpoint.searchParams.set("safesearch", "1");
-  endpoint.searchParams.set("pageno", "1");
+  const body = new URLSearchParams({
+    q: query + " " + location,
+    format: "json",
+    safesearch: "2",
+    pageno: "1"
+  }).toString();
   const raw = await boundedFetch(endpoint.toString(), {
-    headers: accessHeaders(env, { "accept": "application/json" })
+    method: "POST",
+    headers: accessHeaders(env, {
+      "accept": "application/json",
+      "content-type": "application/x-www-form-urlencoded"
+    }),
+    body
   });
   const data = JSON.parse(raw);
   if (!data || !Array.isArray(data.results)) {
