@@ -39,6 +39,16 @@ test("GitHub Actions references use immutable full commit SHAs", () => {
     for (const line of source.split(/\r?\n/)) {
       const match = line.match(/^\s*uses:\s*([^\s#]+)/);
       if (!match) continue;
+      // Local reusable workflows are versioned in this repository and do not
+      // use an external Action ref. Verify the target exists, then skip SHA pinning.
+      if (match[1].startsWith("./.github/workflows/")) {
+        const localWorkflowPath = match[1].slice(2);
+        if (!fs.existsSync(path.join(root, localWorkflowPath))) {
+          failures.push(file + ": missing local workflow " + match[1]);
+        }
+        continue;
+      }
+
       const ref = match[1].split("@")[1] || "";
       if (!/^[a-f0-9]{40}$/i.test(ref)) {
         failures.push(file + ": " + match[1]);
