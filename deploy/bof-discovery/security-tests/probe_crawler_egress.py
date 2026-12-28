@@ -31,6 +31,7 @@ async def main():
         "browser_followed_redirect_to_private_ipv4",
         "browser_followed_live_redirect_to_private_ipv4",
         "crawler_to_host_private_canary",
+        "crawler_to_host_local_public_canary",
     ])
     parser.add_argument("--host-url", required=True)
     parser.add_argument("--local-public-url", required=True)
