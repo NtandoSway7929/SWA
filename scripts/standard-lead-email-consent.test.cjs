@@ -68,7 +68,7 @@ test("consent annotation creates an entrypoint for every eligible lead and obser
 test("the branded email composer passes the consent action through to the send function", () => {
   assert.match(workspace, /email_consent_action:\s*thread\.email_consent_action/);
   assert.match(workspace, /campaignOptions\.emailConsentAction/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-2/);
 });
 
 test("the send-email Edge Function enforces consent on the server and records a successful permission request", () => {
@@ -94,7 +94,7 @@ test("the consent request offers only available channels and supports WhatsApp-o
   assert.match(consentUi, /if \(validEmail\(lead\.email\)\)/);
   assert.match(consentUi, /if \(emailOption\) emailOption\.remove\(\)/);
   assert.doesNotMatch(consentUi, /whatsapp_contact_permission_status/);
-  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-1/);
+  assert.match(dashboard, /standard-lead-email-consent\.js\?v=20261228-initial-outreach-consent-2/);
   assert.doesNotMatch(dashboard, /standard-lead-whatsapp-consent\.js/);
 });
 
