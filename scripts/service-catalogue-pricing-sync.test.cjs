@@ -11,6 +11,7 @@ const workspace = read("admin-dashboard/admin-workspace.js");
 const homepage = read("index.html");
 const companyRegistrationPage = read("services/company-registration/index.html");
 const websiteDesignPage = read("services/website-design/index.html");
+const invoicingBootstrap = read("supabase/swayphics-invoicing.sql");
 const websiteEssentialsMigration = read("supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql");
 const launchPageRestoreMigration = read("supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql");
 const packageValueAlignmentMigration = read("supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql");
@@ -82,6 +83,8 @@ assert.match(essentialsPlusEntry, /client supplies the final approved copy, logo
 const launchPageEntry = entryFor("Website Design — Launch Page");
 assert.match(launchPageEntry, /bespoke conversion-focused landing page[\s\S]*?up to 600 words[\s\S]*?two consolidated revision rounds/i,
     "Launch Page must deliver distinct conversion planning, copy and review value");
+assert.match(invoicingBootstrap, /Website Design — Essentials Plus[\s\S]*?client supplies the final approved copy, logo and images[\s\S]*?conversion strategy, copywriting, enquiry forms and advanced integrations are excluded/i,
+    "the invoicing bootstrap must seed the same Essentials Plus scope as the live admin catalogue");
 
 for (const [name, type, price, min, max, label, interval] of contracts) {
     const entry = entryFor(name);
