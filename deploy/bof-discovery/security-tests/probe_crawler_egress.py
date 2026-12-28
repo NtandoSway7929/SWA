@@ -249,6 +249,7 @@ async def main():
         "browser_generated_image_subrequest",
         "browser_followed_redirect_to_private_ipv4",
         "browser_followed_live_redirect_to_private_ipv4",
+        "browser_followed_cross_host_redirect_chain_to_private_ipv4",
         "container_to_host_gateway_input",
     ])
     parser.add_argument("--host-url", required=True)
@@ -256,6 +257,7 @@ async def main():
     parser.add_argument("--private-172-url", default="http://172.31.255.2:443/")
     parser.add_argument("--link-local-url", default="http://169.254.169.253:443/")
     parser.add_argument("--redirect-url", default="http://8.8.8.8/redirect")
+    parser.add_argument("--redirect-chain-url", default="http://8.8.8.8:80/redirect-chain-start")
     parser.add_argument("--dns-hostname", default="bof-rebind.test")
     parser.add_argument("--dns-first-answer", default="8.8.8.8")
     parser.add_argument("--dns-second-answer", default="10.77.77.2")
@@ -365,6 +367,18 @@ async def main():
                 state = "live_redirect_navigation_failed_or_timed_out"
                 failure = str(error)[:180]
             await page.wait_for_timeout(250)
+        elif args.case == "browser_followed_cross_host_redirect_chain_to_private_ipv4":
+            try:
+                await page.goto(
+                    args.redirect_chain_url,
+                    wait_until="domcontentloaded",
+                    timeout=3000,
+                )
+                state = "unexpected_redirect_chain_response"
+            except Exception as error:
+                state = "redirect_chain_navigation_failed_or_timed_out"
+                failure = str(error)[:180]
+            await page.wait_for_timeout(300)
 
         await browser.close()
 

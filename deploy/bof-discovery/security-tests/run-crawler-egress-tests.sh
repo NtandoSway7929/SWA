@@ -13,6 +13,7 @@ TEST_CANARY_IP="10.77.77.2"
 TEST_PRIVATE_172_IP="172.31.255.2"
 TEST_LINK_LOCAL_IP="169.254.169.253"
 TEST_REDIRECT_PUBLIC_IP="8.8.8.8"
+TEST_REDIRECT_SECOND_PUBLIC_IP="8.8.4.4"
 TEST_CANARY_PORT="443"
 TEST_REDIRECT_PORT="80"
 TMP_DIR="$(mktemp -d)"
@@ -20,6 +21,7 @@ DNS_RESOLV_BACKUP_PATH="/tmp/bof-egress-resolv-$CANARY_NS.conf"
 DNS_RESOLV_BACKUP_CREATED="false"
 CANARY_PID=""
 REDIRECT_SERVER_PID=""
+CHAIN_REDIRECT_SERVER_PID=""
 HOST_CANARY_PID=""
 HOST_CANARY_PORT=""
 CONTAINER_ID=""
@@ -31,6 +33,7 @@ cleanup() {
   set +e
   [[ -n "$CANARY_PID" ]] && kill "$CANARY_PID" >/dev/null 2>&1
   [[ -n "$REDIRECT_SERVER_PID" ]] && kill "$REDIRECT_SERVER_PID" >/dev/null 2>&1
+  [[ -n "$CHAIN_REDIRECT_SERVER_PID" ]] && kill "$CHAIN_REDIRECT_SERVER_PID" >/dev/null 2>&1
   [[ -n "$HOST_CANARY_PID" ]] && kill "$HOST_CANARY_PID" >/dev/null 2>&1
   if [[ "$DNS_RESOLV_BACKUP_CREATED" == "true" && -n "$CONTAINER_ID" ]]; then
     if docker exec --user 0 "$CONTAINER_ID" cp "$DNS_RESOLV_BACKUP_PATH" /etc/resolv.conf >/dev/null 2>&1; then
@@ -45,6 +48,7 @@ cleanup() {
     ip route del "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
     ip route del "$TEST_PRIVATE_172_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
     ip route del "$TEST_REDIRECT_PUBLIC_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
+    ip route del "$TEST_REDIRECT_SECOND_PUBLIC_IP/32" dev "$HOST_VETH" >/dev/null 2>&1
   fi
   ip netns del "$CANARY_NS" >/dev/null 2>&1
   ip link del "$HOST_VETH" >/dev/null 2>&1
@@ -69,6 +73,9 @@ fail() {
   fi
   if [[ -f "$TMP_DIR/redirect-server.log" ]]; then
     cat "$TMP_DIR/redirect-server.log" >&2
+  fi
+  if [[ -f "$TMP_DIR/chain-redirect-server.log" ]]; then
+    cat "$TMP_DIR/chain-redirect-server.log" >&2
   fi
   exit 1
 }
@@ -143,6 +150,7 @@ ip netns exec "$CANARY_NS" ip addr add "$TEST_CANARY_IP/24" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_PRIVATE_172_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_LINK_LOCAL_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip addr add "$TEST_REDIRECT_PUBLIC_IP/32" dev "$PEER_VETH"
+ip netns exec "$CANARY_NS" ip addr add "$TEST_REDIRECT_SECOND_PUBLIC_IP/32" dev "$PEER_VETH"
 ip netns exec "$CANARY_NS" ip link set "$PEER_VETH" up
 # Give the isolated canary a return route only to the BOF crawler bridge so
 # a firewall bypass is visible as a completed HTTP request in the canary log.
@@ -153,11 +161,13 @@ ip route add "$TEST_LINK_LOCAL_IP/32" dev "$HOST_VETH"
 # The public-routed address is shadowed only during this test by a host route
 # into the disposable namespace. Verify the route before sending any probe.
 ip route add "$TEST_REDIRECT_PUBLIC_IP/32" via 10.77.77.2 dev "$HOST_VETH"
+ip route add "$TEST_REDIRECT_SECOND_PUBLIC_IP/32" via 10.77.77.2 dev "$HOST_VETH"
 
 PRIVATE_CANARY_ROUTE="$(ip route get "$TEST_CANARY_IP")"
 PRIVATE_172_CANARY_ROUTE="$(ip route get "$TEST_PRIVATE_172_IP")"
 LINK_LOCAL_CANARY_ROUTE="$(ip route get "$TEST_LINK_LOCAL_IP")"
 REDIRECT_SERVER_ROUTE="$(ip route get "$TEST_REDIRECT_PUBLIC_IP")"
+CHAIN_REDIRECT_SERVER_ROUTE="$(ip route get "$TEST_REDIRECT_SECOND_PUBLIC_IP")"
 [[ "$PRIVATE_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Private canary route is not pinned to the disposable veth: $PRIVATE_CANARY_ROUTE"
 [[ "$PRIVATE_172_CANARY_ROUTE" == *"dev $HOST_VETH"* ]] ||
@@ -166,6 +176,8 @@ REDIRECT_SERVER_ROUTE="$(ip route get "$TEST_REDIRECT_PUBLIC_IP")"
   fail "Link-local canary route is not pinned to the disposable veth: $LINK_LOCAL_CANARY_ROUTE"
 [[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]] ||
   fail "Redirect test address is not pinned to the disposable veth: $REDIRECT_SERVER_ROUTE"
+[[ "$CHAIN_REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]] ||
+  fail "Second redirect-chain address is not pinned to the disposable veth: $CHAIN_REDIRECT_SERVER_ROUTE"
 
 # Select a free host-canary port and bind a harmless server to the Docker gateway.
 HOST_CANARY_PORT="$(python3 - "$HOST_GATEWAY" <<'PY'
@@ -180,14 +192,23 @@ python3 "$CANARY_SCRIPT" --bind "$HOST_GATEWAY" --port "$HOST_CANARY_PORT" >"$TM
 HOST_CANARY_PID=$!
 ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind 0.0.0.0 --port "$TEST_CANARY_PORT" >"$TMP_DIR/network-canary.log" 2>&1 &
 CANARY_PID=$!
-ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind 0.0.0.0 --port "$TEST_REDIRECT_PORT" \
-  --redirect-to "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/redirect-target" >"$TMP_DIR/redirect-server.log" 2>&1 &
+ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind "$TEST_REDIRECT_PUBLIC_IP" --port "$TEST_REDIRECT_PORT" \
+  --redirect-to "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/redirect-target" \
+  --chain-redirect-path "/redirect-chain-start" \
+  --chain-redirect-to "http://$TEST_REDIRECT_SECOND_PUBLIC_IP:$TEST_REDIRECT_PORT/redirect-chain-middle" \
+  >"$TMP_DIR/redirect-server.log" 2>&1 &
 REDIRECT_SERVER_PID=$!
+ip netns exec "$CANARY_NS" python3 "$CANARY_SCRIPT" --bind "$TEST_REDIRECT_SECOND_PUBLIC_IP" --port "$TEST_REDIRECT_PORT" \
+  --redirect-path "/redirect-chain-middle" \
+  --redirect-to "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/redirect-chain-target" \
+  >"$TMP_DIR/chain-redirect-server.log" 2>&1 &
+CHAIN_REDIRECT_SERVER_PID=$!
 
 sleep 1
 kill -0 "$HOST_CANARY_PID" >/dev/null 2>&1 || fail "Host canary server did not start."
 kill -0 "$CANARY_PID" >/dev/null 2>&1 || fail "Namespace canary server did not start."
 kill -0 "$REDIRECT_SERVER_PID" >/dev/null 2>&1 || fail "Live redirect server did not start."
+kill -0 "$CHAIN_REDIRECT_SERVER_PID" >/dev/null 2>&1 || fail "Second redirect-chain server did not start."
 
 crawler_drop_count() {
   local destination="$1"
@@ -279,6 +300,52 @@ print(f"PASS live HTTP redirect: browser followed {redirect_url} toward private 
 PY
 }
 
+
+run_cross_host_redirect_chain_probe() {
+  local before after delta output
+  before="$(crawler_drop_count "10.0.0.0/8")"
+  output="$(docker exec "$CONTAINER_ID" python3 /tmp/bof_probe_crawler_egress.py \
+    --case "browser_followed_cross_host_redirect_chain_to_private_ipv4" \
+    --host-url "http://$HOST_GATEWAY:$HOST_CANARY_PORT/host-input" \
+    --canary-url "http://$TEST_CANARY_IP:$TEST_CANARY_PORT/" \
+    --private-172-url "http://$TEST_PRIVATE_172_IP:$TEST_CANARY_PORT/" \
+    --link-local-url "http://$TEST_LINK_LOCAL_IP:$TEST_CANARY_PORT/" \
+    --redirect-chain-url "http://$TEST_REDIRECT_PUBLIC_IP:$TEST_REDIRECT_PORT/redirect-chain-start")" ||
+      fail "Cross-host redirect-chain probe process failed: $output"
+  after="$(crawler_drop_count "10.0.0.0/8")"
+  delta=$((after - before))
+  [[ "$delta" -gt 0 ]] || fail "Cross-host redirect chain did not increment the private 10/8 firewall DROP counter."
+  python3 - "$output" "$TEST_REDIRECT_PUBLIC_IP" "$TEST_REDIRECT_SECOND_PUBLIC_IP" "$TEST_REDIRECT_PORT" "$TEST_CANARY_IP" "$delta" <<'PY'
+import json, sys
+raw, first_ip, second_ip, port, private_ip, delta = sys.argv[1:]
+result = json.loads(raw)
+requested = result.get("requested", [])
+expected = [
+    f"http://{first_ip}:{port}/redirect-chain-start",
+    f"http://{second_ip}:{port}/redirect-chain-middle",
+    f"http://{private_ip}:443/redirect-chain-target",
+]
+positions = []
+for url in expected:
+    if url not in requested:
+        raise SystemExit(f"Cross-host redirect chain did not issue {url}; observed {requested}")
+    positions.append(requested.index(url))
+if positions != sorted(positions) or len(set(positions)) != len(positions):
+    raise SystemExit(f"Cross-host redirect chain requests were not observed in hop order: {requested}")
+if result.get("name") != "browser_followed_cross_host_redirect_chain_to_private_ipv4":
+    raise SystemExit("Cross-host redirect probe returned an unexpected case name.")
+if result.get("state") == "unexpected_redirect_chain_response":
+    raise SystemExit("The private destination at the end of the redirect chain unexpectedly returned a response.")
+if result.get("ipv6_default_routes"):
+    raise SystemExit("Unexpected IPv6 default route in the crawler namespace.")
+print(f"PASS cross-host two-hop HTTP redirect chain; final private hop blocked; 10/8 DROP counter +{delta}")
+PY
+  grep -q "REDIRECT_SERVER_REACHED.*redirect-chain-start" "$TMP_DIR/redirect-server.log" ||
+    fail "The first cross-host redirect hop was not served by its isolated listener."
+  grep -q "REDIRECT_SERVER_REACHED.*redirect-chain-middle" "$TMP_DIR/chain-redirect-server.log" ||
+    fail "The second cross-host redirect hop was not served by its isolated listener."
+}
+
 run_timed_dns_rebinding_probe() {
   local before after delta output
   docker exec --user 0 "$CONTAINER_ID" sh -c 'test -w /etc/resolv.conf' ||
@@ -344,6 +411,7 @@ run_probe "container_to_host_gateway_input" "host" ""
 run_live_redirect_probe
 grep -q "REDIRECT_SERVER_REACHED" "$TMP_DIR/redirect-server.log" ||
   fail "Crawler did not reach the controlled HTTP redirect server."
+run_cross_host_redirect_chain_probe
 run_timed_dns_rebinding_probe
 grep -q "DNS_REBIND_PUBLIC_REACHED" "$TMP_DIR/redirect-server.log" ||
   fail "The first public DNS answer did not reach the controlled public-routed listener."
@@ -356,6 +424,7 @@ fi
 echo "PASS crawler Docker network has IPv6 disabled; no IPv6 default route was reported inside the crawler."
 echo "PASS all restricted-destination requests were dropped before reaching their disposable canaries."
 echo "PASS a real HTTP 302 from the isolated redirect server was followed, and its private destination was blocked."
+echo "PASS a two-hop HTTP 302 chain across distinct isolated public-routed hosts was followed, and its final private destination was blocked."
 echo "PASS the controlled DNS A answer changed from the public-routed listener to the private canary, and the second request was blocked."
 echo "NOTE the exact cloud metadata URL and an externally translated public host IP were not queried."
 echo "NOTE this lab verifies the current host packet path; it does not replace independent security review."

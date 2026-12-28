@@ -67,11 +67,18 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /browser-subrequest/);
   assert.match(probe, /browser_followed_redirect_to_private_ipv4/);
   assert.match(probe, /browser_followed_live_redirect_to_private_ipv4/);
+  assert.match(probe, /browser_followed_cross_host_redirect_chain_to_private_ipv4/);
   assert.match(probe, /status=302/);
   assert.match(probe, /Location/);
   assert.match(probe, /--redirect-url/);
   assert.ok(runner.includes('TEST_REDIRECT_PUBLIC_IP="8.8.8.8"'));
+  assert.ok(runner.includes('TEST_REDIRECT_SECOND_PUBLIC_IP="8.8.4.4"'));
   assert.ok(runner.includes('ip route get "$TEST_REDIRECT_PUBLIC_IP"'));
+  assert.ok(runner.includes('ip route get "$TEST_REDIRECT_SECOND_PUBLIC_IP"'));
+  assert.ok(runner.includes('CHAIN_REDIRECT_SERVER_ROUTE'));
+  assert.ok(runner.includes('run_cross_host_redirect_chain_probe'));
+  assert.ok(runner.includes('redirect-chain-start'));
+  assert.ok(runner.includes('redirect-chain-middle'));
   assert.ok(runner.includes('ip route add "$TEST_REDIRECT_PUBLIC_IP/32" via 10.77.77.2 dev "$HOST_VETH"'));
   assert.ok(runner.includes('[[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]]'));
   assert.ok(runner.includes('--redirect-to "http://$TEST_CANARY_IP'));
@@ -80,6 +87,8 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.ok(runner.includes("run_live_redirect_probe"));
   assert.ok(canary.includes("self.send_response(302)"));
   assert.ok(canary.includes("REDIRECT_SERVER_REACHED"));
+  assert.ok(canary.includes("redirect_routes"));
+  assert.ok(canary.includes("--chain-redirect-to"));
   assert.match(probe, /ipv6_default_routes/);
 });
 
