@@ -70,21 +70,22 @@ test("browser lab covers alternate IPv4, private DNS answers, redirects and subr
   assert.match(probe, /status=302/);
   assert.match(probe, /Location/);
   assert.match(probe, /--redirect-url/);
-  assert.match(runner, /TEST_REDIRECT_PUBLIC_IP="8\\.8\\.8\\.8"/);
-  assert.match(runner, /ip route get "\\$TEST_REDIRECT_PUBLIC_IP"/);
-  assert.match(runner, /REDIRECT_SERVER_ROUTE.*dev \\$HOST_VETH/s);
-  assert.match(runner, /--redirect-to "http:\\/\\//);
-  assert.match(runner, /REDIRECT_SERVER_REACHED/);
-  assert.match(runner, /run_live_redirect_probe/);
-  assert.match(canary, /self\\.send_response\\(302\\)/);
-  assert.match(canary, /REDIRECT_SERVER_REACHED/);
+  assert.ok(runner.includes('TEST_REDIRECT_PUBLIC_IP="8.8.8.8"'));
+  assert.ok(runner.includes('ip route get "$TEST_REDIRECT_PUBLIC_IP"'));
+  assert.ok(runner.includes('[[ "$REDIRECT_SERVER_ROUTE" == *"dev $HOST_VETH"* ]]'));
+  assert.ok(runner.includes('--redirect-to "http://$TEST_CANARY_IP'));
+  assert.ok(runner.includes('ip route del "$TEST_REDIRECT_PUBLIC_IP/32"'));
+  assert.ok(runner.includes("REDIRECT_SERVER_REACHED"));
+  assert.ok(runner.includes("run_live_redirect_probe"));
+  assert.ok(canary.includes("self.send_response(302)"));
+  assert.ok(canary.includes("REDIRECT_SERVER_REACHED"));
   assert.match(probe, /ipv6_default_routes/);
 });
 
 test("runbook distinguishes simulated probes from outstanding live tests", () => {
   for (const phrase of [
     "not a timed, changing-answer DNS rebinding exercise",
-    "real HTTP redirect server on a disposable public-routed test address",
+    "real HTTP 302 response from a controlled redirect server",
     "Externally translated host-public-IP paths are not tested",
     "real cloud metadata endpoint",
     "host's `INPUT` chain"
