@@ -622,13 +622,14 @@ const handleRequest = async (req: Request) => {
       );
 
     const columns =
-      "id,business_name,contact_name,email";
+      "id,business_name,contact_name,email,status";
 
     let contact: {
       id: string;
       business_name?: string | null;
       contact_name?: string | null;
       email?: string | null;
+      status?: string | null;
       email_consent_required?: boolean | null;
       email_consent_status?: string | null;
       email_consent_channel?: string | null;
@@ -644,6 +645,7 @@ const handleRequest = async (req: Request) => {
       business_name?: string | null;
       contact_name?: string | null;
       email?: string | null;
+      status?: string | null;
       email_consent_required?: boolean | null;
       email_consent_status?: string | null;
       email_consent_channel?: string | null;
@@ -881,7 +883,10 @@ const handleRequest = async (req: Request) => {
 
     if (resolvedContactType === "lead" && contact.email_consent_required === true) {
       if (emailConsentAction === "permission_request") {
-        if (contact.email_consent_status !== "not_requested") {
+        const consentRequestAlreadyStarted =
+          contact.email_consent_status === "sending" &&
+          !String(contact.email_consent_channel || "").trim();
+        if (contact.email_consent_status !== "not_requested" && !consentRequestAlreadyStarted) {
           return Response.json(
             { error: "A one-time email permission request has already been sent or this lead is not eligible for another request." },
             { status: 409, headers: corsHeaders },
@@ -923,17 +928,23 @@ const handleRequest = async (req: Request) => {
     }
 
     if (resolvedContactType === "lead" && emailConsentAction === "permission_request") {
+      const previousConsentStatus = contact.email_consent_status || "not_requested";
+      const permissionClaimUpdate = {
+        email_consent_status: "sending",
+        email_consent_channel: "Email",
+        email_consent_evidence: "One-time permission-request email is being sent; wait for the recipient's consent response.",
+        updated_at: new Date().toISOString(),
+        ...(String(contact.status || "").toLowerCase() === "new"
+          ? { status: "contacted" }
+          : {}),
+      };
       const claim = await supabase
         .from("leads")
-        .update({
-          email_consent_status: "sending",
-          email_consent_channel: "Email",
-          email_consent_evidence: "Permission-request send is in progress; check the Swayphics Mail result before retrying.",
-          updated_at: new Date().toISOString(),
-        })
+        .update(permissionClaimUpdate)
         .eq("id", contact.id)
         .eq("email_consent_required", true)
-        .eq("email_consent_status", "not_requested")
+        .eq("email_consent_status", previousConsentStatus)
+        .is("email_consent_channel", null)
         .select("id")
         .maybeSingle();
       if (claim.error || !claim.data) {
