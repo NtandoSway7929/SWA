@@ -64,6 +64,10 @@ assert.match(serviceCatalogue, /name: "Website Design — Launch Page"[\s\S]*?de
     "the existing Launch Page package must remain selectable at its original price");
 assert.match(serviceCatalogue, /Complete Essentials Plus package: R2,950 total[\s\S]*?Select this instead of, not in addition to, Website Design — Essentials/,
     "the admin catalogue must make Essentials Plus an alternative total package price, not an additional upgrade charge");
+assert.match(serviceCatalogue, /Website Design — Essentials Plus[\s\S]*?client supplies the final approved copy, logo and images[\s\S]*?conversion strategy, copywriting, enquiry forms and advanced integrations are excluded/i,
+    "the admin quote catalogue must preserve the lower-cost client-content-supplied Essentials Plus scope");
+assert.match(serviceCatalogue, /Website Design — Launch Page[\s\S]*?bespoke conversion-focused landing page[\s\S]*?up to 600 words[\s\S]*?two consolidated revision rounds/i,
+    "the admin quote catalogue must communicate the distinct conversion deliverables of Launch Page");
 
 const totalsFunction = functionBody(workspace, "    function quotePricingTotals(");
 const totalsStart = totalsFunction.indexOf("function quotePricingTotals(");
@@ -184,7 +188,7 @@ assert.ok(databaseTest.includes("catalogue price changes do not rewrite saved qu
 assert.ok(databaseTest.includes("repeated conversion does not create a duplicate invoice"),
     "database tests must cover duplicate invoice prevention");
 
-assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1[\s\S]*essentials-packages=20261228-1&launch-page-package=20261228-1/,
+assert.match(html, /admin-workspace\.js\?v=20261209-phase3-package-pricing-1&request-timeout=20261203-abort-signal-1[\s\S]*essentials-packages=20261228-1&package-value-alignment=20261228-1/,
     "workspace JS must be cache-busted for the Essentials package catalogue update");
 assert.match(html, /admin-workspace\.css\?v=20261128-project-readiness-2/,
     "workspace CSS must be cache-busted for quote pricing");

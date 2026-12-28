@@ -11,8 +11,10 @@ const workspace = read("admin-dashboard/admin-workspace.js");
 const homepage = read("index.html");
 const companyRegistrationPage = read("services/company-registration/index.html");
 const websiteDesignPage = read("services/website-design/index.html");
+const invoicingBootstrap = read("supabase/swayphics-invoicing.sql");
 const websiteEssentialsMigration = read("supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql");
 const launchPageRestoreMigration = read("supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql");
+const packageValueAlignmentMigration = read("supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql");
 
 function functionBody(source, marker) {
     const start = source.indexOf(marker);
@@ -76,6 +78,13 @@ function entryFor(name) {
 const essentialsPlusEntry = entryFor("Website Design — Essentials Plus");
 assert.match(essentialsPlusEntry, /R2,950 total[\s\S]*?Select this instead of, not in addition to, Website Design — Essentials/,
     "Essentials Plus must be quoted as an alternative total package, not stacked on Essentials");
+assert.match(essentialsPlusEntry, /client supplies the final approved copy, logo and images[\s\S]*?conversion strategy, copywriting, enquiry forms and advanced integrations are excluded/i,
+    "Essentials Plus must remain a straightforward client-content-supplied multi-page website");
+const launchPageEntry = entryFor("Website Design — Launch Page");
+assert.match(launchPageEntry, /bespoke conversion-focused landing page[\s\S]*?up to 600 words[\s\S]*?two consolidated revision rounds/i,
+    "Launch Page must deliver distinct conversion planning, copy and review value");
+assert.match(invoicingBootstrap, /Website Design — Essentials Plus[\s\S]*?client supplies the final approved copy, logo and images[\s\S]*?conversion strategy, copywriting, enquiry forms and advanced integrations are excluded/i,
+    "the invoicing bootstrap must seed the same Essentials Plus scope as the live admin catalogue");
 
 for (const [name, type, price, min, max, label, interval] of contracts) {
     const entry = entryFor(name);
@@ -152,10 +161,16 @@ assert.ok(websiteDesignPage.includes("One mobile-responsive page with up to five
     "Essentials must remain strictly one page with a five-section limit");
 assert.ok(websiteDesignPage.includes("<h3>Essentials Plus</h3>"),
     "website design page must present the optional Essentials Plus upgrade");
-assert.ok(websiteDesignPage.includes("Up to three mobile-responsive pages"),
+assert.ok(websiteDesignPage.includes("Up to three standard mobile-responsive pages"),
     "Essentials Plus must be limited to up to three pages");
 assert.ok(websiteDesignPage.includes("R2,950 is the total once-off package price"),
     "the three-page upgrade price must be clear as the total package fee");
+assert.ok(websiteDesignPage.includes("The difference is the strategy and production effort, not the page count alone."),
+    "the service page must explain why Launch Page has a higher price despite having fewer pages");
+assert.ok(websiteDesignPage.includes("Up to 600 words of conversion-focused copywriting"),
+    "Launch Page must include a defined, capped copywriting deliverable");
+assert.ok(websiteDesignPage.includes("Two consolidated revision rounds"),
+    "Launch Page must include two clearly stated revision rounds");
 assert.ok(websiteDesignPage.includes("<h3>Launch Page</h3>"),
     "the existing Launch Page package must remain available alongside Essentials");
 assert.ok(websiteDesignPage.includes("<strong>R4,500</strong>"),
@@ -173,6 +188,10 @@ assert.ok(launchPageRestoreMigration.includes("active = true"),
     "the corrective migration must restore Launch Page for new quotes and invoices");
 assert.ok(launchPageRestoreMigration.includes("4500"),
     "the corrective migration must preserve the original R4,500 price");
+assert.ok(packageValueAlignmentMigration.includes("Website Design — Essentials Plus") && packageValueAlignmentMigration.includes("Website Design — Launch Page"),
+    "the forward-only package alignment migration must update both existing catalogue descriptions");
+assert.ok(packageValueAlignmentMigration.includes("up to 600 words") && packageValueAlignmentMigration.includes("conversion strategy"),
+    "the package alignment migration must persist the new value distinction");
 
 assert.ok(homepage.includes("<strong>R650–R950</strong>"),
     "homepage must display the revised Company Registration service-fee range");

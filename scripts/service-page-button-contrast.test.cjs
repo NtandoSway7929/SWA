@@ -146,7 +146,9 @@ test("website-design page retains its package CTAs and separate e-commerce offer
   assert.match(html, /Packages from R1,950/);
   assert.match(html, /<h3>Essentials<\/h3>/);
   assert.match(html, /<h3>Essentials Plus<\/h3>/);
-  assert.match(html, /Up to three mobile-responsive pages/);
+  assert.match(html, /Up to three standard mobile-responsive pages/);
+  assert.match(html, /Up to 600 words of conversion-focused copywriting/);
+  assert.match(html, /Two consolidated revision rounds/);
   assert.match(html, /R2,950 is the total once-off package price/);
   assert.match(html, /class=["']sp-button sp-button--outline["'] href="#what-you-get">View deliverables/);
   assert.ok(html.includes('class="sp-button sp-button--light" href="../../?service=Website%20Design#contact">Start a Website Enquiry'));

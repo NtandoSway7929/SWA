@@ -40,6 +40,7 @@ on:
       - "supabase/migrations/20261209120044_swayphics_company_registration_service_fee.sql"
       - "supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql"
       - "supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql"
+      - "supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql"
       - "supabase/tests/service-catalogue-pricing-sync*"
       - "supabase/migrations/20261128090000_lead_proposal_revision_history.sql"
       - "supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql"
@@ -88,7 +89,7 @@ jobs:
         run: |
           python supabase/tests/quote-pricing-engine_sql_syntax_check.py
           python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261209120044_swayphics_company_registration_service_fee.sql').read_text())"
-          python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql').read_text()); parse_sql(Path('supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql').read_text())"
+          python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261228160000_swayphics_website_essentials_packages.sql').read_text()); parse_sql(Path('supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql').read_text()); parse_sql(Path('supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql').read_text())"
           python -c "from pathlib import Path; from pglast import parse_sql; parse_sql(Path('supabase/migrations/20261128140000_swayphics_task_blocked_status.sql').read_text())"
           if [ -f supabase/tests/proposal-delivery_sql_syntax_check.py ]; then
             python supabase/tests/proposal-delivery_sql_syntax_check.py
@@ -247,6 +248,9 @@ jobs:
           # Restore the pre-existing R4,500 Launch Page alongside the new Essentials offers.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261228180000_restore_swayphics_launch_page_package.sql"
+          # Align the distinct scope and value of Essentials Plus and Launch Page.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261228190000_swayphics_website_package_value_alignment.sql"
           supabase test db supabase/tests/service-catalogue-pricing-sync.test.sql
 
       - name: Stop isolated Supabase
