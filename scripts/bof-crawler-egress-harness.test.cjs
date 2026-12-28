@@ -104,7 +104,7 @@ test("timed DNS rebinding uses changing A answers and restores the crawler resol
 
 test("runbook distinguishes simulated probes from outstanding live tests", () => {
   for (const phrase of [
-    "changes its DNS A answer from the public-routed listener to the private canary",
+    "timed DNS test temporarily backs up the crawler container's `/etc/resolv.conf`",
     "real HTTP 302 response from a controlled redirect server",
     "Externally translated host-public-IP paths are not tested",
     "real cloud metadata endpoint",
