@@ -150,7 +150,8 @@ test("renders a local evidence report with confidence, evidence sources and reco
       assertion_basis: "visitor_direct_observation",
       category: "conversion",
       assessment: "opportunity_signal",
-      finding_id: "manual-finding-manual-evidence-1",
+      finding_id: "manual-group-booking-journey-test",
+      finding_label: "Booking journey",
       supporting_evidence_ids: [],
       context: "The visitor opened the supplied page manually.",
       provenance: "visitor_entered",
@@ -166,6 +167,8 @@ test("renders a local evidence report with confidence, evidence sources and reco
   assert.match(rendered, /https:\/\/example.com\/selected-business/);
   assert.match(rendered, /VISITOR-ENTERED EVIDENCE/);
   assert.match(rendered, /SELF-REPORTED/);
+  assert.match(rendered, /Reviewer grouping label: Booking journey/);
+  assert.match(rendered, /Recommendation evidence IDs: manual-evidence-1/);
   assert.match(rendered, /Evidence source reference \(visitor-entered; not independently checked\)/);
   assert.match(rendered, /visitor reports personally observing/);
   assert.match(rendered, /Test a focused improvement/);
