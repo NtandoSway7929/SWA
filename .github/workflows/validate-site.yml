@@ -381,6 +381,11 @@ jobs:
       - name: Test BOF privacy and security gates
         run: node --test scripts/bof-privacy-security-gate.test.cjs
 
+      - name: Test BOF synthetic architecture contracts
+        run: |
+          node --check business-opportunity-finder/bof-contracts.js
+          node --test scripts/bof-synthetic-contracts.test.cjs
+
       - name: Test BOF SearXNG and Crawl4AI staged discovery gateway
         run: |
           node --check cloudflare/workers/bof-discovery-gateway/src/index.js
