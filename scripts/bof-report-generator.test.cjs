@@ -455,7 +455,7 @@ test("local reports preserve request-scoped candidate provenance separately from
   assert.equal(result.ok, true);
   assert.equal(result.report.subject.display_name, "Example Test Studio");
   assert.equal(result.report.subject.location_label, "Matsulu");
-  assert.equal(result.report.schema_version, "1.1.0");
+  assert.equal(result.report.schema_version, "1.2.0");
   assert.equal(result.report.subject.identity_status, "visitor_selected_not_independently_verified");
   assert.deepEqual(result.report.subject.supporting_signals, [{
     kind: "directory reference",
