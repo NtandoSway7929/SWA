@@ -7,7 +7,18 @@ const active = {
   request_id: "request-1",
   candidate_id: "candidate-1",
   identity_confirmation_id: "confirmation-1",
-  candidate: { candidate_state: "confirmed_by_user" }
+  candidate: {
+    request_id: "request-1",
+    candidate_id: "candidate-1",
+    source_class: "user_supplied",
+    source_provider: "visitor-submitted",
+    source_url: "https://example.com/studio",
+    display_name: "Example Studio",
+    location_label: "Matsulu",
+    supporting_signals: [],
+    retrieval_status: "not_attempted",
+    candidate_state: "confirmed_by_user"
+  }
 };
 const input = {
   claim: "The website displays an appointment enquiry form.",
@@ -34,6 +45,49 @@ test("requires a user-confirmed candidate and a local confirmation identifier", 
   const result = core.add(input, { ...active, candidate: { candidate_state: "awaiting_user_confirmation" } }, []);
   assert.equal(result.state, "identity_not_confirmed");
   assert.equal(core.add(input, { ...active, identity_confirmation_id: "" }, []).state, "identity_not_confirmed");
+});
+
+test("requires candidate source provenance to match the active review identity", () => {
+  const mismatchedRequest = {
+    ...active,
+    candidate: { ...active.candidate, request_id: "another-request" }
+  };
+  assert.equal(core.add(input, mismatchedRequest, []).state, "invalid_candidate_reference");
+
+  const mismatchedCandidate = {
+    ...active,
+    candidate: { ...active.candidate, candidate_id: "another-candidate" }
+  };
+  assert.equal(core.add(input, mismatchedCandidate, []).state, "invalid_candidate_reference");
+
+  const unknownSourceClass = {
+    ...active,
+    candidate: { ...active.candidate, source_class: "unverified_scrape" }
+  };
+  assert.equal(core.add(input, unknownSourceClass, []).state, "invalid_candidate_reference");
+
+  const unsafeCandidateUrl = {
+    ...active,
+    candidate: { ...active.candidate, source_url: "javascript:alert(1)" }
+  };
+  assert.equal(core.add(input, unsafeCandidateUrl, []).state, "invalid_candidate_reference");
+
+  const oversizedProvider = {
+    ...active,
+    candidate: { ...active.candidate, source_provider: "p".repeat(81) }
+  };
+  assert.equal(core.add(input, oversizedProvider, []).state, "invalid_candidate_reference");
+
+  const excessiveSignals = {
+    ...active,
+    candidate: {
+      ...active.candidate,
+      supporting_signals: Array.from({ length: 9 }, (_, index) => ({
+        kind: "listing", value: "Signal " + index, source_url: "https://example.com/" + index
+      }))
+    }
+  };
+  assert.equal(core.add(input, excessiveSignals, []).state, "invalid_candidate_reference");
 });
 
 test("rejects invalid URLs, credentials, schemes and oversized claims", () => {

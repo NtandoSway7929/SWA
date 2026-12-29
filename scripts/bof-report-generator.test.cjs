@@ -253,6 +253,22 @@ function localManualSession(evidence) {
       candidate_id: "manual-candidate-1",
       identity_confirmation_id: "local-confirmation-1"
     },
+    candidate: {
+      request_id: "local-review-001",
+      candidate_id: "manual-candidate-1",
+      source_class: "user_supplied",
+      source_provider: "visitor-submitted",
+      source_url: "https://example.com/selected-business",
+      display_name: "Example Test Studio",
+      location_label: "Matsulu",
+      supporting_signals: [{
+        kind: "directory reference",
+        value: "Candidate source listing",
+        source_url: "https://example.com/directory-entry"
+      }],
+      retrieval_status: "not_attempted",
+      candidate_state: "confirmed_by_user"
+    },
     provider_execution_enabled: false,
     retrieval_execution_enabled: false,
     evidence: evidence.map((item) => ({
@@ -374,6 +390,64 @@ test("report generation independently bounds evidence fields before export", () 
     assessment: "context"
   }]);
   assert.equal(generator.generateReport(oversizedFindingId).state, "invalid_evidence");
+});
+
+test("local reports preserve request-scoped candidate provenance separately from evidence sources", () => {
+  const result = generator.generateReport(localManualSession([{
+    evidence_id: "manual-source-1",
+    claim: "Visitor reports a booking route on the selected page.",
+    source_url: "https://example.com/evidence-page",
+    classification: "SELF-REPORTED",
+    assertion_basis: "visitor_direct_observation"
+  }]));
+  assert.equal(result.ok, true);
+  assert.equal(result.report.subject.display_name, "Example Test Studio");
+  assert.equal(result.report.subject.location_label, "Matsulu");
+  assert.equal(result.report.schema_version, "1.1.0");
+  assert.equal(result.report.subject.identity_status, "visitor_selected_not_independently_verified");
+  assert.deepEqual(result.report.subject.supporting_signals, [{
+    kind: "directory reference",
+    value: "Candidate source listing",
+    source_url: "https://example.com/directory-entry",
+    verification_status: "not_independently_verified"
+  }]);
+  assert.deepEqual(result.report.subject.candidate_reference, {
+    source_class: "user_supplied",
+    source_provider: "visitor-submitted",
+    source_url: "https://example.com/selected-business",
+    retrieval_status: "not_attempted",
+    verification_status: "not_independently_verified"
+  });
+  assert.equal(result.report.findings[0].evidence[0].source_url, "https://example.com/evidence-page");
+  assert.equal(result.report.findings[0].evidence[0].provenance, "visitor_entered");
+  assert.notEqual(
+    result.report.subject.candidate_reference.source_url,
+    result.report.findings[0].evidence[0].source_url
+  );
+});
+
+test("local reports reject candidate provenance that does not match the confirmed review", () => {
+  const valid = localManualSession([{
+    evidence_id: "manual-scope-source",
+    claim: "Visitor-entered source note.",
+    source_url: "https://example.com/source",
+    classification: "UNVERIFIED",
+    assertion_basis: "unverified"
+  }]);
+  const cases = [
+    { ...valid, candidate: { ...valid.candidate, request_id: "another-request" } },
+    { ...valid, candidate: { ...valid.candidate, candidate_id: "another-candidate" } },
+    { ...valid, candidate: { ...valid.candidate, candidate_state: "awaiting_user_confirmation" } },
+    { ...valid, candidate: { ...valid.candidate, source_class: "unknown_source" } },
+    { ...valid, candidate: { ...valid.candidate, source_url: "javascript:alert(1)" } },
+    { ...valid, candidate: { ...valid.candidate, source_provider: "p".repeat(81) } },
+    { ...valid, candidate: { ...valid.candidate, supporting_signals: Array.from({ length: 9 }, () => ({
+      kind: "signal", value: "bounded", source_url: "https://example.com/signal"
+    })) } }
+  ];
+  for (const session of cases) {
+    assert.equal(generator.generateReport(session).state, "invalid_candidate_reference");
+  }
 });
 
 test("local manual reports preserve visitor-reported observations and explain their provenance", () => {

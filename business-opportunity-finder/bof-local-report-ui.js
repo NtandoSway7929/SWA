@@ -68,6 +68,8 @@
       try {
         const url = new URL(record.source_url);
         if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) {
+          item.append(element("p", "report-evidence-note",
+            "Evidence source reference (visitor-entered; not independently checked):"));
           const link = element("a", "report-source-link", url.href);
           link.href = url.href;
           link.target = "_blank";
@@ -117,12 +119,30 @@
     currentReport = report;
     generatedAt = new Date().toISOString();
     const heading = element("h4", "report-output-title", "Evidence review for " +
-      ((active.candidate && active.candidate.display_name) || "the selected candidate"));
+      ((report.subject && report.subject.display_name) || "the selected candidate"));
     output.append(heading);
     output.append(element("p", "report-disclaimer",
       "LOCAL MANUAL REVIEW · VISITOR-ENTERED EVIDENCE · NOT INDEPENDENTLY VERIFIED"));
     output.append(element("p", "report-intro",
       "This report organises " + notes.length + " visitor-entered evidence note(s). The category and assessment labels are reviewer annotations. BOF did not inspect any linked source."));
+
+    const candidateReference = report.subject && report.subject.candidate_reference;
+    if (candidateReference) {
+      const subject = element("section", "report-subject-reference");
+      subject.append(element("h5", "", "Selected candidate reference"));
+      subject.append(element("p", "", "Recorded source class: " + candidateReference.source_class +
+        " · source provider: " + candidateReference.source_provider));
+      subject.append(element("p", "", "Candidate source reference; not independently inspected or verified by BOF."));
+      const candidateSource = element("a", "report-source-link", candidateReference.source_url);
+      candidateSource.href = candidateReference.source_url;
+      candidateSource.target = "_blank";
+      candidateSource.rel = "noopener noreferrer";
+      subject.append(candidateSource);
+      if (report.subject.location_label) {
+        subject.append(element("p", "", "Recorded location: " + report.subject.location_label));
+      }
+      output.append(subject);
+    }
 
     const coverage = element("section", "report-coverage");
     coverage.append(element("h5", "", "Review coverage"));
@@ -173,16 +193,15 @@
     if (!currentReport || !active) return null;
     return {
       export_format: "swayphics-bof-report",
-      export_version: "1.0.0",
+      export_version: "1.1.0",
       exported_at: new Date().toISOString(),
       report_generated_at: generatedAt,
-      subject: {
-        display_name: (active.candidate && active.candidate.display_name) || "Selected business",
-        identity_status: "visitor_selected_not_independently_verified"
-      },
+      subject: currentReport.subject,
       report: currentReport,
       export_notice: [
         "This report contains visitor-entered information.",
+        "The candidate source reference is recorded metadata and has not been independently inspected or verified by BOF.",
+        "Evidence source URLs were entered by the visitor and are separate from the candidate source reference.",
         "The business selection and evidence have not been independently verified by BOF.",
         "BOF did not search for, fetch or inspect the source URLs.",
         "Exporting this file saves a copy to the visitor's device; it does not transmit the report to Swayphics."
@@ -295,6 +314,7 @@
         candidate_id: active.candidate_id,
         identity_confirmation_id: active.identity_confirmation_id
       },
+      candidate: active.candidate,
       provider_execution_enabled: false,
       retrieval_execution_enabled: false,
       evidence,

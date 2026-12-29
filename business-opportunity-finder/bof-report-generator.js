@@ -111,6 +111,11 @@
   const MAX_SUPPORTING_EVIDENCE_IDS = 10;
   const MAX_CONTEXT_LENGTH = 800;
   const MAX_FINDING_ID_LENGTH = 100;
+  const MAX_CANDIDATE_SIGNALS = 8;
+  const MANUAL_CANDIDATE_SOURCE_CLASSES = new Set([
+    "user_supplied", "search_index", "business_listing",
+    "official_website_candidate", "public_social_profile", "public_directory"
+  ]);
 
   const SYNTHETIC_FIXTURE_HOSTS = new Set(["example.com", "example.org", "example.net"]);
 
@@ -134,6 +139,54 @@
     }
   }
 
+  function inspectLocalCandidate(candidate, requestId, candidateId) {
+    const allowedKeys = [
+      "request_id", "candidate_id", "source_class", "source_provider",
+      "source_url", "display_name", "location_label", "supporting_signals",
+      "retrieval_status", "candidate_state"
+    ];
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) ||
+        Object.keys(candidate).some((key) => !allowedKeys.includes(key)) ||
+        candidate.request_id !== requestId ||
+        candidate.candidate_id !== candidateId ||
+        candidate.candidate_state !== "confirmed_by_user" ||
+        candidate.retrieval_status !== "not_attempted" ||
+        !MANUAL_CANDIDATE_SOURCE_CLASSES.has(candidate.source_class) ||
+        !boundedIdentifier(candidate.source_provider, 80) ||
+        !boundedIdentifier(candidate.display_name, 160) ||
+        !boundedIdentifier(candidate.location_label, 160) ||
+        !isSafeHttpSource(candidate.source_url) ||
+        !Array.isArray(candidate.supporting_signals) ||
+        candidate.supporting_signals.length > MAX_CANDIDATE_SIGNALS) {
+      return null;
+    }
+
+    const signals = [];
+    for (const signal of candidate.supporting_signals) {
+      if (!signal || typeof signal !== "object" || Array.isArray(signal) ||
+          Object.keys(signal).some((key) => !["kind", "value", "source_url"].includes(key))) {
+        return null;
+      }
+      const kind = boundedIdentifier(signal.kind, 60);
+      const value = boundedIdentifier(signal.value, 240);
+      if (!kind || !value || !isSafeHttpSource(signal.source_url)) return null;
+      signals.push(Object.freeze({ kind, value, source_url: signal.source_url }));
+    }
+
+    return Object.freeze({
+      request_id: requestId,
+      candidate_id: candidateId,
+      source_class: candidate.source_class,
+      source_provider: candidate.source_provider,
+      source_url: candidate.source_url,
+      display_name: candidate.display_name,
+      location_label: candidate.location_label,
+      supporting_signals: Object.freeze(signals),
+      retrieval_status: "not_attempted",
+      candidate_state: "confirmed_by_user"
+    });
+  }
+
   function inspectEvidence(session) {
     if (!session || !["synthetic_fixture_only", "local_manual_review"].includes(session.mode) ||
         session.provider_execution_enabled !== false ||
@@ -153,6 +206,13 @@
         session.confirmation.decision !== "confirm") {
       return fail("invalid_confirmation", "The confirmation must explicitly confirm a candidate and match the active request, using valid bounded identifiers.");
     }
+    let reportCandidate = null;
+    if (session.mode === "local_manual_review") {
+      reportCandidate = inspectLocalCandidate(session.candidate, requestId, candidateId);
+      if (!reportCandidate) {
+        return fail("invalid_candidate_reference", "Local reports require a confirmed, request-scoped candidate with bounded source and provenance metadata.");
+      }
+    }
     if (session.mode === "synthetic_fixture_only") {
       const confirmation = session.confirmation;
       const selectedCandidate = Array.isArray(session.candidates)
@@ -169,6 +229,18 @@
           !isSyntheticFixtureSource(selectedCandidate.source_url)) {
         return fail("invalid_confirmation", "Synthetic reports require a request-scoped, explicitly confirmed fixture candidate with retrieval not attempted.");
       }
+      reportCandidate = Object.freeze({
+        request_id: requestId,
+        candidate_id: candidateId,
+        source_class: "synthetic_fixture",
+        source_provider: selectedCandidate.source_provider,
+        source_url: selectedCandidate.source_url,
+        display_name: selectedCandidate.display_name,
+        location_label: selectedCandidate.location_label || null,
+        supporting_signals: Object.freeze([]),
+        retrieval_status: "not_attempted",
+        candidate_state: "confirmed_by_user"
+      });
     }
     if (!Array.isArray(session.evidence) || session.evidence.length > MAX_EVIDENCE_PER_REPORT) {
       return fail("invalid_evidence", "The session evidence collection must contain no more than 50 records.");
@@ -244,7 +316,7 @@
       if (result === "missing") return fail("missing_evidence_reference", "An evidence record references a missing supporting record.");
       if (result === "cycle") return fail("cyclic_evidence_reference", "Evidence support references must not contain cycles.");
     }
-    return { ok: true, byId };
+    return { ok: true, byId, candidate: reportCandidate };
   }
 
   function confidenceFor(items) {
@@ -360,6 +432,8 @@
           supporting_evidence_ids: Object.freeze(item.supporting_evidence_ids.slice()),
           assertion_basis: item.assertion_basis || null,
           context: item.context || "",
+          provenance: item.provenance,
+          verification_status: item.verification_status || "not_independently_verified",
           independently_verified: false
         }))),
         confidence,
@@ -374,10 +448,30 @@
     ]));
 
     const report = Object.freeze({
-      schema_version: "1.0.0",
+      schema_version: "1.1.0",
       request_id: session.request_id,
       candidate_id: session.confirmation.candidate_id,
       identity_confirmation_id: session.confirmation.identity_confirmation_id,
+      subject: Object.freeze({
+        display_name: checked.candidate.display_name,
+        location_label: checked.candidate.location_label || null,
+        identity_status: session.mode === "local_manual_review"
+          ? "visitor_selected_not_independently_verified"
+          : "synthetic_fixture_only_not_a_real_business",
+        candidate_reference: Object.freeze({
+          source_class: checked.candidate.source_class,
+          source_provider: checked.candidate.source_provider,
+          source_url: checked.candidate.source_url,
+          retrieval_status: checked.candidate.retrieval_status,
+          verification_status: "not_independently_verified"
+        }),
+        supporting_signals: Object.freeze(checked.candidate.supporting_signals.map((signal) => Object.freeze({
+          kind: signal.kind,
+          value: signal.value,
+          source_url: signal.source_url,
+          verification_status: "not_independently_verified"
+        })))
+      }),
       mode: session.mode,
       provider_execution_enabled: false,
       retrieval_execution_enabled: false,
@@ -399,6 +493,8 @@
       limitations: Object.freeze(session.mode === "local_manual_review" ? [
         "All evidence was entered by a visitor and has not been independently verified by BOF.",
         "Selecting a business confirms only the visitor's choice; it does not prove ownership, control or legal identity.",
+        "The candidate reference records the source attached to the selected candidate; BOF did not inspect or independently verify it.",
+        "Evidence source URLs are visitor-entered references and are separate from the candidate source reference.",
         "BOF did not search for, open, fetch or inspect any public page or source URL.",
         "A visitor-reported direct observation remains self-reported evidence; it is not an independently observed fact.",
         "INFERRED records remain interpretations and are never promoted to observed facts.",
