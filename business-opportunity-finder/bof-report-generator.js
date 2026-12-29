@@ -274,6 +274,10 @@
           )) ||
           typeof item.claim !== "string" || !item.claim.trim() ||
           item.claim.length > 240 ||
+          (session.mode === "local_manual_review" && item.finding_label != null &&
+            (typeof item.finding_label !== "string" ||
+             item.finding_label.length > 80 ||
+             item.finding_label.trim() !== item.finding_label)) ||
           item.independently_verified !== false) {
         return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified. Local visitor-entered evidence cannot be classified as independently observed.");
       }
@@ -359,10 +363,17 @@
     });
   }
 
-  function recommendationFor(category, assessment, confidence, evidenceIds) {
+  function recommendationFor(category, assessment, confidence, evidenceItems) {
     const definition = CATEGORIES[category];
     if (!definition || !["opportunity_signal", "validation_needed"].includes(assessment)) return null;
 
+    const evidenceIds = evidenceItems.map((item) => item.evidence_id);
+    const directEvidenceIdSet = new Set(evidenceIds);
+    const supportingEvidenceIds = Array.from(new Set(
+      evidenceItems.flatMap((item) => Array.isArray(item.supporting_evidence_ids)
+        ? item.supporting_evidence_ids
+        : [])
+    )).filter((id) => !directEvidenceIdSet.has(id));
     const validationOnly = assessment === "validation_needed" || confidence.label === "insufficient";
     return Object.freeze({
       mode: validationOnly ? "validate_first" : "validate_then_pilot",
@@ -372,7 +383,8 @@
         : definition.action,
       rationale: "This is a practical next step associated with the evidence category, not proof that a commercial problem or opportunity exists.",
       steps: Object.freeze(definition.validate.slice()),
-      evidence_ids: Object.freeze(evidenceIds.slice()),
+      evidence_ids: Object.freeze(evidenceIds),
+      supporting_evidence_ids: Object.freeze(supportingEvidenceIds),
       impact_estimate: "not_estimated",
       effort_estimate: "not_estimated",
       risk_and_caveat: definition.risk,
@@ -389,6 +401,9 @@
       const category = item.category || "unclassified";
       const assessment = item.assessment || "unclassified";
       const findingId = item.finding_id || ("evidence-" + item.evidence_id);
+      const findingLabel = session.mode === "local_manual_review"
+        ? (item.finding_label || "")
+        : null;
       if (category !== "unclassified" && !Object.prototype.hasOwnProperty.call(CATEGORIES, category)) {
         return fail("invalid_category", "An evidence record uses an unsupported business opportunity category.");
       }
@@ -402,11 +417,14 @@
         return fail("invalid_finding_id", "Every grouped finding must have a non-empty identifier.");
       }
       const current = groups.get(findingId);
-      if (current && (current.category !== category || current.assessment !== assessment)) {
-        return fail("conflicting_finding_group", "Evidence grouped into one finding must use the same category and assessment.");
+      if (current && (current.category !== category || current.assessment !== assessment ||
+          (session.mode === "local_manual_review" && current.finding_label !== findingLabel))) {
+        return fail("conflicting_finding_group", "Evidence grouped into one finding must use the same category, assessment and exact reviewer grouping label.");
       }
       if (current) current.items.push(item);
-      else groups.set(findingId, { finding_id: findingId, category, assessment, items: [item] });
+      else groups.set(findingId, {
+        finding_id: findingId, category, assessment, finding_label: findingLabel, items: [item]
+      });
     }
 
     const findings = Array.from(groups.values()).map((group) => {
@@ -431,6 +449,7 @@
         statement: "Evidence records are listed individually; no new factual claim has been inferred by the report generator.",
         evidence: Object.freeze(group.items.map((item) => Object.freeze({
           evidence_id: item.evidence_id,
+          finding_label: item.finding_label || null,
           classification: item.classification,
           claim: item.claim,
           source_url: item.source_url,
@@ -442,7 +461,7 @@
           independently_verified: false
         }))),
         confidence,
-        recommendation: recommendationFor(group.category, group.assessment, confidence, evidenceIds)
+        recommendation: recommendationFor(group.category, group.assessment, confidence, group.items)
       });
     });
 
@@ -453,7 +472,7 @@
     ]));
 
     const report = Object.freeze({
-      schema_version: "1.1.0",
+      schema_version: "1.2.0",
       request_id: session.request_id,
       candidate_id: session.confirmation.candidate_id,
       identity_confirmation_id: session.confirmation.identity_confirmation_id,

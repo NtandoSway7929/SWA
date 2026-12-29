@@ -38,8 +38,20 @@
 
   function findingId(label, evidenceId) {
     if (!label) return "manual-finding-" + evidenceId;
-    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
-    return slug ? "manual-group-" + slug : "manual-finding-" + evidenceId;
+    const exactLabel = label.trim();
+    const slug = exactLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "group";
+    // Keep group IDs stable for identical labels, while distinguishing labels
+    // that would otherwise collide after slug normalisation or truncation.
+    let first = 2166136261;
+    let second = 0x9e3779b9;
+    for (let index = 0; index < exactLabel.length; index += 1) {
+      const code = exactLabel.charCodeAt(index);
+      first = Math.imul(first ^ code, 16777619) >>> 0;
+      second = Math.imul(second ^ code, 2246822519) >>> 0;
+    }
+    const fingerprint = first.toString(16).padStart(8, "0") +
+      second.toString(16).padStart(8, "0");
+    return "manual-group-" + slug + "-" + fingerprint;
   }
 
   const MAX_EVIDENCE_PER_REVIEW = 50;

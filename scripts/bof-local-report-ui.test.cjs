@@ -150,7 +150,8 @@ test("renders a local evidence report with confidence, evidence sources and reco
       assertion_basis: "visitor_direct_observation",
       category: "conversion",
       assessment: "opportunity_signal",
-      finding_id: "manual-finding-manual-evidence-1",
+      finding_id: "manual-group-booking-journey-test",
+      finding_label: "Booking journey",
       supporting_evidence_ids: [],
       context: "The visitor opened the supplied page manually.",
       provenance: "visitor_entered",
@@ -166,6 +167,8 @@ test("renders a local evidence report with confidence, evidence sources and reco
   assert.match(rendered, /https:\/\/example.com\/selected-business/);
   assert.match(rendered, /VISITOR-ENTERED EVIDENCE/);
   assert.match(rendered, /SELF-REPORTED/);
+  assert.match(rendered, /Reviewer grouping label: Booking journey/);
+  assert.match(rendered, /Recommendation evidence IDs: manual-evidence-1/);
   assert.match(rendered, /Evidence source reference \(visitor-entered; not independently checked\)/);
   assert.match(rendered, /visitor reports personally observing/);
   assert.match(rendered, /Test a focused improvement/);
@@ -281,8 +284,8 @@ test("downloads a structured JSON envelope locally without transmitting report d
 
   const payload = JSON.parse(await h.downloadedBlob.text());
   assert.equal(payload.export_format, "swayphics-bof-report");
-  assert.equal(payload.export_version, "1.1.0");
-  assert.equal(payload.report.schema_version, "1.1.0");
+  assert.equal(payload.export_version, "1.2.0");
+  assert.equal(payload.report.schema_version, "1.2.0");
   assert.equal(payload.subject.identity_status, "visitor_selected_not_independently_verified");
   assert.equal(payload.subject.display_name, "Example Studio / Ltd");
   assert.equal(payload.subject.candidate_reference.source_class, "user_supplied");

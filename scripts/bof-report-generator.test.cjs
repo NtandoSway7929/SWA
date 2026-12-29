@@ -66,6 +66,7 @@ test("report generator creates category findings and evidence-linked recommendat
   assert.equal(finding.confidence.label, "mixed");
   assert.equal(finding.confidence.independently_verified, false);
   assert.deepEqual(finding.recommendation.evidence_ids, ["listing-1", "listing-2"]);
+  assert.deepEqual(finding.recommendation.supporting_evidence_ids, []);
   assert.equal(finding.recommendation.impact_estimate, "not_estimated");
   assert.match(finding.recommendation.action, /Audit and reconcile/);
   assert.equal(result.report.report_controls.opportunity_scoring, false);
@@ -154,6 +155,34 @@ test("incompatible metadata cannot be grouped into one finding", () => {
     category: "trust_credibility", assessment: "opportunity_signal", finding_id: "shared"
   });
   const result = generator.generateReport(session);
+  assert.equal(result.state, "conflicting_finding_group");
+});
+
+test("local manual findings reject colliding IDs with different exact reviewer labels", () => {
+  const result = generator.generateReport(localManualSession([
+    {
+      evidence_id: "manual-group-a",
+      claim: "A booking journey observation.",
+      source_url: "https://example.com/booking",
+      classification: "UNVERIFIED",
+      assertion_basis: "unverified",
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "manual-group-collision",
+      finding_label: "Booking journey"
+    },
+    {
+      evidence_id: "manual-group-b",
+      claim: "A distinct pricing observation.",
+      source_url: "https://example.com/pricing",
+      classification: "UNVERIFIED",
+      assertion_basis: "unverified",
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "manual-group-collision",
+      finding_label: "Pricing information"
+    }
+  ]));
   assert.equal(result.state, "conflicting_finding_group");
 });
 
@@ -390,6 +419,18 @@ test("report generation independently bounds evidence fields before export", () 
     assessment: "context"
   }]);
   assert.equal(generator.generateReport(oversizedFindingId).state, "invalid_evidence");
+
+  const oversizedFindingLabel = localManualSession([{
+    ...validSource,
+    finding_label: "l".repeat(81)
+  }]);
+  assert.equal(generator.generateReport(oversizedFindingLabel).state, "invalid_evidence");
+
+  const invalidFindingLabelType = localManualSession([{
+    ...validSource,
+    finding_label: { label: "not a string" }
+  }]);
+  assert.equal(generator.generateReport(invalidFindingLabelType).state, "invalid_evidence");
 });
 
 test("local manual reports reject supporting evidence that appears later in the record", () => {
@@ -426,7 +467,7 @@ test("local reports preserve request-scoped candidate provenance separately from
   assert.equal(result.ok, true);
   assert.equal(result.report.subject.display_name, "Example Test Studio");
   assert.equal(result.report.subject.location_label, "Matsulu");
-  assert.equal(result.report.schema_version, "1.1.0");
+  assert.equal(result.report.schema_version, "1.2.0");
   assert.equal(result.report.subject.identity_status, "visitor_selected_not_independently_verified");
   assert.deepEqual(result.report.subject.supporting_signals, [{
     kind: "directory reference",
@@ -471,6 +512,44 @@ test("local reports reject candidate provenance that does not match the confirme
   for (const session of cases) {
     assert.equal(generator.generateReport(session).state, "invalid_candidate_reference");
   }
+});
+
+test("recommendations expose direct evidence and linked supporting evidence separately", () => {
+  const result = generator.generateReport(localManualSession([
+    {
+      evidence_id: "manual-source-note",
+      claim: "The visitor says customers use messaging to enquire.",
+      source_url: "https://example.com/contact",
+      classification: "SELF-REPORTED",
+      assertion_basis: "self_reported_statement"
+    },
+    {
+      evidence_id: "manual-booking-inference",
+      claim: "Messaging may be an important enquiry route.",
+      source_url: "https://example.com/contact",
+      classification: "INFERRED",
+      assertion_basis: "inference",
+      supporting_evidence_ids: ["manual-source-note"],
+      category: "conversion",
+      assessment: "opportunity_signal",
+      finding_id: "manual-group-booking-journey",
+      finding_label: "Booking journey"
+    }
+  ]));
+  assert.equal(result.ok, true);
+  const finding = result.report.findings.find(item =>
+    item.evidence.some(record => record.evidence_id === "manual-booking-inference")
+  );
+  assert.ok(finding);
+  assert.deepEqual(finding.recommendation.evidence_ids, ["manual-booking-inference"]);
+  assert.deepEqual(finding.recommendation.supporting_evidence_ids, ["manual-source-note"]);
+  assert.deepEqual(
+    finding.evidence.map(record => record.evidence_id),
+    finding.recommendation.evidence_ids
+  );
+  assert.ok(result.report.findings.some(item =>
+    item.evidence.some(record => record.evidence_id === "manual-source-note")
+  ));
 });
 
 test("local manual reports preserve visitor-reported observations and explain their provenance", () => {

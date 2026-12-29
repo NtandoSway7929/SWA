@@ -9,12 +9,16 @@ The public Business Opportunity Finder provides two export actions after a local
 
 ## JSON envelope
 
+The current report and export schema is version `1.2.0`.
+
 The download contains:
 
 - `export_format` and `export_version` identifiers.
 - `exported_at` and `report_generated_at` timestamps.
 - The visitor-selected business display name and explicit non-verification status.
 - The complete generated report, including evidence classifications, support references, confidence explanations, recommendations, coverage counts and limitations.
+- Recommendation evidence links: `evidence_ids` identifies the records directly grouped under a finding, while `supporting_evidence_ids` separately identifies earlier notes referenced by those records. Linked notes may appear under a different finding but remain visible in the same report.
+- Reviewer-provided finding labels are preserved alongside collision-resistant finding identifiers so similarly named or truncated labels are not silently merged.
 - An export notice that explains the report's provenance and local handling.
 
 The JSON export is intended to retain the structured report for later review or to transfer it manually under the visitor's control. It is not sent to Swayphics.

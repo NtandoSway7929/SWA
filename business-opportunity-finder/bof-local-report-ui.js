@@ -91,6 +91,9 @@
     } else if (record.classification === "INFERRED") {
       item.append(element("p", "report-evidence-note", "Inference, not a directly observed fact."));
     }
+    if (record.finding_label) {
+      item.append(element("p", "report-evidence-note", "Reviewer grouping label: " + record.finding_label));
+    }
     if (record.context) item.append(element("p", "report-evidence-note", record.context));
     if (record.supporting_evidence_ids && record.supporting_evidence_ids.length) {
       item.append(element("p", "report-evidence-note", "Supporting evidence: " + record.supporting_evidence_ids.join(", ")));
@@ -134,6 +137,14 @@
       recommendation.append(element("h5", "", finding.recommendation.title));
       recommendation.append(element("p", "report-action", finding.recommendation.action));
       recommendation.append(element("p", "report-explanation", finding.recommendation.rationale));
+      if (finding.recommendation.evidence_ids && finding.recommendation.evidence_ids.length) {
+        recommendation.append(element("p", "report-caveat",
+          "Recommendation evidence IDs: " + finding.recommendation.evidence_ids.join(", ")));
+      }
+      if (finding.recommendation.supporting_evidence_ids && finding.recommendation.supporting_evidence_ids.length) {
+        recommendation.append(element("p", "report-caveat",
+          "Linked supporting evidence IDs: " + finding.recommendation.supporting_evidence_ids.join(", ")));
+      }
       const steps = element("ol", "report-steps");
       for (const step of finding.recommendation.steps) steps.append(element("li", "", step));
       recommendation.append(steps);
@@ -224,7 +235,7 @@
     if (!currentReport || !active) return null;
     return {
       export_format: "swayphics-bof-report",
-      export_version: "1.1.0",
+      export_version: "1.2.0",
       exported_at: new Date().toISOString(),
       report_generated_at: generatedAt,
       subject: currentReport.subject,
@@ -338,6 +349,7 @@
       category: note.category,
       assessment: note.assessment,
       finding_id: note.finding_id,
+      finding_label: note.finding_label,
       context: note.context,
       provenance: note.provenance,
       independently_verified: false
