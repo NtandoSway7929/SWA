@@ -135,14 +135,54 @@ async function getAdministratorBookingNotificationHealth(
   const countDefinitions = [
     { key: "queuePending", column: "status", value: "pending" },
     { key: "queueProcessing", column: "status", value: "processing" },
-    { key: "queueFailed30d", column: "status", value: "failed", sinceColumn: "created_at" },
-    { key: "queueSent30d", column: "status", value: "sent", sinceColumn: "created_at" },
-    { key: "queueSkipped30d", column: "status", value: "skipped", sinceColumn: "created_at" },
-    { key: "providerDelivered30d", column: "provider_delivery_status", value: "delivered", sinceColumn: "provider_event_at" },
-    { key: "providerDelayed30d", column: "provider_delivery_status", value: "delayed", sinceColumn: "provider_event_at" },
-    { key: "providerBounced30d", column: "provider_delivery_status", value: "bounced", sinceColumn: "provider_event_at" },
-    { key: "providerComplained30d", column: "provider_delivery_status", value: "complained", sinceColumn: "provider_event_at" },
-    { key: "providerFailed30d", column: "provider_delivery_status", value: "failed", sinceColumn: "provider_event_at" },
+    {
+      key: "queueFailed30d",
+      column: "status",
+      value: "failed",
+      sinceColumn: "created_at",
+    },
+    {
+      key: "queueSent30d",
+      column: "status",
+      value: "sent",
+      sinceColumn: "created_at",
+    },
+    {
+      key: "queueSkipped30d",
+      column: "status",
+      value: "skipped",
+      sinceColumn: "created_at",
+    },
+    {
+      key: "providerDelivered30d",
+      column: "provider_delivery_status",
+      value: "delivered",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerDelayed30d",
+      column: "provider_delivery_status",
+      value: "delayed",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerBounced30d",
+      column: "provider_delivery_status",
+      value: "bounced",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerComplained30d",
+      column: "provider_delivery_status",
+      value: "complained",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerFailed30d",
+      column: "provider_delivery_status",
+      value: "failed",
+      sinceColumn: "provider_event_at",
+    },
   ] as const;
 
   try {
@@ -166,8 +206,11 @@ async function getAdministratorBookingNotificationHealth(
       .is("provider_delivery_status", null)
       .not("provider_message_id", "is", null)
       .gte("sent_at", cutoff);
-    const { count: providerUnreported30d, error: unreportedError } = await unreportedQuery;
-    if (unreportedError) throw new Error("BOOKING_NOTIFICATION_UNREPORTED_COUNT_FAILED");
+    const { count: providerUnreported30d, error: unreportedError } =
+      await unreportedQuery;
+    if (unreportedError) {
+      throw new Error("BOOKING_NOTIFICATION_UNREPORTED_COUNT_FAILED");
+    }
 
     const { data: notifications, error: notificationError } = await service
       .from("swayphics_booking_notifications")
@@ -180,8 +223,13 @@ async function getAdministratorBookingNotificationHealth(
     if (notificationError) throw new Error("BOOKING_NOTIFICATION_LIST_FAILED");
 
     const rows = Array.isArray(notifications) ? notifications : [];
-    const bookingIds = [...new Set(rows.map((item: any) => String(item.booking_id || "")).filter(Boolean))];
-    const notificationIds = rows.map((item: any) => String(item.id || "")).filter(Boolean);
+    const bookingIds = [
+      ...new Set(
+        rows.map((item: any) => String(item.booking_id || "")).filter(Boolean),
+      ),
+    ];
+    const notificationIds = rows.map((item: any) => String(item.id || ""))
+      .filter(Boolean);
 
     let bookings: any[] = [];
     if (bookingIds.length) {
@@ -220,8 +268,10 @@ async function getAdministratorBookingNotificationHealth(
     summary.providerUnreported30d = Number(providerUnreported30d || 0);
 
     const notificationRows = rows.map((notification: any) => {
-      const booking = bookingById.get(String(notification.booking_id || "")) || null;
-      const latestEvent = latestEventByNotification.get(String(notification.id || "")) || null;
+      const booking = bookingById.get(String(notification.booking_id || "")) ||
+        null;
+      const latestEvent =
+        latestEventByNotification.get(String(notification.id || "")) || null;
       return {
         id: notification.id,
         booking_reference: booking?.booking_reference || null,
@@ -236,7 +286,8 @@ async function getAdministratorBookingNotificationHealth(
         sent_at: notification.sent_at,
         provider_delivery_status: notification.provider_delivery_status,
         provider_event_type: latestEvent?.event_type || null,
-        provider_event_at: latestEvent?.event_created_at || notification.provider_event_at,
+        provider_event_at: latestEvent?.event_created_at ||
+          notification.provider_event_at,
         provider_delivered_at: notification.provider_delivered_at,
         diagnostic: sanitiseNotificationDiagnostic(notification.last_error),
         created_at: notification.created_at,
@@ -262,7 +313,11 @@ async function getAdministratorBookingNotificationHealth(
       error instanceof Error ? error.message : "UNKNOWN_ERROR",
     );
     return jsonResponse(
-      { ok: false, error: "Booking email health could not be loaded. Try refreshing the report." },
+      {
+        ok: false,
+        error:
+          "Booking email health could not be loaded. Try refreshing the report.",
+      },
       503,
       origin,
     );
