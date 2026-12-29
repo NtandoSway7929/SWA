@@ -19,7 +19,7 @@ For Google Meet bookings, the email includes the generated Meet URL when Calenda
 - A private Edge Function processes due notifications every minute using pg_cron and pg_net.
 - The worker uses a dedicated bearer token stored in Supabase Vault. The migration stores only its SHA-256 hash outside Vault. This token is separate from the email-inbox sync token.
 - Delivery uses the existing RESEND_API_KEY and optional RESEND_FROM_EMAIL Edge Function secrets. The fallback sender is Swayphics <info@swayphics.co.za>.
-- Resend requests use a stable idempotency key for each booking and notification version.
+- Resend requests use the `booking_id` returned by the private claim RPC to build a distinct, stable idempotency key for each booking and notification version. The worker validates the booking ID before making a provider request.
 - The exact provider request payload is snapshotted before the first send and reused unchanged on retries. This prevents changing booking or calendar data from reusing an idempotency key with a different email body.
 - Resend error subtypes are retained in the private notification error code. A confirmed `invalid_idempotent_request` conflict is stopped instead of repeatedly retrying a payload conflict; concurrent idempotency conflicts remain retryable.
 - Temporary network, rate-limit and provider errors are retried with backoff, up to five attempts. Permanent provider rejections are marked failed.
