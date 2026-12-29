@@ -65,7 +65,18 @@ function confirm(window) {
   window.dispatchEvent({ type: "bof:candidate-decision", detail: {
     requestId: "request-1", candidateId: "candidate-1", decision: "confirm",
     identityConfirmationId: "confirmation-1",
-    candidate: { candidate_state: "confirmed_by_user" }
+    candidate: {
+      request_id: "request-1",
+      candidate_id: "candidate-1",
+      source_class: "user_supplied",
+      source_provider: "visitor-submitted",
+      source_url: "https://example.com/studio",
+      display_name: "Example Studio",
+      location_label: "Matsulu",
+      supporting_signals: [],
+      retrieval_status: "not_attempted",
+      candidate_state: "confirmed_by_user"
+    }
   }});
 }
 
