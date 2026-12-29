@@ -46,12 +46,42 @@ test("rejects candidates with missing scope, unsupported URLs or unknown provena
   assert.equal(core.normaliseCandidate(rawCandidate, { ...provenance, source_class: "made_up" }).ok, false);
 });
 
-test("bounds and filters candidate identity signals", () => {
-  const signals = Array.from({ length: 12 }, (_, i) => ({
-    kind: "link", value: "signal-" + i, source_url: "https://example.com/" + i
-  }));
+test("normalises valid signals without mutating their data and freezes the result", () => {
+  const signals = [
+    { kind: "link", value: "Official contact page", source_url: "https://example.com/contact" },
+    { kind: "profile", value: "Public business listing", source_url: "https://example.org/listing" }
+  ];
   const result = core.normaliseCandidate({ ...rawCandidate, supporting_signals: signals }, provenance);
-  assert.equal(result.candidate.supporting_signals.length, 8);
+  assert.equal(result.ok, true);
+  assert.equal(result.candidate.supporting_signals.length, 2);
+  assert.equal(result.candidate.supporting_signals[0].value, "Official contact page");
+  assert.equal(Object.isFrozen(result.candidate), true);
+  assert.equal(Object.isFrozen(result.candidate.supporting_signals), true);
+  assert.equal(Object.isFrozen(result.candidate.supporting_signals[0]), true);
+});
+
+test("rejects excess, malformed, incomplete and unsupported candidate signals", () => {
+  const signal = { kind: "link", value: "signal", source_url: "https://example.com" };
+  assert.equal(core.normaliseCandidate({
+    ...rawCandidate, supporting_signals: Array.from({ length: 9 }, () => signal)
+  }, provenance).state, "limit_reached");
+  for (const supporting_signals of [
+    {},
+    [null],
+    [{ ...signal, source_url: "javascript:alert(1)" }],
+    [{ ...signal, value: "v".repeat(241) }],
+    [{ ...signal, extra_metadata: "unexpected" }]
+  ]) {
+    assert.equal(core.normaliseCandidate({ ...rawCandidate, supporting_signals }, provenance).ok, false);
+  }
+});
+
+test("rejects overlong identity fields and unknown candidate or provenance fields instead of truncating", () => {
+  assert.equal(core.normaliseCandidate({ ...rawCandidate, candidate_id: "x".repeat(101) }, provenance).ok, false);
+  assert.equal(core.normaliseCandidate({ ...rawCandidate, display_name: "x".repeat(161) }, provenance).ok, false);
+  assert.equal(core.normaliseCandidate({ ...rawCandidate, location_label: "x".repeat(161) }, provenance).ok, false);
+  assert.equal(core.normaliseCandidate({ ...rawCandidate, hidden_email: "private@example.com" }, provenance).ok, false);
+  assert.equal(core.normaliseCandidate(rawCandidate, { ...provenance, hidden_metadata: true }).ok, false);
 });
 
 test("candidate presentation is request-scoped and capped at twenty", () => {
