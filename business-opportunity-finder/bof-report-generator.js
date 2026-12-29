@@ -368,11 +368,12 @@
     if (!definition || !["opportunity_signal", "validation_needed"].includes(assessment)) return null;
 
     const evidenceIds = evidenceItems.map((item) => item.evidence_id);
+    const directEvidenceIdSet = new Set(evidenceIds);
     const supportingEvidenceIds = Array.from(new Set(
       evidenceItems.flatMap((item) => Array.isArray(item.supporting_evidence_ids)
         ? item.supporting_evidence_ids
         : [])
-    ));
+    )).filter((id) => !directEvidenceIdSet.has(id));
     const validationOnly = assessment === "validation_needed" || confidence.label === "insufficient";
     return Object.freeze({
       mode: validationOnly ? "validate_first" : "validate_then_pilot",
