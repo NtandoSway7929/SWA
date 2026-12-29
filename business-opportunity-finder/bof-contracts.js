@@ -334,8 +334,8 @@
     }
 
     if (!boundedText(value.report_id, 100)) errors.push("report_id is required");
-    if (!Array.isArray(evidenceItems) || evidenceItems.length > MAX_EVIDENCE) {
-      errors.push("evidenceItems must be an array of at most 50 items");
+    if (!Array.isArray(evidenceItems) || evidenceItems.length === 0 || evidenceItems.length > MAX_EVIDENCE) {
+      errors.push("evidenceItems must be an array of 1 to 50 items");
     }
 
     const knownEvidence = new Set();
@@ -352,8 +352,8 @@
       });
     }
 
-    if (!Array.isArray(value.claims) || value.claims.length > MAX_REPORT_CLAIMS) {
-      errors.push("claims must be an array of at most 40 items");
+    if (!Array.isArray(value.claims) || value.claims.length === 0 || value.claims.length > MAX_REPORT_CLAIMS) {
+      errors.push("claims must be an array of 1 to 40 items");
     } else {
       value.claims.forEach((claim, index) => {
         if (!isRecord(claim)) {
