@@ -698,3 +698,22 @@ body.sway-dark-mode #sway-admin-workspace .sway-booking-health-filter-empty {
         width: 100%;
     }
 }
+
+
+#sway-admin-workspace .sway-booking-health-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 520px) {
+    #sway-admin-workspace .sway-booking-health-header-actions {
+        width: 100%;
+    }
+
+    #sway-admin-workspace .sway-booking-health-header-actions button {
+        flex: 1 1 100%;
+    }
+}
