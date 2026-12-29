@@ -247,6 +247,7 @@
     }
 
     const byId = new Map();
+    const earlierEvidenceIds = new Set();
     for (const item of session.evidence) {
       if (!item || !boundedIdentifier(item.evidence_id, MAX_EVIDENCE_ID_LENGTH) ||
           byId.has(item.evidence_id) ||
@@ -285,9 +286,13 @@
         if (!boundedIdentifier(referenceId, MAX_EVIDENCE_ID_LENGTH) || seenReferences.has(referenceId)) {
           return fail("invalid_evidence", "Evidence support references must be unique, non-empty identifiers of no more than 100 characters.");
         }
+        if (session.mode === "local_manual_review" && !earlierEvidenceIds.has(referenceId)) {
+          return fail("invalid_evidence_reference_order", "Local manual evidence may reference only notes recorded earlier in the same review.");
+        }
         seenReferences.add(referenceId);
       }
       byId.set(item.evidence_id, item);
+      earlierEvidenceIds.add(item.evidence_id);
     }
 
     // Resolve the evidence-reference graph and reject missing references and cycles.
