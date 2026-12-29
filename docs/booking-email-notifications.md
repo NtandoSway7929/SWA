@@ -30,8 +30,8 @@ For Google Meet bookings, the email includes the generated Meet URL when Calenda
 1. Confirm the existing booking notification migrations have been applied.
 2. Apply `20261229100000_swayphics_booking_notification_payload_snapshot.sql` before deploying the updated worker.
 3. Deploy swayphics-booking-notifications. The booking creation function does not change in this fix.
-3. Ensure RESEND_API_KEY is present in Supabase Edge Function secrets. RESEND_FROM_EMAIL is optional.
-4. Confirm that the swayphics-booking-notifications cron job is active and that its latest HTTP requests return successfully.
+4. Ensure RESEND_API_KEY is present in Supabase Edge Function secrets. RESEND_FROM_EMAIL is optional.
+5. Confirm that the swayphics-booking-notifications cron job is active and that its latest HTTP requests return successfully.
 
 The migration creates the dedicated Vault token and cron job automatically. No new credential needs to be copied into the repository or sent in chat.
 
