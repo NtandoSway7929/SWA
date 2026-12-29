@@ -68,6 +68,8 @@
       try {
         const url = new URL(record.source_url);
         if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) {
+          item.append(element("p", "report-evidence-note",
+            "Evidence source reference (visitor-entered; not independently checked):"));
           const link = element("a", "report-source-link", url.href);
           link.href = url.href;
           link.target = "_blank";
