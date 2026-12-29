@@ -398,6 +398,39 @@ test("SearXNG host config uses POST, strict search and the minimum upstream engi
 });
 
 
+test("both private Tunnel origins require connector-side Access JWT validation", () => {
+  const tunnelConfig = fs.readFileSync(
+    path.join(__dirname, "../deploy/bof-discovery/cloudflared-config.example.yml"),
+    "utf8"
+  );
+  const runbook = fs.readFileSync(
+    path.join(__dirname, "../deploy/bof-discovery/oci-always-free-runbook.md"),
+    "utf8"
+  );
+  const searxngStart = tunnelConfig.indexOf("- hostname: searxng-api.swayphics.co.za");
+  const crawlerStart = tunnelConfig.indexOf("- hostname: crawl4ai-api.swayphics.co.za");
+  const fallbackStart = tunnelConfig.indexOf("- service: http_status:404");
+  assert.ok(searxngStart >= 0 && crawlerStart > searxngStart && fallbackStart > crawlerStart);
+
+  const searxngRoute = tunnelConfig.slice(searxngStart, crawlerStart);
+  const crawlerRoute = tunnelConfig.slice(crawlerStart, fallbackStart);
+  for (const route of [searxngRoute, crawlerRoute]) {
+    assert.match(route, /originRequest:\s*\n\s+access:\s*\n\s+required:\s*true/);
+    assert.match(route, /teamName:\s*REPLACE_WITH_ACCESS_TEAM_NAME/);
+  }
+  assert.match(searxngRoute, /audTag:\s*\n\s+- REPLACE_WITH_SEARXNG_ACCESS_APP_AUD/);
+  assert.match(crawlerRoute, /audTag:\s*\n\s+- REPLACE_WITH_CRAWL4AI_ACCESS_APP_AUD/);
+  assert.match(tunnelConfig, /- service: http_status:404/);
+
+  const accessAppsPosition = runbook.indexOf("Create two self-hosted Access applications");
+  const dnsRoutePosition = runbook.indexOf('cloudflared tunnel route dns');
+  const connectorStartPosition = runbook.indexOf("systemctl enable --now bof-cloudflared.service");
+  assert.ok(accessAppsPosition >= 0 && dnsRoutePosition > accessAppsPosition);
+  assert.ok(connectorStartPosition > dnsRoutePosition);
+  assert.match(runbook, /Service Auth policies enforce authentication at Cloudflare's edge/);
+  assert.match(runbook, /cloudflared.*validates the signed Access JWT/i);
+});
+
 test("Worker requires the weighted rate-limit binding in its deploy template", () => {
   const config = fs.readFileSync(
     path.join(__dirname, "../cloudflare/workers/bof-discovery-gateway/wrangler.toml.example"),
