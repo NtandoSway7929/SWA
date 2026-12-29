@@ -203,4 +203,55 @@ test("contract limits are explicit and enforced", () => {
   assert.equal(contracts.MAX_EVIDENCE, 50);
   assert.equal(contracts.MAX_REPORT_CLAIMS, 40);
   assert.equal(contracts.MAX_CLAIM_EVIDENCE_IDS, 10);
+
+  const signal = fixture.candidate.supporting_signals[0];
+  assert.equal(
+    contracts.validateCandidate({
+      ...fixture.candidate,
+      supporting_signals: Array.from({ length: 9 }, () => signal)
+    }, fixture.request.request_id).ok,
+    false
+  );
+
+  const tooManyEvidence = Array.from({ length: 51 }, (_, index) => ({
+    ...fixture.evidence[0],
+    evidence_id: "evidence-" + index
+  }));
+  assert.equal(
+    contracts.validateReport(fixture.report, fixture.candidate, fixture.confirmation, tooManyEvidence).ok,
+    false
+  );
+
+  const tooManyClaims = Array.from({ length: 41 }, (_, index) => ({
+    statement: "Synthetic claim " + index,
+    confidence: "low",
+    evidence_ids: ["synthetic-evidence-001"]
+  }));
+  assert.equal(
+    contracts.validateReport({
+      ...fixture.report,
+      claims: tooManyClaims
+    }, fixture.candidate, fixture.confirmation, fixture.evidence).ok,
+    false
+  );
+
+  const tooManyEvidenceIds = {
+    ...fixture.report,
+    claims: [{
+      ...fixture.report.claims[0],
+      evidence_ids: Array.from({ length: 11 }, (_, index) => "evidence-" + index)
+    }]
+  };
+  assert.equal(
+    contracts.validateReport(tooManyEvidenceIds, fixture.candidate, fixture.confirmation, fixture.evidence).ok,
+    false
+  );
+  assert.equal(
+    contracts.validateReport({ ...fixture.report, claims: [] }, fixture.candidate, fixture.confirmation, fixture.evidence).ok,
+    false
+  );
+  assert.equal(
+    contracts.validateReport(fixture.report, fixture.candidate, fixture.confirmation, []).ok,
+    false
+  );
 });
