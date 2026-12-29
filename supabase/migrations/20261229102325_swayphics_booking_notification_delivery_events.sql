@@ -18,7 +18,7 @@ begin
       add constraint swayphics_booking_notifications_provider_delivery_status_check
       check (
         provider_delivery_status is null
-        or provider_delivery_status in ('delivered', 'delayed', 'bounced', 'complained')
+        or provider_delivery_status in ('delivered', 'delayed', 'bounced', 'complained', 'failed')
       );
   end if;
 end;
@@ -38,7 +38,8 @@ create table if not exists public.swayphics_booking_notification_provider_events
       'email.delivered',
       'email.delivery_delayed',
       'email.bounced',
-      'email.complained'
+      'email.complained',
+      'email.failed'
     )),
   event_created_at timestamptz not null,
   received_at timestamptz not null default now(),
@@ -99,6 +100,7 @@ begin
     when 'email.delivery_delayed' then 'delayed'
     when 'email.bounced' then 'bounced'
     when 'email.complained' then 'complained'
+    when 'email.failed' then 'failed'
     else null
   end;
 
@@ -150,10 +152,10 @@ begin
 
   -- A delayed event must never downgrade a terminal outcome. A complaint may
   -- follow a delivery or bounce and is therefore allowed to become the latest state.
-  if v_current_status in ('bounced', 'complained') and v_new_status <> 'complained' then
+  if v_current_status in ('bounced', 'failed', 'complained') and v_new_status <> 'complained' then
     v_can_update := false;
   end if;
-  if v_current_status = 'delivered' and v_new_status in ('delayed', 'bounced') then
+  if v_current_status = 'delivered' and v_new_status in ('delayed', 'bounced', 'failed') then
     v_can_update := false;
   end if;
   if v_current_status = 'complained' then
