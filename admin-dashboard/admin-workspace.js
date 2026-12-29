@@ -7622,8 +7622,11 @@ function renderShell() {
             });
     }
 
-    function heading(extraActions, viewOverride) {
-        const meta = viewMeta(viewOverride || state.currentView);
+    function heading(extraActions) {
+        const headingView = state.currentView === "appointments" && state.bookingEmailHealthViewActive
+            ? "booking-email-health"
+            : state.currentView;
+        const meta = viewMeta(headingView);
 
         return (
             '<div class="sway-workspace-heading">' +
@@ -21162,8 +21165,7 @@ function simpleBars(items, color) {
                         (state.bookingNotificationHealthLoading ? 'disabled' : '') + '>' +
                         esc(refreshLabel) +
                     '</button>' +
-                '</div>',
-                "booking-email-health"
+                '</div>'
             ) +
             '<section class="sway-booking-health-metrics" aria-label="Booking email health summary">' +
                 metricHtml +
