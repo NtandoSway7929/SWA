@@ -60,6 +60,9 @@
         appointmentsAvailable: null,
         appointmentsLoading: false,
         appointmentsError: "",
+        bookingNotificationHealth: null,
+        bookingNotificationHealthLoading: false,
+        bookingNotificationHealthError: "",
         activities: [],
         announcements: [],
         services: [],
@@ -150,6 +153,7 @@
             icon: "users",
             items: [
                 ["appointments", "Appointments"],
+                ["booking-email-health", "Booking email health"],
                 ["enquiries", "Enquiries"],
                 ["leads", "Leads"],
                 ["clients", "Clients"],
@@ -5161,6 +5165,10 @@
             appointments: [
                 "Appointments",
                 "Review consultation bookings separately from website enquiries."
+            ],
+            "booking-email-health": [
+                "Booking email health",
+                "Monitor queue processing and verified Resend delivery outcomes for booking emails."
             ],
             enquiries: [
                 "Website enquiries",
@@ -20936,6 +20944,283 @@ function simpleBars(items, color) {
         );
     }
 
+
+    async function loadBookingNotificationHealth() {
+        if (state.bookingNotificationHealthLoading) return;
+
+        state.bookingNotificationHealthLoading = true;
+        state.bookingNotificationHealthError = "";
+
+        if (state.currentView === "booking-email-health") {
+            renderView();
+        }
+
+        try {
+            const report = await api("/functions/v1/swayphics-bookings", {
+                method: "POST",
+                headers: headers(),
+                body: JSON.stringify({ action: "admin-notification-health" })
+            });
+
+            if (!report || report.ok !== true || !Array.isArray(report.notifications)) {
+                throw new Error(
+                    report && report.error
+                        ? report.error
+                        : "The booking email report returned an unexpected response."
+                );
+            }
+
+            state.bookingNotificationHealth = report;
+        } catch (error) {
+            state.bookingNotificationHealthError =
+                error && error.message
+                    ? error.message
+                    : "Booking email health could not be loaded.";
+        } finally {
+            state.bookingNotificationHealthLoading = false;
+            if (state.currentView === "booking-email-health") {
+                renderView();
+            }
+        }
+    }
+
+    function renderBookingNotificationHealth() {
+        const report = state.bookingNotificationHealth;
+        const summary = report && report.summary ? report.summary : {};
+        const notifications = report && Array.isArray(report.notifications)
+            ? report.notifications
+            : [];
+        const pending = Number(summary.queuePending || 0);
+        const processing = Number(summary.queueProcessing || 0);
+        const providerIssues =
+            Number(summary.providerDelayed30d || 0) +
+            Number(summary.providerBounced30d || 0) +
+            Number(summary.providerComplained30d || 0) +
+            Number(summary.providerFailed30d || 0);
+        const issueCount = providerIssues + Number(summary.queueFailed30d || 0);
+
+        function notificationLabel(value) {
+            return formatDisplayText(String(value || "notification").replace(/_/g, " "));
+        }
+
+        function deliveryLabel(item) {
+            const value = String(item.provider_delivery_status || "").toLowerCase();
+            if (value) return notificationLabel(value);
+            if (item.queue_status === "sent") return "Awaiting provider event";
+            if (item.queue_status === "failed") return "Not accepted by provider";
+            return "Not sent yet";
+        }
+
+        function deliveryClass(item) {
+            const value = String(item.provider_delivery_status || "").toLowerCase();
+            if (value === "delivered") return "is-good";
+            if (["delayed", "bounced", "complained", "failed"].includes(value)) {
+                return "is-danger";
+            }
+            return item.queue_status === "sent" ? "is-warning" : "is-muted";
+        }
+
+        function rowHtml(item) {
+            const queueStatus = String(item.queue_status || "unknown").toLowerCase();
+            const providerStatus = String(item.provider_delivery_status || "").toLowerCase();
+            const latestActivity = item.provider_event_at || item.sent_at || item.updated_at;
+            const bookingReference = item.booking_reference || "Booking unavailable";
+            const diagnostic = item.diagnostic || "";
+            const searchText = [
+                bookingReference,
+                item.appointment_type,
+                item.notification_type,
+                queueStatus,
+                providerStatus,
+                item.provider_event_type,
+                diagnostic
+            ].filter(Boolean).join(" ").toLowerCase();
+
+            return (
+                '<tr data-booking-notification-row ' +
+                    'data-queue-status="' + esc(queueStatus) + '" ' +
+                    'data-provider-status="' + esc(providerStatus) + '" ' +
+                    'data-search="' + esc(searchText) + '">' +
+                    '<td><strong>' + esc(bookingReference) + '</strong>' +
+                        '<small>' + esc(notificationLabel(item.appointment_type || "consultation")) + '</small></td>' +
+                    '<td><strong>' + esc(notificationLabel(item.notification_type)) + '</strong>' +
+                        '<small>' + esc(item.notification_key || "initial") + '</small></td>' +
+                    '<td><span class="sway-booking-health-status is-queued">' + esc(notificationLabel(queueStatus)) + '</span></td>' +
+                    '<td><span class="sway-booking-health-status ' + deliveryClass(item) + '">' + esc(deliveryLabel(item)) + '</span>' +
+                        (item.provider_event_type
+                            ? '<small>' + esc(item.provider_event_type) + '</small>'
+                            : '') +
+                    '</td>' +
+                    '<td class="sway-booking-health-number">' + Number(item.attempt_count || 0) + '</td>' +
+                    '<td>' + esc(latestActivity ? dateTime(latestActivity) : "Not yet attempted") + '</td>' +
+                    '<td class="sway-booking-health-diagnostic">' +
+                        (diagnostic
+                            ? esc(diagnostic)
+                            : '<span class="sway-booking-health-muted">No diagnostic reported</span>') +
+                    '</td>' +
+                '</tr>'
+            );
+        }
+
+        const metrics = [
+            {
+                label: "Awaiting send",
+                value: pending + processing,
+                note: pending + " pending · " + processing + " processing",
+                tone: "neutral"
+            },
+            {
+                label: "Queue failures",
+                value: Number(summary.queueFailed30d || 0),
+                note: "Last 30 days",
+                tone: Number(summary.queueFailed30d || 0) > 0 ? "danger" : "neutral"
+            },
+            {
+                label: "Accepted by Resend",
+                value: Number(summary.queueSent30d || 0),
+                note: "Last 30 days",
+                tone: "neutral"
+            },
+            {
+                label: "Confirmed delivered",
+                value: Number(summary.providerDelivered30d || 0),
+                note: "Last 30 days",
+                tone: "good"
+            },
+            {
+                label: "Delivery issues",
+                value: issueCount,
+                note: "Delayed, bounced, complaints or provider failures",
+                tone: issueCount > 0 ? "danger" : "neutral"
+            },
+            {
+                label: "No delivery signal",
+                value: Number(summary.providerUnreported30d || 0),
+                note: "Sent without a recorded provider event",
+                tone: Number(summary.providerUnreported30d || 0) > 0 ? "warning" : "neutral"
+            }
+        ];
+
+        const metricHtml = metrics.map(function (metric) {
+            return (
+                '<article class="sway-booking-health-metric is-' + metric.tone + '">' +
+                    '<span>' + esc(metric.label) + '</span>' +
+                    '<strong>' + Number(metric.value || 0) + '</strong>' +
+                    '<small>' + esc(metric.note) + '</small>' +
+                '</article>'
+            );
+        }).join("");
+
+        let tableContent;
+        if (state.bookingNotificationHealthLoading && !report) {
+            tableContent = '<div class="sway-inline-note">Loading booking notification records…</div>';
+        } else if (!notifications.length && !state.bookingNotificationHealthError) {
+            tableContent = empty("No booking notification records were returned.");
+        } else {
+            tableContent =
+                '<div class="sway-booking-health-table-wrap">' +
+                    '<table class="sway-booking-health-table">' +
+                        '<thead><tr>' +
+                            '<th>Booking</th><th>Notification</th><th>Queue</th>' +
+                            '<th>Provider outcome</th><th>Attempts</th><th>Last activity</th><th>Diagnostic</th>' +
+                        '</tr></thead>' +
+                        '<tbody>' + notifications.map(rowHtml).join("") + '</tbody>' +
+                    '</table>' +
+                '</div>' +
+                '<p class="sway-booking-health-table-note">Showing the latest ' +
+                    notifications.length + ' notifications. Summary counters cover the full queue backlog and the last 30 days of activity.</p>' +
+                '<p class="sway-booking-health-filter-empty" data-booking-notification-empty hidden>No notifications match these filters.</p>';
+        }
+
+        const errorBanner = state.bookingNotificationHealthError
+            ? '<p class="sway-booking-health-error" role="alert">' + esc(state.bookingNotificationHealthError) + '</p>'
+            : "";
+        const refreshLabel = state.bookingNotificationHealthLoading ? "Refreshing…" : "Refresh report";
+
+        return (
+            heading(
+                '<button type="button" class="sway-appointment-action sway-booking-health-refresh" data-booking-notification-refresh ' +
+                    (state.bookingNotificationHealthLoading ? 'disabled' : '') + '>' +
+                    esc(refreshLabel) +
+                '</button>'
+            ) +
+            '<section class="sway-booking-health-metrics" aria-label="Booking email health summary">' +
+                metricHtml +
+            '</section>' +
+            panel(
+                "Notification delivery report",
+                "Queue status describes whether the worker processed the email. Provider outcome is separate and appears only after a verified Resend event.",
+                errorBanner +
+                '<div class="sway-booking-health-toolbar">' +
+                    '<label for="sway-booking-notification-search">Search notifications</label>' +
+                    '<input id="sway-booking-notification-search" type="search" placeholder="Booking reference, type or diagnostic">' +
+                    '<label for="sway-booking-notification-filter">Filter</label>' +
+                    '<select id="sway-booking-notification-filter">' +
+                        '<option value="all">All notifications</option>' +
+                        '<option value="attention">Needs attention</option>' +
+                        '<option value="queued">Awaiting send</option>' +
+                        '<option value="failed">Failed or bounced</option>' +
+                        '<option value="delivered">Delivered</option>' +
+                        '<option value="awaiting-event">Awaiting provider event</option>' +
+                    '</select>' +
+                '</div>' +
+                tableContent
+            )
+        );
+    }
+
+    function bindBookingNotificationHealthActions() {
+        const root = workspace.querySelector(".sway-booking-health-metrics");
+        if (!root) return;
+
+        const refresh = workspace.querySelector("[data-booking-notification-refresh]");
+        if (refresh) {
+            refresh.addEventListener("click", function () {
+                loadBookingNotificationHealth();
+            });
+        }
+
+        const search = workspace.querySelector("#sway-booking-notification-search");
+        const filter = workspace.querySelector("#sway-booking-notification-filter");
+        const rows = Array.from(workspace.querySelectorAll("[data-booking-notification-row]"));
+        const emptyState = workspace.querySelector("[data-booking-notification-empty]");
+        if (!rows.length) return;
+
+        const apply = function () {
+            const query = String(search?.value || "").trim().toLowerCase();
+            const mode = String(filter?.value || "all");
+            let visible = 0;
+
+            rows.forEach(function (row) {
+                const queue = String(row.getAttribute("data-queue-status") || "");
+                const provider = String(row.getAttribute("data-provider-status") || "");
+                const text = String(row.getAttribute("data-search") || "");
+                const attention =
+                    queue === "failed" ||
+                    ["delayed", "bounced", "complained", "failed"].includes(provider);
+                const awaitingEvent = queue === "sent" && !provider;
+                const matchesMode =
+                    mode === "all" ||
+                    (mode === "attention" && attention) ||
+                    (mode === "queued" && ["pending", "processing"].includes(queue)) ||
+                    (mode === "failed" && (queue === "failed" || ["bounced", "complained", "failed"].includes(provider))) ||
+                    (mode === "delivered" && provider === "delivered") ||
+                    (mode === "awaiting-event" && awaitingEvent);
+                const matchesSearch = !query || text.includes(query);
+                const show = matchesMode && matchesSearch;
+                row.hidden = !show;
+                if (show) visible += 1;
+            });
+
+            if (emptyState) emptyState.hidden = visible > 0;
+        };
+
+        if (search) search.addEventListener("input", apply);
+        if (filter) filter.addEventListener("change", apply);
+        apply();
+    }
+
+
     function bindAppointmentFilters() {
         const search = document.getElementById("sway-appointments-search");
         const filter = document.getElementById("sway-appointments-filter");
@@ -30537,6 +30822,17 @@ function simpleBars(items, color) {
                 main.innerHTML = renderAppointments();
             }
 
+            if (state.currentView === "booking-email-health") {
+                main.innerHTML = renderBookingNotificationHealth();
+                if (
+                    !state.bookingNotificationHealth &&
+                    !state.bookingNotificationHealthLoading &&
+                    !state.bookingNotificationHealthError
+                ) {
+                    loadBookingNotificationHealth();
+                }
+            }
+
             if (state.currentView === "enquiries") {
                 main.innerHTML =
                     renderEnquiries();
@@ -30627,6 +30923,10 @@ function simpleBars(items, color) {
             if (state.currentView === "appointments") {
                 bindAppointmentFilters();
                 bindAppointmentActions();
+            }
+
+            if (state.currentView === "booking-email-health") {
+                bindBookingNotificationHealthActions();
             }
 
             if (state.currentView === "cookie-analytics") {
