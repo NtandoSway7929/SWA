@@ -385,3 +385,29 @@ jobs:
         run: |
           node --check cloudflare/workers/bof-discovery-gateway/src/index.js
           node --test scripts/bof-discovery-gateway.test.cjs
+
+  required-check:
+    name: required-check
+    runs-on: ubuntu-latest
+    needs: validate
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: v2.9.9
+
+      - name: Type-check booking notification worker
+        run: deno check --no-lock supabase/functions/swayphics-booking-notifications/index.ts
+
+      - name: Test booking email delivery and retry idempotency
+        run: node --test scripts/swayphics-booking-notifications.test.cjs
