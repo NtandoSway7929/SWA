@@ -116,6 +116,16 @@ function activeReview() {
   };
 }
 
+function confirmReview(window, active) {
+  window.dispatchEvent({ type: "bof:candidate-decision", detail: {
+    requestId: active.request_id,
+    candidateId: active.candidate_id,
+    identityConfirmationId: active.identity_confirmation_id,
+    decision: "confirm",
+    candidate: active.candidate
+  }});
+}
+
 test("renders a local evidence report with confidence, evidence sources and recommendations", () => {
   const { elements, window } = harness();
   const active = activeReview();
@@ -167,6 +177,7 @@ test("renders a local evidence report with confidence, evidence sources and reco
 test("refreshes and clears the report when the manual evidence changes or the page exits", () => {
   const { elements, window } = harness();
   const active = activeReview();
+  confirmReview(window, active);
   window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
     active,
     notes: [{
@@ -197,6 +208,7 @@ test("export controls appear only after report generation and print uses the bro
   const harnessState = harness();
   const { elements, window } = harnessState;
   const active = activeReview();
+  confirmReview(window, active);
   window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
     active,
     notes: [{
@@ -229,6 +241,7 @@ test("downloads a structured JSON envelope locally without transmitting report d
   const { elements, window } = h;
   const active = activeReview();
   active.candidate.display_name = "Example Studio / Ltd";
+  confirmReview(window, active);
   window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
     active,
     notes: [{
@@ -293,6 +306,7 @@ test("downloads a structured JSON envelope locally without transmitting report d
 test("clearing or replacing evidence removes the generated report and export availability", () => {
   const { elements, window } = harness();
   const active = activeReview();
+  confirmReview(window, active);
   const note = {
     request_id: active.request_id, candidate_id: active.candidate_id,
     identity_confirmation_id: active.identity_confirmation_id,
@@ -311,6 +325,84 @@ test("clearing or replacing evidence removes the generated report and export ava
   assert.equal(elements["local-report-output"].children.length, 0);
 });
 
+
+
+
+test("ignores stale evidence updates after rejection and candidate replacement", () => {
+  const { elements, window } = harness();
+  const first = activeReview();
+  const staleNote = {
+    request_id: first.request_id,
+    candidate_id: first.candidate_id,
+    identity_confirmation_id: first.identity_confirmation_id,
+    evidence_id: "old-evidence",
+    claim: "Evidence from the previous candidate.",
+    source_url: "https://example.com/old-evidence",
+    classification: "UNVERIFIED",
+    assertion_basis: "unverified",
+    supporting_evidence_ids: [],
+    category: "discoverability",
+    assessment: "validation_needed",
+    finding_id: "old-finding",
+    provenance: "visitor_entered",
+    independently_verified: false
+  };
+
+  confirmReview(window, first);
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: first, notes: [staleNote]
+  }});
+  assert.equal(elements["local-report-panel"].hidden, false);
+
+  window.dispatchEvent({ type: "bof:candidate-decision", detail: {
+    requestId: first.request_id,
+    candidateId: first.candidate_id,
+    decision: "reject",
+    candidate: { ...first.candidate, candidate_state: "rejected_by_user" }
+  }});
+  assert.equal(elements["local-report-panel"].hidden, true);
+  assert.equal(elements["generate-local-report"].disabled, true);
+
+  // A late event from the rejected review must not revive its notes or export.
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: first, notes: [staleNote]
+  }});
+  assert.equal(elements["local-report-panel"].hidden, true);
+  assert.equal(elements["local-report-output"].children.length, 0);
+  assert.equal(elements["report-export-actions"].hidden, true);
+
+  const replacement = activeReview();
+  replacement.request_id = "local-review-2";
+  replacement.candidate_id = "candidate-2";
+  replacement.identity_confirmation_id = "confirmation-2";
+  replacement.candidate.request_id = replacement.request_id;
+  replacement.candidate.candidate_id = replacement.candidate_id;
+  replacement.candidate.source_url = "https://example.com/replacement";
+  replacement.candidate.display_name = "Replacement Studio";
+  confirmReview(window, replacement);
+
+  // An event from the old review must not overwrite or activate the replacement.
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: first, notes: [staleNote]
+  }});
+  assert.equal(elements["local-report-panel"].hidden, true);
+  assert.equal(elements["generate-local-report"].disabled, true);
+
+  const replacementNote = {
+    ...staleNote,
+    request_id: replacement.request_id,
+    candidate_id: replacement.candidate_id,
+    identity_confirmation_id: replacement.identity_confirmation_id,
+    evidence_id: "replacement-evidence",
+    claim: "Evidence entered for the replacement candidate."
+  };
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: replacement, notes: [replacementNote]
+  }});
+  assert.equal(elements["local-report-panel"].hidden, false);
+  elements["generate-local-report"].dispatch("click");
+  assert.match(allText(elements["local-report-output"]), /Evidence review for Replacement Studio/);
+});
 
 test("print stylesheet outputs only the generated report on A4 pages", () => {
   assert.ok(reportStyles.includes("@page"));
