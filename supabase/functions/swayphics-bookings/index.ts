@@ -144,7 +144,7 @@ async function getAdministratorBookingNotificationHealth(
     key: string;
     column: "status" | "provider_delivery_status";
     value: string;
-    sinceColumn?: "created_at" | "provider_event_at" | "sent_at";
+    sinceColumn?: "updated_at" | "sent_at" | "provider_event_at";
   }> = [
     { key: "queuePending", column: "status", value: "pending" },
     { key: "queueProcessing", column: "status", value: "processing" },
@@ -152,19 +152,19 @@ async function getAdministratorBookingNotificationHealth(
       key: "queueFailed30d",
       column: "status",
       value: "failed",
-      sinceColumn: "created_at",
+      sinceColumn: "updated_at",
     },
     {
       key: "queueSent30d",
       column: "status",
       value: "sent",
-      sinceColumn: "created_at",
+      sinceColumn: "sent_at",
     },
     {
       key: "queueSkipped30d",
       column: "status",
       value: "skipped",
-      sinceColumn: "created_at",
+      sinceColumn: "updated_at",
     },
     {
       key: "providerDelivered30d",
