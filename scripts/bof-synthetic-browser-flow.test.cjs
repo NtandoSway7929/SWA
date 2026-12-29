@@ -145,6 +145,28 @@ test("adding a candidate invalidates earlier identity decisions", () => {
   assert.doesNotMatch(elements["candidate-list"].textContent, /Selected by you/);
 });
 
+test("local candidate review stops at twenty candidates instead of hiding extras", () => {
+  const { elements } = createHarness();
+  elements["business-identifier"].value = "Synthetic Example Business";
+  elements["business-location"].value = "Johannesburg";
+  elements["preview-discovery"].click();
+
+  for (let index = 0; index < 20; index += 1) {
+    elements["candidate-name"].value = "Candidate " + index;
+    elements["candidate-url"].value = "https://example.com/candidate-" + index;
+    elements["add-candidate"].click();
+  }
+  assert.equal(elements["candidate-list"].children.length, 20);
+
+  elements["candidate-name"].value = "Candidate 21";
+  elements["candidate-url"].value = "https://example.com/candidate-21";
+  elements["add-candidate"].click();
+
+  assert.equal(elements["candidate-list"].children.length, 20);
+  assert.match(elements["candidate-status"].textContent, /maximum of 20 candidates/i);
+  assert.doesNotMatch(elements["candidate-list"].textContent, /Candidate 21/);
+});
+
 test("clear removes the synthetic visitor's entire local review state", () => {
   const { elements } = createHarness();
   elements["business-identifier"].value = "Synthetic Example";

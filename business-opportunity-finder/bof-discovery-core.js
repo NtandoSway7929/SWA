@@ -61,32 +61,66 @@
     };
   }
 
+  function boundedText(value, maxLength) {
+    if (typeof value !== "string") return null;
+    const result = value.trim();
+    return result && result.length <= maxLength ? result : null;
+  }
+
+  function hasOnlyKeys(value, allowed) {
+    return Object.keys(value).every((key) => allowed.includes(key));
+  }
+
   function normaliseCandidate(raw, provenance) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
         !provenance || typeof provenance !== "object" || Array.isArray(provenance)) {
       return { ok: false, state: "invalid_input", reason: "Candidate and provenance records are required." };
     }
 
-    const requestId = text(provenance.request_id, 120);
-    const candidateId = text(raw.candidate_id, 100);
-    const displayName = text(raw.display_name, 160);
-    const sourceUrl = publicHttpUrl(raw.source_url);
-    const sourceClass = text(provenance.source_class, 40);
-    const sourceProvider = text(provenance.source_provider, 80);
-    const locationLabel = text(raw.location_label, 160);
-
-    if (!requestId || !candidateId || !displayName || !sourceUrl ||
-        !SOURCE_CLASSES.includes(sourceClass) || !sourceProvider) {
-      return { ok: false, state: "invalid_input", reason: "Request scope, candidate identity, public source URL and recognised provenance are required." };
+    const candidateKeys = [
+      "candidate_id", "display_name", "location_label", "source_url", "supporting_signals"
+    ];
+    const provenanceKeys = ["request_id", "source_class", "source_provider"];
+    if (!hasOnlyKeys(raw, candidateKeys) || !hasOnlyKeys(provenance, provenanceKeys)) {
+      return { ok: false, state: "invalid_input", reason: "Candidate or provenance contains unsupported fields." };
     }
 
-    const signals = Array.isArray(raw.supporting_signals)
-      ? raw.supporting_signals.slice(0, MAX_SIGNALS).map((signal) => ({
-          kind: text(signal && signal.kind, 60),
-          value: text(signal && signal.value, 240),
-          source_url: publicHttpUrl(signal && signal.source_url)
-        })).filter((signal) => signal.kind && signal.value && signal.source_url)
-      : [];
+    const requestId = boundedText(provenance.request_id, 120);
+    const candidateId = boundedText(raw.candidate_id, 100);
+    const displayName = boundedText(raw.display_name, 160);
+    const sourceUrl = publicHttpUrl(raw.source_url);
+    const sourceClass = boundedText(provenance.source_class, 40);
+    const sourceProvider = boundedText(provenance.source_provider, 80);
+    const locationLabel = boundedText(raw.location_label, 160);
+
+    if (!requestId || !candidateId || !displayName || !sourceUrl ||
+        !sourceClass || !SOURCE_CLASSES.includes(sourceClass) ||
+        !sourceProvider || !locationLabel) {
+      return { ok: false, state: "invalid_input", reason: "Request scope, candidate identity, location, HTTP(S) source URL and recognised provenance are required within their field limits." };
+    }
+
+    const rawSignals = raw.supporting_signals === undefined ? [] : raw.supporting_signals;
+    if (!Array.isArray(rawSignals)) {
+      return { ok: false, state: "invalid_input", reason: "Supporting signals must be an array." };
+    }
+    if (rawSignals.length > MAX_SIGNALS) {
+      return { ok: false, state: "limit_reached", reason: "A candidate may contain no more than 8 supporting signals." };
+    }
+
+    const signals = [];
+    for (const signal of rawSignals) {
+      if (!signal || typeof signal !== "object" || Array.isArray(signal) ||
+          !hasOnlyKeys(signal, ["kind", "value", "source_url"])) {
+        return { ok: false, state: "invalid_input", reason: "Each supporting signal must contain only kind, value and source_url." };
+      }
+      const kind = boundedText(signal.kind, 60);
+      const value = boundedText(signal.value, 240);
+      const signalUrl = publicHttpUrl(signal.source_url);
+      if (!kind || !value || !signalUrl) {
+        return { ok: false, state: "invalid_input", reason: "Every supporting signal requires a bounded kind, value and valid HTTP(S) source URL." };
+      }
+      signals.push(Object.freeze({ kind, value, source_url: signalUrl }));
+    }
 
     return {
       ok: true,
@@ -99,7 +133,7 @@
         source_url: sourceUrl,
         display_name: displayName,
         location_label: locationLabel,
-        supporting_signals: signals,
+        supporting_signals: Object.freeze(signals),
         retrieval_status: "not_attempted",
         candidate_state: "awaiting_user_confirmation"
       })
@@ -161,5 +195,5 @@
     };
   }
 
-  return Object.freeze({ SOURCE_CLASSES, validateIntake, normaliseCandidate, presentCandidates, confirmIdentity });
+  return Object.freeze({ SOURCE_CLASSES, MAX_CANDIDATES, MAX_SIGNALS, validateIntake, normaliseCandidate, presentCandidates, confirmIdentity });
 });

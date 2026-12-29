@@ -33,7 +33,8 @@
   if (!discoveryCore || typeof discoveryCore.validateIntake !== "function" ||
       typeof discoveryCore.normaliseCandidate !== "function" ||
       typeof discoveryCore.presentCandidates !== "function" ||
-      typeof discoveryCore.confirmIdentity !== "function") {
+      typeof discoveryCore.confirmIdentity !== "function" ||
+      !Number.isInteger(discoveryCore.MAX_CANDIDATES)) {
     previewButton.disabled = true;
     addCandidateButton.disabled = true;
     renderMessage(status, "Preview unavailable", [
@@ -173,6 +174,13 @@
   });
 
   addCandidateButton.addEventListener("click", () => {
+    if (candidates.length >= discoveryCore.MAX_CANDIDATES) {
+      renderMessage(candidateStatus, "Candidate limit reached", [
+        "A maximum of " + discoveryCore.MAX_CANDIDATES + " candidates can be reviewed in one local session.",
+        "Clear the review or start a new preview before adding another candidate."
+      ]);
+      return;
+    }
     if (!currentRequestId) {
       renderMessage(candidateStatus, "Start with the business details", [
         "Preview the business name or URL and location before adding a candidate."
