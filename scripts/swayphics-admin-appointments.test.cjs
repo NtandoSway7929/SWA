@@ -116,8 +116,10 @@ test("booking email health report reads private queue and provider events withou
   assert.doesNotMatch(report, /management_token|provider_payload|\.select\([^)]*email|\.select\([^)]*phone|\.select\([^)]*notes/i);
 });
 
-test("booking email health is a distinct admin view and keeps queue state separate from provider delivery state", () => {
-  assert.match(workspace, /\["booking-email-health", "Booking email health"\]/);
+test("booking email health is an Appointments subview and keeps queue state separate from provider delivery state", () => {
+  assert.match(workspace, /data-open-booking-email-health/);
+  assert.match(workspace, /data-return-to-appointments/);
+  assert.match(workspace, /bookingEmailHealthViewActive/);
   assert.match(workspace, /"booking-email-health": \[/);
   assert.match(workspace, /function renderBookingNotificationHealth\(\)/);
   assert.match(workspace, /function bindBookingNotificationHealthActions\(\)/);
