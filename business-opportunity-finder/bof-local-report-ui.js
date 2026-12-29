@@ -290,6 +290,8 @@
       request_id: active.request_id,
       confirmation: {
         state: "confirmed_by_user",
+        request_id: active.request_id,
+        decision: "confirm",
         candidate_id: active.candidate_id,
         identity_confirmation_id: active.identity_confirmation_id
       },
