@@ -228,3 +228,73 @@ test("calendar integration persists the generated meeting link for notification 
   assert.match(bookingFunction, /update\.google_meet_url = meetUrl \|\| null/);
   assert.match(bookingFunction, /event\.meetUrl/);
 });
+
+
+const providerEvents = () =>
+  import("../supabase/functions/_shared/booking-notification-provider-events.mjs");
+
+test("Resend booking delivery events map only to supported provider states", async () => {
+  const {
+    BOOKING_NOTIFICATION_DELIVERY_EVENTS,
+    isBookingNotificationDeliveryEvent,
+  } = await providerEvents();
+
+  assert.deepEqual(BOOKING_NOTIFICATION_DELIVERY_EVENTS, {
+    "email.delivered": "delivered",
+    "email.delivery_delayed": "delayed",
+    "email.bounced": "bounced",
+    "email.complained": "complained",
+  });
+  for (const eventType of Object.keys(BOOKING_NOTIFICATION_DELIVERY_EVENTS)) {
+    assert.equal(isBookingNotificationDeliveryEvent(eventType), true);
+  }
+  assert.equal(isBookingNotificationDeliveryEvent("email.sent"), false);
+  assert.equal(isBookingNotificationDeliveryEvent("email.opened"), false);
+});
+
+test("Resend booking category tag supports webhook object and API array forms", async () => {
+  const { getResendWebhookTag } = await providerEvents();
+  assert.equal(
+    getResendWebhookTag({ category: "booking_notification" }, "category"),
+    "booking_notification",
+  );
+  assert.equal(
+    getResendWebhookTag([
+      { name: "category", value: "booking_notification" },
+      { name: "notification_type", value: "confirmation" },
+    ], "category"),
+    "booking_notification",
+  );
+  assert.equal(getResendWebhookTag(null, "category"), "");
+  assert.equal(getResendWebhookTag([{ name: "category", value: 7 }], "category"), "");
+});
+
+test("Resend webhook verifies raw signatures and sends booking events through the private event RPC", () => {
+  const webhook = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/resend-receipt-webhook/index.ts"),
+    "utf8",
+  );
+  assert.match(webhook, /await req\.text\(\)/);
+  assert.match(webhook, /verifySignature\(rawBody, req, secret\)/);
+  assert.match(webhook, /getResendWebhookTag\(data\.tags, "category"\)/);
+  assert.match(webhook, /record_swayphics_booking_notification_provider_event/);
+  assert.match(webhook, /p_provider_message_id: providerMessageId/);
+  assert.match(webhook, /eventProcessingError/);
+  assert.match(webhook, /return response\(\{ ok: true, updated:/);
+});
+
+test("booking provider event migration is private, idempotent and ordered", () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, "../supabase/migrations/20261229102325_swayphics_booking_notification_delivery_events.sql"),
+    "utf8",
+  );
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /revoke all on table[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant select, insert on table[\s\S]*to service_role/i);
+  assert.match(migration, /on conflict \(event_id\) do nothing/i);
+  assert.match(migration, /provider_event_at timestamptz/i);
+  assert.match(migration, /p_event_created_at >= v_current_event_at/i);
+  assert.match(migration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function[\s\S]*to service_role/i);
+  assert.doesNotMatch(migration, /grant .* to anon/i);
+});
