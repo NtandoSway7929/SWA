@@ -183,7 +183,7 @@ test("migration enqueues only future bookings and schedules the private worker",
   assert.match(migration, /cron\.schedule/);
   assert.match(migration, /swayphics_booking_notification_cron_token/);
   const payloadMigration = fs.readFileSync(
-    path.join(__dirname, "../supabase/migrations/20261229100000_swayphics_booking_notification_payload_snapshot.sql"),
+    path.join(__dirname, "../supabase/migrations/20261229094858_swayphics_booking_notification_payload_snapshot.sql"),
     "utf8",
   );
   assert.match(payloadMigration, /add column if not exists provider_payload jsonb/i);
