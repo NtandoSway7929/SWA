@@ -87,7 +87,7 @@
             ? "Selected by you. This does not verify ownership or independently verify the business."
             : "Rejected by you. This candidate will not be used.")
         : confirmedCandidate
-          ? "Another candidate is already selected for this review. Add a candidate or start a new preview to reconsider the candidate set."
+          ? "Another candidate is already selected. Use Review candidate decisions again to reopen the list; this clears any evidence notes and report from the current selection."
           : "Awaiting your decision. No public-source inspection has taken place.";
 
       const actions = document.createElement("div");
@@ -115,7 +115,7 @@
     if (!result.ok) {
       renderMessage(candidateStatus, "Decision unavailable", [
         result.state === "review_already_confirmed"
-          ? "A candidate is already selected. Add another candidate or start a new preview to reset the candidate decisions before changing the selection."
+          ? "A candidate is already selected. Use Review candidate decisions again to clear the current selection, evidence notes and report before changing the selection."
           : "This candidate is no longer awaiting a decision. Start a new preview and try again."
       ]);
       return;
