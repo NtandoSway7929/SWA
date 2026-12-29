@@ -101,7 +101,18 @@ function activeReview() {
     request_id: "local-review-1",
     candidate_id: "candidate-1",
     identity_confirmation_id: "confirmation-1",
-    candidate: { candidate_state: "confirmed_by_user", display_name: "Example Studio" }
+    candidate: {
+      request_id: "local-review-1",
+      candidate_id: "candidate-1",
+      source_class: "user_supplied",
+      source_provider: "visitor-submitted",
+      source_url: "https://example.com/selected-business",
+      display_name: "Example Studio",
+      location_label: "Matsulu",
+      supporting_signals: [],
+      retrieval_status: "not_attempted",
+      candidate_state: "confirmed_by_user"
+    }
   };
 }
 
@@ -140,6 +151,9 @@ test("renders a local evidence report with confidence, evidence sources and reco
   elements["generate-local-report"].dispatch("click");
   const rendered = allText(elements["local-report-output"]);
   assert.match(rendered, /Evidence review for Example Studio/);
+  assert.match(rendered, /Selected candidate reference/);
+  assert.match(rendered, /Candidate source reference; not independently inspected or verified by BOF/);
+  assert.match(rendered, /https:\/\/example.com\/selected-business/);
   assert.match(rendered, /VISITOR-ENTERED EVIDENCE/);
   assert.match(rendered, /SELF-REPORTED/);
   assert.match(rendered, /visitor reports personally observing/);
@@ -254,6 +268,11 @@ test("downloads a structured JSON envelope locally without transmitting report d
   const payload = JSON.parse(await h.downloadedBlob.text());
   assert.equal(payload.export_format, "swayphics-bof-report");
   assert.equal(payload.subject.identity_status, "visitor_selected_not_independently_verified");
+  assert.equal(payload.subject.display_name, "Example Studio / Ltd");
+  assert.equal(payload.subject.candidate_reference.source_class, "user_supplied");
+  assert.equal(payload.subject.candidate_reference.source_provider, "visitor-submitted");
+  assert.equal(payload.subject.candidate_reference.source_url, "https://example.com/selected-business");
+  assert.equal(payload.subject.candidate_reference.verification_status, "not_independently_verified");
   assert.equal(payload.report.request_id, active.request_id);
   assert.equal(payload.report.candidate_id, active.candidate_id);
   assert.equal(payload.report.identity_confirmation_id, active.identity_confirmation_id);
@@ -261,6 +280,9 @@ test("downloads a structured JSON envelope locally without transmitting report d
   assert.equal(payload.report.retrieval_execution_enabled, false);
   assert.equal(payload.report.findings[0].evidence[0].classification, "SELF-REPORTED");
   assert.equal(payload.report.findings[0].evidence[0].context, "Visitor-entered note.");
+  assert.equal(payload.report.findings[0].evidence[0].provenance, "visitor_entered");
+  assert.equal(payload.report.findings[0].evidence[0].source_url, "https://example.com/contact");
+  assert.notEqual(payload.subject.candidate_reference.source_url, payload.report.findings[0].evidence[0].source_url);
   assert.match(payload.export_notice.join(" "), /does not transmit the report to Swayphics/);
   assert.equal(h.printCalls, 0);
 });
