@@ -102,9 +102,11 @@ async function authorizeBookingAdministrator(request: Request) {
 function sanitiseNotificationDiagnostic(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return null;
   return value
-    .replace(/[\\r\\n\\t]+/g, " ")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[email]")
-    .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, "[phone]")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/\b(?:Bearer\s+)?(?:re|rk|sk|whsec)_[A-Z0-9_-]{12,}\b/gi, "[redacted credential]")
+    .replace(/\b(authorization|api[_-]?key|token)\s*[:=]\s*[^,\s]+/gi, "$1=[redacted]")
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, "[phone]")
     .slice(0, 360);
 }
 
