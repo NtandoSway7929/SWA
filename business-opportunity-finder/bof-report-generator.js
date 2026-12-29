@@ -100,12 +100,23 @@
     return Array.from(new Set(values));
   }
 
+  const SYNTHETIC_FIXTURE_HOSTS = new Set(["example.com", "example.org", "example.net"]);
+
   function isSafeHttpSource(value) {
     if (typeof value !== "string" || value.length > 2048) return false;
     try {
       const url = new URL(value);
       return ["http:", "https:"].includes(url.protocol) &&
         Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }
+
+  function isSyntheticFixtureSource(value) {
+    if (!isSafeHttpSource(value)) return false;
+    try {
+      return SYNTHETIC_FIXTURE_HOSTS.has(new URL(value).hostname.toLowerCase());
     } catch {
       return false;
     }
@@ -121,8 +132,33 @@
     if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "A report cannot attribute findings before the candidate is explicitly confirmed.");
     }
-    if (!Array.isArray(session.evidence)) {
-      return fail("invalid_evidence", "The session evidence collection is invalid.");
+    if (typeof session.confirmation.candidate_id !== "string" ||
+        !session.confirmation.candidate_id.trim() ||
+        typeof session.confirmation.identity_confirmation_id !== "string" ||
+        !session.confirmation.identity_confirmation_id.trim()) {
+      return fail("invalid_confirmation", "The confirmed candidate and confirmation identifiers are required.");
+    }
+    if (session.mode === "synthetic_fixture_only") {
+      const confirmation = session.confirmation;
+      const selectedCandidate = Array.isArray(session.candidates)
+        ? session.candidates.find((candidate) =>
+            candidate &&
+            candidate.request_id === session.request_id &&
+            candidate.candidate_id === confirmation.candidate_id
+          )
+        : null;
+      if (confirmation.request_id !== session.request_id ||
+          confirmation.decision !== "confirm" ||
+          !selectedCandidate ||
+          selectedCandidate.state !== "confirmed_by_user" ||
+          selectedCandidate.source_class !== "synthetic_fixture" ||
+          selectedCandidate.retrieval_status !== "not_attempted" ||
+          !isSyntheticFixtureSource(selectedCandidate.source_url)) {
+        return fail("invalid_confirmation", "Synthetic reports require a request-scoped, explicitly confirmed fixture candidate with retrieval not attempted.");
+      }
+    }
+    if (!Array.isArray(session.evidence) || session.evidence.length > 50) {
+      return fail("invalid_evidence", "The session evidence collection must contain no more than 50 records.");
     }
 
     const byId = new Map();
@@ -142,7 +178,14 @@
             (item.classification === "UNVERIFIED" && item.assertion_basis !== "unverified") ||
             !isSafeHttpSource(item.source_url)
           )) ||
+          (session.mode === "synthetic_fixture_only" && (
+            item.provenance !== "synthetic_test_fixture" ||
+            !isSyntheticFixtureSource(item.source_url) ||
+            (item.classification === "OBSERVED" && item.extraction_status !== "fixture_complete") ||
+            (item.classification !== "OBSERVED" && item.extraction_status !== "not_applicable")
+          )) ||
           typeof item.claim !== "string" || !item.claim.trim() ||
+          item.claim.length > 240 ||
           item.independently_verified !== false) {
         return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified. Local visitor-entered evidence cannot be classified as independently observed.");
       }
