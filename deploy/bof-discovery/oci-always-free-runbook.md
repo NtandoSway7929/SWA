@@ -36,7 +36,7 @@ The installer creates distinct unprivileged users named `searxng` and `bof-crawl
 
 The nftables output policy is matched by process UID. It:
 - denies IPv6 for both services;
-- blocks private, loopback, link-local, carrier-grade NAT, reserved, documentation, multicast and future-use IPv4 ranges;
+- blocks private, loopback, link-local, carrier-grade NAT, reserved, documentation, multicast and future-use IPv4 ranges, plus globally reachable special-purpose service ranges (AS112-v4, AMT and Direct Delegation AS112);
 - blocks a configured public IPv4 address mapped to this VM, including NAT-mapped addresses that might not appear in the host routing table;
 - blocks other host-local destination addresses using the kernel FIB lookup;
 - gives both services a service-scoped, read-only `/etc/resolv.conf` containing only `1.1.1.1` and `1.0.0.1`; DNS packets leave under the service UID and the firewall permits only those two resolvers;
