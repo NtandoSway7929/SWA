@@ -289,15 +289,15 @@ test("Resend email.failed events are isolated to booking notifications", () => {
     path.join(__dirname, "../supabase/functions/resend-receipt-webhook/index.ts"),
     "utf8",
   );
-  const stateMap = webhook.match(/const stateByType:[\\s\\S]*?};/)?.[0] || "";
-  assert.doesNotMatch(stateMap, /"email\\.failed"/);
+  const stateMap = webhook.match(/const stateByType:[\s\S]*?};/)?.[0] || "";
+  assert.doesNotMatch(stateMap, /"email\.failed"/);
   assert.match(
     webhook,
-    /if \(!deliveryStatus && !isBookingDeliveryEvent\)\\s*\\{/,
+    /if \(!deliveryStatus && !isBookingDeliveryEvent\)\s*\{/,
   );
   assert.match(
     webhook,
-    /if \(!deliveryStatus\) return response\(\{ ok: true, ignored: true \}\);\\s*let receiptId/,
+    /if \(!deliveryStatus\) return response\(\{ ok: true, ignored: true \}\);\s*let receiptId/,
   );
 });
 
