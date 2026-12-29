@@ -120,7 +120,7 @@ async function countBookingNotifications(
   service: BookingServiceClient,
   column: "status" | "provider_delivery_status",
   value: string,
-  sinceColumn?: "created_at" | "provider_event_at" | "sent_at",
+  sinceColumn?: "updated_at" | "provider_event_at" | "sent_at",
   cutoff?: string,
 ) {
   let query: any = service
