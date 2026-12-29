@@ -46,7 +46,7 @@ function createHarness() {
     "business-identifier", "business-location", "preview-discovery",
     "clear-discovery", "discovery-status", "candidate-panel",
     "candidate-name", "candidate-url", "add-candidate",
-    "candidate-status", "candidate-list"
+    "candidate-status", "candidate-list", "reset-candidate-decisions"
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, new Element(id)]));
   const document = {
@@ -64,7 +64,7 @@ function createHarness() {
   }
   const context = { document, window, CustomEvent, Date, URL, console };
   vm.runInNewContext(controller, context, { filename: "business-opportunity-finder.js" });
-  return { elements, context };
+  return { elements, context, window };
 }
 
 test("synthetic visitor can preview, add and confirm a candidate entirely in memory", () => {
@@ -143,6 +143,74 @@ test("adding a candidate invalidates earlier identity decisions", () => {
   assert.match(elements["candidate-status"].textContent, /Earlier identity decisions were cleared/);
   assert.match(elements["candidate-list"].textContent, /Awaiting your decision/);
   assert.doesNotMatch(elements["candidate-list"].textContent, /Selected by you/);
+});
+
+test("a confirmed candidate locks other decisions until the visitor explicitly reopens the review", () => {
+  const { elements, window } = createHarness();
+  const decisionEvents = [];
+  window.addEventListener("bof:candidate-decision", event => decisionEvents.push(event.detail));
+
+  elements["business-identifier"].value = "Synthetic Example";
+  elements["business-location"].value = "Matsulu";
+  elements["preview-discovery"].click();
+
+  elements["candidate-name"].value = "First Candidate";
+  elements["candidate-url"].value = "https://example.com";
+  elements["add-candidate"].click();
+  elements["candidate-name"].value = "Second Candidate";
+  elements["candidate-url"].value = "https://example.org";
+  elements["add-candidate"].click();
+
+  const firstCard = elements["candidate-list"].children[0];
+  const secondCard = elements["candidate-list"].children[1];
+  const firstActions = firstCard.children.find(child => child.className === "candidate-actions");
+  const secondActions = secondCard.children.find(child => child.className === "candidate-actions");
+  const staleSecondReject = secondActions.children[1];
+
+  firstActions.children[0].click();
+  assert.equal(decisionEvents.length, 1);
+  assert.equal(decisionEvents[0].decision, "confirm");
+  assert.equal(elements["reset-candidate-decisions"].hidden, false);
+  assert.match(elements["candidate-list"].children[0].textContent, /Selected by you/);
+  assert.match(elements["candidate-list"].children[1].textContent, /Another candidate is already selected/);
+  assert.equal(elements["candidate-list"].children[1].children.find(child => child.className === "candidate-actions").children.length, 0);
+
+  // A previously rendered button cannot bypass the single-selection rule.
+  staleSecondReject.click();
+  assert.equal(decisionEvents.length, 1);
+  assert.match(elements["candidate-status"].textContent, /already selected/);
+
+  // The explicit reset clears the active confirmation and reopens both candidates.
+  elements["reset-candidate-decisions"].click();
+  assert.equal(elements["reset-candidate-decisions"].hidden, true);
+  assert.match(elements["candidate-status"].textContent, /available for a fresh decision/);
+  assert.match(elements["candidate-list"].children[0].textContent, /Awaiting your decision/);
+  assert.match(elements["candidate-list"].children[1].textContent, /Awaiting your decision/);
+  assert.equal(elements["candidate-list"].children[1].children.find(child => child.className === "candidate-actions").children.length, 2);
+});
+
+test("a rejected candidate can be reconsidered through an explicit reset without adding a fake candidate", () => {
+  const { elements } = createHarness();
+  elements["business-identifier"].value = "Synthetic Example";
+  elements["business-location"].value = "Matsulu";
+  elements["preview-discovery"].click();
+
+  elements["candidate-name"].value = "Previously Rejected";
+  elements["candidate-url"].value = "https://example.net";
+  elements["add-candidate"].click();
+  const firstCard = elements["candidate-list"].children[0];
+  firstCard.children.find(child => child.className === "candidate-actions").children[1].click();
+  assert.match(elements["candidate-list"].textContent, /Rejected by you/);
+  assert.equal(elements["reset-candidate-decisions"].hidden, false);
+
+  elements["reset-candidate-decisions"].click();
+  assert.match(elements["candidate-status"].textContent, /available for a fresh decision/);
+  assert.match(elements["candidate-list"].children[0].textContent, /Awaiting your decision/);
+  const reconsidered = elements["candidate-list"].children[0].children
+    .find(child => child.className === "candidate-actions");
+  assert.equal(reconsidered.children.length, 2);
+  reconsidered.children[0].click();
+  assert.match(elements["candidate-list"].children[0].textContent, /Selected by you/);
 });
 
 test("local candidate review stops at twenty candidates instead of hiding extras", () => {

@@ -404,6 +404,72 @@ test("ignores stale evidence updates after rejection and candidate replacement",
   assert.match(allText(elements["local-report-output"]), /Evidence review for Replacement Studio/);
 });
 
+test("clears the previous report and export when a new candidate review starts", () => {
+  const { elements, window } = harness();
+  const previous = activeReview();
+  confirmReview(window, previous);
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: previous,
+    notes: [{
+      request_id: previous.request_id,
+      candidate_id: previous.candidate_id,
+      identity_confirmation_id: previous.identity_confirmation_id,
+      evidence_id: "previous-review-evidence",
+      claim: "Evidence from the previous review.",
+      source_url: "https://example.com/previous",
+      classification: "UNVERIFIED",
+      assertion_basis: "unverified",
+      supporting_evidence_ids: [],
+      category: "discoverability",
+      assessment: "validation_needed",
+      finding_id: "previous-review-finding",
+      provenance: "visitor_entered",
+      independently_verified: false
+    }]
+  }});
+  elements["generate-local-report"].dispatch("click");
+  assert.equal(elements["report-export-actions"].hidden, false);
+
+  window.dispatchEvent({ type: "bof:local-review-reset" });
+  assert.equal(elements["local-report-panel"].hidden, true);
+  assert.equal(elements["local-report-output"].children.length, 0);
+  assert.equal(elements["report-export-actions"].hidden, true);
+  assert.equal(elements["generate-local-report"].disabled, true);
+
+  const next = activeReview();
+  next.request_id = "local-review-2";
+  next.candidate_id = "candidate-2";
+  next.identity_confirmation_id = "confirmation-2";
+  next.candidate.request_id = next.request_id;
+  next.candidate.candidate_id = next.candidate_id;
+  next.candidate.display_name = "Next Review Studio";
+  confirmReview(window, next);
+
+  // A previous report's late evidence update cannot become the next report.
+  window.dispatchEvent({ type: "bof:manual-evidence-updated", detail: {
+    active: previous,
+    notes: [{
+      request_id: previous.request_id,
+      candidate_id: previous.candidate_id,
+      identity_confirmation_id: previous.identity_confirmation_id,
+      evidence_id: "previous-review-evidence",
+      claim: "Evidence from the previous review.",
+      source_url: "https://example.com/previous",
+      classification: "UNVERIFIED",
+      assertion_basis: "unverified",
+      supporting_evidence_ids: [],
+      category: "discoverability",
+      assessment: "validation_needed",
+      finding_id: "previous-review-finding",
+      provenance: "visitor_entered",
+      independently_verified: false
+    }]
+  }});
+  assert.equal(elements["local-report-panel"].hidden, true);
+  assert.equal(elements["local-report-output"].children.length, 0);
+  assert.equal(elements["report-export-actions"].hidden, true);
+});
+
 test("print stylesheet outputs only the generated report on A4 pages", () => {
   assert.ok(reportStyles.includes("@page"));
   assert.ok(reportStyles.includes("size: A4;"));

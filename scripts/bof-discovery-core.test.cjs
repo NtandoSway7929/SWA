@@ -113,6 +113,34 @@ test("identity confirmation must reference a candidate in the same request", () 
   ]).ok, true);
 });
 
+test("allows only one confirmed candidate per request until the review is reset", () => {
+  const first = { ...rawCandidate, candidate_id: "candidate-1", request_id: requestId, candidate_state: "awaiting_user_confirmation" };
+  const second = { ...rawCandidate, candidate_id: "candidate-2", source_url: "https://example.org", request_id: requestId, candidate_state: "awaiting_user_confirmation" };
+  const firstConfirmation = core.confirmIdentity(requestId, [first, second], "candidate-1", "confirm");
+  assert.equal(firstConfirmation.ok, true);
+
+  const secondConfirmation = core.confirmIdentity(
+    requestId, [first, second], "candidate-2", "confirm", [firstConfirmation.confirmation]
+  );
+  assert.equal(secondConfirmation.ok, false);
+  assert.equal(secondConfirmation.state, "review_already_confirmed");
+
+  const rejectionAfterConfirmation = core.confirmIdentity(
+    requestId, [first, second], "candidate-2", "reject", [firstConfirmation.confirmation]
+  );
+  assert.equal(rejectionAfterConfirmation.ok, false);
+  assert.equal(rejectionAfterConfirmation.state, "review_already_confirmed");
+
+  const otherRequest = core.confirmIdentity(
+    "another-request",
+    [{ ...second, request_id: "another-request" }],
+    "candidate-2",
+    "confirm",
+    [firstConfirmation.confirmation]
+  );
+  assert.equal(otherRequest.ok, true);
+});
+
 test("confirmation rejects overlong identifiers instead of matching truncated prefixes", () => {
   const candidate = { ...rawCandidate, request_id: "r".repeat(120), candidate_state: "awaiting_user_confirmation" };
   assert.equal(
