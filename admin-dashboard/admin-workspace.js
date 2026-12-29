@@ -61,6 +61,7 @@
         appointmentsLoading: false,
         appointmentsError: "",
         bookingNotificationHealth: null,
+        bookingEmailHealthViewActive: false,
         bookingNotificationHealthLoading: false,
         bookingNotificationHealthError: "",
         activities: [],
@@ -153,7 +154,6 @@
             icon: "users",
             items: [
                 ["appointments", "Appointments"],
-                ["booking-email-health", "Booking email health"],
                 ["enquiries", "Enquiries"],
                 ["leads", "Leads"],
                 ["clients", "Clients"],
@@ -7621,8 +7621,8 @@ function renderShell() {
             });
     }
 
-    function heading(extraActions) {
-        const meta = viewMeta(state.currentView);
+    function heading(extraActions, viewOverride) {
+        const meta = viewMeta(viewOverride || state.currentView);
 
         return (
             '<div class="sway-workspace-heading">' +
@@ -20930,7 +20930,9 @@ function simpleBars(items, color) {
         }
 
         return (
-            heading() +
+            heading(
+                '<button type="button" class="sway-appointment-action" data-open-booking-email-health>Booking email health</button>'
+            ) +
             '<div class="sway-appointment-summary">' +
                 '<div class="sway-appointment-summary-item"><span>Upcoming confirmed</span><strong>' + confirmedUpcoming + '</strong></div>' +
                 '<div class="sway-appointment-summary-item"><span>Calendar sync needs attention</span><strong>' + calendarIssues + '</strong></div>' +
@@ -20945,13 +20947,23 @@ function simpleBars(items, color) {
     }
 
 
+    function bindBookingNotificationNavigation() {
+        const button = workspace.querySelector("[data-open-booking-email-health]");
+        if (!button) return;
+        button.addEventListener("click", function () {
+            state.bookingEmailHealthViewActive = true;
+            state.bookingNotificationHealthError = "";
+            renderView();
+        });
+    }
+
     async function loadBookingNotificationHealth() {
         if (state.bookingNotificationHealthLoading) return;
 
         state.bookingNotificationHealthLoading = true;
         state.bookingNotificationHealthError = "";
 
-        if (state.currentView === "booking-email-health") {
+        if (state.currentView === "appointments" && state.bookingEmailHealthViewActive) {
             renderView();
         }
 
@@ -20978,7 +20990,7 @@ function simpleBars(items, color) {
                     : "Booking email health could not be loaded.";
         } finally {
             state.bookingNotificationHealthLoading = false;
-            if (state.currentView === "booking-email-health") {
+            if (state.currentView === "appointments" && state.bookingEmailHealthViewActive) {
                 renderView();
             }
         }
@@ -21143,10 +21155,14 @@ function simpleBars(items, color) {
 
         return (
             heading(
-                '<button type="button" class="sway-appointment-action sway-booking-health-refresh" data-booking-notification-refresh ' +
-                    (state.bookingNotificationHealthLoading ? 'disabled' : '') + '>' +
-                    esc(refreshLabel) +
-                '</button>'
+                '<div class="sway-booking-health-header-actions">' +
+                    '<button type="button" class="sway-appointment-action" data-return-to-appointments>Back to appointments</button>' +
+                    '<button type="button" class="sway-appointment-action sway-booking-health-refresh" data-booking-notification-refresh ' +
+                        (state.bookingNotificationHealthLoading ? 'disabled' : '') + '>' +
+                        esc(refreshLabel) +
+                    '</button>' +
+                '</div>',
+                "booking-email-health"
             ) +
             '<section class="sway-booking-health-metrics" aria-label="Booking email health summary">' +
                 metricHtml +
@@ -21176,6 +21192,14 @@ function simpleBars(items, color) {
     function bindBookingNotificationHealthActions() {
         const root = workspace.querySelector(".sway-booking-health-metrics");
         if (!root) return;
+
+        const back = workspace.querySelector("[data-return-to-appointments]");
+        if (back) {
+            back.addEventListener("click", function () {
+                state.bookingEmailHealthViewActive = false;
+                renderView();
+            });
+        }
 
         const refresh = workspace.querySelector("[data-booking-notification-refresh]");
         if (refresh) {
@@ -30823,17 +30847,17 @@ function simpleBars(items, color) {
             }
 
             if (state.currentView === "appointments") {
-                main.innerHTML = renderAppointments();
-            }
-
-            if (state.currentView === "booking-email-health") {
-                main.innerHTML = renderBookingNotificationHealth();
-                if (
-                    !state.bookingNotificationHealth &&
-                    !state.bookingNotificationHealthLoading &&
-                    !state.bookingNotificationHealthError
-                ) {
-                    loadBookingNotificationHealth();
+                if (state.bookingEmailHealthViewActive) {
+                    main.innerHTML = renderBookingNotificationHealth();
+                    if (
+                        !state.bookingNotificationHealth &&
+                        !state.bookingNotificationHealthLoading &&
+                        !state.bookingNotificationHealthError
+                    ) {
+                        loadBookingNotificationHealth();
+                    }
+                } else {
+                    main.innerHTML = renderAppointments();
                 }
             }
 
@@ -30925,12 +30949,13 @@ function simpleBars(items, color) {
             bindViewActions();
 
             if (state.currentView === "appointments") {
-                bindAppointmentFilters();
-                bindAppointmentActions();
-            }
-
-            if (state.currentView === "booking-email-health") {
-                bindBookingNotificationHealthActions();
+                if (state.bookingEmailHealthViewActive) {
+                    bindBookingNotificationHealthActions();
+                } else {
+                    bindAppointmentFilters();
+                    bindAppointmentActions();
+                    bindBookingNotificationNavigation();
+                }
             }
 
             if (state.currentView === "cookie-analytics") {
