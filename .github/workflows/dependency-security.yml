@@ -9,14 +9,7 @@ on:
       - ".github/workflows/**"
       - ".github/dependabot.yml"
       - "scripts/supply-chain-policy.test.cjs"
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "sentry-tunnel/package.json"
-      - "supabase/functions/**"
-      - ".github/workflows/**"
-      - ".github/dependabot.yml"
-      - "scripts/supply-chain-policy.test.cjs"
+  workflow_call:
   schedule:
     - cron: "30 4 * * 3"
   workflow_dispatch:
