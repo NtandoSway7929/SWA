@@ -274,18 +274,40 @@ export function buildBookingNotification(booking, notificationType) {
   return { subject, text: plainText, html };
 }
 
+export function buildBookingNotificationPayload({
+  fromEmail = "Swayphics <info@swayphics.co.za>",
+  booking,
+  notificationType,
+}) {
+  const email = String(booking?.email ?? "").trim().toLowerCase();
+  const message = buildBookingNotification(booking, notificationType);
+  return {
+    from: fromEmail,
+    to: [email],
+    reply_to: "info@swayphics.co.za",
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+    tags: [
+      { name: "category", value: "booking_notification" },
+      { name: "notification_type", value: notificationType },
+    ],
+  };
+}
+
 export async function deliverBookingNotification({
   resendApiKey,
   fromEmail = "Swayphics <info@swayphics.co.za>",
   booking,
   notificationType,
+  payload = null,
   fetchImpl = fetch,
 }) {
   if (!resendApiKey) {
     throw new Error("Resend email delivery is not configured.");
   }
-  const email = String(booking?.email ?? "").trim().toLowerCase();
-  const message = buildBookingNotification(booking, notificationType);
+  const requestPayload = payload ??
+    buildBookingNotificationPayload({ fromEmail, booking, notificationType });
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -294,18 +316,7 @@ export async function deliverBookingNotification({
       "Idempotency-Key": "swayphics-booking-" + booking.id + "-" +
         notificationType + "-" + (booking.notification_key || "initial"),
     },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [email],
-      reply_to: "info@swayphics.co.za",
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-      tags: [
-        { name: "category", value: "booking_notification" },
-        { name: "notification_type", value: notificationType },
-      ],
-    }),
+    body: JSON.stringify(requestPayload),
     signal: AbortSignal.timeout(10000),
   });
 
@@ -319,6 +330,10 @@ export async function deliverBookingNotification({
   if (!response.ok) {
     const error = new Error("Resend rejected the booking notification.");
     error.status = response.status;
+    const providerCode = String(result?.name ?? result?.code ?? "").trim();
+    if (/^[a-z0-9_]{1,64}$/i.test(providerCode)) {
+      error.providerCode = providerCode;
+    }
     throw error;
   }
   if (!result.id) throw new Error("Resend did not return a message ID.");
