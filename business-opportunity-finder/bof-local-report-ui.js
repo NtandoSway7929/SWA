@@ -193,7 +193,7 @@
     if (!currentReport || !active) return null;
     return {
       export_format: "swayphics-bof-report",
-      export_version: "1.0.0",
+      export_version: "1.1.0",
       exported_at: new Date().toISOString(),
       report_generated_at: generatedAt,
       subject: currentReport.subject,
