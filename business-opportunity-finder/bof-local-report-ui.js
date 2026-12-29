@@ -18,6 +18,7 @@
   }
 
   let active = null;
+  let activeConfirmation = null;
   let notes = [];
   let currentReport = null;
   let generatedAt = null;
@@ -45,9 +46,39 @@
 
   function reset() {
     active = null;
+    activeConfirmation = null;
     notes = [];
+    generateButton.disabled = true;
     panel.hidden = true;
     clearReport();
+  }
+
+  function sameCandidateReference(candidate, expected) {
+    if (!candidate || !expected) return false;
+    const fields = [
+      "request_id", "candidate_id", "source_class", "source_provider",
+      "source_url", "display_name", "location_label", "retrieval_status",
+      "candidate_state"
+    ];
+    if (fields.some((field) => candidate[field] !== expected[field])) return false;
+    return Array.isArray(candidate.supporting_signals) &&
+      Array.isArray(expected.supporting_signals) &&
+      JSON.stringify(candidate.supporting_signals) === JSON.stringify(expected.supporting_signals);
+  }
+
+  function matchesActiveConfirmation(review) {
+    if (!activeConfirmation || !review || !review.candidate) return false;
+    return review.request_id === activeConfirmation.request_id &&
+      review.candidate_id === activeConfirmation.candidate_id &&
+      review.identity_confirmation_id === activeConfirmation.identity_confirmation_id &&
+      sameCandidateReference(review.candidate, activeConfirmation.candidate);
+  }
+
+  function noteBelongsToActiveConfirmation(note) {
+    return Boolean(note && activeConfirmation &&
+      note.request_id === activeConfirmation.request_id &&
+      note.candidate_id === activeConfirmation.candidate_id &&
+      note.identity_confirmation_id === activeConfirmation.identity_confirmation_id);
   }
 
   function renderEvidence(record) {
@@ -247,28 +278,35 @@
     const detail = event && event.detail;
     if (!detail || detail.decision !== "confirm" || !detail.requestId ||
         !detail.candidateId || !detail.identityConfirmationId ||
-        !detail.candidate || detail.candidate.candidate_state !== "confirmed_by_user") {
+        !detail.candidate || detail.candidate.candidate_state !== "confirmed_by_user" ||
+        detail.candidate.request_id !== detail.requestId ||
+        detail.candidate.candidate_id !== detail.candidateId) {
       reset();
       return;
     }
-    active = {
+    activeConfirmation = {
       request_id: detail.requestId,
       candidate_id: detail.candidateId,
       identity_confirmation_id: detail.identityConfirmationId,
       candidate: detail.candidate
     };
+    active = activeConfirmation;
     notes = [];
+    generateButton.disabled = true;
     clearReport();
     panel.hidden = true;
   });
 
   window.addEventListener("bof:manual-evidence-updated", (event) => {
     const detail = event && event.detail;
-    if (!detail || !detail.active || !Array.isArray(detail.notes)) {
-      reset();
+    if (!detail || !detail.active || !Array.isArray(detail.notes) ||
+        !matchesActiveConfirmation(detail.active) ||
+        !detail.notes.every(noteBelongsToActiveConfirmation)) {
+      // Ignore out-of-scope or delayed updates. A stale event must not replace
+      // the currently confirmed review (or revive a review that was reset).
       return;
     }
-    active = detail.active;
+    active = activeConfirmation;
     notes = detail.notes.slice();
     panel.hidden = notes.length === 0;
     clearReport();
