@@ -98,10 +98,12 @@ Deno.serve(async (req: Request) => {
     "email.delivery_delayed": "delayed",
     "email.bounced": "bounced",
     "email.complained": "complained",
-    "email.failed": "failed",
   };
   const deliveryStatus = stateByType[eventType];
-  if (!deliveryStatus) return response({ ok: true, ignored: true });
+  const isBookingDeliveryEvent = isBookingNotificationDeliveryEvent(eventType);
+  if (!deliveryStatus && !isBookingDeliveryEvent) {
+    return response({ ok: true, ignored: true });
+  }
 
   const providerMessageId = String(data.email_id || "");
   const tagReceiptId = isRecord(data.tags) ? String(data.tags.receipt_id || "") : "";
@@ -109,7 +111,7 @@ Deno.serve(async (req: Request) => {
   if (tagReceiptId && !uuidPattern.test(tagReceiptId)) {
     return response({ ok: false, error: "Receipt correlation tag is invalid." }, 400);
   }
-  if (!providerMessageId && !tagReceiptId) return response({ ok: true, ignored: true });
+  if (!providerMessageId && !tagReceiptId && !isBookingDeliveryEvent) return response({ ok: true, ignored: true });
 
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -129,7 +131,7 @@ Deno.serve(async (req: Request) => {
     isBookingNotification = Boolean(bookingNotification);
   }
 
-  if (isBookingNotification && isBookingNotificationDeliveryEvent(eventType)) {
+  if (isBookingNotification && isBookingDeliveryEvent) {
     if (!providerMessageId || providerMessageId.length > 256) {
       return response({ ok: false, error: "Provider message identifier is invalid." }, 400);
     }
@@ -164,6 +166,10 @@ Deno.serve(async (req: Request) => {
       duplicate: Boolean(outcome.duplicate),
     });
   }
+
+  // Resend email.failed is tracked for booking notifications only. The payment
+  // receipt table intentionally has no "failed" provider-delivery state.
+  if (!deliveryStatus) return response({ ok: true, ignored: true });
 
   let receiptId = tagReceiptId;
   if (!receiptId && providerMessageId) {
