@@ -46,7 +46,31 @@ assert.ok(styles.includes("prefers-reduced-motion:reduce"), "Reduced-motion pref
 assert.ok(styles.includes(":focus-visible"), "Keyboard focus styles must be present.");
 assert.ok(template.includes('name="robots" content="noindex,nofollow"'), "Unpublished article template must remain out of search indexes.");
 assert.ok(template.includes("Sources &amp; further reading"), "Article template must include an editorial sources section.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/"), "Insights route must be listed in the sitemap.");
+assert.doesNotMatch(sitemap, /https:\/\/swayphics\.co\.za\/insights\//, "The main-site sitemap must exclude the legacy Insights copy; the active publication has its own subdomain sitemap.");
+
+const legacyInsightsPages = [
+  "insights/index.html",
+  "insights/business-presence-check/index.html",
+  "insights/business-briefing/index.html",
+  "insights/business-briefing/cash-flow-growth/index.html",
+  "insights/executive-toolkit/index.html",
+  "insights/executive-toolkit/cash-flow-forecast-template/index.html",
+  "insights/executive-toolkit/customer-enquiry-framework/index.html",
+  "insights/executive-toolkit/pricing-profitability-review/index.html",
+  "insights/executive-toolkit/website-launch-checklist/index.html",
+  "insights/expert-perspectives/index.html",
+  "insights/website-checklist-for-small-business/index.html",
+  "insights/why-branding-is-more-than-a-logo/index.html",
+  "insights/google-business-profile-local-visibility/index.html",
+  "insights/how-to-ask-customers-for-google-reviews/index.html"
+];
+for (const legacyPath of legacyInsightsPages) {
+  const legacyPage = fs.readFileSync(legacyPath, "utf8");
+  assert.ok(
+    legacyPage.includes('name="robots" content="noindex,follow"'),
+    `Legacy main-domain Insights page must not compete with the active publication: ${legacyPath}`
+  );
+}
 
 
 const articles = [
@@ -61,10 +85,9 @@ for (const [path, title] of articles) {
   assert.ok(article.includes('rel="canonical"'), `Missing canonical URL: ${path}`);
   assert.ok(article.includes('"@type":"Article"'), `Missing Article structured data: ${path}`);
   assert.ok(article.includes("Sources &amp; further reading"), `Missing source section: ${path}`);
-  assert.ok(article.includes('name="robots" content="index,follow"'), `Article should be indexable: ${path}`);
+  assert.ok(article.includes('name="robots" content="noindex,follow"'), `Legacy main-domain article should be excluded from search indexing: ${path}`);
   assert.ok(article.includes('href="/insights/"'), `Article should link back to Insights: ${path}`);
   assert.ok(article.includes("swayphics-insights-logo.webp"), "Article should use the Insights logo: " + path);
-  assert.ok(sitemap.includes(path.replace("/index.html", "/").replace("insights/", "https://swayphics.co.za/insights/")), `Article missing from sitemap: ${path}`);
 }
 assert.ok(page.includes('href="/insights/website-checklist-for-small-business/"'), "Insights index should link to the website article.");
 assert.ok(page.includes('href="/insights/why-branding-is-more-than-a-logo/"'), "Insights index should link to the branding article.");
@@ -219,7 +242,6 @@ assert.ok(cookiePolicy.includes("Swayphics Insights pages"), "Cookie Policy must
 assert.ok(cookiePolicy.includes("question-by-question Analytics values"), "Cookie Policy must explain the limited tool analytics.");
 assert.ok(privacyPolicy.includes("Business Presence Check"), "Privacy Policy must disclose the self-check analytics.");
 assert.ok(privacyPolicy.includes("not to connect reading activity to a community account"), "Privacy Policy must explain that page analytics are not tied to community identity.");
-assert.ok(sitemap.includes("https://swayphics.co.za/insights/business-presence-check/"), "New self-check page must be listed in the sitemap.");
 assert.ok(!homepage.includes("/insights/analytics.js") && !homepage.includes("insights-cookie-banner"), "The main Swayphics homepage must not load the Insights-specific analytics UI.");
 
 

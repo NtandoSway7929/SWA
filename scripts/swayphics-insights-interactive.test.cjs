@@ -50,14 +50,27 @@ function createAnalyticsBrowser(initialConsent) {
     createElement(name) { return { tagName: String(name).toUpperCase() }; },
     head: { appendChild(script) { appendedScripts.push(script); } },
     get cookie() { return cookieString; },
-    set cookie(value) { cookieWrites.push(String(value)); }
+    set cookie(value) {
+      const write = String(value);
+      cookieWrites.push(write);
+      const pair = write.split(";")[0].trim();
+      const separator = pair.indexOf("=");
+      if (separator < 1) return;
+
+      const name = pair.slice(0, separator);
+      const deleting = /;\s*Max-Age=0(?:;|$)/i.test(write);
+      const retained = cookieString.split(";").map(item => item.trim()).filter(Boolean)
+        .filter(item => item.split("=")[0] !== name);
+      if (!deleting) retained.push(pair);
+      cookieString = retained.join("; ");
+    }
   };
 
   const window = {
     localStorage,
     sessionStorage,
     crypto: { randomUUID() { return "11111111-1111-4111-8111-111111111111"; } },
-    location: { pathname: "/insights/sample-article/" },
+    location: { hostname: "insights.swayphics.co.za", protocol: "https:", pathname: "/insights/sample-article/" },
     fetch(url, init) {
       fetchCalls.push({ url, init });
       return Promise.resolve({ ok: true, status: 201 });
@@ -94,7 +107,16 @@ async function run() {
     assert.equal(browser.window.swayphicsInsightsTrack("insights_test_event"), false);
 
     browser.accept.click();
-    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "accepted");
+    assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=accepted"), true);
+    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
+    assert.ok(browser.cookieWrites.some(value =>
+      /^swayphics_cookie_consent=accepted/.test(value) &&
+      /Domain=swayphics\.co\.za/i.test(value) &&
+      /; Secure/i.test(value) &&
+      /SameSite=Lax/i.test(value) &&
+      /Path=\//i.test(value) &&
+      /Max-Age=31536000/i.test(value)
+    ), "Insights must write the shared secure parent-domain consent cookie.");
     assert.equal(browser.banner.hidden, true);
     assert.equal(browser.appendedScripts.length, 1);
     assert.match(browser.appendedScripts[0].src, /googletagmanager\.com\/gtag\/js\?id=G-YNVEVHGFTZ/);
@@ -107,7 +129,8 @@ async function run() {
     assert.equal(consentPayload.page_path, "/insights/sample-article/");
 
     browser.reject.click();
-    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "rejected");
+    assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=rejected"), true);
+    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
     assert.equal(browser.window["ga-disable-G-YNVEVHGFTZ"], true);
     assert.equal(browser.window.swayphicsInsightsTrack("insights_after_reject"), false);
     assert.ok(browser.window.dataLayer.some(args =>
@@ -140,7 +163,8 @@ async function run() {
     browser.preferences.click({ preventDefault() {} });
     assert.equal(browser.banner.hidden, false);
     browser.accept.click();
-    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), "accepted");
+    assert.equal(browser.document.cookie.includes("swayphics_cookie_consent=accepted"), true);
+    assert.equal(browser.localStorage.getItem("swayphics_cookie_consent"), null);
     assert.equal(browser.appendedScripts.length, 1);
     const changed = JSON.parse(browser.fetchCalls[0].init.body);
     assert.equal(changed.event_type, "changed");

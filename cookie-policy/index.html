@@ -583,7 +583,7 @@
         </p>
 
         <div class="legal-meta">
-            Last updated: 10 December 2026
+            Last updated: 18 December 2026
         </div>
 
     </header>
@@ -616,15 +616,15 @@
 
         <section id="how-we-use">
             <h2>02 · How we use them</h2>
-            <p>The public Swayphics website and Swayphics Insights pages use browser storage for cookie-consent preferences and may use Google Analytics when a visitor accepts analytics cookies through the consent banner. The same consent choice is recognised across the swayphics.co.za website.</p>
+            <p>The public Swayphics website and the separate Swayphics Insights publication use a shared first-party consent cookie scoped to swayphics.co.za. A choice made on either website can therefore be recognised by the other, including across Swayphics Insights pages on the publication subdomain. Google Analytics is loaded only after a visitor gives analytics consent.</p>
             <p>We use these technologies to operate the consent experience and, where permission has been given, understand website usage so that we can monitor and improve the website.</p>
         </section>
 
         <section id="necessary">
             <h2>03 · Necessary storage</h2>
-            <p>The consent banner stores the visitor's choice using browser local storage under the key <code>swayphics_cookie_consent</code>. This is local storage rather than a traditional HTTP cookie.</p>
+            <p>The consent banner stores the visitor's choice in a first-party cookie named <code>swayphics_cookie_consent</code>, scoped to <code>swayphics.co.za</code> so it can be read by the main website and the Insights subdomain. The cookie uses the <code>Path=/</code>, <code>SameSite=Lax</code> and <code>Secure</code> attributes on HTTPS connections.</p>
             <p>The stored value records whether analytics consent was accepted or rejected so that the website can remember the choice on later visits. It is used for consent management and is not used by Swayphics as an advertising identifier.</p>
-            <p>The local-storage preference remains in the browser until it is changed or removed, including through the browser's site-data controls.</p>
+            <p>The consent cookie expires after 12 months unless the visitor changes or removes it earlier. Visitors can remove it through their browser's site-data controls. If a browser or preview environment does not permit the cookie to be written, local storage may be used as a fallback on that origin; that fallback cannot synchronize preferences across subdomains.</p>
             <p>When a visitor first selects Accept or Reject, or later changes that choice, Swayphics records an anonymous consent-decision event in its Supabase database. The record contains the decision type, consent outcome, date and time, Cookie Policy version, page path, whether the choice was made through the banner or preference controls, and a random identifier kept in session storage for that browser tab session. It does not contain a name, email address, IP address, browser user-agent string or persistent visitor identifier.</p>
             <p>Authorised Swayphics administrators see aggregate counts and daily trends rather than an individual visitor activity profile. These records are used to monitor consent operation and preference changes, not for advertising.</p>
         </section>
