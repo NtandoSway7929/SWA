@@ -106,6 +106,12 @@
     return trimmed && trimmed.length <= maxLength && trimmed === value ? trimmed : null;
   }
 
+  const MAX_EVIDENCE_PER_REPORT = 50;
+  const MAX_EVIDENCE_ID_LENGTH = 100;
+  const MAX_SUPPORTING_EVIDENCE_IDS = 10;
+  const MAX_CONTEXT_LENGTH = 800;
+  const MAX_FINDING_ID_LENGTH = 100;
+
   const SYNTHETIC_FIXTURE_HOSTS = new Set(["example.com", "example.org", "example.net"]);
 
   function isSafeHttpSource(value) {
@@ -164,18 +170,20 @@
         return fail("invalid_confirmation", "Synthetic reports require a request-scoped, explicitly confirmed fixture candidate with retrieval not attempted.");
       }
     }
-    if (!Array.isArray(session.evidence) || session.evidence.length > 50) {
+    if (!Array.isArray(session.evidence) || session.evidence.length > MAX_EVIDENCE_PER_REPORT) {
       return fail("invalid_evidence", "The session evidence collection must contain no more than 50 records.");
     }
 
     const byId = new Map();
     for (const item of session.evidence) {
-      if (!item || typeof item.evidence_id !== "string" || !item.evidence_id.trim() ||
+      if (!item || !boundedIdentifier(item.evidence_id, MAX_EVIDENCE_ID_LENGTH) ||
           byId.has(item.evidence_id) ||
           item.request_id !== session.request_id ||
           item.candidate_id !== session.confirmation.candidate_id ||
           item.identity_confirmation_id !== session.confirmation.identity_confirmation_id ||
           !CLASSIFICATIONS.has(item.classification) ||
+          (item.context != null && (typeof item.context !== "string" || item.context.length > MAX_CONTEXT_LENGTH)) ||
+          (item.finding_id != null && !boundedIdentifier(item.finding_id, MAX_FINDING_ID_LENGTH)) ||
           (session.mode === "local_manual_review" && (
             item.classification === "OBSERVED" ||
             item.provenance !== "visitor_entered" ||
@@ -196,8 +204,16 @@
           item.independently_verified !== false) {
         return fail("invalid_evidence", "Evidence must be unique, request-scoped, candidate-scoped, classified and explicitly marked not independently verified. Local visitor-entered evidence cannot be classified as independently observed.");
       }
-      if (!Array.isArray(item.supporting_evidence_ids)) {
-        return fail("invalid_evidence", "Evidence support references must be an array.");
+      if (!Array.isArray(item.supporting_evidence_ids) ||
+          item.supporting_evidence_ids.length > MAX_SUPPORTING_EVIDENCE_IDS) {
+        return fail("invalid_evidence", "Evidence support references must be an array containing no more than 10 identifiers.");
+      }
+      const seenReferences = new Set();
+      for (const referenceId of item.supporting_evidence_ids) {
+        if (!boundedIdentifier(referenceId, MAX_EVIDENCE_ID_LENGTH) || seenReferences.has(referenceId)) {
+          return fail("invalid_evidence", "Evidence support references must be unique, non-empty identifiers of no more than 100 characters.");
+        }
+        seenReferences.add(referenceId);
       }
       byId.set(item.evidence_id, item);
     }

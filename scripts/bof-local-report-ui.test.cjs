@@ -254,7 +254,13 @@ test("downloads a structured JSON envelope locally without transmitting report d
   const payload = JSON.parse(await h.downloadedBlob.text());
   assert.equal(payload.export_format, "swayphics-bof-report");
   assert.equal(payload.subject.identity_status, "visitor_selected_not_independently_verified");
+  assert.equal(payload.report.request_id, active.request_id);
+  assert.equal(payload.report.candidate_id, active.candidate_id);
+  assert.equal(payload.report.identity_confirmation_id, active.identity_confirmation_id);
+  assert.equal(payload.report.provider_execution_enabled, false);
+  assert.equal(payload.report.retrieval_execution_enabled, false);
   assert.equal(payload.report.findings[0].evidence[0].classification, "SELF-REPORTED");
+  assert.equal(payload.report.findings[0].evidence[0].context, "Visitor-entered note.");
   assert.match(payload.export_notice.join(" "), /does not transmit the report to Swayphics/);
   assert.equal(h.printCalls, 0);
 });
