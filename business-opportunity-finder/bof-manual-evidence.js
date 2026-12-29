@@ -45,6 +45,11 @@
   const MAX_EVIDENCE_PER_REVIEW = 50;
   const MAX_SUPPORTING_EVIDENCE_IDS = 10;
   const MAX_SOURCE_URL_LENGTH = 2048;
+  const CANDIDATE_SOURCE_CLASSES = new Set([
+    "user_supplied", "search_index", "business_listing",
+    "official_website_candidate", "public_social_profile", "public_directory"
+  ]);
+  const MAX_CANDIDATE_SIGNALS = 8;
   const INPUT_KEYS = Object.freeze([
     "claim", "source_url", "evidence_type", "context",
     "category", "assessment", "finding_label", "supporting_evidence_ids"
@@ -60,6 +65,46 @@
     return Object.keys(value).every((key) => allowedKeys.includes(key));
   }
 
+  function isPublicHttpSource(value) {
+    if (typeof value !== "string" || value.length > MAX_SOURCE_URL_LENGTH) return false;
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) &&
+        Boolean(url.hostname) && !url.username && !url.password &&
+        url.href.length <= MAX_SOURCE_URL_LENGTH;
+    } catch {
+      return false;
+    }
+  }
+
+  function hasValidCandidateReference(candidate, requestId, candidateId) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) ||
+        !hasOnlyKeys(candidate, [
+          "request_id", "candidate_id", "source_class", "source_provider",
+          "source_url", "display_name", "location_label", "supporting_signals",
+          "retrieval_status", "candidate_state"
+        ])) return false;
+
+    if (candidate.request_id !== requestId || candidate.candidate_id !== candidateId ||
+        candidate.candidate_state !== "confirmed_by_user" ||
+        candidate.retrieval_status !== "not_attempted" ||
+        !CANDIDATE_SOURCE_CLASSES.has(candidate.source_class) ||
+        !boundedText(candidate.source_provider, 80) ||
+        !boundedText(candidate.display_name, 160) ||
+        !boundedText(candidate.location_label, 160) ||
+        !isPublicHttpSource(candidate.source_url) ||
+        !Array.isArray(candidate.supporting_signals) ||
+        candidate.supporting_signals.length > MAX_CANDIDATE_SIGNALS) return false;
+
+    return candidate.supporting_signals.every((signal) =>
+      signal && typeof signal === "object" && !Array.isArray(signal) &&
+      hasOnlyKeys(signal, ["kind", "value", "source_url"]) &&
+      Boolean(boundedText(signal.kind, 60)) &&
+      Boolean(boundedText(signal.value, 240)) &&
+      isPublicHttpSource(signal.source_url)
+    );
+  }
+
   function add(input, active, existing) {
     const requestId = active && boundedText(active.request_id, 120);
     const candidateId = active && boundedText(active.candidate_id, 100);
@@ -67,6 +112,9 @@
     if (!requestId || !candidateId || !confirmationId ||
         !active.candidate || active.candidate.candidate_state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "Confirm a candidate in this review before recording evidence.");
+    }
+    if (!hasValidCandidateReference(active.candidate, requestId, candidateId)) {
+      return fail("invalid_candidate_reference", "The selected candidate's request, identity, source reference or provenance is invalid.");
     }
     if (!Array.isArray(existing) || existing.length >= MAX_EVIDENCE_PER_REVIEW) {
       return fail("limit_reached", "A maximum of 50 notes is allowed for one local review.");
