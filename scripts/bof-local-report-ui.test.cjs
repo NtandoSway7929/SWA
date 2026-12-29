@@ -156,6 +156,7 @@ test("renders a local evidence report with confidence, evidence sources and reco
   assert.match(rendered, /https:\/\/example.com\/selected-business/);
   assert.match(rendered, /VISITOR-ENTERED EVIDENCE/);
   assert.match(rendered, /SELF-REPORTED/);
+  assert.match(rendered, /Evidence source reference \(visitor-entered; not independently checked\)/);
   assert.match(rendered, /visitor reports personally observing/);
   assert.match(rendered, /Test a focused improvement/);
   assert.match(rendered, /Impact estimate: not estimated/);
