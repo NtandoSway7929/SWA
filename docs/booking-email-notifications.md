@@ -27,8 +27,9 @@ For Google Meet bookings, the email includes the generated Meet URL when Calenda
 
 ## Deployment requirements
 
-1. Apply migration 20261217193500_swayphics_booking_email_notifications.sql.
-2. Deploy swayphics-bookings and swayphics-booking-notifications Edge Functions.
+1. Confirm the existing booking notification migrations have been applied.
+2. Apply `20261229100000_swayphics_booking_notification_payload_snapshot.sql` before deploying the updated worker.
+3. Deploy swayphics-booking-notifications. The booking creation function does not change in this fix.
 3. Ensure RESEND_API_KEY is present in Supabase Edge Function secrets. RESEND_FROM_EMAIL is optional.
 4. Confirm that the swayphics-booking-notifications cron job is active and that its latest HTTP requests return successfully.
 
