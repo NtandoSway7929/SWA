@@ -127,16 +127,18 @@ The lab now includes a controlled timed DNS A-answer change: a disposable DNS ca
 
 The installer has already installed the official `cloudflared` package and the hardened `bof-cloudflared.service`. Cloudflare's current Ubuntu 24.04 package instructions use its signed APT repository and the `cloudflare-main.gpg` key. [Official package instructions](https://pkg.cloudflare.com/).
 
+Cloudflare recommends remotely managed tunnels for most new deployments. This pilot retains a locally managed Tunnel because the existing host package deliberately installs a root-owned local ingress file and a dedicated systemd service. Keep that management choice consistent: do not combine a remotely managed Tunnel with this local ingress file.
+
 ### Create the locally managed Tunnel
 
-Run these commands as your normal SSH administrator (not with `sudo`), so the Tunnel account certificate stays in that user's home directory:
+Run these commands as your normal SSH administrator (not with `sudo`), so the account certificate stays in that administrator's home directory:
 
 ```sh
 cloudflared tunnel login
 cloudflared tunnel create bof-discovery
 ```
 
-Copy the Tunnel UUID printed by the second command. Then, as root, install the generated credentials file for the restricted `cloudflared` service account:
+Copy the Tunnel UUID printed by the second command. Then, as root, install the generated run-only credentials file for the restricted `cloudflared` service account and copy the example configuration:
 
 ```sh
 TUNNEL_ID=<the-tunnel-uuid>
@@ -150,7 +152,35 @@ sudo sed -i "s/REPLACE_WITH_TUNNEL_UUID/$TUNNEL_ID/g" \
   /etc/cloudflared/config.yml
 ```
 
-Create the DNS routes from the same administrator account that ran `cloudflared tunnel login`:
+Do **not** create DNS routes or start `bof-cloudflared.service` yet. Create both Access applications and their restrictive policies first so the hostnames are not published without an identity gate.
+
+### Enable Cloudflare Access before publishing either hostname
+
+The connected Cloudflare account previously returned `access.api.error.not_enabled` for Access API endpoints. Before creating applications or service tokens, complete the one-time Zero Trust Access activation in the Cloudflare dashboard. This is separate from creating the Tunnel.
+
+Create two self-hosted Access applications:
+1. `searxng-api.swayphics.co.za`
+2. `crawl4ai-api.swayphics.co.za`
+
+For **each** application, add a **Service Auth** policy that includes the same dedicated Service Token. The Worker currently has one `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` pair and sends that identity to both hostnames. Do not use an Allow, Bypass or Everyone policy for these machine-to-machine APIs. [Cloudflare Service Auth policy guidance](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/).
+
+Create the Service Token under **Zero Trust → Access controls → Service credentials → Service Tokens**. Store its Client ID and Client Secret in a password manager while setting up the test, then in the Worker secret store only. Cloudflare displays the Client Secret once; do not paste it into chat, Git, the host's Tunnel configuration or a public issue. Choose a finite expiry and document rotation. The token is distinct from the Tunnel credentials JSON and the Crawl4AI bearer token. [Cloudflare Service Token instructions](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
+
+Record the following values from Cloudflare:
+- **Team name:** the subdomain part of `<team-name>.cloudflareaccess.com`, without the scheme or suffix.
+- **SearXNG application AUD:** the Application Audience (AUD) Tag shown in the SearXNG Access application.
+- **Crawl4AI application AUD:** the Application Audience (AUD) Tag shown in the Crawl4AI Access application.
+
+Edit `/etc/cloudflared/config.yml` and replace:
+- `REPLACE_WITH_ACCESS_TEAM_NAME` in both ingress rules;
+- `REPLACE_WITH_SEARXNG_ACCESS_APP_AUD` with the SearXNG application's AUD;
+- `REPLACE_WITH_CRAWL4AI_ACCESS_APP_AUD` with the Crawl4AI application's AUD.
+
+Keep `originRequest.access.required: true` in both ingress rules. The Service Auth policies enforce authentication at Cloudflare's edge; `cloudflared` also validates the signed Access JWT, the expected team and the application-specific AUD before forwarding to each loopback origin. This is a second validation layer, not a replacement for the edge policies. Do not put the Service Token Client Secret in this file.
+
+### Publish the protected Tunnel routes and start the connector
+
+Only after both Access applications and Service Auth policies exist, and all Access placeholders have been replaced, create the DNS routes from the same administrator account that ran `cloudflared tunnel login`:
 
 ```sh
 cloudflared tunnel route dns "$TUNNEL_ID" searxng-api.swayphics.co.za
@@ -161,9 +191,9 @@ The configuration routes:
 - `searxng-api.swayphics.co.za` → `http://127.0.0.1:8888`
 - `crawl4ai-api.swayphics.co.za` → `http://127.0.0.1:11235`
 
-Both origin ports must remain private. Do not create DNS records pointing directly to the VM and do not open ports 8888 or 11235 in OCI. The host needs outbound connectivity to Cloudflare Tunnel on UDP or TCP port 7844.
+Both origin ports must remain private. Do not create DNS records pointing directly to the VM and do not open ports 8888 or 11235 in OCI. The host needs outbound connectivity to Cloudflare Tunnel on UDP or TCP port 7844, and outbound HTTPS connectivity to the Access team domain so `cloudflared` can validate Access JWTs.
 
-Validate the configuration and start the native service:
+Validate the local ingress configuration and start the native service:
 
 ```sh
 sudo cloudflared --config /etc/cloudflared/config.yml tunnel ingress validate
@@ -175,23 +205,17 @@ sudo systemctl --no-pager --full status bof-cloudflared.service
 
 The service runs as the unprivileged `cloudflared` user. It depends on the egress firewall and both local origins; it must not be enabled until all configuration and credentials exist.
 
-### Enable Cloudflare Access and protect both hostnames
+### Verify Access edge and connector protection
 
-The connected Cloudflare account previously returned `access.api.error.not_enabled` for Access API endpoints. Before creating applications or service tokens, complete the one-time Zero Trust Access activation in the Cloudflare dashboard. This is separate from creating the Tunnel.
+For each hostname, a request without Access headers must be denied by Cloudflare Access (normally HTTP 401 or 403); it must not return the origin's health response. Then use the designated Service Token to confirm an authorised request reaches each origin. Avoid putting token values directly in a shell command, command history, a URL or a process argument. When testing from a trusted shell, read the values silently and keep them in a temporary mode-0600 curl config file that is removed immediately after the test.
 
-Create two self-hosted Access applications:
-1. `searxng-api.swayphics.co.za`
-2. `crawl4ai-api.swayphics.co.za`
+Expected positive controls:
+- SearXNG: authorised request reaches the `/search` origin route.
+- Crawl4AI: authorised `GET /health` returns the native service health response.
 
-For each application, add a **Service Auth** policy that includes the designated Service Token. Do not use an Allow, Bypass or Everyone policy for these machine-to-machine APIs. [Cloudflare Service Auth policy guidance](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/).
+The per-host `originRequest.access` entries additionally require the matching team's Access JWT and that hostname's own application AUD at the connector. If either hostname, team name or AUD does not match, stop and correct the configuration; do not remove JWT validation to make the Tunnel work.
 
-Create the Service Token under **Zero Trust → Access controls → Service credentials → Service Tokens**. Store its Client ID and Client Secret in the Worker secret store only. Cloudflare displays the Client Secret once; do not paste it into chat, Git, the host's Tunnel configuration or a public issue. Choose a finite expiry and document rotation. The token is distinct from the Tunnel credentials JSON and the Crawl4AI bearer token. [Cloudflare Service Token instructions](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
-
-Test both origin hostnames:
-- without Access headers: request must be denied with an authentication response;
-- with the Service Token headers: Access must authorize the request and reach the loopback origin.
-
-The Cloudflare Access Service Token and the Crawl4AI bearer token are separate credentials. Configure these Worker secrets only after both protected endpoints work:
+Configure these Worker secrets only after both protected endpoints pass their tests:
 - `SEARXNG_URL`
 - `CRAWL4AI_URL`
 - `CRAWL4AI_TOKEN`

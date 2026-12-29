@@ -1,5 +1,7 @@
 # Install as /etc/cloudflared/config.yml on the OCI host.
-# Create the Tunnel and replace the UUID and credentials path below.
+# Create the Tunnel and Access applications before publishing either DNS route.
+# Replace every placeholder with the corresponding Tunnel or Access application value.
+# cloudflared validates the signed Access JWT at the connector before forwarding.
 # Both origin services bind only to 127.0.0.1; do not publish VM ports 8888/11235.
 tunnel: REPLACE_WITH_TUNNEL_UUID
 credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
@@ -7,6 +9,18 @@ credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
 ingress:
   - hostname: searxng-api.swayphics.co.za
     service: http://127.0.0.1:8888
+    originRequest:
+      access:
+        required: true
+        teamName: REPLACE_WITH_ACCESS_TEAM_NAME
+        audTag:
+          - REPLACE_WITH_SEARXNG_ACCESS_APP_AUD
   - hostname: crawl4ai-api.swayphics.co.za
     service: http://127.0.0.1:11235
+    originRequest:
+      access:
+        required: true
+        teamName: REPLACE_WITH_ACCESS_TEAM_NAME
+        audTag:
+          - REPLACE_WITH_CRAWL4AI_ACCESS_APP_AUD
   - service: http_status:404
