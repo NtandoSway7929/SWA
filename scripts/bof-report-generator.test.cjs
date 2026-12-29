@@ -419,6 +419,18 @@ test("report generation independently bounds evidence fields before export", () 
     assessment: "context"
   }]);
   assert.equal(generator.generateReport(oversizedFindingId).state, "invalid_evidence");
+
+  const oversizedFindingLabel = localManualSession([{
+    ...validSource,
+    finding_label: "l".repeat(81)
+  }]);
+  assert.equal(generator.generateReport(oversizedFindingLabel).state, "invalid_evidence");
+
+  const invalidFindingLabelType = localManualSession([{
+    ...validSource,
+    finding_label: { label: "not a string" }
+  }]);
+  assert.equal(generator.generateReport(invalidFindingLabelType).state, "invalid_evidence");
 });
 
 test("local manual reports reject supporting evidence that appears later in the record", () => {
