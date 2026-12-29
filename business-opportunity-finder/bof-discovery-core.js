@@ -13,10 +13,6 @@
   const MAX_CANDIDATES = 20;
   const MAX_SIGNALS = 8;
 
-  function text(value, maxLength) {
-    return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
-  }
-
   // Syntax and scheme validation only. This is not an SSRF or network-egress control.
   function publicHttpUrl(value) {
     if (typeof value !== "string" || value.length > 2048) return null;
@@ -141,9 +137,10 @@
   }
 
   function presentCandidates(candidates, requestId) {
-    if (!Array.isArray(candidates) || !text(requestId, 120)) return [];
+    const scope = boundedText(requestId, 120);
+    if (!Array.isArray(candidates) || !scope) return [];
     return candidates
-      .filter((candidate) => candidate && candidate.request_id === requestId)
+      .filter((candidate) => candidate && candidate.request_id === scope)
       .slice(0, MAX_CANDIDATES)
       .map((candidate) => ({
         candidate_id: candidate.candidate_id,
@@ -162,20 +159,22 @@
   }
 
   function confirmIdentity(requestId, candidates, candidateId, decision, priorDecisions = []) {
-    const scope = text(requestId, 120);
-    if (!scope || !Array.isArray(candidates) || !Array.isArray(priorDecisions) ||
-        !text(candidateId, 100) || !DECISIONS.includes(decision)) {
+    const scope = boundedText(requestId, 120);
+    const selectedCandidateId = boundedText(candidateId, 100);
+    if (!scope || !selectedCandidateId ||
+        !Array.isArray(candidates) || !Array.isArray(priorDecisions) ||
+        !DECISIONS.includes(decision)) {
       return { ok: false, state: "invalid_input" };
     }
 
     const alreadyDecided = priorDecisions.some((item) =>
-      item && item.request_id === scope && item.candidate_id === candidateId &&
+      item && item.request_id === scope && item.candidate_id === selectedCandidateId &&
       DECISIONS.includes(item.decision)
     );
     if (alreadyDecided) return { ok: false, state: "already_decided" };
 
     const candidate = candidates.find((item) =>
-      item && item.request_id === scope && item.candidate_id === candidateId
+      item && item.request_id === scope && item.candidate_id === selectedCandidateId
     );
     if (!candidate || candidate.candidate_state !== "awaiting_user_confirmation") {
       return { ok: false, state: "invalid_input" };
