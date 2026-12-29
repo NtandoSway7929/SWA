@@ -29,7 +29,7 @@ The prototype validates data boundaries only. The candidate discovery interface 
 | Candidate collection | Bound one discovery result set | At most 20 candidates per request; candidate IDs must be unique. |
 | Confirmation | Record the visitor's identity decision | Explicit confirm or reject; retrieval must remain not_attempted for both decisions. |
 | Evidence | Record a visitor-supplied claim | Must refer to a valid, confirmed candidate and remain not independently verified. |
-| Report | Link report claims to evidence | At most 40 claims; each claim must cite 1–10 unique, valid evidence IDs and a confidence label. |
+| Report | Link report claims to evidence | At least 1 and at most 40 claims; each claim must cite 1–10 unique, valid evidence IDs and a confidence label. Reports also require at least one valid evidence record. |
 
 Additional limits: 8 supporting signals per candidate and 50 evidence items per report.
 
