@@ -100,6 +100,12 @@
     return Array.from(new Set(values));
   }
 
+  function boundedIdentifier(value, maxLength) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= maxLength && trimmed === value ? trimmed : null;
+  }
+
   const SYNTHETIC_FIXTURE_HOSTS = new Set(["example.com", "example.org", "example.net"]);
 
   function isSafeHttpSource(value) {
@@ -126,17 +132,20 @@
     if (!session || !["synthetic_fixture_only", "local_manual_review"].includes(session.mode) ||
         session.provider_execution_enabled !== false ||
         session.retrieval_execution_enabled !== false ||
-        typeof session.request_id !== "string" || !session.request_id) {
-      return fail("invalid_session", "A supported local-only session with provider and retrieval execution disabled is required.");
+        !boundedIdentifier(session.request_id, 120)) {
+      return fail("invalid_session", "A supported local-only session with a valid request identifier and provider and retrieval execution disabled is required.");
     }
     if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "A report cannot attribute findings before the candidate is explicitly confirmed.");
     }
-    if (typeof session.confirmation.candidate_id !== "string" ||
-        !session.confirmation.candidate_id.trim() ||
-        typeof session.confirmation.identity_confirmation_id !== "string" ||
-        !session.confirmation.identity_confirmation_id.trim()) {
-      return fail("invalid_confirmation", "The confirmed candidate and confirmation identifiers are required.");
+    const requestId = boundedIdentifier(session.request_id, 120);
+    const confirmedRequestId = boundedIdentifier(session.confirmation.request_id, 120);
+    const candidateId = boundedIdentifier(session.confirmation.candidate_id, 100);
+    const confirmationId = boundedIdentifier(session.confirmation.identity_confirmation_id, 160);
+    if (!candidateId || !confirmationId ||
+        confirmedRequestId !== requestId ||
+        session.confirmation.decision !== "confirm") {
+      return fail("invalid_confirmation", "The confirmation must explicitly confirm a candidate and match the active request, using valid bounded identifiers.");
     }
     if (session.mode === "synthetic_fixture_only") {
       const confirmation = session.confirmation;
@@ -147,9 +156,7 @@
             candidate.candidate_id === confirmation.candidate_id
           )
         : null;
-      if (confirmation.request_id !== session.request_id ||
-          confirmation.decision !== "confirm" ||
-          !selectedCandidate ||
+      if (!selectedCandidate ||
           selectedCandidate.state !== "confirmed_by_user" ||
           selectedCandidate.source_class !== "synthetic_fixture" ||
           selectedCandidate.retrieval_status !== "not_attempted" ||

@@ -248,6 +248,8 @@ function localManualSession(evidence) {
     request_id: "local-review-001",
     confirmation: {
       state: "confirmed_by_user",
+      request_id: "local-review-001",
+      decision: "confirm",
       candidate_id: "manual-candidate-1",
       identity_confirmation_id: "local-confirmation-1"
     },
@@ -268,6 +270,49 @@ function localManualSession(evidence) {
     ]
   };
 }
+
+test("local manual reports require an explicit request-scoped confirmation with bounded identifiers", () => {
+  const valid = localManualSession([{
+    evidence_id: "manual-scope-1",
+    claim: "Visitor-entered note for confirmation-scope testing.",
+    source_url: "https://example.com/review",
+    classification: "UNVERIFIED",
+    assertion_basis: "unverified"
+  }]);
+
+  const mismatchedRequest = {
+    ...valid,
+    confirmation: { ...valid.confirmation, request_id: "another-request" }
+  };
+  assert.equal(generator.generateReport(mismatchedRequest).state, "invalid_confirmation");
+
+  const missingDecision = {
+    ...valid,
+    confirmation: { ...valid.confirmation, decision: undefined }
+  };
+  assert.equal(generator.generateReport(missingDecision).state, "invalid_confirmation");
+
+  const rejectedDecision = {
+    ...valid,
+    confirmation: { ...valid.confirmation, decision: "reject" }
+  };
+  assert.equal(generator.generateReport(rejectedDecision).state, "invalid_confirmation");
+
+  const oversizedRequest = { ...valid, request_id: "r".repeat(121) };
+  assert.equal(generator.generateReport(oversizedRequest).state, "invalid_session");
+
+  const oversizedCandidate = {
+    ...valid,
+    confirmation: { ...valid.confirmation, candidate_id: "c".repeat(101) }
+  };
+  assert.equal(generator.generateReport(oversizedCandidate).state, "invalid_confirmation");
+
+  const oversizedConfirmation = {
+    ...valid,
+    confirmation: { ...valid.confirmation, identity_confirmation_id: "i".repeat(161) }
+  };
+  assert.equal(generator.generateReport(oversizedConfirmation).state, "invalid_confirmation");
+});
 
 test("local manual reports preserve visitor-reported observations and explain their provenance", () => {
   const result = generator.generateReport(localManualSession([{
