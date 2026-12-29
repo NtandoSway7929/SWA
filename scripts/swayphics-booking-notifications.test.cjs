@@ -97,6 +97,45 @@ test("Resend delivery uses the stable notification idempotency key", async () =>
   assert.match(body.subject, /consultation is confirmed/);
 });
 
+test("a persisted provider payload is sent byte-for-byte unchanged on retry", async () => {
+  const { buildBookingNotificationPayload, deliverBookingNotification } = await core();
+  const snapshot = buildBookingNotificationPayload({
+    booking: { ...booking, management_token: "a".repeat(64) },
+    notificationType: "confirmation",
+  });
+  const originalBody = JSON.stringify(snapshot);
+  let sentBody = "";
+  await deliverBookingNotification({
+    resendApiKey: "re_test_key",
+    booking,
+    notificationType: "confirmation",
+    payload: snapshot,
+    fetchImpl: async (_url, options) => {
+      sentBody = options.body;
+      return new Response(JSON.stringify({ id: "resend_message_456" }), { status: 200 });
+    },
+  });
+  assert.equal(sentBody, originalBody);
+});
+
+test("Resend 409 provider subtype is preserved for safe classification", async () => {
+  const { deliverBookingNotification } = await core();
+  await assert.rejects(
+    deliverBookingNotification({
+      resendApiKey: "re_test_key",
+      booking,
+      notificationType: "confirmation",
+      fetchImpl: async () => new Response(JSON.stringify({
+        statusCode: 409,
+        name: "invalid_idempotent_request",
+        message: "The idempotency key was already used with a different payload.",
+      }), { status: 409 }),
+    }),
+    (error) => error.status === 409 &&
+      error.providerCode === "invalid_idempotent_request",
+  );
+});
+
 test("provider rejection retains its HTTP status for retry classification", async () => {
   const { deliverBookingNotification } = await core();
   await assert.rejects(
@@ -119,6 +158,8 @@ test("delivery worker uses the private claim RPC and retries", () => {
   assert.match(worker, /claim_swayphics_booking_notifications/);
   assert.match(worker, /RESEND_API_KEY/);
   assert.match(worker, /retryMinutes/);
+  assert.match(worker, /provider_payload/);
+  assert.match(worker, /invalid_idempotent_request/);
   const helper = fs.readFileSync(
     path.join(__dirname, "../supabase/functions/_shared/booking-notification-core.mjs"),
     "utf8",
