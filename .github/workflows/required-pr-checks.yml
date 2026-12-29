@@ -1,0 +1,50 @@
+name: Required pull request checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: required-pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  site_validation:
+    name: site-validation
+    uses: ./.github/workflows/validate-site.yml
+
+  dependency_security:
+    name: dependency-security
+    uses: ./.github/workflows/dependency-security.yml
+
+  required_check:
+    name: required-check
+    if: ${{ always() }}
+    needs:
+      - site_validation
+      - dependency_security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete site validation suite
+        shell: bash
+        env:
+          SITE_VALIDATION_RESULT: ${{ needs.site_validation.result }}
+          DEPENDENCY_SECURITY_RESULT: ${{ needs.dependency_security.result }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$SITE_VALIDATION_RESULT" != "success" ]]; then
+            echo "The Swayphics site validation suite did not succeed: $SITE_VALIDATION_RESULT" >&2
+            exit 1
+          fi
+
+          if [[ "$DEPENDENCY_SECURITY_RESULT" != "success" ]]; then
+            echo "The dependency security suite did not succeed: $DEPENDENCY_SECURITY_RESULT" >&2
+            exit 1
+          fi
+
+          echo "The Swayphics site and dependency security suites passed."
