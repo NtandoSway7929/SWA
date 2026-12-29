@@ -197,10 +197,54 @@
     if (!session.confirmation || session.confirmation.state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "A report cannot attribute findings before identity confirmation.");
     }
-    const evidenceIds = new Set(session.evidence.map((item) => item.evidence_id));
+    const evidenceById = new Map(session.evidence.map((item) => [item.evidence_id, item]));
+    const visits = new Map();
+
+    // Validate the full support graph, not just whether referenced IDs exist.
+    // A self-reference or multi-record cycle would otherwise let evidence
+    // ultimately justify itself.
+    function inspectEvidence(id) {
+      const visitState = visits.get(id);
+      if (visitState === "visiting") return { state: "cycle" };
+      if (visitState === "done") return null;
+
+      const item = evidenceById.get(id);
+      if (!item) return { state: "missing" };
+
+      visits.set(id, "visiting");
+      const references = Array.isArray(item.supporting_evidence_ids)
+        ? item.supporting_evidence_ids
+        : [];
+      for (const referenceId of references) {
+        if (!evidenceById.has(referenceId)) {
+          return { state: "missing", item };
+        }
+        const issue = inspectEvidence(referenceId);
+        if (issue) return issue;
+      }
+      visits.set(id, "done");
+      return null;
+    }
+
     for (const item of session.evidence) {
-      if (item.classification === "INFERRED" && item.supporting_evidence_ids.some((id) => !evidenceIds.has(id))) {
-        return fail("missing_inference_support", "An inference references evidence that is not present in this session.");
+      if (item.classification === "INFERRED" &&
+          (!Array.isArray(item.supporting_evidence_ids) || item.supporting_evidence_ids.length === 0)) {
+        return fail("inference_requires_support", "Every inference must reference at least one supporting evidence record.");
+      }
+
+      const issue = inspectEvidence(item.evidence_id);
+      if (issue && issue.state === "missing") {
+        return fail(
+          issue.item && issue.item.classification === "INFERRED"
+            ? "missing_inference_support"
+            : "missing_evidence_reference",
+          issue.item && issue.item.classification === "INFERRED"
+            ? "An inference references evidence that is not present in this session."
+            : "Evidence references a record that is not present in this session."
+        );
+      }
+      if (issue && issue.state === "cycle") {
+        return fail("cyclic_evidence_reference", "Evidence support references must not contain self-references or cycles.");
       }
     }
     const coverageCounts = Object.fromEntries([...COVERAGE_STATES].map((state) => [
