@@ -1,4 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import {
+  getResendWebhookTag,
+  isBookingNotificationDeliveryEvent,
+} from "../_shared/booking-notification-provider-events.mjs";
 
 const MAX_CLOCK_SKEW_SECONDS = 300;
 
@@ -109,6 +113,56 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
+
+  const bookingCategory = getResendWebhookTag(data.tags, "category");
+  let isBookingNotification = bookingCategory === "booking_notification";
+  if (!isBookingNotification && providerMessageId) {
+    const { data: bookingNotification, error: bookingLookupError } = await admin
+      .from("swayphics_booking_notifications")
+      .select("id")
+      .eq("provider_message_id", providerMessageId)
+      .maybeSingle();
+    if (bookingLookupError) {
+      return response({ ok: false, error: "Booking notification lookup failed." }, 503);
+    }
+    isBookingNotification = Boolean(bookingNotification);
+  }
+
+  if (isBookingNotification && isBookingNotificationDeliveryEvent(eventType)) {
+    if (!providerMessageId || providerMessageId.length > 256) {
+      return response({ ok: false, error: "Provider message identifier is invalid." }, 400);
+    }
+    const eventTimestamp = typeof event.created_at === "string"
+      ? Date.parse(event.created_at)
+      : Number.NaN;
+    if (!Number.isFinite(eventTimestamp)) {
+      return response({ ok: false, error: "Provider event timestamp is invalid." }, 400);
+    }
+
+    const { data: outcome, error: eventProcessingError } = await admin.rpc(
+      "record_swayphics_booking_notification_provider_event",
+      {
+        p_event_id: eventId,
+        p_provider_message_id: providerMessageId,
+        p_event_type: eventType,
+        p_event_created_at: new Date(eventTimestamp).toISOString(),
+      },
+    );
+    if (eventProcessingError) {
+      console.error("Swayphics booking notification provider event could not be recorded.");
+      return response({ ok: false, error: "Booking notification delivery state is temporarily unavailable." }, 503);
+    }
+    if (!outcome?.matched) {
+      // Resend retries non-2xx responses. The worker may still be persisting
+      // the message ID immediately after accepting the email.
+      return response({ ok: false, error: "Booking notification delivery record is not ready yet." }, 503);
+    }
+    return response({
+      ok: true,
+      updated: Boolean(outcome.updated),
+      duplicate: Boolean(outcome.duplicate),
+    });
+  }
 
   let receiptId = tagReceiptId;
   if (!receiptId && providerMessageId) {
