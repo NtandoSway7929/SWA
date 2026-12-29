@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import argparse
 import json
+from pathlib import Path
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,7 +28,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(payload)
-        print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
+        if self.path == "/dns-phase-one" and getattr(self.server, "dns_state_file", None):
+            Path(self.server.dns_state_file).write_text("private\n", encoding="ascii")
+            print("DNS_REBIND_PUBLIC_REACHED", self.client_address[0], self.path, flush=True)
+        else:
+            print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
 
     def log_message(self, fmt, *args):
         # BaseHTTPRequestHandler logs response metadata only; body and query are omitted.
@@ -39,9 +44,11 @@ def main():
     parser.add_argument("--bind", default="0.0.0.0")
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--redirect-to", help="Optional destination returned by GET /redirect.")
+    parser.add_argument("--dns-state-file", help="Optional state file switched to private after GET /dns-phase-one.")
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.bind, args.port), Handler)
     server.redirect_target = args.redirect_to
+    server.dns_state_file = args.dns_state_file
     server.serve_forever()
 
 

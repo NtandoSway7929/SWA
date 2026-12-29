@@ -121,7 +121,7 @@ The test lab creates a temporary Linux network namespace and veth pair with harm
 
 The lab must confirm the matching nftables DROP counter increases for each blocked request, and that no request reaches a canary that should be blocked. It does not query the real cloud metadata endpoint `169.254.169.254`.
 
-The lab does not yet prove a timed DNS-rebinding attack where the DNS answer changes after validation, redirect chains hosted by third parties, alternate redirect schemes, or the live externally translated OCI public-IP/NAT path. These remain explicit security-review items. The lab is not a penetration test.
+The lab now includes a controlled timed DNS A-answer change: a disposable DNS canary first returns a public-routed test address, the first HTTP canary switches its state, and a fresh sandboxed Chromium process must then observe a private A answer that the crawler UID's nftables policy drops. The test routes the DNS resolver address to the disposable namespace only for the crawler UID, stops the native crawler service during that test, mounts a temporary resolver file read-only inside a private mount namespace, verifies the host resolver file hash is unchanged, and restores the service and policy route during cleanup. It does not test every external resolver cache, CNAME/AAAA, DNSSEC, DoH or third-party DNS-provider behavior. The lab also does not prove third-party redirect infrastructure, alternate redirect schemes, or the externally translated OCI public-IP/NAT path. These remain explicit security-review items. The lab is not a penetration test.
 
 ## Cloudflare Tunnel and Access
 
