@@ -190,6 +190,45 @@ test("a report cannot be generated for a rejected or unconfirmed candidate", () 
   assert.equal(generator.generateReport(rejected).state, "identity_not_confirmed");
 });
 
+test("synthetic reports independently enforce fixture provenance and reserved example sources", () => {
+  const base = add(confirmedSession(), {
+    evidence_id: "fixture-observation",
+    claim: "Synthetic fixture contains a contact field.",
+    classification: "OBSERVED",
+    retrieval_status: "fixture_success"
+  });
+
+  const wrongProvenance = {
+    ...base,
+    evidence: base.evidence.map(item => ({ ...item, provenance: "visitor_entered" }))
+  };
+  assert.equal(generator.generateReport(wrongProvenance).state, "invalid_evidence");
+
+  const externalSource = {
+    ...base,
+    evidence: base.evidence.map(item => ({ ...item, source_url: "https://real-business.example/contact" }))
+  };
+  assert.equal(generator.generateReport(externalSource).state, "invalid_evidence");
+
+  const missingFixtureStatus = {
+    ...base,
+    evidence: base.evidence.map(item => ({ ...item, extraction_status: "not_applicable" }))
+  };
+  assert.equal(generator.generateReport(missingFixtureStatus).state, "invalid_evidence");
+
+  const wrongCandidate = {
+    ...base,
+    candidates: base.candidates.map(item => ({ ...item, state: "awaiting_user_confirmation" }))
+  };
+  assert.equal(generator.generateReport(wrongCandidate).state, "invalid_confirmation");
+
+  const wrongDecision = {
+    ...base,
+    confirmation: { ...base.confirmation, decision: "reject" }
+  };
+  assert.equal(generator.generateReport(wrongDecision).state, "invalid_confirmation");
+});
+
 test("report taxonomy includes all supported opportunity categories and no rankings", () => {
   assert.deepEqual(generator.CATEGORIES, [
     "discoverability", "conversion", "trust_credibility", "customer_experience",
