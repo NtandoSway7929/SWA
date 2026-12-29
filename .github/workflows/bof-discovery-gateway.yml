@@ -79,6 +79,7 @@ jobs:
           python3 -m py_compile deploy/bof-discovery/native/crawl4ai-native-api.py
           python3 -m py_compile deploy/bof-discovery/security-tests/canary_server.py
           python3 -m py_compile deploy/bof-discovery/security-tests/probe_crawler_egress.py
+          python3 -m py_compile deploy/bof-discovery/security-tests/dns_rebinding_canary.py
 
       - name: Check patch whitespace
         run: git diff --check origin/main...HEAD
