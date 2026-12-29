@@ -65,7 +65,7 @@
     return Object.keys(value).every((key) => allowedKeys.includes(key));
   }
 
-  function isPublicHttpSource(value) {
+  function isValidHttpSource(value) {
     if (typeof value !== "string" || value.length > MAX_SOURCE_URL_LENGTH) return false;
     try {
       const url = new URL(value);
@@ -92,7 +92,7 @@
         !boundedText(candidate.source_provider, 80) ||
         !boundedText(candidate.display_name, 160) ||
         !boundedText(candidate.location_label, 160) ||
-        !isPublicHttpSource(candidate.source_url) ||
+        !isValidHttpSource(candidate.source_url) ||
         !Array.isArray(candidate.supporting_signals) ||
         candidate.supporting_signals.length > MAX_CANDIDATE_SIGNALS) return false;
 
@@ -101,7 +101,7 @@
       hasOnlyKeys(signal, ["kind", "value", "source_url"]) &&
       Boolean(boundedText(signal.kind, 60)) &&
       Boolean(boundedText(signal.value, 240)) &&
-      isPublicHttpSource(signal.source_url)
+      isValidHttpSource(signal.source_url)
     );
   }
 
