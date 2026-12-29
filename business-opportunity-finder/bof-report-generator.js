@@ -448,7 +448,7 @@
     ]));
 
     const report = Object.freeze({
-      schema_version: "1.0.0",
+      schema_version: "1.1.0",
       request_id: session.request_id,
       candidate_id: session.confirmation.candidate_id,
       identity_confirmation_id: session.confirmation.identity_confirmation_id,
@@ -468,7 +468,8 @@
         supporting_signals: Object.freeze(checked.candidate.supporting_signals.map((signal) => Object.freeze({
           kind: signal.kind,
           value: signal.value,
-          source_url: signal.source_url
+          source_url: signal.source_url,
+          verification_status: "not_independently_verified"
         })))
       }),
       mode: session.mode,
