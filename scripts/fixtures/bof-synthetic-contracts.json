@@ -1,0 +1,62 @@
+{
+  "request": {
+    "request_id": "synthetic-request-001",
+    "business_identifier": "Example Bicycle Repairs",
+    "identifier_type": "business_name",
+    "coarse_location": "Sampletown, South Africa",
+    "requested_at": "2026-12-25T00:00:00.000Z"
+  },
+  "candidate": {
+    "request_id": "synthetic-request-001",
+    "candidate_id": "synthetic-candidate-001",
+    "display_name": "Example Bicycle Repairs",
+    "location_label": "Sampletown",
+    "source_url": "https://example.com/business",
+    "source_class": "public_directory",
+    "source_provider": "synthetic_fixture",
+    "supporting_signals": [
+      {
+        "kind": "name_match",
+        "value": "Example Bicycle Repairs",
+        "source_url": "https://example.com/business"
+      }
+    ],
+    "retrieval_status": "not_attempted",
+    "candidate_state": "awaiting_user_confirmation"
+  },
+  "confirmation": {
+    "request_id": "synthetic-request-001",
+    "candidate_id": "synthetic-candidate-001",
+    "decision": "confirm",
+    "candidate_state": "confirmed_by_user",
+    "decided_at": "2026-12-25T00:01:00.000Z",
+    "retrieval_status": "not_attempted"
+  },
+  "evidence": [
+    {
+      "request_id": "synthetic-request-001",
+      "candidate_id": "synthetic-candidate-001",
+      "evidence_id": "synthetic-evidence-001",
+      "claim": "The sample listing displays a generic contact page.",
+      "source_url": "https://example.com/business",
+      "evidence_type": "unverified",
+      "provenance": "visitor_entered",
+      "verification_status": "not_independently_verified",
+      "recorded_at": "2026-12-25T00:02:00.000Z"
+    }
+  ],
+  "report": {
+    "report_id": "synthetic-report-001",
+    "request_id": "synthetic-request-001",
+    "candidate_id": "synthetic-candidate-001",
+    "processing_mode": "synthetic_only",
+    "provider_execution": false,
+    "claims": [
+      {
+        "statement": "A visitor-entered note references a sample public listing.",
+        "confidence": "low",
+        "evidence_ids": ["synthetic-evidence-001"]
+      }
+    ]
+  }
+}
