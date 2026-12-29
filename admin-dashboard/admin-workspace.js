@@ -21042,7 +21042,11 @@ function simpleBars(items, color) {
                     'data-provider-status="' + esc(providerStatus) + '" ' +
                     'data-search="' + esc(searchText) + '">' +
                     '<td><strong>' + esc(bookingReference) + '</strong>' +
-                        '<small>' + esc(notificationLabel(item.appointment_type || "consultation")) + '</small></td>' +
+                        '<small>' + esc(notificationLabel(item.appointment_type || "consultation")) + '</small>' +
+                        (item.appointment_starts_at
+                            ? '<small>' + esc(dateTime(item.appointment_starts_at)) + '</small>'
+                            : '') +
+                    '</td>' +
                     '<td><strong>' + esc(notificationLabel(item.notification_type)) + '</strong>' +
                         '<small>' + esc(item.notification_key || "initial") + '</small></td>' +
                     '<td><span class="sway-booking-health-status is-queued">' + esc(notificationLabel(queueStatus)) + '</span></td>' +
