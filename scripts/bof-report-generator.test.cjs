@@ -392,6 +392,29 @@ test("report generation independently bounds evidence fields before export", () 
   assert.equal(generator.generateReport(oversizedFindingId).state, "invalid_evidence");
 });
 
+test("local manual reports reject supporting evidence that appears later in the record", () => {
+  const inference = {
+    evidence_id: "manual-inference",
+    claim: "A supported inference.",
+    source_url: "https://example.com/inference",
+    classification: "INFERRED",
+    assertion_basis: "inference",
+    supporting_evidence_ids: ["manual-source"]
+  };
+  const source = {
+    evidence_id: "manual-source",
+    claim: "A visitor-reported source note.",
+    source_url: "https://example.com/source",
+    classification: "SELF-REPORTED",
+    assertion_basis: "visitor_direct_observation"
+  };
+  const forward = localManualSession([inference, source]);
+  assert.equal(generator.generateReport(forward).state, "invalid_evidence_reference_order");
+
+  const correctlyOrdered = localManualSession([source, inference]);
+  assert.equal(generator.generateReport(correctlyOrdered).ok, true);
+});
+
 test("local reports preserve request-scoped candidate provenance separately from evidence sources", () => {
   const result = generator.generateReport(localManualSession([{
     evidence_id: "manual-source-1",

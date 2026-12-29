@@ -121,6 +121,28 @@ test("rejects malformed, excessive, duplicate and unknown supporting evidence re
   assert.equal(core.add({ ...input, extra_private_field: "not allowed" }, active, []).state, "invalid_input");
 });
 
+test("rejects earlier evidence notes from a different request, candidate or confirmation", () => {
+  const earlier = core.add(input, active, []).note;
+  assert.equal(core.add(input, active, [earlier]).ok, true);
+
+  assert.equal(core.add(input, active, [
+    { ...earlier, request_id: "another-request" }
+  ]).state, "invalid_existing_evidence");
+  assert.equal(core.add(input, active, [
+    { ...earlier, candidate_id: "another-candidate" }
+  ]).state, "invalid_existing_evidence");
+  assert.equal(core.add(input, active, [
+    { ...earlier, identity_confirmation_id: "another-confirmation" }
+  ]).state, "invalid_existing_evidence");
+  assert.equal(core.add(input, active, [earlier, earlier]).state, "invalid_existing_evidence");
+
+  assert.equal(core.add({
+    ...input,
+    evidence_type: "inferred",
+    supporting_evidence_ids: [earlier.evidence_id]
+  }, active, [{ ...earlier, candidate_id: "another-candidate" }]).state, "invalid_existing_evidence");
+});
+
 test("rejects oversized active review identifiers instead of copying them into evidence notes", () => {
   assert.equal(core.add(input, { ...active, request_id: "r".repeat(121) }, []).state, "identity_not_confirmed");
   assert.equal(core.add(input, { ...active, candidate_id: "c".repeat(101) }, []).state, "identity_not_confirmed");
@@ -161,11 +183,14 @@ test("group labels create stable group identifiers while unlabelled notes remain
   assert.notEqual(first.note.finding_id, separate.note.finding_id);
 });
 
-test("does not mutate the supplied note collection or reuse removed identifiers", () => {
+test("does not mutate the supplied note collection or collide with existing scoped identifiers", () => {
   const existing = [];
-  core.add(input, active, existing);
+  const first = core.add(input, active, existing);
+  assert.equal(first.ok, true);
   assert.equal(existing.length, 0);
-  const result = core.add(input, active, [{ evidence_id: "manual-evidence-2" }]);
+  const result = core.add(input, active, [
+    { ...first.note, evidence_id: "manual-evidence-2" }
+  ]);
   assert.equal(result.ok, true);
   assert.equal(result.note.evidence_id, "manual-evidence-3");
 });

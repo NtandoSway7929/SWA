@@ -138,6 +138,16 @@ test("clears notes on Clear, review reset and page exit", () => {
   assert.equal(elements["evidence-list"].children[0].textContent, "No evidence notes have been added.");
   elements["evidence-claim"].value = "Claim";
   elements["evidence-source"].value = "https://example.com";
+  elements["evidence-type"].value = "inferred";
+  elements["evidence-support"].value = "manual-evidence-1";
+  elements["manual-evidence-form"].dispatch("submit");
+  assert.match(elements["evidence-status"].textContent, /must refer to notes already recorded in this review/);
+  assert.equal(elements["evidence-list"].children[0].textContent, "No evidence notes have been added.");
+
+  elements["evidence-claim"].value = "Claim";
+  elements["evidence-source"].value = "https://example.com";
+  elements["evidence-type"].value = "visitor_observed";
+  elements["evidence-support"].value = "";
   elements["manual-evidence-form"].dispatch("submit");
   window.dispatchEvent({ type: "bof:local-review-reset" });
   assert.equal(elements["manual-evidence-panel"].hidden, true);

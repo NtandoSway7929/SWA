@@ -119,6 +119,21 @@
     if (!Array.isArray(existing) || existing.length >= MAX_EVIDENCE_PER_REVIEW) {
       return fail("limit_reached", "A maximum of 50 notes is allowed for one local review.");
     }
+
+    const existingIds = new Set();
+    for (const item of existing) {
+      const existingId = item && boundedText(item.evidence_id, 100);
+      if (!item || existingId !== item.evidence_id ||
+          item.request_id !== requestId ||
+          item.candidate_id !== candidateId ||
+          item.identity_confirmation_id !== confirmationId) {
+        return fail("invalid_existing_evidence", "All earlier evidence notes must belong to the same request, candidate and confirmation as the active review.");
+      }
+      if (existingIds.has(existingId)) {
+        return fail("invalid_existing_evidence", "Earlier evidence note IDs must be unique within the active review.");
+      }
+      existingIds.add(existingId);
+    }
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       return fail("invalid_input", "Evidence details are required.");
     }
@@ -186,8 +201,7 @@
     if (evidenceType === "inferred" && sourceIds.length === 0) {
       return fail("inference_requires_support", "An inference must reference at least one earlier evidence note.");
     }
-    const availableIds = new Set(existing.map((item) => item && item.evidence_id).filter(Boolean));
-    if (sourceIds.some((id) => !availableIds.has(id))) {
+    if (sourceIds.some((id) => !existingIds.has(id))) {
       return fail("missing_evidence_reference", "Supporting evidence IDs must refer to notes already recorded in this review.");
     }
 
