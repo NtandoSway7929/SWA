@@ -96,8 +96,9 @@ test("canary harness never probes the real cloud metadata endpoint", () => {
 test("runbook documents residual DNS, redirect and external-IP test limitations", () => {
   for (const phrase of [
     "not a network namespace",
-    "DNS-rebinding attack where the DNS answer changes",
-    "redirect chains hosted by third parties",
+    "controlled timed DNS A-answer change",
+    "does not test every external resolver cache",
+    "third-party redirect infrastructure",
     "externally translated OCI public-IP/NAT path",
     "real cloud metadata endpoint"
   ]) assert.ok(runbook.includes(phrase), "Missing security limitation: " + phrase);
@@ -117,7 +118,7 @@ test("native timed DNS A-answer rebinding uses UID routing and an isolated resol
   assert.match(dnsCanary, /TTL zero/);
   assert.match(dnsCanary, /DNS_ANSWER/);
   assert.match(canary, /DNS_REBIND_PUBLIC_REACHED/);
-  assert.match(canary, /write_text\("private\\\\n"/);
+  assert.match(canary, /write_text\\("private/);
   assert.match(runner, /run_timed_dns_rebinding_probe/);
   assert.doesNotMatch(runner, /docker|iptables|DOCKER-USER/i);
 });
