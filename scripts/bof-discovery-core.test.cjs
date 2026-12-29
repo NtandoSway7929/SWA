@@ -113,6 +113,25 @@ test("identity confirmation must reference a candidate in the same request", () 
   ]).ok, true);
 });
 
+test("confirmation rejects overlong identifiers instead of matching truncated prefixes", () => {
+  const candidate = { ...rawCandidate, request_id: "r".repeat(120), candidate_state: "awaiting_user_confirmation" };
+  assert.equal(
+    core.confirmIdentity("r".repeat(121), [candidate], "candidate-1", "confirm").state,
+    "invalid_input"
+  );
+
+  const longCandidateId = "c".repeat(101);
+  const oversizedCandidate = {
+    ...candidate,
+    request_id: requestId,
+    candidate_id: longCandidateId
+  };
+  assert.equal(
+    core.confirmIdentity(requestId, [oversizedCandidate], longCandidateId, "confirm").state,
+    "invalid_input"
+  );
+});
+
 test("records rejection distinctly and refuses unavailable candidates", () => {
   const candidate = { ...rawCandidate, request_id: requestId, candidate_state: "awaiting_user_confirmation" };
   assert.equal(core.confirmIdentity(requestId, [candidate], "candidate-1", "reject").confirmation.candidate_state, "rejected_by_user");
