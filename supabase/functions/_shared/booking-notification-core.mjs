@@ -306,6 +306,13 @@ export async function deliverBookingNotification({
   if (!resendApiKey) {
     throw new Error("Resend email delivery is not configured.");
   }
+  const bookingId = String(booking?.booking_id ?? booking?.id ?? "").trim();
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      .test(bookingId)
+  ) {
+    throw new Error("Booking identifier is invalid.");
+  }
   const requestPayload = payload ??
     buildBookingNotificationPayload({ fromEmail, booking, notificationType });
   const response = await fetchImpl("https://api.resend.com/emails", {
@@ -313,7 +320,7 @@ export async function deliverBookingNotification({
     headers: {
       Authorization: "Bearer " + resendApiKey,
       "Content-Type": "application/json",
-      "Idempotency-Key": "swayphics-booking-" + booking.id + "-" +
+      "Idempotency-Key": "swayphics-booking-" + bookingId + "-" +
         notificationType + "-" + (booking.notification_key || "initial"),
     },
     body: JSON.stringify(requestPayload),
