@@ -183,6 +183,27 @@ test("group labels create stable group identifiers while unlabelled notes remain
   assert.notEqual(first.note.finding_id, separate.note.finding_id);
 });
 
+test("finding group IDs distinguish labels with colliding slugs or truncated prefixes", () => {
+  const longPrefix = "a".repeat(64);
+  const firstLabel = longPrefix + " First issue";
+  const secondLabel = longPrefix + " Second issue";
+  const first = core.add({ ...input, finding_label: firstLabel }, active, []);
+  const second = core.add({ ...input, finding_label: secondLabel }, active, [first.note]);
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.notEqual(first.note.finding_id, second.note.finding_id);
+
+  const punctuationOne = core.add({ ...input, finding_label: "Booking & journey" }, active, []);
+  const punctuationTwo = core.add({ ...input, finding_label: "Booking journey" }, active, [punctuationOne.note]);
+  assert.equal(punctuationOne.ok, true);
+  assert.equal(punctuationTwo.ok, true);
+  assert.notEqual(punctuationOne.note.finding_id, punctuationTwo.note.finding_id);
+
+  const sameLabel = core.add({ ...input, finding_label: "Booking journey" }, active, [punctuationTwo.note]);
+  assert.equal(sameLabel.ok, true);
+  assert.equal(sameLabel.note.finding_id, punctuationTwo.note.finding_id);
+});
+
 test("does not mutate the supplied note collection or collide with existing scoped identifiers", () => {
   const existing = [];
   const first = core.add(input, active, existing);
