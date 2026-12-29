@@ -140,6 +140,31 @@ test("inferences require supporting evidence IDs and cannot refer to missing evi
   assert.equal(pipeline.buildReport(second).state, "missing_inference_support");
 });
 
+test("evidence support graphs reject self-references and cyclic inference chains", () => {
+  const session = confirmedSession();
+  const selfReference = pipeline.addEvidence(session, {
+    fixture: true, evidence_id: "self-reference", candidate_id: "candidate-001",
+    claim: "Synthetic inference that refers to itself", classification: "INFERRED",
+    source_url: "https://example.com", supporting_evidence_ids: ["self-reference"]
+  });
+  assert.equal(selfReference.ok, true);
+  assert.equal(pipeline.buildReport(selfReference.session).state, "cyclic_evidence_reference");
+
+  const first = pipeline.addEvidence(session, {
+    fixture: true, evidence_id: "inference-a", candidate_id: "candidate-001",
+    claim: "First synthetic inference", classification: "INFERRED",
+    source_url: "https://example.com", supporting_evidence_ids: ["inference-b"]
+  });
+  assert.equal(first.ok, true);
+  const second = pipeline.addEvidence(first.session, {
+    fixture: true, evidence_id: "inference-b", candidate_id: "candidate-001",
+    claim: "Second synthetic inference", classification: "INFERRED",
+    source_url: "https://example.org", supporting_evidence_ids: ["inference-a"]
+  });
+  assert.equal(second.ok, true);
+  assert.equal(pipeline.buildReport(second.session).state, "cyclic_evidence_reference");
+});
+
 test("coverage preserves distinct success, failure and not-attempted states", () => {
   const session = confirmedSession();
   const result = pipeline.setCoverage(session, [
