@@ -3,6 +3,7 @@ export const BOOKING_NOTIFICATION_DELIVERY_EVENTS = Object.freeze({
   "email.delivery_delayed": "delayed",
   "email.bounced": "bounced",
   "email.complained": "complained",
+  "email.failed": "failed",
 });
 
 export function getResendWebhookTag(tags, name) {
