@@ -30705,6 +30705,10 @@ function simpleBars(items, color) {
     }
 
     function renderView(forceInnerMeRender) {
+        if (state.currentView !== "appointments") {
+            state.bookingEmailHealthViewActive = false;
+        }
+
         const main =
             document.getElementById(
                 "sway-workspace-main"
