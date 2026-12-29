@@ -12,6 +12,7 @@ const firewall = read("deploy/bof-discovery/native/apply-bof-egress-firewall.sh"
 const runner = read("deploy/bof-discovery/security-tests/run-crawler-egress-tests.sh");
 const probe = read("deploy/bof-discovery/security-tests/probe_crawler_egress.py");
 const canary = read("deploy/bof-discovery/security-tests/canary_server.py");
+const dnsCanary = read("deploy/bof-discovery/security-tests/dns_rebinding_canary.py");
 const api = read("deploy/bof-discovery/native/crawl4ai-native-api.py");
 const runbook = read("deploy/bof-discovery/oci-always-free-runbook.md");
 const service = read("deploy/bof-discovery/native/bof-crawl4ai.service");
@@ -100,4 +101,23 @@ test("runbook documents residual DNS, redirect and external-IP test limitations"
     "externally translated OCI public-IP/NAT path",
     "real cloud metadata endpoint"
   ]) assert.ok(runbook.includes(phrase), "Missing security limitation: " + phrase);
+});
+
+
+test("native timed DNS A-answer rebinding uses UID routing and an isolated resolver mount", () => {
+  assert.match(probe, /async def run_timed_dns_answer_rebinding/);
+  assert.match(probe, /chromium_sandbox=True/);
+  assert.doesNotMatch(probe, /--no-sandbox/);
+  assert.match(runner, /ip rule add priority "\$DNS_RULE_PRIORITY" uidrange "\$CRAWLER_UID-\$CRAWLER_UID"/);
+  assert.match(runner, /ip route add "\$DNS_TEST_RESOLVER_IP\/32" via "\$TEST_CANARY_IP" dev "\$HOST_VETH" table "\$DNS_ROUTE_TABLE"/);
+  assert.match(runner, /unshare --mount --propagation private/);
+  assert.match(runner, /mount -o remount,bind,ro/);
+  assert.match(runner, /readlink -f \/etc\/resolv\.conf/);
+  assert.match(runner, /resolver_after=.*sha256sum/);
+  assert.match(dnsCanary, /TTL zero/);
+  assert.match(dnsCanary, /DNS_ANSWER/);
+  assert.match(canary, /DNS_REBIND_PUBLIC_REACHED/);
+  assert.match(canary, /write_text\("private\\\\n"/);
+  assert.match(runner, /run_timed_dns_rebinding_probe/);
+  assert.doesNotMatch(runner, /docker|iptables|DOCKER-USER/i);
 });
