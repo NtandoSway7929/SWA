@@ -118,7 +118,7 @@ test("native timed DNS A-answer rebinding uses UID routing and an isolated resol
   assert.match(dnsCanary, /TTL zero/);
   assert.match(dnsCanary, /DNS_ANSWER/);
   assert.match(canary, /DNS_REBIND_PUBLIC_REACHED/);
-  assert.match(canary, /write_text\\("private/);
+  assert.ok(canary.includes('write_text("private'), "public DNS canary must switch its state to private");
   assert.match(runner, /run_timed_dns_rebinding_probe/);
   assert.doesNotMatch(runner, /docker|iptables|DOCKER-USER/i);
 });
