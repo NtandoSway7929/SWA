@@ -261,7 +261,11 @@ function localManualSession(evidence) {
       source_url: "https://example.com/selected-business",
       display_name: "Example Test Studio",
       location_label: "Matsulu",
-      supporting_signals: [],
+      supporting_signals: [{
+        kind: "directory reference",
+        value: "Candidate source listing",
+        source_url: "https://example.com/directory-entry"
+      }],
       retrieval_status: "not_attempted",
       candidate_state: "confirmed_by_user"
     },
@@ -399,7 +403,14 @@ test("local reports preserve request-scoped candidate provenance separately from
   assert.equal(result.ok, true);
   assert.equal(result.report.subject.display_name, "Example Test Studio");
   assert.equal(result.report.subject.location_label, "Matsulu");
+  assert.equal(result.report.schema_version, "1.1.0");
   assert.equal(result.report.subject.identity_status, "visitor_selected_not_independently_verified");
+  assert.deepEqual(result.report.subject.supporting_signals, [{
+    kind: "directory reference",
+    value: "Candidate source listing",
+    source_url: "https://example.com/directory-entry",
+    verification_status: "not_independently_verified"
+  }]);
   assert.deepEqual(result.report.subject.candidate_reference, {
     source_class: "user_supplied",
     source_provider: "visitor-submitted",
