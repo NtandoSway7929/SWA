@@ -47,6 +47,32 @@ test("rejects unknown evidence classifications and enforces the per-review cap",
   assert.equal(core.add(input, active, Array.from({ length: 50 }, (_, i) => ({ evidence_id: String(i) }))).state, "limit_reached");
 });
 
+test("enforces the source URL length limit in the core validation layer", () => {
+  const tooLong = "https://example.com/" + "a".repeat(2048);
+  assert.equal(core.add({ ...input, source_url: tooLong }, active, []).state, "invalid_source");
+  assert.equal(core.MAX_SOURCE_URL_LENGTH, 2048);
+});
+
+test("rejects malformed, excessive, duplicate and unknown supporting evidence references", () => {
+  const earlier = core.add(input, active, []).note;
+  assert.equal(core.add({ ...input, supporting_evidence_ids: "not-an-array" }, active, [earlier]).state, "invalid_evidence_reference");
+  assert.equal(core.add({ ...input, supporting_evidence_ids: [null] }, active, [earlier]).state, "invalid_evidence_reference");
+  assert.equal(core.add({ ...input, supporting_evidence_ids: ["x".repeat(101)] }, active, [earlier]).state, "invalid_evidence_reference");
+  assert.equal(core.add({
+    ...input, supporting_evidence_ids: Array.from({ length: 11 }, (_, i) => "manual-evidence-" + i)
+  }, active, [earlier]).state, "limit_reached");
+  assert.equal(core.add({
+    ...input, supporting_evidence_ids: [earlier.evidence_id, earlier.evidence_id]
+  }, active, [earlier]).state, "duplicate_evidence_reference");
+  assert.equal(core.add({ ...input, extra_private_field: "not allowed" }, active, []).state, "invalid_input");
+});
+
+test("rejects oversized active review identifiers instead of copying them into evidence notes", () => {
+  assert.equal(core.add(input, { ...active, request_id: "r".repeat(121) }, []).state, "identity_not_confirmed");
+  assert.equal(core.add(input, { ...active, candidate_id: "c".repeat(101) }, []).state, "identity_not_confirmed");
+  assert.equal(core.add(input, { ...active, identity_confirmation_id: "i".repeat(161) }, []).state, "identity_not_confirmed");
+});
+
 test("requires category and assessment together and accepts only supported annotations", () => {
   assert.equal(core.add({ ...input, category: "conversion" }, active, []).state, "incomplete_annotation");
   assert.equal(core.add({ ...input, assessment: "opportunity_signal" }, active, []).state, "incomplete_annotation");
