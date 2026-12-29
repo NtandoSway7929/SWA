@@ -42,34 +42,62 @@
     return slug ? "manual-group-" + slug : "manual-finding-" + evidenceId;
   }
 
+  const MAX_EVIDENCE_PER_REVIEW = 50;
+  const MAX_SUPPORTING_EVIDENCE_IDS = 10;
+  const MAX_SOURCE_URL_LENGTH = 2048;
+  const INPUT_KEYS = Object.freeze([
+    "claim", "source_url", "evidence_type", "context",
+    "category", "assessment", "finding_label", "supporting_evidence_ids"
+  ]);
+
+  function boundedText(value, maxLength) {
+    if (typeof value !== "string") return null;
+    const result = value.trim();
+    return result && result.length <= maxLength ? result : null;
+  }
+
+  function hasOnlyKeys(value, allowedKeys) {
+    return Object.keys(value).every((key) => allowedKeys.includes(key));
+  }
+
   function add(input, active, existing) {
-    if (!active || typeof active.request_id !== "string" || !active.request_id ||
-        typeof active.candidate_id !== "string" || !active.candidate_id ||
-        typeof active.identity_confirmation_id !== "string" || !active.identity_confirmation_id ||
+    const requestId = active && boundedText(active.request_id, 120);
+    const candidateId = active && boundedText(active.candidate_id, 100);
+    const confirmationId = active && boundedText(active.identity_confirmation_id, 160);
+    if (!requestId || !candidateId || !confirmationId ||
         !active.candidate || active.candidate.candidate_state !== "confirmed_by_user") {
       return fail("identity_not_confirmed", "Confirm a candidate in this review before recording evidence.");
     }
-    if (!Array.isArray(existing) || existing.length >= 50) {
+    if (!Array.isArray(existing) || existing.length >= MAX_EVIDENCE_PER_REVIEW) {
       return fail("limit_reached", "A maximum of 50 notes is allowed for one local review.");
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       return fail("invalid_input", "Evidence details are required.");
     }
+    if (!hasOnlyKeys(input, INPUT_KEYS)) {
+      return fail("invalid_input", "Evidence details contain unsupported fields.");
+    }
+
     const claim = typeof input.claim === "string" ? input.claim.trim() : "";
     const context = typeof input.context === "string" ? input.context.trim() : "";
     const evidenceType = input.evidence_type;
     const category = typeof input.category === "string" && input.category ? input.category : "unclassified";
     const assessment = typeof input.assessment === "string" && input.assessment ? input.assessment : "unclassified";
     const findingLabel = typeof input.finding_label === "string" ? input.finding_label.trim() : "";
-    const sourceIds = Array.isArray(input.supporting_evidence_ids)
-      ? Array.from(new Set(input.supporting_evidence_ids.filter((value) => typeof value === "string").map((value) => value.trim()).filter(Boolean)))
-      : [];
+    const rawSourceUrl = typeof input.source_url === "string" ? input.source_url.trim() : "";
+
+    if (!rawSourceUrl || rawSourceUrl.length > MAX_SOURCE_URL_LENGTH) {
+      return fail("invalid_source", "Enter a source URL of no more than 2,048 characters.");
+    }
+
     let url;
     try {
-      const parsed = new URL(input.source_url);
-      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || !parsed.hostname) throw new Error();
+      const parsed = new URL(rawSourceUrl);
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password ||
+          !parsed.hostname || parsed.href.length > MAX_SOURCE_URL_LENGTH) throw new Error();
       url = parsed.href;
     } catch { return fail("invalid_source", "Enter a valid public HTTP or HTTPS source URL without embedded credentials."); }
+
     if (!claim || claim.length > 240) return fail("invalid_claim", "Enter a specific note of 1 to 240 characters.");
     if (context.length > 800) return fail("invalid_context", "Context must be 800 characters or fewer.");
     if (!allowed.includes(evidenceType)) return fail("invalid_type", "Choose a recognised evidence classification.");
@@ -81,8 +109,32 @@
       return fail("invalid_category", "Choose a recognised business opportunity category.");
     }
     if (assessment !== "unclassified" && !assessments.includes(assessment)) {
-      return fail("invalid_assessment", "Choose a recognised finding assessment.");
+      return fail("invalid_assessment", "Choose a recognised business opportunity category assessment.");
     }
+
+    const rawSourceIds = input.supporting_evidence_ids === undefined
+      ? []
+      : input.supporting_evidence_ids;
+    if (!Array.isArray(rawSourceIds)) {
+      return fail("invalid_evidence_reference", "Supporting evidence IDs must be supplied as a list.");
+    }
+    if (rawSourceIds.length > MAX_SUPPORTING_EVIDENCE_IDS) {
+      return fail("limit_reached", "An evidence note may reference no more than 10 earlier evidence notes.");
+    }
+    const sourceIds = [];
+    const seenSourceIds = new Set();
+    for (const rawId of rawSourceIds) {
+      const id = boundedText(rawId, 100);
+      if (!id) {
+        return fail("invalid_evidence_reference", "Each supporting evidence ID must be a non-empty string of no more than 100 characters.");
+      }
+      if (seenSourceIds.has(id)) {
+        return fail("duplicate_evidence_reference", "Supporting evidence IDs must be unique.");
+      }
+      seenSourceIds.add(id);
+      sourceIds.push(id);
+    }
+
     if (evidenceType === "inferred" && sourceIds.length === 0) {
       return fail("inference_requires_support", "An inference must reference at least one earlier evidence note.");
     }
@@ -90,13 +142,14 @@
     if (sourceIds.some((id) => !availableIds.has(id))) {
       return fail("missing_evidence_reference", "Supporting evidence IDs must refer to notes already recorded in this review.");
     }
+
     let sequence = existing.length + 1;
     while (existing.some((item) => item && item.evidence_id === "manual-evidence-" + sequence)) sequence += 1;
     const evidenceId = "manual-evidence-" + sequence;
     const note = Object.freeze({
-      request_id: active.request_id,
-      candidate_id: active.candidate_id,
-      identity_confirmation_id: active.identity_confirmation_id,
+      request_id: requestId,
+      candidate_id: candidateId,
+      identity_confirmation_id: confirmationId,
       evidence_id: evidenceId,
       claim,
       source_url: url,
@@ -117,5 +170,13 @@
     return { ok: true, state: "success", note };
   }
 
-  return Object.freeze({ labels, categories, assessments, add });
+  return Object.freeze({
+    labels,
+    categories,
+    assessments,
+    MAX_EVIDENCE_PER_REVIEW,
+    MAX_SUPPORTING_EVIDENCE_IDS,
+    MAX_SOURCE_URL_LENGTH,
+    add
+  });
 });
