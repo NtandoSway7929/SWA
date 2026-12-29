@@ -74,16 +74,23 @@
       source.textContent = "Open supplied public page";
       const state = document.createElement("p");
       state.className = "candidate-state";
-      const decision = decisions.find((item) => item.candidate_id === candidate.candidate_id);
+      const decision = decisions.find((item) =>
+        item.request_id === currentRequestId && item.candidate_id === candidate.candidate_id
+      );
+      const confirmedCandidate = decisions.find((item) =>
+        item.request_id === currentRequestId && item.decision === "confirm"
+      );
       state.textContent = decision
         ? (decision.decision === "confirm"
             ? "Selected by you. This does not verify ownership or independently verify the business."
             : "Rejected by you. This candidate will not be used.")
-        : "Awaiting your decision. No public-source inspection has taken place.";
+        : confirmedCandidate
+          ? "Another candidate is already selected for this review. Add a candidate or start a new preview to reconsider the candidate set."
+          : "Awaiting your decision. No public-source inspection has taken place.";
 
       const actions = document.createElement("div");
       actions.className = "candidate-actions";
-      if (!decision) {
+      if (!decision && !confirmedCandidate) {
         const confirm = document.createElement("button");
         confirm.type = "button";
         confirm.className = "primary-button";
@@ -105,11 +112,15 @@
     const result = discoveryCore.confirmIdentity(currentRequestId, candidates, candidateId, decision, decisions);
     if (!result.ok) {
       renderMessage(candidateStatus, "Decision unavailable", [
-        "This candidate is no longer awaiting a decision. Start a new preview and try again."
+        result.state === "review_already_confirmed"
+          ? "A candidate is already selected. Add another candidate or start a new preview to reset the candidate decisions before changing the selection."
+          : "This candidate is no longer awaiting a decision. Start a new preview and try again."
       ]);
       return;
     }
-    decisions = decisions.filter((item) => item.candidate_id !== candidateId);
+    decisions = decisions.filter((item) =>
+      !(item && item.request_id === currentRequestId && item.candidate_id === candidateId)
+    );
     decisions.push(result.confirmation);
     const identityConfirmationId = decision === "confirm"
       ? "local-confirmation-" + currentRequestId + "-" + candidateId
