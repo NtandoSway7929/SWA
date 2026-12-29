@@ -173,6 +173,14 @@
     );
     if (alreadyDecided) return { ok: false, state: "already_decided" };
 
+    const confirmedCandidate = priorDecisions.find((item) =>
+      item && item.request_id === scope && item.decision === "confirm" &&
+      typeof item.candidate_id === "string"
+    );
+    if (confirmedCandidate) {
+      return { ok: false, state: "review_already_confirmed" };
+    }
+
     const candidate = candidates.find((item) =>
       item && item.request_id === scope && item.candidate_id === selectedCandidateId
     );
