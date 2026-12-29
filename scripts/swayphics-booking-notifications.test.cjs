@@ -70,13 +70,20 @@ test("24-hour and 1-hour reminders use distinct subjects", async () => {
   assert.match(hourReminder.text, /reminder of your upcoming/);
 });
 
-test("Resend delivery uses the stable notification idempotency key", async () => {
+test("Resend idempotency key uses the production claim RPC booking_id", async () => {
   const { deliverBookingNotification } = await core();
   let capturedUrl = "";
   let capturedOptions = null;
+  // The production claim RPC returns booking_id, not an id property.
+  const claimedNotification = {
+    ...booking,
+    id: undefined,
+    booking_id: booking.id,
+    notification_key: "initial",
+  };
   const id = await deliverBookingNotification({
     resendApiKey: "re_test_key",
-    booking,
+    booking: claimedNotification,
     notificationType: "confirmation",
     fetchImpl: async (url, options) => {
       capturedUrl = url;
@@ -89,12 +96,34 @@ test("Resend delivery uses the stable notification idempotency key", async () =>
   });
   assert.equal(id, "resend_message_123");
   assert.equal(capturedUrl, "https://api.resend.com/emails");
-  assert.equal(capturedOptions.headers["Idempotency-Key"], "swayphics-booking-" + booking.id + "-confirmation-initial");
+  assert.equal(
+    capturedOptions.headers["Idempotency-Key"],
+    "swayphics-booking-" + booking.id + "-confirmation-initial",
+  );
+  assert.doesNotMatch(capturedOptions.headers["Idempotency-Key"], /undefined|null/);
   assert.equal(capturedOptions.headers.Authorization, "Bearer re_test_key");
   const body = JSON.parse(capturedOptions.body);
   assert.deepEqual(body.to, ["customer@example.com"]);
   assert.equal(body.reply_to, "info@swayphics.co.za");
   assert.match(body.subject, /consultation is confirmed/);
+});
+
+test("Resend refuses to send when the claimed notification has no booking ID", async () => {
+  const { deliverBookingNotification } = await core();
+  let fetchCalled = false;
+  await assert.rejects(
+    deliverBookingNotification({
+      resendApiKey: "re_test_key",
+      booking: { ...booking, id: undefined, booking_id: undefined },
+      notificationType: "confirmation",
+      fetchImpl: async () => {
+        fetchCalled = true;
+        return new Response(JSON.stringify({ id: "resend_message_invalid" }), { status: 200 });
+      },
+    }),
+    /Booking identifier is invalid/,
+  );
+  assert.equal(fetchCalled, false);
 });
 
 test("a persisted provider payload is sent byte-for-byte unchanged on retry", async () => {
