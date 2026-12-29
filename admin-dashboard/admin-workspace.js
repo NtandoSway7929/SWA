@@ -7601,6 +7601,7 @@ function renderShell() {
                             return;
                         }
 
+                        state.bookingEmailHealthViewActive = false;
                         state.currentView =
                             view;
 
@@ -33636,6 +33637,7 @@ function simpleBars(items, color) {
         const entityId =
             normalizedTarget.entityId;
 
+        state.bookingEmailHealthViewActive = false;
         state.currentView = view;
         persistWorkspaceView(view);
         renderShell();
