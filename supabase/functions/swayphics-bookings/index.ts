@@ -140,7 +140,12 @@ async function getAdministratorBookingNotificationHealth(
   origin: string,
 ) {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const countDefinitions = [
+  const countDefinitions: Array<{
+    key: string;
+    column: "status" | "provider_delivery_status";
+    value: string;
+    sinceColumn?: "created_at" | "provider_event_at" | "sent_at";
+  }> = [
     { key: "queuePending", column: "status", value: "pending" },
     { key: "queueProcessing", column: "status", value: "processing" },
     {
@@ -191,7 +196,7 @@ async function getAdministratorBookingNotificationHealth(
       value: "failed",
       sinceColumn: "provider_event_at",
     },
-  ] as const;
+  ];
 
   try {
     const countEntries = await Promise.all(
