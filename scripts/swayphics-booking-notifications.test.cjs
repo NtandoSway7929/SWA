@@ -284,6 +284,23 @@ test("Resend webhook verifies raw signatures and sends booking events through th
   assert.match(webhook, /return response\(\{ ok: true, updated:/);
 });
 
+test("Resend email.failed events are isolated to booking notifications", () => {
+  const webhook = fs.readFileSync(
+    path.join(__dirname, "../supabase/functions/resend-receipt-webhook/index.ts"),
+    "utf8",
+  );
+  const stateMap = webhook.match(/const stateByType:[\\s\\S]*?};/)?.[0] || "";
+  assert.doesNotMatch(stateMap, /"email\\.failed"/);
+  assert.match(
+    webhook,
+    /if \(!deliveryStatus && !isBookingDeliveryEvent\)\\s*\\{/,
+  );
+  assert.match(
+    webhook,
+    /if \(!deliveryStatus\) return response\(\{ ok: true, ignored: true \}\);\\s*let receiptId/,
+  );
+});
+
 test("booking provider event migration is private, idempotent and ordered", () => {
   const migration = fs.readFileSync(
     path.join(__dirname, "../supabase/migrations/20261229102325_swayphics_booking_notification_delivery_events.sql"),
