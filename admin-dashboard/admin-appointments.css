@@ -342,3 +342,378 @@ body.sway-dark-mode #sway-admin-workspace .sway-appointment-feedback.is-error {
         width: 100%;
     }
 }
+
+
+/* Booking email health: keep queue processing and provider delivery outcomes distinct. */
+#sway-admin-workspace .sway-booking-health-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+    margin: 0 0 20px;
+}
+
+#sway-admin-workspace .sway-booking-health-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    padding: 17px 18px;
+    border: 1px solid #E1E7F0;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+#sway-admin-workspace .sway-booking-health-metric > span {
+    color: #52627A;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+#sway-admin-workspace .sway-booking-health-metric > strong {
+    color: #10203A;
+    font-size: 27px;
+    font-weight: 760;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+#sway-admin-workspace .sway-booking-health-metric > small {
+    color: #69778C;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+#sway-admin-workspace .sway-booking-health-metric.is-good {
+    border-color: #C9E3D5;
+}
+
+#sway-admin-workspace .sway-booking-health-metric.is-danger {
+    border-color: #E7C8CD;
+}
+
+#sway-admin-workspace .sway-booking-health-metric.is-warning {
+    border-color: #E8D7B5;
+}
+
+#sway-admin-workspace .sway-booking-health-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(220px, 1fr) auto minmax(175px, 220px);
+    align-items: center;
+    gap: 10px 12px;
+    margin: 0 0 16px;
+    padding: 13px 14px;
+    border: 1px solid #E1E7F0;
+    border-radius: 12px;
+    background: #F7F9FC;
+}
+
+#sway-admin-workspace .sway-booking-health-toolbar label {
+    color: #31445F;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+#sway-admin-workspace .sway-booking-health-toolbar input,
+#sway-admin-workspace .sway-booking-health-toolbar select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 41px;
+    padding: 8px 11px;
+    border: 1px solid #C8D2E0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #10203A;
+    font: inherit;
+    font-size: 12px;
+}
+
+#sway-admin-workspace .sway-booking-health-toolbar input:focus-visible,
+#sway-admin-workspace .sway-booking-health-toolbar select:focus-visible,
+#sway-admin-workspace .sway-booking-health-refresh:focus-visible {
+    outline: 3px solid rgba(1, 82, 244, .18);
+    outline-offset: 2px;
+    border-color: #0152F4;
+}
+
+#sway-admin-workspace .sway-booking-health-refresh {
+    white-space: nowrap;
+}
+
+#sway-admin-workspace .sway-booking-health-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #E1E7F0;
+    border-radius: 11px;
+    background: #FFFFFF;
+    -webkit-overflow-scrolling: touch;
+}
+
+#sway-admin-workspace .sway-booking-health-table {
+    width: 100%;
+    min-width: 1050px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+#sway-admin-workspace .sway-booking-health-table th {
+    padding: 12px 13px;
+    border-bottom: 1px solid #DCE4F0;
+    background: #F7F9FC;
+    color: #52627A;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .035em;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#sway-admin-workspace .sway-booking-health-table td {
+    max-width: 270px;
+    padding: 13px;
+    border-bottom: 1px solid #E8EDF4;
+    color: #263A57;
+    line-height: 1.5;
+    vertical-align: top;
+}
+
+#sway-admin-workspace .sway-booking-health-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+#sway-admin-workspace .sway-booking-health-table td strong,
+#sway-admin-workspace .sway-booking-health-table td small {
+    display: block;
+}
+
+#sway-admin-workspace .sway-booking-health-table td strong {
+    color: #10203A;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+#sway-admin-workspace .sway-booking-health-table td small {
+    margin-top: 3px;
+    color: #69778C;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+#sway-admin-workspace .sway-booking-health-number {
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+#sway-admin-workspace .sway-booking-health-status {
+    display: inline-flex;
+    align-items: center;
+    max-width: 190px;
+    min-height: 24px;
+    padding: 4px 8px;
+    border: 1px solid #D8E0EA;
+    border-radius: 6px;
+    background: #F4F6F9;
+    color: #43536B;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+#sway-admin-workspace .sway-booking-health-status.is-good {
+    border-color: #C6E0D0;
+    background: #F1F8F3;
+    color: #17613D;
+}
+
+#sway-admin-workspace .sway-booking-health-status.is-warning {
+    border-color: #E6D6B2;
+    background: #FBF7EE;
+    color: #77530F;
+}
+
+#sway-admin-workspace .sway-booking-health-status.is-danger {
+    border-color: #E5C6CB;
+    background: #FCF3F4;
+    color: #922C3A;
+}
+
+#sway-admin-workspace .sway-booking-health-status.is-muted {
+    background: #F4F6F9;
+    color: #64748B;
+}
+
+#sway-admin-workspace .sway-booking-health-diagnostic {
+    min-width: 180px;
+    max-width: 300px;
+    overflow-wrap: anywhere;
+    color: #52627A;
+    font-size: 11px;
+}
+
+#sway-admin-workspace .sway-booking-health-muted {
+    color: #7B8798;
+    font-size: 11px;
+}
+
+#sway-admin-workspace .sway-booking-health-error {
+    margin: 0 0 14px;
+    padding: 11px 13px;
+    border: 1px solid #E5C6CB;
+    border-radius: 9px;
+    background: #FCF3F4;
+    color: #922C3A;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+#sway-admin-workspace .sway-booking-health-table-note {
+    margin: 12px 0 0;
+    color: #69778C;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+#sway-admin-workspace .sway-booking-health-filter-empty {
+    margin: 12px 0 0;
+    padding: 18px;
+    border: 1px dashed #C8D2E0;
+    border-radius: 10px;
+    color: #52627A;
+    font-size: 12px;
+    text-align: center;
+}
+
+#sway-admin-workspace .sway-booking-health-filter-empty[hidden] {
+    display: none !important;
+}
+
+#sway-admin-workspace [data-booking-notification-row][hidden] {
+    display: none !important;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-metric,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table-wrap {
+    border-color: #334258;
+    background: #151E2E;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-metric > span,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-metric > small,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table-note,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-muted {
+    color: #C3CDDC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-metric > strong,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table td strong {
+    color: #F4F7FC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-toolbar,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table th {
+    background: #111A29;
+    border-color: #334258;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-toolbar label,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table td {
+    color: #C3CDDC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-toolbar input,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-toolbar select {
+    border-color: #46566E;
+    background: #1A2638;
+    color: #F4F7FC;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table th,
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-table td {
+    border-bottom-color: #334258;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-status.is-good {
+    border-color: #285A43;
+    background: #142B22;
+    color: #A5E0BE;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-status.is-warning {
+    border-color: #6D5428;
+    background: #302719;
+    color: #F0D49B;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-status.is-danger {
+    border-color: #70414A;
+    background: #311D23;
+    color: #FFADB7;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-status.is-muted {
+    border-color: #46566E;
+    background: #1A2638;
+    color: #CBD5E1;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-error {
+    border-color: #70414A;
+    background: #311D23;
+    color: #FFADB7;
+}
+
+body.sway-dark-mode #sway-admin-workspace .sway-booking-health-filter-empty {
+    border-color: #46566E;
+    color: #C3CDDC;
+}
+
+@media (max-width: 760px) {
+    #sway-admin-workspace .sway-booking-health-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    #sway-admin-workspace .sway-booking-health-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    #sway-admin-workspace .sway-booking-health-metric {
+        padding: 13px;
+    }
+
+    #sway-admin-workspace .sway-booking-health-metric > strong {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 420px) {
+    #sway-admin-workspace .sway-booking-health-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #sway-admin-workspace .sway-booking-health-refresh {
+        width: 100%;
+    }
+}
+
+
+#sway-admin-workspace .sway-booking-health-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 520px) {
+    #sway-admin-workspace .sway-booking-health-header-actions {
+        width: 100%;
+    }
+
+    #sway-admin-workspace .sway-booking-health-header-actions button {
+        flex: 1 1 100%;
+    }
+}

@@ -78,7 +78,7 @@ test("booking and calendar edge functions do not read or write the website enqui
 });
 
 test("dashboard loads the appointments stylesheet with responsive and dark-theme treatments", () => {
-  assert.match(dashboard, /admin-appointments\.css\?v=20261228-appointments-2/);
+  assert.match(dashboard, /admin-appointments\.css\?v=20261229-booking-email-health-1/);
   assert.match(appointmentsCss, /@media \(max-width: 760px\)/);
   assert.match(appointmentsCss, /@media \(max-width: 520px\)/);
   assert.match(appointmentsCss, /body\.sway-dark-mode/);

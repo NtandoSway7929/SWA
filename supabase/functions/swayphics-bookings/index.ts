@@ -99,6 +99,244 @@ async function authorizeBookingAdministrator(request: Request) {
   return { ok: true as const, userId };
 }
 
+function sanitiseNotificationDiagnostic(value: unknown) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return value
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(
+      /\b(?:Bearer\s+)?(?:re|rk|sk|whsec)_[A-Z0-9_-]{12,}\b/gi,
+      "[redacted credential]",
+    )
+    .replace(
+      /\b(authorization|api[_-]?key|token)\s*[:=]\s*[^,\s]+/gi,
+      "$1=[redacted]",
+    )
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, "[phone]")
+    .slice(0, 360);
+}
+
+async function countBookingNotifications(
+  service: BookingServiceClient,
+  column: "status" | "provider_delivery_status",
+  value: string,
+  sinceColumn?: "updated_at" | "provider_event_at" | "sent_at",
+  cutoff?: string,
+) {
+  let query: any = service
+    .from("swayphics_booking_notifications")
+    .select("id", { count: "exact", head: true })
+    .eq(column, value);
+
+  if (sinceColumn && cutoff) query = query.gte(sinceColumn, cutoff);
+
+  const { count, error } = await query;
+  if (error) throw new Error("BOOKING_NOTIFICATION_COUNT_FAILED");
+  return Number(count || 0);
+}
+
+async function getAdministratorBookingNotificationHealth(
+  service: BookingServiceClient,
+  origin: string,
+) {
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const countDefinitions: Array<{
+    key: string;
+    column: "status" | "provider_delivery_status";
+    value: string;
+    sinceColumn?: "updated_at" | "sent_at" | "provider_event_at";
+  }> = [
+    { key: "queuePending", column: "status", value: "pending" },
+    { key: "queueProcessing", column: "status", value: "processing" },
+    {
+      key: "queueFailed30d",
+      column: "status",
+      value: "failed",
+      sinceColumn: "updated_at",
+    },
+    {
+      key: "queueSent30d",
+      column: "status",
+      value: "sent",
+      sinceColumn: "sent_at",
+    },
+    {
+      key: "queueSkipped30d",
+      column: "status",
+      value: "skipped",
+      sinceColumn: "updated_at",
+    },
+    {
+      key: "providerDelivered30d",
+      column: "provider_delivery_status",
+      value: "delivered",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerDelayed30d",
+      column: "provider_delivery_status",
+      value: "delayed",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerBounced30d",
+      column: "provider_delivery_status",
+      value: "bounced",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerComplained30d",
+      column: "provider_delivery_status",
+      value: "complained",
+      sinceColumn: "provider_event_at",
+    },
+    {
+      key: "providerFailed30d",
+      column: "provider_delivery_status",
+      value: "failed",
+      sinceColumn: "provider_event_at",
+    },
+  ];
+
+  try {
+    const countEntries = await Promise.all(
+      countDefinitions.map(async (definition) => {
+        const count = await countBookingNotifications(
+          service,
+          definition.column,
+          definition.value,
+          definition.sinceColumn,
+          cutoff,
+        );
+        return [definition.key, count] as const;
+      }),
+    );
+
+    let unreportedQuery: any = service
+      .from("swayphics_booking_notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "sent")
+      .is("provider_delivery_status", null)
+      .not("provider_message_id", "is", null)
+      .gte("sent_at", cutoff);
+    const { count: providerUnreported30d, error: unreportedError } =
+      await unreportedQuery;
+    if (unreportedError) {
+      throw new Error("BOOKING_NOTIFICATION_UNREPORTED_COUNT_FAILED");
+    }
+
+    const { data: notifications, error: notificationError } = await service
+      .from("swayphics_booking_notifications")
+      .select(
+        "id,booking_id,notification_type,notification_key,status,scheduled_for,attempt_count,last_attempt_at,sent_at,provider_delivery_status,provider_event_at,provider_delivered_at,last_error,created_at,updated_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (notificationError) throw new Error("BOOKING_NOTIFICATION_LIST_FAILED");
+
+    const rows = Array.isArray(notifications) ? notifications : [];
+    const bookingIds = [
+      ...new Set(
+        rows.map((item: any) => String(item.booking_id || "")).filter(Boolean),
+      ),
+    ];
+    const notificationIds = rows.map((item: any) => String(item.id || ""))
+      .filter(Boolean);
+
+    let bookings: any[] = [];
+    if (bookingIds.length) {
+      const { data, error } = await service
+        .from("swayphics_bookings")
+        .select("id,booking_reference,appointment_type,starts_at")
+        .in("id", bookingIds);
+      if (error) throw new Error("BOOKING_NOTIFICATION_BOOKING_LOOKUP_FAILED");
+      bookings = Array.isArray(data) ? data : [];
+    }
+
+    let events: any[] = [];
+    if (notificationIds.length) {
+      const { data, error } = await service
+        .from("swayphics_booking_notification_provider_events")
+        .select("notification_id,event_type,event_created_at")
+        .in("notification_id", notificationIds)
+        .order("event_created_at", { ascending: false })
+        .limit(500);
+      if (error) throw new Error("BOOKING_NOTIFICATION_EVENT_LOOKUP_FAILED");
+      events = Array.isArray(data) ? data : [];
+    }
+
+    const bookingById = new Map(
+      bookings.map((booking) => [String(booking.id), booking]),
+    );
+    const latestEventByNotification = new Map<string, any>();
+    for (const event of events) {
+      const notificationId = String(event.notification_id || "");
+      if (notificationId && !latestEventByNotification.has(notificationId)) {
+        latestEventByNotification.set(notificationId, event);
+      }
+    }
+
+    const summary: Record<string, number> = Object.fromEntries(countEntries);
+    summary.providerUnreported30d = Number(providerUnreported30d || 0);
+
+    const notificationRows = rows.map((notification: any) => {
+      const booking = bookingById.get(String(notification.booking_id || "")) ||
+        null;
+      const latestEvent =
+        latestEventByNotification.get(String(notification.id || "")) || null;
+      return {
+        id: notification.id,
+        booking_reference: booking?.booking_reference || null,
+        appointment_type: booking?.appointment_type || null,
+        appointment_starts_at: booking?.starts_at || null,
+        notification_type: notification.notification_type,
+        notification_key: notification.notification_key,
+        queue_status: notification.status,
+        scheduled_for: notification.scheduled_for,
+        attempt_count: Number(notification.attempt_count || 0),
+        last_attempt_at: notification.last_attempt_at,
+        sent_at: notification.sent_at,
+        provider_delivery_status: notification.provider_delivery_status,
+        provider_event_type: latestEvent?.event_type || null,
+        provider_event_at: latestEvent?.event_created_at ||
+          notification.provider_event_at,
+        provider_delivered_at: notification.provider_delivered_at,
+        diagnostic: sanitiseNotificationDiagnostic(notification.last_error),
+        created_at: notification.created_at,
+        updated_at: notification.updated_at,
+      };
+    });
+
+    return jsonResponse(
+      {
+        ok: true,
+        generated_at: new Date().toISOString(),
+        window_days: 30,
+        latest_limit: 100,
+        summary,
+        notifications: notificationRows,
+      },
+      200,
+      origin,
+    );
+  } catch (error) {
+    console.error(
+      "Swayphics administrator booking notification report failed:",
+      error instanceof Error ? error.message : "UNKNOWN_ERROR",
+    );
+    return jsonResponse(
+      {
+        ok: false,
+        error:
+          "Booking email health could not be loaded. Try refreshing the report.",
+      },
+      503,
+      origin,
+    );
+  }
+}
+
 async function manageAdministratorBooking(
   requestBody: Record<string, unknown>,
   adminUserId: string,
@@ -1653,6 +1891,18 @@ Deno.serve(async (request: Request) => {
         service,
         origin,
       );
+    }
+
+    if (body?.action === "admin-notification-health") {
+      const administrator = await authorizeBookingAdministrator(request);
+      if (!administrator.ok) {
+        return jsonResponse(
+          { ok: false, error: administrator.error },
+          administrator.status,
+          origin,
+        );
+      }
+      return await getAdministratorBookingNotificationHealth(service, origin);
     }
 
     if (body?.action === "check-calendar-connection") {

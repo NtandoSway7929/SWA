@@ -90,3 +90,52 @@ test("appointment action controls retain responsive and dark-theme contrast styl
   assert.match(css, /body\.sway-dark-mode/);
   assert.match(css, /@media \(max-width: 520px\)/);
 });
+
+
+test("booking email health report requires an active administrator session", () => {
+  const actionStart = bookingApi.indexOf('if (body?.action === "admin-notification-health")');
+  const actionEnd = bookingApi.indexOf('if (body?.action === "check-calendar-connection")', actionStart);
+  assert.ok(actionStart >= 0, "the booking API must expose the admin-only health action");
+  assert.ok(actionEnd > actionStart, "the health action must be a separate handler");
+  const action = bookingApi.slice(actionStart, actionEnd);
+  assert.match(action, /authorizeBookingAdministrator\(request\)/);
+  assert.match(action, /if \(!administrator\.ok\)/);
+  assert.match(action, /getAdministratorBookingNotificationHealth\(service, origin\)/);
+});
+
+test("booking email health report reads private queue and provider events without exposing secrets or customer contact data", () => {
+  const start = bookingApi.indexOf("async function getAdministratorBookingNotificationHealth(");
+  const end = bookingApi.indexOf("async function manageAdministratorBooking(", start);
+  assert.ok(start >= 0 && end > start, "the health report function must exist");
+  const report = bookingApi.slice(start, end);
+  assert.match(report, /from\("swayphics_booking_notifications"\)/);
+  assert.match(report, /from\("swayphics_booking_notification_provider_events"\)/);
+  assert.match(report, /providerUnreported30d/);
+  assert.match(report, /sanitiseNotificationDiagnostic/);
+  assert.match(report, /\.limit\(100\)/);
+  assert.doesNotMatch(report, /management_token|provider_payload|\.select\([^)]*email|\.select\([^)]*phone|\.select\([^)]*notes/i);
+});
+
+test("booking email health is an Appointments subview and keeps queue state separate from provider delivery state", () => {
+  assert.match(workspace, /data-open-booking-email-health/);
+  assert.match(workspace, /data-return-to-appointments/);
+  assert.match(workspace, /bookingEmailHealthViewActive/);
+  assert.match(workspace, /"booking-email-health": \[/);
+  assert.match(workspace, /function renderBookingNotificationHealth\(\)/);
+  assert.match(workspace, /function bindBookingNotificationHealthActions\(\)/);
+  assert.match(workspace, /action: "admin-notification-health"/);
+  assert.match(workspace, /provider_delivery_status/);
+  assert.match(workspace, /Awaiting provider event/);
+  assert.match(workspace, /queuePending/);
+  assert.match(workspace, /providerDelivered30d/);
+  assert.match(workspace, /providerUnreported30d/);
+});
+
+test("booking email health presentation supports responsive layout, keyboard focus and dark mode", () => {
+  assert.match(css, /sway-booking-health-metrics/);
+  assert.match(css, /sway-booking-health-table-wrap/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /body\.sway-dark-mode #sway-admin-workspace \.sway-booking-health-table/);
+  assert.match(css, /@media \(max-width: 760px\)/);
+  assert.match(css, /@media \(max-width: 420px\)/);
+});
