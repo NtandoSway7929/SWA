@@ -98,6 +98,7 @@ Deno.serve(async (req: Request) => {
     "email.delivery_delayed": "delayed",
     "email.bounced": "bounced",
     "email.complained": "complained",
+    "email.failed": "failed",
   };
   const deliveryStatus = stateByType[eventType];
   if (!deliveryStatus) return response({ ok: true, ignored: true });
