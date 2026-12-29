@@ -1,5 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { deliverBookingNotification } from "../_shared/booking-notification-core.mjs";
+import {
+  buildBookingNotificationPayload,
+  deliverBookingNotification,
+} from "../_shared/booking-notification-core.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -24,6 +27,14 @@ function isRetryable(error: unknown) {
       ? (error as Record<string, unknown>).status
       : 0,
   );
+  const providerCode = String(
+    typeof error === "object" && error !== null && "providerCode" in error
+      ? (error as Record<string, unknown>).providerCode
+      : "",
+  );
+  if (status === 409 && providerCode === "invalid_idempotent_request") {
+    return false;
+  }
   return status === 0 || status === 408 || status === 409 || status === 425 ||
     status === 429 || status >= 500;
 }
@@ -34,7 +45,15 @@ function safeErrorCode(error: unknown) {
       ? (error as Record<string, unknown>).status
       : 0,
   );
-  if (status > 0) return "RESEND_HTTP_" + status;
+  if (status > 0) {
+    const providerCode = String(
+      typeof error === "object" && error !== null && "providerCode" in error
+        ? (error as Record<string, unknown>).providerCode
+        : "",
+    );
+    return "RESEND_HTTP_" + status +
+      (providerCode ? "_" + providerCode.toUpperCase() : "");
+  }
   if (
     error instanceof Error &&
     error.message === "Booking details are incomplete."
@@ -80,7 +99,7 @@ async function updateDelivery(
 async function processNotification(service: any, notification: any) {
   const { data: current, error: currentError } = await service
     .from("swayphics_booking_notifications")
-    .select("status")
+    .select("status,provider_payload")
     .eq("id", notification.notification_id)
     .maybeSingle();
 
@@ -162,11 +181,49 @@ async function processNotification(service: any, notification: any) {
   }
 
   try {
+    let providerPayload = current.provider_payload;
+    if (!providerPayload) {
+      const candidatePayload = buildBookingNotificationPayload({
+        fromEmail: RESEND_FROM_EMAIL,
+        booking: notification,
+        notificationType: notification.notification_type,
+      });
+      const { data: persisted, error: persistError } = await service
+        .from("swayphics_booking_notifications")
+        .update({
+          provider_payload: candidatePayload,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", notification.notification_id)
+        .eq("status", "processing")
+        .is("provider_payload", null)
+        .select("provider_payload")
+        .maybeSingle();
+
+      if (persistError) {
+        throw new Error("Notification payload snapshot could not be saved.");
+      }
+      if (persisted?.provider_payload) {
+        providerPayload = persisted.provider_payload;
+      } else {
+        const { data: existing, error: existingError } = await service
+          .from("swayphics_booking_notifications")
+          .select("provider_payload")
+          .eq("id", notification.notification_id)
+          .maybeSingle();
+        if (existingError || !existing?.provider_payload) {
+          throw new Error("Notification payload snapshot could not be loaded.");
+        }
+        providerPayload = existing.provider_payload;
+      }
+    }
+
     const providerMessageId = await deliverBookingNotification({
       resendApiKey: RESEND_API_KEY,
       fromEmail: RESEND_FROM_EMAIL,
       booking: notification,
       notificationType: notification.notification_type,
+      payload: providerPayload,
     });
 
     await updateDelivery(service, notification.notification_id, {
@@ -175,6 +232,7 @@ async function processNotification(service: any, notification: any) {
       sent_at: new Date().toISOString(),
       last_error: null,
       management_token: null,
+      provider_payload: null,
     });
     return "sent";
   } catch (error) {
@@ -195,6 +253,7 @@ async function processNotification(service: any, notification: any) {
           : notification.scheduled_for,
         last_error: errorCode,
         management_token: retry ? notification.management_token : null,
+        provider_payload: retry ? undefined : null,
       });
     } catch {
       console.error("Swayphics booking notification state update failed.");
