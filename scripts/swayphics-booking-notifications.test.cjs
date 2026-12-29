@@ -244,6 +244,7 @@ test("Resend booking delivery events map only to supported provider states", asy
     "email.delivery_delayed": "delayed",
     "email.bounced": "bounced",
     "email.complained": "complained",
+    "email.failed": "failed",
   });
   for (const eventType of Object.keys(BOOKING_NOTIFICATION_DELIVERY_EVENTS)) {
     assert.equal(isBookingNotificationDeliveryEvent(eventType), true);
