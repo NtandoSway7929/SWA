@@ -52,7 +52,7 @@ const groupMatches = [
 
 const expectedGroups = [
     ["overview", "Overview", ["overview", "insights", "reminders"]],
-    ["crm", "Clients & Pipeline", ["appointments", "booking-email-health", "enquiries", "leads", "clients", "communications", "email", "documents", "followups"]],
+    ["crm", "Clients & Pipeline", ["appointments", "enquiries", "leads", "clients", "communications", "email", "documents", "followups"]],
     ["delivery", "Work & Portfolio", ["projects", "tasks", "portfolio"]],
     ["billing", "Sales & Billing", ["quotes", "invoices", "payments", "services", "invoice-settings"]],
     ["finance", "Finance", ["budget"]],
@@ -78,7 +78,7 @@ groupMatches.forEach((match, index) => {
     actualViewIds.push(...items);
 });
 
-assert.equal(actualViewIds.length, 34, "all 34 current destinations must remain available");
+assert.equal(actualViewIds.length, 33, "all 33 current destinations must remain available");
 assert.ok(
     navSource.match(/\{\s*id:\s*"settings",\s*label:\s*"Settings",\s*icon:\s*"settings"/),
     "the final Settings destination must declare its settings icon"
@@ -111,7 +111,7 @@ assert.ok(
     settingsButtonRenderer.includes("aria-current"),
     "the standalone Settings tab must render its gear icon before its label"
 );
-assert.equal(new Set(actualViewIds).size, 34, "navigation destination IDs must be unique");
+assert.equal(new Set(actualViewIds).size, 33, "navigation destination IDs must be unique");
 
 const renderShell = extractConstant(
     workspace,
