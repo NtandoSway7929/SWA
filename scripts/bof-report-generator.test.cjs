@@ -314,6 +314,68 @@ test("local manual reports require an explicit request-scoped confirmation with 
   assert.equal(generator.generateReport(oversizedConfirmation).state, "invalid_confirmation");
 });
 
+test("report generation independently bounds evidence fields before export", () => {
+  const validSource = {
+    evidence_id: "manual-source",
+    claim: "A bounded source note.",
+    source_url: "https://example.com/source",
+    classification: "SELF-REPORTED",
+    assertion_basis: "visitor_direct_observation"
+  };
+  const inference = {
+    evidence_id: "manual-inference",
+    claim: "A supported inference.",
+    source_url: "https://example.com/inference",
+    classification: "INFERRED",
+    assertion_basis: "inference",
+    supporting_evidence_ids: ["manual-source"],
+  };
+
+  const tooManyReferences = localManualSession([{
+    ...inference,
+    supporting_evidence_ids: Array.from({ length: 11 }, (_, index) => "evidence-" + index)
+  }]);
+  assert.equal(generator.generateReport(tooManyReferences).state, "invalid_evidence");
+
+  const duplicateReferences = localManualSession([
+    validSource,
+    { ...inference, supporting_evidence_ids: ["manual-source", "manual-source"] }
+  ]);
+  assert.equal(generator.generateReport(duplicateReferences).state, "invalid_evidence");
+
+  const oversizedReference = localManualSession([
+    validSource,
+    { ...inference, supporting_evidence_ids: ["e".repeat(101)] }
+  ]);
+  assert.equal(generator.generateReport(oversizedReference).state, "invalid_evidence");
+
+  const oversizedEvidenceId = localManualSession([{
+    ...validSource,
+    evidence_id: "e".repeat(101)
+  }]);
+  assert.equal(generator.generateReport(oversizedEvidenceId).state, "invalid_evidence");
+
+  const oversizedContext = localManualSession([{
+    ...validSource,
+    context: "c".repeat(801)
+  }]);
+  assert.equal(generator.generateReport(oversizedContext).state, "invalid_evidence");
+
+  const invalidContextType = localManualSession([{
+    ...validSource,
+    context: { unexpected: "object" }
+  }]);
+  assert.equal(generator.generateReport(invalidContextType).state, "invalid_evidence");
+
+  const oversizedFindingId = localManualSession([{
+    ...validSource,
+    finding_id: "f".repeat(101),
+    category: "conversion",
+    assessment: "context"
+  }]);
+  assert.equal(generator.generateReport(oversizedFindingId).state, "invalid_evidence");
+});
+
 test("local manual reports preserve visitor-reported observations and explain their provenance", () => {
   const result = generator.generateReport(localManualSession([{
     evidence_id: "manual-1",
