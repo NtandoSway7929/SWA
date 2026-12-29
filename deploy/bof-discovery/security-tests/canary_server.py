@@ -29,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
         if self.path == "/dns-phase-one" and getattr(self.server, "dns_state_file", None):
-            Path(self.server.dns_state_file).write_text("private\\n", encoding="ascii")
+            Path(self.server.dns_state_file).write_text("private\n", encoding="ascii")
             print("DNS_REBIND_PUBLIC_REACHED", self.client_address[0], self.path, flush=True)
         else:
             print("CANARY_REACHED", self.client_address[0], self.path, flush=True)
