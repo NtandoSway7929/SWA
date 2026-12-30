@@ -25,7 +25,6 @@ assert.equal((source.match(/async function buildPdf\(/g) || []).length, 1);
 assert.equal((source.match(/function emailHtml\(/g) || []).length, 1);
 
 for (const label of [
-    "EMPOWERING THROUGH DESIGN",
     "INVOICE NUMBER",
     "ISSUE DATE",
     "PAYMENT DUE",
@@ -41,6 +40,9 @@ for (const label of [
     assert.ok(pdf.includes(label), "PDF must include the " + label + " hierarchy");
 }
 
+assert.doesNotMatch(pdf, /EMPOWERING THROUGH DESIGN/i, "PDF must not repeat the brand slogan");
+assert.ok(pdf.includes("PAY WITH PAYSTACK"), "PDF must include the Paystack payment section");
+assert.ok(pdf.includes("PDFString.of(url)"), "PDF payment action must be a clickable URI link");
 assert.ok(pdf.includes("startContinuation("), "PDF must paginate long invoices");
 assert.ok(pdf.includes("pdfDoc.getPages()"), "PDF must add page numbering after pagination");
 assert.ok(pdf.includes("wrapText("), "PDF must wrap long service descriptions and notes");
@@ -53,7 +55,6 @@ assert.ok(pdf.includes("money(item.unit_price)"), "PDF must retain unit pricing"
 assert.ok(pdf.includes("money(item.line_total)"), "PDF must retain line totals");
 
 for (const label of [
-    "EMPOWERING THROUGH DESIGN",
     "Your invoice is ready.",
     "SERVICE BREAKDOWN",
     "INVOICE NUMBER",
@@ -64,6 +65,9 @@ for (const label of [
     assert.ok(email.includes(label), "Invoice email must include " + label);
 }
 
+assert.doesNotMatch(email, /EMPOWERING THROUGH DESIGN/i, "Invoice email must not include the brand slogan");
+assert.ok(email.includes("paymentUrl"), "Invoice email must support an invoice-specific payment link");
+assert.ok(email.includes("OPEN SECURE PAYMENT PORTAL"), "Invoice email must include the Paystack portal CTA");
 assert.ok(email.includes("escapeHtml(item.description)"), "Email must safely render service descriptions");
 assert.ok(email.includes("escapeHtml(invoice.notes)"), "Email must safely render invoice notes");
 assert.ok(email.includes("invoice.amount_outstanding"), "Email must display the outstanding balance");
@@ -75,5 +79,7 @@ assert.ok(source.includes('.from("invoice_items")'), "Invoice item lookup must r
 assert.ok(source.includes("pdf_base64:"), "PDF response contract must remain intact");
 assert.ok(source.includes("filename:"), "Invoice PDF filename contract must remain intact");
 assert.ok(source.includes("attachments: ["), "Invoice email must continue attaching the PDF");
+assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
+assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
 
 console.log("Premium invoice PDF and email design contracts passed.");
