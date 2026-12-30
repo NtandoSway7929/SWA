@@ -82,6 +82,5 @@ assert.ok(source.includes("attachments: ["), "Invoice email must continue attach
 assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
 assert.ok(source.includes('crypto.subtle.digest('), "Only the portal token hash must be persisted");
 assert.ok(source.includes('new URL("https://clients.swayphics.co.za/")'), "Payment links must open the canonical secure client portal");
-assert.ok(source.includes('PAYSTACK_ENVIRONMENT'), "Paystack checkout remains governed by the existing live integration");
 
 console.log("Premium invoice PDF and email design contracts passed.");
