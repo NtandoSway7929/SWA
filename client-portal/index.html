@@ -726,7 +726,8 @@ params.delete("invoice_id");
 const cleanUrl=new URL(window.location.href);
 cleanUrl.searchParams.delete("token");
 cleanUrl.searchParams.delete("invoice_id");
-if(hashParams.has("token")||hashParams.has("invoice_id"))cleanUrl.hash="";
+if(hashParams.has("token"))cleanUrl.hash="";
+if(hashParams.has("invoice_id"))cleanUrl.hash="";
 window.history.replaceState(window.history.state,"",cleanUrl.toString());
 }
 let portalDocuments=[];
