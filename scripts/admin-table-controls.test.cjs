@@ -489,6 +489,27 @@ const invoiceSaveEnd = workspaceSource.indexOf("\n    function base64ToBytes", i
 assert.ok(invoiceSaveStart >= 0 && invoiceSaveEnd > invoiceSaveStart,
     "invoice save handler should remain available for regression checks");
 const invoiceSaveSource = workspaceSource.slice(invoiceSaveStart, invoiceSaveEnd);
+
+const quantityHandlerStart = workspaceSource.indexOf('.querySelectorAll("[data-line-qty]")');
+const quantityHandlerEnd = workspaceSource.indexOf('.querySelectorAll("[data-line-price]")', quantityHandlerStart);
+assert.ok(quantityHandlerStart >= 0 && quantityHandlerEnd > quantityHandlerStart,
+    "invoice quantity input handling should remain available for regression checks");
+const quantityHandlerSource = workspaceSource.slice(quantityHandlerStart, quantityHandlerEnd);
+assert.match(quantityHandlerSource, /rawQuantity === ""\s*\?\s*NaN/,
+    "temporarily clearing a quantity input must not silently coerce it to 0.01");
+assert.match(quantityHandlerSource, /localLines\[index\]\.quantity = 0/,
+    "an incomplete quantity should be treated as invalid until the user enters a valid value");
+assert.match(quantityHandlerSource, /input\.dataset\.lastValidQuantity = String\(parsedQuantity\)/,
+    "the quantity editor should retain the last valid quantity while the user edits");
+assert.match(quantityHandlerSource, /input\.addEventListener\(\s*"blur"[\s\S]*?lastValidQuantity/,
+    "leaving an empty quantity field should restore its last valid value");
+assert.match(invoiceSaveSource, /!Number\.isFinite\(Number\(line\.quantity\)\)/,
+    "invoice saving must reject non-finite quantity values");
+assert.match(workspaceSource, /function invoiceMoney\(value\)/,
+    "invoice totals should use a shared currency-rounding helper");
+assert.match(workspaceSource, /invoiceMoney\(\s*Number\(line\.quantity \|\| 0\)\s*\*/,
+    "invoice subtotal calculations should round each line to cents before summing");
+
 assert.match(invoiceSaveSource, /saveButton\.setAttribute\("aria-busy", "true"\)/,
     "invoice actions should expose an accessible busy state while saving");
 assert.match(invoiceSaveSource, /Saving & sending…/,

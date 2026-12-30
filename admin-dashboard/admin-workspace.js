@@ -15272,48 +15272,44 @@ function simpleBars(items, color) {
         };
     }
 
+    function invoiceMoney(value) {
+        const amount = Number(value);
+        if (!Number.isFinite(amount)) {
+            return 0;
+        }
+        return Math.round((amount + Number.EPSILON) * 100) / 100;
+    }
+
     function invoiceTotals(lines, discount, vatRate) {
-        const subtotal =
-            lines.reduce(function (sum, line) {
-                return sum +
-                    (
-                        Number(line.quantity || 0) *
-                        Number(line.unit_price || 0)
-                    );
-            }, 0);
+        // Match the database's generated line_total precision: round each
+        // line to cents before adding it to the invoice subtotal.
+        const subtotal = invoiceMoney(
+            (lines || []).reduce(function (sum, line) {
+                return sum + invoiceMoney(
+                    Number(line.quantity || 0) *
+                    Number(line.unit_price || 0)
+                );
+            }, 0)
+        );
 
-        const safeDiscount =
-            Math.min(
-                Math.max(
-                    Number(discount || 0),
-                    0
-                ),
-                subtotal
-            );
+        const safeDiscount = Math.min(
+            Math.max(invoiceMoney(discount || 0), 0),
+            subtotal
+        );
 
-        const taxable =
-            subtotal -
-            safeDiscount;
-
-        const safeVatRate =
-            Math.max(
-                0,
-                Number(vatRate || 0)
-            );
-
-        const vatAmount =
-            taxable *
-            safeVatRate /
-            100;
+        const taxable = invoiceMoney(subtotal - safeDiscount);
+        const safeVatRate = Math.min(
+            100,
+            Math.max(0, Number(vatRate || 0))
+        );
+        const vatAmount = invoiceMoney(taxable * safeVatRate / 100);
 
         return {
             subtotal: subtotal,
             discount: safeDiscount,
             vatRate: safeVatRate,
             vatAmount: vatAmount,
-            total:
-                taxable +
-                vatAmount
+            total: invoiceMoney(taxable + vatAmount)
         };
     }
 
@@ -15698,7 +15694,9 @@ function simpleBars(items, color) {
                                 '<input type="text" data-line-description value="' +
                                     esc(line.description) +
                                 '">' +
-                                '<input type="number" min="0.01" step="0.01" data-line-qty value="' +
+                                '<input type="number" min="0.01" step="0.01" data-line-qty data-last-valid-quantity="' +
+                                    esc(line.quantity) +
+                                    '" value="' +
                                     esc(line.quantity) +
                                 '">' +
                                 '<input type="number" min="0" step="0.01" data-line-price value="' +
@@ -15823,14 +15821,22 @@ function simpleBars(items, color) {
                                     ).dataset.lineIndex
                                 );
 
-                            localLines[index].quantity =
-                                Math.max(
-                                    0.01,
-                                    Number(
-                                        input.value ||
-                                        0.01
-                                    )
-                                );
+                            const rawQuantity = input.value;
+                            const parsedQuantity = rawQuantity === ""
+                                ? NaN
+                                : Number(rawQuantity);
+
+                            if (
+                                Number.isFinite(parsedQuantity) &&
+                                parsedQuantity > 0
+                            ) {
+                                localLines[index].quantity = parsedQuantity;
+                                input.dataset.lastValidQuantity = String(parsedQuantity);
+                            } else {
+                                // An empty number input is a normal intermediate
+                                // editing state, not a request to create a 0.01 item.
+                                localLines[index].quantity = 0;
+                            }
 
                             const total =
                                 (
@@ -15847,10 +15853,29 @@ function simpleBars(items, color) {
 
                             if (output) {
                                 output.textContent =
-                                    money(total);
+                                    money(invoiceMoney(total));
                             }
 
                             updateTotals();
+                        }
+                    );
+
+                    input.addEventListener(
+                        "blur",
+                        function () {
+                            const index = Number(
+                                input.closest("[data-line-index]").dataset.lineIndex
+                            );
+                            const quantity = Number(input.value);
+
+                            if (!Number.isFinite(quantity) || quantity <= 0) {
+                                const lastValidQuantity = Number(
+                                    input.dataset.lastValidQuantity || 1
+                                );
+                                input.value = String(lastValidQuantity);
+                                localLines[index].quantity = lastValidQuantity;
+                                updateTotals();
+                            }
                         }
                     );
                 });
@@ -16053,7 +16078,9 @@ function simpleBars(items, color) {
                 localLines.some(function (line) {
                     return (
                         !line.description.trim() ||
+                        !Number.isFinite(Number(line.quantity)) ||
                         Number(line.quantity) <= 0 ||
+                        !Number.isFinite(Number(line.unit_price)) ||
                         Number(line.unit_price) < 0
                     );
                 })
