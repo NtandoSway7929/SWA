@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, PDFString, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://admin.swayphics.co.za",
@@ -60,6 +60,43 @@ function escapeHtml(value: unknown) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+async function createClientPortalPaymentUrl(authSupabase: any, clientId: string, createdBy: string, invoiceId: string) {
+  const randomBytes = crypto.getRandomValues(new Uint8Array(32));
+  let tokenBytes = "";
+  for (const byte of randomBytes) tokenBytes += String.fromCharCode(byte);
+  const token = btoa(tokenBytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  const tokenHash = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+  const { error } = await authSupabase
+    .from("client_portal_tokens")
+    .insert({
+      client_id: clientId,
+      token_hash: tokenHash,
+      active: true,
+      created_by: createdBy,
+    });
+
+  if (error) {
+    console.error("Secure invoice portal link creation failed:", error.message);
+    throw new Error("A secure Paystack payment link could not be prepared. No invoice was sent.");
+  }
+
+  const url = new URL("https://clients.swayphics.co.za/");
+  url.searchParams.set("token", token);
+  url.searchParams.set("invoice_id", invoiceId);
+  return url.toString();
 }
 
 function wrapText(
@@ -145,6 +182,7 @@ async function buildPdf(
   invoice: any,
   items: LineItem[],
   settings: any,
+  paymentUrl = "",
 ) {
   const pdfDoc = await PDFDocument.create();
   const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -155,13 +193,11 @@ async function buildPdf(
   const margin = 46;
   const contentWidth = pageWidth - margin * 2;
   const charcoal = rgb(38 / 255, 45 / 255, 56 / 255);
-  const accent = rgb(1 / 255, 82 / 255, 244 / 255);
-  const paleBlue = rgb(241 / 255, 246 / 255, 255 / 255);
   const soft = rgb(250 / 255, 251 / 255, 253 / 255);
   const white = rgb(1, 1, 1);
 
   const logoBytes = await loadLogo();
-  let logo = null;
+  let logo: Awaited<ReturnType<typeof pdfDoc.embedPng>> | null = null;
   if (logoBytes) {
     try {
       logo = await pdfDoc.embedPng(logoBytes);
@@ -212,6 +248,28 @@ async function buildPdf(
     });
   }
 
+  function addPdfLinkAnnotation(
+    targetPage: any,
+    url: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) {
+    const annotation = pdfDoc.context.register(pdfDoc.context.obj({
+      Type: "Annot",
+      Subtype: "Link",
+      Rect: [x, y, x + width, y + height],
+      Border: [0, 0, 0],
+      A: {
+        Type: "Action",
+        S: "URI",
+        URI: PDFString.of(url),
+      },
+    }));
+    targetPage.node.addAnnot(annotation);
+  }
+
   function drawWrapped(
     targetPage: any,
     value: unknown,
@@ -246,14 +304,6 @@ async function buildPdf(
   }
 
   function drawTopBrand(targetPage: any, title: string, continued = false) {
-    targetPage.drawRectangle({
-      x: 0,
-      y: pageHeight - 5,
-      width: pageWidth,
-      height: 5,
-      color: accent,
-    });
-
     if (continued || !logo) {
       targetPage.drawText(title, {
         x: margin,
@@ -261,7 +311,6 @@ async function buildPdf(
         size: continued ? 12 : 22,
         font: bold,
         color: BRAND,
-        characterSpacing: continued ? 0.6 : -0.5,
       });
     }
 
@@ -287,21 +336,12 @@ async function buildPdf(
       height: headerHeight,
       color: charcoal,
     });
-    targetPage.drawRectangle({
-      x: margin,
-      y: topY - 2,
-      width: contentWidth,
-      height: 2,
-      color: accent,
-    });
-
     targetPage.drawText("SERVICE / DESCRIPTION", {
       x: margin + 12,
       y: topY - 17,
       size: 7,
       font: bold,
       color: white,
-      characterSpacing: 0.55,
     });
     drawRight(targetPage, "QTY", margin + 354, topY - 17, 7, bold, white);
     drawRight(targetPage, "UNIT PRICE", margin + 438, topY - 17, 7, bold, white);
@@ -325,15 +365,6 @@ async function buildPdf(
       height: logo.height * scale,
     });
   }
-
-  page.drawText(String(settings.slogan || "EMPOWERING THROUGH DESIGN"), {
-    x: margin,
-    y: pageHeight - 112,
-    size: 6.5,
-    font: bold,
-    color: MUTED,
-    characterSpacing: 1.05,
-  });
 
   drawRight(page, "INVOICE", pageWidth - margin, pageHeight - 66, 24, bold, BRAND);
   drawRight(page, invoiceNumber, pageWidth - margin, pageHeight - 86, 9, bold, DARK);
@@ -361,20 +392,12 @@ async function buildPdf(
       borderColor: BORDER,
       borderWidth: 0.65,
     });
-    page.drawRectangle({
-      x,
-      y: metaY + 53,
-      width: metaWidth,
-      height: 3,
-      color: index === 2 ? accent : BRAND,
-    });
     page.drawText(entry.label, {
       x: x + 11,
       y: metaY + 36,
       size: 6.2,
       font: bold,
       color: MUTED,
-      characterSpacing: 0.7,
     });
     page.drawText(String(entry.value), {
       x: x + 11,
@@ -392,7 +415,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 1,
   });
   page.drawText("ISSUED BY", {
     x: margin + 268,
@@ -400,7 +422,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 1,
   });
 
   const clientName = String(invoice.client?.business_name || "Client");
@@ -480,7 +501,6 @@ async function buildPdf(
     size: 8,
     font: bold,
     color: DARK,
-    characterSpacing: 0.75,
   });
   drawRight(page, "ITEMISED SUMMARY", pageWidth - margin, y, 6.5, bold, MUTED);
   y = drawTableHeader(page, y - 13);
@@ -594,21 +614,12 @@ async function buildPdf(
     height: 48,
     color: charcoal,
   });
-  page.drawRectangle({
-    x: totalBoxX,
-    y: totalBoxY,
-    width: 4,
-    height: 48,
-    color: accent,
-  });
-
   page.drawText(totalLabel, {
     x: totalBoxX + 14,
     y: totalBoxY + 27,
     size: 7,
     font: bold,
     color: rgb(210 / 255, 220 / 255, 235 / 255),
-    characterSpacing: 0.8,
   });
   drawRight(
     page,
@@ -635,7 +646,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 0.85,
   });
   y -= 15;
 
@@ -659,6 +669,62 @@ async function buildPdf(
     });
   });
   y -= notesBoxHeight + 19;
+
+  if (paymentUrl) {
+    const paymentLinkBoxHeight = 66;
+    if (y - paymentLinkBoxHeight < 88) {
+      startContinuation("PAYMENT INFORMATION");
+    }
+
+    page.drawRectangle({
+      x: margin,
+      y: y - paymentLinkBoxHeight + 5,
+      width: contentWidth,
+      height: paymentLinkBoxHeight,
+      color: soft,
+      borderColor: BORDER,
+      borderWidth: 0.65,
+    });
+    page.drawText("PAY ONLINE WITH PAYSTACK", {
+      x: margin + 13,
+      y: y - 17,
+      size: 7,
+      font: bold,
+      color: BRAND,
+    });
+
+    const buttonX = margin + 13;
+    const buttonY = y - 51;
+    const buttonWidth = 176;
+    const buttonHeight = 23;
+    page.drawRectangle({
+      x: buttonX,
+      y: buttonY,
+      width: buttonWidth,
+      height: buttonHeight,
+      color: BRAND,
+    });
+    page.drawText("OPEN PAYSTACK PAYMENT", {
+      x: buttonX + 9,
+      y: buttonY + 8,
+      size: 6.1,
+      font: bold,
+      color: white,
+    });
+    addPdfLinkAnnotation(page, paymentUrl, buttonX, buttonY, buttonWidth, buttonHeight);
+    drawWrapped(
+      page,
+      "Your invoice opens in the secure Swayphics client portal, where you can continue to Paystack checkout.",
+      margin + 204,
+      y - 33,
+      contentWidth - 218,
+      7.2,
+      regular,
+      MUTED,
+      10,
+    );
+    y -= paymentLinkBoxHeight + 18;
+  }
 
   const hasPaymentDetails = Boolean(
     settings.payment_instructions ||
@@ -694,16 +760,9 @@ async function buildPdf(
       y: y - paymentHeight + 5,
       width: contentWidth,
       height: paymentHeight,
-      color: paleBlue,
+      color: soft,
       borderColor: BORDER,
       borderWidth: 0.65,
-    });
-    page.drawRectangle({
-      x: margin,
-      y: y - paymentHeight + 5,
-      width: 3,
-      height: paymentHeight,
-      color: accent,
     });
     page.drawText("PAYMENT INFORMATION", {
       x: margin + 13,
@@ -711,7 +770,6 @@ async function buildPdf(
       size: 7,
       font: bold,
       color: BRAND,
-      characterSpacing: 0.8,
     });
 
     let paymentY = y - 32;
@@ -733,7 +791,6 @@ async function buildPdf(
         size: 6.2,
         font: bold,
         color: MUTED,
-        characterSpacing: 0.7,
       });
       page.drawText(String(settings.account_number), {
         x: margin + 13,
@@ -741,7 +798,6 @@ async function buildPdf(
         size: 10,
         font: bold,
         color: DARK,
-        characterSpacing: 0.8,
       });
     }
 
@@ -757,13 +813,12 @@ async function buildPdf(
       color: BORDER,
     });
 
-    targetPage.drawText("SWAYPHICS  /  EMPOWERING THROUGH DESIGN", {
+    targetPage.drawText("SWAYPHICS", {
       x: margin,
       y: 29,
       size: 6.2,
       font: bold,
       color: MUTED,
-      characterSpacing: 0.35,
     });
 
     drawRight(
@@ -784,6 +839,7 @@ function emailHtml(
   invoice: any,
   items: LineItem[],
   settings: any,
+  paymentUrl = "",
 ) {
   const rows = items.map((item) => [
     "<tr>",
@@ -835,13 +891,11 @@ function emailHtml(
     '<html><body style="margin:0;padding:0;background:#F3F5F9;font-family:Arial,Helvetica,sans-serif;color:#26303C;">',
     '<div style="max-width:700px;margin:0 auto;padding:34px 16px;">',
     '<div style="overflow:hidden;background:#FFFFFF;border:1px solid #E1E6EF;border-radius:8px;">',
-    '<div style="height:4px;background:#0152F4;font-size:0;line-height:0;">&nbsp;</div>',
     '<div style="padding:28px 34px 26px;background:#202B3A;color:#FFFFFF;">',
     '<div style="font-size:22px;font-weight:800;letter-spacing:.035em;">SWAYPHICS</div>',
-    '<div style="margin-top:7px;font-size:9px;font-weight:700;letter-spacing:.19em;color:#C5D0E0;">' + escapeHtml(settings.slogan || "EMPOWERING THROUGH DESIGN") + "</div>",
     "</div>",
     '<div style="padding:34px;">',
-    '<div style="font-size:10px;font-weight:700;letter-spacing:.16em;color:#0152F4;">INVOICE ' + escapeHtml(invoice.invoice_number) + "</div>",
+    '<div style="font-size:10px;font-weight:700;letter-spacing:.16em;color:#002096;">INVOICE ' + escapeHtml(invoice.invoice_number) + "</div>",
     '<h1 style="margin:10px 0 8px;color:#202B3A;font-size:27px;line-height:1.2;letter-spacing:-.035em;">Your invoice is ready.</h1>',
     '<p style="margin:0;color:#687487;font-size:14px;line-height:1.75;">Hello ' + escapeHtml(clientName) + ',<br><br>Please find your Swayphics invoice attached. The breakdown below gives you a clear view of the services, pricing and payment date.</p>',
     '<table role="presentation" style="width:100%;margin:27px 0 30px;border-collapse:separate;border-spacing:8px 0;"><tr>',
@@ -862,13 +916,14 @@ function emailHtml(
     Number(invoice.vat_amount || 0) > 0 ? '<tr><td style="padding:5px 0;color:#778397;font-size:12px;">VAT (' + escapeHtml(Number(invoice.vat_rate || 0)) + '%)</td><td style="padding:5px 0;text-align:right;color:#26303C;font-size:12px;font-weight:700;">' + escapeHtml(money(invoice.vat_amount)) + "</td></tr>" : "",
     amountPaid > 0 && invoice.status !== "paid" ? '<tr><td style="padding:5px 0;color:#778397;font-size:12px;">Paid to date</td><td style="padding:5px 0;text-align:right;color:#26303C;font-size:12px;font-weight:700;">-' + escapeHtml(money(amountPaid)) + "</td></tr>" : "",
     "</table>",
-    '<div style="margin-top:15px;padding:19px 21px;background:#202B3A;border-left:4px solid #0152F4;"><table role="presentation" style="width:100%;border-collapse:collapse;"><tr>',
+    '<div style="margin-top:15px;padding:19px 21px;background:#202B3A;border:1px solid #E7EBF2;"><table role="presentation" style="width:100%;border-collapse:collapse;"><tr>',
     '<td style="color:#D3DCE8;font-size:10px;font-weight:700;letter-spacing:.14em;">' + totalLabel + "</td>",
     '<td style="text-align:right;color:#FFFFFF;font-size:23px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;">' + escapeHtml(money(payableAmount)) + "</td>",
     "</tr></table></div>",
-    invoice.notes ? '<div style="margin-top:25px;padding:17px 19px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:7px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#0152F4;">PROJECT NOTES</div><div style="font-size:12px;line-height:1.7;color:#687487;">' + escapeHtml(invoice.notes) + "</div></div>" : "",
+    paymentUrl ? '<div style="margin-top:25px;padding:20px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:8px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">PAY ONLINE WITH PAYSTACK</div><p style="margin:0 0 14px;color:#687487;font-size:12px;line-height:1.65;">Your invoice opens in the secure Swayphics client portal, where you can continue to Paystack checkout.</p><a href="' + escapeHtml(paymentUrl) + '" style="display:inline-block;padding:12px 18px;background:#002096;color:#FFFFFF;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.02em;">OPEN PAYSTACK PAYMENT</a></div>' : "",
+    invoice.notes ? '<div style="margin-top:25px;padding:17px 19px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:7px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">PROJECT NOTES</div><div style="font-size:12px;line-height:1.7;color:#687487;">' + escapeHtml(invoice.notes) + "</div></div>" : "",
     settings.payment_instructions ? '<div style="margin-top:24px;font-size:12px;line-height:1.75;color:#687487;"><strong style="color:#26303C;">Payment instructions</strong><br>' + escapeHtml(settings.payment_instructions) + "</div>" : "",
-    hasBankingDetails ? '<div style="margin-top:18px;padding:19px 20px;background:#F1F6FF;border:1px solid #DCE6F7;"><div style="margin-bottom:11px;font-size:10px;font-weight:700;letter-spacing:.13em;color:#002096;">BANKING DETAILS</div><div style="font-size:12px;line-height:1.85;color:#687487;">' + bankingDetails.join("<br>") + "</div>" + (settings.account_number ? '<div style="margin-top:14px;padding:13px 15px;background:#FFFFFF;border:1px solid #DCE6F7;"><div style="font-size:9px;font-weight:700;letter-spacing:.13em;color:#0152F4;">ACCOUNT NUMBER</div><div style="margin-top:7px;font-family:Consolas,Menlo,monospace;font-size:17px;font-weight:700;letter-spacing:.07em;color:#202B3A;user-select:text;-webkit-user-select:text;">' + escapeHtml(String(settings.account_number)) + "</div></div>" : "") + "</div>" : "",
+    hasBankingDetails ? '<div style="margin-top:18px;padding:19px 20px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:11px;font-size:10px;font-weight:700;letter-spacing:.13em;color:#002096;">BANKING DETAILS</div><div style="font-size:12px;line-height:1.85;color:#687487;">' + bankingDetails.join("<br>") + "</div>" + (settings.account_number ? '<div style="margin-top:14px;padding:13px 15px;background:#FFFFFF;border:1px solid #E7EBF2;"><div style="font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">ACCOUNT NUMBER</div><div style="margin-top:7px;font-family:Consolas,Menlo,monospace;font-size:17px;font-weight:700;letter-spacing:.07em;color:#202B3A;user-select:text;-webkit-user-select:text;">' + escapeHtml(String(settings.account_number)) + "</div></div>" : "") + "</div>" : "",
     '<p style="margin:27px 0 0;color:#687487;font-size:12px;line-height:1.75;">Thank you for choosing Swayphics. We appreciate the opportunity to work with your business.</p>',
     '<p style="margin:16px 0 0;color:#26303C;font-size:12px;line-height:1.7;font-weight:700;">Kind regards,<br>Swayphics</p>',
     "</div>",
@@ -876,7 +931,7 @@ function emailHtml(
     "<strong style=\"color:#26303C;\">" + escapeHtml(settings.business_name || "Swayphics") + "</strong><br>",
     escapeHtml(settings.email || "info@swayphics.co.za") + (settings.phone ? " · " + escapeHtml(settings.phone) : "") + "<br>",
     settings.address ? escapeHtml(settings.address) + "<br>" : "",
-    '<a href="' + escapeHtml(settings.website || "https://swayphics.co.za") + '" style="color:#0152F4;text-decoration:none;">' + escapeHtml(settings.website || "swayphics.co.za") + "</a><br>",
+    '<a href="' + escapeHtml(settings.website || "https://swayphics.co.za") + '" style="color:#002096;text-decoration:none;">' + escapeHtml(settings.website || "swayphics.co.za") + "</a><br>",
     '<a href="https://swayphics.co.za/privacy-policy/" style="color:#778397;text-decoration:underline;">Privacy Policy</a><span style="padding:0 6px;color:#B4BFCE;">·</span><a href="https://swayphics.co.za/terms-and-conditions/" style="color:#778397;text-decoration:underline;">Terms &amp; Conditions</a><br>',
     '<span style="color:#9AA5B4;">© ' + new Date().getFullYear() + ' Swayphics. All rights reserved.</span><br>',
     '<span style="color:#9AA5B4;">This email and its attachments are intended only for the addressed recipient. If received in error, please notify the sender and delete it.</span>',
@@ -1201,11 +1256,39 @@ Deno.serve(async (req) => {
       );
     }
 
+    const invoiceStatus = String(invoice.status || "").toLowerCase();
+    const outstandingAmount = invoice.amount_outstanding == null
+      ? Math.max(Number(invoice.total || 0) - Number(invoice.amount_paid || 0), 0)
+      : Number(invoice.amount_outstanding);
+    const clientEmail = String(client.email || "").trim();
+    const invoiceCanAcceptPaystack = invoice.online_payment_enabled === true &&
+      String(invoice.online_payment_provider || "paystack").toLowerCase() === "paystack" &&
+      String(invoice.currency || "ZAR").toUpperCase() === "ZAR" &&
+      outstandingAmount > 0 &&
+      (
+        ["sent", "partially paid", "overdue"].includes(invoiceStatus) ||
+        (action === "send" && invoiceStatus === "draft")
+      );
+
+    let paystackPaymentUrl = "";
+    if (invoiceCanAcceptPaystack) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+        throw new Error("A valid client email address is required for Paystack checkout. Update the client record and retry.");
+      }
+      paystackPaymentUrl = await createClientPortalPaymentUrl(
+        authSupabase,
+        String(invoice.client_id),
+        String(userData.user.id),
+        String(invoice.id),
+      );
+    }
+
     const pdfBytes =
       await buildPdf(
         invoice,
         lineItems,
         settings,
+        paystackPaymentUrl,
       );
 
     const pdfBase64 =
@@ -1272,6 +1355,7 @@ Deno.serve(async (req) => {
                 invoice,
                 lineItems,
                 settings,
+                paystackPaymentUrl,
               ),
             attachments: [
               {
