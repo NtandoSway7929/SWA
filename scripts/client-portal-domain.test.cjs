@@ -43,6 +43,19 @@ test("portal assets retain their existing origin paths and receive security head
   assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
 });
+test("footer stylesheet is explicitly allowed and fetched from the GitHub Pages origin", async () => {
+  let pathSeen = "";
+  const worker = await loadWorker(async request => {
+    pathSeen = new URL(request.url).pathname;
+    return new Response(".portal-footer{display:block}", { headers: { "Content-Type": "text/css; charset=utf-8" } });
+  });
+  const response = await worker.fetch(new Request("https://clients.swayphics.co.za/client-portal/footer.css?v=20261230-footer-1"));
+  assert.equal(response.status, 200);
+  assert.equal(pathSeen, "/client-portal/footer.css");
+  assert.equal(response.headers.get("content-type"), "text/css; charset=utf-8");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+});
 test("old path on the new hostname redirects to the canonical root and preserves query state", async () => {
   const worker = await loadWorker(async () => { throw new Error("must not fetch"); });
   const response = await worker.fetch(new Request("https://clients.swayphics.co.za/client-portal/?token=synthetic-token"));
