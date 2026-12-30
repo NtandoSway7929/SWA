@@ -46,7 +46,7 @@ for (const label of [
 
 assert.doesNotMatch(pdf, /EMPOWERING THROUGH DESIGN/i, "PDF must not repeat the brand slogan");
 assert.ok(pdf.includes("PAY ONLINE WITH PAYSTACK"), "PDF must include the Paystack payment section");
-assert.ok(pdf.includes("url.searchParams.set(\"invoice_id\", invoiceId)"), "Generated payment URL must identify the exact invoice");
+assert.ok(source.includes("url.searchParams.set(\"invoice_id\", invoiceId)"), "Generated payment URL must identify the exact invoice");
 assert.ok(pdf.includes("PDFString.of(url)"), "PDF payment action must be a clickable URI link");
 assert.ok(pdf.includes("startContinuation("), "PDF must paginate long invoices");
 assert.ok(pdf.includes("pdfDoc.getPages()"), "PDF must add page numbering after pagination");
