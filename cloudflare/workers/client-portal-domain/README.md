@@ -8,9 +8,10 @@ GitHub Pages origin through a dedicated Cloudflare Worker.
 - Worker route: `clients.swayphics.co.za/*`
 - Worker name: `swayphics-client-portal-domain`
 
-The Worker uses an explicit asset allowlist, rejects unknown paths and methods,
-and never forwards query strings, cookies, browser authorisation headers,
-referrers or Origin headers to GitHub Pages. Capability tokens and payment
+The Worker uses an explicit asset allowlist for the portal's hero, gradient,
+request-section and footer styles, rejects unknown paths and methods, and never
+forwards query strings, cookies, browser authorisation headers, referrers or
+Origin headers to GitHub Pages. Capability tokens and payment
 return parameters remain in the browser. Newly generated capability links put the token in the URL fragment; fragments are not sent in HTTP requests. The portal immediately removes the fragment after reading it. Legacy query-token links are still accepted during transition, and the Worker never forwards their query strings to GitHub Pages.
 
 Portal HTML is always non-cacheable. Static assets have a one-hour browser
