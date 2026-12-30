@@ -20,7 +20,7 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 277009,
+    "inlineScriptBytes": 278342,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
@@ -185,10 +185,10 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 134070,
+      "inlineScriptBytes": 135403,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-iX1tw8KkmlXWg/wq6LQ3jUCfPqVyIM/Ibih+al2FkVk=",
+        "sha256-mLkfWRy370yCzYqOSNFJI2dWap5qs9404l7oQaWliqk=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,

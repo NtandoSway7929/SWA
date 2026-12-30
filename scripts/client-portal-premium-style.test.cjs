@@ -64,4 +64,17 @@ assert.match(requestLayoutStyles, /#projects-section>\.portal-section-head\{[\s\
 assert.match(requestLayoutStyles, /#documents-section>\.portal-section-head\{[\s\S]*?padding-inline:14px/);
 assert.match(requestLayoutStyles, /#finances-section>\.portal-section-head\{[\s\S]*?padding-inline:18px/);
 
+const footerStyles = fs.readFileSync(path.join(root, "client-portal", "footer.css"), "utf8");
+
+assert.ok(portal.includes('href="/client-portal/footer.css?v=20261230-footer-1"'), "The portal footer stylesheet must be loaded as a versioned same-origin asset.");
+assert.match(portal, /<footer class="portal-footer" aria-label="Client portal footer">[\s\S]*?<\/footer>/, "The portal must render the structured footer.");
+assert.ok(portal.includes('href="#request-section">Send a request</a>'), "The footer support link must route to the existing client request form.");
+assert.ok(portal.includes('href="https://swayphics.co.za/#services"'), "The footer must link directly to the verified services section.");
+assert.ok(portal.includes('href="https://swayphics.co.za/privacy-policy/"') && portal.includes('href="https://swayphics.co.za/terms-and-conditions/"'), "The footer must expose both verified legal pages.");
+assert.match(footerStyles, /\.portal-footer-main\{[\s\S]*?grid-template-columns:minmax\(220px/);
+assert.match(footerStyles, /\.portal-footer-bottom\{[\s\S]*?border-top:1px solid rgba\(52,58,64,\.08\)/);
+assert.match(footerStyles, /@media\(max-width:680px\)\{[\s\S]*?\.portal-footer-main\{grid-template-columns:1fr/);
+assert.match(footerStyles, /@media\(prefers-reduced-motion:reduce\)/);
+assert.doesNotMatch(footerStyles, /linear-gradient|radial-gradient|box-shadow/, "The footer should remain restrained and avoid decorative gradients or glows.");
+
 console.log("Client portal premium charcoal styling contract tests passed.");

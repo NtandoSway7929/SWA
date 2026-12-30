@@ -613,6 +613,7 @@ body{
     <link rel="stylesheet" href="/client-portal/handshake-hero.css?v=20261218-handshake-hero-6">
     <link rel="stylesheet" href="/client-portal/portal-gradient.css?v=20261218-portal-gradient-5">
     <link rel="stylesheet" href="/client-portal/request-section-layout.css?v=20261218-request-layout-3">
+    <link rel="stylesheet" href="/client-portal/footer.css?v=20261230-footer-1">
 </head>
 <body>
 <div id="app" class="loading">
@@ -1530,7 +1531,14 @@ renderPortalDocumentsSection()+
 '</div></section>'+
 onboardingForm(data,onboarding)+
 '<section class="portal-section" id="request-section"><div class="portal-section-head"><div><h2>Requests & support</h2><p>Contact Swayphics about an update, change or something new.</p></div></div><section class="portal-card request-card"><div class="request-copy"><span class="kicker">DIRECT TO SWAYPHICS</span><h3>How can we help?</h3><p>Send a request from the portal and it will be attached to this client account in the Swayphics workspace.</p></div><form class="request-form" id="request-form"><div class="field"><label for="request-subject">Subject</label><input id="request-subject" required maxlength="180" placeholder="What do you need help with?"></div><div class="field"><label for="request-message">Message</label><textarea id="request-message" required maxlength="5000" placeholder="Tell the Swayphics team what you need."></textarea></div><button class="portal-button" type="submit">Send request</button><div id="request-message-status" class="message" hidden></div></form></section></section>'+
-'<footer class="portal-footer"><span><strong>Swayphics</strong> · Creative & Design Lab</span><span>Private portal access · Keep this link confidential</span></footer>';
+'<footer class="portal-footer" aria-label="Client portal footer">'+
+'<div class="portal-footer-main">'+
+'<div class="portal-footer-brand"><a class="portal-footer-wordmark" href="https://swayphics.co.za/" target="_blank" rel="noopener noreferrer">Swayphics</a><p class="portal-footer-tagline">Creative &amp; Design Lab</p><p class="portal-footer-description">A dedicated space for your business and projects.</p></div>'+
+'<nav class="portal-footer-nav" aria-label="Footer navigation">'+
+'<div class="portal-footer-group"><h3>Explore</h3><a href="https://swayphics.co.za/" target="_blank" rel="noopener noreferrer">Swayphics website</a><a href="https://swayphics.co.za/#services" target="_blank" rel="noopener noreferrer">Our services</a></div>'+
+'<div class="portal-footer-group"><h3>Client support</h3><a class="portal-footer-request" href="#request-section">Send a request</a><p>Use this portal for project, document and payment queries.</p></div>'+
+'</nav></div>'+
+'<div class="portal-footer-bottom"><p class="portal-footer-copyright">© 2026 Swayphics. All rights reserved.</p><nav class="portal-footer-legal" aria-label="Legal information"><a href="https://swayphics.co.za/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a><a href="https://swayphics.co.za/terms-and-conditions/" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a></nav><p class="portal-footer-confidential">Private client workspace. Keep your access link confidential.</p></div></footer>';
 animatePortalCounters(app);
 bindPortalNavigation();
 const documentsSection=document.getElementById("documents-section");
