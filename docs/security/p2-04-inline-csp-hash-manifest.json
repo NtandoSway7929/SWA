@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T17:45:00Z",
+  "generatedAt": "2026-12-30T09:21:00.000Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "fix/admin-notification-panel-final-layout",
@@ -20,7 +20,7 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 275689,
+    "inlineScriptBytes": 277009,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
@@ -185,10 +185,10 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 132750,
+      "inlineScriptBytes": 134070,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-eSvde/vEMyZGZbA1dhKD7anyEwBJRq4cUXONNm/GYRI=",
+        "sha256-iX1tw8KkmlXWg/wq6LQ3jUCfPqVyIM/Ibih+al2FkVk=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
