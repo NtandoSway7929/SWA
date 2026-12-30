@@ -80,6 +80,5 @@ assert.ok(source.includes("pdf_base64:"), "PDF response contract must remain int
 assert.ok(source.includes("filename:"), "Invoice PDF filename contract must remain intact");
 assert.ok(source.includes("attachments: ["), "Invoice email must continue attaching the PDF");
 assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
-assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
 
 console.log("Premium invoice PDF and email design contracts passed.");
