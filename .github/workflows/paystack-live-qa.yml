@@ -44,6 +44,7 @@ jobs:
       - name: Type-check Paystack Edge Functions and tests
         run: |
           deno check \
+            supabase/functions/generate-invoice/index.ts \
             supabase/functions/create-paystack-payment-checkout/index.ts \
             supabase/functions/get-paystack-payment-status/index.ts \
             supabase/functions/paystack-payment-webhook/index.ts \
