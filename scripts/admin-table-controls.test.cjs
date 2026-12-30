@@ -490,8 +490,8 @@ assert.ok(invoiceSaveStart >= 0 && invoiceSaveEnd > invoiceSaveStart,
     "invoice save handler should remain available for regression checks");
 const invoiceSaveSource = workspaceSource.slice(invoiceSaveStart, invoiceSaveEnd);
 
-const quantityHandlerStart = workspaceSource.indexOf('"[data-line-qty]"');
-const quantityHandlerEnd = workspaceSource.indexOf('"[data-line-price]"', quantityHandlerStart);
+const quantityHandlerStart = workspaceSource.indexOf('.querySelectorAll("[data-line-qty]")');
+const quantityHandlerEnd = workspaceSource.indexOf('.querySelectorAll("[data-line-price]")', quantityHandlerStart);
 assert.ok(quantityHandlerStart >= 0 && quantityHandlerEnd > quantityHandlerStart,
     "invoice quantity input handling should remain available for regression checks");
 const quantityHandlerSource = workspaceSource.slice(quantityHandlerStart, quantityHandlerEnd);
