@@ -2,9 +2,12 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://swayphics.co.za",
+  "Access-Control-Allow-Origin": "https://admin.swayphics.co.za",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
 };
 
 const BRAND = rgb(0 / 255, 32 / 255, 150 / 255);
