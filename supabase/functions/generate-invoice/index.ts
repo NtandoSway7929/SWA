@@ -197,7 +197,7 @@ async function buildPdf(
   const white = rgb(1, 1, 1);
 
   const logoBytes = await loadLogo();
-  let logo = null;
+  let logo: Awaited<ReturnType<typeof pdfDoc.embedPng>> | null = null;
   if (logoBytes) {
     try {
       logo = await pdfDoc.embedPng(logoBytes);
@@ -311,7 +311,6 @@ async function buildPdf(
         size: continued ? 12 : 22,
         font: bold,
         color: BRAND,
-        characterSpacing: continued ? 0.6 : -0.5,
       });
     }
 
@@ -343,7 +342,6 @@ async function buildPdf(
       size: 7,
       font: bold,
       color: white,
-      characterSpacing: 0.55,
     });
     drawRight(targetPage, "QTY", margin + 354, topY - 17, 7, bold, white);
     drawRight(targetPage, "UNIT PRICE", margin + 438, topY - 17, 7, bold, white);
@@ -400,7 +398,6 @@ async function buildPdf(
       size: 6.2,
       font: bold,
       color: MUTED,
-      characterSpacing: 0.7,
     });
     page.drawText(String(entry.value), {
       x: x + 11,
@@ -418,7 +415,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 1,
   });
   page.drawText("ISSUED BY", {
     x: margin + 268,
@@ -426,7 +422,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 1,
   });
 
   const clientName = String(invoice.client?.business_name || "Client");
@@ -506,7 +501,6 @@ async function buildPdf(
     size: 8,
     font: bold,
     color: DARK,
-    characterSpacing: 0.75,
   });
   drawRight(page, "ITEMISED SUMMARY", pageWidth - margin, y, 6.5, bold, MUTED);
   y = drawTableHeader(page, y - 13);
@@ -626,7 +620,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: rgb(210 / 255, 220 / 255, 235 / 255),
-    characterSpacing: 0.8,
   });
   drawRight(
     page,
@@ -653,7 +646,6 @@ async function buildPdf(
     size: 7,
     font: bold,
     color: BRAND,
-    characterSpacing: 0.85,
   });
   y -= 15;
 
@@ -699,7 +691,6 @@ async function buildPdf(
       size: 7,
       font: bold,
       color: BRAND,
-      characterSpacing: 0.8,
     });
 
     const buttonX = margin + 13;
@@ -779,7 +770,6 @@ async function buildPdf(
       size: 7,
       font: bold,
       color: BRAND,
-      characterSpacing: 0.8,
     });
 
     let paymentY = y - 32;
@@ -801,7 +791,6 @@ async function buildPdf(
         size: 6.2,
         font: bold,
         color: MUTED,
-        characterSpacing: 0.7,
       });
       page.drawText(String(settings.account_number), {
         x: margin + 13,
@@ -809,7 +798,6 @@ async function buildPdf(
         size: 10,
         font: bold,
         color: DARK,
-        characterSpacing: 0.8,
       });
     }
 
@@ -831,7 +819,6 @@ async function buildPdf(
       size: 6.2,
       font: bold,
       color: MUTED,
-      characterSpacing: 0.35,
     });
 
     drawRight(
