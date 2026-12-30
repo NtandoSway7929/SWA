@@ -67,8 +67,8 @@ async function createClientPortalPaymentUrl(authSupabase: any, clientId: string,
   let tokenBytes = "";
   for (const byte of randomBytes) tokenBytes += String.fromCharCode(byte);
   const token = btoa(tokenBytes)
-    .replace(/\\+/g, "-")
-    .replace(/\\//g, "_")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
     .replace(/=+$/g, "");
 
   const digest = await crypto.subtle.digest(
