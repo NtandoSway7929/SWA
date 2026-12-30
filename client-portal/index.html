@@ -710,6 +710,7 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
 const params=new URLSearchParams(window.location.search);
 const hashParams=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
 const urlToken=params.get("token")||hashParams.get("token")||"";
+const requestedPaymentInvoiceId=params.get("invoice_id")||hashParams.get("invoice_id")||"";
 let token=urlToken;
 try{
 if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
@@ -719,11 +720,13 @@ token=urlToken;
 }
 // Keep the token in this page's memory if sessionStorage is unavailable,
 // but always remove it from the address bar and subsequent referrer URLs.
-if(urlToken){
+if(urlToken||requestedPaymentInvoiceId){
 params.delete("token");
+params.delete("invoice_id");
 const cleanUrl=new URL(window.location.href);
 cleanUrl.searchParams.delete("token");
-if(hashParams.has("token"))cleanUrl.hash="";
+cleanUrl.searchParams.delete("invoice_id");
+if(hashParams.has("token")||hashParams.has("invoice_id"))cleanUrl.hash="";
 window.history.replaceState(window.history.state,"",cleanUrl.toString());
 }
 let portalDocuments=[];
@@ -1888,6 +1891,22 @@ try{
     }
 
     render(data,onboarding);
+    if(requestedPaymentInvoiceId){
+        const targetInvoice=(Array.isArray(data.invoices)?data.invoices:[]).find(function(item){return String(item&&item.id||"")===String(requestedPaymentInvoiceId)});
+        const canOpenPaystack=!!targetInvoice&&isClientInvoicePayable(targetInvoice)&&!!targetInvoice.online_payment_enabled&&invoicePaymentProvider(targetInvoice)==="paystack"&&String(targetInvoice.currency||"ZAR").toUpperCase()==="ZAR";
+        if(canOpenPaystack){
+            openFinancialModal("invoice",targetInvoice,null);
+        }else{
+            const financeSection=document.getElementById("finances-section");
+            if(financeSection){
+                const notice=document.createElement("div");
+                notice.className="finance-payment-guidance";
+                notice.setAttribute("role","status");
+                notice.textContent="This invoice is no longer eligible for Paystack payment. Please contact Swayphics for assistance.";
+                financeSection.insertBefore(notice,financeSection.firstChild);
+            }
+        }
+    }
     checkPaymentReturn();
 }catch(error){
     renderPortalError("Unable to open portal",error&&error.message||"This portal link is invalid or has expired.");
