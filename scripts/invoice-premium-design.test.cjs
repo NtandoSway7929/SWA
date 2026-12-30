@@ -20,6 +20,10 @@ function extract(startMarker, endMarker, label) {
 
 const pdf = extract("async function buildPdf(", "\nfunction emailHtml(", "PDF invoice renderer");
 const email = extract("function emailHtml(", "\nDeno.serve(", "invoice email renderer");
+const portal = fs.readFileSync(
+    path.join(root, "client-portal", "index.html"),
+    "utf8"
+);
 
 assert.equal((source.match(/async function buildPdf\(/g) || []).length, 1);
 assert.equal((source.match(/function emailHtml\(/g) || []).length, 1);
@@ -41,7 +45,8 @@ for (const label of [
 }
 
 assert.doesNotMatch(pdf, /EMPOWERING THROUGH DESIGN/i, "PDF must not repeat the brand slogan");
-assert.ok(pdf.includes("PAY WITH PAYSTACK"), "PDF must include the Paystack payment section");
+assert.ok(pdf.includes("PAY ONLINE WITH PAYSTACK"), "PDF must include the Paystack payment section");
+assert.ok(pdf.includes("url.searchParams.set(\"invoice_id\", invoiceId)"), "Generated payment URL must identify the exact invoice");
 assert.ok(pdf.includes("PDFString.of(url)"), "PDF payment action must be a clickable URI link");
 assert.ok(pdf.includes("startContinuation("), "PDF must paginate long invoices");
 assert.ok(pdf.includes("pdfDoc.getPages()"), "PDF must add page numbering after pagination");
@@ -67,7 +72,7 @@ for (const label of [
 
 assert.doesNotMatch(email, /EMPOWERING THROUGH DESIGN/i, "Invoice email must not include the brand slogan");
 assert.ok(email.includes("paymentUrl"), "Invoice email must support an invoice-specific payment link");
-assert.ok(email.includes("OPEN SECURE PAYMENT PORTAL"), "Invoice email must include the Paystack portal CTA");
+assert.ok(email.includes("OPEN PAYSTACK PAYMENT"), "Invoice email must include the Paystack portal CTA");
 assert.ok(email.includes("escapeHtml(item.description)"), "Email must safely render service descriptions");
 assert.ok(email.includes("escapeHtml(invoice.notes)"), "Email must safely render invoice notes");
 assert.ok(email.includes("invoice.amount_outstanding"), "Email must display the outstanding balance");
@@ -82,5 +87,8 @@ assert.ok(source.includes("attachments: ["), "Invoice email must continue attach
 assert.ok(source.includes('from("client_portal_tokens")'), "Invoice payment links must use the existing private portal-token system");
 assert.ok(source.includes('crypto.subtle.digest('), "Only the portal token hash must be persisted");
 assert.ok(source.includes('new URL("https://clients.swayphics.co.za/")'), "Payment links must open the canonical secure client portal");
+assert.ok(portal.includes('params.get("invoice_id")'), "Client portal must read the invoice-specific payment route");
+assert.ok(portal.includes('openFinancialModal("invoice",targetInvoice,null)'), "Client portal must open the linked invoice payment modal");
+assert.ok(portal.includes('searchParams.delete("invoice_id")'), "Client portal must remove the invoice route from the browser address bar");
 
 console.log("Premium invoice PDF and email design contracts passed.");
