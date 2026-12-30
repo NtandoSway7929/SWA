@@ -62,7 +62,7 @@ function escapeHtml(value: unknown) {
     .replaceAll("'", "&#039;");
 }
 
-async function createClientPortalPaymentUrl(authSupabase: any, clientId: string, createdBy: string) {
+async function createClientPortalPaymentUrl(authSupabase: any, clientId: string, createdBy: string, invoiceId: string) {
   const randomBytes = crypto.getRandomValues(new Uint8Array(32));
   let tokenBytes = "";
   for (const byte of randomBytes) tokenBytes += String.fromCharCode(byte);
@@ -95,6 +95,7 @@ async function createClientPortalPaymentUrl(authSupabase: any, clientId: string,
 
   const url = new URL("https://clients.swayphics.co.za/");
   url.searchParams.set("token", token);
+  url.searchParams.set("invoice_id", invoiceId);
   return url.toString();
 }
 
@@ -692,7 +693,7 @@ async function buildPdf(
       borderColor: BORDER,
       borderWidth: 0.65,
     });
-    page.drawText("PAY WITH PAYSTACK", {
+    page.drawText("PAY ONLINE WITH PAYSTACK", {
       x: margin + 13,
       y: y - 17,
       size: 7,
@@ -712,7 +713,7 @@ async function buildPdf(
       height: buttonHeight,
       color: BRAND,
     });
-    page.drawText("OPEN SECURE PAYMENT PORTAL", {
+    page.drawText("OPEN PAYSTACK PAYMENT", {
       x: buttonX + 9,
       y: buttonY + 8,
       size: 6.1,
@@ -722,7 +723,7 @@ async function buildPdf(
     addPdfLinkAnnotation(page, paymentUrl, buttonX, buttonY, buttonWidth, buttonHeight);
     drawWrapped(
       page,
-      "Continue to your invoice-specific Paystack checkout through the secure Swayphics client portal.",
+      "Your invoice opens in the secure Swayphics client portal, where you can continue to Paystack checkout.",
       margin + 204,
       y - 33,
       contentWidth - 218,
@@ -932,7 +933,7 @@ function emailHtml(
     '<td style="color:#D3DCE8;font-size:10px;font-weight:700;letter-spacing:.14em;">' + totalLabel + "</td>",
     '<td style="text-align:right;color:#FFFFFF;font-size:23px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;">' + escapeHtml(money(payableAmount)) + "</td>",
     "</tr></table></div>",
-    paymentUrl ? '<div style="margin-top:25px;padding:20px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:8px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">PAY WITH PAYSTACK</div><p style="margin:0 0 14px;color:#687487;font-size:12px;line-height:1.65;">Continue to your invoice-specific Paystack checkout through the secure Swayphics client portal.</p><a href="' + escapeHtml(paymentUrl) + '" style="display:inline-block;padding:12px 18px;background:#002096;color:#FFFFFF;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.02em;">OPEN SECURE PAYMENT PORTAL</a></div>' : "",
+    paymentUrl ? '<div style="margin-top:25px;padding:20px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:8px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">PAY ONLINE WITH PAYSTACK</div><p style="margin:0 0 14px;color:#687487;font-size:12px;line-height:1.65;">Your invoice opens in the secure Swayphics client portal, where you can continue to Paystack checkout.</p><a href="' + escapeHtml(paymentUrl) + '" style="display:inline-block;padding:12px 18px;background:#002096;color:#FFFFFF;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.02em;">OPEN PAYSTACK PAYMENT</a></div>' : "",
     invoice.notes ? '<div style="margin-top:25px;padding:17px 19px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:7px;font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">PROJECT NOTES</div><div style="font-size:12px;line-height:1.7;color:#687487;">' + escapeHtml(invoice.notes) + "</div></div>" : "",
     settings.payment_instructions ? '<div style="margin-top:24px;font-size:12px;line-height:1.75;color:#687487;"><strong style="color:#26303C;">Payment instructions</strong><br>' + escapeHtml(settings.payment_instructions) + "</div>" : "",
     hasBankingDetails ? '<div style="margin-top:18px;padding:19px 20px;background:#F7F9FC;border:1px solid #E7EBF2;"><div style="margin-bottom:11px;font-size:10px;font-weight:700;letter-spacing:.13em;color:#002096;">BANKING DETAILS</div><div style="font-size:12px;line-height:1.85;color:#687487;">' + bankingDetails.join("<br>") + "</div>" + (settings.account_number ? '<div style="margin-top:14px;padding:13px 15px;background:#FFFFFF;border:1px solid #E7EBF2;"><div style="font-size:9px;font-weight:700;letter-spacing:.13em;color:#002096;">ACCOUNT NUMBER</div><div style="margin-top:7px;font-family:Consolas,Menlo,monospace;font-size:17px;font-weight:700;letter-spacing:.07em;color:#202B3A;user-select:text;-webkit-user-select:text;">' + escapeHtml(String(settings.account_number)) + "</div></div>" : "") + "</div>" : "",
@@ -1291,6 +1292,7 @@ Deno.serve(async (req) => {
         authSupabase,
         String(invoice.client_id),
         String(userData.user.id),
+        String(invoice.id),
       );
     }
 
