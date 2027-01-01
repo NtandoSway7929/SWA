@@ -16,14 +16,18 @@ on:
       - "admin-dashboard/admin-workspace.css"
       - "admin-dashboard/index.html"
       - "admin-dashboard/proposal-delivery.js"
+      - "client-portal/index.html"
       - "admin-dashboard/proposal-delivery.css"
       - "admin-dashboard/proposal-sales-handoff.css"
       - "proposal-review/index.html"
       - "scripts/proposal-delivery.test.cjs"
+      - "scripts/prospect-portal.test.cjs"
       - "supabase/migrations/20261128110000_swayphics_proposal_delivery_acceptance.sql"
+      - "supabase/migrations/20270101183000_swayphics_prospect_portal_and_proposal_workspace.sql"
       - "supabase/tests/proposal-review-baseline.sql"
       - "supabase/tests/proposal-review-workflow.test.sql"
       - "supabase/tests/proposal-delivery_sql_syntax_check.py"
+      - "scripts/proposal-delivery.test.cjs"
       - "admin-dashboard/proposal-sales-handoff.js"
       - "scripts/proposal-sales-handoff.test.cjs"
       - "supabase/migrations/20261128120000_swayphics_accepted_quote_sales_handoff.sql"
@@ -77,6 +81,7 @@ jobs:
             node --check admin-dashboard/proposal-delivery.js
             node scripts/proposal-delivery.test.cjs
           fi
+          node scripts/prospect-portal.test.cjs
           if [ -f admin-dashboard/proposal-sales-handoff.js ]; then
             node --check admin-dashboard/proposal-sales-handoff.js
             node scripts/proposal-sales-handoff.test.cjs
