@@ -1,2 +1,63 @@
 .proposal-delivery-static{opacity:.72;cursor:default!important}
 button[data-proposal-delivery-action]:disabled{opacity:.72}
+
+
+/* Prospect workspace brief dialog */
+.sway-prospect-brief-dialog{
+  width:min(920px,calc(100vw - 32px));
+  max-width:920px;
+  max-height:min(88vh,920px);
+  margin:auto;
+  padding:0;
+  border:1px solid rgba(0,32,150,.12);
+  border-radius:18px;
+  background:#fff;
+  color:#182235;
+  box-shadow:0 24px 80px rgba(8,24,61,.22);
+}
+.sway-prospect-brief-dialog::backdrop{background:rgba(8,18,43,.58);backdrop-filter:blur(3px)}
+.sway-prospect-brief-header{
+  position:sticky;
+  top:0;
+  z-index:2;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:18px;
+  padding:22px 24px;
+  border-bottom:1px solid rgba(0,32,150,.1);
+  background:#fff;
+}
+.sway-prospect-brief-eyebrow{
+  color:#3157a8;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.09em;
+}
+.sway-prospect-brief-header h2{margin:7px 0 4px;color:#14213a;font-size:22px;font-weight:800}
+.sway-prospect-brief-header p{margin:0;color:#68758a;font-size:12px;line-height:1.55}
+.sway-prospect-brief-close{
+  flex:0 0 auto;
+  min-height:34px;
+  padding:7px 12px;
+  border:1px solid rgba(0,32,150,.15);
+  border-radius:8px;
+  background:#fff;
+  color:#18377d;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+.sway-prospect-brief-section{padding:18px 24px;border-bottom:1px solid rgba(0,32,150,.08)}
+.sway-prospect-brief-section h3{margin:0 0 12px;color:#18377d;font-size:14px;font-weight:800}
+.sway-prospect-brief-field{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:14px;padding:8px 0}
+.sway-prospect-brief-field span{color:#69768b;font-size:11px;font-weight:700}
+.sway-prospect-brief-field p{margin:0;color:#1d293d;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.sway-prospect-brief-empty{margin:0;color:#69768b;font-size:12px;line-height:1.6}
+@media(max-width:640px){
+  .sway-prospect-brief-dialog{width:calc(100vw - 16px);max-height:92vh;border-radius:13px}
+  .sway-prospect-brief-header{padding:17px}
+  .sway-prospect-brief-header h2{font-size:18px}
+  .sway-prospect-brief-section{padding:15px 17px}
+  .sway-prospect-brief-field{grid-template-columns:1fr;gap:3px;padding:7px 0}
+}
