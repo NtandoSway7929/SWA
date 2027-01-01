@@ -526,7 +526,7 @@ assert.ok(
 );
 assert.ok(
     dashboardHtml.includes("admin-dashboard-redesign.css?v=20261222-mobile-drawer-transition-disabled-7") &&
-    dashboardHtml.includes("admin-experience-refinement.css?v=20261227-admin-experience-2"),
+    dashboardHtml.includes("admin-experience-refinement.css?v=20261228-mobile-overlay-stack-1"),
     "the browser must load the consolidated visual system and the final refinement stylesheet"
 );
 assert.ok(!dashboardHtml.includes(">Authenticated<"), "the top bar must not display a redundant authenticated label");
