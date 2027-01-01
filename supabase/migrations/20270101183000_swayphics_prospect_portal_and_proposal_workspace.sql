@@ -87,7 +87,8 @@ begin
             using errcode = 'P0002';
     end if;
 
-    if v_lead.converted_client_id is not null or v_lead.status = 'won' then
+    if v_lead.converted_client_id is not null
+       or lower(coalesce(v_lead.status, '')) in ('won', 'lost', 'not interested') then
         raise exception 'This prospect has already been converted. Use the client portal instead.'
             using errcode = '55000';
     end if;
@@ -186,7 +187,7 @@ begin
       from public.leads l
      where l.id = v_token.lead_id
        and l.converted_client_id is null
-       and l.status not in ('won', 'lost')
+       and lower(coalesce(l.status, '')) not in ('won', 'lost', 'not interested')
        and (
            not coalesce(l.email_consent_required, false)
            or l.email_consent_status = 'granted'
@@ -326,6 +327,21 @@ begin
         return jsonb_build_object('ok', false, 'error', 'This prospect portal link is invalid or has expired.');
     end if;
 
+    if exists (
+        select 1 from public.leads l
+        where l.id = v_token.lead_id
+          and (
+              l.converted_client_id is not null
+              or lower(coalesce(l.status, '')) in ('won', 'lost', 'not interested')
+              or (
+                  coalesce(l.email_consent_required, false)
+                  and l.email_consent_status <> 'granted'
+              )
+          )
+    ) then
+        return jsonb_build_object('ok', false, 'error', 'This prospect workspace is no longer available.');
+    end if;
+
     select *
       into v_row
       from public.swayphics_lead_portal_onboarding o
@@ -417,7 +433,7 @@ begin
         where l.id = v_token.lead_id
           and (
               l.converted_client_id is not null
-              or l.status in ('won', 'lost')
+              or lower(coalesce(l.status, '')) in ('won', 'lost', 'not interested')
               or (
                   coalesce(l.email_consent_required, false)
                   and l.email_consent_status <> 'granted'
@@ -538,6 +554,7 @@ set search_path = ''
 as $function$
 declare
     v_token public.swayphics_lead_portal_tokens%rowtype;
+    v_lead public.leads%rowtype;
     v_quote public.quotes%rowtype;
     v_link public.quote_review_links%rowtype;
     v_existing public.quote_review_responses%rowtype;
@@ -583,12 +600,50 @@ begin
         raise exception 'This portal has reached its daily request limit.' using errcode = '55000';
     end if;
 
+    select * into v_lead
+      from public.leads l
+     where l.id = v_token.lead_id
+       and l.converted_client_id is null
+       and lower(coalesce(l.status, '')) not in ('won', 'lost', 'not interested')
+       and (
+           not coalesce(l.email_consent_required, false)
+           or l.email_consent_status = 'granted'
+       )
+     for update;
+    if not found then
+        raise exception 'This prospect workspace is no longer available.' using errcode = '55000';
+    end if;
+
     select * into v_quote
       from public.quotes q
      where q.id = p_quote_id
        and q.lead_id = v_token.lead_id
      for update;
-    if not found or v_quote.status <> 'sent' then
+    if not found then
+        raise exception 'This quotation is no longer available in this prospect workspace.' using errcode = '55000';
+    end if;
+
+    -- Make acceptance idempotent when the response commits but the browser
+    -- loses the RPC response and retries with the same prospect token.
+    select * into v_existing
+      from public.quote_review_responses r
+     where r.quote_id = v_quote.id
+       and r.proposal_version_id = v_quote.proposal_version_id
+     order by r.submitted_at desc
+     limit 1;
+    if found then
+        return jsonb_build_object(
+            'success', true, 'already_submitted', true,
+            'decision', v_existing.decision, 'quote_id', v_existing.quote_id,
+            'submitted_at', v_existing.submitted_at,
+            'terms_accepted', v_existing.terms_accepted,
+            'terms_url', v_existing.terms_url,
+            'terms_document_sha', v_existing.terms_document_sha,
+            'acceptance_statement', v_existing.acceptance_statement
+        );
+    end if;
+
+    if v_quote.status <> 'sent' then
         raise exception 'This quotation is no longer awaiting a response.' using errcode = '55000';
     end if;
     if v_quote.valid_until is not null
