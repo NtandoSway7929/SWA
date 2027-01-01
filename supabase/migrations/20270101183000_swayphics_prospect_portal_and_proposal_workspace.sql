@@ -815,6 +815,41 @@ for each row
 when (new.converted_client_id is not null and old.converted_client_id is null)
 execute function public.transfer_swayphics_lead_portal_onboarding_to_client();
 
+create or replace function public.admin_revoke_swayphics_lead_portal(
+    p_lead_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+    v_revoked integer := 0;
+begin
+    if auth.uid() is null or not public.is_swayphics_admin() then
+        raise exception 'Only an authenticated Swayphics administrator can revoke prospect portal access.'
+            using errcode = '42501';
+    end if;
+    if not exists (select 1 from public.leads where id = p_lead_id) then
+        raise exception 'The prospect record could not be found.'
+            using errcode = 'P0002';
+    end if;
+
+    update public.swayphics_lead_portal_tokens
+       set active = false
+     where lead_id = p_lead_id
+       and active = true;
+    get diagnostics v_revoked = row_count;
+
+    return jsonb_build_object('ok', true, 'revoked_count', v_revoked);
+end;
+$function$;
+
+revoke all on function public.admin_revoke_swayphics_lead_portal(uuid)
+    from public, anon;
+grant execute on function public.admin_revoke_swayphics_lead_portal(uuid)
+    to authenticated;
+
 revoke all on function public.admin_issue_swayphics_lead_portal(uuid)
     from public, anon;
 grant execute on function public.admin_issue_swayphics_lead_portal(uuid)
