@@ -280,7 +280,7 @@
         (goals ? "<h3>Project goals</h3>" + goals : "") +
         "<h3>Next steps</h3>" +
         '<ol style="padding-left:20px;line-height:1.7;">' +
-          "<li>Review and accept the quotation.</li>" +
+          "<li>Accept the quotation.</li>" +
           "<li>Sign the service agreement.</li>" +
           "<li>Pay the initial deposit to schedule the project.</li>" +
         "</ol>" +
