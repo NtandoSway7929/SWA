@@ -1075,7 +1075,8 @@ other:{label:"Another Swayphics service",fields:[
 };
 function selectedOnboardingServices(data,onboarding){
 const allowed=Object.keys(SERVICE_ONBOARDING_FIELDS),context=onboarding&&onboarding.service_context||{};
-if(Array.isArray(context.selected_services))return Array.from(new Set(context.selected_services.filter(x=>allowed.includes(x))));
+const saved=Array.isArray(context.selected_services)?Array.from(new Set(context.selected_services.filter(x=>allowed.includes(x)))):[];
+if(saved.length)return saved;
 const client=data&&data.client||{},projects=Array.isArray(data&&data.projects)?data.projects:[];
 const signal=[client.service_interest,client.notes].concat(projects.map(p=>[p.service,p.name].join(" "))).join(" ").toLowerCase();
 if(/google business|google profile|google maps|\bgbp\b/.test(signal))return ["google_business_profile"];
