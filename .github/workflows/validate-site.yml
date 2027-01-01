@@ -400,6 +400,15 @@ jobs:
           node --check cloudflare/workers/bof-discovery-gateway/src/index.js
           node --test scripts/bof-discovery-gateway.test.cjs
 
+      - name: Test BOF production integration, workbench and public gateway
+        run: |
+          node --check admin-dashboard/business-assessments.js
+          node --check admin-dashboard/business-assessment-lead-history.js
+          node --check cloudflare/workers/bof-public-gateway/src/index.js
+          node --check supabase/functions/submit-business-assessment/rules.mjs
+          node --check supabase/functions/submit-business-assessment/request-security.mjs
+          node --test scripts/bof-production-integration.test.cjs
+
   required-check:
     name: required-check
     runs-on: ubuntu-latest

@@ -89,3 +89,8 @@ verify_jwt = false
 # P2 reconciliation is admin-authenticated in the handler and read-only against Calendar.
 [functions.swayphics-calendar-reconcile]
 verify_jwt = true
+
+# Public Business Opportunity Finder diagnostic submission and report-token lookup.
+# Origin, payload schema, rate limits and idempotency are enforced inside the handler.
+[functions.submit-business-assessment]
+verify_jwt = false

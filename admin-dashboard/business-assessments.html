@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="theme-color" content="#002096">
+    <meta name="description" content="Private Swayphics Business Opportunity Finder internal research workbench.">
+    <title>Business Opportunity Finder | Swayphics Admin</title>
+    <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="business-assessments.css?v=20270102-bof-workbench-1">
+    <script src="business-assessments.js?v=20270102-bof-workbench-1" defer></script>
+</head>
+<body class="sway-bof-workbench">
+    <div class="bof-wb-shell">
+        <header class="bof-wb-header">
+            <div class="bof-wb-brand-wrap">
+                <a class="bof-wb-brand" href="index.html" aria-label="Return to Swayphics Admin Dashboard">
+                    <img src="/swayphics-logo-320.webp" alt="Swayphics" width="142" height="27">
+                    <span class="bof-wb-env-label">Administration</span>
+                </a>
+            </div>
+            <nav class="bof-wb-header-actions" aria-label="Workbench navigation">
+                <a class="bof-wb-link-btn" href="index.html">Admin dashboard</a>
+                <a class="bof-wb-link-btn" href="/business-opportunity-finder/" target="_blank" rel="noopener noreferrer">Public diagnostic</a>
+                <button class="bof-wb-primary-btn" id="bof-open-new-research" type="button" hidden>New business research</button>
+            </nav>
+        </header>
+
+        <main class="bof-wb-main">
+            <section class="bof-wb-intro" aria-labelledby="bof-wb-title">
+                <div class="bof-wb-intro-copy">
+                    <h1 id="bof-wb-title">Business Opportunity Finder</h1>
+                    <p>Initiate proactive business research, record verified evidence, grade commercial opportunities and promote qualified prospects into Swayphics CRM and proposals.</p>
+                </div>
+                <div class="bof-wb-intro-actions">
+                    <button class="bof-wb-secondary-btn" id="bof-refresh" type="button">Refresh dossiers</button>
+                </div>
+            </section>
+
+            <div class="bof-wb-status" id="bof-status" role="status" aria-live="polite">Verifying your Swayphics administrator session...</div>
+
+            <section class="bof-wb-app" id="bof-app" hidden>
+                <section class="bof-wb-new-panel" id="bof-new-research-panel" aria-labelledby="bof-new-title" hidden>
+                    <div class="bof-wb-panel-head">
+                        <div>
+                            <h2 id="bof-new-title">New business research</h2>
+                            <p>Create an internal business intelligence dossier. A website is optional; businesses with limited or no digital presence are fully supported.</p>
+                        </div>
+                        <button class="bof-wb-ghost-btn" id="bof-close-new-research" type="button">Close</button>
+                    </div>
+                    <form id="bof-new-research-form" class="bof-wb-form-grid">
+                        <div class="bof-wb-field">
+                            <label for="bof-new-trading-name">Business trading name</label>
+                            <input id="bof-new-trading-name" name="business_name" type="text" maxlength="160" required placeholder="e.g. Veld &amp; Kiln Roasters">
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-registered-name">Registered business name (optional)</label>
+                            <input id="bof-new-registered-name" name="registered_name" type="text" maxlength="160" placeholder="e.g. Veld and Kiln (Pty) Ltd">
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-industry">Industry</label>
+                            <select id="bof-new-industry" name="industry" required>
+                                <option value="salon_beauty">Salon, beauty or wellness</option>
+                                <option value="trades_home">Trades, maintenance or home services</option>
+                                <option value="hospitality_food">Food, cafe or hospitality</option>
+                                <option value="retail_ecommerce">Retail, fashion or online store</option>
+                                <option value="professional_services">Consulting, legal, finance or professional services</option>
+                                <option value="health_clinic">Clinic, dental or private healthcare</option>
+                                <option value="automotive_logistics">Automotive, transport or logistics</option>
+                                <option value="construction_engineering">Construction, engineering or corporate tenders</option>
+                                <option value="education_training">Education, coaching or training</option>
+                                <option value="events_creative">Events, photography or creative studio</option>
+                                <option value="other">Other business sector</option>
+                            </select>
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-model">Business model</label>
+                            <select id="bof-new-model" name="business_model">
+                                <option value="local_appointment">Local appointment or booking service</option>
+                                <option value="quote_led_service">Quote-led service or trade</option>
+                                <option value="walk_in_retail">Walk-in retail or hospitality</option>
+                                <option value="ecommerce_product">Product or e-commerce</option>
+                                <option value="b2b_corporate">B2B, corporate or tender supplier</option>
+                                <option value="hybrid">Hybrid model</option>
+                            </select>
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-location">Location (city, town or province)</label>
+                            <input id="bof-new-location" name="location" type="text" maxlength="160" required placeholder="e.g. Mbombela, Mpumalanga">
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-website">Website URL (optional)</label>
+                            <input id="bof-new-website" name="website_url" type="url" maxlength="2048" placeholder="Leave blank if the business has no website">
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-gbp">Google Business Profile URL (optional)</label>
+                            <input id="bof-new-gbp" name="google_business_url" type="url" maxlength="2048" placeholder="https://maps.google.com/...">
+                        </div>
+                        <div class="bof-wb-field">
+                            <label for="bof-new-social">Public social profile URL (optional)</label>
+                            <input id="bof-new-social" name="social_url" type="url" maxlength="2048" placeholder="https://instagram.com/... or Facebook / LinkedIn">
+                        </div>
+                        <div class="bof-wb-field bof-wb-field-full">
+                            <label for="bof-new-other-source">Other public source or directory URL (optional)</label>
+                            <input id="bof-new-other-source" name="other_source_url" type="url" maxlength="2048" placeholder="e.g. CIPC, tender portal, industry directory">
+                        </div>
+                        <div class="bof-wb-field bof-wb-field-full">
+                            <label for="bof-new-notes">Initial research focus or context (optional)</label>
+                            <textarea id="bof-new-notes" name="qualification_notes" rows="2" maxlength="800" placeholder="Why is this business being researched? Note any known strengths or friction."></textarea>
+                        </div>
+                        <div class="bof-wb-form-actions bof-wb-field-full">
+                            <button class="bof-wb-primary-btn" id="bof-create-research-btn" type="submit">Create intelligence dossier</button>
+                            <span class="bof-wb-inline-status" id="bof-new-research-status" role="status" aria-live="polite"></span>
+                        </div>
+                    </form>
+                </section>
+
+                <div class="bof-wb-toolbar">
+                    <label class="bof-wb-search">
+                        <span>Search dossiers</span>
+                        <input id="bof-search" type="search" placeholder="Business name, location, industry or reference" autocomplete="off">
+                    </label>
+                    <div class="bof-wb-filters" role="group" aria-label="Filter dossiers">
+                        <button type="button" data-bof-filter="all" aria-pressed="true">All</button>
+                        <button type="button" data-bof-filter="internal_research" aria-pressed="false">Internal research</button>
+                        <button type="button" data-bof-filter="public_diagnostic" aria-pressed="false">Public diagnostic</button>
+                        <button type="button" data-bof-filter="contact_requested" aria-pressed="false">Contact requested</button>
+                        <button type="button" data-bof-filter="qualified_for_outreach" aria-pressed="false">Qualified</button>
+                        <button type="button" data-bof-filter="converted" aria-pressed="false">Converted</button>
+                    </div>
+                </div>
+
+                <div class="bof-wb-grid">
+                    <aside class="bof-wb-list-panel" aria-labelledby="bof-list-heading">
+                        <div class="bof-wb-list-head">
+                            <h2 id="bof-list-heading">Research history</h2>
+                            <span class="bof-wb-count" id="bof-count">0 dossiers</span>
+                        </div>
+                        <div class="bof-wb-record-list" id="bof-record-list">
+                            <p class="bof-wb-empty">No business dossiers found yet.</p>
+                        </div>
+                    </aside>
+
+                    <section class="bof-wb-detail-panel" id="bof-detail" aria-labelledby="bof-detail-heading">
+                        <div class="bof-wb-placeholder" id="bof-detail-placeholder">
+                            <h2 id="bof-detail-heading">Select a dossier or start new research</h2>
+                            <p>Choose an assessment from the list to inspect its evidence ledger, six-category opportunity analysis, confidence levels and CRM handoff controls.</p>
+                        </div>
+                        <div id="bof-detail-content" hidden></div>
+                    </section>
+                </div>
+
+                <section class="bof-wb-engine-notice" aria-label="Automated research engine status">
+                    <strong>Automated research engine status (Native SearXNG + Crawl4AI):</strong>
+                    <span>Disabled by default until a verified native Ubuntu 24.04 research host is connected via Cloudflare Tunnel. All analyst evidence recorded here is stored in the append-only manual evidence ledger with full source attribution.</span>
+                </section>
+            </section>
+        </main>
+
+        <footer class="bof-wb-footer">
+            <span>© Swayphics</span>
+            <span>Private Business Intelligence Workbench</span>
+        </footer>
+    </div>
+</body>
+</html>

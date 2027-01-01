@@ -37,8 +37,8 @@ if [[ "$ID" != "ubuntu" || "$VERSION_ID" != "24.04" ]]; then
   exit 1
 fi
 ARCH="$(dpkg --print-architecture)"
-if [[ "$ARCH" != "arm64" ]]; then
-  echo "This pilot targets OCI Ampere A1 ARM64 (arm64). Found: $ARCH." >&2
+if [[ "$ARCH" != "arm64" && "$ARCH" != "amd64" ]]; then
+  echo "This native Ubuntu 24.04 deployment supports amd64 or arm64 hosts. Found: $ARCH." >&2
   exit 1
 fi
 
