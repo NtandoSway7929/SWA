@@ -28,6 +28,18 @@ assert.match(migration,/service_context=excluded\.service_context/);
 assert.match(admin,/serviceContext = row && row\.service_context/);
 assert.match(admin,/serviceRequirementsHtml/);
 assert.match(admin,/Service-specific requirements/);
+const selectionStart=portal.indexOf("function selectedOnboardingServices(");
+const selectionEnd=portal.indexOf("\\nfunction serviceSelectionMarkup",selectionStart);
+assert.ok(selectionStart>=0&&selectionEnd>selectionStart,"service preselection helper must be independently testable.");
+const selectionContext={SERVICE_ONBOARDING_FIELDS:{google_business_profile:{},website:{},brand_identity:{},social_media:{},graphic_design:{},content_creation:{},digital_marketing:{},other:{}}};
+vm.runInNewContext(portal.slice(selectionStart,selectionEnd)+"\\nthis.select=selectedOnboardingServices;",selectionContext);
+assert.deepEqual(Array.from(selectionContext.select({client:{}},{status:"draft"})),[],"new prospects must choose a service rather than inherit a website default.");
+assert.deepEqual(Array.from(selectionContext.select({client:{service_interest:"Google Business Profile optimisation"}},{status:"draft"})),["google_business_profile"],"known GBP interest must preselect the GBP module.");
+assert.deepEqual(Array.from(selectionContext.select({client:{}},{id:"legacy-onboarding",service_context:{}})),["website"],"legacy website onboarding must retain its historical classification.");
+assert.match(portal,/if\\(key==="catalogue"\\)return has\\(\\["website","social_media","digital_marketing","content_creation"\\]\\)/);
+assert.match(portal,/if\\(key==="offers"\\)return has\\(\\["website","social_media","content_creation","digital_marketing"\\]\\)/);
+assert.match(portal,/if\\(key==="journey"\\)return has\\(\\["website","social_media","digital_marketing"\\]\\)/);
+
 
 for(const [index,match] of Array.from(portal.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)).entries()) {
   if(match[1].trim()) new vm.Script(match[1],{filename:"client-portal-inline-"+index+".js"});
