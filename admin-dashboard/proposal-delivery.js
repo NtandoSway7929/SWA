@@ -224,14 +224,14 @@
 
   function emailParagraph(value) {
     return String(value || "").trim()
-      ? "<p>" + escapeHtml(String(value).trim()).replace(/\\r?\\n/g, "<br>") + "</p>"
+      ? "<p>" + escapeHtml(String(value).trim()).replace(/\r?\n/g, "<br>") + "</p>"
       : "";
   }
 
   function emailBulletList(value) {
-    var lines = String(value || "").split(/\\r?\\n/)
+    var lines = String(value || "").split(/\r?\n/)
       .map(function (line) {
-        return line.replace(/^\\s*(?:[•*\\-]|\\d+[.)])\\s*/, "").trim();
+        return line.replace(/^\s*(?:[•*\-]|\d+[.)])\s*/, "").trim();
       })
       .filter(Boolean);
     if (!lines.length) return "";
@@ -279,7 +279,7 @@
         (bigIdea ? "<h3>The big idea</h3>" + emailParagraph(bigIdea) : "") +
         (goals ? "<h3>Project goals</h3>" + goals : "") +
         "<h3>Next steps</h3>" +
-        "<ol style=\\"padding-left:20px;line-height:1.7;\\">" +
+        '<ol style="padding-left:20px;line-height:1.7;">' +
           "<li>Review and accept the quotation.</li>" +
           "<li>Sign the service agreement.</li>" +
           "<li>Pay the initial deposit to schedule the project.</li>" +
