@@ -141,13 +141,19 @@ function rateLimitedResponse(retryAfter: number, origin: string) {
     );
 }
 
-async function resolveTrustedIp(request: Request, rawBody: string) {
+async function resolveTrustedIp(request: Request, rawBody: string): Promise<{ ip: string | null; status: number; error?: string }> {
     if (EDGE_GATEWAY_SECRET) {
         const edgeCheck = await verifyEdgeGatewaySignature(request, rawBody, EDGE_GATEWAY_SECRET);
-        if (!edgeCheck.verified) return null;
-        return edgeCheck.edgeIp ?? null;
+        if (!edgeCheck.verified) {
+            return { ip: null, status: 403, error: "Forbidden: valid Swayphics edge gateway signature required." };
+        }
+        return { ip: edgeCheck.edgeIp ?? null, status: 200 };
     }
-    return getTrustedClientIp(request);
+    const ip = getTrustedClientIp(request);
+    if (!ip) {
+        return { ip: null, status: 503, error: "Assessment submission is temporarily unavailable. Please try again." };
+    }
+    return { ip, status: 200 };
 }
 
 async function completeAssessment(
@@ -386,10 +392,11 @@ Deno.serve(async (request) => {
         return jsonResponse({ ok: true, accepted: true }, 200, origin);
     }
 
-    const clientIp = await resolveTrustedIp(request, rawBody);
-    if (!clientIp) {
-        return jsonResponse({ error: "Assessment submission is temporarily unavailable. Please try again." }, 503, origin);
+    const ipResult = await resolveTrustedIp(request, rawBody);
+    if (!ipResult.ip) {
+        return jsonResponse({ error: ipResult.error || "Assessment submission is temporarily unavailable. Please try again." }, ipResult.status, origin);
     }
+    const clientIp = ipResult.ip;
 
     const supabase = createServiceClient();
 

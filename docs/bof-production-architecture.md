@@ -11,9 +11,9 @@
 1. **Public Guided Business Diagnostic (`https://swayphics.co.za/business-opportunity-finder/`)**
    - Files: `business-opportunity-finder/index.html`, `business-opportunity-finder.css`, `business-opportunity-finder.js`, `bof-discovery-core.js`.
    - Adaptive 5-step diagnostic working for businesses with or without a website.
-   - Persists completed assessments to `POST https://sqifhribgsqfaxgtobsa.supabase.co/functions/v1/submit-business-assessment` (`action: "complete_assessment"`).
+   - Persists completed assessments to `POST https://swayphics.co.za/api/bof/assessments` (first-party Cloudflare Worker gateway `swayphics-bof-public-gateway` forwarding HMAC-signed requests to `submit-business-assessment` v13 on Supabase `sqifhribgsqfaxgtobsa`).
    - Generates an evidence-labelled 6-category report (`Customer acquisition`, `Conversion architecture`, `Operations and response`, `Brand and credibility`, `Retention and reputation`, `Competitive advantage`) mapped to live Swayphics Investment packages (`Starter` R3,499, `Launch` R9,499, `Growth` R15,499) and individual services.
-   - Supports Print / Save as PDF, Copy summary, `#report=...` revisit links, and an optional post-report consultation request (`action: "request_contact"` -> `public.website_enquiries` with `source = 'Business Opportunity Finder'`).
+   - Supports Print / Save as PDF, Copy summary, secure 30-day database-backed `#report_token=...` revisit links (`action: "lookup_report"`), and an optional post-report consultation request (`action: "request_contact"` -> `public.website_enquiries` with `source = 'Business Opportunity Finder'`).
    - Completely separate from `https://insights.swayphics.co.za/business-presence-check/`.
 
 2. **Internal BOF Research Workbench (`https://admin.swayphics.co.za/admin-dashboard/business-assessments.html`)**
@@ -48,7 +48,9 @@ supabase db push
 # 2. Deploy hardened submit-business-assessment Edge Function (pinned @supabase/supabase-js@2.120.1)
 supabase functions deploy submit-business-assessment --project-ref sqifhribgsqfaxgtobsa --no-verify-jwt
 
-# 3. Optional: deploy first-party Cloudflare Worker public gateway on Primary Swayphics account
+# 3. Mandatory first-party Cloudflare Worker public gateway on Primary Swayphics account
+# Once BOF_EDGE_GATEWAY_SECRET is configured on submit-business-assessment, direct un-signed
+# calls to Supabase are rejected fail-closed with HTTP 403.
 cd cloudflare/workers/bof-public-gateway
 cp wrangler.toml.example wrangler.toml
 npx wrangler secret put SUPABASE_BOF_FUNCTION_URL
