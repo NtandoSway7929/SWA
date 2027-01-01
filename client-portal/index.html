@@ -131,6 +131,29 @@ button,input,textarea{font:inherit}button{border:0}
 @media(max-width:560px){.project-detail-overview{grid-template-columns:1fr}.project-detail-overview .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.project-milestones-head{align-items:flex-start;flex-direction:column}.project-milestone-copy>div{align-items:flex-start;flex-direction:column;gap:2px}}
 .onboarding-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:14px}.onboarding-guide{padding:16px;border:1px solid rgba(1,82,244,.08);border-radius:16px;background:linear-gradient(135deg,rgba(1,82,244,.045),rgba(255,255,255,.72))}.onboarding-guide strong{display:block;font-size:.68rem}.onboarding-guide p{margin-top:5px;color:var(--muted);font-size:.55rem;line-height:1.6}.onboarding-tip{padding:16px;border:1px dashed rgba(1,82,244,.16);border-radius:16px;background:rgba(255,255,255,.58)}.onboarding-tip span{display:block;color:var(--blue);font-size:.48rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.onboarding-tip p{margin-top:5px;color:var(--muted);font-size:.53rem;line-height:1.6}.onboarding-form{display:grid;gap:16px}
 .service-onboarding-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.prospect-proposal-section{padding:17px 0;border-top:1px solid rgba(0,32,150,.08)}
+.prospect-proposal-section h3{margin:0 0 7px;color:var(--dark);font-size:.72rem;font-weight:850}
+.prospect-proposal-section p{margin:0;color:var(--muted);font-size:.58rem;line-height:1.75;white-space:pre-wrap}
+.prospect-quote{margin-top:20px;padding:17px;border:1px solid rgba(0,32,150,.09);border-radius:15px;background:rgba(255,255,255,.8)}
+.prospect-quote-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prospect-quote-heading h3{margin:5px 0;color:var(--dark);font-size:.86rem}
+.prospect-quote-heading p,.prospect-quote-notes{color:var(--muted);font-size:.54rem;line-height:1.6}
+.prospect-quote-items{display:grid;gap:9px;margin-top:17px}
+.prospect-quote-items article{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(0,32,150,.07);font-size:.56rem}
+.prospect-quote-items p{margin-top:4px;color:var(--muted);line-height:1.55}
+.prospect-quote-total{display:flex;justify-content:space-between;gap:14px;margin-top:13px;padding-top:14px;border-top:1px solid rgba(0,32,150,.13);font-size:.68rem}
+.prospect-quote-total strong{color:var(--dark);font-size:.85rem;font-variant-numeric:tabular-nums}
+.prospect-quote-pending,.prospect-response-record{margin-top:16px;padding:14px;border-radius:12px;background:rgba(0,32,150,.035)}
+.prospect-quote-pending p,.prospect-response-record p{margin-top:5px;color:var(--muted);font-size:.56rem;line-height:1.6}
+.prospect-response-form{display:grid;gap:13px;margin-top:19px;padding-top:17px;border-top:1px solid rgba(0,32,150,.1)}
+.prospect-response-form h3{font-size:.72rem}
+.prospect-response-form>p{color:var(--muted);font-size:.56rem;line-height:1.6}
+.prospect-acceptance-confirm{display:flex;align-items:flex-start;gap:9px;color:var(--dark);font-size:.55rem;line-height:1.55}
+.prospect-acceptance-confirm input{width:16px;flex:0 0 16px;margin-top:2px}
+.prospect-response-actions{display:flex;gap:9px;flex-wrap:wrap}
+.prospect-portal-footer{padding-bottom:30px}
+@media(max-width:640px){.prospect-quote{padding:13px}.prospect-quote-items article{font-size:.52rem}}
+
 .service-onboarding-choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid rgba(0,32,150,.09);border-radius:13px;background:rgba(255,255,255,.76);cursor:pointer}
 .service-onboarding-choice input{width:16px;height:16px;accent-color:var(--blue)}
 .service-onboarding-choice strong{color:var(--dark);font-size:.58rem;font-weight:850}
@@ -718,17 +741,19 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
 }
 const params=new URLSearchParams(window.location.search);
 const hashParams=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+const isProspectPortal=params.get("mode")==="prospect";
+const tokenStorageKey=isProspectPortal?"swayphics_prospect_portal_token":"swayphics_portal_token";
 const urlToken=params.get("token")||hashParams.get("token")||"";
 const requestedPaymentInvoiceId=params.get("invoice_id")||hashParams.get("invoice_id")||"";
 let token=urlToken;
 try{
-if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
-else token=sessionStorage.getItem("swayphics_portal_token")||"";
+if(urlToken)sessionStorage.setItem(tokenStorageKey,urlToken);
+else token=sessionStorage.getItem(tokenStorageKey)||"";
 }catch(_){
 token=urlToken;
 }
 // Keep the token in this page's memory if sessionStorage is unavailable,
-// but always remove it from the address bar and subsequent referrer URLs.
+// but remove it from the address bar and subsequent referrer URLs.
 if(urlToken||requestedPaymentInvoiceId){
 params.delete("token");
 params.delete("invoice_id");
@@ -1083,6 +1108,9 @@ function serviceAnswersFromForm(){const result={};document.querySelectorAll("[da
 
 function onboardingForm(data,onboarding){
 const c=data.client||{},o=onboarding||{};
+if(o.status==="submitted"&&isProspectPortal){
+return '<section class="portal-section" id="onboarding-section"><section class="portal-card"><div class="card-head"><div><h3>Onboarding received</h3><p>Your business details and service requirements have been submitted to Swayphics. They will be transferred into your client workspace when your engagement is formally opened.</p></div><span class="chip success">Submitted</span></div></section></section>';
+}
 if(o.status==="submitted"){
 return '<span id="onboarding-section" hidden></span><section class="portal-section" id="business-assets-section"><div class="portal-section-head"><div><h2>Business assets</h2><p>Your onboarding is complete. You can upload additional files for this engagement here whenever you need to.</p></div><span class="chip success">Onboarding complete</span></div><section class="portal-card"><div class="card-head"><div><h3>Share your business files</h3><p>Upload your logo, photographs, documents or other materials Swayphics should use for the selected service. You can add more files at any time.</p></div></div><form id="onboarding-form" class="onboarding-form"><section class="onboarding-section" data-onboarding-step="assets"><div class="onboarding-section-head"><span class="onboarding-number">↥</span><div><h4>Business assets</h4><p>Add or update the files Swayphics should use for your project.</p></div></div><div class="onboarding-fields"><div class="field full"><label for="ob-assets-files">Choose business assets</label><small class="field-help">Images, PDF, ZIP, DOC and DOCX files are supported. Maximum 15 MB per file and 32 MB per upload batch.</small><div class="asset-upload"><input id="ob-assets-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.zip,.doc,.docx"><div class="asset-upload-actions"><span class="asset-upload-status" id="asset-upload-status">No new files selected</span><button type="button" class="portal-button secondary" id="upload-assets">Upload files</button></div><div class="asset-list" id="asset-list"></div></div></div></div></section></form></section></section>';
 }
@@ -1170,7 +1198,7 @@ if(!sections.length)return;
 const statusBox=document.getElementById("onboarding-status"),message=document.getElementById("onboarding-message"),saveState=document.getElementById("onboarding-save-state"),saveButton=document.getElementById("save-onboarding"),backButton=document.getElementById("onboarding-back"),nextButton=document.getElementById("onboarding-next"),submitButton=document.getElementById("submit-onboarding"),stepCount=document.getElementById("onboarding-step-count"),stepTitle=document.getElementById("onboarding-step-title"),stepStatus=document.getElementById("onboarding-step-status"),progressTrack=document.getElementById("onboarding-progress-track"),progressFill=document.getElementById("onboarding-progress-fill"),assetInput=document.getElementById("ob-assets-files"),assetUploadButton=document.getElementById("upload-assets"),assetUploadStatus=document.getElementById("asset-upload-status"),journeySelect=document.getElementById("ob-journey-type");
 const locked=form.classList.contains("onboarding-locked");
 let currentStep=0,autosaveTimer=null;let saveQueue=Promise.resolve();
-function refreshSteps(){const current=sections[currentStep]?.dataset.onboardingStep||"business",ids=selectedServiceIdsFromForm(),has=function(list){return list.some(function(id){return ids.includes(id);});};sections=allSections.filter(function(section){const key=section.dataset.onboardingStep;if(key==="catalogue")return has(["website","social_media","digital_marketing","content_creation"]);if(key==="offers")return has(["website","social_media","content_creation","digital_marketing"]);if(key==="journey")return has(["website","social_media","digital_marketing"]);return true;});stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});allSections.forEach(function(section){section.hidden=true;});form.querySelectorAll("[data-service-module]").forEach(function(module){const active=ids.includes(module.dataset.serviceModule);module.hidden=!active;module.setAttribute("aria-hidden",String(!active));});form.querySelectorAll("[data-service-relevant]").forEach(function(field){const relevant=String(field.dataset.serviceRelevant||"").split(",");field.hidden=!relevant.some(function(id){return ids.includes(id);});});const next=sections.findIndex(function(section){return section.dataset.onboardingStep===current;});currentStep=next>=0?next:Math.min(currentStep,sections.length-1);showStep(currentStep);
+function refreshSteps(){const current=sections[currentStep]?.dataset.onboardingStep||"business",ids=selectedServiceIdsFromForm(),has=function(list){return list.some(function(id){return ids.includes(id);});};sections=allSections.filter(function(section){const key=section.dataset.onboardingStep;if(isProspectPortal&&key==="assets")return false;if(key==="catalogue")return has(["website","social_media","digital_marketing","content_creation"]);if(key==="offers")return has(["website","social_media","content_creation","digital_marketing"]);if(key==="journey")return has(["website","social_media","digital_marketing"]);return true;});stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});allSections.forEach(function(section){section.hidden=true;});form.querySelectorAll("[data-service-module]").forEach(function(module){const active=ids.includes(module.dataset.serviceModule);module.hidden=!active;module.setAttribute("aria-hidden",String(!active));});form.querySelectorAll("[data-service-relevant]").forEach(function(field){const relevant=String(field.dataset.serviceRelevant||"").split(",");field.hidden=!relevant.some(function(id){return ids.includes(id);});});const next=sections.findIndex(function(section){return section.dataset.onboardingStep===current;});currentStep=next>=0?next:Math.min(currentStep,sections.length-1);showStep(currentStep);
 }
 let stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});
 if(locked){
@@ -1254,7 +1282,7 @@ if(statusBox&&!quiet)statusBox.textContent=submit?"Submitting information...":"S
 if(saveState)saveState.textContent=submit?"Submitting securely...":"Saving changes...";
 if(!quiet){message.hidden=false;message.textContent=submit?"Checking and submitting your information securely...":"Saving your progress securely...";animatePortalFeedback(message);}
 try{
-const result=await portalRpc("save_client_onboarding",{p_token:token,p_data:payload,p_submit:submit},15000);
+const result=await portalRpc(isProspectPortal?"save_swayphics_lead_onboarding":"save_client_onboarding",{p_token:token,p_data:payload,p_submit:submit},15000);
 if(!result||!result.ok)throw new Error(result&&result.error||"Unable to save your information.");
 const savedAt=submit?"Submitted "+date(new Date().toISOString()):"Last saved just now";
 if(statusBox)statusBox.textContent=savedAt;
@@ -1312,7 +1340,7 @@ assetUploadButton.disabled=true;assetUploadStatus.textContent="Uploading "+files
 try{
 const formData=new FormData();files.forEach(function(file){formData.append("files",file,file.name)});
 const response=await fetch(SUPABASE_URL+"/functions/v1/upload-client-onboarding-assets",{method:"POST",headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY,"x-client-portal-token":token},body:formData,cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result&&result.error||"Unable to upload the selected files.");
-assetInput.value="";assetUploadStatus.textContent=(result.files||[]).length+" file"+((result.files||[]).length===1?"":"s")+" attached successfully.";animatePortalFeedback(assetUploadStatus);await loadAssets();renderReview();
+assetInput.value="";assetUploadStatus.textContent=(result.files||[]).length+" file"+((result.files||[]).length===1?"":"s")+" attached successfully.";animatePortalFeedback(assetUploadStatus);await if(!isProspectPortal)loadAssets();renderReview();
 }catch(error){assetUploadStatus.textContent=error.message||"Unable to upload the selected files.";animatePortalFeedback(assetUploadStatus);}
 finally{assetUploadButton.disabled=locked;}
 });
@@ -1963,30 +1991,95 @@ const close=function(){closePortalModal(modal)};
 modal.querySelectorAll("[data-close]").forEach(function(el){el.addEventListener("click",close)});
 modal.addEventListener("keydown",function(event){if(event.key==="Escape"){event.preventDefault();close()}});
 }
+
+function prospectProposalMarkup(data){
+const proposal=data&&data.proposal&&typeof data.proposal==="object"?data.proposal:null;
+const quote=data&&data.quote&&typeof data.quote==="object"?data.quote:null;
+if(!proposal)return '<section class="portal-card" id="prospect-proposal"><div class="card-head"><div><h2>Your proposal</h2><p>Swayphics has not published a proposal for this workspace yet. Your onboarding information will help shape the recommended solution.</p></div><span class="chip warning">In preparation</span></div></section>';
+const sections=proposal.sections&&typeof proposal.sections==="object"?proposal.sections:{};
+const sectionHtml=Object.keys(sections).map(function(key){
+const value=sections[key],copy=Array.isArray(value)?value.join("\n"):String(value==null?"":value);
+return copy.trim()?'<section class="prospect-proposal-section"><h3>'+esc(nice(key.replace(/_/g," ")))+'</h3><p>'+esc(copy)+'</p></section>':"";
+}).join("");
+const items=quote&&Array.isArray(quote.items)?quote.items:[];
+const itemHtml=items.length?'<div class="prospect-quote-items">'+items.map(function(item){return '<article><div><strong>'+esc(item.service_name||"Service")+'</strong><p>'+esc(item.description||"")+'</p></div><strong>'+esc(money(item.line_total||0))+'</strong></article>';}).join("")+'</div>':"";
+const response=quote&&quote.response&&typeof quote.response==="object"?quote.response:null;
+let responseHtml="";
+if(response){
+const decision=response.decision==="accepted"?"Accepted":response.decision==="rejected"?"Declined":"Responded";
+responseHtml='<div class="prospect-response-record" role="status"><strong>Proposal '+decision.toLowerCase()+'</strong><p>Your decision was recorded on '+esc(date(response.submitted_at))+'.'+(response.message?" Note: "+esc(response.message):"")+'</p>'+(response.terms_accepted?'<p><a href="'+esc(response.terms_url||"https://swayphics.co.za/terms-and-conditions/")+'" target="_blank" rel="noopener noreferrer">View the accepted terms</a></p>':"")+'</div>';
+}else if(quote&&quote.status==="sent"){
+const isExpired=quote.valid_until&&new Date(String(quote.valid_until)+"T23:59:59+02:00").getTime()<Date.now();
+responseHtml=isExpired?'<div class="prospect-response-record" role="status"><strong>Quotation validity has ended</strong><p>Contact Swayphics for an updated quotation.</p></div>':
+'<form class="prospect-response-form" id="prospect-response-form"><h3>Your decision</h3><p>Review the proposal and quotation carefully before responding.</p><div class="field"><label for="prospect-respondent-name">Your full name *</label><input id="prospect-respondent-name" required minlength="2" maxlength="120" value="'+esc(data.client&&data.client.contact_name||"")+'"></div><div class="field"><label for="prospect-response-note">Note to Swayphics (optional)</label><textarea id="prospect-response-note" maxlength="2000" placeholder="Add a question or comment about the proposal."></textarea></div><label class="prospect-acceptance-confirm"><input type="checkbox" id="prospect-response-confirm"> <span>I confirm that I am authorised to accept this proposal on behalf of the business and agree to the proposal, commercial quotation and Swayphics Terms &amp; Conditions.</span></label><p class="field-help"><a href="https://swayphics.co.za/terms-and-conditions/" target="_blank" rel="noopener noreferrer">Read the Swayphics Terms &amp; Conditions</a></p><div class="prospect-response-actions"><button type="button" class="portal-button" data-prospect-decision="accepted">Accept proposal</button><button type="button" class="portal-button secondary" data-prospect-decision="rejected">Decline proposal</button></div><p class="field-help" id="prospect-response-status" role="status" aria-live="polite" hidden></p></form>';
+}else if(quote&&quote.status==="accepted"){
+responseHtml='<div class="prospect-response-record"><strong>Proposal accepted</strong><p>Your acceptance has been recorded. Swayphics can now progress the engagement and client setup.</p></div>';
+}else if(quote&&quote.status==="rejected"){
+responseHtml='<div class="prospect-response-record"><strong>Proposal declined</strong><p>Your decision has been recorded. Contact Swayphics if you would like to discuss a revised proposal.</p></div>';
+}
+const quoteHtml=!quote?'<div class="prospect-quote-pending"><strong>Quotation not yet issued</strong><p>The commercial quotation will appear here when Swayphics has approved and issued it.</p></div>':
+'<section class="prospect-quote"><div class="prospect-quote-heading"><div><span class="portal-kicker">COMMERCIAL QUOTATION</span><h3>'+esc(quote.title||"Project quotation")+'</h3><p>'+esc(quote.quote_number||"")+(quote.valid_until?" · Valid until "+esc(date(quote.valid_until)):"")+'</p></div>'+chip(quote.status)+'</div>'+itemHtml+'<div class="prospect-quote-total"><span>Quotation total</span><strong>'+esc(money(quote.amount||0))+'</strong></div>'+(quote.notes?'<p class="prospect-quote-notes">'+esc(quote.notes)+'</p>':"")+responseHtml+'</section>';
+return '<section class="portal-section" id="prospect-proposal"><section class="portal-card"><div class="card-head"><div><span class="portal-kicker">PROPOSAL REVISION '+esc(proposal.version||"1")+'</span><h2>'+esc(proposal.title||"Swayphics proposal")+'</h2><p>'+esc(proposal.subject||"Prepared for your business")+'</p></div><span class="chip success">Published</span></div>'+(sectionHtml||'<div class="prospect-proposal-section"><p>'+esc(proposal.content||"Your proposal is ready for review.")+'</p></div>')+quoteHtml+'</section></section>';
+}
+function renderProspect(data,onboarding){
+const c=data.client||{},proposal=data.proposal||null,quote=data.quote||null;
+app.className="portal-shell portal-prospect-shell portal-animate-in";
+app.innerHTML=
+'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Prospect workspace</span><button type="button" class="portal-signout" data-portal-sign-out aria-label="Sign out of your Swayphics prospect portal">Sign out</button></div></nav>'+
+'<nav class="portal-section-nav" aria-label="Your workspace"><div class="portal-section-links"><a href="#prospect-proposal" data-portal-nav-link class="active" aria-current="location">Proposal</a><a href="#onboarding-section" data-portal-nav-link>Onboarding</a></div></nav>'+
+'<section class="portal-section" id="prospect-overview"><section class="portal-hero"><span class="portal-kicker">SWAYPHICS PROSPECT WORKSPACE</span><h1>Welcome, '+esc(c.contact_name||c.business_name||"there")+'.</h1></section><div class="portal-hero-support"><p>This secure workspace brings your service requirements, proposal and quotation together before your business is formally onboarded as a Swayphics client.</p><p><strong>'+esc(c.business_name||"Your business")+'</strong>'+(c.service_interest?' · '+esc(c.service_interest):"")+'</p></div></section>'+
+prospectProposalMarkup(data)+
+onboardingForm(data,onboarding)+
+'<footer class="portal-section prospect-portal-footer"><p>Questions about the proposal or your onboarding? Contact Swayphics using the details in your proposal email.</p><a href="https://swayphics.co.za/" class="portal-button secondary">Visit Swayphics</a></footer>';
+bindOnboarding();
+document.getElementById("prospect-response-form")?.addEventListener("click",async function(event){
+const button=event.target.closest("[data-prospect-decision]");if(!button)return;
+const decision=button.getAttribute("data-prospect-decision"),name=document.getElementById("prospect-respondent-name")?.value.trim()||"",note=document.getElementById("prospect-response-note")?.value.trim()||"",confirmed=document.getElementById("prospect-response-confirm")?.checked===true,status=document.getElementById("prospect-response-status");
+if(name.length<2){document.getElementById("prospect-respondent-name")?.focus();return;}
+if(decision==="accepted"&&!confirmed){status.hidden=false;status.textContent="Confirm your authority and agreement to the proposal terms before accepting.";return;}
+if(decision==="rejected"&&!window.confirm("Submit your decision to decline this proposal?"))return;
+button.disabled=true;status.hidden=false;status.textContent="Submitting your decision securely...";
+document.querySelectorAll("[data-prospect-decision]").forEach(function(item){item.disabled=true;});
+try{
+const result=await portalRpc("respond_swayphics_lead_portal_proposal",{p_token:token,p_quote_id:quote&&quote.id,p_decision:decision,p_respondent_name:name,p_message:note||null,p_confirmed:decision==="accepted"&&confirmed},15000);
+if(!result||result.success!==true)throw new Error(result&&result.error||"Your decision could not be recorded.");
+await load();
+}catch(error){
+status.hidden=false;status.textContent=error.message||"Your decision could not be recorded.";
+document.querySelectorAll("[data-prospect-decision]").forEach(function(item){item.disabled=false;});
+}
+});
+}
+
 async function load(){
 if(!token){renderPortalError("Portal link required","This page needs a valid private Swayphics portal link.");return}
 try{
+    if(isProspectPortal){
+        const data=await portalRpcWithRetry("get_swayphics_lead_portal",{p_token:token},15000,2);
+        if(!data||!data.ok)throw new Error(data&&data.error||"This prospect portal link is invalid or expired.");
+        let onboarding={status:"draft",services:[],service_context:{version:1,selected_services:[],answers:{}}};
+        const onboardingResult=await portalRpcWithRetry("get_swayphics_lead_onboarding",{p_token:token},10000,1);
+        if(!onboardingResult||!onboardingResult.ok)throw new Error(onboardingResult&&onboardingResult.error||"Prospect onboarding could not be loaded.");
+        onboarding=onboardingResult.onboarding||onboarding;
+        renderProspect(data,onboarding);
+        return;
+    }
     const data=await portalRpcWithRetry("get_client_portal",{p_token:token},15000,2);
     if(!data||!data.ok)throw new Error(data&&data.error||"This portal link is invalid or expired.");
-
     let onboarding={status:"draft",services:[]};
     try{
         const onboardingResult=await portalRpcWithRetry("get_client_onboarding",{p_token:token},6000,1);
-        if(!onboardingResult||!onboardingResult.ok){
-            throw new Error(onboardingResult&&onboardingResult.error||"The onboarding form could not be loaded.");
-        }
+        if(!onboardingResult||!onboardingResult.ok)throw new Error(onboardingResult&&onboardingResult.error||"The onboarding form could not be loaded.");
         onboarding=onboardingResult.onboarding||onboarding;
     }catch(onboardingError){
         console.warn("Client portal opened without refreshed onboarding details.",onboardingError);
     }
-
     render(data,onboarding);
     if(requestedPaymentInvoiceId){
         const targetInvoice=(Array.isArray(data.invoices)?data.invoices:[]).find(function(item){return String(item&&item.id||"")===String(requestedPaymentInvoiceId)});
         const canOpenPaystack=!!targetInvoice&&isClientInvoicePayable(targetInvoice)&&!!targetInvoice.online_payment_enabled&&invoicePaymentProvider(targetInvoice)==="paystack"&&String(targetInvoice.currency||"ZAR").toUpperCase()==="ZAR";
-        if(canOpenPaystack){
-            openFinancialModal("invoice",targetInvoice,null);
-        }else{
+        if(canOpenPaystack)openFinancialModal("invoice",targetInvoice,null);
+        else{
             const financeSection=document.getElementById("finances-section");
             if(financeSection){
                 const notice=document.createElement("div");
@@ -2010,7 +2103,7 @@ function signOutPortal(){
     portalSessionGeneration++;
     token="";
     portalDocuments=[];
-    try{sessionStorage.removeItem("swayphics_portal_token")}catch(_){}
+    try{sessionStorage.removeItem(tokenStorageKey)}catch(_){}
     const cleanUrl=new URL(window.location.href);
     cleanUrl.searchParams.delete("token");
     window.history.replaceState(window.history.state,"",cleanUrl.toString());
