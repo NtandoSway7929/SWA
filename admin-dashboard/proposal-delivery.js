@@ -107,6 +107,69 @@
     return value.indexOf("quotes:") === 0 ? value.slice(7) : "";
   }
 
+  function addAction(card, quoteId, row) {
+    var editButton = card.querySelector('button[data-edit="quotes"]');
+    if (!editButton) return;
+
+    var response = responseRows.get(quoteId);
+    var activeLink = reviewLinkRows.get(quoteId);
+    var expiresAt = activeLink && activeLink.expires_at ? new Date(activeLink.expires_at) : null;
+    var canRevoke = activeLink && !activeLink.revoked_at && !activeLink.responded_at;
+    var isActive = canRevoke && expiresAt &&
+      !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > Date.now();
+    var deliveryState = response
+      ? "response"
+      : row.status === "draft" && row.proposal_id && row.proposal_version_id
+        ? "draft"
+        : row.status === "sent"
+          ? (isActive ? "sent-active" : canRevoke ? "sent-expired" : "sent-inactive")
+          : "";
+
+    var previousAction = card.querySelector("[data-proposal-delivery-action]");
+    var previousState = previousAction && previousAction.getAttribute("data-proposal-delivery-state");
+    var previousRevoke = card.querySelector("[data-proposal-revoke-action]");
+    if (previousAction && previousState === deliveryState &&
+        (!["sent-active", "sent-expired"].includes(deliveryState) || previousRevoke)) {
+      return;
+    }
+    if (previousAction) previousAction.remove();
+    if (previousRevoke) previousRevoke.remove();
+    if (!deliveryState) return;
+
+    var action = document.createElement("button");
+    action.type = "button";
+    action.className = "sway-row-action";
+    action.setAttribute("data-proposal-delivery-action", quoteId);
+    action.setAttribute("data-proposal-delivery-state", deliveryState);
+
+    if (deliveryState === "response") {
+      action.textContent = "View client response";
+      action.addEventListener("click", function () { showResponse(response, row); });
+    } else if (deliveryState === "draft") {
+      action.textContent = "Send for review";
+      action.addEventListener("click", function () { sendForReview(quoteId, row, action); });
+    } else {
+      action.textContent = isActive ? "Awaiting response" : deliveryState === "sent-expired" ? "Review link expired" : "Review link unavailable";
+      action.disabled = true;
+      action.classList.add("proposal-delivery-static");
+      editButton.insertAdjacentElement("afterend", action);
+      if (canRevoke) {
+        var revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "sway-row-action danger";
+        revoke.setAttribute("data-proposal-revoke-action", quoteId);
+        revoke.textContent = isActive ? "Revoke link" : "Reset expired quote";
+        revoke.addEventListener("click", function () {
+          revokeReviewLink(quoteId, activeLink, revoke);
+        });
+        action.insertAdjacentElement("afterend", revoke);
+      }
+      return;
+    }
+    editButton.insertAdjacentElement("afterend", action);
+  }
+
+
   function leadIdFromCard(card) {
     var value = String(card.getAttribute("data-ai-record") || "");
     return value.indexOf("leads:") === 0 ? value.slice(6) : "";
