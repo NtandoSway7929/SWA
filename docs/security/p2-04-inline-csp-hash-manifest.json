@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:36:04.826Z",
+  "generatedAt": "2027-01-01T18:41:22.295Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feature/service-specific-client-onboarding",
-    "commit": "d5ab382bb7c6d3986c5bea7f3ccd94a8afcb9c7f"
+    "commit": "92bdefc744812a638860ca0a4730aee17a4d8760"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "d5ab382bb7c6d3986c5bea7f3ccd94a8afcb9c7f",
-    "note": "Manifest refreshed for the prospect portal admin invitation and access-revocation actions."
+    "sourceCommit": "92bdefc744812a638860ca0a4730aee17a4d8760",
+    "note": "CSP inventory refreshed after service-interest-based prospect onboarding preselection."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -20,7 +20,7 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 300389,
+    "inlineScriptBytes": 300424,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
@@ -185,10 +185,10 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 155863,
+      "inlineScriptBytes": 155898,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-WWGrTPJvbsyj+d8noOUrzYi7fsJ6pV3+rpay9lRoiDU=",
+        "sha256-cx9diDRIDyStwuu7HvewpaFgYOP8nh1s72ARrghidWQ=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
