@@ -138,7 +138,7 @@ test("progress autosaves through the existing secure onboarding RPC", () => {
   assert.ok(bindStart >= 0 && bindEnd > bindStart, "onboarding controller must exist.");
   const bind = portal.slice(bindStart, bindEnd);
   assert.match(bind, /window\.setTimeout\(function\(\)\{autosaveTimer=null;saveOnboarding\(false,true\)\},900\)/);
-  assert.ok(bind.includes('portalRpc("save_client_onboarding"'), "autosave must use the existing token-protected RPC.");
+  assert.match(bind, /portalRpc\(isProspectPortal\?"save_swayphics_lead_onboarding":"save_client_onboarding"/, "autosave must use the appropriate token-protected RPC for prospects and clients.");
   assert.ok(bind.includes("saveOnboarding(true,false)"), "the final review step must submit through the same RPC.");
 });
 
