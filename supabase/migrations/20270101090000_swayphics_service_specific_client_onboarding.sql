@@ -3,6 +3,13 @@ begin;
 alter table public.client_onboarding add column if not exists service_context jsonb not null default '{"version":1,"selected_services":[],"answers":{}}'::jsonb;
 alter table public.client_onboarding drop constraint if exists client_onboarding_service_context_object_check;
 alter table public.client_onboarding add constraint client_onboarding_service_context_object_check check(jsonb_typeof(service_context)='object');
+-- Existing onboarding records were created by the former website-only form.
+-- Keep those records classified as website onboarding; new records retain an empty selection.
+update public.client_onboarding
+set service_context=jsonb_build_object('version',1,'selected_services',jsonb_build_array('website'),'answers','{}'::jsonb)
+where service_context->'selected_services'='[]'::jsonb
+  and status in ('draft','submitted');
+
 create or replace function public.save_client_onboarding(p_token text,p_data jsonb,p_submit boolean default false)
 returns jsonb language plpgsql security definer set search_path=''
 as $function$
