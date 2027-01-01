@@ -1340,11 +1340,11 @@ assetUploadButton.disabled=true;assetUploadStatus.textContent="Uploading "+files
 try{
 const formData=new FormData();files.forEach(function(file){formData.append("files",file,file.name)});
 const response=await fetch(SUPABASE_URL+"/functions/v1/upload-client-onboarding-assets",{method:"POST",headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY,"x-client-portal-token":token},body:formData,cache:"no-store"});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result&&result.error||"Unable to upload the selected files.");
-assetInput.value="";assetUploadStatus.textContent=(result.files||[]).length+" file"+((result.files||[]).length===1?"":"s")+" attached successfully.";animatePortalFeedback(assetUploadStatus);await if(!isProspectPortal)loadAssets();renderReview();
+assetInput.value="";assetUploadStatus.textContent=(result.files||[]).length+" file"+((result.files||[]).length===1?"":"s")+" attached successfully.";animatePortalFeedback(assetUploadStatus);await loadAssets();renderReview();
 }catch(error){assetUploadStatus.textContent=error.message||"Unable to upload the selected files.";animatePortalFeedback(assetUploadStatus);}
 finally{assetUploadButton.disabled=locked;}
 });
-loadAssets();
+if(!isProspectPortal)loadAssets();
 form.addEventListener("click",function(e){
 const edit=e.target.closest("[data-edit-onboarding-step]");
 if(edit){showStep(Number(edit.dataset.editOnboardingStep));return;}
