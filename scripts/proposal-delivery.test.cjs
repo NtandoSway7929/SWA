@@ -21,6 +21,26 @@ assert.match(adminHtml, /proposal-delivery\.js\?v=20261128-proposal-delivery-1/,
     "the admin dashboard must load the proposal delivery actions");
 assert.match(adminHtml, /admin-workspace\.js[\s\S]*proposal-delivery\.js/,
     "proposal delivery actions must load after the primary admin workspace");
+assert.match(adminScript, /admin_revoke_swayphics_lead_portal/,
+    "admins must be able to revoke an active prospect workspace link");
+assert.match(adminScript, /Workspace access active/,
+    "lead cards must show when prospect access is already active");
+assert.match(adminScript, /data-prospect-portal-revoke/,
+    "active prospect workspace access must expose a revocation action");
+assert.match(adminScript, /swayphics_lead_portal_tokens\?select=/,
+    "the admin action must inspect token status without retrieving raw portal tokens");
+assert.match(adminScript, /admin_issue_swayphics_lead_portal/,
+    "the admin dashboard must be able to issue prospect portal access before conversion");
+assert.match(adminScript, /function issueProspectPortal/,
+    "prospect portal invitations must use a dedicated delivery flow");
+assert.match(adminScript, /function addProspectPortalAction/,
+    "lead cards must expose the prospect workspace action");
+assert.match(adminScript, /mode=prospect&token=/,
+    "prospect invitations must open the prospect portal route");
+assert.match(adminScript, /swayphics_prospect_portal_token|functions\/v1\/send-email/,
+    "prospect access must use the secure portal and existing email delivery pipeline");
+assert.match(adminScript, /email_consent_action = "marketing"/,
+    "the existing email-consent enforcement must be preserved for prospect invitations");
 assert.match(adminScript, /admin_issue_swayphics_quote_review/,
     "the admin action must create a server-controlled review link");
 assert.match(adminScript, /proposalSectionsForQuote/,

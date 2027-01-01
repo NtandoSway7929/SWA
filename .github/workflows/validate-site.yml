@@ -17,6 +17,7 @@ jobs:
         run: |
           set -e
           node --check admin-dashboard/admin-workspace.js
+          node --check admin-dashboard/proposal-delivery.js
           node --check homepage-hero-video.js
           node --check homepage-service-enquiry-prefill.js
           node --check homepage-anchor-navigation.js
@@ -186,6 +187,15 @@ jobs:
 
       - name: Test client portal Phase 2 guided onboarding
         run: node scripts/client-portal-phase-2.test.cjs
+
+      - name: Test service-specific client onboarding
+        run: node scripts/service-specific-client-onboarding.test.cjs
+
+      - name: Test prospect portal and proposal workspace
+        run: node scripts/prospect-portal.test.cjs
+
+      - name: Test proposal delivery and prospect invitations
+        run: node scripts/proposal-delivery.test.cjs
 
       - name: Test client portal Phase 3 project milestones
         run: node scripts/client-portal-phase-3.test.cjs

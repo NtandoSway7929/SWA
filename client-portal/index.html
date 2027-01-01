@@ -129,7 +129,38 @@ button,input,textarea{font:inherit}button{border:0}
 .project-next-milestone.complete{border-color:rgba(34,140,95,.14);background:#F0F7F3}
 .project-modal-footer{display:flex;justify-content:flex-end;padding-top:2px}
 @media(max-width:560px){.project-detail-overview{grid-template-columns:1fr}.project-detail-overview .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.project-milestones-head{align-items:flex-start;flex-direction:column}.project-milestone-copy>div{align-items:flex-start;flex-direction:column;gap:2px}}
-.onboarding-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:14px}.onboarding-guide{padding:16px;border:1px solid rgba(1,82,244,.08);border-radius:16px;background:linear-gradient(135deg,rgba(1,82,244,.045),rgba(255,255,255,.72))}.onboarding-guide strong{display:block;font-size:.68rem}.onboarding-guide p{margin-top:5px;color:var(--muted);font-size:.55rem;line-height:1.6}.onboarding-tip{padding:16px;border:1px dashed rgba(1,82,244,.16);border-radius:16px;background:rgba(255,255,255,.58)}.onboarding-tip span{display:block;color:var(--blue);font-size:.48rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.onboarding-tip p{margin-top:5px;color:var(--muted);font-size:.53rem;line-height:1.6}.onboarding-form{display:grid;gap:16px}.onboarding-section{padding:17px;border:1px solid rgba(0,32,150,.065);border-radius:18px;background:rgba(255,255,255,.58)}.onboarding-section-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:13px}.onboarding-number{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:9px;background:rgba(1,82,244,.08);color:var(--blue);font-size:.55rem;font-weight:900}.onboarding-section-head h4{font-size:.72rem}.onboarding-section-head p{margin-top:3px;color:var(--muted);font-size:.53rem;line-height:1.5}.onboarding-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.onboarding-fields .full{grid-column:1/-1}.field-help{display:block;color:var(--soft);font-size:.48rem;line-height:1.45;font-weight:600}.field-help em{color:var(--blue);font-style:normal}.onboarding-form .field input,.onboarding-form .field textarea,.onboarding-form .field select{width:100%;border:1px solid rgba(0,32,150,.11);border-radius:12px;padding:11px 12px;color:var(--dark);background:rgba(255,255,255,.86);outline:none;font-size:.62rem}.onboarding-form .field textarea{min-height:92px;resize:vertical;line-height:1.55}.onboarding-form .field select{appearance:auto}.onboarding-form .field input:focus,.onboarding-form .field textarea:focus,.onboarding-form .field select:focus{border-color:rgba(1,82,244,.34);box-shadow:0 0 0 4px rgba(1,82,244,.06);background:#fff}.asset-upload{display:grid;gap:9px;padding:13px;border:1px dashed rgba(1,82,244,.18);border-radius:14px;background:rgba(1,82,244,.025)}.asset-upload input[type=file]{padding:9px;background:rgba(255,255,255,.75);cursor:pointer}.asset-upload-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.asset-upload-status{color:var(--muted);font-size:.51rem;line-height:1.45}.asset-list{display:grid;gap:6px;margin-top:8px}.asset-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(0,32,150,.06);border-radius:10px;background:rgba(255,255,255,.64)}.asset-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dark);font-size:.54rem;font-weight:750}.asset-item-meta{flex:0 0 auto;color:var(--soft);font-size:.47rem}.service-list{display:grid;gap:9px}.service-row{display:grid;grid-template-columns:1.1fr .55fr 1.25fr auto;gap:8px;align-items:end}.service-row .field{min-width:0}.remove-service{height:38px;padding:0 10px;border-radius:10px;background:rgba(190,44,44,.06);color:#9A2525;font-size:.5rem;font-weight:850;cursor:pointer}.add-service{margin-top:9px;background:rgba(1,82,244,.055);color:var(--blue);border:1px dashed rgba(1,82,244,.18);box-shadow:none}.onboarding-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}.onboarding-actions-right{display:flex;gap:8px}.save-status{color:var(--muted);font-size:.52rem;line-height:1.45}.required-note{color:var(--soft);font-size:.49rem}.onboarding-submitted{padding:15px;border-radius:14px;background:rgba(34,160,107,.065);color:#18784F;font-size:.55rem;line-height:1.55}.onboarding-submitted strong{display:block;margin-bottom:3px}.onboarding-locked{opacity:.72}.onboarding-locked input,.onboarding-locked textarea,.onboarding-locked select{background:rgba(247,250,255,.8)}
+.onboarding-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-bottom:14px}.onboarding-guide{padding:16px;border:1px solid rgba(1,82,244,.08);border-radius:16px;background:linear-gradient(135deg,rgba(1,82,244,.045),rgba(255,255,255,.72))}.onboarding-guide strong{display:block;font-size:.68rem}.onboarding-guide p{margin-top:5px;color:var(--muted);font-size:.55rem;line-height:1.6}.onboarding-tip{padding:16px;border:1px dashed rgba(1,82,244,.16);border-radius:16px;background:rgba(255,255,255,.58)}.onboarding-tip span{display:block;color:var(--blue);font-size:.48rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.onboarding-tip p{margin-top:5px;color:var(--muted);font-size:.53rem;line-height:1.6}.onboarding-form{display:grid;gap:16px}
+.service-onboarding-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.prospect-proposal-section{padding:17px 0;border-top:1px solid rgba(0,32,150,.08)}
+.prospect-proposal-section h3{margin:0 0 7px;color:var(--dark);font-size:.72rem;font-weight:850}
+.prospect-proposal-section p{margin:0;color:var(--muted);font-size:.58rem;line-height:1.75;white-space:pre-wrap}
+.prospect-quote{margin-top:20px;padding:17px;border:1px solid rgba(0,32,150,.09);border-radius:15px;background:rgba(255,255,255,.8)}
+.prospect-quote-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prospect-quote-heading h3{margin:5px 0;color:var(--dark);font-size:.86rem}
+.prospect-quote-heading p,.prospect-quote-notes{color:var(--muted);font-size:.54rem;line-height:1.6}
+.prospect-quote-items{display:grid;gap:9px;margin-top:17px}
+.prospect-quote-items article{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(0,32,150,.07);font-size:.56rem}
+.prospect-quote-items p{margin-top:4px;color:var(--muted);line-height:1.55}
+.prospect-quote-total{display:flex;justify-content:space-between;gap:14px;margin-top:13px;padding-top:14px;border-top:1px solid rgba(0,32,150,.13);font-size:.68rem}
+.prospect-quote-total strong{color:var(--dark);font-size:.85rem;font-variant-numeric:tabular-nums}
+.prospect-quote-pending,.prospect-response-record{margin-top:16px;padding:14px;border-radius:12px;background:rgba(0,32,150,.035)}
+.prospect-quote-pending p,.prospect-response-record p{margin-top:5px;color:var(--muted);font-size:.56rem;line-height:1.6}
+.prospect-response-form{display:grid;gap:13px;margin-top:19px;padding-top:17px;border-top:1px solid rgba(0,32,150,.1)}
+.prospect-response-form h3{font-size:.72rem}
+.prospect-response-form>p{color:var(--muted);font-size:.56rem;line-height:1.6}
+.prospect-acceptance-confirm{display:flex;align-items:flex-start;gap:9px;color:var(--dark);font-size:.55rem;line-height:1.55}
+.prospect-acceptance-confirm input{width:16px;flex:0 0 16px;margin-top:2px}
+.prospect-response-actions{display:flex;gap:9px;flex-wrap:wrap}
+.prospect-portal-footer{padding-bottom:30px}
+@media(max-width:640px){.prospect-quote{padding:13px}.prospect-quote-items article{font-size:.52rem}}
+
+.service-onboarding-choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid rgba(0,32,150,.09);border-radius:13px;background:rgba(255,255,255,.76);cursor:pointer}
+.service-onboarding-choice input{width:16px;height:16px;accent-color:var(--blue)}
+.service-onboarding-choice strong{color:var(--dark);font-size:.58rem;font-weight:850}
+.service-onboarding-module{display:grid;gap:12px;padding:14px;border:1px solid rgba(0,32,150,.07);border-radius:15px;background:rgba(255,255,255,.66)}
+.service-onboarding-module[hidden],[data-service-relevant][hidden]{display:none!important}
+@media(max-width:640px){.service-onboarding-choice-grid{grid-template-columns:1fr}}
+.onboarding-section{padding:17px;border:1px solid rgba(0,32,150,.065);border-radius:18px;background:rgba(255,255,255,.58)}.onboarding-section-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:13px}.onboarding-number{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:9px;background:rgba(1,82,244,.08);color:var(--blue);font-size:.55rem;font-weight:900}.onboarding-section-head h4{font-size:.72rem}.onboarding-section-head p{margin-top:3px;color:var(--muted);font-size:.53rem;line-height:1.5}.onboarding-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.onboarding-fields .full{grid-column:1/-1}.field-help{display:block;color:var(--soft);font-size:.48rem;line-height:1.45;font-weight:600}.field-help em{color:var(--blue);font-style:normal}.onboarding-form .field input,.onboarding-form .field textarea,.onboarding-form .field select{width:100%;border:1px solid rgba(0,32,150,.11);border-radius:12px;padding:11px 12px;color:var(--dark);background:rgba(255,255,255,.86);outline:none;font-size:.62rem}.onboarding-form .field textarea{min-height:92px;resize:vertical;line-height:1.55}.onboarding-form .field select{appearance:auto}.onboarding-form .field input:focus,.onboarding-form .field textarea:focus,.onboarding-form .field select:focus{border-color:rgba(1,82,244,.34);box-shadow:0 0 0 4px rgba(1,82,244,.06);background:#fff}.asset-upload{display:grid;gap:9px;padding:13px;border:1px dashed rgba(1,82,244,.18);border-radius:14px;background:rgba(1,82,244,.025)}.asset-upload input[type=file]{padding:9px;background:rgba(255,255,255,.75);cursor:pointer}.asset-upload-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.asset-upload-status{color:var(--muted);font-size:.51rem;line-height:1.45}.asset-list{display:grid;gap:6px;margin-top:8px}.asset-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(0,32,150,.06);border-radius:10px;background:rgba(255,255,255,.64)}.asset-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dark);font-size:.54rem;font-weight:750}.asset-item-meta{flex:0 0 auto;color:var(--soft);font-size:.47rem}.service-list{display:grid;gap:9px}.service-row{display:grid;grid-template-columns:1.1fr .55fr 1.25fr auto;gap:8px;align-items:end}.service-row .field{min-width:0}.remove-service{height:38px;padding:0 10px;border-radius:10px;background:rgba(190,44,44,.06);color:#9A2525;font-size:.5rem;font-weight:850;cursor:pointer}.add-service{margin-top:9px;background:rgba(1,82,244,.055);color:var(--blue);border:1px dashed rgba(1,82,244,.18);box-shadow:none}.onboarding-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}.onboarding-actions-right{display:flex;gap:8px}.save-status{color:var(--muted);font-size:.52rem;line-height:1.45}.required-note{color:var(--soft);font-size:.49rem}.onboarding-submitted{padding:15px;border-radius:14px;background:rgba(34,160,107,.065);color:#18784F;font-size:.55rem;line-height:1.55}.onboarding-submitted strong{display:block;margin-bottom:3px}.onboarding-locked{opacity:.72}.onboarding-locked input,.onboarding-locked textarea,.onboarding-locked select{background:rgba(247,250,255,.8)}
 @media(max-width:920px){.portal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-grid{grid-template-columns:1fr}.request-card{grid-template-columns:1fr}}
 @media(max-width:680px){.portal-shell{width:min(100% - 24px,1160px);padding-top:12px}.portal-nav{top:8px;padding:9px 10px 9px 12px}.portal-logo{width:108px}.portal-secure{display:none}.portal-hero{padding:48px 2px 24px}.portal-hero h1{font-size:clamp(2.45rem,14vw,4rem)}.portal-hero-actions{flex-direction:column}.portal-hero-actions .portal-button{width:100%}.portal-card{padding:16px;border-radius:19px}.portal-section{margin-top:22px}.portal-stats{grid-template-columns:1fr 1fr;gap:8px}.stat-card{padding:14px}.stat-card strong{font-size:1.05rem}.portal-footer{align-items:flex-start;flex-direction:column}.detail-grid{grid-template-columns:1fr 1fr}.modal-card{padding:17px;border-radius:20px}}
 @media(max-width:680px){.onboarding-intro{grid-template-columns:1fr}.onboarding-fields{grid-template-columns:1fr}.onboarding-fields .full{grid-column:auto}.service-row{grid-template-columns:1fr 1fr}.service-row .field:nth-child(3){grid-column:1/-1}.remove-service{width:100%}.onboarding-actions{align-items:stretch;flex-direction:column}.onboarding-actions-right{display:grid;grid-template-columns:1fr 1fr}.onboarding-actions-right .portal-button{width:100%;padding-left:10px;padding-right:10px}}@media(max-width:430px){.portal-nav{gap:8px}.portal-logo{width:100px}.portal-nav-right{gap:5px}.portal-badge{font-size:.45rem;padding:0 7px}.portal-signout{padding:0 8px;font-size:.52rem}.portal-stats{grid-template-columns:1fr}.project-top,.financial-top{flex-direction:column;gap:7px}}
@@ -710,17 +741,19 @@ async function portalRpcWithRetry(functionName,payload,timeoutMs,maxRetries){
 }
 const params=new URLSearchParams(window.location.search);
 const hashParams=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+const isProspectPortal=params.get("mode")==="prospect";
+const tokenStorageKey=isProspectPortal?"swayphics_prospect_portal_token":"swayphics_portal_token";
 const urlToken=params.get("token")||hashParams.get("token")||"";
 const requestedPaymentInvoiceId=params.get("invoice_id")||hashParams.get("invoice_id")||"";
 let token=urlToken;
 try{
-if(urlToken)sessionStorage.setItem("swayphics_portal_token",urlToken);
-else token=sessionStorage.getItem("swayphics_portal_token")||"";
+if(urlToken)sessionStorage.setItem(tokenStorageKey,urlToken);
+else token=sessionStorage.getItem(tokenStorageKey)||"";
 }catch(_){
 token=urlToken;
 }
 // Keep the token in this page's memory if sessionStorage is unavailable,
-// but always remove it from the address bar and subsequent referrer URLs.
+// but remove it from the address bar and subsequent referrer URLs.
 if(urlToken||requestedPaymentInvoiceId){
 params.delete("token");
 params.delete("invoice_id");
@@ -978,8 +1011,8 @@ return rows.map(function(item,i){return '<div class="service-row" data-service-r
 function onboardingJourneySection(o){
 const mode=onboardingJourneyMode(o),copy=onboardingJourneyCopy(mode),process=onboardingJourneyText(o);
 const options=[["appointments","Appointments & bookings"],["retail","In-person retail"],["ecommerce","Online store / e-commerce"],["enquiries","Enquiry-based business"],["not_applicable","No bookings or structured orders"]];
-return '<section class="onboarding-section" data-onboarding-step="journey"><div class="onboarding-section-head"><span class="onboarding-number">04</span><div><h4>Customer journey</h4><p>Choose the option that best describes how customers buy, book or contact your business. The questions below will adapt to your answer.</p></div></div>'+
-'<div class="onboarding-fields"><div class="field full"><label for="ob-journey-type">How do customers usually interact with your business? *</label><select id="ob-journey-type" required><option value="">Choose the closest match</option>'+options.map(function(item){return '<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>'}).join("")+'</select><small class="field-help">We will only ask about bookings when appointments are relevant. Retail and online businesses will see purchase and order questions instead.</small></div></div>'+
+return '<section class="onboarding-section" data-onboarding-step="journey"><div class="onboarding-section-head"><span class="onboarding-number">J</span><div><h4>Customer journey</h4><p>Choose the option that best describes how customers buy, book or contact your business. The questions below will adapt to your answer.</p></div></div>'+
+'<div class="onboarding-fields"><div class="field full"><label for="ob-journey-type">How do customers usually interact with your business? *</label><select id="ob-journey-type"><option value="">Choose the closest match</option>'+options.map(function(item){return '<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>'}).join("")+'</select><small class="field-help">We will only ask about bookings when appointments are relevant. Retail and online businesses will see purchase and order questions instead.</small></div></div>'+
 '<div class="journey-choice-needed" id="journey-choice-needed" '+(mode?"hidden":"")+'><p>Choose the closest match above to see questions relevant to your business.</p></div>'+
 '<div class="journey-not-applicable" id="journey-not-applicable" '+(mode==="not_applicable"?"":"hidden")+'><strong>No booking or structured order flow?</strong><p>That is fine. We will record this section as not applicable. You can still explain your business in the next step.</p></div>'+
 '<div class="onboarding-fields journey-fields" id="journey-fields" '+(mode==="not_applicable"?"hidden":"")+'>'+
@@ -989,41 +1022,131 @@ return '<section class="onboarding-section" data-onboarding-step="journey"><div 
 '<div class="field full"><label for="ob-booking-rules" id="journey-rules-label">'+esc(copy.rulesLabel)+'</label><textarea id="ob-booking-rules" placeholder="'+esc(copy.rulesPlaceholder)+'">'+esc(onboardingValue(o,"booking_rules"))+'</textarea><small class="field-help">Add any terms or practical details customers should know.</small></div>'+
 '</div></section>';
 }
+
+const SERVICE_ONBOARDING_FIELDS={
+google_business_profile:{label:"Google Business Profile",fields:[
+{key:"profile_status",label:"Do you already have a Google Business Profile?",type:"select",required:true,options:["Existing profile","Need a new profile","Not sure"]},
+{key:"profile_link",label:"Existing profile link",type:"url",placeholder:"Paste the Google Maps or profile link"},
+{key:"primary_category",label:"Main business category",type:"text",placeholder:"e.g. Borehole drilling contractor"},
+{key:"primary_goal",label:"What should the profile help you achieve?",type:"textarea",required:true,placeholder:"e.g. More calls and quotation enquiries."},
+{key:"service_areas",label:"Which towns or regions do you serve?",type:"textarea",required:true,placeholder:"List the areas where you accept work."},
+{key:"services_to_feature",label:"Which services should be highlighted?",type:"textarea",placeholder:"List your main services."},
+{key:"address_display",label:"Should your address be shown publicly?",type:"select",options:["Show business address","Show service areas only","Need guidance"]}
+]},
+website:{label:"Website design and development",fields:[
+{key:"website_status",label:"What is the current website situation?",type:"select",required:true,options:["Need a new website","Have an existing website","Need substantial changes"]},
+{key:"website_goal",label:"What is the main job the website must do?",type:"textarea",required:true,placeholder:"Describe the outcome the website should support."},
+{key:"pages",label:"Which pages or sections do you need?",type:"textarea",placeholder:"e.g. Home, About, Services, Contact."},
+{key:"functionality",label:"What should visitors be able to do?",type:"textarea",placeholder:"e.g. Request a quote, book or pay online."},
+{key:"domain",label:"Do you already own a domain?",type:"text",placeholder:"e.g. yourbusiness.co.za"}
+]},
+brand_identity:{label:"Brand identity",fields:[
+{key:"brand_stage",label:"Is this a new identity, refresh or rebrand?",type:"select",required:true,options:["New identity","Refresh existing identity","Rebrand or reposition"]},
+{key:"target_audience",label:"Who should the brand connect with?",type:"textarea",required:true,placeholder:"Describe your intended audience."},
+{key:"brand_outcome",label:"What should the brand communicate?",type:"textarea",required:true,placeholder:"Describe the impression or feeling you want to create."},
+{key:"brand_deliverables",label:"Which brand assets do you need?",type:"textarea",placeholder:"e.g. Logo suite, colours, typography, guidelines."}
+]},
+social_media:{label:"Social media",fields:[
+{key:"platforms",label:"Which social platforms are relevant?",type:"textarea",required:true,placeholder:"List platforms and profile links."},
+{key:"social_goals",label:"What should social media help you achieve?",type:"textarea",required:true,placeholder:"e.g. Awareness, enquiries, bookings or sales."},
+{key:"content_formats",label:"Which content formats do you need?",type:"textarea",placeholder:"e.g. Posts, carousels, reels or stories."},
+{key:"posting_frequency",label:"Preferred publishing frequency",type:"text",placeholder:"e.g. Three posts per week."}
+]},
+graphic_design:{label:"Graphic design",fields:[
+{key:"design_requirements",label:"What needs to be designed?",type:"textarea",required:true,placeholder:"Describe the assets, quantity and intended message."},
+{key:"design_use",label:"Where will the designs be used?",type:"textarea",placeholder:"e.g. Print, Instagram, WhatsApp or event display."},
+{key:"design_format",label:"Required sizes or formats",type:"text",placeholder:"e.g. A5 flyer or print-ready PDF."},
+{key:"design_copy",label:"Is the wording ready?",type:"select",options:["Final copy ready","Some content ready","Need copywriting support"]}
+]},
+content_creation:{label:"Content creation",fields:[
+{key:"content_goal",label:"What should the content achieve?",type:"textarea",required:true,placeholder:"Describe the intended result."},
+{key:"content_channels",label:"Where will it be published?",type:"textarea",placeholder:"e.g. Website, Instagram, TikTok or email."},
+{key:"content_topics",label:"Which topics or services should it cover?",type:"textarea",placeholder:"List the priorities."}
+]},
+digital_marketing:{label:"Digital marketing",fields:[
+{key:"campaign_goal",label:"What is the main marketing objective?",type:"textarea",required:true,placeholder:"Describe the outcome you want."},
+{key:"marketing_audience",label:"Who should the campaign reach?",type:"textarea",placeholder:"Describe the intended audience and locations."},
+{key:"marketing_channels",label:"Which channels should be considered?",type:"textarea",placeholder:"e.g. Google, social media or email."},
+{key:"campaign_timing",label:"Any campaign dates or budget constraints?",type:"textarea",placeholder:"Share confirmed dates or limits."}
+]},
+other:{label:"Another Swayphics service",fields:[
+{key:"service_brief",label:"What would you like Swayphics to help with?",type:"textarea",required:true,placeholder:"Describe the service and the outcome you need."}
+]}
+};
+function selectedOnboardingServices(data,onboarding){
+const allowed=Object.keys(SERVICE_ONBOARDING_FIELDS),context=onboarding&&onboarding.service_context||{};
+const saved=Array.isArray(context.selected_services)?Array.from(new Set(context.selected_services.filter(x=>allowed.includes(x)))):[];
+if(saved.length)return saved;
+const client=data&&data.client||{},projects=Array.isArray(data&&data.projects)?data.projects:[];
+const signal=[client.service_interest,client.notes].concat(projects.map(p=>[p.service,p.name].join(" "))).join(" ").toLowerCase();
+if(/google business|google profile|google maps|\bgbp\b/.test(signal))return ["google_business_profile"];
+if(/brand identity|branding|rebrand/.test(signal))return ["brand_identity"];
+if(/social media/.test(signal))return ["social_media"];
+if(/graphic design|flyer|poster/.test(signal))return ["graphic_design"];
+if(/content creation|copywriting/.test(signal))return ["content_creation"];
+if(/digital marketing|marketing campaign/.test(signal))return ["digital_marketing"];
+if(/website|web design|web development|landing page/.test(signal))return ["website"];
+return onboarding&&onboarding.id?["website"]:[];
+}
+function serviceSelectionMarkup(data,onboarding){
+const selected=selectedOnboardingServices(data,onboarding);
+return '<section class="onboarding-section" data-onboarding-step="service-selection"><div class="onboarding-section-head"><span class="onboarding-number">S</span><div><h4>Which service are we discussing?</h4><p>Select every service relevant to this engagement. Your answers determine which questions appear next.</p></div></div><div class="service-onboarding-choice-grid">'+Object.keys(SERVICE_ONBOARDING_FIELDS).map(function(id){const item=SERVICE_ONBOARDING_FIELDS[id];return '<label class="service-onboarding-choice"><input type="checkbox" value="'+id+'" data-onboarding-service '+(selected.includes(id)?"checked":"")+'><span><strong>'+esc(item.label)+'</strong></span></label>';}).join("")+'</div><p class="field-help">You can select more than one service. Questions unrelated to your selection will be left out.</p></section>';
+}
+function serviceRequirementsMarkup(onboarding){
+const context=onboarding&&onboarding.service_context||{},answers=context.answers||{};
+const modules=Object.keys(SERVICE_ONBOARDING_FIELDS).map(function(id){const item=SERVICE_ONBOARDING_FIELDS[id],values=answers[id]||{};
+const fields=item.fields.map(function(field){const inputId="ob-service-"+id+"-"+field.key,value=String(values[field.key]||""),required=field.required?" required":"";
+if(field.type==="select")return '<div class="field"><label for="'+inputId+'">'+esc(field.label)+(field.required?" *":"")+'</label><select id="'+inputId+'" data-service-answer="'+field.key+'"'+required+'><option value="">Choose an option</option>'+(field.options||[]).map(function(option){return '<option value="'+esc(option)+'" '+(value===option?"selected":"")+'>'+esc(option)+'</option>';}).join("")+'</select></div>';
+if(field.type==="textarea")return '<div class="field full"><label for="'+inputId+'">'+esc(field.label)+(field.required?" *":"")+'</label><textarea id="'+inputId+'" data-service-answer="'+field.key+'" placeholder="'+esc(field.placeholder||"")+'"'+required+'>'+esc(value)+'</textarea></div>';
+return '<div class="field"><label for="'+inputId+'">'+esc(field.label)+(field.required?" *":"")+'</label><input id="'+inputId+'" type="'+(field.type==="url"?"url":"text")+'" data-service-answer="'+field.key+'" value="'+esc(value)+'" placeholder="'+esc(field.placeholder||"")+'"'+required+'></div>';
+}).join("");
+return '<div class="service-onboarding-module" data-service-module="'+id+'" hidden><h5>'+esc(item.label)+'</h5><div class="onboarding-fields">'+fields+'</div></div>';
+}).join("");
+return '<section class="onboarding-section" data-onboarding-step="service-details"><div class="onboarding-section-head"><span class="onboarding-number">R</span><div><h4>Requirements for your selected service</h4><p>Only the questions relevant to the service or services you selected are shown.</p></div></div>'+modules+'</section>';
+}
+function selectedServiceIdsFromForm(){return Array.from(document.querySelectorAll("[data-onboarding-service]:checked")).map(x=>x.value).filter(Boolean);}
+function serviceAnswersFromForm(){const result={};document.querySelectorAll("[data-service-module]").forEach(function(module){const id=module.dataset.serviceModule,values={};module.querySelectorAll("[data-service-answer]").forEach(function(field){values[field.dataset.serviceAnswer]=String(field.value||"").trim();});result[id]=values;});return result;}
+
 function onboardingForm(data,onboarding){
 const c=data.client||{},o=onboarding||{};
+if(o.status==="submitted"&&isProspectPortal){
+return '<section class="portal-section" id="onboarding-section"><section class="portal-card"><div class="card-head"><div><h3>Onboarding received</h3><p>Your business details and service requirements have been submitted to Swayphics. They will be transferred into your client workspace when your engagement is formally opened.</p></div><span class="chip success">Submitted</span></div></section></section>';
+}
 if(o.status==="submitted"){
-return '<span id="onboarding-section" hidden></span><section class="portal-section" id="business-assets-section"><div class="portal-section-head"><div><h2>Business assets</h2><p>Your onboarding is complete. You can upload additional files for your website here whenever you need to.</p></div><span class="chip success">Onboarding complete</span></div><section class="portal-card"><div class="card-head"><div><h3>Share your business files</h3><p>Upload your logo, photos, certificates, menus, product lists or other materials Swayphics should use. You can add more files at any time.</p></div></div><form id="onboarding-form" class="onboarding-form"><section class="onboarding-section" data-onboarding-step="assets"><div class="onboarding-section-head"><span class="onboarding-number">↥</span><div><h4>Business assets</h4><p>Add or update the files Swayphics should use for your project.</p></div></div><div class="onboarding-fields"><div class="field full"><label for="ob-assets-files">Choose business assets</label><small class="field-help">Images, PDF, ZIP, DOC and DOCX files are supported. Maximum 15 MB per file and 32 MB per upload batch.</small><div class="asset-upload"><input id="ob-assets-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.zip,.doc,.docx"><div class="asset-upload-actions"><span class="asset-upload-status" id="asset-upload-status">No new files selected</span><button type="button" class="portal-button secondary" id="upload-assets">Upload files</button></div><div class="asset-list" id="asset-list"></div></div></div></div></section></form></section></section>';
+return '<span id="onboarding-section" hidden></span><section class="portal-section" id="business-assets-section"><div class="portal-section-head"><div><h2>Business assets</h2><p>Your onboarding is complete. You can upload additional files for this engagement here whenever you need to.</p></div><span class="chip success">Onboarding complete</span></div><section class="portal-card"><div class="card-head"><div><h3>Share your business files</h3><p>Upload your logo, photographs, documents or other materials Swayphics should use for the selected service. You can add more files at any time.</p></div></div><form id="onboarding-form" class="onboarding-form"><section class="onboarding-section" data-onboarding-step="assets"><div class="onboarding-section-head"><span class="onboarding-number">↥</span><div><h4>Business assets</h4><p>Add or update the files Swayphics should use for your project.</p></div></div><div class="onboarding-fields"><div class="field full"><label for="ob-assets-files">Choose business assets</label><small class="field-help">Images, PDF, ZIP, DOC and DOCX files are supported. Maximum 15 MB per file and 32 MB per upload batch.</small><div class="asset-upload"><input id="ob-assets-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.zip,.doc,.docx"><div class="asset-upload-actions"><span class="asset-upload-status" id="asset-upload-status">No new files selected</span><button type="button" class="portal-button secondary" id="upload-assets">Upload files</button></div><div class="asset-list" id="asset-list"></div></div></div></div></section></form></section></section>';
 }
 return '<section class="portal-section" id="onboarding-section"><section class="portal-card">'+
-'<div class="card-head"><div><h3>Website onboarding</h3><p>Work through a few guided steps so we can understand your business and prepare the right website experience. You can save your progress and return later.</p></div><span class="chip '+(o.status==="submitted"?"success":"warning")+'">'+esc(o.status==="submitted"?"Submitted":"In progress")+'</span></div>'+
+'<div class="card-head"><div><h3>Project onboarding</h3><p>Tell us about your business and the service you are considering. Your answers will help us prepare a proposal that reflects your actual requirements.</p></div><span class="chip '+(o.status==="submitted"?"success":"warning")+'">'+esc(o.status==="submitted"?"Submitted":"In progress")+'</span></div>'+
 '<div class="onboarding-intro"><div class="onboarding-guide"><strong>One step at a time</strong><p>Answer what applies to your business. Optional sections can be skipped, and your progress saves automatically as you work.</p></div><div class="onboarding-tip"><span>Helpful rule</span><p>Think like a customer. Give us the information someone would need before deciding to book, buy or contact you. Bullet points are fine.</p></div></div>'+
 '<form class="onboarding-form '+(o.status==="submitted"?"onboarding-locked":"")+'" id="onboarding-form">'+
-'<div class="onboarding-progress" aria-live="polite"><div class="onboarding-progress-copy"><div><span id="onboarding-step-count">STEP 1 OF 7</span><strong id="onboarding-step-title">Business details</strong></div><span id="onboarding-save-state">Your progress saves automatically</span></div><div class="onboarding-progress-track" id="onboarding-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"><span id="onboarding-progress-fill"></span></div></div>'+
-'<section class="onboarding-section" data-onboarding-step="business"><div class="onboarding-section-head"><span class="onboarding-number">01</span><div><h4>Business details</h4><p>The essential information customers should see on your website.</p></div></div><div class="onboarding-fields">'+
+'<div class="onboarding-progress" aria-live="polite"><div class="onboarding-progress-copy"><div><span id="onboarding-step-count">Step 1 of 9</span><strong id="onboarding-step-title">Business details</strong></div><span id="onboarding-save-state">Your progress saves automatically</span></div><div class="onboarding-progress-track" id="onboarding-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1"><span id="onboarding-progress-fill"></span></div></div>'+
+serviceSelectionMarkup(data,o)+
+'<section class="onboarding-section" data-onboarding-step="business"><div class="onboarding-section-head"><span class="onboarding-number">B</span><div><h4>Business details</h4><p>The core details we need to understand your business and contact you.</p></div></div><div class="onboarding-fields">'+
 '<div class="field"><label for="ob-business-name">Business name *</label><input id="ob-business-name" required value="'+esc(onboardingValue(o,"business_name")||c.business_name)+'" placeholder="e.g. Maisha’s Touch"><small class="field-help">Enter the name customers know your business by.</small></div>'+
-'<div class="field"><label for="ob-contact-name">Main contact person</label><input id="ob-contact-name" value="'+esc(onboardingValue(o,"contact_name")||c.contact_name)+'" placeholder="e.g. Maisha"><small class="field-help">Who should Swayphics contact about website information?</small></div>'+
+'<div class="field"><label for="ob-contact-name">Main contact person</label><input id="ob-contact-name" value="'+esc(onboardingValue(o,"contact_name")||c.contact_name)+'" placeholder="e.g. Maisha"><small class="field-help">Who should Swayphics contact about this engagement?</small></div>'+
 '<div class="field"><label for="ob-email">Business email</label><input id="ob-email" type="email" value="'+esc(onboardingValue(o,"email")||c.email)+'" placeholder="e.g. hello@yourbusiness.co.za"><small class="field-help">Use the email customers should use to contact you.</small></div>'+
 '<div class="field"><label for="ob-phone">Business phone / WhatsApp</label><input id="ob-phone" value="'+esc(onboardingValue(o,"phone")||c.phone)+'" placeholder="e.g. 071 234 5678"><small class="field-help">Include the number customers should use for enquiries.</small></div>'+
-'<div class="field full"><label for="ob-address">Business address or service area *</label><textarea id="ob-address" required placeholder="e.g. Shop 12, Edenvale, Gauteng, South Africa">'+esc(onboardingValue(o,"address"))+'</textarea><small class="field-help">Give the location customers should use to find you, or the area you serve. If you operate from home or a private location, tell us what should be displayed publicly.</small></div>'+
-'<div class="field"><label for="ob-hours">Operating hours</label><textarea id="ob-hours" placeholder="e.g. Mon–Fri 09:00–17:00; Sat 09:00–14:00; Sun closed">'+esc(onboardingValue(o,"operating_hours"))+'</textarea><small class="field-help">Tell us when customers can visit, call or expect a response.</small></div>'+
+'<div class="field full" data-service-relevant="google_business_profile,website,digital_marketing"><label for="ob-address">Business address or service area</label><textarea id="ob-address" placeholder="e.g. Shop 12, Edenvale, Gauteng, South Africa">'+esc(onboardingValue(o,"address"))+'</textarea><small class="field-help">Give the location customers should use to find you, or the area you serve. If you operate from home or a private location, tell us what should be displayed publicly.</small></div>'+
+'<div class="field" data-service-relevant="google_business_profile,website,digital_marketing"><label for="ob-hours">Operating hours</label><textarea id="ob-hours" placeholder="e.g. Mon–Fri 09:00–17:00; Sat 09:00–14:00; Sun closed">'+esc(onboardingValue(o,"operating_hours"))+'</textarea><small class="field-help">Tell us when customers can visit, call or expect a response.</small></div>'+
 '<div class="field"><label for="ob-social">Social media links</label><textarea id="ob-social" placeholder="Instagram: ...&#10;Facebook: ...&#10;TikTok: ...">'+esc(onboardingValue(o,"social_links"))+'</textarea><small class="field-help">Paste the full links to your active social pages.</small></div>'+
 '</div></section>'+
-'<section class="onboarding-section" data-onboarding-step="catalogue"><div class="onboarding-section-head"><span class="onboarding-number">02</span><div><h4>Products &amp; services</h4><p>List the main things customers can buy, book or enquire about.</p></div></div><div class="service-list" id="service-list">'+serviceRows(o.services)+'</div><button type="button" class="portal-button add-service" id="add-service">+ Add another product or service</button><small class="field-help" style="margin-top:8px">Examples: Full Body Massage · R650 · 60-minute treatment; Handmade candle · R180 · 250g jar. Add at least one item before submitting.</small></section>'+
-'<section class="onboarding-section" data-onboarding-step="offers"><div class="onboarding-section-head"><span class="onboarding-number">03</span><div><h4>Vouchers &amp; promotions (optional)</h4><p>Share details of any vouchers, discounts, bundles or special offers. Leave this section blank if you do not offer any current promotions.</p></div></div><div class="onboarding-fields">'+
+'<section class="onboarding-section" data-onboarding-step="catalogue"><div class="onboarding-section-head"><span class="onboarding-number">P</span><div><h4>Products &amp; services</h4><p>List the main things customers can buy, book or enquire about.</p></div></div><div class="service-list" id="service-list">'+serviceRows(o.services)+'</div><button type="button" class="portal-button add-service" id="add-service">+ Add another product or service</button><small class="field-help" style="margin-top:8px">Examples: Full Body Massage · R650 · 60-minute treatment; Handmade candle · R180 · 250g jar. This section is optional. Share only the products or services relevant to the engagement.</small></section>'+
+'<section class="onboarding-section" data-onboarding-step="offers"><div class="onboarding-section-head"><span class="onboarding-number">O</span><div><h4>Vouchers &amp; promotions (optional)</h4><p>Share details of any vouchers, discounts, bundles or special offers. Leave this section blank if you do not offer any current promotions.</p></div></div><div class="onboarding-fields">'+
 '<div class="field full"><label for="ob-vouchers">What vouchers, discounts or special offers do you currently offer?</label><textarea id="ob-vouchers" placeholder="e.g. A seasonal discount, bundle deal, first-time customer offer or a Daddy’s Deals voucher.">'+esc(onboardingValue(o,"daddy_deals_vouchers"))+'</textarea><small class="field-help">Include the offer name, platform and link where relevant. Blank means you have no current promotions.</small></div>'+
 '<div class="field"><label for="ob-voucher-terms">Terms &amp; conditions</label><textarea id="ob-voucher-terms" placeholder="e.g. Valid Monday–Friday. Appointment required. One offer per person.">'+esc(onboardingValue(o,"daddy_deals_terms"))+'</textarea><small class="field-help">Add expiry dates, exclusions, restrictions or conditions.</small></div>'+
 '<div class="field"><label for="ob-redemption">How do customers redeem the offer?</label><textarea id="ob-redemption" placeholder="e.g. Enter a promo code at checkout or mention the offer on WhatsApp.">'+esc(onboardingValue(o,"voucher_redemption_process"))+'</textarea><small class="field-help">Describe any steps customers follow to use an offer.</small></div>'+
 '</div><button type="button" class="onboarding-skip" data-onboarding-skip="offers">Skip this step <span aria-hidden="true">→</span></button></section>'+
 onboardingJourneySection(o)+
-'<section class="onboarding-section" data-onboarding-step="story"><div class="onboarding-section-head"><span class="onboarding-number">05</span><div><h4>About your business &amp; brand</h4><p>Help us make the website sound and feel like your business, not a generic template.</p></div></div><div class="onboarding-fields">'+
+'<section class="onboarding-section" data-onboarding-step="story"><div class="onboarding-section-head"><span class="onboarding-number">S</span><div><h4>About your business &amp; brand</h4><p>Help us understand your business, audience and existing brand direction.</p></div></div><div class="onboarding-fields">'+
 '<div class="field full"><label for="ob-about">Tell us about the business</label><textarea id="ob-about" placeholder="e.g. Who you are, what you offer, where you are based and what makes the business different.">'+esc(onboardingValue(o,"about_business"))+'</textarea><small class="field-help">Share your story, audience, strengths and what customers should know. Bullet points are completely fine.</small></div>'+
-'<div class="field full"><label for="ob-branding">Brand and design preferences</label><textarea id="ob-branding" placeholder="e.g. Use our existing logo. Preferred colours are... We want the website to feel...">'+esc(onboardingValue(o,"branding_notes"))+'</textarea><small class="field-help">Mention colours, tone, logo preferences, fonts, design references or anything we should preserve.</small></div>'+
+'<div class="field full" data-service-relevant="website,brand_identity,social_media,graphic_design,content_creation,digital_marketing"><label for="ob-branding">Brand and design preferences</label><textarea id="ob-branding" placeholder="e.g. Use our existing logo. Preferred colours are... We want the brand to feel...">'+esc(onboardingValue(o,"branding_notes"))+'</textarea><small class="field-help">Mention colours, tone, logo preferences, fonts, design references or anything we should preserve.</small></div>'+
 '</div></section>'+
-'<section class="onboarding-section" data-onboarding-step="assets"><div class="onboarding-section-head"><span class="onboarding-number">06</span><div><h4>Files &amp; brand assets</h4><p>Attach any material that will help us build an accurate website. This step is optional and you can send more files later.</p></div></div><div class="onboarding-fields">'+
+serviceRequirementsMarkup(o)+
+'<section class="onboarding-section" data-onboarding-step="assets"><div class="onboarding-section-head"><span class="onboarding-number">A</span><div><h4>Files &amp; brand assets</h4><p>Attach material that will help us deliver the selected service. This step is optional and you can send more files later.</p></div></div><div class="onboarding-fields">'+
 '<div class="field full"><label for="ob-assets">Notes about your files</label><textarea id="ob-assets" placeholder="e.g. These are our product photos, logo, certificates and current price list.">'+esc(onboardingValue(o,"asset_notes"))+'</textarea><small class="field-help">Tell us what the files are and where you would like them used.</small></div>'+
-'<div class="field full"><div class="asset-upload"><div><strong style="font-size:.62rem">Attach your files</strong><small class="field-help" style="margin-top:3px">Upload your logo, photos, certificates, menus, product lists or other website assets. You can select multiple files at once. Maximum 15 MB per file and 32 MB per upload batch.</small></div><input id="ob-assets-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.zip,.doc,.docx"><div class="asset-upload-actions"><span class="asset-upload-status" id="asset-upload-status">No new files selected</span><button type="button" class="portal-button secondary" id="upload-assets">Attach files</button></div><div class="asset-list" id="asset-list"></div></div></div>'+
+'<div class="field full"><div class="asset-upload"><div><strong style="font-size:.62rem">Attach your files</strong><small class="field-help" style="margin-top:3px">Upload your logo, photos, certificates, menus, product lists or other project assets. You can select multiple files at once. Maximum 15 MB per file and 32 MB per upload batch.</small></div><input id="ob-assets-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.zip,.doc,.docx"><div class="asset-upload-actions"><span class="asset-upload-status" id="asset-upload-status">No new files selected</span><button type="button" class="portal-button secondary" id="upload-assets">Attach files</button></div><div class="asset-list" id="asset-list"></div></div></div>'+
 '</div><button type="button" class="onboarding-skip" data-onboarding-skip="assets">Skip for now <span aria-hidden="true">→</span></button></section>'+
-'<section class="onboarding-section" data-onboarding-step="review"><div class="onboarding-section-head"><span class="onboarding-number">07</span><div><h4>Review your information</h4><p>Check the details below before submitting them to Swayphics. You can go back and edit any step.</p></div></div><div id="onboarding-review-summary" class="onboarding-review-grid"></div><div class="onboarding-review-note">Your information will be submitted securely to Swayphics for review. You will not be able to edit this form after submission.</div></section>'+
+'<section class="onboarding-section" data-onboarding-step="review"><div class="onboarding-section-head"><span class="onboarding-number">✓</span><div><h4>Review your information</h4><p>Check the details below before submitting them to Swayphics. You can go back and edit any step.</p></div></div><div id="onboarding-review-summary" class="onboarding-review-grid"></div><div class="onboarding-review-note">Your information will be submitted securely to Swayphics for review. You will not be able to edit this form after submission.</div></section>'+
 '<div class="onboarding-actions"><div class="onboarding-actions-copy"><div class="onboarding-step-label" id="onboarding-step-status">Step 1 of 7 · Business details</div><div class="required-note">* Required before submission. Optional steps can be skipped.</div><div class="save-status" id="onboarding-status">'+(o.updated_at?"Last saved "+esc(date(o.updated_at)):"Changes save automatically as you work")+'</div></div><div class="onboarding-actions-right"><button type="button" class="portal-button secondary" id="onboarding-back" disabled>Back</button><button type="button" class="portal-button secondary" id="save-onboarding">Save progress</button><button type="button" class="portal-button" id="onboarding-next">Continue</button><button type="submit" class="portal-button" id="submit-onboarding" hidden '+(o.status==="submitted"?"disabled":"")+'>Submit information</button></div></div>'+
 '<div id="onboarding-message" class="message" role="status" aria-live="polite" hidden></div></form></section></section>';
 }
@@ -1060,20 +1183,25 @@ const services=[];document.querySelectorAll("[data-service-row]").forEach(functi
 const value=function(id){return document.getElementById(id)?.value.trim()||""};
 const fields={business_name:value("ob-business-name"),contact_name:value("ob-contact-name"),email:value("ob-email"),phone:value("ob-phone"),address:value("ob-address"),operating_hours:value("ob-hours"),social_links:value("ob-social"),daddy_deals_vouchers:value("ob-vouchers"),daddy_deals_terms:value("ob-voucher-terms"),voucher_redemption_process:value("ob-redemption"),booking_system:value("ob-booking-system"),booking_process:value("ob-booking-process"),booking_rules:value("ob-booking-rules"),booking_whatsapp:value("ob-booking-whatsapp"),about_business:value("ob-about"),branding_notes:value("ob-branding"),asset_notes:value("ob-assets")};
 const journeyMode=document.getElementById("ob-journey-type")?.value||"";
-return buildOnboardingPayload(fields,services,journeyMode,Boolean(submit));
+const payload=buildOnboardingPayload(fields,services,journeyMode,Boolean(submit));
+const selected=selectedServiceIdsFromForm();
+payload.service_context={version:1,selected_services:selected,answers:serviceAnswersFromForm()};
+return payload;
 }
 function formatFileSize(bytes){const n=Number(bytes||0);if(!n)return "0 B";if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/(1024*1024)).toFixed(1)+" MB";}
 function renderAssets(files){const assetList=document.getElementById("asset-list");if(!assetList)return;if(!files.length){assetList.innerHTML="";return}assetList.innerHTML=files.map(function(file){return '<div class="asset-item"><span class="asset-item-name" title="'+esc(file.original_name)+'">'+esc(file.original_name)+'</span><span class="asset-item-meta">'+esc(formatFileSize(file.size_bytes))+'</span></div>'}).join("");}
 async function loadAssets(){try{const result=await portalRpc("get_client_onboarding_assets",{p_token:token},15000);if(result&&result.ok)renderAssets(result.files||[])}catch(error){console.warn("Unable to load onboarding assets.",error)}}
 function bindOnboarding(){
 const form=document.getElementById("onboarding-form");if(!form)return;
-const sections=Array.from(form.querySelectorAll("[data-onboarding-step]"));
+const allSections=Array.from(form.querySelectorAll("[data-onboarding-step]"));
+let sections=allSections.slice();
 if(!sections.length)return;
 const statusBox=document.getElementById("onboarding-status"),message=document.getElementById("onboarding-message"),saveState=document.getElementById("onboarding-save-state"),saveButton=document.getElementById("save-onboarding"),backButton=document.getElementById("onboarding-back"),nextButton=document.getElementById("onboarding-next"),submitButton=document.getElementById("submit-onboarding"),stepCount=document.getElementById("onboarding-step-count"),stepTitle=document.getElementById("onboarding-step-title"),stepStatus=document.getElementById("onboarding-step-status"),progressTrack=document.getElementById("onboarding-progress-track"),progressFill=document.getElementById("onboarding-progress-fill"),assetInput=document.getElementById("ob-assets-files"),assetUploadButton=document.getElementById("upload-assets"),assetUploadStatus=document.getElementById("asset-upload-status"),journeySelect=document.getElementById("ob-journey-type");
 const locked=form.classList.contains("onboarding-locked");
-let currentStep=0,autosaveTimer=null;
-let saveQueue=Promise.resolve();
-const stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});
+let currentStep=0,autosaveTimer=null;let saveQueue=Promise.resolve();
+function refreshSteps(){const current=sections[currentStep]?.dataset.onboardingStep||"business",ids=selectedServiceIdsFromForm(),has=function(list){return list.some(function(id){return ids.includes(id);});};sections=allSections.filter(function(section){const key=section.dataset.onboardingStep;if(isProspectPortal&&key==="assets")return false;if(key==="catalogue")return has(["website","social_media","digital_marketing","content_creation"]);if(key==="offers")return has(["website","social_media","content_creation","digital_marketing"]);if(key==="journey")return has(["website","social_media","digital_marketing"]);return true;});stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});allSections.forEach(function(section){section.hidden=true;});form.querySelectorAll("[data-service-module]").forEach(function(module){const active=ids.includes(module.dataset.serviceModule);module.hidden=!active;module.setAttribute("aria-hidden",String(!active));});form.querySelectorAll("[data-service-relevant]").forEach(function(field){const relevant=String(field.dataset.serviceRelevant||"").split(",");field.hidden=!relevant.some(function(id){return ids.includes(id);});});const next=sections.findIndex(function(section){return section.dataset.onboardingStep===current;});currentStep=next>=0?next:Math.min(currentStep,sections.length-1);showStep(currentStep);
+}
+let stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});
 if(locked){
 form.querySelectorAll("input,textarea,select").forEach(function(el){el.disabled=true});
 form.querySelectorAll("#add-service,[data-remove-service],#upload-assets,#save-onboarding").forEach(function(el){el.disabled=true});
@@ -1096,31 +1224,23 @@ setPlaceholder("ob-booking-whatsapp",copy.contactPlaceholder);
 setPlaceholder("ob-booking-process",copy.processPlaceholder);
 setPlaceholder("ob-booking-rules",copy.rulesPlaceholder);
 const process=document.getElementById("ob-booking-process");
-if(process)process.required=Boolean(mode&&mode!=="not_applicable");
+if(process)process.required=false;
 }
 function renderReview(){
-const root=document.getElementById("onboarding-review-summary");if(!root)return;
-const data=collectOnboarding(false),mode=journeySelect?.value||"",journeyLabels={appointments:"Appointments & bookings",retail:"In-person retail",ecommerce:"Online store / e-commerce",enquiries:"Enquiry-based business",not_applicable:"No bookings or structured orders"};
-const card=function(title,body,index){return '<section class="onboarding-review-card"><div class="onboarding-review-card-head"><h5>'+esc(title)+'</h5><button type="button" class="text-button" data-edit-onboarding-step="'+index+'">Edit</button></div><div class="onboarding-review-card-body">'+body+'</div></section>'};
-const line=function(label,value){return value?'<p><strong>'+esc(label)+':</strong> '+esc(value)+'</p>':""};
-const products=(data.services||[]).map(function(item){return '<li><strong>'+esc(item.name||"Product or service")+'</strong>'+(item.price?' · '+esc(item.price):"")+(item.description?'<small>'+esc(item.description)+'</small>':"")+'</li>'}).join("");
-const offers=data.daddy_deals_vouchers||"No current promotions";
-const journey=mode==="not_applicable"?"Not applicable":(journeyLabels[mode]||"Not selected");
-const journeyProcess=mode==="not_applicable"?"Not applicable":(document.getElementById("ob-booking-process")?.value.trim()||"Not provided");
-const files=Array.from(document.querySelectorAll("#asset-list .asset-item")).map(function(item){return item.querySelector(".asset-item-name")?.textContent||""});
-root.innerHTML=
-card("Business details",line("Business",data.business_name)+line("Contact",data.contact_name)+line("Email",data.email)+line("Phone",data.phone)+line("Address / service area",data.address)+line("Hours",data.operating_hours)+line("Social links",data.social_links),0)+
-card("Products & services",products?'<ul>'+products+'</ul>':'<p>No products or services added yet.</p>',1)+
-card("Vouchers & promotions",line("Offers",offers)+line("Terms",data.daddy_deals_terms)+line("Redemption",data.voucher_redemption_process),2)+
-card("Customer journey",line("Business model",journey)+line("Current method",data.booking_system)+line("Contact channel",data.booking_whatsapp)+line("Customer process",journeyProcess)+line("Rules",data.booking_rules),3)+
-card("About & brand",line("About the business",data.about_business)+line("Brand preferences",data.branding_notes)||"<p>No additional notes provided.</p>",4)+
-card("Files & assets",(files.length?'<p>'+files.map(esc).join(", ")+'</p>':'<p>No files attached yet.</p>')+line("Asset notes",data.asset_notes),5);
+const root=document.getElementById("onboarding-review-summary");if(!root)return;const data=collectOnboarding(false),context=data.service_context||{},selected=context.selected_services||[];
+const idx=function(key){return sections.findIndex(s=>s.dataset.onboardingStep===key);};
+const card=function(title,body,key){const i=idx(key);return '<section class="onboarding-review-card"><div class="onboarding-review-card-head"><h5>'+esc(title)+'</h5>'+(i>=0?'<button type="button" class="text-button" data-edit-onboarding-step="'+i+'">Edit</button>':"")+'</div><div class="onboarding-review-card-body">'+body+'</div></section>';};
+const line=function(k,v){return v?'<p><strong>'+esc(k)+':</strong> '+esc(v)+'</p>':"";};
+const names=selected.map(id=>SERVICE_ONBOARDING_FIELDS[id]?.label||id);
+const details=selected.map(function(id){const item=SERVICE_ONBOARDING_FIELDS[id],values=context.answers&&context.answers[id]||{};return '<section class="onboarding-review-card"><h5>'+esc(item.label)+'</h5><div class="onboarding-review-card-body">'+item.fields.map(f=>line(f.label,values[f.key])).join("")+'</div></section>';}).join("");
+const files=Array.from(document.querySelectorAll("#asset-list .asset-item")).map(item=>item.querySelector(".asset-item-name")?.textContent||"");
+root.innerHTML=card("Business details",line("Business",data.business_name)+line("Contact",data.contact_name)+line("Email",data.email)+line("Phone",data.phone)+line("Address / service area",data.address),"business")+card("Selected services",'<p>'+names.map(esc).join(", ")+'</p>',"service-selection")+card("Service-specific requirements",details,"service-details")+card("About the business",line("Overview",data.about_business)+line("Brand preferences",data.branding_notes),"story")+card("Files & assets",(files.length?'<p>'+files.map(esc).join(", ")+'</p>':"<p>No files attached yet.</p>")+line("Notes",data.asset_notes),"assets");
 }
 function showStep(index){
 currentStep=Math.max(0,Math.min(index,sections.length-1));
 sections.forEach(function(section,i){const active=i===currentStep;section.hidden=!active;section.setAttribute("aria-hidden",String(!active))});
 const count=currentStep+1,total=sections.length,title=stepNames[currentStep];
-if(stepCount)stepCount.textContent="STEP "+count+" OF "+total;
+if(stepCount)stepCount.textContent="Step "+count+" of "+total;
 if(stepTitle)stepTitle.textContent=title;
 if(stepStatus)stepStatus.textContent="Step "+count+" of "+total+" · "+title;
 if(progressTrack){progressTrack.setAttribute("aria-valuenow",String(count));progressTrack.setAttribute("aria-valuemax",String(total))}
@@ -1133,18 +1253,7 @@ if(currentStep===sections.length-1)renderReview();
 function validateStep(index){
 const section=sections[index],key=section?.dataset.onboardingStep;
 if(!section)return true;
-if(key==="catalogue"){
-const services=[];section.querySelectorAll("[data-service-row]").forEach(function(row){const name=row.querySelector("[data-service-name]")?.value.trim()||"",price=row.querySelector("[data-service-price]")?.value.trim()||"",description=row.querySelector("[data-service-description]")?.value.trim()||"";if(name||price||description)services.push({name:name,price:price,description:description})});
-if(!services.some(function(item){return item.name.length>0})){message.hidden=false;message.textContent="Add at least one product or service name before continuing.";section.querySelector("[data-service-name]")?.focus();return false;}
-}
-if(key==="journey"){
-const mode=journeySelect?.value||"";
-if(!mode){message.hidden=false;message.textContent="Choose the option that best describes how customers buy, book or contact your business.";journeySelect?.focus();return false;}
-if(mode!=="not_applicable"){
-const process=document.getElementById("ob-booking-process");
-if(!process||process.value.trim().length<2){message.hidden=false;message.textContent="Please describe how a customer buys, books or makes an enquiry.";process?.focus();return false;}
-}
-}
+if(key==="service-selection"&&!selectedServiceIdsFromForm().length){message.hidden=false;message.textContent="Select at least one service so we can show you the relevant questions.";form.querySelector("[data-onboarding-service]")?.focus();return false;}
 const controls=Array.from(section.querySelectorAll("input,textarea,select")).filter(function(el){return !el.disabled&&!el.closest("[hidden]")});
 for(const field of controls){if(!field.checkValidity()){field.reportValidity();return false;}}
 return true;
@@ -1174,7 +1283,7 @@ if(statusBox&&!quiet)statusBox.textContent=submit?"Submitting information...":"S
 if(saveState)saveState.textContent=submit?"Submitting securely...":"Saving changes...";
 if(!quiet){message.hidden=false;message.textContent=submit?"Checking and submitting your information securely...":"Saving your progress securely...";animatePortalFeedback(message);}
 try{
-const result=await portalRpc("save_client_onboarding",{p_token:token,p_data:payload,p_submit:submit},15000);
+const result=await portalRpc(isProspectPortal?"save_swayphics_lead_onboarding":"save_client_onboarding",{p_token:token,p_data:payload,p_submit:submit},15000);
 if(!result||!result.ok)throw new Error(result&&result.error||"Unable to save your information.");
 const savedAt=submit?"Submitted "+date(new Date().toISOString()):"Last saved just now";
 if(statusBox)statusBox.textContent=savedAt;
@@ -1236,7 +1345,7 @@ assetInput.value="";assetUploadStatus.textContent=(result.files||[]).length+" fi
 }catch(error){assetUploadStatus.textContent=error.message||"Unable to upload the selected files.";animatePortalFeedback(assetUploadStatus);}
 finally{assetUploadButton.disabled=locked;}
 });
-loadAssets();
+if(!isProspectPortal)loadAssets();
 form.addEventListener("click",function(e){
 const edit=e.target.closest("[data-edit-onboarding-step]");
 if(edit){showStep(Number(edit.dataset.editOnboardingStep));return;}
@@ -1253,6 +1362,7 @@ backButton?.addEventListener("click",function(){showStep(currentStep-1)});
 nextButton?.addEventListener("click",function(){advance(false)});
 saveButton?.addEventListener("click",async function(){const saved=await saveOnboarding(false,false);if(saved&&currentStep===sections.length-1)renderReview();});
 journeySelect?.addEventListener("change",function(){updateJourneyMode();scheduleAutosave();});
+form.querySelectorAll("[data-onboarding-service]").forEach(function(input){input.addEventListener("change",function(){refreshSteps();scheduleAutosave();});});
 form.addEventListener("input",function(event){if(event.target&&event.target.type!=="file")scheduleAutosave();});
 form.addEventListener("change",function(event){if(event.target&&event.target.type!=="file")scheduleAutosave();});
 form.addEventListener("submit",async function(event){
@@ -1263,7 +1373,7 @@ renderReview();
 await saveOnboarding(true,false);
 });
 updateJourneyMode();
-showStep(0);
+refreshSteps();
 if(locked){
 if(saveState)saveState.textContent="Information already submitted";
 if(nextButton)nextButton.textContent="Next";
@@ -1882,30 +1992,95 @@ const close=function(){closePortalModal(modal)};
 modal.querySelectorAll("[data-close]").forEach(function(el){el.addEventListener("click",close)});
 modal.addEventListener("keydown",function(event){if(event.key==="Escape"){event.preventDefault();close()}});
 }
+
+function prospectProposalMarkup(data){
+const proposal=data&&data.proposal&&typeof data.proposal==="object"?data.proposal:null;
+const quote=data&&data.quote&&typeof data.quote==="object"?data.quote:null;
+if(!proposal)return '<section class="portal-card" id="prospect-proposal"><div class="card-head"><div><h2>Your proposal</h2><p>Swayphics has not published a proposal for this workspace yet. Your onboarding information will help shape the recommended solution.</p></div><span class="chip warning">In preparation</span></div></section>';
+const sections=proposal.sections&&typeof proposal.sections==="object"?proposal.sections:{};
+const sectionHtml=Object.keys(sections).map(function(key){
+const value=sections[key],copy=Array.isArray(value)?value.join("\n"):String(value==null?"":value);
+return copy.trim()?'<section class="prospect-proposal-section"><h3>'+esc(nice(key.replace(/_/g," ")))+'</h3><p>'+esc(copy)+'</p></section>':"";
+}).join("");
+const items=quote&&Array.isArray(quote.items)?quote.items:[];
+const itemHtml=items.length?'<div class="prospect-quote-items">'+items.map(function(item){return '<article><div><strong>'+esc(item.service_name||"Service")+'</strong><p>'+esc(item.description||"")+'</p></div><strong>'+esc(money(item.line_total||0))+'</strong></article>';}).join("")+'</div>':"";
+const response=quote&&quote.response&&typeof quote.response==="object"?quote.response:null;
+let responseHtml="";
+if(response){
+const decision=response.decision==="accepted"?"Accepted":response.decision==="rejected"?"Declined":"Responded";
+responseHtml='<div class="prospect-response-record" role="status"><strong>Proposal '+decision.toLowerCase()+'</strong><p>Your decision was recorded on '+esc(date(response.submitted_at))+'.'+(response.message?" Note: "+esc(response.message):"")+'</p>'+(response.terms_accepted?'<p><a href="'+esc(response.terms_url||"https://swayphics.co.za/terms-and-conditions/")+'" target="_blank" rel="noopener noreferrer">View the accepted terms</a></p>':"")+'</div>';
+}else if(quote&&quote.status==="sent"){
+const isExpired=quote.valid_until&&new Date(String(quote.valid_until)+"T23:59:59+02:00").getTime()<Date.now();
+responseHtml=isExpired?'<div class="prospect-response-record" role="status"><strong>Quotation validity has ended</strong><p>Contact Swayphics for an updated quotation.</p></div>':
+'<form class="prospect-response-form" id="prospect-response-form"><h3>Your decision</h3><p>Review the proposal and quotation carefully before responding.</p><div class="field"><label for="prospect-respondent-name">Your full name *</label><input id="prospect-respondent-name" required minlength="2" maxlength="120" value="'+esc(data.client&&data.client.contact_name||"")+'"></div><div class="field"><label for="prospect-response-note">Note to Swayphics (optional)</label><textarea id="prospect-response-note" maxlength="2000" placeholder="Add a question or comment about the proposal."></textarea></div><label class="prospect-acceptance-confirm"><input type="checkbox" id="prospect-response-confirm"> <span>I confirm that I am authorised to accept this proposal on behalf of the business and agree to the proposal, commercial quotation and Swayphics Terms &amp; Conditions.</span></label><p class="field-help"><a href="https://swayphics.co.za/terms-and-conditions/" target="_blank" rel="noopener noreferrer">Read the Swayphics Terms &amp; Conditions</a></p><div class="prospect-response-actions"><button type="button" class="portal-button" data-prospect-decision="accepted">Accept proposal</button><button type="button" class="portal-button secondary" data-prospect-decision="rejected">Decline proposal</button></div><p class="field-help" id="prospect-response-status" role="status" aria-live="polite" hidden></p></form>';
+}else if(quote&&quote.status==="accepted"){
+responseHtml='<div class="prospect-response-record"><strong>Proposal accepted</strong><p>Your acceptance has been recorded. Swayphics can now progress the engagement and client setup.</p></div>';
+}else if(quote&&quote.status==="rejected"){
+responseHtml='<div class="prospect-response-record"><strong>Proposal declined</strong><p>Your decision has been recorded. Contact Swayphics if you would like to discuss a revised proposal.</p></div>';
+}
+const quoteHtml=!quote?'<div class="prospect-quote-pending"><strong>Quotation not yet issued</strong><p>The commercial quotation will appear here when Swayphics has approved and issued it.</p></div>':
+'<section class="prospect-quote"><div class="prospect-quote-heading"><div><span class="portal-kicker">COMMERCIAL QUOTATION</span><h3>'+esc(quote.title||"Project quotation")+'</h3><p>'+esc(quote.quote_number||"")+(quote.valid_until?" · Valid until "+esc(date(quote.valid_until)):"")+'</p></div>'+chip(quote.status)+'</div>'+itemHtml+'<div class="prospect-quote-total"><span>Quotation total</span><strong>'+esc(money(quote.amount||0))+'</strong></div>'+(quote.notes?'<p class="prospect-quote-notes">'+esc(quote.notes)+'</p>':"")+responseHtml+'</section>';
+return '<section class="portal-section" id="prospect-proposal"><section class="portal-card"><div class="card-head"><div><span class="portal-kicker">PROPOSAL REVISION '+esc(proposal.version||"1")+'</span><h2>'+esc(proposal.title||"Swayphics proposal")+'</h2><p>'+esc(proposal.subject||"Prepared for your business")+'</p></div><span class="chip success">Published</span></div>'+(sectionHtml||'<div class="prospect-proposal-section"><p>'+esc(proposal.content||"Your proposal is ready for review.")+'</p></div>')+quoteHtml+'</section></section>';
+}
+function renderProspect(data,onboarding){
+const c=data.client||{},proposal=data.proposal||null,quote=data.quote||null;
+app.className="portal-shell portal-prospect-shell portal-animate-in";
+app.innerHTML=
+'<nav class="portal-nav"><img src="../swayphics-logo.png" class="portal-logo" alt="Swayphics"><div class="portal-nav-right"><span class="portal-secure">Secure access</span><span class="portal-badge">Prospect workspace</span><button type="button" class="portal-signout" data-portal-sign-out aria-label="Sign out of your Swayphics prospect portal">Sign out</button></div></nav>'+
+'<nav class="portal-section-nav" aria-label="Your workspace"><div class="portal-section-links"><a href="#prospect-proposal" data-portal-nav-link class="active" aria-current="location">Proposal</a><a href="#onboarding-section" data-portal-nav-link>Onboarding</a></div></nav>'+
+'<section class="portal-section" id="prospect-overview"><section class="portal-hero"><span class="portal-kicker">SWAYPHICS PROSPECT WORKSPACE</span><h1>Welcome, '+esc(c.contact_name||c.business_name||"there")+'.</h1></section><div class="portal-hero-support"><p>This secure workspace brings your service requirements, proposal and quotation together before your business is formally onboarded as a Swayphics client.</p><p><strong>'+esc(c.business_name||"Your business")+'</strong>'+(c.service_interest?' · '+esc(c.service_interest):"")+'</p></div></section>'+
+prospectProposalMarkup(data)+
+onboardingForm(data,onboarding)+
+'<footer class="portal-section prospect-portal-footer"><p>Questions about the proposal or your onboarding? Contact Swayphics using the details in your proposal email.</p><a href="https://swayphics.co.za/" class="portal-button secondary">Visit Swayphics</a></footer>';
+bindOnboarding();
+document.getElementById("prospect-response-form")?.addEventListener("click",async function(event){
+const button=event.target.closest("[data-prospect-decision]");if(!button)return;
+const decision=button.getAttribute("data-prospect-decision"),name=document.getElementById("prospect-respondent-name")?.value.trim()||"",note=document.getElementById("prospect-response-note")?.value.trim()||"",confirmed=document.getElementById("prospect-response-confirm")?.checked===true,status=document.getElementById("prospect-response-status");
+if(name.length<2){document.getElementById("prospect-respondent-name")?.focus();return;}
+if(decision==="accepted"&&!confirmed){status.hidden=false;status.textContent="Confirm your authority and agreement to the proposal terms before accepting.";return;}
+if(decision==="rejected"&&!window.confirm("Submit your decision to decline this proposal?"))return;
+button.disabled=true;status.hidden=false;status.textContent="Submitting your decision securely...";
+document.querySelectorAll("[data-prospect-decision]").forEach(function(item){item.disabled=true;});
+try{
+const result=await portalRpc("respond_swayphics_lead_portal_proposal",{p_token:token,p_quote_id:quote&&quote.id,p_decision:decision,p_respondent_name:name,p_message:note||null,p_confirmed:decision==="accepted"&&confirmed},15000);
+if(!result||result.success!==true)throw new Error(result&&result.error||"Your decision could not be recorded.");
+await load();
+}catch(error){
+status.hidden=false;status.textContent=error.message||"Your decision could not be recorded.";
+document.querySelectorAll("[data-prospect-decision]").forEach(function(item){item.disabled=false;});
+}
+});
+}
+
 async function load(){
 if(!token){renderPortalError("Portal link required","This page needs a valid private Swayphics portal link.");return}
 try{
+    if(isProspectPortal){
+        const data=await portalRpcWithRetry("get_swayphics_lead_portal",{p_token:token},15000,2);
+        if(!data||!data.ok)throw new Error(data&&data.error||"This prospect portal link is invalid or expired.");
+        let onboarding={status:"draft",services:[],service_context:{version:1,selected_services:[],answers:{}}};
+        const onboardingResult=await portalRpcWithRetry("get_swayphics_lead_onboarding",{p_token:token},10000,1);
+        if(!onboardingResult||!onboardingResult.ok)throw new Error(onboardingResult&&onboardingResult.error||"Prospect onboarding could not be loaded.");
+        onboarding=onboardingResult.onboarding||onboarding;
+        renderProspect(data,onboarding);
+        return;
+    }
     const data=await portalRpcWithRetry("get_client_portal",{p_token:token},15000,2);
     if(!data||!data.ok)throw new Error(data&&data.error||"This portal link is invalid or expired.");
-
     let onboarding={status:"draft",services:[]};
     try{
         const onboardingResult=await portalRpcWithRetry("get_client_onboarding",{p_token:token},6000,1);
-        if(!onboardingResult||!onboardingResult.ok){
-            throw new Error(onboardingResult&&onboardingResult.error||"The onboarding form could not be loaded.");
-        }
+        if(!onboardingResult||!onboardingResult.ok)throw new Error(onboardingResult&&onboardingResult.error||"The onboarding form could not be loaded.");
         onboarding=onboardingResult.onboarding||onboarding;
     }catch(onboardingError){
         console.warn("Client portal opened without refreshed onboarding details.",onboardingError);
     }
-
     render(data,onboarding);
     if(requestedPaymentInvoiceId){
         const targetInvoice=(Array.isArray(data.invoices)?data.invoices:[]).find(function(item){return String(item&&item.id||"")===String(requestedPaymentInvoiceId)});
         const canOpenPaystack=!!targetInvoice&&isClientInvoicePayable(targetInvoice)&&!!targetInvoice.online_payment_enabled&&invoicePaymentProvider(targetInvoice)==="paystack"&&String(targetInvoice.currency||"ZAR").toUpperCase()==="ZAR";
-        if(canOpenPaystack){
-            openFinancialModal("invoice",targetInvoice,null);
-        }else{
+        if(canOpenPaystack)openFinancialModal("invoice",targetInvoice,null);
+        else{
             const financeSection=document.getElementById("finances-section");
             if(financeSection){
                 const notice=document.createElement("div");
@@ -1929,7 +2104,7 @@ function signOutPortal(){
     portalSessionGeneration++;
     token="";
     portalDocuments=[];
-    try{sessionStorage.removeItem("swayphics_portal_token")}catch(_){}
+    try{sessionStorage.removeItem(tokenStorageKey)}catch(_){}
     const cleanUrl=new URL(window.location.href);
     cleanUrl.searchParams.delete("token");
     window.history.replaceState(window.history.state,"",cleanUrl.toString());

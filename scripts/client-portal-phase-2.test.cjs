@@ -48,12 +48,14 @@ const fields = {
   asset_notes: "Product photos supplied."
 };
 
-test("guided onboarding exposes seven steps including a final review screen", () => {
-  const keys = ["business", "catalogue", "offers", "journey", "story", "assets", "review"];
+test("guided onboarding exposes shared and service-specific steps with a final review screen", () => {
+  const keys = ["service-selection", "business", "service-details", "catalogue", "offers", "journey", "story", "assets", "review"];
   for (const key of keys) {
     assert.ok(portal.includes('data-onboarding-step="' + key + '"'), "missing onboarding step: " + key);
   }
   assert.ok(portal.includes('id="onboarding-progress-track"'), "a visible progress indicator must exist.");
+  assert.ok(portal.includes("function selectedOnboardingServices"), "service selection must be determined from the engagement context.");
+  assert.ok(portal.includes("function refreshSteps()"), "irrelevant steps must be removed from the active flow.");
   assert.ok(portal.includes('id="onboarding-review-summary"'), "a final review summary must exist.");
   assert.ok(portal.includes('id="onboarding-back"') && portal.includes('id="onboarding-next"'), "previous and continue controls must exist.");
 });
@@ -136,7 +138,7 @@ test("progress autosaves through the existing secure onboarding RPC", () => {
   assert.ok(bindStart >= 0 && bindEnd > bindStart, "onboarding controller must exist.");
   const bind = portal.slice(bindStart, bindEnd);
   assert.match(bind, /window\.setTimeout\(function\(\)\{autosaveTimer=null;saveOnboarding\(false,true\)\},900\)/);
-  assert.ok(bind.includes('portalRpc("save_client_onboarding"'), "autosave must use the existing token-protected RPC.");
+  assert.match(bind, /portalRpc\(isProspectPortal\?"save_swayphics_lead_onboarding":"save_client_onboarding"/, "autosave must use the appropriate token-protected RPC for prospects and clients.");
   assert.ok(bind.includes("saveOnboarding(true,false)"), "the final review step must submit through the same RPC.");
 });
 

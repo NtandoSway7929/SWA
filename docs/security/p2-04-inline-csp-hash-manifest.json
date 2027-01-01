@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T09:21:39.263Z",
+  "generatedAt": "2027-01-01T18:41:22.295Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "fix/admin-notification-panel-final-layout",
-    "commit": "019e3b607597761f3d885009b1d8eb8f07fac72f"
+    "branch": "feature/service-specific-client-onboarding",
+    "commit": "92bdefc744812a638860ca0a4730aee17a4d8760"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "019e3b607597761f3d885009b1d8eb8f07fac72f",
-    "note": "Manifest refreshed for final, high-priority phone-notification layout overrides at the end of the admin dashboard source."
+    "sourceCommit": "92bdefc744812a638860ca0a4730aee17a4d8760",
+    "note": "CSP inventory refreshed after service-interest-based prospect onboarding preselection."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -20,23 +20,23 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 279929,
+    "inlineScriptBytes": 300424,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 68,
-    "inlineStyleBytes": 716362,
+    "inlineStyleBytes": 719324,
     "inlineStyleHashEntries": 68,
     "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
-    "inlineStyleAttributes": 119,
+    "inlineStyleAttributes": 121,
     "pagesWithQuotedInlineEventHandlers": 0,
     "quotedInlineEventHandlers": 0,
     "externalScriptHosts": [
       "cdn.jsdelivr.net"
     ],
     "externalScriptTagsMissingSri": 0,
-    "externalScriptStyleAttributes": 68
+    "externalScriptStyleAttributes": 70
   },
   "pages": [
     {
@@ -117,9 +117,9 @@
         "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc=",
         "sha256-/vCEcC7rcWQ5wKoXQhxU6/kZ76uxW2hRkPtdqhAyJ/4="
       ],
-      "inlineStyleAttributeCount": 63,
+      "inlineStyleAttributeCount": 65,
       "inlineEventHandlerCount": 0,
-      "externalScriptStyleAttributeCount": 63
+      "externalScriptStyleAttributeCount": 65
     },
     {
       "path": "admin/index.html",
@@ -185,16 +185,16 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 135403,
+      "inlineScriptBytes": 155898,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-mLkfWRy370yCzYqOSNFJI2dWap5qs9404l7oQaWliqk=",
+        "sha256-cx9diDRIDyStwuu7HvewpaFgYOP8nh1s72ARrghidWQ=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
-      "inlineStyleBytes": 57538,
+      "inlineStyleBytes": 60500,
       "inlineStyleHashes": [
-        "sha256-8c8wVfAJP9mFHYYHw1y2i4058/t8bP3xJIHCdLHjdkE=",
+        "sha256-ub+OysEupat771i2MwsiIsezY1jf6EFnqO4LUaJNdo8=",
         "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,

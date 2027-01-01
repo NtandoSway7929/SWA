@@ -16,14 +16,20 @@ on:
       - "admin-dashboard/admin-workspace.css"
       - "admin-dashboard/index.html"
       - "admin-dashboard/proposal-delivery.js"
+      - "client-portal/index.html"
       - "admin-dashboard/proposal-delivery.css"
       - "admin-dashboard/proposal-sales-handoff.css"
       - "proposal-review/index.html"
       - "scripts/proposal-delivery.test.cjs"
+      - "supabase/tests/prospect-portal-baseline-extension.sql"
+      - "supabase/tests/prospect-portal.test.sql"
+      - "scripts/prospect-portal.test.cjs"
       - "supabase/migrations/20261128110000_swayphics_proposal_delivery_acceptance.sql"
+      - "supabase/migrations/20270101183000_swayphics_prospect_portal_and_proposal_workspace.sql"
       - "supabase/tests/proposal-review-baseline.sql"
       - "supabase/tests/proposal-review-workflow.test.sql"
       - "supabase/tests/proposal-delivery_sql_syntax_check.py"
+      - "scripts/proposal-delivery.test.cjs"
       - "admin-dashboard/proposal-sales-handoff.js"
       - "scripts/proposal-sales-handoff.test.cjs"
       - "supabase/migrations/20261128120000_swayphics_accepted_quote_sales_handoff.sql"
@@ -77,6 +83,7 @@ jobs:
             node --check admin-dashboard/proposal-delivery.js
             node scripts/proposal-delivery.test.cjs
           fi
+          node scripts/prospect-portal.test.cjs
           if [ -f admin-dashboard/proposal-sales-handoff.js ]; then
             node --check admin-dashboard/proposal-sales-handoff.js
             node scripts/proposal-sales-handoff.test.cjs
@@ -134,6 +141,7 @@ jobs:
           if [ -f supabase/tests/accepted-quote-sales-handoff.test.sql ]; then
             cp supabase/tests/accepted-quote-sales-handoff.test.sql "$SUPABASE_WORKDIR/supabase/tests/accepted-quote-sales-handoff.test.sql"
           fi
+          cp supabase/tests/prospect-portal.test.sql "$SUPABASE_WORKDIR/supabase/tests/prospect-portal.test.sql"
           rm -f "$SUPABASE_WORKDIR/supabase/seed.sql"
 
       - name: Start isolated local Supabase
@@ -155,6 +163,7 @@ jobs:
             BASELINE="$GITHUB_WORKSPACE/supabase/tests/accepted-quote-sales-baseline.sql"
           fi
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$BASELINE"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/tests/prospect-portal-baseline-extension.sql"
 
       - name: Apply existing project delivery defaults
         shell: bash
@@ -193,6 +202,7 @@ jobs:
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261128130000_swayphics_accepted_quote_project_kickoff.sql"
           fi
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261128140000_swayphics_task_blocked_status.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20270101183000_swayphics_prospect_portal_and_proposal_workspace.sql"
           psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
           begin;
           do $test$
@@ -223,6 +233,7 @@ jobs:
           if [ -f supabase/tests/accepted-quote-sales-handoff.test.sql ]; then
             supabase test db supabase/tests/accepted-quote-sales-handoff.test.sql
           fi
+          supabase test db supabase/tests/prospect-portal.test.sql
 
       - name: Apply and verify the service catalogue data migration
         shell: bash

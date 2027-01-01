@@ -19,7 +19,8 @@ const migrationIntegration = read("scripts/client-portal-rate-limit-migration.in
 
 test("portal token is removed from the address bar after same-tab session storage", () => {
   assert.match(portal, /<meta name="referrer" content="no-referrer">/);
-  assert.match(portal, /sessionStorage\.setItem\("swayphics_portal_token",urlToken\)/);
+  assert.match(portal, /sessionStorage\.setItem\(tokenStorageKey,urlToken\)/);
+  assert.match(portal, /const tokenStorageKey=isProspectPortal\?"swayphics_prospect_portal_token":"swayphics_portal_token"/);
   assert.match(portal, /params\.delete\("token"\)/);
   assert.match(portal, /window\.history\.replaceState\(window\.history\.state,"",cleanUrl(?:\.toString\(\))?\)/);
 });
@@ -248,6 +249,7 @@ test("signing out clears the tab token, cached documents and URL token", () => {
   const context = {
     app: { className: "", innerHTML: "" },
     token: "synthetic-portal-token",
+    tokenStorageKey: "swayphics_portal_token",
     portalDocuments: [{ id: "synthetic-document" }],
     portalSessionGeneration: 0,
     sessionStorage: {
@@ -275,3 +277,27 @@ test("signing out clears the tab token, cached documents and URL token", () => {
   assert.equal(context.app.innerHTML.includes("style="), false, "signed-out content must not add inline styles to the CSP inventory");
 });
 
+test("prospect portal sign-out clears the separate prospect tab token", () => {
+  const start = portal.indexOf("function renderPortalSignedOut(){");
+  const end = portal.indexOf('document.addEventListener("click"', start);
+  assert.ok(start >= 0 && end > start, "portal sign-out helpers must exist");
+  const source = portal.slice(start, end);
+  const context = {
+    app: { className: "", innerHTML: "" },
+    token: "synthetic-prospect-token",
+    tokenStorageKey: "swayphics_prospect_portal_token",
+    portalDocuments: [],
+    portalSessionGeneration: 0,
+    sessionStorage: { removed: null, removeItem(key) { this.removed = key; } },
+    window: {
+      location: { href: "https://swayphics.co.za/client-portal/?mode=prospect&token=synthetic-prospect-token" },
+      history: { state: null, replaceState(_state, _title, url) { context.window.location.href = String(url); } }
+    },
+    URL
+  };
+  vm.runInNewContext(source + "\nthis.runSignOut=signOutPortal;", context);
+  context.runSignOut();
+  assert.equal(context.token, "");
+  assert.equal(context.sessionStorage.removed, "swayphics_prospect_portal_token");
+  assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/?mode=prospect");
+});
