@@ -479,14 +479,7 @@
           return id && !leadRows.has(id);
         }
       );
-      var missingProspectBrief = leadOnboardingTableAvailable && Array.prototype.some.call(
-        document.querySelectorAll('article[data-ai-record^="leads:"]'),
-        function (card) {
-          var id = leadIdFromCard(card);
-          return id && !leadOnboardingRows.has(id);
-        }
-      );
-      if (missingQuote || missingLead || missingProspectBrief) {
+      if (missingQuote || missingLead) {
         refreshQuoteState().then(renderActions).catch(function () { renderActions(); });
       } else {
         renderActions();
