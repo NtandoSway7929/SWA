@@ -160,6 +160,35 @@ assert.match(essentialsDescription, /Page build \(est\. 1 page initially/,
     "website page counts must be estimated and use 'initially'");
 assert.match(essentialsDescription, /client supplies the approved logo and images/i,
     "the entry package must clearly state the client-supplied assets boundary");
+
+for (const websiteService of [
+    "Website Design — Essentials",
+    "Website Design — Essentials Plus",
+    "Website Design — Launch Page",
+    "Website Design — Essential Business",
+    "Website Design — Professional Business",
+    "Website Design — Advanced Business",
+    "E-commerce Website"
+]) {
+    const lines = deliverablesApi.catalogue[websiteService];
+    assert.ok(lines.length >= 10 && lines.length <= 15,
+        websiteService + " must have 10–15 high-level deliverables");
+    const redesignDescription = deliverablesApi.describe({
+        name: websiteService,
+        description: "Website redesign scope."
+    }, "Website Redesign");
+    const redesignBullets = (redesignDescription.match(/^• /gm) || []).length;
+    assert.ok(redesignBullets >= 10 && redesignBullets <= 15,
+        websiteService + " redesign scope must remain within the 10–15 bullet limit");
+}
+assert.match(quoteEditor, /validityDays < 14 \|\| validityDays > 30/,
+    "proposal validity must be constrained to 14–30 days");
+assert.match(quoteEditor, /deliverableLines\.length < 3/,
+    "custom add-ons must have at least three deliverable bullets");
+assert.match(quoteEditor, /deliverableLines\.length > 5/,
+    "custom add-ons must have no more than five deliverable bullets");
+assert.match(quoteEditor, /service_name_snapshot \|\| \"\"\)\.trim\(\) === \"Custom item\"/,
+    "custom add-ons must be given their own name rather than retaining a placeholder");
 const professionalDescription = deliverablesApi.describe({
     name: "Website Design — Professional Business",
     description: "Professional website scope."
