@@ -380,6 +380,8 @@ set search_path = ''
 as $function$
 declare
     v_token public.swayphics_lead_portal_tokens%rowtype;
+    v_existing public.swayphics_lead_portal_onboarding%rowtype;
+    v_saved public.swayphics_lead_portal_onboarding%rowtype;
     v_context jsonb;
     v_selected jsonb;
     v_answers jsonb;
@@ -441,6 +443,20 @@ begin
           )
     ) then
         return jsonb_build_object('ok', false, 'error', 'This prospect workspace is no longer available.');
+    end if;
+
+    select * into v_existing
+      from public.swayphics_lead_portal_onboarding o
+     where o.lead_id = v_token.lead_id
+     for update;
+    if found and v_existing.status = 'submitted' then
+        return jsonb_build_object(
+            'ok', true,
+            'onboarding', v_existing.data || jsonb_build_object(
+                'status', v_existing.status,
+                'submitted_at', v_existing.submitted_at
+            )
+        );
     end if;
 
     v_context := p_data->'service_context';
