@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const portal = read("client-portal/index.html");
 const delivery = read("admin-dashboard/proposal-delivery.js");
+const deliveryCss = read("admin-dashboard/proposal-delivery.css");
 const migration = read("supabase/migrations/20270101183000_swayphics_prospect_portal_and_proposal_workspace.sql");
 const onboardingMigration = read("supabase/migrations/20270101090000_swayphics_service_specific_client_onboarding.sql");
 
@@ -33,6 +34,14 @@ assert.match(portal, /if\(isProspectPortal\)\{[\s\S]{0,1500}get_swayphics_lead_p
 assert.match(delivery, /admin_issue_swayphics_lead_portal/);
 assert.match(delivery, /function issueProspectPortal\(leadId, lead, button\)/);
 assert.match(delivery, /function addProspectPortalAction\(card, leadId, lead\)/);
+assert.match(delivery, /swayphics_lead_portal_onboarding\?select=lead_id,data,status,submitted_at,updated_at/);
+assert.match(delivery, /function addProspectBriefAction\(card, leadId, lead\)/);
+assert.match(delivery, /function openProspectBrief\(lead, record\)/);
+assert.match(delivery, /View submitted brief/);
+assert.match(delivery, /sway-prospect-brief-dialog/);
+assert.match(deliveryCss, /\.sway-prospect-brief-dialog/);
+assert.match(deliveryCss, /\.sway-prospect-brief-field/);
+
 assert.match(delivery, /swayphics_lead_portal_tokens\?select=id,lead_id,active,expires_at,last_used_at,created_at/);
 assert.match(delivery, /Workspace access active/);
 assert.match(delivery, /Portal setup pending/);
