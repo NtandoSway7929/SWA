@@ -235,7 +235,7 @@
       })
       .filter(Boolean);
     if (!lines.length) return "";
-    return '<ul style="padding-left:20px;line-height:1.7;">' +
+    return "<ul>" +
       lines.map(function (line) { return "<li>" + escapeHtml(line) + "</li>"; }).join("") +
       "</ul>";
   }
@@ -279,7 +279,7 @@
         (bigIdea ? "<h3>The big idea</h3>" + emailParagraph(bigIdea) : "") +
         (goals ? "<h3>Project goals</h3>" + goals : "") +
         "<h3>Next steps</h3>" +
-        '<ol style="padding-left:20px;line-height:1.7;">' +
+        "<ol>" +
           "<li>Accept the quotation.</li>" +
           "<li>Sign the service agreement.</li>" +
           "<li>Pay the initial deposit to schedule the project.</li>" +
