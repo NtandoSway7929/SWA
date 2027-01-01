@@ -274,7 +274,7 @@
       var goals = emailBulletList(primerSections.goals || "");
       var htmlMessage =
         "<p>" + greeting + "</p>" +
-        "<p>This proposal outlines the main Phase 1 deliverables for <strong>" + escapeHtml(business) +
+        "<p><strong>" + proposalTitle + "</strong> outlines the main Phase 1 deliverables for <strong>" + escapeHtml(business) +
           "</strong>, with the scope and commercial details presented together for a clear decision.</p>" +
         (bigIdea ? "<h3>The big idea</h3>" + emailParagraph(bigIdea) : "") +
         (goals ? "<h3>Project goals</h3>" + goals : "") +
