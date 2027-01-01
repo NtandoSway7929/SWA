@@ -132,8 +132,50 @@ assert.match(workspace, /monthly_recurring_subtotal/,
     "quote cards must display monthly recurring subtotals");
 assert.match(workspace, /yearly_recurring_subtotal/,
     "quote cards must display yearly recurring subtotals");
-assert.match(workspace, /initial amount due/i,
-    "quote pricing must label the initial amount due explicitly");
+assert.match(workspace, /Total Investment/,
+    "quote pricing must use investment framing for the final amount");
+assert.match(quoteEditor, /We also provide:/,
+    "every editable proposal quote must include the no-charge value stack");
+assert.match(quoteEditor, /data-service-picker-check/,
+    "the quote editor must allow multiple services to be selected together");
+assert.match(quoteEditor, /data-service-picker-add/,
+    "selected service rows must be added to the quotation");
+assert.match(quoteEditor, /proposalDescriptionForService\(service\)/,
+    "selecting a catalogue service must populate its deliverables");
+assert.match(quoteEditor, /Included at no extra charge/,
+    "the included value stack must be visibly locked at zero investment");
+
+const deliverablesStart = workspace.indexOf("const proposalServiceDeliverables =");
+const deliverablesEnd = workspace.indexOf("\n    function invoiceServicePrice(", deliverablesStart);
+assert.ok(deliverablesStart >= 0 && deliverablesEnd > deliverablesStart,
+    "the proposal builder must define a scoped deliverables catalogue");
+const deliverablesSource = workspace.slice(deliverablesStart, deliverablesEnd) +
+    "\n({ catalogue: proposalServiceDeliverables, describe: proposalDescriptionForService });";
+const deliverablesApi = vm.runInNewContext(deliverablesSource, {});
+const essentialsDescription = deliverablesApi.describe({
+    name: "Website Design — Essentials",
+    description: "One-page website scope."
+});
+assert.match(essentialsDescription, /Page build \(est\. 1 page initially/,
+    "website page counts must be estimated and use 'initially'");
+assert.match(essentialsDescription, /client supplies the approved logo and images/i,
+    "the entry package must clearly state the client-supplied assets boundary");
+const professionalDescription = deliverablesApi.describe({
+    name: "Website Design — Professional Business",
+    description: "Professional website scope."
+});
+assert.match(professionalDescription, /up to 10 stock images/i,
+    "stock imagery must have a defined allowance");
+assert.match(professionalDescription, /301 redirects/i,
+    "redesign scope must address existing SEO URLs and redirects");
+assert.match(professionalDescription, /one live handover session of up to 60 minutes/i,
+    "website training must have an explicit time limit");
+const ecomDescription = deliverablesApi.describe({
+    name: "E-commerce Website",
+    description: "E-commerce scope."
+});
+assert.match(ecomDescription, /up to 10 product listings/i,
+    "e-commerce catalogue setup must have an initial product-listing limit");
 
 const proposalReview = functionBody(workspace, "    function openLeadProposalReview(");
 assert.match(proposalReview, /data-proposal-create-quote=/,
