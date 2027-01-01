@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,".."),portal=fs.readFileSync(path.join(root,"client-portal","index.html"),"utf8"),sql=fs.readFileSync(path.join(root,"supabase","migrations","20270101090000_swayphics_service_specific_client_onboarding.sql"),"utf8");
+for(const key of ["service-selection","service-details","business","catalogue","offers","journey","story","assets","review"])assert.ok(portal.includes('data-onboarding-step="'+key+'"'),"missing step "+key);
+for(const key of ["google_business_profile","website","brand_identity","social_media","graphic_design","content_creation","digital_marketing","other"])assert.ok(portal.includes('data-service-module="'+key+'"'),"missing module "+key);
+assert.match(portal,/function refreshSteps\(\)/);assert.match(portal,/function serviceAnswersFromForm/);assert.match(portal,/payload\.service_context=\{version:1/);
+assert.doesNotMatch(portal,/<h3>Website onboarding<\/h3>/);assert.doesNotMatch(portal,/business address or service area \*/);
+assert.match(sql,/add column if not exists service_context jsonb/);assert.match(sql,/google_business_profile/);assert.match(sql,/Please select at least one service/);assert.match(sql,/service_context=excluded\.service_context/);
+for(const [i,m] of Array.from(portal.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)).entries())if(m[1].trim())new vm.Script(m[1],{filename:"portal-"+i+".js"});
+console.log("Service-specific onboarding tests passed.");
