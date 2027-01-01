@@ -6,6 +6,8 @@
   var quoteRows = new Map();
   var leadRows = new Map();
   var leadPortalRows = new Map();
+  var leadOnboardingRows = new Map();
+  var leadOnboardingTableAvailable = false;
   var leadPortalAccessTableAvailable = false;
   var responseRows = new Map();
   var reviewLinkRows = new Map();
@@ -66,12 +68,13 @@
       if (window.swayphicsAdminSessionReady) {
         await window.swayphicsAdminSessionReady;
       }
-      var [quotes, responses, links, leads, portalTokens] = await Promise.all([
+      var [quotes, responses, links, leads, portalTokens, prospectOnboarding] = await Promise.all([
         request("/rest/v1/quotes?select=id,status,quote_number,proposal_id,proposal_version_id,valid_until&order=created_at.desc"),
         request("/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc"),
         request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc"),
         request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc"),
-        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc").then(function (rows) { leadPortalAccessTableAvailable = true; return rows; }).catch(function (error) { leadPortalAccessTableAvailable = false; console.warn("Prospect portal access status is unavailable until its migration is applied:", error); return []; })
+        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc").then(function (rows) { leadPortalAccessTableAvailable = true; return rows; }).catch(function (error) { leadPortalAccessTableAvailable = false; console.warn("Prospect portal access status is unavailable until its migration is applied:", error); return []; }),
+        request("/rest/v1/swayphics_lead_portal_onboarding?select=lead_id,data,status,submitted_at,updated_at&order=updated_at.desc").then(function (rows) { leadOnboardingTableAvailable = true; return rows; }).catch(function (error) { leadOnboardingTableAvailable = false; console.warn("Prospect onboarding briefs are unavailable until the prospect portal migration is applied:", error); return []; })
       ]);
       quoteRows = new Map((Array.isArray(quotes) ? quotes : []).map(function (row) {
         return [String(row.id), row];
@@ -93,6 +96,10 @@
       (Array.isArray(portalTokens) ? portalTokens : []).forEach(function (row) {
         var key = String(row.lead_id);
         if (!leadPortalRows.has(key)) leadPortalRows.set(key, row);
+      });
+      leadOnboardingRows = new Map();
+      (Array.isArray(prospectOnboarding) ? prospectOnboarding : []).forEach(function (row) {
+        leadOnboardingRows.set(String(row.lead_id), row);
       });
     })();
     try {
@@ -335,6 +342,109 @@
     });
     editButton.insertAdjacentElement("afterend", action);
   }
+
+  function prospectBriefValue(value) {
+    if (value == null || value === "") return "Not provided";
+    if (Array.isArray(value)) return value.map(function (item) {
+      return typeof item === "object" && item !== null ? JSON.stringify(item) : String(item);
+    }).join(", ");
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+  }
+
+  function prospectBriefLabel(value) {
+    return String(value || "").replace(/_/g, " ").replace(/\s+/g, " ").trim()
+      .replace(/\b[a-z]/g, function (letter) { return letter.toUpperCase(); });
+  }
+
+  function openProspectBrief(lead, record) {
+    var data = record && record.data && typeof record.data === "object" ? record.data : {};
+    var context = data.service_context && typeof data.service_context === "object" ? data.service_context : {};
+    var selected = Array.isArray(context.selected_services) ? context.selected_services : [];
+    var answers = context.answers && typeof context.answers === "object" ? context.answers : {};
+    var labels = {
+      google_business_profile: "Google Business Profile",
+      website: "Website design and development",
+      brand_identity: "Brand identity",
+      social_media: "Social media",
+      graphic_design: "Graphic design",
+      content_creation: "Content creation",
+      digital_marketing: "Digital marketing",
+      other: "Other Swayphics service"
+    };
+    var field = function (label, value) {
+      return '<div class="sway-prospect-brief-field"><span>' + escapeHtml(label) +
+        '</span><p>' + escapeHtml(prospectBriefValue(value)) + '</p></div>';
+    };
+    var section = function (title, body) {
+      return '<section class="sway-prospect-brief-section"><h3>' + escapeHtml(title) + '</h3>' + body + '</section>';
+    };
+    var business = section("Business and contact details",
+      field("Business name", data.business_name || lead.business_name) +
+      field("Contact person", data.contact_name || lead.contact_name) +
+      field("Email", data.email || lead.email) +
+      field("Phone", data.phone || lead.phone) +
+      field("Address or service area", data.address) +
+      field("Operating hours", data.operating_hours) +
+      field("Social links", data.social_links) +
+      field("About the business", data.about_business) +
+      field("Brand preferences", data.branding_notes));
+    var serviceNames = selected.map(function (id) { return labels[id] || prospectBriefLabel(id); });
+    var serviceSummary = section("Selected services", field("Services", serviceNames.length ? serviceNames.join(", ") : "Not selected yet"));
+    var serviceDetails = selected.map(function (id) {
+      var values = answers[id] && typeof answers[id] === "object" ? answers[id] : {};
+      var rows = Object.keys(values).map(function (key) { return field(prospectBriefLabel(key), values[key]); }).join("");
+      return section(labels[id] || prospectBriefLabel(id), rows || '<p class="sway-prospect-brief-empty">No answers recorded for this service.</p>');
+    }).join("");
+    var extras = section("Additional information",
+      field("Products and services", data.services) +
+      field("Promotions and vouchers", data.daddy_deals_vouchers) +
+      field("Promotion terms", data.daddy_deals_terms) +
+      field("Customer redemption process", data.voucher_redemption_process) +
+      field("Customer journey", data.booking_process) +
+      field("Customer journey rules", data.booking_rules) +
+      field("Asset notes", data.asset_notes));
+    var submitted = record.status === "submitted" || Boolean(record.submitted_at);
+    var submittedLabel = submitted && record.submitted_at
+      ? new Date(record.submitted_at).toLocaleString("en-ZA")
+      : "Not submitted";
+    var dialog = document.createElement("dialog");
+    dialog.className = "sway-prospect-brief-dialog";
+    dialog.setAttribute("aria-labelledby", "sway-prospect-brief-title");
+    dialog.innerHTML =
+      '<div class="sway-prospect-brief-header"><div><span class="sway-prospect-brief-eyebrow">' +
+      (submitted ? "SUBMITTED PROSPECT BRIEF" : "SAVED PROSPECT BRIEF") +
+      '</span><h2 id="sway-prospect-brief-title">' + escapeHtml(lead.business_name || "Prospect brief") +
+      '</h2><p>' + (submitted ? "Submitted " + escapeHtml(submittedLabel) : "Last updated " + escapeHtml(new Date(record.updated_at || record.created_at || Date.now()).toLocaleString("en-ZA"))) +
+      '</p></div><button type="button" class="sway-prospect-brief-close" aria-label="Close prospect brief">Close</button></div>' +
+      business + serviceSummary + (serviceDetails || '<p class="sway-prospect-brief-empty">Service-specific answers have not been added yet.</p>') + extras;
+    document.body.appendChild(dialog);
+    dialog.querySelector(".sway-prospect-brief-close")?.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", function () { dialog.remove(); });
+    dialog.showModal();
+  }
+
+  function addProspectBriefAction(card, leadId, lead) {
+    if (!leadOnboardingTableAvailable) return;
+    var record = leadOnboardingRows.get(leadId);
+    if (!record) return;
+    if (card.querySelector("[data-prospect-brief-action]")) return;
+    var anchor = card.querySelector("[data-prospect-portal-revoke]") ||
+      card.querySelector("[data-prospect-portal-action]") ||
+      card.querySelector('button[data-edit="leads"]');
+    if (!anchor) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "sway-row-action";
+    button.setAttribute("data-prospect-brief-action", leadId);
+    button.textContent = record.status === "submitted" ? "View submitted brief" : "View saved brief";
+    button.addEventListener("click", function () { openProspectBrief(lead, record); });
+    anchor.insertAdjacentElement("afterend", button);
+  }
+
   function renderActions() {
     document.querySelectorAll('article[data-ai-record^="quotes:"]').forEach(function (card) {
       var quoteId = quoteIdFromCard(card);
@@ -347,6 +457,7 @@
       var lead = leadRows.get(leadId);
       if (!lead) return;
       addProspectPortalAction(card, leadId, lead);
+      addProspectBriefAction(card, leadId, lead);
     });
   }
 
@@ -368,7 +479,14 @@
           return id && !leadRows.has(id);
         }
       );
-      if (missingQuote || missingLead) {
+      var missingProspectBrief = leadOnboardingTableAvailable && Array.prototype.some.call(
+        document.querySelectorAll('article[data-ai-record^="leads:"]'),
+        function (card) {
+          var id = leadIdFromCard(card);
+          return id && !leadOnboardingRows.has(id);
+        }
+      );
+      if (missingQuote || missingLead || missingProspectBrief) {
         refreshQuoteState().then(renderActions).catch(function () { renderActions(); });
       } else {
         renderActions();
