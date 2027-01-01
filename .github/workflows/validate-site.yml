@@ -187,6 +187,9 @@ jobs:
       - name: Test client portal Phase 2 guided onboarding
         run: node scripts/client-portal-phase-2.test.cjs
 
+      - name: Test service-specific client onboarding
+        run: node scripts/service-specific-client-onboarding.test.cjs
+
       - name: Test client portal Phase 3 project milestones
         run: node scripts/client-portal-phase-3.test.cjs
 
