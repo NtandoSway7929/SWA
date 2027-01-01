@@ -25,6 +25,10 @@ assert.match(migration,/add column if not exists service_context jsonb/);
 assert.match(migration,/jsonb_array_elements_text\(v_selected\)/);
 assert.match(migration,/google_business_profile/);
 assert.match(migration,/service_context=excluded\.service_context/);
+assert.match(admin,/serviceContext = row && row\.service_context/);
+assert.match(admin,/serviceRequirementsHtml/);
+assert.match(admin,/Service-specific requirements/);
+
 for(const [index,match] of Array.from(portal.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)).entries()) {
   if(match[1].trim()) new vm.Script(match[1],{filename:"client-portal-inline-"+index+".js"});
 }
