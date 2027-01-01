@@ -643,6 +643,21 @@ begin
         );
     end if;
 
+    if not exists (
+        select 1
+          from public.lead_proposals p
+          join public.lead_proposal_versions pv
+            on pv.proposal_id = p.id
+           and pv.version_number = p.current_version
+         where p.id = v_quote.proposal_id
+           and p.lead_id = v_token.lead_id
+           and p.status = 'approved'
+           and pv.status = 'approved'
+           and pv.id = v_quote.proposal_version_id
+    ) then
+        raise exception 'This quotation belongs to an older proposal revision. Contact Swayphics for the current version.'
+            using errcode = '55000';
+    end if;
     if v_quote.status <> 'sent' then
         raise exception 'This quotation is no longer awaiting a response.' using errcode = '55000';
     end if;
