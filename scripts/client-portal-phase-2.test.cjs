@@ -48,12 +48,14 @@ const fields = {
   asset_notes: "Product photos supplied."
 };
 
-test("guided onboarding exposes seven steps including a final review screen", () => {
-  const keys = ["business", "catalogue", "offers", "journey", "story", "assets", "review"];
+test("guided onboarding exposes shared and service-specific steps with a final review screen", () => {
+  const keys = ["service-selection", "business", "service-details", "catalogue", "offers", "journey", "story", "assets", "review"];
   for (const key of keys) {
     assert.ok(portal.includes('data-onboarding-step="' + key + '"'), "missing onboarding step: " + key);
   }
   assert.ok(portal.includes('id="onboarding-progress-track"'), "a visible progress indicator must exist.");
+  assert.ok(portal.includes("function selectedOnboardingServices"), "service selection must be determined from the engagement context.");
+  assert.ok(portal.includes("function refreshSteps()"), "irrelevant steps must be removed from the active flow.");
   assert.ok(portal.includes('id="onboarding-review-summary"'), "a final review summary must exist.");
   assert.ok(portal.includes('id="onboarding-back"') && portal.includes('id="onboarding-next"'), "previous and continue controls must exist.");
 });
