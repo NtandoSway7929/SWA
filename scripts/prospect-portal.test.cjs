@@ -24,11 +24,11 @@ assert.match(portal, /PROPOSAL REVISION/);
 assert.match(portal, /prospect-response-form/);
 assert.match(portal, /data-prospect-decision="accepted"/);
 assert.match(portal, /data-prospect-decision="rejected"/);
-assert.match(portal, /if\(isProspectPortal\)return false/);
+assert.match(portal, /if\(isProspectPortal&&key==="assets"\)return false/);
 assert.match(portal, /if\(!isProspectPortal\)loadAssets\(\)/);
 assert.match(portal, /if\(o\.status==="submitted"&&isProspectPortal\)/);
 assert.match(portal, /sessionStorage\.removeItem\(tokenStorageKey\)/);
-assert.doesNotMatch(portal, /get_client_portal",\{p_token:token\}[\s\S]{0,120}renderProspect/);
+assert.match(portal, /if\(isProspectPortal\)\{[\s\S]{0,1500}get_swayphics_lead_portal[\s\S]{0,1400}renderProspect\(data,onboarding\)/);
 
 assert.match(delivery, /admin_issue_swayphics_lead_portal/);
 assert.match(delivery, /function issueProspectPortal\(leadId, lead, button\)/);
