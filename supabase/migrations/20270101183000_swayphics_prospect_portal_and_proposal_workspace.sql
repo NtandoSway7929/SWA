@@ -387,7 +387,6 @@ declare
     v_answers jsonb;
     v_id text;
     v_status text := case when p_submit then 'submitted' else 'draft' end;
-    v_saved public.swayphics_lead_portal_onboarding%rowtype;
 begin
     if p_data is null or jsonb_typeof(p_data) <> 'object' then
         return jsonb_build_object('ok', false, 'error', 'The onboarding information is invalid.');
