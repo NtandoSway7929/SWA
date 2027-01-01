@@ -4,6 +4,7 @@
   var SUPABASE_URL = "https://sqifhribgsqfaxgtobsa.supabase.co";
   var PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   var quoteRows = new Map();
+  var leadRows = new Map();
   var responseRows = new Map();
   var reviewLinkRows = new Map();
   var refreshInFlight = null;
@@ -63,10 +64,11 @@
       if (window.swayphicsAdminSessionReady) {
         await window.swayphicsAdminSessionReady;
       }
-      var [quotes, responses, links] = await Promise.all([
+      var [quotes, responses, links, leads] = await Promise.all([
         request("/rest/v1/quotes?select=id,status,quote_number,proposal_id,proposal_version_id,valid_until&order=created_at.desc"),
         request("/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc"),
-        request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc")
+        request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc"),
+        request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc")
       ]);
       quoteRows = new Map((Array.isArray(quotes) ? quotes : []).map(function (row) {
         return [String(row.id), row];
@@ -81,6 +83,9 @@
         var key = String(row.quote_id);
         if (!reviewLinkRows.has(key)) reviewLinkRows.set(key, row);
       });
+      leadRows = new Map((Array.isArray(leads) ? leads : []).map(function (row) {
+        return [String(row.id), row];
+      }));
     })();
     try {
       await refreshInFlight;
@@ -92,6 +97,91 @@
   function quoteIdFromCard(card) {
     var value = String(card.getAttribute("data-ai-record") || "");
     return value.indexOf("quotes:") === 0 ? value.slice(7) : "";
+  }
+
+  function leadIdFromCard(card) {
+    var value = String(card.getAttribute("data-ai-record") || "");
+    return value.indexOf("leads:") === 0 ? value.slice(6) : "";
+  }
+
+  async function issueProspectPortal(leadId, lead, button) {
+    var originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing...";
+    var issued = null;
+    var emailAttempted = false;
+    try {
+      issued = await rpc("admin_issue_swayphics_lead_portal", { p_lead_id: leadId });
+      if (!issued || issued.ok !== true || !issued.token || !issued.recipient_email) {
+        throw new Error(issued && issued.error ? issued.error : "The secure prospect workspace could not be prepared.");
+      }
+      var portalUrl = "https://swayphics.co.za/client-portal/?mode=prospect&token=" + encodeURIComponent(issued.token);
+      var business = String(issued.business_name || lead.business_name || "your business").trim();
+      var recipient = String(issued.contact_name || lead.contact_name || "").trim();
+      var greeting = recipient ? "Hello " + escapeHtml(recipient) + "," : "Hello,";
+      var expiry = expiryLabel(issued.expires_at);
+      var htmlMessage =
+        "<p>" + greeting + "</p>" +
+        "<p>Swayphics has prepared a secure workspace for <strong>" + escapeHtml(business) + "</strong>.</p>" +
+        "<p>You can use the workspace to tell us about your business and select the services you would like to discuss. Your approved proposal and quotation will appear there when they are ready for review.</p>" +
+        '<p style="margin:24px 0;"><a href="' + portalUrl + '" style="display:inline-block;background:#0152F4;color:#FFFFFF;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700;">Open your Swayphics workspace</a></p>' +
+        "<p>This private access link expires on " + escapeHtml(expiry) + ". Please do not forward it, as it is linked to your business record.</p>" +
+        "<p>Kind regards,<br><strong>Swayphics</strong></p>";
+      button.textContent = "Sending invitation...";
+      emailAttempted = true;
+      var emailPayload = {
+        contact_type: "lead",
+        contact_id: issued.lead_id,
+        recipient_email: issued.recipient_email,
+        subject: business + " | Your Swayphics workspace",
+        message: htmlMessage,
+        proposal_type: "not-website-related"
+      };
+      if (lead.email_consent_required === true) emailPayload.email_consent_action = "marketing";
+      var emailResult = await request("/functions/v1/send-email", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(emailPayload)
+      });
+      if (!emailResult || emailResult.success !== true) {
+        throw new Error(emailResult && emailResult.error ? emailResult.error : "The invitation email could not be confirmed.");
+      }
+      button.disabled = true;
+      button.textContent = "Workspace invitation sent";
+      notify("Prospect workspace invitation sent to " + issued.recipient_email + ". The link expires on " + expiry + ".");
+    } catch (error) {
+      if (issued && !emailAttempted) {
+        button.disabled = false;
+        button.textContent = originalText;
+      } else if (issued && emailAttempted) {
+        button.disabled = true;
+        button.textContent = "Check invitation delivery";
+      } else {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+      notify((error && error.message ? error.message : "The prospect workspace invitation could not be sent.") +
+        (issued && emailAttempted ? " The link may already have been delivered. Check Swayphics Mail before issuing another invitation." : ""));
+    }
+  }
+
+  function addProspectPortalAction(card, leadId, lead) {
+    var editButton = card.querySelector('button[data-edit="leads"]');
+    if (!editButton || card.querySelector("[data-prospect-portal-action]")) return;
+    var action = document.createElement("button");
+    action.type = "button";
+    action.className = "sway-row-action";
+    action.setAttribute("data-prospect-portal-action", leadId);
+    action.textContent = "Issue prospect workspace";
+    action.disabled = Boolean(lead.converted_client_id || lead.status === "won" || !String(lead.email || "").trim());
+    if (action.disabled) action.title = lead.converted_client_id || lead.status === "won"
+      ? "This lead has already been converted."
+      : "Add an email address before issuing prospect access.";
+    action.addEventListener("click", function () {
+      if (!window.confirm("Issue a private prospect workspace link and email it to " + String(lead.email || "the saved lead address") + "?")) return;
+      issueProspectPortal(leadId, lead, action);
+    });
+    editButton.insertAdjacentElement("afterend", action);
   }
 
   function addAction(card, quoteId, row) {
@@ -163,6 +253,12 @@
       if (!row) return;
       addAction(card, quoteId, row);
     });
+    document.querySelectorAll('article[data-ai-record^="leads:"]').forEach(function (card) {
+      var leadId = leadIdFromCard(card);
+      var lead = leadRows.get(leadId);
+      if (!lead) return;
+      addProspectPortalAction(card, leadId, lead);
+    });
   }
 
   function scheduleRender() {
@@ -176,7 +272,14 @@
           return id && !quoteRows.has(id);
         }
       );
-      if (missingQuote) {
+      var missingLead = Array.prototype.some.call(
+        document.querySelectorAll('article[data-ai-record^="leads:"]'),
+        function (card) {
+          var id = leadIdFromCard(card);
+          return id && !leadRows.has(id);
+        }
+      );
+      if (missingQuote || missingLead) {
         refreshQuoteState().then(renderActions).catch(function () { renderActions(); });
       } else {
         renderActions();
