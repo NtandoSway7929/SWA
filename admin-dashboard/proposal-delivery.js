@@ -5,6 +5,7 @@
   var PUBLISHABLE_KEY = "sb_publishable_kV_YWij7nHIHjyr3Uv2iIA_PIhr-QhB";
   var quoteRows = new Map();
   var leadRows = new Map();
+  var leadPortalRows = new Map();
   var responseRows = new Map();
   var reviewLinkRows = new Map();
   var refreshInFlight = null;
@@ -64,11 +65,12 @@
       if (window.swayphicsAdminSessionReady) {
         await window.swayphicsAdminSessionReady;
       }
-      var [quotes, responses, links, leads] = await Promise.all([
+      var [quotes, responses, links, leads, portalTokens] = await Promise.all([
         request("/rest/v1/quotes?select=id,status,quote_number,proposal_id,proposal_version_id,valid_until&order=created_at.desc"),
         request("/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc"),
         request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc"),
-        request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc")
+        request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc"),
+        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc")
       ]);
       quoteRows = new Map((Array.isArray(quotes) ? quotes : []).map(function (row) {
         return [String(row.id), row];
@@ -86,6 +88,11 @@
       leadRows = new Map((Array.isArray(leads) ? leads : []).map(function (row) {
         return [String(row.id), row];
       }));
+      leadPortalRows = new Map();
+      (Array.isArray(portalTokens) ? portalTokens : []).forEach(function (row) {
+        var key = String(row.lead_id);
+        if (!leadPortalRows.has(key)) leadPortalRows.set(key, row);
+      });
     })();
     try {
       await refreshInFlight;
@@ -148,6 +155,13 @@
       }
       button.disabled = true;
       button.textContent = "Workspace invitation sent";
+      try {
+        await refreshQuoteState();
+        renderActions();
+      } catch (refreshError) {
+        notify("The prospect workspace invitation was sent to " + issued.recipient_email + ", but the dashboard could not refresh. Reload the Leads workspace before issuing another link.");
+        return;
+      }
       notify("Prospect workspace invitation sent to " + issued.recipient_email + ". The link expires on " + expiry + ".");
     } catch (error) {
       if (issued && !emailAttempted) {
@@ -165,87 +179,83 @@
     }
   }
 
+  async function revokeProspectPortal(leadId, button) {
+    if (!window.confirm("Revoke this prospect workspace link? The recipient will no longer be able to open the prospect workspace.")) return;
+    var originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Revoking...";
+    try {
+      var result = await rpc("admin_revoke_swayphics_lead_portal", { p_lead_id: leadId });
+      if (!result || result.ok !== true) {
+        throw new Error(result && result.error ? result.error : "Prospect workspace access could not be revoked.");
+      }
+      await refreshQuoteState();
+      renderActions();
+      notify(result.revoked_count ? "Prospect workspace access has been revoked." : "There was no active prospect workspace link to revoke.");
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = originalText;
+      notify(error && error.message ? error.message : "Prospect workspace access could not be revoked.");
+    }
+  }
+
   function addProspectPortalAction(card, leadId, lead) {
     var editButton = card.querySelector('button[data-edit="leads"]');
-    if (!editButton || card.querySelector("[data-prospect-portal-action]")) return;
+    if (!editButton) return;
+    var existingAction = card.querySelector("[data-prospect-portal-action]");
+    var existingRevoke = card.querySelector("[data-prospect-portal-revoke]");
+    var portal = leadPortalRows.get(leadId);
+    var expiresAt = portal && portal.expires_at ? new Date(portal.expires_at) : null;
+    var portalActive = Boolean(portal && portal.active && expiresAt &&
+      !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > Date.now());
+    var state = portalActive ? "active" : "issue";
+    if (existingAction && existingAction.getAttribute("data-prospect-portal-state") === state &&
+        (state !== "active" || existingRevoke)) return;
+    if (existingAction) existingAction.remove();
+    if (existingRevoke) existingRevoke.remove();
+
+    if (portalActive) {
+      var active = document.createElement("button");
+      active.type = "button";
+      active.className = "sway-row-action proposal-delivery-static";
+      active.disabled = true;
+      active.setAttribute("data-prospect-portal-action", leadId);
+      active.setAttribute("data-prospect-portal-state", "active");
+      active.textContent = "Workspace access active";
+      active.title = "This private prospect workspace link is active until " + expiryLabel(portal.expires_at) + ".";
+      editButton.insertAdjacentElement("afterend", active);
+
+      var revoke = document.createElement("button");
+      revoke.type = "button";
+      revoke.className = "sway-row-action danger";
+      revoke.setAttribute("data-prospect-portal-revoke", leadId);
+      revoke.textContent = "Revoke access";
+      revoke.addEventListener("click", function () { revokeProspectPortal(leadId, revoke); });
+      active.insertAdjacentElement("afterend", revoke);
+      return;
+    }
+
+    var terminal = Boolean(lead.converted_client_id ||
+      ["won", "lost", "not interested"].includes(String(lead.status || "").toLowerCase()));
+    var noEmail = !String(lead.email || "").trim();
+    var consentMissing = lead.email_consent_required === true &&
+      String(lead.email_consent_status || "").toLowerCase() !== "granted";
     var action = document.createElement("button");
     action.type = "button";
     action.className = "sway-row-action";
     action.setAttribute("data-prospect-portal-action", leadId);
+    action.setAttribute("data-prospect-portal-state", "issue");
     action.textContent = "Issue prospect workspace";
-    action.disabled = Boolean(lead.converted_client_id || lead.status === "won" || !String(lead.email || "").trim());
-    if (action.disabled) action.title = lead.converted_client_id || lead.status === "won"
-      ? "This lead has already been converted."
-      : "Add an email address before issuing prospect access.";
+    action.disabled = terminal || noEmail || consentMissing;
+    if (terminal) action.title = "This lead is closed or already converted.";
+    else if (noEmail) action.title = "Add an email address before issuing prospect access.";
+    else if (consentMissing) action.title = "Recorded email consent is required before sending the prospect workspace invitation.";
     action.addEventListener("click", function () {
       if (!window.confirm("Issue a private prospect workspace link and email it to " + String(lead.email || "the saved lead address") + "?")) return;
       issueProspectPortal(leadId, lead, action);
     });
     editButton.insertAdjacentElement("afterend", action);
   }
-
-  function addAction(card, quoteId, row) {
-    var editButton = card.querySelector('button[data-edit="quotes"]');
-    if (!editButton) return;
-
-    var response = responseRows.get(quoteId);
-    var activeLink = reviewLinkRows.get(quoteId);
-    var expiresAt = activeLink && activeLink.expires_at ? new Date(activeLink.expires_at) : null;
-    var canRevoke = activeLink && !activeLink.revoked_at && !activeLink.responded_at;
-    var isActive = canRevoke && expiresAt &&
-      !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > Date.now();
-    var deliveryState = response
-      ? "response"
-      : row.status === "draft" && row.proposal_id && row.proposal_version_id
-        ? "draft"
-        : row.status === "sent"
-          ? (isActive ? "sent-active" : canRevoke ? "sent-expired" : "sent-inactive")
-          : "";
-
-    var previousAction = card.querySelector("[data-proposal-delivery-action]");
-    var previousState = previousAction && previousAction.getAttribute("data-proposal-delivery-state");
-    var previousRevoke = card.querySelector("[data-proposal-revoke-action]");
-    if (previousAction && previousState === deliveryState &&
-        (!["sent-active", "sent-expired"].includes(deliveryState) || previousRevoke)) {
-      return;
-    }
-    if (previousAction) previousAction.remove();
-    if (previousRevoke) previousRevoke.remove();
-    if (!deliveryState) return;
-
-    var action = document.createElement("button");
-    action.type = "button";
-    action.className = "sway-row-action";
-    action.setAttribute("data-proposal-delivery-action", quoteId);
-    action.setAttribute("data-proposal-delivery-state", deliveryState);
-
-    if (deliveryState === "response") {
-      action.textContent = "View client response";
-      action.addEventListener("click", function () { showResponse(response, row); });
-    } else if (deliveryState === "draft") {
-      action.textContent = "Send for review";
-      action.addEventListener("click", function () { sendForReview(quoteId, row, action); });
-    } else {
-      action.textContent = isActive ? "Awaiting response" : deliveryState === "sent-expired" ? "Review link expired" : "Review link unavailable";
-      action.disabled = true;
-      action.classList.add("proposal-delivery-static");
-      editButton.insertAdjacentElement("afterend", action);
-      if (canRevoke) {
-        var revoke = document.createElement("button");
-        revoke.type = "button";
-        revoke.className = "sway-row-action danger";
-        revoke.setAttribute("data-proposal-revoke-action", quoteId);
-        revoke.textContent = isActive ? "Revoke link" : "Reset expired quote";
-        revoke.addEventListener("click", function () {
-          revokeReviewLink(quoteId, activeLink, revoke);
-        });
-        action.insertAdjacentElement("afterend", revoke);
-      }
-      return;
-    }
-    editButton.insertAdjacentElement("afterend", action);
-  }
-
   function renderActions() {
     document.querySelectorAll('article[data-ai-record^="quotes:"]').forEach(function (card) {
       var quoteId = quoteIdFromCard(card);
