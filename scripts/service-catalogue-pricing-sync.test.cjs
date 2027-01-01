@@ -146,8 +146,8 @@ assert.match(invoiceBuilder, /data-line-price/,
     "invoice unit prices remain editable for the agreed client amount");
 assert.match(quoteEditor, /data-quote-line-price/,
     "quote unit prices remain editable for the agreed client amount");
-assert.match(workspace, /Catalogue prices are starting references\. The saved unit price is a quote-specific snapshot\./,
-    "the quote editor explains that catalogue figures are references and the quote stores the negotiated price");
+assert.match(workspace, /Catalogue prices are starting references; saved investment values are quote-specific snapshots\./,
+    "the proposal builder explains that catalogue prices are references and each quote stores its agreed investment");
 assert.match(workspace, /Confirm range or starting prices against the agreed scope before sending\./,
     "the invoice editor tells staff to confirm range and starting prices before issuing");
 
