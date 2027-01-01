@@ -11612,3 +11612,10 @@ body.sway-dark-mode .sway-quote-line.is-included textarea {
         grid-template-columns: 1fr;
     }
 }
+
+/* Keep admin mobile header compact so header-right controls never overlap mobile sidebar toggle */
+@media (max-width: 860px) {
+    .admin-business-assessments-link {
+        display: none !important;
+    }
+}

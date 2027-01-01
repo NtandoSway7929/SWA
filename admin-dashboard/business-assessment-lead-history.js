@@ -156,6 +156,25 @@
     }
 
     function init() {
+        // Ensure mobile sidebar navigation also includes a direct BOF Workbench link
+        const crmGroup = document.querySelector('[data-nav-group="crm"] .sway-workspace-nav-items');
+        if (crmGroup && !document.getElementById("sway-bof-sidebar-link")) {
+            const link = el("a", "Business Opportunity Finder", {
+                display: "flex",
+                alignItems: "center",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                textDecoration: "none",
+                color: "inherit",
+                fontWeight: "600",
+                fontSize: "0.86rem"
+            });
+            link.id = "sway-bof-sidebar-link";
+            link.className = "sway-workspace-nav-button";
+            link.href = "business-assessments.html";
+            crmGroup.append(link);
+        }
+
         const hash = window.location.hash || "";
         const snapshot = readPendingSnapshot();
         if (snapshot && hash.startsWith("#proposal-from-bof=")) {
