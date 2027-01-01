@@ -14303,6 +14303,29 @@ function simpleBars(items, color) {
             if (Array.isArray(value) || (typeof value === "object" && value !== null)) return JSON.stringify(value, null, 2);
             return String(value);
         };
+
+        const serviceContext = row && row.service_context && typeof row.service_context === "object" ? row.service_context : {};
+        const selectedServiceIds = Array.isArray(serviceContext.selected_services) ? serviceContext.selected_services : [];
+        const serviceLabels = {
+            google_business_profile: "Google Business Profile",
+            website: "Website design and development",
+            brand_identity: "Brand identity",
+            social_media: "Social media",
+            graphic_design: "Graphic design",
+            content_creation: "Content creation",
+            digital_marketing: "Digital marketing",
+            other: "Other Swayphics service"
+        };
+        const serviceAnswers = serviceContext.answers && typeof serviceContext.answers === "object" ? serviceContext.answers : {};
+        const serviceRequirementsHtml = selectedServiceIds.map(function(serviceId) {
+            const answers = serviceAnswers[serviceId] && typeof serviceAnswers[serviceId] === "object" ? serviceAnswers[serviceId] : {};
+            const rows = Object.keys(answers).map(function(key) {
+                return field(formatDisplayText(key.replace(/_/g, " ")), exportValue(answers[key]));
+            }).join("");
+            return section(serviceLabels[serviceId] || formatDisplayText(String(serviceId).replace(/_/g, " ")), rows || '<div class="sway-client360-empty">No service-specific answers recorded.</div>');
+        }).join("");
+        const hasVoucherInformation = [row && row.daddy_deals_vouchers, row && row.daddy_deals_terms, row && row.voucher_redemption_process].some(function(value){ return String(value || "").trim().length > 0; });
+        const hasBookingInformation = [row && row.booking_system, row && row.booking_whatsapp, row && row.booking_process, row && row.booking_rules].some(function(value){ return String(value || "").trim().length > 0; });
         const exportHtml = function(value) {
             return String(value == null ? "" : value).replace(/[&<>"']/g, function(character) {
                 return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character];
@@ -14367,11 +14390,12 @@ function simpleBars(items, color) {
             '<section class="sway-client360-card sway-admin-onboarding-modal" role="dialog" aria-modal="true">' +
                 '<div class="sway-client360-head"><div class="sway-client360-head-copy"><span class="admin-label">Client onboarding</span><h3>' + esc(client.business_name || "Client") + '</h3><p>' + esc(row ? formatDisplayText(row.status) : "Not started") + '</p></div><button type="button" class="sway-client360-close" data-close-onboarding aria-label="Close">×</button></div>' +
                 (row ?
-                    section("01 · Business details", '<div class="sway-onboarding-fields">' + field("Business name", row.business_name) + field("Main contact", row.contact_name) + field("Email", row.email) + field("Phone / WhatsApp", row.phone) + field("Address", row.address) + field("Operating hours", row.operating_hours) + field("Social media", row.social_links) + '</div>') +
-                    section("02 · Services & pricing", services.length ? '<div class="sway-onboarding-services">' + services.map(function(s){ return '<div class="sway-onboarding-service"><strong>' + esc(s.name || "Service") + '</strong><span>' + esc(s.price || "Price not provided") + '</span><p>' + esc(s.includes || "No inclusions provided") + '</p></div>'; }).join("") + '</div>' : '<div class="sway-client360-empty">No services provided.</div>') +
-                    section("03 · Daddy’s Deals vouchers", field("Vouchers accepted", row.daddy_deals_vouchers) + field("Terms", row.daddy_deals_terms) + field("Redemption process", row.voucher_redemption_process)) +
-                    section("04 · Booking setup", field("Current booking system", row.booking_system) + field("Booking WhatsApp", row.booking_whatsapp) + field("Booking process", row.booking_process) + field("Booking rules", row.booking_rules)) +
-                    section("05 · About business & brand", field("About the business", row.about_business) + field("Branding notes", row.branding_notes) + field("Photos / logos / assets", row.asset_notes)) +
+                    section("Business details", '<div class="sway-onboarding-fields">' + field("Business name", row.business_name) + field("Main contact", row.contact_name) + field("Email", row.email) + field("Phone / WhatsApp", row.phone) + field("Address", row.address) + field("Operating hours", row.operating_hours) + field("Social media", row.social_links) + '</div>') +
+                    (selectedServiceIds.length ? section("Service-specific requirements · " + selectedServiceIds.map(function(id){ return serviceLabels[id] || formatDisplayText(String(id).replace(/_/g, " ")); }).join(", "), serviceRequirementsHtml) : "") +
+                    (services.length ? section("Products & services", '<div class="sway-onboarding-services">' + services.map(function(s){ return '<div class="sway-onboarding-service"><strong>' + esc(s.name || "Service") + '</strong><span>' + esc(s.price || "Price not provided") + '</span><p>' + esc(s.includes || "No inclusions provided") + '</p></div>'; }).join("") + '</div>') : "") +
+                    (hasVoucherInformation ? section("Vouchers & promotions", field("Vouchers accepted", row.daddy_deals_vouchers) + field("Terms", row.daddy_deals_terms) + field("Redemption process", row.voucher_redemption_process)) : "") +
+                    (hasBookingInformation ? section("Customer journey", field("Current booking or sales system", row.booking_system) + field("Contact channel", row.booking_whatsapp) + field("Customer process", row.booking_process) + field("Rules", row.booking_rules)) : "") +
+                    section("About the business & brand", field("About the business", row.about_business) + field("Branding notes", row.branding_notes) + field("Photos / logos / assets", row.asset_notes)) +
                     section("06 · Uploaded assets", (function(){
                         const assets = state.clientOnboardingAssets.filter(function(asset){ return asset.client_id === clientId; });
                         if (!assets.length) return '<div class="sway-client360-empty">No files have been uploaded yet.</div>';
