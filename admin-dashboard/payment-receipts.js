@@ -436,48 +436,11 @@
         receiptsButton.setAttribute("aria-label", "Payment receipts");
         anchor.insertAdjacentElement("afterend", receiptsButton);
       }
-      var cleanupNav = menu.querySelector('[data-view="yoco-test-payment-cleanup"]');
-      if (!cleanupNav) {
-        cleanupNav = receiptsButton.cloneNode(true);
-        cleanupNav.dataset.view = "yoco-test-payment-cleanup";
-        cleanupNav.removeAttribute("aria-current");
-        cleanupNav.textContent = "Test payment cleanup";
-        cleanupNav.setAttribute("aria-label", "Test payment cleanup");
-        receiptsButton.insertAdjacentElement("afterend", cleanupNav);
-      }
-      if (!menu.querySelector('[data-view="manual-test-eft-void"]')) {
-        var manualVoidNav = cleanupNav.cloneNode(true);
-        manualVoidNav.dataset.view = "manual-test-eft-void";
-        manualVoidNav.removeAttribute("aria-current");
-        manualVoidNav.textContent = "Manual EFT test void";
-        manualVoidNav.setAttribute("aria-label", "Manual EFT test void");
-        cleanupNav.insertAdjacentElement("afterend", manualVoidNav);
-      }
     }
     addBillingNavigationItem();
     var navObserver = new MutationObserver(addBillingNavigationItem);
     navObserver.observe(document.body, {childList:true,subtree:true});
     document.addEventListener("click", function(event) {
-      var manualVoidNav = event.target.closest('[data-view="manual-test-eft-void"]');
-      if (manualVoidNav) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        root.setAttribute("data-open","false");
-        root.setAttribute("data-cleanup-open","false");
-        root.setAttribute("data-manual-eft-open","true");
-        loadManualEftVoidStatus();
-        return;
-      }
-      var cleanupNav = event.target.closest('[data-view="yoco-test-payment-cleanup"]');
-      if (cleanupNav) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        root.setAttribute("data-open","false");
-        root.setAttribute("data-manual-eft-open","false");
-        root.setAttribute("data-cleanup-open","true");
-        loadCleanup();
-        return;
-      }
       var button = event.target.closest('[data-view="payment-receipts"]');
       if (!button) return;
       event.preventDefault();
