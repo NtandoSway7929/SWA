@@ -37,14 +37,21 @@
     .proposal-section:first-child{border-top:0;padding-top:0}
     .proposal-section h3{margin:0 0 7px;font-size:13px}
     .proposal-section p{margin:0;color:#56616B;font-size:13px;line-height:1.8;white-space:pre-wrap}
-    .line-list{display:grid;gap:0}
-    .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:15px 0;border-top:1px solid #EDF0F2}
-    .line:first-child{border-top:0;padding-top:0}
-    .line-name{font-size:13px;font-weight:700}
-    .line-description{margin-top:5px;color:var(--muted);font-size:12px;line-height:1.65;white-space:pre-wrap}
-    .line-meta{margin-top:6px;color:#6C7781;font-size:11px}
-    .line-price{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
-    .line-price small{display:block;margin-top:5px;color:var(--muted);font-size:10px;font-weight:500}
+    .line-list{display:block;overflow-x:auto}
+    .quote-table{width:100%;min-width:640px;border-collapse:collapse;font-size:12px}
+    .quote-table th{padding:11px 10px;text-align:left;color:#68727C;background:#F5F7F8;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+    .quote-table td{padding:14px 10px;border-bottom:1px solid #EDF0F2;vertical-align:top}
+    .quote-table th:nth-child(n+2),.quote-table td:nth-child(n+2){text-align:right;white-space:nowrap}
+    .quote-table .item-name{font-size:13px;font-weight:700}
+    .quote-table .item-description{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.65;white-space:pre-wrap;max-width:540px}
+    .quote-table .item-frequency{margin-top:6px;color:#6C7781;font-size:11px}
+    .quote-table .included-row{background:#F8FAFD}
+    .quote-table .included-row .item-name{color:var(--blue-deep)}
+    .financials{margin-top:18px;padding:18px 19px;background:var(--soft);border-radius:12px}
+    .response-prompt{margin:-4px 0 16px;color:#56616B;font-size:13px;line-height:1.65}
+    .quote-meta{row-gap:11px}
+    .financial-row.total strong{color:var(--blue-deep);font-size:19px}
+    @media(max-width:640px){.quote-table{min-width:590px}.quote-table td{padding:12px 8px}}
     .financials{margin-top:18px;padding:18px 19px;background:var(--soft);border-radius:12px}
     .financial-row{display:flex;justify-content:space-between;gap:20px;padding:7px 0;color:#56616B;font-size:12px}
     .financial-row strong{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -103,9 +110,11 @@
         <h1 id="proposal-title">Proposal</h1>
         <p id="proposal-subject"></p>
         <div class="quote-meta">
-          <span>Quotation <strong id="quote-number"></strong></span>
-          <span>Prepared by <strong>Swayphics</strong></span>
-          <span>Recipient <strong id="recipient-name"></strong></span>
+          <span>From <strong>Swayphics</strong></span>
+          <span>To <strong id="business-recipient"></strong></span>
+          <span>Quote # <strong id="quote-number"></strong></span>
+          <span>Issued <strong id="quote-issued"></strong></span>
+          <span>Valid until <strong id="quote-valid-meta"></strong></span>
         </div>
       </header>
       <section class="section">
@@ -120,18 +129,19 @@
           <div class="financial-row"><span>Once-off services</span><strong id="once-off"></strong></div>
           <div class="financial-row"><span>Monthly recurring</span><strong id="monthly"></strong></div>
           <div class="financial-row"><span>Yearly recurring</span><strong id="yearly"></strong></div>
-          <div class="financial-row"><span>Initial subtotal</span><strong id="subtotal"></strong></div>
-          <div class="financial-row"><span>Initial discount</span><strong id="discount"></strong></div>
-          <div class="financial-row"><span>VAT</span><strong id="vat"></strong></div>
-          <div class="financial-row total"><span>Initial amount due</span><strong id="amount"></strong></div>
+          <div class="financial-row"><span>Subtotal</span><strong id="subtotal"></strong></div>
+          <div class="financial-row"><span>Discount</span><strong id="discount"></strong></div>
+          <div class="financial-row"><span>Tax (VAT)</span><strong id="vat"></strong></div>
+          <div class="financial-row total"><span>Total Investment</span><strong id="amount"></strong></div>
         </div>
-        <p class="recurrence-note">The initial amount due includes once-off services and the first monthly or yearly billing periods. Monthly and yearly figures show the recurring charges separately. Future recurring invoices are not automatically issued by this quotation.</p>
+        <p class="recurrence-note">The Total Investment includes once-off work and the first monthly or yearly billing periods. Monthly and yearly figures show recurring commitments separately. Future recurring invoices are not automatically issued by this quotation.</p>
         <p class="validity" id="quote-validity"></p>
         <p class="validity" id="review-expiry"></p>
         <p class="section-copy" id="quote-notes"></p>
       </section>
       <section class="section response-panel" id="response-panel">
         <h2>Your response</h2>
+        <p class="response-prompt">To approve this proposal and move to the contract and deposit, click Accept below.</p>
         <div id="response-existing" hidden></div>
         <form id="response-form" class="form-grid">
           <label for="respondent-name">Full name
@@ -212,6 +222,7 @@
         var order = [
           ["project_overview", "Project overview"],
           ["business_understanding", "Business understanding"],
+          ["big_idea", "The big idea"],
           ["goals", "Project goals"],
           ["recommended_solution", "Recommended solution"],
           ["scope_and_deliverables", "Scope and deliverables"],
@@ -219,6 +230,7 @@
           ["client_responsibilities", "Client responsibilities"],
           ["assumptions_exclusions", "Assumptions and exclusions"],
           ["validity", "Proposal validity"],
+          ["payment_terms", "Payment terms"],
           ["next_steps", "Next steps"]
         ];
         var found = false;
@@ -259,29 +271,51 @@
       function appendQuoteLines(items) {
         var host = el("quote-lines");
         host.replaceChildren();
-        (Array.isArray(items) ? items : []).forEach(function (item) {
-          var row = document.createElement("div");
-          row.className = "line";
-          var details = document.createElement("div");
-          var name = document.createElement("div");
-          name.className = "line-name";
-          name.textContent = String(item.service_name || "Service");
-          var description = document.createElement("div");
-          description.className = "line-description";
-          description.textContent = String(item.description || "");
-          var meta = document.createElement("div");
-          meta.className = "line-meta";
-          var frequency = item.billing_interval === "monthly" ? "Monthly" : item.billing_interval === "yearly" ? "Yearly" : "Once-off";
-          meta.textContent = String(item.quantity || 1) + " × " + currency(item.unit_price) + " · " + frequency;
-          details.append(name);
-          if (description.textContent) details.append(description);
-          details.append(meta);
-          var price = document.createElement("div");
-          price.className = "line-price";
-          price.textContent = currency(item.line_total);
-          row.append(details, price);
-          host.append(row);
+        var table = document.createElement("table");
+        table.className = "quote-table";
+        var head = document.createElement("thead");
+        var headRow = document.createElement("tr");
+        ["Item", "Qty", "Investment", "Total"].forEach(function (label) {
+          var cell = document.createElement("th");
+          cell.textContent = label;
+          headRow.append(cell);
         });
+        head.append(headRow);
+        table.append(head);
+        var body = document.createElement("tbody");
+        (Array.isArray(items) ? items : []).forEach(function (item) {
+          var row = document.createElement("tr");
+          if (String(item.service_name || "") === "We also provide:") row.className = "included-row";
+          var detailsCell = document.createElement("td");
+          var name = document.createElement("div");
+          name.className = "item-name";
+          name.textContent = String(item.service_name || "Service");
+          detailsCell.append(name);
+          if (item.description) {
+            var description = document.createElement("div");
+            description.className = "item-description";
+            description.textContent = String(item.description || "");
+            detailsCell.append(description);
+          }
+          var frequency = item.billing_interval === "monthly" ? "Monthly" : item.billing_interval === "yearly" ? "Yearly" : "Once-off";
+          var frequencyLabel = document.createElement("div");
+          frequencyLabel.className = "item-frequency";
+          frequencyLabel.textContent = frequency;
+          detailsCell.append(frequencyLabel);
+          row.append(detailsCell);
+          [
+            String(item.quantity || 1),
+            currency(item.unit_price),
+            currency(item.line_total)
+          ].forEach(function (value) {
+            var cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          });
+          body.append(row);
+        });
+        table.append(body);
+        host.append(table);
       }
       function showExistingResponse(response) {
         responseForm.hidden = true;
@@ -317,10 +351,13 @@
         stateScreen.hidden = true;
         reviewShell.hidden = false;
         el("business-name").textContent = data.business_name || "your business";
+        el("business-recipient").textContent = data.business_name || data.recipient_name || data.recipient_email || "Client";
         el("proposal-title").textContent = proposal.title || quote.title || "Swayphics proposal";
         el("proposal-subject").textContent = proposal.subject || "";
         el("quote-number").textContent = quote.quote_number || "";
-        el("recipient-name").textContent = data.recipient_name || data.recipient_email || "";
+        var issuedValue = new URLSearchParams(window.location.search).get("issued") || "";
+        el("quote-issued").textContent = issuedValue ? dateTimeLabel(issuedValue) : "Shown in the proposal email";
+        el("quote-valid-meta").textContent = quote.valid_until ? dateLabel(quote.valid_until) : "Not specified";
         el("quote-title").textContent = quote.title || "";
         appendProposalSections(proposal.sections || {}, proposal.content || "");
         appendQuoteLines(quote.items || []);
