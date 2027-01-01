@@ -7,6 +7,7 @@ FILES = [
     "supabase/migrations/20261128090000_lead_proposal_revision_history.sql",
     "supabase/migrations/20261128100000_swayphics_quote_pricing_engine.sql",
     "supabase/migrations/20261128110000_swayphics_proposal_delivery_acceptance.sql",
+    "supabase/migrations/20270101183000_swayphics_prospect_portal_and_proposal_workspace.sql",
     "supabase/tests/proposal-review-workflow.test.sql",
 ]
 
