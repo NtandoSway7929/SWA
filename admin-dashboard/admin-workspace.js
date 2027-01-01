@@ -15199,6 +15199,289 @@ function simpleBars(items, color) {
 
     // Range services use the catalogue midpoint as a draft starting figure.
     // Confirm the agreed scope and adjust the line amount before issuing a quote or invoice.
+
+    const proposalServiceDeliverables = {
+        "Website Design — Essentials": [
+            "Development setup on the agreed platform and a private staging version for review.",
+            "Custom visual layout and web graphics aligned with the supplied brand assets.",
+            "Page build (est. 1 page initially, with up to five agreed content sections).",
+            "Formatting of client-supplied, approved copy; copywriting is not included.",
+            "Direct contact links for the agreed email, telephone or WhatsApp action.",
+            "Client supplies the approved logo and images; stock-image sourcing is not included.",
+            "Social profile links supplied by the client, where requested.",
+            "Foundational on-page SEO, including page title, meta description and heading structure.",
+            "Responsive layout checks for mobile and tablet, with an optional [Explainer Link].",
+            "Image sizing and compression for supplied assets, plus meaningful alt text where provided.",
+            "Basic browser and enquiry-link checks before launch.",
+            "Live launch on the client's domain after access and content approval are received.",
+            "One live handover session of up to 45 minutes."
+        ],
+        "Website Design — Essentials Plus": [
+            "Development setup on the agreed platform and a private staging version for review.",
+            "A consistent custom layout and interface styling across the agreed pages.",
+            "Page builds (est. up to 3 pages initially, typically Home, Services and Contact).",
+            "Formatting of client-supplied final copy; copywriting and conversion strategy are excluded.",
+            "Direct contact and social links supplied by the client.",
+            "Client supplies the approved logo, copy and images; stock-image sourcing is not included.",
+            "Basic social profile integration using supplied profile URLs.",
+            "Foundational on-page SEO for the agreed pages, including titles, descriptions and headings.",
+            "Responsive layout checks for mobile and tablet, with an optional [Explainer Link].",
+            "Image optimisation and meaningful alt text for supplied images.",
+            "Browser, navigation and contact-link checks before launch.",
+            "Live launch on the client's domain after access and content approval are received.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "Website Design — Launch Page": [
+            "Private development and staging setup for the agreed landing-page project.",
+            "Focused conversion planning for one offer, audience and primary action.",
+            "Custom landing-page structure, UI design and supporting web graphics.",
+            "Page build (est. 1 page initially, for one campaign or offer).",
+            "Up to 600 words of page copy developed from facts supplied and approved by the client.",
+            "One primary conversion route; forms, booking and payment processing are excluded unless separately listed.",
+            "Sourcing and placement of up to 10 stock images; paid image licences are excluded unless stated.",
+            "Social profile links supplied by the client, where they support the agreed campaign.",
+            "Foundational on-page SEO, including title, meta description and heading structure.",
+            "Responsive mobile and tablet design, with an optional [Explainer Link].",
+            "Image compression, basic accessibility checks and meaningful alt text.",
+            "Analytics connection to a client-owned Google Analytics property, where access is supplied.",
+            "Two consolidated revision rounds based on one set of client feedback per round.",
+            "Launch on the client's domain after approval and access are received.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "Website Design — Essential Business": [
+            "Development setup on the agreed platform, including a private staging site.",
+            "Custom website layout, interface styling and supporting web graphics.",
+            "Page builds (est. up to 5 pages initially, typically Home, About, Services, Contact and one agreed supporting page).",
+            "Formatting of client-supplied copy; original long-form copywriting is excluded unless added separately.",
+            "Core navigation and the agreed contact or enquiry route.",
+            "Sourcing and placement of up to 10 stock images; paid image licences are excluded unless stated.",
+            "Social profile integration using client-supplied profile URLs.",
+            "Foundational on-page SEO, including page titles, meta descriptions, heading structure and sitemap settings.",
+            "For redesigns, review of key existing URLs, preservation where practical and agreed 301 redirects for changed URLs.",
+            "Responsive mobile and tablet design, with an optional [Explainer Link].",
+            "Image compression, performance checks and basic accessibility-minded alt text.",
+            "Google Analytics connection using a client-owned property, where access is supplied.",
+            "Browser, navigation, form and call-to-action checks for the features listed in this proposal.",
+            "Live launch and domain connection after client approval and access are received.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "Website Design — Professional Business": [
+            "Development setup on the agreed platform, including a private staging site.",
+            "Custom UI design and page layouts aligned with the approved brand direction.",
+            "Page builds (est. up to 8 pages initially, including dedicated service pages and a portfolio or gallery section).",
+            "Formatting of client-supplied copy; original long-form copywriting is a separate add-on.",
+            "Navigation, enquiry route and the custom functionality specifically listed in this proposal.",
+            "Sourcing and placement of up to 10 stock images; paid image licences are excluded unless stated.",
+            "Social media links and agreed profile embeds using client-supplied account URLs.",
+            "Foundational on-page SEO across agreed pages, including metadata, headings and sitemap settings.",
+            "For redesigns, review of existing URLs, preservation where practical and agreed 301 redirects for changed URLs.",
+            "Responsive mobile and tablet design, with an optional [Explainer Link].",
+            "Image optimisation, loading-performance checks and basic accessibility-minded alt text.",
+            "Google Analytics connection using a client-owned property, where access is supplied.",
+            "Functional checks for navigation, enquiry forms and integrations listed in the approved scope.",
+            "Live launch, domain connection and launch-day checks.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "Website Design — Advanced Business": [
+            "Development and staging environments on the agreed platform and hosting arrangement.",
+            "Custom UI system, tailored page layouts and supporting web graphics.",
+            "Page builds (est. up to 12 pages initially, covering the agreed core, service and supporting pages).",
+            "Formatting of client-supplied copy; copywriting is separate unless explicitly included.",
+            "Implementation of only the custom functionality and integrations named in this proposal.",
+            "Sourcing and placement of up to 10 stock images; paid image licences are excluded unless stated.",
+            "Social media integration using client-supplied account URLs and approved embed requirements.",
+            "Foundational technical and on-page SEO settings, metadata, heading structure and sitemap configuration.",
+            "For redesigns, existing URL review, preservation where practical and agreed 301 redirect mapping.",
+            "Responsive mobile and tablet design, with an optional [Explainer Link].",
+            "Image optimisation, performance checks and basic accessibility-minded alt text.",
+            "Google Analytics connection and agreed conversion-event configuration using client-owned accounts.",
+            "Integration and functional checks for the features expressly listed in the approved scope.",
+            "Launch preparation, domain connection and post-launch verification.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "E-commerce Website": [
+            "Development and staging setup for the agreed e-commerce platform.",
+            "Custom storefront UI and responsive layouts for the agreed shop experience.",
+            "Page builds (est. 5–8 pages initially, including Home, Shop, Product, Cart, Checkout, About and Contact).",
+            "Initial catalogue configuration and up to 10 product listings using client-supplied product details and images.",
+            "Category, product-detail, cart and checkout configuration.",
+            "Payment-gateway connection for one agreed provider, subject to provider approval and account access.",
+            "Shipping, collection and tax rules configured only where the approved requirements and provider capabilities are supplied.",
+            "Sourcing and placement of up to 10 stock images for general site use; product photography is client-supplied.",
+            "Formatting of client-supplied product and page copy; bulk catalogue entry is excluded.",
+            "Foundational e-commerce SEO, metadata, headings and sitemap settings.",
+            "For redesigns, review of existing product and page URLs and agreed 301 redirects for changed URLs.",
+            "Responsive mobile and tablet checkout checks, with an optional [Explainer Link].",
+            "Image optimisation, basic accessibility checks and meaningful alt text for supplied assets.",
+            "Analytics connection using client-owned accounts, where access is supplied.",
+            "One live handover session of up to 60 minutes."
+        ],
+        "Logo Design": [
+            "Review of the approved creative brief and intended logo applications.",
+            "Development of an original logo direction aligned with the agreed brand attributes.",
+            "Refinement of the selected direction through two consolidated revision rounds.",
+            "Primary logo and agreed secondary or monochrome variation.",
+            "Final export pack in commonly used digital formats, including PNG, JPG, SVG and PDF."
+        ],
+        "Brand Identity Starter": [
+            "Focused visual direction based on the approved business brief.",
+            "Primary logo and agreed supporting logo variations.",
+            "Brand colour palette and typography pairing.",
+            "Basic brand-use guide covering colour, type and logo placement.",
+            "Selected starter stationery assets as specified in the approved brief."
+        ],
+        "Complete Brand Identity System": [
+            "Visual identity direction and core brand-system development.",
+            "Primary logo, alternate logo variations and monochrome versions.",
+            "Supporting colour palette, typography and visual elements.",
+            "Brand usage guide covering consistency and practical application.",
+            "Agreed branded applications and export-ready asset files."
+        ],
+        "Business Card Design": [
+            "Business-card layout based on the supplied brand assets and contact details.",
+            "Front and reverse artwork where the approved brief requires both sides.",
+            "Print-ready PDF and a digital preview file.",
+            "Two consolidated revision rounds using one set of client feedback per round."
+        ],
+        "Business Letterhead Design": [
+            "Branded letterhead layout using the approved logo and business details.",
+            "Print-ready PDF and editable document version where the agreed format supports it.",
+            "Typography, spacing and contact-detail checks.",
+            "Two consolidated revision rounds using one set of client feedback per round."
+        ],
+        "Flyer Design": [
+            "Promotional layout aligned with the approved message and audience.",
+            "Content hierarchy for offer, key details and response action.",
+            "Print-ready and digital-use export files in the agreed dimensions.",
+            "Two consolidated revision rounds using one set of client feedback per round."
+        ],
+        "Poster Design": [
+            "Poster concept and visual hierarchy based on the approved brief.",
+            "Layout of event, campaign or promotional information.",
+            "Print-ready artwork and a digital sharing export.",
+            "Two consolidated revision rounds using one set of client feedback per round."
+        ],
+        "Packaging Design": [
+            "Packaging artwork direction based on the supplied product and dieline requirements.",
+            "Front, back and required panel layouts within the agreed format.",
+            "Print-ready artwork export using the production specifications supplied by the printer.",
+            "Pre-production file check; physical printing and packaging manufacture are excluded."
+        ],
+        "Apparel Design": [
+            "Apparel graphic concept aligned with the supplied brand direction.",
+            "Agreed placement and artwork for the selected garment type.",
+            "Production-ready artwork exports for the chosen supplier.",
+            "Garments, printing, embroidery and fulfilment are excluded."
+        ],
+        "Company Registration": [
+            "Initial information and document checklist for the applicable CIPC process.",
+            "Administrative preparation of the agreed company-registration submission.",
+            "Submission support through the relevant CIPC process.",
+            "Status follow-up and handover of the available registration records.",
+            "CIPC, statutory and other third-party charges are additional and confirmed before submission."
+        ],
+        "Google Business Profile": [
+            "Eligibility and existing-profile check for the business.",
+            "Setup or optimisation of one eligible Google Business Profile.",
+            "Business details, categories, contact information and service areas configured from client-approved information.",
+            "Upload of client-supplied brand imagery and agreed profile assets.",
+            "Owner access handover and basic profile-management guidance."
+        ],
+        "Professional Email Setup": [
+            "Review of the domain and agreed email-hosting configuration.",
+            "DNS record preparation and verification for the selected provider.",
+            "Setup of the agreed business mailbox or mailboxes within the purchased plan.",
+            "Professional email signature configuration using supplied brand details.",
+            "Basic send-and-receive test and account handover."
+        ],
+        "Digital Business Card / Link-in-Bio": [
+            "Branded digital profile layout using approved brand assets.",
+            "Setup of the agreed contact details and priority links.",
+            "Mobile-first presentation and direct contact actions.",
+            "One revision pass and final profile handover."
+        ],
+        "Appointment / Booking System": [
+            "Booking-flow configuration for the agreed services and appointment types.",
+            "Availability, booking rules and customer fields configured from approved requirements.",
+            "Confirmation and reminder workflow setup where supported by the selected platform.",
+            "One end-to-end test booking and owner handover.",
+            "Third-party subscription or transaction charges are excluded unless stated."
+        ],
+        "AI Customer Reply Setup": [
+            "Definition of approved customer enquiry types and response boundaries.",
+            "Configuration of the agreed reply tone, FAQs and response templates.",
+            "Escalation and human-handover rules for uncertain or sensitive requests.",
+            "Testing against agreed example enquiries and refinement of the responses.",
+            "Owner handover and usage guidance; third-party platform subscriptions are separate."
+        ],
+        "Review Collection System": [
+            "Review-request flow and customer-facing message setup.",
+            "Creation of the agreed review link and QR or shareable asset.",
+            "Placement guidance for the approved customer touchpoints.",
+            "Test of the review journey and owner handover.",
+            "No reviews are fabricated, purchased or guaranteed."
+        ],
+        "Basic Website Care": [
+            "Routine checks of the existing website and agreed key pages.",
+            "Core software, plugin or platform updates where applicable and safe to apply.",
+            "Basic uptime, form and broken-link checks.",
+            "Minor content or layout adjustments within the agreed monthly allowance.",
+            "A concise monthly activity summary; new features and redesign work are excluded."
+        ],
+        "Managed Website & Digital Support": [
+            "Agreed recurring website health and performance checks.",
+            "Routine updates and maintenance within the stated service allowance.",
+            "Selected content and digital-touchpoint updates within the approved scope.",
+            "Priority-based issue handling and a monthly activity summary.",
+            "New functionality, major repairs and third-party subscriptions remain separately scoped."
+        ],
+        "Social Media Management": [
+            "Monthly content direction based on the agreed business objectives.",
+            "Creation and scheduling of the agreed number of platform-specific posts.",
+            "Caption and creative adaptation for the selected channels.",
+            "Basic publishing and engagement monitoring within the agreed service hours.",
+            "Monthly performance summary; advertising spend and community-management extras are separate."
+        ],
+        "Starter Package": [
+            "Logo design and agreed export-ready logo files.",
+            "Business-card artwork in the agreed print-ready and digital formats.",
+            "Business-letterhead layout and final document files.",
+            "Administrative assistance with the agreed CIPC company-registration process.",
+            "CIPC, statutory and other third-party registration charges are additional."
+        ],
+        "Launch Package": [
+            "Starter Package deliverables: logo, business card, letterhead and CIPC administrative assistance.",
+            "Page build (est. 1 page initially, with up to six agreed content sections).",
+            "Responsive one-page website layout and direct contact route.",
+            "Google Business Profile setup for one eligible business.",
+            "Professional email setup for the agreed mailbox and domain.",
+            "Basic on-page SEO, mobile checks and one live website handover session.",
+            "CIPC, statutory, email-hosting, domain and other third-party charges are additional where applicable."
+        ],
+        "Growth Package": [
+            "Launch Package deliverables, including the one-page website, Google Business Profile and professional email setup.",
+            "WhatsApp Business setup using client-approved business information.",
+            "AI-assisted customer-reply workflow and escalation configuration.",
+            "Review collection link and agreed QR or shareable asset.",
+            "Digital business card or link-in-bio profile.",
+            "One month of Basic Website Care within its stated allowance; ongoing care after that month is not included.",
+            "Third-party subscriptions and statutory charges are additional where applicable."
+        ]
+    };
+
+    function proposalDescriptionForService(service) {
+        const summary = String(service && service.description || service && service.name || "Agreed service").trim();
+        const deliverables = proposalServiceDeliverables[service && service.name] || [
+            "Preparation and setup for the service described in the approved scope.",
+            "Delivery of the core design, configuration or implementation agreed for this service.",
+            "Quality checks, final files or access handover as applicable.",
+            "Any additional work, revisions or third-party requirements remain subject to the approved scope."
+        ];
+        return summary + "\n\nDeliverables\n" + deliverables.map(function (item) {
+            return "• " + item;
+        }).join("\n");
+    }
+
     function invoiceServicePrice(service) {
         if (!service) {
             return 0;
@@ -22550,6 +22833,16 @@ function simpleBars(items, color) {
         const proposalValue = quote
             ? quote.proposal_id || ""
             : (options.proposal_id || (seedQuote && seedQuote.proposal_id) || "");
+        function defaultProposalValidityDate() {
+            const value = new Date();
+            value.setDate(value.getDate() + 14);
+            return [
+                value.getFullYear(),
+                String(value.getMonth() + 1).padStart(2, "0"),
+                String(value.getDate()).padStart(2, "0")
+            ].join("-");
+        }
+
         const initialTitle =
             quote
                 ? quote.title
@@ -22612,16 +22905,17 @@ function simpleBars(items, color) {
                         '<label>Lead<select id="sway-quote-lead"' + (isEditableDraft ? "" : " disabled") + '>' + leadOptions + '</select></label>' +
                         '<label>Client<select id="sway-quote-client"' + (isEditableDraft ? "" : " disabled") + '>' + clientOptions + '</select></label>' +
                         '<label>Proposal<select id="sway-quote-proposal"' + (isEditableDraft ? "" : " disabled") + '>' + proposalOptions + '</select></label>' +
-                        '<label>Valid until<input id="sway-quote-valid-until" type="date" value="' + esc(dateInput((quote && quote.valid_until) || (sourceQuote && sourceQuote.valid_until) || "")) + '"' + (isEditableDraft ? "" : " readonly") + '></label>' +
+                        '<label>Valid until (14 days)<input id="sway-quote-valid-until" type="date" value="' + esc(dateInput((quote && quote.valid_until) || (sourceQuote && sourceQuote.valid_until) || defaultProposalValidityDate())) + '"' + (isEditableDraft ? "" : " readonly") + '></label>' +
                         (quote && isEditableDraft
                             ? '<label>Quote status<select id="sway-quote-status">' + statusOptions + '</select></label>'
                             : '<label>Quote status<input type="text" value="' + esc(formatDisplayText((quote && quote.status) || "draft")) + '" readonly></label>') +
                         '<label class="sway-quote-notes-field">Commercial notes<textarea id="sway-quote-notes" rows="3"' + (isEditableDraft ? "" : " readonly") + '>' + esc((quote && quote.notes) || (sourceQuote && sourceQuote.notes) || "") + '</textarea></label>' +
                     '</div>' +
                     '<div class="sway-quote-lines-heading">' +
-                        '<div><strong>Priced services and deliverables</strong><span>Catalogue prices are starting references. The saved unit price is a quote-specific snapshot.</span></div>' +
-                        (isEditableDraft ? '<button type="button" class="sway-workspace-button" id="sway-quote-add-service">+ Add service</button>' : "") +
+                        '<div><strong>Services and deliverables</strong><span>Select the services to include. Each selection adds its deliverables, which can be tailored before the proposal is issued.</span></div>' +
+                        (isEditableDraft ? '<button type="button" class="sway-workspace-button" id="sway-quote-add-service">+ Select services</button>' : "") +
                     '</div>' +
+                    (isEditableDraft ? '<div id="sway-quote-service-picker" class="sway-quote-service-picker" hidden></div>' : "") +
                     '<div id="sway-quote-line-list" class="sway-quote-line-list"></div>' +
                     (isEditableDraft ? '<button type="button" class="sway-row-action" id="sway-quote-add-custom">+ Add custom line</button>' : "") +
                     '<div class="sway-quote-financials">' +
@@ -22640,7 +22934,7 @@ function simpleBars(items, color) {
                             '<div><span>Initial subtotal</span><strong id="sway-quote-subtotal">R0.00</strong></div>' +
                             '<div><span>Initial discount</span><strong id="sway-quote-discount-total">R0.00</strong></div>' +
                             '<div><span>VAT</span><strong id="sway-quote-vat-total">R0.00</strong></div>' +
-                            '<div class="total"><span>Initial amount due</span><strong id="sway-quote-initial-amount">R0.00</strong></div>' +
+                            '<div class="total"><span>Total Investment</span><strong id="sway-quote-initial-amount">R0.00</strong></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="sway-quote-editor-actions">' +
@@ -22670,7 +22964,28 @@ function simpleBars(items, color) {
                 service_name_snapshot: "Custom item",
                 description: "",
                 pricing_type_snapshot: "custom",
-                price_label_snapshot: "Custom price",
+                price_label_snapshot: "Custom investment",
+                billing_interval: "none",
+                quantity: 1,
+                unit_price: 0
+            };
+        }
+
+        function isIncludedLine(line) {
+            return String(line && line.service_name_snapshot || "") === "We also provide:";
+        }
+
+        function makeIncludedLine() {
+            return {
+                service_id: "",
+                service_name_snapshot: "We also provide:",
+                description: [
+                    "Post-launch Moving Forward recommendations and practical growth tips.",
+                    "Client resources and training access for managing or understanding website performance.",
+                    "A human, attentive working experience with clear, tailored communication throughout the engagement."
+                ].map(function (item) { return "• " + item; }).join("\n"),
+                pricing_type_snapshot: "custom",
+                price_label_snapshot: "Included at no extra charge",
                 billing_interval: "none",
                 quantity: 1,
                 unit_price: 0
@@ -22679,6 +22994,9 @@ function simpleBars(items, color) {
 
         if (!localLines.length && isEditableDraft) {
             localLines.push(makeCustomLine());
+        }
+        if (isEditableDraft && !localLines.some(isIncludedLine)) {
+            localLines.push(makeIncludedLine());
         }
 
         function serviceOptions(selectedId) {
@@ -22691,31 +23009,122 @@ function simpleBars(items, color) {
                 }).join("");
         }
 
+        function serviceLineFromCatalogue(service) {
+            return {
+                service_id: service.id,
+                service_name_snapshot: service.name,
+                description: proposalDescriptionForService(service),
+                pricing_type_snapshot: service.pricing_type || "custom",
+                price_label_snapshot: service.price_label || "",
+                billing_interval: service.recurring_interval || "none",
+                quantity: 1,
+                unit_price: invoiceServicePrice(service)
+            };
+        }
+
+        function renderServicePicker() {
+            const picker = root.querySelector("#sway-quote-service-picker");
+            if (!picker) return;
+            const selectedIds = new Set(localLines.map(function (line) {
+                return String(line.service_id || "");
+            }).filter(Boolean));
+            const services = (state.services || []).filter(function (service) {
+                return service.active === true;
+            }).slice().sort(function (a, b) {
+                return String(a.category || "").localeCompare(String(b.category || "")) ||
+                    String(a.name || "").localeCompare(String(b.name || ""));
+            });
+            picker.innerHTML =
+                '<div class="sway-quote-service-picker-head">' +
+                    '<label>Find a service<input type="search" data-service-picker-search placeholder="Search the service catalogue"></label>' +
+                    '<span>Select every service you want included. Each one is added as its own priced line.</span>' +
+                '</div>' +
+                '<div class="sway-quote-service-picker-list">' +
+                    services.map(function (service) {
+                        const selected = selectedIds.has(String(service.id));
+                        const details = [service.category, service.price_label].filter(Boolean).join(" · ");
+                        return (
+                            '<label class="sway-quote-service-choice" data-service-choice data-search-value="' +
+                                esc((service.name || "") + " " + (service.category || "") + " " + (service.description || "")) + '">' +
+                                '<input type="checkbox" data-service-picker-check value="' + esc(service.id) + '"' +
+                                    (selected ? " checked disabled" : "") + '>' +
+                                '<span><strong>' + esc(service.name || "Unnamed service") + '</strong>' +
+                                    '<small>' + esc(details || service.description || "Custom scope") + '</small></span>' +
+                            '</label>'
+                        );
+                    }).join("") +
+                '</div>' +
+                '<div class="sway-quote-service-picker-actions">' +
+                    '<button type="button" class="sway-row-action" data-service-picker-close>Cancel</button>' +
+                    '<button type="button" class="sway-workspace-button primary" data-service-picker-add>Add selected services</button>' +
+                '</div>';
+            const search = picker.querySelector("[data-service-picker-search]");
+            search.addEventListener("input", function () {
+                const query = String(search.value || "").trim().toLowerCase();
+                picker.querySelectorAll("[data-service-choice]").forEach(function (choice) {
+                    choice.hidden = query && !String(choice.dataset.searchValue || "").toLowerCase().includes(query);
+                });
+            });
+            picker.querySelector("[data-service-picker-close]").addEventListener("click", function () {
+                picker.hidden = true;
+            });
+            picker.querySelector("[data-service-picker-add]").addEventListener("click", function () {
+                const chosen = Array.from(picker.querySelectorAll("[data-service-picker-check]:checked:not(:disabled)"));
+                if (!chosen.length) {
+                    picker.hidden = true;
+                    return;
+                }
+                syncLineInputs();
+                const selectedServices = chosen.map(function (checkbox) {
+                    return (state.services || []).find(function (service) {
+                        return String(service.id) === String(checkbox.value);
+                    });
+                }).filter(Boolean);
+                const emptyCustomIndexes = localLines.map(function (line, index) {
+                    return !line.service_id && !isIncludedLine(line) &&
+                        String(line.description || "").trim() === "" &&
+                        Number(line.unit_price || 0) === 0 ? index : -1;
+                }).filter(function (index) { return index >= 0; }).reverse();
+                emptyCustomIndexes.forEach(function (index) {
+                    localLines.splice(index, 1);
+                });
+                let insertionIndex = localLines.findIndex(isIncludedLine);
+                if (insertionIndex < 0) insertionIndex = localLines.length;
+                const newLines = selectedServices.map(serviceLineFromCatalogue);
+                localLines.splice.apply(localLines, [insertionIndex, 0].concat(newLines));
+                picker.hidden = true;
+                renderLines();
+                updateTotals();
+            });
+        }
+
         function renderLines() {
             if (!localLines.length) {
-                lineList.innerHTML = '<p class="sway-quote-no-lines">No priced items have been added.</p>';
+                lineList.innerHTML = '<p class="sway-quote-no-lines">No services have been selected.</p>';
                 return;
             }
 
             lineList.innerHTML = localLines.map(function (line, index) {
+                const included = isIncludedLine(line);
+                const editableLine = isEditableDraft && !included;
                 const helper = line.price_label_snapshot
                     ? '<small class="sway-quote-price-hint">' + esc(line.price_label_snapshot) + '</small>'
                     : "";
                 return (
-                    '<div class="sway-quote-line" data-quote-line="' + index + '">' +
-                        '<label>Service<select data-quote-line-service' + (isEditableDraft ? "" : " disabled") + '>' +
-                            serviceOptions(line.service_id) +
+                    '<div class="sway-quote-line' + (included ? " is-included" : "") + '" data-quote-line="' + index + '">' +
+                        '<label>Service<select data-quote-line-service' + (editableLine ? "" : " disabled") + '>' +
+                            (included ? '<option value="">Included at no extra charge</option>' : serviceOptions(line.service_id)) +
                         '</select></label>' +
-                        '<label>Description<input type="text" data-quote-line-description value="' + esc(line.description || "") + '"' + (isEditableDraft ? "" : " readonly") + '>' + helper + '</label>' +
-                        '<label>Qty<input type="number" min="0.01" step="0.01" data-quote-line-quantity value="' + esc(line.quantity) + '"' + (isEditableDraft ? "" : " readonly") + '></label>' +
-                        '<label>Unit price (ZAR)<input type="number" min="0" step="0.01" data-quote-line-price value="' + esc(line.unit_price) + '"' + (isEditableDraft ? "" : " readonly") + '></label>' +
-                        '<label>Billing interval<select data-quote-line-interval' + (isEditableDraft ? "" : " disabled") + '>' +
+                        '<label class="sway-quote-description-field">Deliverables<textarea data-quote-line-description rows="5"' + (editableLine ? "" : " readonly") + '>' + esc(line.description || "") + '</textarea>' + helper + '</label>' +
+                        '<label>Qty<input type="number" min="0.01" step="0.01" data-quote-line-quantity value="' + esc(line.quantity) + '"' + (editableLine ? "" : " readonly") + '></label>' +
+                        '<label>Investment (ZAR)<input type="number" min="0" step="0.01" data-quote-line-price value="' + esc(line.unit_price) + '"' + (editableLine ? "" : " readonly") + '></label>' +
+                        '<label>Billing interval<select data-quote-line-interval' + (editableLine ? "" : " disabled") + '>' +
                             option("none","Once-off",line.billing_interval === "none") +
                             option("monthly","Monthly",line.billing_interval === "monthly") +
                             option("yearly","Yearly",line.billing_interval === "yearly") +
                         '</select></label>' +
                         '<strong class="sway-quote-line-total">' + esc(money(Number(line.quantity || 0) * Number(line.unit_price || 0))) + '</strong>' +
-                        (isEditableDraft ? '<button type="button" class="sway-row-action danger" data-quote-line-remove aria-label="Remove quote item">Remove</button>' : "") +
+                        (editableLine ? '<button type="button" class="sway-row-action danger" data-quote-line-remove aria-label="Remove quote item">Remove</button>' : "") +
                     '</div>'
                 );
             }).join("");
@@ -22771,16 +23180,7 @@ function simpleBars(items, color) {
                     return String(item.id) === String(event.target.value);
                 });
                 if (service) {
-                    localLines[index] = {
-                        service_id: service.id,
-                        service_name_snapshot: service.name,
-                        description: service.description || service.name,
-                        pricing_type_snapshot: service.pricing_type || "custom",
-                        price_label_snapshot: service.price_label || "",
-                        billing_interval: service.recurring_interval || "none",
-                        quantity: 1,
-                        unit_price: invoiceServicePrice(service)
-                    };
+                    localLines[index] = serviceLineFromCatalogue(service);
                 } else {
                     localLines[index] = makeCustomLine();
                 }
@@ -22804,12 +23204,16 @@ function simpleBars(items, color) {
         });
 
         root.querySelector("#sway-quote-add-service")?.addEventListener("click", function () {
-            localLines.push(makeCustomLine());
-            renderLines();
-            updateTotals();
+            const picker = root.querySelector("#sway-quote-service-picker");
+            if (!picker) return;
+            picker.hidden = !picker.hidden;
+            if (!picker.hidden) renderServicePicker();
         });
         root.querySelector("#sway-quote-add-custom")?.addEventListener("click", function () {
-            localLines.push(makeCustomLine());
+            syncLineInputs();
+            let insertionIndex = localLines.findIndex(isIncludedLine);
+            if (insertionIndex < 0) insertionIndex = localLines.length;
+            localLines.splice(insertionIndex, 0, makeCustomLine());
             renderLines();
             updateTotals();
         });
@@ -23963,9 +24367,15 @@ function simpleBars(items, color) {
                 required: true
             },
             {
+                key: "big_idea",
+                label: "The big idea",
+                hint: "In one concise paragraph, explain how Phase 1 creates a stronger foundation and closes the most important business or conversion gaps.",
+                required: true
+            },
+            {
                 key: "goals",
-                label: "Goals and intended outcomes",
-                hint: "Describe the priorities the proposed work is intended to address.",
+                label: "Project goals",
+                hint: "Enter 4–5 concise business outcomes, one per line. Focus on credibility, leads, conversion, search visibility or operational efficiency where relevant.",
                 required: true
             },
             {
@@ -23977,7 +24387,7 @@ function simpleBars(items, color) {
             {
                 key: "scope_and_deliverables",
                 label: "Scope and deliverables",
-                hint: "List specific deliverables, quantities, revision limits and boundaries.",
+                hint: "For website builds, use 10–15 high-level bullets. State page counts as estimates using 'initially', and cap imagery, copy support, integrations, revisions and training.",
                 required: true
             },
             {
@@ -24001,7 +24411,15 @@ function simpleBars(items, color) {
             {
                 key: "validity",
                 label: "Proposal validity",
-                hint: "State the proposal's expiry date or validity period.",
+                hint: "The standard quote is valid for 14 days from issue. The review link expires on the same 14-day schedule.",
+                defaultValue: "This proposal and its quotation are valid for 14 days from the issue date.",
+                required: true
+            },
+            {
+                key: "payment_terms",
+                label: "Payment terms",
+                hint: "Use 50% upfront and 50% on launch for small-to-midsize projects; use a 3-part milestone split for larger builds. State due dates and triggers.",
+                defaultValue: "50% initial deposit is due within 7 days of acceptance. The remaining 50% is due upon project launch or the agreed target deadline. Work is scheduled after the signed agreement and initial deposit are received.",
                 required: true
             },
             {
@@ -24036,7 +24454,7 @@ function simpleBars(items, color) {
                     : definition.key === "project_overview"
                         ? proposal.content
                         : "";
-            sectionValues[definition.key] = String(savedValue || "");
+            sectionValues[definition.key] = String(savedValue || definition.defaultValue || "");
         });
 
         const isEditableDraft =
@@ -24229,13 +24647,32 @@ function simpleBars(items, color) {
         }
 
         function missingRequiredSections(payload) {
-            return sectionDefinitions
+            const missing = sectionDefinitions
                 .filter(function (definition) {
                     return definition.required && !payload.structured_content.sections[definition.key];
                 })
                 .map(function (definition) {
                     return definition.label;
                 });
+            function contentLines(value) {
+                return String(value || "").split(/\r?\n/)
+                    .map(function (line) {
+                        return line.replace(/^\s*(?:[•*\-]|\d+[.)])\s*/, "").trim();
+                    })
+                    .filter(Boolean);
+            }
+            const goals = contentLines(payload.structured_content.sections.goals);
+            if (goals.length < 4 || goals.length > 5) {
+                missing.push("Project goals (enter 4–5 separate outcomes)");
+            }
+            const websiteScope = /website|web design|landing page|e-commerce|redesign/i.test(
+                [payload.title, payload.structured_content.sections.project_overview, payload.structured_content.sections.scope_and_deliverables].join(" ")
+            );
+            const scopeItems = contentLines(payload.structured_content.sections.scope_and_deliverables);
+            if (websiteScope && (scopeItems.length < 10 || scopeItems.length > 15)) {
+                missing.push("Website scope (enter 10–15 high-level deliverables)");
+            }
+            return missing;
         }
 
         async function refreshProposalVersions() {
