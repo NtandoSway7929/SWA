@@ -80,8 +80,11 @@ test("main website navigation, footer, sitemap and Admin Dashboard link to BOF c
 
   assert.match(homepage, /href="business-opportunity-finder\/"/);
   assert.match(sitemap, /https:\/\/swayphics\.co\.za\/business-opportunity-finder\//);
-  assert.match(adminIndex, /href="business-assessments\.html"/);
   assert.match(adminIndex, /business-assessment-lead-history\.js/);
+  assert.match(
+    fs.readFileSync(path.join(root, "admin-dashboard/business-assessment-lead-history.js"), "utf8"),
+    /business-assessments\.html/
+  );
   assert.match(nativeInstaller, /amd64/);
   assert.match(nativeInstaller, /arm64/);
 });
