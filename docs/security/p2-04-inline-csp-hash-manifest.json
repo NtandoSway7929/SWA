@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T09:21:39.263Z",
+  "generatedAt": "2027-01-01T18:02:00.000Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
-    "branch": "fix/admin-notification-panel-final-layout",
-    "commit": "019e3b607597761f3d885009b1d8eb8f07fac72f"
+    "branch": "feature/service-specific-client-onboarding",
+    "commit": "60e3f965a695efb914a10832ebba4dd9e9ac3ccd"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "019e3b607597761f3d885009b1d8eb8f07fac72f",
-    "note": "Manifest refreshed for final, high-priority phone-notification layout overrides at the end of the admin dashboard source."
+    "sourceCommit": "60e3f965a695efb914a10832ebba4dd9e9ac3ccd",
+    "note": "Manifest refreshed for service-specific client portal onboarding templates and conditional onboarding sections."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -20,12 +20,12 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 279929,
+    "inlineScriptBytes": 290022,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 68,
-    "inlineStyleBytes": 716362,
+    "inlineStyleBytes": 717142,
     "inlineStyleHashEntries": 68,
     "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
@@ -185,16 +185,16 @@
     {
       "path": "client-portal/index.html",
       "inlineScriptCount": 3,
-      "inlineScriptBytes": 135403,
+      "inlineScriptBytes": 145496,
       "inlineScriptHashes": [
         "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-mLkfWRy370yCzYqOSNFJI2dWap5qs9404l7oQaWliqk=",
+        "sha256-WyF6t7sgwiV7ljVsrAnyrWUiDX6ikYONNliCmgd1HUI=",
         "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
-      "inlineStyleBytes": 57538,
+      "inlineStyleBytes": 58318,
       "inlineStyleHashes": [
-        "sha256-8c8wVfAJP9mFHYYHw1y2i4058/t8bP3xJIHCdLHjdkE=",
+        "sha256-qpkfK/CAl6x+FQqIXmDfUGRmZ21xkfGfiJ7l1y1f4gk=",
         "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,
