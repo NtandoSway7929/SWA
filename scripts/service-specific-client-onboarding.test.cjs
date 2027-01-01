@@ -16,7 +16,7 @@ for (const step of ["service-selection", "business", "catalogue", "offers", "jou
 
 for (const service of ["google_business_profile", "website", "brand_identity", "social_media", "graphic_design", "content_creation", "digital_marketing", "other"]) {
   assert.ok(portal.includes(service + ":{"), "missing service template: " + service);
-  assert.ok(portal.includes('data-service-module="' + service + '"'), "missing rendered service module: " + service);
+  assert.ok(portal.includes("data-service-module=\'\"+id+\"\'"), "service module renderer must bind its module ID dynamically.");
 }
 
 assert.match(portal, /function refreshSteps\(\)/);
