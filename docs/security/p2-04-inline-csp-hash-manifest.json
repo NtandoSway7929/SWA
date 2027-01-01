@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:33:01.033Z",
+  "generatedAt": "2027-01-01T18:33:41.470Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feature/service-specific-client-onboarding",
-    "commit": "964c8d3d22b924955f533a06dd1f47374bc524ff"
+    "commit": "d3e83f30f2178250db591ed7491c260e020bc5f3"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "964c8d3d22b924955f533a06dd1f47374bc524ff",
+    "sourceCommit": "d3e83f30f2178250db591ed7491c260e020bc5f3",
     "note": "CSP manifest refreshed after correcting the prospect portal asset initialization guard."
   },
   "scope": {
@@ -187,15 +187,15 @@
       "inlineScriptCount": 3,
       "inlineScriptBytes": 155863,
       "inlineScriptHashes": [
-        "sha256-b33A7YSwuTgf16gG7D0H+DStduylwRRMV4edkOvwRP8=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
-        "sha256-6NhZq1WVGdrdOrguovcWViaGWrjl7+IOpgB0p0/bTNc=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
-        "sha256-EsvLEGz0efOHiBpGhQhG9XpyISw3hgXkPbdWzwKGBlY=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA=="
+        "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
+        "sha256-WWGrTPJvbsyj+d8noOUrzYi7fsJ6pV3+rpay9lRoiDU=",
+        "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
       ],
       "inlineStyleBlockCount": 2,
       "inlineStyleBytes": 60500,
       "inlineStyleHashes": [
-        "sha256-feot5ucGVoe2bchTF0yHV43OH88Y1jqvVo9H5YA1or4=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
-        "sha256-vAc+MuBka63jhQmIZcB+EbXaxKb6pTzAzQiFL5H1M1I=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA=="
+        "sha256-ub+OysEupat771i2MwsiIsezY1jf6EFnqO4LUaJNdo8=",
+        "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
       ],
       "inlineStyleAttributeCount": 11,
       "inlineEventHandlerCount": 0,
