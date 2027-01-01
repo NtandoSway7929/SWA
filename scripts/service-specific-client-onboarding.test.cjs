@@ -45,12 +45,12 @@ vm.runInNewContext(
   selectionContext
 );
 assert.deepEqual(
-  Array.from(selectionContext.select({ client: {} }, { status: "draft" })),
+  Array.from(selectionContext.select({ client: {} }, { status: "draft", service_context: { selected_services: [] } })),
   [],
   "new prospects must choose a service rather than inherit a website default."
 );
 assert.deepEqual(
-  Array.from(selectionContext.select({ client: { service_interest: "Google Business Profile optimisation" } }, { status: "draft" })),
+  Array.from(selectionContext.select({ client: { service_interest: "Google Business Profile optimisation" } }, { status: "draft", service_context: { selected_services: [] } })),
   ["google_business_profile"],
   "known GBP interest must preselect the GBP module."
 );
