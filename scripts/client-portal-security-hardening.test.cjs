@@ -295,11 +295,9 @@ test("prospect portal sign-out clears the separate prospect tab token", () => {
     },
     URL
   };
-  vm.runInNewContext(source + "\\nthis.runSignOut=signOutPortal;", context);
+  vm.runInNewContext(source + "\nthis.runSignOut=signOutPortal;", context);
   context.runSignOut();
   assert.equal(context.token, "");
   assert.equal(context.sessionStorage.removed, "swayphics_prospect_portal_token");
   assert.equal(context.window.location.href, "https://swayphics.co.za/client-portal/?mode=prospect");
 });
-});
-
