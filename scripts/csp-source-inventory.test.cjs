@@ -155,10 +155,10 @@ test("checked-in CSP hash manifest matches the current production HTML source tr
   const bankReconciliation = inventory.pages.find((page) => page.path === "admin-dashboard/bank-reconciliation.html");
 
   assert.equal(homepage.externalScriptStyleAttributeCount, 4);
-  assert.equal(adminDashboard.externalScriptStyleAttributeCount, 63);
+  assert.equal(adminDashboard.externalScriptStyleAttributeCount, 65);
   assert.equal(bankReconciliation.externalScriptStyleAttributeCount, 1);
-  assert.equal(inventory.totalExternalScriptStyleAttributes, 68);
-  assert.equal(inventory.totalInlineStyleAttributes, 119);
+  assert.equal(inventory.totalExternalScriptStyleAttributes, 70);
+  assert.equal(inventory.totalInlineStyleAttributes, 121);
   assert.equal(inventory.pagesWithInlineStyleAttributes, 23);
 
   assert.equal(manifest.scope.repositoryHtmlFilesScanned, inventory.pageCount);
