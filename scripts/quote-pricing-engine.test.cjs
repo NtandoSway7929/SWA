@@ -149,8 +149,9 @@ const deliverablesStart = workspace.indexOf("const proposalServiceDeliverables =
 const deliverablesEnd = workspace.indexOf("\n    function invoiceServicePrice(", deliverablesStart);
 assert.ok(deliverablesStart >= 0 && deliverablesEnd > deliverablesStart,
     "the proposal builder must define a scoped deliverables catalogue");
-const deliverablesSource = workspace.slice(deliverablesStart, deliverablesEnd) +
-    "\n({ catalogue: proposalServiceDeliverables, describe: proposalDescriptionForService });";
+const deliverablesSource = "(function () {\n" +
+    workspace.slice(deliverablesStart, deliverablesEnd) +
+    "\nreturn { catalogue: proposalServiceDeliverables, describe: proposalDescriptionForService };\n})()";
 const deliverablesApi = vm.runInNewContext(deliverablesSource, {});
 const essentialsDescription = deliverablesApi.describe({
     name: "Website Design — Essentials",
