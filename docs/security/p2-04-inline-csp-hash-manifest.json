@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:33:41.470Z",
+  "generatedAt": "2027-01-01T18:36:04.826Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feature/service-specific-client-onboarding",
-    "commit": "d3e83f30f2178250db591ed7491c260e020bc5f3"
+    "commit": "d5ab382bb7c6d3986c5bea7f3ccd94a8afcb9c7f"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "d3e83f30f2178250db591ed7491c260e020bc5f3",
-    "note": "CSP manifest refreshed after correcting the prospect portal asset initialization guard."
+    "sourceCommit": "d5ab382bb7c6d3986c5bea7f3ccd94a8afcb9c7f",
+    "note": "Manifest refreshed for the prospect portal admin invitation and access-revocation actions."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -29,14 +29,14 @@
     "inlineStyleHashEntries": 68,
     "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
-    "inlineStyleAttributes": 119,
+    "inlineStyleAttributes": 121,
     "pagesWithQuotedInlineEventHandlers": 0,
     "quotedInlineEventHandlers": 0,
     "externalScriptHosts": [
       "cdn.jsdelivr.net"
     ],
     "externalScriptTagsMissingSri": 0,
-    "externalScriptStyleAttributes": 68
+    "externalScriptStyleAttributes": 70
   },
   "pages": [
     {
@@ -117,9 +117,9 @@
         "sha256-9h2DToVp5nzSRBNwSLP5I5awlWQMjpf9YOB+3/c5uXc=",
         "sha256-/vCEcC7rcWQ5wKoXQhxU6/kZ76uxW2hRkPtdqhAyJ/4="
       ],
-      "inlineStyleAttributeCount": 63,
+      "inlineStyleAttributeCount": 65,
       "inlineEventHandlerCount": 0,
-      "externalScriptStyleAttributeCount": 63
+      "externalScriptStyleAttributeCount": 65
     },
     {
       "path": "admin/index.html",
