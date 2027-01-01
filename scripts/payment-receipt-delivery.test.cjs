@@ -109,8 +109,9 @@ assert.match(dashboard, /admin_cleanup_yoco_test_payment/);
 assert.match(dashboard, /data-pr-cleanup-id/);
 assert.match(dashboard, /DELETE TEST PAYMENT/);
 assert.match(dashboard, /p_reason/);
-assert.match(dashboard, /yoco-test-payment-cleanup/);
-assert.match(html, /payment-receipts\.js\?v=20261127-manual-test-eft-void-1/);
+assert.doesNotMatch(dashboard, /yoco-test-payment-cleanup|manual-test-eft-void/,
+  "test cleanup panels must not be exposed as Sales & Billing navigation entries");
+assert.match(html, /payment-receipts\.js\?v=20270101-sales-billing-cleanup-1/);
 
 assert.match(manualEftVoidMigration, /create table if not exists innerme_private\.manual_test_eft_void_audit/);
 assert.match(manualEftVoidMigration, /alter table innerme_private\.manual_test_eft_void_audit enable row level security/);
