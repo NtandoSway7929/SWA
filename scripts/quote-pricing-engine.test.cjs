@@ -140,7 +140,7 @@ assert.match(quoteEditor, /data-service-picker-check/,
     "the quote editor must allow multiple services to be selected together");
 assert.match(quoteEditor, /data-service-picker-add/,
     "selected service rows must be added to the quotation");
-assert.match(quoteEditor, /proposalDescriptionForService\(service\)/,
+assert.match(quoteEditor, /serviceLineFromCatalogue\(service\)/,
     "selecting a catalogue service must populate its deliverables");
 assert.match(quoteEditor, /Included at no extra charge/,
     "the included value stack must be visibly locked at zero investment");
