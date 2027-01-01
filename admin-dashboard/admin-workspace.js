@@ -22917,7 +22917,7 @@ function simpleBars(items, color) {
                     '</div>' +
                     (isEditableDraft ? '<div id="sway-quote-service-picker" class="sway-quote-service-picker" hidden></div>' : "") +
                     '<div id="sway-quote-line-list" class="sway-quote-line-list"></div>' +
-                    (isEditableDraft ? '<button type="button" class="sway-row-action" id="sway-quote-add-custom">+ Add custom line</button>' : "") +
+                    (isEditableDraft ? '<button type="button" class="sway-row-action" id="sway-quote-add-custom">+ Add custom add-on</button>' : "") +
                     '<div class="sway-quote-financials">' +
                         '<div class="sway-quote-tax-fields">' +
                             '<label>Initial discount (ZAR)<input id="sway-quote-discount" type="number" min="0" step="0.01" value="' + esc(Number((quote && quote.discount) || (sourceQuote && sourceQuote.discount) || 0)) + '"' + (isEditableDraft ? "" : " readonly") + '></label>' +
@@ -23115,6 +23115,9 @@ function simpleBars(items, color) {
                         '<label>Service<select data-quote-line-service' + (editableLine ? "" : " disabled") + '>' +
                             (included ? '<option value="">Included at no extra charge</option>' : serviceOptions(line.service_id)) +
                         '</select></label>' +
+                        (!included && !line.service_id
+                            ? '<label class="sway-quote-custom-name">Custom add-on name<input type="text" data-quote-line-name value="' + esc(line.service_name_snapshot || "") + '" placeholder="e.g. Advanced SEO Boost or Copywriting"' + (editableLine ? "" : " readonly") + '></label>'
+                            : "") +
                         '<label class="sway-quote-description-field">Deliverables<textarea data-quote-line-description rows="5"' + (editableLine ? "" : " readonly") + '>' + esc(line.description || "") + '</textarea>' + helper + '</label>' +
                         '<label>Qty<input type="number" min="0.01" step="0.01" data-quote-line-quantity value="' + esc(line.quantity) + '"' + (editableLine ? "" : " readonly") + '></label>' +
                         '<label>Investment (ZAR)<input type="number" min="0" step="0.01" data-quote-line-price value="' + esc(line.unit_price) + '"' + (editableLine ? "" : " readonly") + '></label>' +
@@ -23150,6 +23153,8 @@ function simpleBars(items, color) {
                 const index = Number(row.dataset.quoteLine);
                 const line = localLines[index];
                 if (!line) return;
+                const customName = row.querySelector("[data-quote-line-name]");
+                if (customName) line.service_name_snapshot = String(customName.value || "").trim();
                 line.description = String(row.querySelector("[data-quote-line-description]")?.value || "").trim();
                 line.quantity = Number(row.querySelector("[data-quote-line-quantity]")?.value || 0);
                 line.unit_price = Number(row.querySelector("[data-quote-line-price]")?.value || 0);
@@ -23158,7 +23163,7 @@ function simpleBars(items, color) {
         }
 
         lineList.addEventListener("input", function (event) {
-            if (event.target.matches("[data-quote-line-description], [data-quote-line-quantity], [data-quote-line-price]")) {
+            if (event.target.matches("[data-quote-line-name], [data-quote-line-description], [data-quote-line-quantity], [data-quote-line-price]")) {
                 syncLineInputs();
                 const row = event.target.closest("[data-quote-line]");
                 const line = row && localLines[Number(row.dataset.quoteLine)];
@@ -23250,16 +23255,20 @@ function simpleBars(items, color) {
                 swayAlert("Link the quote to a lead or an existing client.");
                 return;
             }
-            if (!localLines.length) {
-                swayAlert("Add at least one priced service or custom line.");
+            if (!localLines.some(function (line) {
+                return !isIncludedLine(line) && Number(line.unit_price) > 0;
+            })) {
+                swayAlert("Add at least one priced service or optional add-on before saving the proposal.");
                 return;
             }
             if (localLines.some(function (line) {
-                return !String(line.description || "").trim() ||
+                return !String(line.service_name_snapshot || "").trim() ||
+                    !String(line.description || "").trim() ||
                     Number(line.quantity) <= 0 ||
-                    Number(line.unit_price) < 0;
+                    Number(line.unit_price) < 0 ||
+                    (!isIncludedLine(line) && Number(line.unit_price) <= 0);
             })) {
-                swayAlert("Every quote line needs a description, positive quantity and a valid unit price.");
+                swayAlert("Every priced service or add-on needs a name, deliverables, positive quantity and an investment above R0.00. Only the included value line is R0.00.");
                 return;
             }
             if (discount < 0 || vatRate < 0 || vatRate > 100) {
