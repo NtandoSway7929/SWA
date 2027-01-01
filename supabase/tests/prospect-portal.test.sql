@@ -1,7 +1,7 @@
 -- Prospect portal access, permissions and lead-to-client onboarding transfer.
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(20);
+select extensions.plan(17);
 
 select extensions.has_table('public', 'swayphics_lead_portal_tokens',
     'prospect portal token records are stored in a dedicated table');
