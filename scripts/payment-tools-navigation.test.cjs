@@ -8,6 +8,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const manual = fs.readFileSync(path.join(root, "admin-dashboard", "admin-manual-payments.js"), "utf8");
 const receipts = fs.readFileSync(path.join(root, "admin-dashboard", "payment-receipts.js"), "utf8");
+const workspace = fs.readFileSync(path.join(root, "admin-dashboard", "admin-workspace.js"), "utf8");
 const dashboard = fs.readFileSync(path.join(root, "admin-dashboard", "index.html"), "utf8");
 
 test("manual payment recording is launched from Sales & Billing, not a floating shortcut", () => {
@@ -26,14 +27,21 @@ test("payment receipt management is launched from Sales & Billing, not a floatin
   assert.match(receipts, /stopImmediatePropagation\(\)/);
   assert.match(receipts, /\.pr-launch\{display:none;/);
   assert.match(receipts, /navObserver\.observe\(document\.body/);
-  assert.match(receipts, /data-view="yoco-test-payment-cleanup"/);
-  assert.match(receipts, /textContent = "Test payment cleanup"/);
-  assert.match(receipts, /admin_list_yoco_test_payment_cleanup_candidates/);
-  assert.match(receipts, /data-view="manual-test-eft-void"/);
-  assert.match(receipts, /admin_void_manual_test_eft/);
+  const billingNav = receipts.slice(
+    receipts.indexOf("function addBillingNavigationItem()"),
+    receipts.indexOf("    addBillingNavigationItem();", receipts.indexOf("function addBillingNavigationItem()"))
+  );
+  assert.match(billingNav, /textContent = "Payment receipts"/);
+  assert.doesNotMatch(billingNav, /yoco-test-payment-cleanup|manual-test-eft-void|Test payment cleanup|Manual EFT test void/);
+  assert.doesNotMatch(receipts, /event\.target\.closest\('\[data-view="(?:yoco-test-payment-cleanup|manual-test-eft-void)"\]'\)/);
 });
 
-test("dashboard refreshes both payment module scripts after navigation changes", () => {
-  assert.match(dashboard, /payment-receipts\.js\?v=20261127-manual-test-eft-void-1/);
+test("the proposal workflow is clearly named inside Sales & Billing", () => {
+  assert.match(workspace, /id: "billing",[\s\S]*?label: "Sales & Billing",[\s\S]*?\["quotes", "Proposals & Quotes"\]/);
+});
+
+test("dashboard refreshes payment module scripts after billing navigation changes", () => {
+  assert.match(dashboard, /payment-receipts\.js\?v=20270101-sales-billing-cleanup-1/);
   assert.match(dashboard, /admin-manual-payments\.js\?v=20261127-sales-billing-nav-1/);
+  assert.match(dashboard, /proposal-builder-deliverables=20270101-2-sales-billing/);
 });
