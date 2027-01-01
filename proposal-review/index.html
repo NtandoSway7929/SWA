@@ -110,7 +110,7 @@
         <h1 id="proposal-title">Proposal</h1>
         <p id="proposal-subject"></p>
         <div class="quote-meta">
-          <span>From <strong>Swayphics</strong></span>
+          <span>From <strong>Swayphics · swayphics.co.za</strong></span>
           <span>To <strong id="business-recipient"></strong></span>
           <span>Quote # <strong id="quote-number"></strong></span>
           <span>Issued <strong id="quote-issued"></strong></span>
@@ -351,7 +351,10 @@
         stateScreen.hidden = true;
         reviewShell.hidden = false;
         el("business-name").textContent = data.business_name || "your business";
-        el("business-recipient").textContent = data.business_name || data.recipient_name || data.recipient_email || "Client";
+        var recipientParts = [data.business_name, data.recipient_name]
+          .map(function (value) { return String(value || "").trim(); })
+          .filter(function (value, index, all) { return value && all.indexOf(value) === index; });
+        el("business-recipient").textContent = recipientParts.join(" · ") || data.recipient_email || "Client";
         el("proposal-title").textContent = proposal.title || quote.title || "Swayphics proposal";
         el("proposal-subject").textContent = proposal.subject || "";
         el("quote-number").textContent = quote.quote_number || "";
@@ -367,6 +370,8 @@
         el("subtotal").textContent = currency(quote.initial_subtotal);
         el("discount").textContent = currency(quote.discount);
         el("vat").textContent = currency(quote.vat_amount) + (Number(quote.vat_rate || 0) ? " (" + Number(quote.vat_rate) + "%)" : "");
+        var taxRow = el("vat").closest(".financial-row");
+        if (taxRow) taxRow.hidden = Number(quote.vat_rate || 0) <= 0;
         el("amount").textContent = currency(quote.amount);
         el("quote-validity").textContent = quote.valid_until
           ? "Quotation valid until " + dateLabel(quote.valid_until) + "."
