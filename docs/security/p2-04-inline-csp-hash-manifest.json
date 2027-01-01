@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:29:23.567Z",
+  "generatedAt": "2027-01-01T18:33:01.033Z",
   "sourceSnapshot": {
     "repository": "NtandoSway7929/SWA",
     "branch": "feature/service-specific-client-onboarding",
-    "commit": "5f27de0bae5b0e7355cf8759a681eabeb2c7f3dd"
+    "commit": "964c8d3d22b924955f533a06dd1f47374bc524ff"
   },
   "generator": {
     "tool": "scripts/csp-source-inventory.cjs",
     "workflow": "Validate Swayphics site",
-    "sourceCommit": "5f27de0bae5b0e7355cf8759a681eabeb2c7f3dd",
-    "note": "Manifest refreshed for the prospect-first client portal, proposal workspace and service-specific onboarding experience."
+    "sourceCommit": "964c8d3d22b924955f533a06dd1f47374bc524ff",
+    "note": "CSP manifest refreshed after correcting the prospect portal asset initialization guard."
   },
   "scope": {
     "repositoryHtmlFilesScanned": 52,
@@ -187,15 +187,15 @@
       "inlineScriptCount": 3,
       "inlineScriptBytes": 155863,
       "inlineScriptHashes": [
-        "sha256-4Dco8c+Ypk0dFiTHuGO/ZeP/5bUZVpuWQX6iCV/5EXY=",
-        "sha256-nhhHgDmGh0iWtQSx40cBEpOPGT5pm3wglKjRYEijaAM=",
-        "sha256-9giHJYGG3aC2lpdlWPFzVt9FrDmKS6W0v6E2Srcw0tI="
+        "sha256-b33A7YSwuTgf16gG7D0H+DStduylwRRMV4edkOvwRP8=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
+        "sha256-6NhZq1WVGdrdOrguovcWViaGWrjl7+IOpgB0p0/bTNc=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
+        "sha256-EsvLEGz0efOHiBpGhQhG9XpyISw3hgXkPbdWzwKGBlY=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA=="
       ],
       "inlineStyleBlockCount": 2,
       "inlineStyleBytes": 60500,
       "inlineStyleHashes": [
-        "sha256-ub+OysEupat771i2MwsiIsezY1jf6EFnqO4LUaJNdo8=",
-        "sha256-7g8f5FvGC/JLZYykWHB0YcfSiNMnxAI3nm4LqkwZ50U="
+        "sha256-feot5ucGVoe2bchTF0yHV43OH88Y1jqvVo9H5YA1or4=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==",
+        "sha256-vAc+MuBka63jhQmIZcB+EbXaxKb6pTzAzQiFL5H1M1I=AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA==AA=="
       ],
       "inlineStyleAttributeCount": 11,
       "inlineEventHandlerCount": 0,
