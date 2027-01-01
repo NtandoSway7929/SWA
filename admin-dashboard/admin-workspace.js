@@ -22916,7 +22916,7 @@ function simpleBars(items, color) {
                         '<label class="sway-quote-notes-field">Commercial notes<textarea id="sway-quote-notes" rows="3"' + (isEditableDraft ? "" : " readonly") + '>' + esc((quote && quote.notes) || (sourceQuote && sourceQuote.notes) || "") + '</textarea></label>' +
                     '</div>' +
                     '<div class="sway-quote-lines-heading">' +
-                        '<div><strong>Services and deliverables</strong><span>Select the services to include. Each selection adds its deliverables, which can be tailored before the proposal is issued.</span></div>' +
+                        '<div><strong>Services and deliverables</strong><span>Select the services to include. Each selection adds its deliverables. Catalogue prices are starting references; saved investment values are quote-specific snapshots. Tailor the scope before issue.</span></div>' +
                         (isEditableDraft ? '<button type="button" class="sway-workspace-button" id="sway-quote-add-service">+ Select services</button>' : "") +
                     '</div>' +
                     (isEditableDraft ? '<div id="sway-quote-service-picker" class="sway-quote-service-picker" hidden></div>' : "") +
