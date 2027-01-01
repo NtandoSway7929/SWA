@@ -5,6 +5,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const root=path.resolve(__dirname,"..");
 const portal=fs.readFileSync(path.join(root,"client-portal","index.html"),"utf8");
+const admin=fs.readFileSync(path.join(root,"admin-dashboard","admin-workspace.js"),"utf8");
 const migration=fs.readFileSync(path.join(root,"supabase","migrations","20270101090000_swayphics_service_specific_client_onboarding.sql"),"utf8");
 
 for(const key of ["service-selection","service-details","business","catalogue","offers","journey","story","assets","review"]) {
