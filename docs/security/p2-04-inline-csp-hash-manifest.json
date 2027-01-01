@@ -20,12 +20,12 @@
     "pagesWithInlineMaterial": 47,
     "pagesWithInlineScripts": 23,
     "inlineScriptElements": 32,
-    "inlineScriptBytes": 278342,
+    "inlineScriptBytes": 279929,
     "inlineScriptHashEntries": 32,
     "uniqueInlineScriptHashes": 22,
     "pagesWithInlineStyleBlocks": 20,
     "inlineStyleBlocks": 68,
-    "inlineStyleBytes": 715712,
+    "inlineStyleBytes": 716362,
     "inlineStyleHashEntries": 68,
     "uniqueInlineStyleHashes": 64,
     "pagesWithInlineStyleAttributes": 23,
@@ -489,14 +489,14 @@
     {
       "path": "proposal-review/index.html",
       "inlineScriptCount": 1,
-      "inlineScriptBytes": 13331,
+      "inlineScriptBytes": 14918,
       "inlineScriptHashes": [
-        "sha256-uRvd5VD3cwKGsnHvawqu3kvY3HkVEa1IM62FEHZvH5g="
+        "sha256-lbEohKTd60O82H1Hp0SFE6a8ckYYTuhKetAIC7jilJQ="
       ],
       "inlineStyleBlockCount": 1,
-      "inlineStyleBytes": 6110,
+      "inlineStyleBytes": 6760,
       "inlineStyleHashes": [
-        "sha256-is7+kEaCuopLCFa4dLmZ3YxN6fITwWb8aTh/RaeGXyw="
+        "sha256-dnXAYlKrh2MlC7E4nmccNIFSYMHQMqJr34X3e8CYmeM="
       ],
       "inlineStyleAttributeCount": 0,
       "inlineEventHandlerCount": 0,
@@ -812,5 +812,7 @@
     "sha256-y8JKfYzP95TVd09JzP3jC/8ln/6ok30sXyzoozdHg9k=",
     "sha256-zAKVEpqGkTCBLnjGssKJ7sjo88tRScFuoDhKVPsJ320=",
     "sha256-zIEzF/+G7G+k4oNDcL4ZQciBTHkod/RQ83i5LGaq53s="
-  ]
+  ],
+  "sourceCommit": "2974bab9628ba18a761c71b4f5c0f9039ea61587",
+  "note": "Manifest refreshed for the decision-ready proposal table, issue and validity header, and updated client review sections."
 }
