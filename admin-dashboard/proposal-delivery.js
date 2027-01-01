@@ -70,7 +70,7 @@
         request("/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc"),
         request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc"),
         request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc"),
-        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc")
+        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc").catch(function (error) { console.warn("Prospect portal access status is unavailable until its migration is applied:", error); return []; })
       ]);
       quoteRows = new Map((Array.isArray(quotes) ? quotes : []).map(function (row) {
         return [String(row.id), row];
