@@ -11053,7 +11053,8 @@ body.sway-dark-mode .sway-proposal-version-snapshot pre {
 .sway-quote-fields textarea,
 .sway-quote-tax-fields input,
 .sway-quote-line input,
-.sway-quote-line select {
+.sway-quote-line select,
+.sway-quote-line textarea {
     width: 100%;
     min-width: 0;
     min-height: 40px;
@@ -11471,5 +11472,143 @@ body #sway-client360-modal > .sway-client360-card {
 
     .sway-client360-onboarding-preview {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Proposal builder service selection and deliverables */
+.sway-quote-line {
+    grid-template-columns: minmax(160px, 1.1fr) 76px minmax(130px, .9fr) 115px auto auto;
+}
+.sway-quote-description-field {
+    grid-column: 1 / -1;
+}
+.sway-quote-line textarea {
+    min-height: 118px;
+    resize: vertical;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+.sway-quote-line.is-included {
+    border-color: rgba(1,82,244,0.2);
+    background: #F1F6FF;
+}
+.sway-quote-line.is-included .sway-quote-description-field textarea {
+    background: #F8FAFD;
+}
+.sway-quote-service-picker {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 12px;
+    padding: 15px;
+    border: 1px solid rgba(0,32,150,0.14);
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+.sway-quote-service-picker-head {
+    display: grid;
+    gap: 6px;
+}
+.sway-quote-service-picker-head label {
+    display: grid;
+    gap: 6px;
+    color: #263852;
+    font-size: .73rem;
+    font-weight: 700;
+}
+.sway-quote-service-picker-head input {
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid rgba(0,32,150,0.14);
+    border-radius: 8px;
+    color: #17243B;
+    font: inherit;
+    font-size: .76rem;
+}
+.sway-quote-service-picker-head > span {
+    color: #748196;
+    font-size: .68rem;
+    line-height: 1.5;
+}
+.sway-quote-service-picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    max-height: 300px;
+    overflow: auto;
+}
+.sway-quote-service-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #E1E7EF;
+    border-radius: 9px;
+    background: #FAFBFD;
+    cursor: pointer;
+}
+.sway-quote-service-choice[hidden] { display: none; }
+.sway-quote-service-choice input {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    margin: 2px 0 0;
+    accent-color: #0152F4;
+}
+.sway-quote-service-choice > span {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+.sway-quote-service-choice strong {
+    color: #17243B;
+    font-size: .74rem;
+}
+.sway-quote-service-choice small {
+    color: #748196;
+    font-size: .66rem;
+    line-height: 1.45;
+}
+.sway-quote-service-picker-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+body.sway-dark-mode .sway-quote-service-picker {
+    border-color: rgba(148,163,184,.2);
+    background: #111C2D;
+}
+body.sway-dark-mode .sway-quote-service-picker-head label,
+body.sway-dark-mode .sway-quote-service-choice strong {
+    color: #E6EDF7;
+}
+body.sway-dark-mode .sway-quote-service-picker-head input {
+    border-color: rgba(148,163,184,.25);
+    background: #17243A;
+    color: #E6EDF7;
+}
+body.sway-dark-mode .sway-quote-service-choice {
+    border-color: rgba(148,163,184,.18);
+    background: #17243A;
+}
+body.sway-dark-mode .sway-quote-line.is-included {
+    border-color: rgba(96,165,250,.28);
+    background: #15243B;
+}
+body.sway-dark-mode .sway-quote-line.is-included textarea {
+    background: #17243A;
+}
+@media (max-width: 760px) {
+    .sway-quote-line {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sway-quote-description-field {
+        grid-column: 1 / -1;
+    }
+    .sway-quote-service-picker-list {
+        grid-template-columns: 1fr;
     }
 }

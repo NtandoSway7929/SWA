@@ -23,6 +23,20 @@ assert.match(adminHtml, /admin-workspace\.js[\s\S]*proposal-delivery\.js/,
     "proposal delivery actions must load after the primary admin workspace");
 assert.match(adminScript, /admin_issue_swayphics_quote_review/,
     "the admin action must create a server-controlled review link");
+assert.match(adminScript, /proposalSectionsForQuote/,
+    "the primer email must load the exact saved proposal revision");
+assert.match(adminScript, /Phase 1 deliverables/,
+    "the primer email must lead with Phase 1 business value");
+assert.match(adminScript, /The big idea/,
+    "the primer email must include the proposal's big idea");
+assert.match(adminScript, /Project goals/,
+    "the primer email must include the prospect's stated goals");
+assert.match(adminScript, /Accept the quotation[\s\S]*Sign the service agreement[\s\S]*Pay the initial deposit/,
+    "the primer email must set out acceptance, agreement and deposit steps");
+assert.match(adminScript, /Review Quote/,
+    "the primer email must use the Review Quote call to action");
+assert.match(adminScript, /&issued=/,
+    "the review link must carry the timestamp used in the proposal header");
 assert.match(adminScript, /functions\/v1\/send-email/,
     "proposal delivery must reuse the existing branded email function");
 assert.match(adminScript, /email_consent_action = "marketing"/,
@@ -72,6 +86,20 @@ assert.match(reviewPage, /Decline proposal/,
     "the recipient must have a decline action");
 assert.match(reviewPage, /id="quote-lines"/,
     "the client review must show the itemised commercial quotation");
+assert.match(reviewPage, /\["Item", "Qty", "Investment", "Total"\]/,
+    "the client quotation must use a scannable item, quantity and investment table");
+assert.match(reviewPage, /Total Investment/,
+    "the client proposal must label the final amount as Total Investment");
+assert.match(reviewPage, /id="quote-issued"/,
+    "the client proposal header must display the issue date");
+assert.match(reviewPage, /id="quote-valid-meta"/,
+    "the client proposal header must display the validity deadline");
+assert.match(reviewPage, /big_idea/,
+    "the client proposal must display the business-value idea");
+assert.match(reviewPage, /payment_terms/,
+    "the client proposal must display the payment schedule");
+assert.match(reviewPage, /To approve this proposal and move to the contract and deposit/,
+    "the client proposal must explain the acceptance action");
 assert.match(reviewPage, /assumptions_exclusions/,
     "the client review must render the proposal editor's assumptions and exclusions section");
 assert.match(migration, /'requires_email_consent', v_email_consent_required/,

@@ -129,6 +129,8 @@ test("CI Deno toolchain is pinned to a concrete Deno patch release", () => {
 test("Sentry tunnel Wrangler dependency is exact and Dependabot watches it and GitHub Actions", () => {
   const manifest = JSON.parse(read("sentry-tunnel/package.json"));
   assert.equal(manifest.devDependencies.wrangler, "4.175.0");
+  assert.equal(manifest.overrides.ws, "8.23.4",
+    "the Sentry tunnel must override Wrangler's transitive ws dependency to the patched release");
 
   const dependabot = read(".github/dependabot.yml");
   assert.match(dependabot, /package-ecosystem:\s*npm/);
@@ -151,6 +153,12 @@ test("Sentry tunnel lockfile pins Wrangler and verifies registry integrity", () 
   assert.equal(lock.lockfileVersion, 3);
   assert.equal(lock.packages[""].devDependencies.wrangler, "4.175.0");
   assert.equal(lock.packages["node_modules/wrangler"].version, "4.175.0");
+  assert.equal(lock.packages["node_modules/miniflare"].dependencies.ws, "8.23.4",
+    "the installed Miniflare dependency must resolve to the patched ws release");
+  assert.equal(lock.packages["node_modules/ws"].version, "8.23.4",
+    "the lockfile must not retain the vulnerable ws release");
+  assert.equal(lock.packages["node_modules/ws"].integrity, "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==",
+    "the patched ws package must retain the npm registry SHA-512 integrity digest");
 
   const resolvedPackages = Object.entries(lock.packages)
     .filter(([, item]) => Boolean(item.resolved));
