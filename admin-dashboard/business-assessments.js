@@ -179,7 +179,7 @@
             const [assessments, enquiries, leads] = await Promise.all([
                 apiFetch("/rest/v1/business_assessments?select=*&order=submitted_at.desc&limit=200"),
                 apiFetch("/rest/v1/website_enquiries?select=id,name,business_name,email,phone,message,status,assessment_id,converted_lead_id,created_at&assessment_id=not.is.null&limit=200"),
-                apiFetch("/rest/v1/leads?select=id,name,business_name,email,phone,source,status&order=created_at.desc&limit=300")
+                apiFetch("/rest/v1/leads?select=id,contact_name,business_name,email,phone,source,status&order=created_at.desc&limit=300")
             ]);
 
             state.assessments = Array.isArray(assessments) ? assessments : [];
@@ -798,7 +798,7 @@
                 dupWrap.append(el("p", "", "Possible matching CRM lead(s) found (" + duplicates.length + "). Review before creating a new lead or link directly:"));
                 duplicates.forEach((d) => {
                     const row = el("div", "bof-crm-controls");
-                    row.append(el("span", "", (d.business_name || d.name) + " (" + d.status + ")"));
+                    row.append(el("span", "", (d.business_name || d.contact_name) + " (" + d.status + ")"));
                     const linkBtn = el("button", "bof-wb-secondary-btn", "Link to this lead");
                     linkBtn.type = "button";
                     linkBtn.addEventListener("click", () => runConversion(item, "link_existing", d.id, matchIds, statusSpan));
