@@ -178,7 +178,7 @@
             label: "Sales & Billing",
             icon: "receipt",
             items: [
-                ["quotes", "Quotes"],
+                ["quotes", "Proposals & Quotes"],
                 ["invoices", "Invoices"],
                 ["payments", "Payments"],
                 ["services", "Services"],
