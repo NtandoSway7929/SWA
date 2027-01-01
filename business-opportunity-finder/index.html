@@ -1,147 +1,305 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-ZA">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#002096">
-  <meta name="description" content="Preview the Swayphics Business Opportunity Finder discovery journey.">
-  <title>Business Opportunity Finder | Swayphics</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./business-opportunity-finder.css?v=20261227-local-report-export-1">
-  <script src="./bof-discovery-core.js?v=20261229-single-candidate-1" defer></script>
-  <script src="./business-opportunity-finder.js?v=20261229-single-candidate-1" defer></script>
-  <script src="./bof-manual-evidence.js?v=20261229-finding-group-2" defer></script>
-  <script src="./bof-manual-evidence-ui.js?v=20261225-local-evidence-ui-1" defer></script>
-  <script src="./bof-report-generator.js?v=20261229-finding-traceability-1" defer></script>
-  <script src="./bof-local-report-ui.js?v=20261229-finding-traceability-1" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#002096">
+    <meta name="description" content="Identify practical opportunities to improve how customers discover, trust and contact your business. A guided diagnostic by Swayphics for businesses with or without a website.">
+    <meta name="author" content="Swayphics">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Swayphics">
+    <meta property="og:locale" content="en_ZA">
+    <meta property="og:title" content="Business Opportunity Finder | Swayphics">
+    <meta property="og:description" content="A guided business diagnostic to uncover practical customer acquisition, conversion and operational opportunities.">
+    <meta property="og:url" content="https://swayphics.co.za/business-opportunity-finder/">
+    <meta property="og:image" content="https://swayphics.co.za/swayphics-homepage-og.jpeg">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Business Opportunity Finder | Swayphics</title>
+    <link rel="canonical" href="https://swayphics.co.za/business-opportunity-finder/">
+    <link rel="icon" type="image/webp" sizes="48x48" href="/FIST.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./business-opportunity-finder.css?v=20270102-production-bof-1">
+    <script src="./bof-discovery-core.js?v=20261229-single-candidate-1" defer></script>
+    <script src="./business-opportunity-finder.js?v=20270102-production-bof-1" defer></script>
 </head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="Swayphics home">
-      <img src="/swayphics-logo-320.webp" width="160" height="48" alt="Swayphics">
-    </a>
-    <a class="back-link" href="/">Back to Swayphics</a>
-  </header>
+<body class="bof-public-page">
+    <a class="bof-skip-link" href="#bof-main-content">Skip to main content</a>
 
-  <main>
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">SWAYPHICS BUSINESS OPPORTUNITY FINDER</p>
-      <h1 id="page-title">Let's find your business <span>online.</span></h1>
-      <p class="intro-copy">Start with a business name or a public link. BOF is being built to identify the right business before assessing its public digital presence.</p>
-    </section>
-
-    <section class="discovery-panel" aria-labelledby="discovery-title">
-      <div class="panel-heading">
-        <p class="step-label">BUSINESS DISCOVERY</p>
-        <h2 id="discovery-title">Which business should we look for?</h2>
-        <p>Enter a business name, website, Google Business Profile or public social profile. Add a location so similar businesses are not confused.</p>
-      </div>
-
-      <div class="field">
-        <label for="business-identifier">Business name or public URL</label>
-        <input id="business-identifier" name="business-identifier" type="text" maxlength="500" autocomplete="off" placeholder="e.g. The business name or https://example.com">
-      </div>
-
-      <div class="field">
-        <label for="business-location">Business location</label>
-        <input id="business-location" name="business-location" type="text" maxlength="160" autocomplete="off" placeholder="Town, city or area">
-      </div>
-
-      <div class="privacy-note">
-        <strong>Local review only. No search is performed.</strong>
-        <span>This interface validates your entries and lets you review public pages that you supply yourself. It does not search, fetch, transmit or save business details. Automated discovery remains disabled pending provider and privacy approval. This page loads font files from Google Fonts, which may receive ordinary browser connection metadata. See the <a href="/privacy-policy/">Privacy Policy</a>.</span>
-      </div>
-
-      <div class="actions">
-        <button id="preview-discovery" class="primary-button" type="button">Continue to candidate review</button>
-        <button id="clear-discovery" class="secondary-button" type="button">Clear</button>
-      </div>
-
-      <div id="discovery-status" class="status-panel" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-
-      <section id="candidate-panel" class="candidate-panel" aria-labelledby="candidate-title" hidden>
-        <div class="candidate-panel-heading">
-          <p class="step-label">LOCAL IDENTITY REVIEW</p>
-          <h3 id="candidate-title">Add a business page to review</h3>
-          <p>Because automated search is not connected, add a public page you already know. BOF will not open or inspect it. You decide whether it represents the right business.</p>
+    <header class="bof-site-header">
+        <div class="bof-shell bof-header-inner">
+            <a class="bof-logo" href="/" aria-label="Swayphics home">
+                <img src="/swayphics-logo-320.webp" alt="Swayphics" width="160" height="31">
+            </a>
+            <nav class="bof-desktop-nav" aria-label="Main navigation">
+                <a href="/#services">Services</a>
+                <a href="/business-opportunity-finder/" aria-current="page">Business Assessment</a>
+                <a href="/#selected-work">Our Work</a>
+                <a href="/#about">About</a>
+                <a href="https://insights.swayphics.co.za/">Insights</a>
+                <a class="bof-nav-cta" href="/#contact">Let's Talk</a>
+            </nav>
+            <details class="bof-mobile-nav">
+                <summary>Menu</summary>
+                <div class="bof-mobile-nav-panel">
+                    <a href="/#services">Services</a>
+                    <a href="/business-opportunity-finder/" aria-current="page">Business Assessment</a>
+                    <a href="/#selected-work">Our Work</a>
+                    <a href="/#about">About</a>
+                    <a href="https://insights.swayphics.co.za/">Insights</a>
+                    <a class="bof-nav-cta" href="/#contact">Let's Talk</a>
+                </div>
+            </details>
         </div>
-        <div class="field">
-          <label for="candidate-name">Candidate business name</label>
-          <input id="candidate-name" name="candidate-name" type="text" maxlength="160" autocomplete="off" placeholder="Business or trading name">
-        </div>
-        <div class="field">
-          <label for="candidate-url">Candidate public page URL</label>
-          <input id="candidate-url" name="candidate-url" type="url" maxlength="2048" autocomplete="url" placeholder="https://example.com">
-        </div>
-        <div class="actions">
-          <button id="add-candidate" class="primary-button" type="button">Add candidate</button>
-        </div>
-        <div id="candidate-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-        <div class="actions">
-          <button id="reset-candidate-decisions" class="secondary-button" type="button" hidden>Review candidate decisions again</button>
-        </div>
-        <div id="candidate-list" class="candidate-list" aria-live="polite"></div>
-      </section>
+    </header>
 
-      <section id="manual-evidence-panel" class="manual-evidence-panel" aria-labelledby="manual-evidence-title" hidden>
-        <div class="candidate-panel-heading">
-          <p class="step-label">LOCAL EVIDENCE REVIEW</p>
-          <h3 id="manual-evidence-title">Record what you can verify</h3>
-          <p>Open the supplied page yourself, then record a specific observation and its source. BOF does not open, inspect, fetch or independently verify these sources.</p>
-        </div>
-        <div class="privacy-note evidence-warning"><strong>Local report only. Visitor-entered evidence is not independently verified.</strong><span>Entries and generated reports remain in this browser page only and are cleared when you start a new review, select Clear or leave the page. BOF does not open, inspect, fetch, transmit or save source URLs. Do not enter private, sensitive or confidential information. A visitor's statement that they personally observed something remains visitor-reported, not an independently verified fact.</span></div>
-        <form id="manual-evidence-form" class="manual-evidence-form">
-          <div class="field"><label for="evidence-claim">What is the specific claim or observation?</label><input id="evidence-claim" name="claim" type="text" maxlength="240" required placeholder="A specific, factual statement"></div>
-          <div class="field"><label for="evidence-source">Public source URL (reference only)</label><input id="evidence-source" name="source" type="url" maxlength="2048" required placeholder="https://example.com/page"></div>
-          <div class="field"><label for="evidence-type">Evidence basis</label><select id="evidence-type" name="type" required><option value="visitor_observed">I personally observed this (visitor-reported)</option><option value="self_reported">The business or visitor stated this</option><option value="inferred">This is an inference, not a direct fact</option><option value="unverified">This still needs verification</option></select></div>
-          <div class="field"><label for="evidence-category">Opportunity category (optional)</label><select id="evidence-category" name="category"><option value="">Not classified yet</option><option value="discoverability">Discoverability</option><option value="conversion">Enquiry and conversion</option><option value="trust_credibility">Trust and credibility</option><option value="customer_experience">Customer experience</option><option value="accessibility">Accessibility and usability</option><option value="operations">Operations</option><option value="revenue_partnerships">Revenue and partnerships</option></select></div>
-          <div class="field"><label for="evidence-assessment">Finding assessment (optional)</label><select id="evidence-assessment" name="assessment"><option value="">Not classified yet</option><option value="opportunity_signal">Possible opportunity signal</option><option value="strength_signal">Strength signal</option><option value="context">Business context</option><option value="validation_needed">Needs validation</option></select><span class="field-help">Choose both a category and an assessment, or leave both unclassified.</span></div>
-          <div class="field"><label for="evidence-finding-group">Finding group (optional)</label><input id="evidence-finding-group" name="finding-group" type="text" maxlength="80" placeholder="Use the same label to group related evidence"></div>
-          <div class="field"><label for="evidence-support">Supporting evidence IDs (required for an inference)</label><input id="evidence-support" name="support" type="text" maxlength="500" placeholder="manual-evidence-1, manual-evidence-2"><span class="field-help">Use IDs already shown on earlier evidence notes. Separate multiple IDs with commas.</span></div>
-          <div class="field"><label for="evidence-context">Context or limitation (optional)</label><textarea id="evidence-context" name="context" maxlength="800" rows="3" placeholder="What was seen, who supplied the statement, and what remains uncertain?"></textarea></div>
-          <div class="actions"><button class="primary-button" type="submit">Add evidence note</button><button id="clear-evidence" class="secondary-button" type="button">Clear notes</button></div>
-        </form>
-        <div id="evidence-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-        <div id="evidence-list" class="evidence-list" aria-live="polite"><p class="candidate-empty">No evidence notes have been added.</p></div>
-        <section id="local-report-panel" class="local-report-panel" aria-labelledby="local-report-title" hidden>
-          <div class="candidate-panel-heading">
-            <p class="step-label">LOCAL REPORT PREVIEW</p>
-            <h3 id="local-report-title">Turn evidence into practical next steps</h3>
-            <p>Generate a structured report from the notes entered above. It will preserve evidence classifications, explain limitations and link recommendations to their supporting notes.</p>
-          </div>
-          <div class="privacy-note"><strong>No external processing.</strong><span>The report is generated in this browser session. It is not a website audit, independent verification or assessment of the business's overall performance.</span></div>
-          <div class="actions"><button id="generate-local-report" class="primary-button" type="button">Generate local report</button></div>
-          <div id="local-report-status" class="status-panel candidate-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-          <div id="local-report-output" class="local-report-output" aria-live="polite"></div>
-          <div id="report-export-actions" class="report-export-actions" hidden aria-label="Report export options">
-            <p>Keep a copy of this report on your device. Exporting does not send it to Swayphics.</p>
-            <div class="actions">
-              <button id="print-local-report" class="secondary-button" type="button">Print / Save as PDF</button>
-              <button id="download-local-report" class="secondary-button" type="button">Download structured JSON</button>
+    <main id="bof-main-content" class="bof-main">
+        <section class="bof-hero" id="bof-intro" aria-labelledby="bof-page-title">
+            <div class="bof-shell bof-hero-grid">
+                <div class="bof-hero-copy">
+                    <h1 id="bof-page-title">Find the digital opportunities worth acting on first</h1>
+                    <p class="bof-hero-lead">Answer five focused questions to get an evidence-labelled opportunity report for your business. It works with or without a website, takes about three minutes and requires no contact details to view your results.</p>
+                    <div class="bof-hero-actions">
+                        <button class="bof-btn bof-btn--primary" id="bof-start-btn" type="button">Start your assessment</button>
+                        <a class="bof-btn bof-btn--secondary" href="/#services">Explore services</a>
+                    </div>
+                    <p class="bof-privacy-inline">Submitted answers and generated reports are saved securely by Swayphics for assessment administration. Asking Swayphics to contact you is completely optional and happens only after you see your report. Read our <a href="/privacy-policy/#bof">Privacy Policy</a>.</p>
+                </div>
+                <aside class="bof-hero-facts" aria-label="What this diagnostic covers">
+                    <h2>What your report separates</h2>
+                    <ul>
+                        <li><strong>Working strengths:</strong> channels and trust signals to protect rather than replace.</li>
+                        <li><strong>Six opportunity areas:</strong> customer acquisition, conversion, operations, brand credibility, retention and competitive advantage.</li>
+                        <li><strong>Honest evidence labels:</strong> respondent answers are clearly marked as self-reported and never presented as automated website scans.</li>
+                        <li><strong>Practical next steps:</strong> concrete improvements you can act on yourself, plus matching Swayphics services with transparent Investment figures.</li>
+                    </ul>
+                </aside>
             </div>
-          </div>
         </section>
-      </section>
-    </section>
 
-    <section class="process" aria-labelledby="process-title">
-      <p class="eyebrow">HOW THE FINISHED EXPERIENCE WILL WORK</p>
-      <h2 id="process-title">A report built on verified evidence.</h2>
-      <ol>
-        <li><strong>Find candidates</strong><span>Identify potentially matching public business listings and profiles.</span></li>
-        <li><strong>Confirm the business</strong><span>You confirm the correct business before findings are attributed to it.</span></li>
-        <li><strong>Review public evidence</strong><span>Accessible sources are checked, with blocked or unavailable sources clearly disclosed.</span></li>
-        <li><strong>Understand the opportunities</strong><span>Receive practical next steps based on observed evidence, not assumptions.</span></li>
-      </ol>
-    </section>
-  </main>
+        <section class="bof-stage-section" id="bof-wizard-section" aria-labelledby="bof-step-heading" hidden>
+            <div class="bof-shell bof-wizard-shell">
+                <div class="bof-progress-bar" aria-label="Assessment progress">
+                    <div class="bof-progress-meta">
+                        <span id="bof-progress-label">Step 1 of 5</span>
+                        <span id="bof-progress-context">Business context</span>
+                    </div>
+                    <div class="bof-progress-track">
+                        <div class="bof-progress-fill" id="bof-progress-fill"></div>
+                    </div>
+                </div>
 
-  <footer>
-    <span>© Swayphics</span>
-    <span>EMPOWERING THROUGH DESIGN</span>
-    <a href="/privacy-policy/">Privacy Policy</a>
-  </footer>
+                <form id="bof-diagnostic-form" novalidate>
+                    <!-- Honeypot field (must stay empty) -->
+                    <div class="bof-hp" aria-hidden="true">
+                        <label for="bof-hp-website">Leave blank</label>
+                        <input id="bof-hp-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <!-- Step 1 -->
+                    <fieldset class="bof-step" data-bof-step="1">
+                        <legend id="bof-step-heading">Tell us briefly about your business</legend>
+                        <p class="bof-step-copy">Your industry and context tailor the diagnostic to your customer journey. Business name is optional.</p>
+                        <div class="bof-field-grid">
+                            <div class="bof-field">
+                                <label for="bof-business-name">Business name (optional)</label>
+                                <input id="bof-business-name" name="business_name" type="text" maxlength="160" autocomplete="organization" placeholder="e.g. Karoo Solar &amp; Electrical">
+                            </div>
+                            <div class="bof-field">
+                                <label for="bof-location">City, town or service area (optional)</label>
+                                <input id="bof-location" name="location" type="text" maxlength="160" autocomplete="address-level2" placeholder="e.g. Mbombela, Pretoria or nationwide">
+                            </div>
+                            <div class="bof-field bof-field--full">
+                                <label for="bof-industry">Which sector best describes your business?</label>
+                                <select id="bof-industry" name="industry" required>
+                                    <option value="">Select an industry</option>
+                                    <option value="salon_beauty">Salon, beauty or wellness</option>
+                                    <option value="trades_home">Trades, maintenance or home services</option>
+                                    <option value="hospitality_food">Food, cafe or hospitality</option>
+                                    <option value="retail_ecommerce">Retail, fashion or online store</option>
+                                    <option value="professional_services">Consulting, legal, finance or professional services</option>
+                                    <option value="health_clinic">Clinic, dental or private healthcare</option>
+                                    <option value="automotive_logistics">Automotive, transport or logistics</option>
+                                    <option value="construction_engineering">Construction, engineering or corporate tenders</option>
+                                    <option value="education_training">Education, coaching or training</option>
+                                    <option value="events_creative">Events, photography or creative studio</option>
+                                    <option value="other">Other business sector</option>
+                                </select>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- Step 2 -->
+                    <fieldset class="bof-step" data-bof-step="2" hidden>
+                        <legend>How do new customers currently find your business?</legend>
+                        <p class="bof-step-copy">Select all that apply. If you do not have a website yet, choose that option so we tailor recommendations accurately.</p>
+                        <div class="bof-choice-grid" data-choice-group="discovery">
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="word_of_mouth"><span>Word of mouth and referrals</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="google_business"><span>Google Search / Google Maps</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="website"><span>Our own website</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="no_website"><span>We do not have a website yet</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="instagram"><span>Instagram</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="facebook"><span>Facebook</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="tiktok"><span>TikTok</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="directories"><span>Local directories or marketplaces</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="discovery" value="walk_in"><span>Foot traffic or street signage</span></label>
+                        </div>
+                    </fieldset>
+
+                    <!-- Step 3 -->
+                    <fieldset class="bof-step" data-bof-step="3" hidden>
+                        <legend>How do customers enquire, book or buy from you today?</legend>
+                        <p class="bof-step-copy">Select all active customer contact and ordering channels.</p>
+                        <div class="bof-choice-grid" data-choice-group="contactMethods">
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="whatsapp"><span>WhatsApp messages</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="phone"><span>Phone calls</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="social_dm"><span>Instagram or Facebook DMs</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="website_form"><span>Website enquiry form</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="booking_tool"><span>Online booking or appointment tool</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="online_checkout"><span>Online store or checkout</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="email"><span>Email</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="in_person"><span>In person or walk-in</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="contactMethods" value="marketplace"><span>Delivery or marketplace app</span></label>
+                        </div>
+                    </fieldset>
+
+                    <!-- Step 4 -->
+                    <fieldset class="bof-step" data-bof-step="4" hidden>
+                        <legend>Where does your customer journey currently lose time or enquiries?</legend>
+                        <p class="bof-step-copy">Select up to four areas that create the most friction today.</p>
+                        <div class="bof-choice-grid" data-choice-group="friction">
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="hard_to_find"><span>Getting discovered by new customers</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="offer_clarity"><span>Explaining services, products or pricing clearly</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="missed_followups"><span>Keeping up with enquiries and follow-ups</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="repeated_questions"><span>Answering the same customer questions repeatedly</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="booking_admin"><span>Managing bookings, appointments or orders</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="trust"><span>Building confidence before a customer commits</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="repeat_business"><span>Encouraging customers to return or leave reviews</span></label>
+                            <label class="bof-choice"><input type="checkbox" name="friction" value="not_sure"><span>I am not sure yet</span></label>
+                        </div>
+                    </fieldset>
+
+                    <!-- Step 5 -->
+                    <fieldset class="bof-step" data-bof-step="5" hidden>
+                        <legend>What is your main priority over the next 90 days?</legend>
+                        <p class="bof-step-copy">Choose the single outcome that would create the most practical value first.</p>
+                        <div class="bof-choice-grid" data-choice-group="priority">
+                            <label class="bof-choice"><input type="radio" name="priority" value="visibility"><span>Help more of the right people find the business</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="enquiries"><span>Generate more relevant enquiries</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="booking"><span>Make booking or ordering easier</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="responses"><span>Handle customer messages more consistently</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="credibility"><span>Present the business more clearly and professionally</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="retention"><span>Improve reviews and repeat business</span></label>
+                            <label class="bof-choice"><input type="radio" name="priority" value="exploring"><span>I am exploring and want a clearer picture</span></label>
+                        </div>
+
+                        <div class="bof-optional-links">
+                            <h3>Optional public links (not required)</h3>
+                            <p>If you already have a website, Google listing or public social page, you may note them below for reference. Automated crawling is currently disabled; links are never fetched automatically.</p>
+                            <div class="bof-field-grid">
+                                <div class="bof-field">
+                                    <label for="bof-opt-website">Website URL (optional)</label>
+                                    <input id="bof-opt-website" name="website_url" type="url" maxlength="2048" placeholder="https://yourbusiness.co.za">
+                                </div>
+                                <div class="bof-field">
+                                    <label for="bof-opt-gbp">Google Business Profile URL (optional)</label>
+                                    <input id="bof-opt-gbp" name="google_business_url" type="url" maxlength="2048" placeholder="https://maps.google.com/...">
+                                </div>
+                            </div>
+                            <label class="bof-consent-check">
+                                <input id="bof-inspection-consent" type="checkbox" name="inspection_consent">
+                                <span><strong>Optional separate permission:</strong> I allow an authorised Swayphics analyst to manually open the public links I entered above in a browser to review publicly visible business information. This is separate from asking Swayphics to contact me.</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <div class="bof-error-banner" id="bof-step-error" role="alert" hidden></div>
+
+                    <div class="bof-wizard-actions">
+                        <button class="bof-btn bof-btn--secondary" id="bof-prev-btn" type="button" hidden>Back</button>
+                        <button class="bof-btn bof-btn--primary" id="bof-next-btn" type="button">Continue</button>
+                        <button class="bof-btn bof-btn--primary" id="bof-submit-btn" type="submit" hidden>Generate opportunity report</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="bof-report-section" id="bof-report-section" aria-labelledby="bof-report-heading" hidden>
+            <div class="bof-shell bof-report-shell">
+                <div class="bof-report-header">
+                    <div>
+                        <h2 id="bof-report-heading">Your Business Opportunity Report</h2>
+                        <p class="bof-report-meta" id="bof-report-meta"></p>
+                    </div>
+                    <div class="bof-report-toolbar">
+                        <button class="bof-btn bof-btn--secondary" id="bof-copy-report" type="button">Copy summary</button>
+                        <button class="bof-btn bof-btn--secondary" id="bof-copy-link" type="button">Copy revisit link</button>
+                        <button class="bof-btn bof-btn--secondary" id="bof-print-report" type="button">Print / Save PDF</button>
+                        <button class="bof-btn bof-btn--ghost" id="bof-restart-btn" type="button">Start new assessment</button>
+                    </div>
+                </div>
+
+                <div class="bof-evidence-banner" id="bof-evidence-banner"></div>
+                <div id="bof-report-body"></div>
+
+                <section class="bof-followup-panel" id="bof-followup-panel" aria-labelledby="bof-followup-heading">
+                    <h3 id="bof-followup-heading">Optional: discuss these opportunities with Swayphics</h3>
+                    <p>You can keep and act on this report without sharing contact details. If you would like Swayphics to review your report and suggest a tailored plan, submit your preferred contact details below.</p>
+                    <form id="bof-contact-form" class="bof-field-grid" novalidate>
+                        <div class="bof-field">
+                            <label for="bof-contact-name">Your name</label>
+                            <input id="bof-contact-name" name="contact_name" type="text" maxlength="120" required autocomplete="name">
+                        </div>
+                        <div class="bof-field">
+                            <label for="bof-contact-channel">Preferred contact channel</label>
+                            <select id="bof-contact-channel" name="preferred_contact_method" required>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="email">Email</option>
+                                <option value="phone">Phone call</option>
+                            </select>
+                        </div>
+                        <div class="bof-field">
+                            <label for="bof-contact-email">Email address</label>
+                            <input id="bof-contact-email" name="email" type="email" maxlength="160" autocomplete="email" placeholder="you@business.co.za">
+                        </div>
+                        <div class="bof-field">
+                            <label for="bof-contact-phone">Phone or WhatsApp number</label>
+                            <input id="bof-contact-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+27 ...">
+                        </div>
+                        <div class="bof-field bof-field--full">
+                            <label for="bof-contact-message">Anything specific you want to prioritise? (optional)</label>
+                            <textarea id="bof-contact-message" name="message" rows="3" maxlength="1000" placeholder="e.g. Timeline, key service focus or questions about packages"></textarea>
+                        </div>
+                        <div class="bof-field bof-field--full">
+                            <label class="bof-consent-check">
+                                <input id="bof-contact-consent" type="checkbox" required>
+                                <span>I request that Swayphics contact me regarding this Business Opportunity Report in accordance with the <a href="/privacy-policy/#bof">Privacy Policy</a>.</span>
+                            </label>
+                        </div>
+                        <div class="bof-field bof-field--full bof-followup-actions">
+                            <button class="bof-btn bof-btn--primary" id="bof-contact-submit" type="submit">Request consultation</button>
+                            <span class="bof-inline-status" id="bof-contact-status" role="status" aria-live="polite"></span>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bof-site-footer">
+        <div class="bof-shell bof-footer-inner">
+            <div>
+                <strong>Swayphics</strong> · Empowering through design.
+            </div>
+            <nav class="bof-footer-links" aria-label="Legal navigation">
+                <a href="/privacy-policy/#bof">Privacy Policy</a>
+                <a href="/cookie-policy/">Cookie Policy</a>
+                <a href="/terms-and-conditions/">Terms &amp; Conditions</a>
+                <a href="/paia-manual/">PAIA Manual</a>
+            </nav>
+        </div>
+    </footer>
 </body>
 </html>

@@ -1,0 +1,18 @@
+name = "swayphics-bof-public-gateway"
+main = "src/index.js"
+compatibility_date = "2027-01-01"
+workers_dev = false
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+routes = [
+  { pattern = "https://swayphics.co.za/api/bof/*", zone_id = "b4bd3d2ac7c4d71df77f1cd1c1eb6177" }
+]
+
+# Configure via Wrangler secrets on Primary (Swayphics) Cloudflare account:
+#   npx wrangler secret put SUPABASE_BOF_FUNCTION_URL
+#   npx wrangler secret put BOF_EDGE_GATEWAY_SECRET
