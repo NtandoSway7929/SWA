@@ -6,8 +6,8 @@
 (function () {
     "use strict";
 
-    const ASSESSMENT_ENDPOINT = "https://sqifhribgsqfaxgtobsa.supabase.co/functions/v1/submit-business-assessment";
-    const PUBLIC_ASSESSMENT_VERSION = "bof-v1";
+    const ASSESSMENT_ENDPOINT = "https://swayphics.co.za/api/bof/assessments";
+    const PUBLIC_ASSESSMENT_VERSION = "bof-v2";
     const INSPECTION_CONSENT_VERSION = "bof-public-presence-manual-v2";
 
     const STEP_LABELS = [
@@ -400,12 +400,14 @@
                 const head = el("div", "bof-item-head");
                 head.append(el("strong", "", s.title));
                 const tags = el("div", "bof-tag-list");
-                tags.append(el("span", "bof-tag", s.classification || "Self-reported"));
+                const strengthCls = s.classification || (s.evidence_classification === "self_reported" ? "Self-reported" : s.evidence_classification) || "Self-reported";
+                tags.append(el("span", "bof-tag", strengthCls));
                 tags.append(el("span", "bof-tag", "Confidence: " + (s.confidence || "Medium")));
                 head.append(tags);
                 card.append(head);
                 if (s.detail) card.append(el("p", "", s.detail));
-                if (s.basis) card.append(el("p", "bof-item-basis", "Basis: " + s.basis));
+                const strengthBasis = s.basis || s.confidence_basis;
+                if (strengthBasis) card.append(el("p", "bof-item-basis", "Basis: " + strengthBasis));
                 stack.append(card);
             });
             sec.append(stack);
@@ -422,14 +424,17 @@
             head.append(el("strong", "", o.title));
             const tags = el("div", "bof-tag-list");
             tags.append(el("span", "bof-tag", CATEGORY_LABELS[o.category] || o.category || "Opportunity"));
-            const cls = o.classification || "Self-reported";
+            const rawCls = o.classification || o.evidence_classification || "Self-reported";
+            const cls = rawCls === "inferred" ? "Inferred" : (rawCls === "self_reported" ? "Self-reported" : rawCls);
             tags.append(el("span", "bof-tag" + (cls === "Inferred" ? " bof-tag--inferred" : ""), cls));
             tags.append(el("span", "bof-tag", "Confidence: " + (o.confidence || "Medium")));
             head.append(tags);
             card.append(head);
             if (o.implication) card.append(el("p", "", o.implication));
-            if (o.action) card.append(el("p", "", "Practical next step: " + o.action));
-            if (o.basis) card.append(el("p", "bof-item-basis", "Evidence basis: " + o.basis));
+            const nextAction = o.action || o.recommended_action;
+            if (nextAction) card.append(el("p", "", "Practical next step: " + nextAction));
+            const oppBasis = o.basis || o.confidence_basis;
+            if (oppBasis) card.append(el("p", "bof-item-basis", "Evidence basis: " + oppBasis));
             oppStack.append(card);
         });
         oppSec.append(oppStack);
@@ -466,9 +471,13 @@
             els.reportBody.append(svcSec);
         }
 
-        const encoded = encodeRevisitPayload(reportObj);
-        if (encoded && window.history && typeof window.history.replaceState === "function") {
-            window.history.replaceState(null, "", "#report=" + encoded);
+        if (state.reportAccessToken && window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState(null, "", "#report_token=" + encodeURIComponent(state.reportAccessToken));
+        } else {
+            const encoded = encodeRevisitPayload(reportObj);
+            if (encoded && window.history && typeof window.history.replaceState === "function") {
+                window.history.replaceState(null, "", "#report=" + encoded);
+            }
         }
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -566,8 +575,10 @@
             }
             state.assessmentId = data.assessment_id || "";
             state.reportAccessToken = data.report_access_token || "";
-            const enriched = buildSixCategoryEnrichment({ industry, discovery, contactMethods, friction, priority }, businessName, location);
-            renderReport(enriched);
+            const reportToRender = (data.report && Array.isArray(data.report.opportunities) && data.report.opportunities.length)
+                ? data.report
+                : buildSixCategoryEnrichment({ industry, discovery, contactMethods, friction, priority }, businessName, location);
+            renderReport(reportToRender);
         } catch (submitErr) {
             showStepError(submitErr.message || "We could not generate your report right now. Please try again.");
         } finally {
@@ -708,8 +719,25 @@
             });
         }
 
-        // Support revisiting a report via URL fragment (#report=...)
-        if (window.location.hash && window.location.hash.startsWith("#report=")) {
+        // Support revisiting a persisted report via secure token (#report_token=...) or encoded fragment (#report=...)
+        if (window.location.hash && window.location.hash.startsWith("#report_token=")) {
+            const token = decodeURIComponent(window.location.hash.slice("#report_token=".length)).trim();
+            if (/^[a-f0-9]{64}$/i.test(token)) {
+                fetch(ASSESSMENT_ENDPOINT, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "lookup_report", report_access_token: token })
+                })
+                    .then((resp) => resp.json().then((data) => ({ ok: resp.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (!ok || !data || !data.report) return;
+                        state.assessmentId = data.assessment_id || "";
+                        state.reportAccessToken = token;
+                        renderReport(data.report);
+                    })
+                    .catch(() => {});
+            }
+        } else if (window.location.hash && window.location.hash.startsWith("#report=")) {
             const decoded = decodeRevisitPayload(window.location.hash.slice("#report=".length));
             if (decoded) {
                 state.assessmentId = decoded.assessment_id || "";

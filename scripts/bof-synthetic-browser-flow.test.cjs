@@ -33,10 +33,12 @@ test("shared discovery core preserves request-scoped single-candidate confirmati
   assert.equal(core.confirmIdentity("request-other", [normalised.candidate], "candidate-a", "confirm").ok, false);
 });
 
-test("public BOF targets the verified Swayphics Supabase Edge Function with honeypot and consent separation", () => {
-  assert.match(publicJs, /https:\/\/sqifhribgsqfaxgtobsa\.supabase\.co\/functions\/v1\/submit-business-assessment/);
+test("public BOF targets the mandatory first-party Cloudflare gateway with honeypot, token revisit and consent separation", () => {
+  assert.match(publicJs, /https:\/\/swayphics\.co\.za\/api\/bof\/assessments/);
+  assert.match(publicJs, /PUBLIC_ASSESSMENT_VERSION\s*=\s*"bof-v2"/);
   assert.match(publicJs, /action:\s*"complete_assessment"/);
   assert.match(publicJs, /action:\s*"request_contact"/);
+  assert.match(publicJs, /action:\s*"lookup_report"/);
   assert.match(publicJs, /inspection_consent_granted/);
   assert.match(publicJs, /decodeRevisitPayload/);
 });

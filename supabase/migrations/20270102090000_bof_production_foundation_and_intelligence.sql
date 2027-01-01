@@ -120,10 +120,9 @@ create policy "Swayphics admins can view business assessments"
 create table if not exists public.business_assessment_rate_limits (
     scope text not null,
     identifier_hash text not null,
-    window_start timestamptz not null,
-    attempt_count integer not null default 1 check (attempt_count > 0),
-    updated_at timestamptz not null default now(),
-    primary key (scope, identifier_hash, window_start)
+    attempts integer not null default 1 check (attempts > 0),
+    window_started_at timestamptz not null default now(),
+    primary key (scope, identifier_hash)
 );
 
 alter table public.business_assessment_rate_limits enable row level security;
@@ -136,59 +135,64 @@ create or replace function public.take_business_assessment_rate_limit(
     p_max_attempts integer,
     p_window_seconds integer
 )
-returns table (allowed boolean, retry_after_seconds integer, attempt_count integer)
+returns table (allowed boolean, retry_after_seconds integer)
 language plpgsql
 security invoker
 set search_path = ''
 as $function$
 declare
-    v_now timestamptz := now();
-    v_bucket_epoch bigint;
-    v_window_start timestamptz;
-    v_count integer;
-    v_retry integer;
+    v_attempts integer;
+    v_window_started_at timestamptz;
+    v_retry_after integer;
 begin
     if p_scope is null or p_scope not in (
-        'assessment_ip', 'contact_ip', 'contact_email',
-        'testimonial_ip', 'newsletter_ip', 'newsletter_email',
+        'assessment_ip',
+        'contact_ip',
+        'contact_email',
+        'testimonial_ip',
+        'newsletter_ip',
+        'newsletter_email',
         'report_lookup_ip'
-    ) then
-        raise exception 'Invalid rate-limit scope.' using errcode = '22023';
-    end if;
-
-    if p_identifier_hash is null or length(btrim(p_identifier_hash)) not between 16 and 128 then
-        raise exception 'Invalid rate-limit identifier hash.' using errcode = '22023';
-    end if;
-
-    if p_max_attempts is null or p_max_attempts < 1 or p_max_attempts > 1000 then
-        raise exception 'Invalid rate-limit max attempts.' using errcode = '22023';
-    end if;
-
-    if p_window_seconds is null or p_window_seconds < 10 or p_window_seconds > 604800 then
-        raise exception 'Invalid rate-limit window.' using errcode = '22023';
+    )
+       or p_identifier_hash is null or p_identifier_hash !~ '^[a-f0-9]{64}$'
+       or p_max_attempts is null or p_max_attempts < 1 or p_max_attempts > 100
+       or p_window_seconds is null or p_window_seconds < 60 or p_window_seconds > 604800 then
+        raise exception 'Invalid rate limit parameters.' using errcode = '22023';
     end if;
 
     -- Retain rate-limit buckets for 8 days (exceeding the 7-day max window).
     delete from public.business_assessment_rate_limits
-     where updated_at < v_now - interval '8 days';
+     where window_started_at < now() - interval '8 days';
 
-    v_bucket_epoch := floor(extract(epoch from v_now) / p_window_seconds)::bigint * p_window_seconds;
-    v_window_start := to_timestamp(v_bucket_epoch);
+    insert into public.business_assessment_rate_limits as current_limit
+        (scope, identifier_hash, attempts, window_started_at)
+    values
+        (p_scope, p_identifier_hash, 1, now())
+    on conflict (scope, identifier_hash) do update
+        set attempts = case
+                when current_limit.window_started_at <= now() - make_interval(secs => p_window_seconds)
+                    then 1
+                else current_limit.attempts + 1
+            end,
+            window_started_at = case
+                when current_limit.window_started_at <= now() - make_interval(secs => p_window_seconds)
+                    then now()
+                else current_limit.window_started_at
+            end
+    returning current_limit.attempts, current_limit.window_started_at
+        into v_attempts, v_window_started_at;
 
-    insert into public.business_assessment_rate_limits (
-        scope, identifier_hash, window_start, attempt_count, updated_at
-    ) values (
-        p_scope, btrim(p_identifier_hash), v_window_start, 1, v_now
-    )
-    on conflict (scope, identifier_hash, window_start)
-    do update set
-        attempt_count = public.business_assessment_rate_limits.attempt_count + 1,
-        updated_at = v_now
-    returning public.business_assessment_rate_limits.attempt_count into v_count;
+    v_retry_after := greatest(
+        1,
+        ceil(extract(epoch from (
+            v_window_started_at + make_interval(secs => p_window_seconds) - now()
+        )))::integer
+    );
 
-    v_retry := greatest(1, ceil(extract(epoch from (v_window_start + make_interval(secs => p_window_seconds) - v_now)))::integer);
-
-    return query select (v_count <= p_max_attempts), v_retry, v_count;
+    return query
+        select
+            v_attempts <= p_max_attempts,
+            case when v_attempts <= p_max_attempts then 0 else v_retry_after end;
 end;
 $function$;
 
@@ -480,6 +484,9 @@ revoke all on function public.admin_update_business_assessment_qualification(uui
     from public, anon, authenticated;
 grant execute on function public.admin_update_business_assessment_qualification(uuid, text, text)
     to authenticated;
+
+-- Drop legacy 5-argument overload so PostgREST resolves the canonical 6-argument RPC unambiguously
+drop function if exists public.convert_business_assessment_to_lead(uuid, text, uuid, text, boolean);
 
 -- Hardened 6-argument CRM lead conversion RPC (backward compatible defaults)
 create or replace function public.convert_business_assessment_to_lead(
