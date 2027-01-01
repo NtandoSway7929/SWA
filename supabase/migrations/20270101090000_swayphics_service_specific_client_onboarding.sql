@@ -14,7 +14,7 @@ returns jsonb language plpgsql security definer set search_path=''
 as $function$
 declare
  v_token public.client_portal_tokens%rowtype; v_existing public.client_onboarding%rowtype; v_saved public.client_onboarding%rowtype;
- v_services jsonb:=coalesce(p_data->'services','[]'::jsonb); v_context jsonb; v_selected jsonb; v_answers jsonb; v_id text;
+ v_services jsonb:=coalesce(p_data->'services','[]'::jsonb); v_context jsonb; v_selected jsonb; v_answers jsonb; v_id text; v_legacy_payload boolean:=false;
  v_status text:=case when p_submit then 'submitted' else coalesce(p_data->>'status','draft') end;
 begin
  if p_data is null or jsonb_typeof(p_data)<>'object' then return jsonb_build_object('ok',false,'error','The onboarding information is invalid.'); end if;
@@ -22,13 +22,14 @@ begin
  select * into v_token from public.client_portal_tokens where token_hash=encode(extensions.digest(trim(coalesce(p_token,'')),'sha256'),'hex') and active=true and (expires_at is null or expires_at>now()) order by created_at desc limit 1 for update;
  if not found then return jsonb_build_object('ok',false,'error','This portal link is invalid or has expired.'); end if;
  if jsonb_typeof(v_services)<>'array' then return jsonb_build_object('ok',false,'error','Products and services must be provided as a list.'); end if;
- if jsonb_typeof(p_data->'service_context')='object' then v_context:=p_data->'service_context'; else v_context:=jsonb_build_object('version',1,'selected_services',jsonb_build_array('website'),'answers','{}'::jsonb); end if;
+ if jsonb_typeof(p_data->'service_context')='object' then v_context:=p_data->'service_context'; else v_legacy_payload:=true; v_context:=jsonb_build_object('version',1,'selected_services',jsonb_build_array('website'),'answers','{}'::jsonb); end if;
  v_selected:=coalesce(v_context->'selected_services','[]'::jsonb); v_answers:=coalesce(v_context->'answers','{}'::jsonb);
  if jsonb_typeof(v_selected)<>'array' or jsonb_typeof(v_answers)<>'object' then return jsonb_build_object('ok',false,'error','The selected services or their answers are invalid.'); end if;
  if exists(select 1 from jsonb_array_elements_text(v_selected) as s(service_id) where s.service_id not in ('google_business_profile','website','brand_identity','social_media','graphic_design','content_creation','digital_marketing','other')) then return jsonb_build_object('ok',false,'error','A selected service is not recognised. Please refresh the portal.'); end if;
  if p_submit then
   if length(trim(coalesce(p_data->>'business_name','')))<2 then return jsonb_build_object('ok',false,'error','Please provide the business name.'); end if;
   if jsonb_array_length(v_selected)<1 then return jsonb_build_object('ok',false,'error','Please select at least one service.'); end if;
+  if not v_legacy_payload then
   for v_id in select jsonb_array_elements_text(v_selected) loop
    if v_id='google_business_profile' and (length(trim(coalesce(v_answers->v_id->>'profile_status','')))<2 or length(trim(coalesce(v_answers->v_id->>'primary_goal','')))<2 or length(trim(coalesce(v_answers->v_id->>'service_areas','')))<2) then return jsonb_build_object('ok',false,'error','Complete the Google Business Profile status, objective and service areas.'); end if;
    if v_id='website' and (length(trim(coalesce(v_answers->v_id->>'website_status','')))<2 or length(trim(coalesce(v_answers->v_id->>'website_goal','')))<2) then return jsonb_build_object('ok',false,'error','Complete the website status and primary objective.'); end if;
@@ -39,6 +40,7 @@ begin
    if v_id='digital_marketing' and length(trim(coalesce(v_answers->v_id->>'campaign_goal','')))<2 then return jsonb_build_object('ok',false,'error','Describe the digital marketing objective.'); end if;
    if v_id='other' and length(trim(coalesce(v_answers->v_id->>'service_brief','')))<2 then return jsonb_build_object('ok',false,'error','Describe the service you need.'); end if;
   end loop;
+  end if;
  end if;
  select * into v_existing from public.client_onboarding where client_id=v_token.client_id limit 1;
  insert into public.client_onboarding(client_id,project_id,business_name,contact_name,email,phone,address,operating_hours,social_links,services,daddy_deals_vouchers,daddy_deals_terms,voucher_redemption_process,booking_system,booking_process,booking_rules,booking_whatsapp,about_business,branding_notes,asset_notes,service_context,status,submitted_at)
