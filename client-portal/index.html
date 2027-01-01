@@ -1170,8 +1170,7 @@ const statusBox=document.getElementById("onboarding-status"),message=document.ge
 const locked=form.classList.contains("onboarding-locked");
 let currentStep=0,autosaveTimer=null;let saveQueue=Promise.resolve();
 function refreshSteps(){const current=sections[currentStep]?.dataset.onboardingStep||"business",ids=selectedServiceIdsFromForm(),has=function(list){return list.some(function(id){return ids.includes(id);});};sections=allSections.filter(function(section){const key=section.dataset.onboardingStep;if(key==="catalogue")return has(["google_business_profile","website","social_media","digital_marketing"]);if(key==="offers")return has(["google_business_profile","website","social_media","content_creation","digital_marketing"]);if(key==="journey")return has(["google_business_profile","website","social_media","digital_marketing"]);return true;});stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});allSections.forEach(function(section){section.hidden=true;});form.querySelectorAll("[data-service-module]").forEach(function(module){const active=ids.includes(module.dataset.serviceModule);module.hidden=!active;module.setAttribute("aria-hidden",String(!active));});form.querySelectorAll("[data-service-relevant]").forEach(function(field){const relevant=String(field.dataset.serviceRelevant||"").split(",");field.hidden=!relevant.some(function(id){return ids.includes(id);});});const next=sections.findIndex(function(section){return section.dataset.onboardingStep===current;});currentStep=next>=0?next:Math.min(currentStep,sections.length-1);showStep(currentStep);
-let currentStep=0,autosaveTimer=null;
-let saveQueue=Promise.resolve();
+}
 let stepNames=sections.map(function(section){return section.querySelector("h4")?.textContent.trim()||"Onboarding";});
 if(locked){
 form.querySelectorAll("input,textarea,select").forEach(function(el){el.disabled=true});
