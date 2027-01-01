@@ -200,6 +200,46 @@
     return new Intl.DateTimeFormat("en-ZA", { dateStyle: "long" }).format(date);
   }
 
+  async function proposalSectionsForQuote(quoteId) {
+    var quotes = await request(
+      "/rest/v1/quotes?select=proposal_version_id&id=eq." +
+      encodeURIComponent(quoteId) + "&limit=1"
+    );
+    var quoteRow = Array.isArray(quotes) ? quotes[0] : null;
+    var versionId = quoteRow && quoteRow.proposal_version_id;
+    if (!versionId) return {};
+    var versions = await request(
+      "/rest/v1/lead_proposal_versions?select=structured_content&id=eq." +
+      encodeURIComponent(versionId) + "&limit=1"
+    );
+    var versionRow = Array.isArray(versions) ? versions[0] : null;
+    var structured = versionRow && versionRow.structured_content;
+    if (typeof structured === "string") {
+      try { structured = JSON.parse(structured); } catch (_) { structured = {}; }
+    }
+    return structured && structured.sections && typeof structured.sections === "object"
+      ? structured.sections
+      : {};
+  }
+
+  function emailParagraph(value) {
+    return String(value || "").trim()
+      ? "<p>" + escapeHtml(String(value).trim()).replace(/\\r?\\n/g, "<br>") + "</p>"
+      : "";
+  }
+
+  function emailBulletList(value) {
+    var lines = String(value || "").split(/\\r?\\n/)
+      .map(function (line) {
+        return line.replace(/^\\s*(?:[•*\\-]|\\d+[.)])\\s*/, "").trim();
+      })
+      .filter(Boolean);
+    if (!lines.length) return "";
+    return '<ul style="padding-left:20px;line-height:1.7;">' +
+      lines.map(function (line) { return "<li>" + escapeHtml(line) + "</li>"; }).join("") +
+      "</ul>";
+  }
+
   async function sendForReview(quoteId, quote, button) {
     if (!window.confirm("Send this approved proposal and its linked quotation to the saved lead or client email address?")) return;
     var originalText = button.textContent;
@@ -214,18 +254,41 @@
         throw new Error("The secure review link could not be prepared.");
       }
 
-      var reviewUrl = "https://swayphics.co.za/proposal-review/?token=" + encodeURIComponent(issued.token);
+      var issuedAt = new Date().toISOString();
+      var reviewUrl = "https://swayphics.co.za/proposal-review/?token=" +
+        encodeURIComponent(issued.token) + "&issued=" + encodeURIComponent(issuedAt);
       var recipient = String(issued.recipient_name || "").trim();
       var business = String(issued.business_name || "your business").trim();
       var greeting = recipient ? "Hello " + escapeHtml(recipient) + "," : "Hello,";
       var quoteLabel = escapeHtml(issued.quote_number || "your quotation");
       var proposalTitle = escapeHtml(issued.proposal_title || "your proposal");
+      var primerSections = {};
+      try {
+        primerSections = await proposalSectionsForQuote(issued.quote_id);
+      } catch (sectionError) {
+        // The quote review page remains the authoritative, complete proposal.
+        // Keep the email useful without inventing the prospect's specific goals.
+        console.warn("Proposal primer sections could not be loaded:", sectionError);
+      }
+      var bigIdea = String(primerSections.big_idea || "").trim();
+      var goals = emailBulletList(primerSections.goals || "");
       var htmlMessage =
         "<p>" + greeting + "</p>" +
-        "<p>We have prepared <strong>" + proposalTitle + "</strong> and the accompanying commercial quotation for " + escapeHtml(business) + ".</p>" +
-        "<p>The quotation reference is <strong>" + quoteLabel + "</strong>. The review page includes the project scope, deliverables, once-off investment and any recurring charges.</p>" +
-        '<p style="margin:24px 0;"><a href="' + reviewUrl + '" style="display:inline-block;background:#0152F4;color:#FFFFFF;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700;">Review proposal</a></p>' +
-        "<p>This private review link is available until " + escapeHtml(expiryLabel(issued.expires_at)) + ". You can accept or decline the quotation directly on the review page.</p>" +
+        "<p>This proposal outlines the main Phase 1 deliverables for <strong>" + escapeHtml(business) +
+          "</strong>, with the scope and commercial details presented together for a clear decision.</p>" +
+        (bigIdea ? "<h3>The big idea</h3>" + emailParagraph(bigIdea) : "") +
+        (goals ? "<h3>Project goals</h3>" + goals : "") +
+        "<h3>Next steps</h3>" +
+        "<ol style=\\"padding-left:20px;line-height:1.7;\\">" +
+          "<li>Review and accept the quotation.</li>" +
+          "<li>Sign the service agreement.</li>" +
+          "<li>Pay the initial deposit to schedule the project.</li>" +
+        "</ol>" +
+        "<p>The proposal and quotation are ready for review. The quotation reference is <strong>" +
+          quoteLabel + "</strong>.</p>" +
+        '<p style="margin:24px 0;"><a href="' + reviewUrl + '" style="display:inline-block;background:#0152F4;color:#FFFFFF;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700;">Review Quote</a></p>' +
+        "<p>This private review link is available until " + escapeHtml(expiryLabel(issued.expires_at)) +
+          ". You can accept or decline the quotation directly on the review page.</p>" +
         "<p>Kind regards,<br><strong>Swayphics</strong></p>";
 
       button.textContent = "Sending...";
@@ -234,7 +297,7 @@
         contact_type: issued.contact_type,
         contact_id: issued.contact_id,
         recipient_email: issued.recipient_email,
-        subject: "Your Swayphics proposal | " + String(issued.quote_number || ""),
+        subject: business + " | Proposal & Next Steps",
         message: htmlMessage,
         proposal_type: "not-website-related"
       };
