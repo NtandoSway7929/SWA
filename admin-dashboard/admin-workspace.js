@@ -15469,14 +15469,19 @@ function simpleBars(items, color) {
         ]
     };
 
-    function proposalDescriptionForService(service) {
+    function proposalDescriptionForService(service, projectTitle) {
         const summary = String(service && service.description || service && service.name || "Agreed service").trim();
-        const deliverables = proposalServiceDeliverables[service && service.name] || [
+        const deliverables = (proposalServiceDeliverables[service && service.name] || [
             "Preparation and setup for the service described in the approved scope.",
             "Delivery of the core design, configuration or implementation agreed for this service.",
             "Quality checks, final files or access handover as applicable.",
             "Any additional work, revisions or third-party requirements remain subject to the approved scope."
-        ];
+        ]).slice();
+        const websiteService = /website|web design|landing page|e-commerce/i.test(String(service && service.name || ""));
+        const isRedesign = /redesign/i.test(String(projectTitle || ""));
+        if (websiteService && isRedesign && !deliverables.some(function (item) { return /301 redirect|SEO preservation/i.test(item); })) {
+            deliverables.push("For this redesign, review and preserve agreed existing SEO URLs where practical, and map 301 redirects for changed URLs. Search-ranking outcomes are not guaranteed.");
+        }
         return summary + "\n\nDeliverables\n" + deliverables.map(function (item) {
             return "• " + item;
         }).join("\n");
@@ -23013,7 +23018,7 @@ function simpleBars(items, color) {
             return {
                 service_id: service.id,
                 service_name_snapshot: service.name,
-                description: proposalDescriptionForService(service),
+                description: proposalDescriptionForService(service, initialTitle),
                 pricing_type_snapshot: service.pricing_type || "custom",
                 price_label_snapshot: service.price_label || "",
                 billing_interval: service.recurring_interval || "none",
@@ -23116,9 +23121,9 @@ function simpleBars(items, color) {
                             (included ? '<option value="">Included at no extra charge</option>' : serviceOptions(line.service_id)) +
                         '</select></label>' +
                         (!included && !line.service_id
-                            ? '<label class="sway-quote-custom-name">Custom add-on name<input type="text" data-quote-line-name value="' + esc(line.service_name_snapshot || "") + '" placeholder="e.g. Advanced SEO Boost or Copywriting"' + (editableLine ? "" : " readonly") + '></label>'
+                            ? '<label class="sway-quote-custom-name">Custom add-on name<input type="text" data-quote-line-name value="' + esc(line.service_name_snapshot || "") + '" placeholder="e.g. Advanced SEO Boost, Copywriting or Custom Training Library"' + (editableLine ? "" : " readonly") + '></label>'
                             : "") +
-                        '<label class="sway-quote-description-field">Deliverables<textarea data-quote-line-description rows="5"' + (editableLine ? "" : " readonly") + '>' + esc(line.description || "") + '</textarea>' + helper + '</label>' +
+                        '<label class="sway-quote-description-field">Deliverables<textarea data-quote-line-description rows="5"' + (editableLine ? "" : " readonly") + '>' + esc(line.description || "") + '</textarea>' + helper + (!included && !line.service_id ? '<small class="sway-quote-price-hint">For a custom add-on, enter 3–5 clear deliverable bullets and its separate investment.</small>' : "") + '</label>' +
                         '<label>Qty<input type="number" min="0.01" step="0.01" data-quote-line-quantity value="' + esc(line.quantity) + '"' + (editableLine ? "" : " readonly") + '></label>' +
                         '<label>Investment (ZAR)<input type="number" min="0" step="0.01" data-quote-line-price value="' + esc(line.unit_price) + '"' + (editableLine ? "" : " readonly") + '></label>' +
                         '<label>Billing interval<select data-quote-line-interval' + (editableLine ? "" : " disabled") + '>' +
@@ -23262,13 +23267,18 @@ function simpleBars(items, color) {
                 return;
             }
             if (localLines.some(function (line) {
+                const deliverableLines = String(line.description || "").split(/\r?\n/)
+                    .map(function (item) { return item.trim(); })
+                    .filter(Boolean);
+                const customAddonNeedsScope = !line.service_id && !isIncludedLine(line);
                 return !String(line.service_name_snapshot || "").trim() ||
                     !String(line.description || "").trim() ||
                     Number(line.quantity) <= 0 ||
                     Number(line.unit_price) < 0 ||
-                    (!isIncludedLine(line) && Number(line.unit_price) <= 0);
+                    (!isIncludedLine(line) && Number(line.unit_price) <= 0) ||
+                    (customAddonNeedsScope && (deliverableLines.length < 3 || deliverableLines.length > 5));
             })) {
-                swayAlert("Every priced service or add-on needs a name, deliverables, positive quantity and an investment above R0.00. Only the included value line is R0.00.");
+                swayAlert("Every priced service needs a name, deliverables and an investment above R0.00. Custom add-ons need 3–5 deliverable bullets. Only the included value line is R0.00.");
                 return;
             }
             if (discount < 0 || vatRate < 0 || vatRate > 100) {
