@@ -66,6 +66,8 @@ assert.match(migration, /google_business_profile/);
 assert.match(migration, /service_context=excluded\.service_context/);
 assert.match(migration, /set service_context=jsonb_build_object/);
 assert.match(migration, /where service_context->'selected_services'='\[\]'::jsonb/);
+assert.match(migration, /v_legacy_payload boolean:=false/);
+assert.match(migration, /if not v_legacy_payload then/);
 
 assert.match(admin, /serviceContext = row && row\.service_context/);
 assert.match(admin, /serviceRequirementsHtml/);
