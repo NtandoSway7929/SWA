@@ -15239,7 +15239,6 @@ function simpleBars(items, color) {
             "Up to 600 words of page copy developed from facts supplied and approved by the client.",
             "One primary conversion route; forms, booking and payment processing are excluded unless separately listed.",
             "Sourcing and placement of up to 10 stock images; paid image licences are excluded unless stated.",
-            "Social profile links supplied by the client, where they support the agreed campaign.",
             "Foundational on-page SEO, including title, meta description and heading structure.",
             "Responsive mobile and tablet design, with an optional [Explainer Link].",
             "Image compression, basic accessibility checks and meaningful alt text.",
@@ -23249,11 +23248,24 @@ function simpleBars(items, color) {
             const leadId = String(root.querySelector("#sway-quote-lead")?.value || "");
             const clientId = String(root.querySelector("#sway-quote-client")?.value || "");
             const proposalId = String(root.querySelector("#sway-quote-proposal")?.value || "");
+            const validUntil = String(root.querySelector("#sway-quote-valid-until")?.value || "").trim();
             const discount = Number(discountInput.value || 0);
             const vatRate = Number(vatRateInput.value || 0);
 
             if (!title) {
                 swayAlert("Enter a quote title.");
+                return;
+            }
+            if (!validUntil) {
+                swayAlert("Set a proposal validity date between 14 and 30 days from today.");
+                return;
+            }
+            const validityDate = new Date(validUntil + "T12:00:00");
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const validityDays = Math.round((validityDate.getTime() - today.getTime()) / 86400000);
+            if (Number.isNaN(validityDate.getTime()) || validityDays < 14 || validityDays > 30) {
+                swayAlert("Proposal validity must be between 14 and 30 days from today.");
                 return;
             }
             if (!leadId && !clientId) {
@@ -23276,7 +23288,11 @@ function simpleBars(items, color) {
                     Number(line.quantity) <= 0 ||
                     Number(line.unit_price) < 0 ||
                     (!isIncludedLine(line) && Number(line.unit_price) <= 0) ||
-                    (customAddonNeedsScope && (deliverableLines.length < 3 || deliverableLines.length > 5));
+                    (customAddonNeedsScope && (
+                        String(line.service_name_snapshot || "").trim() === "Custom item" ||
+                        deliverableLines.length < 3 ||
+                        deliverableLines.length > 5
+                    ));
             })) {
                 swayAlert("Every priced service needs a name, deliverables and an investment above R0.00. Custom add-ons need 3–5 deliverable bullets. Only the included value line is R0.00.");
                 return;
