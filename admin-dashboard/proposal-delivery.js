@@ -6,6 +6,7 @@
   var quoteRows = new Map();
   var leadRows = new Map();
   var leadPortalRows = new Map();
+  var leadPortalAccessTableAvailable = false;
   var responseRows = new Map();
   var reviewLinkRows = new Map();
   var refreshInFlight = null;
@@ -70,7 +71,7 @@
         request("/rest/v1/quote_review_responses?select=quote_id,decision,respondent_name,respondent_email,message,submitted_at&order=submitted_at.desc"),
         request("/rest/v1/quote_review_links?select=id,quote_id,expires_at,revoked_at,responded_at&order=created_at.desc"),
         request("/rest/v1/leads?select=id,business_name,contact_name,email,service_interest,email_consent_required,email_consent_status,converted_client_id,status&order=created_at.desc"),
-        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc").catch(function (error) { console.warn("Prospect portal access status is unavailable until its migration is applied:", error); return []; })
+        request("/rest/v1/swayphics_lead_portal_tokens?select=id,lead_id,active,expires_at,last_used_at,created_at&order=created_at.desc").then(function (rows) { leadPortalAccessTableAvailable = true; return rows; }).catch(function (error) { leadPortalAccessTableAvailable = false; console.warn("Prospect portal access status is unavailable until its migration is applied:", error); return []; })
       ]);
       quoteRows = new Map((Array.isArray(quotes) ? quotes : []).map(function (row) {
         return [String(row.id), row];
@@ -205,6 +206,21 @@
     var existingAction = card.querySelector("[data-prospect-portal-action]");
     var existingRevoke = card.querySelector("[data-prospect-portal-revoke]");
     var portal = leadPortalRows.get(leadId);
+    if (!leadPortalAccessTableAvailable) {
+      var pending = document.createElement("button");
+      pending.type = "button";
+      pending.className = "sway-row-action proposal-delivery-static";
+      pending.disabled = true;
+      pending.setAttribute("data-prospect-portal-action", leadId);
+      pending.setAttribute("data-prospect-portal-state", "pending");
+      pending.textContent = "Portal setup pending";
+      pending.title = "Apply the prospect portal database migration before issuing prospect access.";
+      if (existingAction && existingAction.getAttribute("data-prospect-portal-state") === "pending") return;
+      if (existingAction) existingAction.remove();
+      if (existingRevoke) existingRevoke.remove();
+      editButton.insertAdjacentElement("afterend", pending);
+      return;
+    }
     var expiresAt = portal && portal.expires_at ? new Date(portal.expires_at) : null;
     var portalActive = Boolean(portal && portal.active && expiresAt &&
       !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > Date.now());
